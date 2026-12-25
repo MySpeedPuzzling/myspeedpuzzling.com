@@ -118,7 +118,7 @@
             <template data-online-evening-target="template">{{ _self.round(form.rounds.vars.prototype, start_hint) }}</template>
             {% do form.rounds.setRendered %}
             <button type="button" class="btn btn-outline-secondary mt-3" data-action="online-evening#add" data-online-evening-target="add" hidden>
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_evening.add_round'|trans }}
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard_evening.add_round'|trans }}
             </button>
             {{ form_errors(form.rounds) }}
             <p class="mng-section-help mt-3" data-online-evening-secret>{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'event_wizard_evening.secret'|trans }}</p>

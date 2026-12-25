@@ -94,6 +94,7 @@ import {
 } from '../round/round_divisions.js';
 import { divisionOf, roundDivisions } from '../sheet_divisions.js';
 import { moreIcon } from '../../more_icon.js';
+import { iconHtml } from '../sheet_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import {
     CHOOSE,
@@ -785,7 +786,7 @@ export class TeamRoundView {
 
     newRowCell(col) {
         if (col === 'name') {
-            return { text: '', html: `<span class="sheet-placeholder"><i class="bi bi-plus-lg" aria-hidden="true"></i> ${escapeHtml(this.tk('new_row'))}</span>`, copy: '' };
+            return { text: '', html: `<span class="sheet-placeholder">${iconHtml('plus')} ${escapeHtml(this.tk('new_row'))}</span>`, copy: '' };
         }
 
         if (col === 'm0') {
@@ -1840,7 +1841,7 @@ export class TeamRoundView {
         const items = [
             { value: 'pair', label: this.tk('chip_pair_with'), icon: 'bi-people' },
             { value: 'add', label: this.t('chip_add_to'), icon: 'bi-box-arrow-in-right', disabled: this.model.teamsOf(this.roundId).length === 0, reason: this.model.teamsOf(this.roundId).length === 0 ? this.tk('chip_add_to_none') : '' },
-            { value: 'new', label: this.tk('chip_new'), icon: 'bi-plus-lg' },
+            { value: 'new', label: this.tk('chip_new'), icon: 'plus' },
             { value: 'out', label: this.t('chip_out'), icon: 'bi-box-arrow-right', danger: true, disabled: holds, reason: holds ? this.reasonText({ reason: 'has_result_in_round', change: { participant: personId, round: this.roundId } }) : '' },
         ];
         const choice = await this.openDialog({

@@ -22,7 +22,7 @@
         {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'advancement_step.list.intro'|trans} %}
             {% block actions %}
                 {% if public_bracket_url is not null %}<a href="{{ public_bracket_url }}" class="btn btn-outline-secondary" data-public-bracket-link><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'bracket.organiser.public_page'|trans }}</a>{% endif %}
-                {% if rounds|length > 1 and view.items is not empty %}<a href="{{ add_url }}" class="btn btn-outline-primary" data-advancement-step-add-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'advancement_step.list.add'|trans }}</a>{% endif %}
+                {% if rounds|length > 1 and view.items is not empty %}<a href="{{ add_url }}" class="btn btn-outline-primary" data-advancement-step-add-link>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'advancement_step.list.add'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
 
@@ -30,7 +30,7 @@
             {% embed 'organizer/_empty.html.twig' with {icon: 'bi-diagram-3', title: 'advancement_step.list.empty'|trans, text: (rounds|length < 2 ? 'advancement_step.list.no_rounds' : 'advancement_step.list.empty_help')|trans, attr: 'data-advancement-steps-empty'} %}
                 {% block actions %}
                     {% if rounds|length > 1 %}
-                        <a href="{{ add_url }}" class="btn btn-primary" data-advancement-step-add-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'advancement_step.list.add_first'|trans }}</a>
+                        <a href="{{ add_url }}" class="btn btn-primary" data-advancement-step-add-link>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'advancement_step.list.add_first'|trans }}</a>
                     {% else %}
                         <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="btn btn-outline-primary">{{ 'event_manage.tabs.rounds'|trans }}</a>
                     {% endif %}

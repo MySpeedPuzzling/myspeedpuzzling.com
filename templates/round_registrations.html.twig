@@ -29,11 +29,11 @@
             title: round.name,
             help: [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.place, round.capacity is null ? 'round_registration.settings.taken'|trans({'%count%': round.taken}) : 'round_registration.places_taken'|trans({'%taken%': round.taken, '%capacity%': round.capacity})]|filter(fact => fact)|join(' · '),
         } %}
-            {% block actions %}{% if not competition.isOnline %}<a href="{{ path('competition_check_in', {competitionId: competition.id, round: round.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>{% endif %}{% endblock %}
+            {% block actions %}{% if not competition.isOnline %}<a href="{{ path('competition_check_in', {competitionId: competition.id, round: round.id}) }}" class="btn btn-outline-secondary">{{ own_icon('checkin', 'line', 'bi me-1') }}{{ 'competition_registration.check_in.title'|trans }}</a>{% endif %}{% endblock %}
         {% endembed %}
 
         {% if people is empty %}
-            {{ include('organizer/_empty.html.twig', {icon: 'bi-people', title: 'round_registration.manage.nobody'|trans}, with_context: false) }}
+            {{ include('organizer/_empty.html.twig', {icon: 'participants', title: 'round_registration.manage.nobody'|trans}, with_context: false) }}
         {% endif %}
 
         {% if waiting is not empty %}

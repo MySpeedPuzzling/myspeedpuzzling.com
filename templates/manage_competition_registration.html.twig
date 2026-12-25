@@ -58,11 +58,11 @@
             {% endif %}
             {% if competition.registrationManaged %}
                 <div class="mng-card-links">
-                    <a href="{{ path('participants_sheet', {competitionId: competition.id}|merge(here)) }}" class="btn btn-outline-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'participants_sheet.title'|trans }}</a>
+                    <a href="{{ path('participants_sheet', {competitionId: competition.id}|merge(here)) }}" class="btn btn-outline-secondary">{{ own_icon('participants', 'line', 'bi me-1') }}{{ 'participants_sheet.title'|trans }}</a>
                     {% if competition.registrationByRound %}
                         <a href="{{ path('registrations_by_round', {competitionId: competition.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-list-check me-1" aria-hidden="true"></i>{{ 'round_registration.manage.title'|trans }}</a>
                     {% endif %}
-                    <a href="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="btn btn-outline-secondary"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'competition_registration.check_in.title'|trans }}</a>
+                    <a href="{{ path('competition_check_in', {competitionId: competition.id}) }}" class="btn btn-outline-secondary">{{ own_icon('checkin', 'line', 'bi me-1') }}{{ 'competition_registration.check_in.title'|trans }}</a>
                 </div>
             {% endif %}
         </div>

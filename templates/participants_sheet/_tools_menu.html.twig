@@ -42,7 +42,7 @@
             {% if not competition.isOnline %}
                 <li>
                     <a class="dropdown-item" href="{{ path('competition_check_in', {competitionId: competition.id}) }}" data-sheet-tool="check-in">
-                        {{ include('action_list/_line.html.twig', {icon: 'bi-person-check', label: 'competition_registration.check_in.title'|trans}, with_context = false) }}
+                        {{ include('action_list/_line.html.twig', {icon: 'checkin', label: 'competition_registration.check_in.title'|trans}, with_context = false) }}
                     </a>
                 </li>
             {% endif %}
@@ -50,13 +50,13 @@
         {% if not competition.isOnline %}
             <li>
                 <a class="dropdown-item" href="{{ path('competition_name_tags', {competitionId: competition.id}) }}" target="_blank" rel="noopener" data-sheet-tool="name-tags">
-                    {{ include('action_list/_line.html.twig', {icon: 'bi-person-badge', label: 'name_tags.button'|trans}, with_context = false) }}
+                    {{ include('action_list/_line.html.twig', {icon: 'nametag', label: 'name_tags.button'|trans}, with_context = false) }}
                 </a>
             </li>
         {% endif %}
         <li>
             <a class="dropdown-item" href="{{ path('competition_referees', {competitionId: competition.id}|merge(back_here)) }}" data-sheet-tool="referees">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-person-lines-fill', label: 'competition_referees.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'referee', label: 'competition_referees.button'|trans}, with_context = false) }}
             </a>
         </li>
         <li><hr class="dropdown-divider"></li>

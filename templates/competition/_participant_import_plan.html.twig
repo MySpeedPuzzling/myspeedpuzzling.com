@@ -3,7 +3,7 @@
 {% set is_sync = plan.mode.value == 'sync' %}
 {# Coral is what waits for the organiser: a row left out. The word says the rest, a plus and a minus help the eye #}
 {% set action_labels = {
-    new: {icon: 'bi-plus-lg'},
+    new: {icon: 'plus'},
     remove: {icon: 'bi-dash-lg'},
     skipped: {kind: 'you'},
 } %}
@@ -153,7 +153,7 @@
                                 <div>
                                     {% for round in row.roundsAdded %}
                                         {% set added %}<span class="visually-hidden">+ </span>{{ round }}{% endset %}
-                                        {{ include('_label.html.twig', {icon: 'bi-plus-lg', label: added}, with_context = false) }}
+                                        {{ include('_label.html.twig', {icon: 'plus', label: added}, with_context = false) }}
                                     {% endfor %}
                                     {% for round in row.roundsRemoved %}
                                         {% set removed %}<span class="visually-hidden">− </span>{{ round }}{% endset %}

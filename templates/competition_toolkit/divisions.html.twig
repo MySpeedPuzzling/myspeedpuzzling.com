@@ -117,7 +117,7 @@
                         {% set typed = new|filter(row => row.name|trim is not empty) is not empty %}
                         <div class="mng-card-foot">
                             <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'competition_toolkit.divisions.add'|trans }}"{{ typed or listed is empty ? ' open' }} data-divisions-add>
-                                <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ (listed is empty ? 'competition_toolkit.divisions.add_first' : 'competition_toolkit.divisions.add')|trans }}</summary>
+                                <summary class="mng-quiet">{{ own_icon('plus', 'line', 'bi') }}{{ (listed is empty ? 'competition_toolkit.divisions.add_first' : 'competition_toolkit.divisions.add')|trans }}</summary>
                                 <div class="mng-edit-panel">
                                     {% for row in new %}
                                         <div class="mng-fields" data-division-new>

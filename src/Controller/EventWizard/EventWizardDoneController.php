@@ -66,7 +66,7 @@ final class EventWizardDoneController extends AbstractController
         $judges = $this->judgesItem->row($facts);
 
         if ($judges !== null && $judges->done === null && $judges->route !== null) {
-            $missing[] = new WizardNextThing('judges', 'bi-person-check', 'event_wizard.done.judges', 'event_wizard.done.judges_help', 'event_wizard.get_ready.link.add_judges', $judges->route, $judges->routeParameters);
+            $missing[] = new WizardNextThing('judges', 'referee', 'event_wizard.done.judges', 'event_wizard.done.judges_help', 'event_wizard.get_ready.link.add_judges', $judges->route, $judges->routeParameters);
         }
 
         $last = match (true) {

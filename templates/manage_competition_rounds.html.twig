@@ -15,14 +15,14 @@
     {% set add_url = path('add_competition_round', {competitionId: competition.id}|merge(back)) %}
     {% if rounds is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'bi-list-ol', title: 'event_manage.rounds.empty_title'|trans, text: 'event_manage.rounds.empty'|trans} %}
-            {% block actions %}<a href="{{ add_url }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ add_url }}" class="btn btn-primary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'competition.add_round'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}
         {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
         {% set zone = rounds_zone(rounds) %}
         {% set zone_help %}{{ include('event_manage/_zone_help.html.twig', {zone: zone}, with_context: false) }}{% endset %}
         {% embed 'organizer/_section_head.html.twig' with {title: 'competition.rounds'|trans, help: zone_help} %}
-            {% block actions %}<a href="{{ add_url }}" class="btn btn-outline-secondary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ add_url }}" class="btn btn-outline-secondary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'competition.add_round'|trans }}</a>{% endblock %}
         {% endembed %}
         <div class="mng-card mng-card--list">
             <ul class="mng-list">

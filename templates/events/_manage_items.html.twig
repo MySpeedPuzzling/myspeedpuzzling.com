@@ -35,8 +35,8 @@
     {%- if may_edit -%}
         {%- set links = [
             {icon: 'edit', label: 'organization.menu.edit', url: path('edit_organization', {organizationId: item.id}|merge(back))},
-            {icon: 'bi-plus-lg', label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
-            {icon: 'event', label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
+            {icon: 'plus', label: 'organizer_tools.menu.add_event', url: path('event_wizard', {organization: item.id})},
+            {icon: 'league', label: 'league_manage.menu.leagues', url: path('league_list', {organization: item.id}|merge(back))},
             {icon: 'bi-door-open', label: 'online_venue.settings.title', url: path('online_venue_settings', {organizationId: item.id})},
         ] -%}
         {#- Its results import page - only where an admin set up a results source (docs/features/event-results-import/results-import-page.md) -#}
@@ -57,10 +57,10 @@
         {%- set links = (beside_manage|default(false) ? [] : [{icon: 'bi-sliders', label: 'events_organizer.menu.manage_series', url: path('manage_competition_series', {seriesId: item.id}|merge(back))}])|merge([
             {icon: 'cal', label: 'event_wizard_series.next_dates.button', url: path('event_wizard_series_next_dates', {seriesId: item.id})},
             {icon: 'bi-layout-text-window-reverse', label: 'events_organizer.menu.page_content', url: path('manage_series_page', {seriesId: item.id}|merge(back))},
-            {icon: 'event', label: 'league_manage.menu.leagues', url: path('league_list', {series: item.id}|merge(back))},
+            {icon: 'league', label: 'league_manage.menu.leagues', url: path('league_list', {series: item.id}|merge(back))},
         ]) -%}
         {%- if item.organizationId is null -%}
-            {%- set links = links|merge([{icon: 'bi-diagram-3', label: 'organizer_tools.menu.to_organization', url: path('create_organization_from_series', {seriesId: item.id}|merge(back))}]) -%}
+            {%- set links = links|merge([{icon: 'organization', label: 'organizer_tools.menu.to_organization', url: path('create_organization_from_series', {seriesId: item.id}|merge(back))}]) -%}
         {%- endif -%}
     {%- endif -%}
 {%- else -%}
@@ -85,7 +85,7 @@
     {%- if may_edit -%}
         {%- set links = (beside_manage|default(false) ? [] : [{icon: 'bi-sliders', label: 'events_organizer.menu.manage_event', url: path('manage_competition', own)}])|merge([
             {icon: 'bi-list-ol', label: 'event_manage.tabs.rounds', url: path('manage_competition_rounds', own)},
-            {icon: 'bi-people', label: 'event_manage.tabs.participants', url: path('participants_sheet', own)},
+            {icon: 'participants', label: 'event_manage.tabs.participants', url: path('participants_sheet', own)},
         ]) -%}
         {%- if item.roundCount > 0 -%}
             {%- set links = links|merge([{icon: 'bi-clipboard-data', label: 'event_manage.tabs.results', url: path('competition_results_overview', own)}]) -%}
@@ -114,7 +114,7 @@
         {%- endif -%}
         {#- Leagues (plan v2 ORG): the target page lists the leagues -#}
         {%- if item.roundCount > 0 -%}
-            {%- set links = links|merge([{icon: 'event', label: 'event_manage.head.add_to_league', url: path('league_add_event', own)}]) -%}
+            {%- set links = links|merge([{icon: 'league', label: 'event_manage.head.add_to_league', url: path('league_add_event', own)}]) -%}
         {%- endif -%}
     {%- endif -%}
 {%- endif -%}

@@ -80,7 +80,7 @@
                                         <form method="post" action="{{ path('change_page_section_visibility', {sectionId: section.id}) }}">
                                             <input type="hidden" name="_token" value="{{ token }}">
                                             <input type="hidden" name="visible" value="{{ section.visible ? '0' : '1' }}">
-                                            <button type="submit" class="mng-menu-item">{{ include('_icon_named.html.twig', {name: section.visible ? 'hidden' : 'bi-eye'}, with_context = false) }}{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}</button>
+                                            <button type="submit" class="mng-menu-item">{{ include('_icon_named.html.twig', {name: section.visible ? 'hidden' : 'public'}, with_context = false) }}{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}</button>
                                         </form>
                                     </li>
                                     <li>
@@ -98,7 +98,7 @@
             {% if own_sections|length < section_limit %}
                 <div class="mng-card-foot">
                     <details class="mng-add" data-page-section-add>
-                        <summary><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'page_sections.add_section'|trans }}</summary>
+                        <summary>{{ own_icon('plus', 'line', 'bi') }}{{ 'page_sections.add_section'|trans }}</summary>
                         {{ kinds }}
                     </details>
                 </div>

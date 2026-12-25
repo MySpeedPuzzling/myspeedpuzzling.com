@@ -47,7 +47,7 @@
 
     {% set adds %}
         <details class="mng-add" id="add-team"{{ error ? ' open' }} data-organizer-edit-form-panel data-league-team-add>
-            <summary class="btn {{ live_teams is empty and page.unlinked is empty ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_link.team.add'|trans }}</summary>
+            <summary class="btn {{ live_teams is empty and page.unlinked is empty ? 'btn-primary' : 'btn-outline-secondary' }}">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'league_link.team.add'|trans }}</summary>
             <div class="mng-card mt-2 mb-0">
                 <h3 class="mng-card-title mb-3">{{ 'league_link.team.new'|trans }}</h3>
                 {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
@@ -218,7 +218,7 @@
                 <div class="mng-card-foot">
                     <form method="post" action="{{ unlinked_url }}" id="from-entries" data-league-teams-from-entries data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('league-teams-from-entries-' ~ league_id) }}">
-                        <button type="submit" class="mng-quiet" data-league-teams-from-entries-save><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'league_link.unlinked.add_as_teams'|trans }}</button>
+                        <button type="submit" class="mng-quiet" data-league-teams-from-entries-save>{{ own_icon('plus', 'line', 'bi') }}{{ 'league_link.unlinked.add_as_teams'|trans }}</button>
                     </form>
                 </div>
             </div>

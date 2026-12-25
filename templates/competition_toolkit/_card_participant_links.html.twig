@@ -111,7 +111,7 @@
 
             {# Names in public results (participant-names-privacy.md) - its own page, with a preview of the event's names #}
             <ul class="mng-tool-part mng-links">
-                <li><a href="{{ path('participant_names_settings', {competitionId: competition.id}|merge(toolkit_return)) }}" data-participant-names-link><i class="bi bi-incognito" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}</a></li>
+                <li><a href="{{ path('participant_names_settings', {competitionId: competition.id}|merge(toolkit_return)) }}" data-participant-names-link>{{ own_icon('hidden', 'line', 'bi') }}{{ 'participant_names.button'|trans }}</a></li>
             </ul>
         {% endblock %}
     {% endembed %}

@@ -124,7 +124,7 @@
                             {% set typed = new|filter(row => row.name|trim is not empty) is not empty %}
                             <div class="mng-card-foot">
                                 <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ ('league_manage.divisions.add_' ~ list)|trans }}"{{ typed ? ' open' }}>
-                                    <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ ('league_manage.divisions.add_' ~ list)|trans }}</summary>
+                                    <summary class="mng-quiet">{{ own_icon('plus', 'line', 'bi') }}{{ ('league_manage.divisions.add_' ~ list)|trans }}</summary>
                                     <div class="mng-edit-panel">
                                         <div class="mng-fields">
                                             {% for row in new %}

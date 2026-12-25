@@ -16,8 +16,8 @@
     {% set groups = [
         {title: 'event_manage.more.people', lines: [
             {icon: 'bi-ticket-perforated', label: 'competition_registration.settings.button', unset: setup.registration is null, value: registration, url: path('manage_competition_registration', back)},
-            {icon: 'bi-person-lines-fill', label: 'competition_referees.button', unset: setup.referees == 0, value: setup.referees > 0 ? 'event_manage.more.referees'|trans({'%count%': setup.referees}) : 'event_manage.more.referees_none'|trans, url: path('competition_referees', back), attr: 'data-referees-link'},
-            {icon: 'bi-incognito', label: 'participant_names.button', value: ('event_manage.more.names.' ~ (setup.participantNames.value|default('full')))|trans, url: path('participant_names_settings', back), attr: 'data-participant-names-link'},
+            {icon: 'referee', label: 'competition_referees.button', unset: setup.referees == 0, value: setup.referees > 0 ? 'event_manage.more.referees'|trans({'%count%': setup.referees}) : 'event_manage.more.referees_none'|trans, url: path('competition_referees', back), attr: 'data-referees-link'},
+            {icon: 'hidden', label: 'participant_names.button', value: ('event_manage.more.names.' ~ (setup.participantNames.value|default('full')))|trans, url: path('participant_names_settings', back), attr: 'data-participant-names-link'},
         ]|filter(line => not (head.isOnline and line.attr|default('') == 'data-referees-link' and setup.referees == 0))},
         {title: 'event_manage.more.page', lines: [
             {icon: 'bi-layout-text-window-reverse', label: 'page_sections.manage_button', unset: setup.pageSections == 0, value: setup.pageSections > 0 ? 'event_manage.more.sections'|trans({'%count%': setup.pageSections}) ~ (setup.hiddenPageSections > 0 ? ' · ' ~ 'event_manage.more.sections_hidden'|trans({'%count%': setup.hiddenPageSections}) : '') : 'event_manage.more.sections_none'|trans, url: path('manage_competition_page', back)},
@@ -40,7 +40,7 @@
     {# Its own row too: a league's or a bigger event's organiser looks for them here, not among the screens #}
     {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-layers', label: 'competition_toolkit.divisions.title', unset: setup.divisions == 0, value: setup.divisions > 0 ? 'event_manage.more.divisions'|trans({'%count%': setup.divisions}) : 'event_manage.more.divisions_none'|trans, url: path('competition_divisions', back), attr: 'data-competition-divisions-link'}]) %}{% endif %}
     {# Printed for the tables and the hands - an online event has neither #}
-    {% if not head.isOnline %}{% set tools = tools|merge([{icon: 'bi-person-badge', label: 'event_manage.more.name_tags', value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : 'event_manage.overview.nobody'|trans, unset: setup.participants == 0, url: path('competition_name_tags', back)}]) %}{% endif %}
+    {% if not head.isOnline %}{% set tools = tools|merge([{icon: 'nametag', label: 'event_manage.more.name_tags', value: setup.participants > 0 ? 'event_manage.overview.people'|trans({'%count%': setup.participants}) : 'event_manage.overview.nobody'|trans, unset: setup.participants == 0, url: path('competition_name_tags', back)}]) %}{% endif %}
     {# An online event's host comes here for the day's tools (Online timing, Check-ins, Stage…): that group first #}
     {% if tools is not empty %}{% set groups = head.isOnline ? [{title: 'event_manage.more.day', lines: tools}]|merge(groups) : groups|merge([{title: 'event_manage.more.day', lines: tools}]) %}{% endif %}
 

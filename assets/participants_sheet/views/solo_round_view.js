@@ -532,7 +532,7 @@ export class SoloRoundView {
     cell(row, col) {
         if (row === NEW_ROW) {
             if (col === 'name') {
-                return { text: '', html: `<span class="sheet-placeholder"><i class="bi bi-plus-lg" aria-hidden="true"></i> ${escapeHtml(this.t('solo_new_row'))}</span>`, copy: '' };
+                return { text: '', html: `<span class="sheet-placeholder">${iconHtml('plus')} ${escapeHtml(this.t('solo_new_row'))}</span>`, copy: '' };
             }
 
             if (col === 'table') {

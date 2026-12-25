@@ -9,6 +9,6 @@
     <li><hr class="dropdown-divider"></li>
 {% endif %}
 {% if leagues %}
-    <li><a class="dropdown-item" href="{{ path('league_list') }}" data-events-my-leagues>{{ include('action_list/_line.html.twig', {icon: 'event', label: 'league_manage.list.title'|trans}, with_context = false) }}</a></li>
+    <li><a class="dropdown-item" href="{{ path('league_list') }}" data-events-my-leagues>{{ include('action_list/_line.html.twig', {icon: 'league', label: 'league_manage.list.title'|trans}, with_context = false) }}</a></li>
 {% endif %}
 <li><a class="dropdown-item" href="{{ guide.url }}">{{ include('action_list/_line.html.twig', {icon: 'book', label: guide.label}, with_context = false) }}</a></li>

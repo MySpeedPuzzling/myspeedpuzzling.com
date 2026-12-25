@@ -44,6 +44,7 @@ import { resultText, roundRankCells } from '../sheet_results.js';
 import { lineUpOf, withLineUp } from '../../official_results_line_up.js';
 import { divisionItems, shownDivision } from '../round/round_divisions.js';
 import { moreIcon } from '../../more_icon.js';
+import { iconHtml } from '../sheet_icon.js';
 import { PeopleOffer, openCopyPeople, otherTeamRounds } from '../round/copy_people.js';
 import { divisionMarkerKey, divisionOf, divisionTarget, usesDivisions } from '../sheet_divisions.js';
 
@@ -256,7 +257,7 @@ export class RoundCardsView {
             return;
         }
 
-        this.patch(this.foot, `<button type="button" class="btn btn-primary sheet-cards-button w-100" data-key="new" data-action="new-team"><i class="bi bi-plus-lg" aria-hidden="true"></i> ${escapeHtml(this.tk('new_card'))}</button>`);
+        this.patch(this.foot, `<button type="button" class="btn btn-primary sheet-cards-button w-100" data-key="new" data-action="new-team">${iconHtml('plus')} ${escapeHtml(this.tk('new_card'))}</button>`);
     }
 
     renderList() {
@@ -368,7 +369,7 @@ export class RoundCardsView {
             <p class="sheet-card-size small mb-2${size.warn ? ' sheet-attention' : ' sheet-muted'}">${size.warn ? '<i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ' : ''}${escapeHtml([size.text, size.sameAs].filter(Boolean).join(' · '))}</p>
             ${this.divisionLine(teamId)}
             ${members.length > 0 ? `<ul class="sheet-member-chips list-unstyled">${chips}</ul>` : ''}
-            <button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="add:${escapeHtml(teamId)}" data-action="add-member" data-team="${escapeHtml(teamId)}"><i class="bi bi-plus-lg" aria-hidden="true"></i> ${escapeHtml(this.tk('add_member'))}</button>
+            <button type="button" class="btn btn-outline-secondary sheet-cards-button" data-key="add:${escapeHtml(teamId)}" data-action="add-member" data-team="${escapeHtml(teamId)}">${iconHtml('plus')} ${escapeHtml(this.tk('add_member'))}</button>
             ${this.resultLine(`team:${teamId}`, team.result, ranks.get(teamId), team.lineUp ?? null)}`;
     }
 
@@ -501,7 +502,7 @@ export class RoundCardsView {
             items: [
                 { value: 'pair', label: this.tk('chip_pair_with'), icon: 'bi-people' },
                 { value: 'add', label: this.t('chip_add_to'), icon: 'bi-box-arrow-in-right', disabled: !hasTeams, reason: hasTeams ? '' : this.tk('chip_add_to_none') },
-                { value: 'new', label: this.tk('chip_new'), icon: 'bi-plus-lg' },
+                { value: 'new', label: this.tk('chip_new'), icon: 'plus' },
                 { value: 'out', label: this.t('chip_out'), icon: 'bi-box-arrow-right', danger: true, disabled: holds, reason: holds ? this.reasonText({ reason: 'has_result_in_round', change: { participant: personId, round: this.roundId } }) : '' },
             ],
             returnFocus: () => this.focusKey(`chip:${personId}`, 'tray-add'),

@@ -28,19 +28,19 @@
             {% if puzzle.manufacturerName %}<li>{{ puzzle.manufacturerName }}</li>{% endif %}
             <li>{{ 'event_manage.puzzles.pieces'|trans({'%count%': puzzle.piecesCount}) }}</li>
         </ul>
-        {% if not same %}<p class="mng-puzzle-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'hidden'}, with_context = false) }}<span>{{ short }}</span></p>{% endif %}
+        {% if not same %}<p class="mng-puzzle-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'public' : 'hidden'}, with_context = false) }}<span>{{ short }}</span></p>{% endif %}
     </div>
     {% set remove_form = 'remove-round-puzzle-' ~ puzzle.roundPuzzleId %}
     {% set remove = {words: 'event_manage.puzzles.remove'|trans, attributes: {form: remove_form}} %}
     {% set reveal_form = 'reveal-round-puzzle-' ~ puzzle.roundPuzzleId %}
-    {% set reveal_words %}<i class="bi bi-eye" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}{% endset %}
+    {% set reveal_words %}{{ own_icon('public', 'line', 'bi') }}{{ 'competition.reveal.reveal_now'|trans }}{% endset %}
     {# Beside the puzzle once the round is on, else its button stands beside "Save" of the panel #}
     {% set reveal_now %}
         {# Another round holding it longer: "Reveal now" lets it out on this round only #}
         {% if puzzle.hidden %}
             <form method="post" id="{{ reveal_form }}"{{ started ? '' : ' hidden' }} action="{{ path('reveal_round_puzzle_now', {roundPuzzleId: puzzle.roundPuzzleId}) }}" data-mng-confirm="{{ 'event_manage.puzzles.reveal_question'|trans({'%name%': puzzle.puzzleName}) }}" data-mng-confirm-text="{{ (status.heldByAnotherRound and status.heldLonger ? 'event_manage.puzzles.reveal_text_held' : 'event_manage.puzzles.reveal_text')|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('reveal_round_puzzle_' ~ puzzle.roundPuzzleId) }}">
-                {% if started %}<button type="submit" class="btn btn-outline-primary"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'competition.reveal.reveal_now'|trans }}</button>{% endif %}
+                {% if started %}<button type="submit" class="btn btn-outline-primary">{{ own_icon('public', 'line', 'bi me-1') }}{{ 'competition.reveal.reveal_now'|trans }}</button>{% endif %}
             </form>
         {% endif %}
     {% endset %}
@@ -49,7 +49,7 @@
     <details class="mng-edit" data-organizer-edit-form-panel{{ refused is not null ? ' open' }}>
         {{ include('organizer/_edit_summary.html.twig', {of: puzzle.puzzleName}, with_context: false) }}
         <div class="mng-edit-panel">
-            <p class="mng-panel-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'bi-eye' : 'hidden'}, with_context = false) }}<span data-reveal-status>{{ sentence }}</span></p>
+            <p class="mng-panel-status">{{ include('_icon_named.html.twig', {name: status.kind in ['not_secret', 'revealed'] ? 'public' : 'hidden'}, with_context = false) }}<span data-reveal-status>{{ sentence }}</span></p>
             {% if puzzle.hideUntilRoundStarts and puzzle.hidden and (puzzle.revealMode.value != 'automatic') %}
                 <p class="mng-row-sub mb-0">
                     {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}

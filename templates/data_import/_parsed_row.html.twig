@@ -38,8 +38,8 @@
     </div>
     {% for problem in row.problems %}
         <div class="fs-sm mt-2 d-flex gap-2" data-testid="parsed-row-problem" data-code="{{ problem.code }}"{% if problem.waiting %} data-waiting="true"{% endif %}>
-            <i class="bi {{ problem.waiting ? 'bi-question-circle' : 'bi-eye' }} text-warning flex-shrink-0" aria-hidden="true"></i>
-            <span class="text-break">
+            {% if problem.waiting %}<i class="bi bi-question-circle text-warning-ink flex-shrink-0" aria-hidden="true"></i>{% endif %}
+            <span class="text-break{{ problem.waiting ? '' : ' text-warning-ink' }}">
                 {% if problem.value != '' %}<mark class="px-1 rounded" data-testid="parsed-row-problem-value">{{ problem.value }}</mark>{% endif %}
                 {% if problem.code == 'columns_open' %}
                     {# Nothing wrong with the row: its sheet's columns were guessed and wait for the player's look #}

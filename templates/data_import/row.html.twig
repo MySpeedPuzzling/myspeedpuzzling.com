@@ -50,7 +50,6 @@
         {# A row of a sheet whose columns were guessed: nothing to fix here - the sheet is checked first #}
         {{ include('_notice.html.twig', {
             kind: 'waiting',
-            icon: 'bi-eye',
             text: 'data_import.row.columns_open'|trans,
             button: {url: path('data_import_sheet', {importId: import.importId, sheetId: detail.sheetId}), label: 'data_import.flow.primary.check_first'|trans, attributes: {'data-testid': 'import-row-check-columns'}},
             testid: 'import-row-columns-open',
@@ -80,10 +79,7 @@
                         </div>
                         {% for problem in field.problems %}
                             {% set sentence = ('data_import.columns.problem.' ~ problem.code)|trans %}
-                            <div class="fs-sm mb-1 d-flex gap-2" data-testid="import-row-problem" data-code="{{ problem.code }}">
-                                <i class="bi bi-eye text-warning flex-shrink-0" aria-hidden="true"></i>
-                                <span>{{ sentence == 'data_import.columns.problem.' ~ problem.code ? 'data_import.columns.problem.other'|trans : sentence }}</span>
-                            </div>
+                            <div class="fs-sm mb-1 text-warning-ink" data-testid="import-row-problem" data-code="{{ problem.code }}">{{ sentence == 'data_import.columns.problem.' ~ problem.code ? 'data_import.columns.problem.other'|trans : sentence }}</div>
                         {% endfor %}
                         {{ include('data_import/_answer_input.html.twig', {
                             name: 'answers[' ~ field.field ~ ']',

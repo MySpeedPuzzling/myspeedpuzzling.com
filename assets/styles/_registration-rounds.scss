@@ -117,7 +117,7 @@
 
 .rr-note {
     font-size: .875rem;
-    color: #7a4b00;
+    color: $warning-ink;
 
     &[hidden] {
         display: none;

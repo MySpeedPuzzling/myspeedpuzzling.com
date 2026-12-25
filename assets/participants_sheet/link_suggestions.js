@@ -299,7 +299,7 @@ export function candidateHtml(candidate, labels) {
 
     return `<span class="link-suggestion__who">${who}</span>`
         + (signals.length > 0 ? `<span class="link-suggestion__signals small text-muted d-block">${signals.map(escape).join(' · ')}</span>` : '')
-        + (refusal !== null ? `<span class="link-suggestion__refusal small text-warning-emphasis d-block" data-merge-refusal="${escape(refusal)}">${escape(labels.mergeByHand)}: ${escape(labels.refusal[refusal] ?? refusal)}</span>` : '');
+        + (refusal !== null ? `<span class="link-suggestion__refusal small text-warning-ink d-block" data-merge-refusal="${escape(refusal)}">${escape(labels.mergeByHand)}: ${escape(labels.refusal[refusal] ?? refusal)}</span>` : '');
 }
 
 /**

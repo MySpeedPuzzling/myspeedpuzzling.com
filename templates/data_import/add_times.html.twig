@@ -42,8 +42,7 @@
                     {% for item in unusual %}
                         <div{% if not loop.first %} class="border-top pt-3"{% endif %} data-testid="import-add-unusual" data-row-id="{{ item.row.rowId }}" data-direction="{{ item.direction }}">
                             {{ include('data_import/_add_row.html.twig', {row: item.row}) }}
-                            <p class="fs-sm mt-2 mb-2" data-testid="import-add-unusual-why">
-                                <i class="bi bi-eye me-1 text-warning" aria-hidden="true"></i>
+                            <p class="fs-sm mt-2 mb-2 text-warning-ink" data-testid="import-add-unusual-why">
                                 {%- if item.expected is not null -%}
                                     {{ (item.direction == 'slow' ? 'data_import.add.times.slow_expected' : 'data_import.add.times.fast_expected')|trans({'%expected%': '%d:%02d:%02d'|format(item.expected // 3600, (item.expected % 3600) // 60, item.expected % 60)}) }}
                                 {%- else -%}

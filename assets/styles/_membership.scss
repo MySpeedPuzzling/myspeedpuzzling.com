@@ -112,7 +112,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   font-size: 1.25rem;
 
   &--ok { background: rgba($success, .15); color: darken($success, 22%); }
-  &--warn { background: rgba($warning, .18); color: darken($warning, 30%); }
+  &--warn { background: $warning-tint; color: $warning-ink; }
   &--danger { background: rgba($danger, .12); color: $danger-ink; }
   &--wait { background: $gray-200; color: $gray-600; }
 }

@@ -32,7 +32,7 @@
         {% set held = held_sheet_id|default(null) is null ? 0 : held|default(0) %}
         {% if held > 0 %}
             {# Sheets whose columns were guessed: none of their puzzles is matched before the player has looked #}
-            <div data-testid="import-puzzles-held" data-sheets="{{ held }}">{{ include('_notice.html.twig', {kind: 'waiting', icon: 'bi-eye', text: 'data_import.flow.puzzles.held'|trans({'%count%': held, '%number%': held|plain_number})}, with_context = false) }}</div>
+            <div data-testid="import-puzzles-held" data-sheets="{{ held }}">{{ include('_notice.html.twig', {kind: 'waiting', text: 'data_import.flow.puzzles.held'|trans({'%count%': held, '%number%': held|plain_number})}, with_context = false) }}</div>
         {% endif %}
         <p class="fw-medium mb-1" data-testid="import-puzzles-count" data-puzzles="{{ overview.puzzles }}" data-matched="{{ overview.matched }}"{% if overview.puzzles == 0 and (held > 0 or live.working) %} hidden{% endif %}>
             {%- if overview.puzzles > 0 and overview.matched == overview.puzzles -%}
@@ -63,7 +63,7 @@
                 {% if counts.open > 0 %}
                     <div class="card mb-2" data-testid="import-puzzle-group" data-group="{{ group }}" data-total="{{ counts.total }}" data-open="{{ counts.open }}">
                         <a href="{{ path('data_import_puzzle_group', {importId: import.importId, group: group}) }}" class="d-flex align-items-center gap-3 px-3 pt-3 pb-1 text-decoration-none text-body" style="min-height: 56px;">
-                            {{ include('_icon_named.html.twig', {name: icons[group], class: 'fs-4 text-warning flex-shrink-0'}, with_context = false) }}
+                            {{ include('_icon_named.html.twig', {name: icons[group], class: 'fs-4 text-warning-ink flex-shrink-0'}, with_context = false) }}
                             <span class="flex-grow-1" style="min-width: 0;">
                                 <span class="d-flex justify-content-between align-items-baseline gap-2">
                                     <span class="fw-semibold">{{ (group == 'found' ? 'data_import.puzzles.bulk.pile.found.title' : 'data_import.puzzles.group.' ~ group|replace({'-': '_'}) ~ '.title')|trans }}</span>
@@ -87,7 +87,7 @@
         {% if overview.rowsNeedLook > 0 %}
             <p class="fs-sm mb-2">
                 <a href="{{ path('data_import_to_fix', {importId: import.importId}) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-puzzles-to-fix" data-rows="{{ overview.rowsNeedLook }}">
-                    <i class="bi bi-eye me-2" aria-hidden="true"></i>{{ 'data_import.puzzles.need_look'|trans({'%number%': overview.rowsNeedLook|plain_number}) }}
+                    {{ 'data_import.puzzles.need_look'|trans({'%number%': overview.rowsNeedLook|plain_number}) }}
                 </a>
             </p>
         {% endif %}
@@ -103,7 +103,7 @@
             {{ include('data_import/_flow_footer.html.twig', {import: import, ready: ready, primary: {
                 label: 'data_import.flow.primary.check_first'|trans,
                 url: path('data_import_sheet', {importId: import.importId, sheetId: held_sheet_id}),
-                icon: 'bi-eye', testid: 'import-puzzles-check-first',
+                testid: 'import-puzzles-check-first',
             }}, with_context = false) }}
         {% elseif next is not null %}
             {{ include('data_import/_flow_footer.html.twig', {import: import, ready: ready, primary: {

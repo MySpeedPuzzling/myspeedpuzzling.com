@@ -11,8 +11,8 @@ $mng-coral-ink: $primary-ink;
 $mng-coral-soft: $primary-tint;
 $mng-ok: $success-ink;
 $mng-ok-soft: $success-tint;
-$mng-warn: #875300;
-$mng-warn-soft: #fff3dc;
+$mng-warn: $warning-ink;
+$mng-warn-soft: $warning-tint;
 $mng-info: $info-ink;
 $mng-info-soft: $info-tint;
 $mng-danger: $danger-ink;
@@ -750,9 +750,9 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
 
 // As the "Draft" of events (.ev-tag-draft)
 .mng-pill--draft {
-    background: #fff6e0;
-    color: #8a5a00;
-    box-shadow: inset 0 0 0 1px rgba(#8a5a00, .35);
+    background: $mng-warn-soft;
+    color: $mng-warn;
+    box-shadow: inset 0 0 0 1px rgba($mng-warn, .35);
 }
 
 .mng-pill--today {

@@ -9,7 +9,7 @@ $sheet-focus: $info-ink;
 $sheet-line: $gray-300;
 $sheet-head-bg: $gray-100;
 $sheet-danger-text: shade-color($danger, 35%);
-$sheet-warning-text: shade-color($warning, 55%);
+$sheet-warning-text: $warning-ink;
 $sheet-cell-height: 2.25rem;
 
 // ---------------------------------------------------------------- tabs and status

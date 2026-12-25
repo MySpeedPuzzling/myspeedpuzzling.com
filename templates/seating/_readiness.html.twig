@@ -10,7 +10,7 @@
     {%- set progress = 'seating.readiness.progress'|trans({'%assigned%': overview.entriesWithTableNumber, '%total%': overview.entriesTotal}) -%}
     {%- set note = seated ? 'seating.readiness.done'|trans : 'seating.readiness.recommended'|trans -%}
     {%- if compact|default(false) -%}
-        <div class="small {{ wrapper_class|default('') }} {{ seated ? 'text-success' : 'text-warning-emphasis' }}" data-seating-readiness data-assigned="{{ overview.entriesWithTableNumber }}" data-total="{{ overview.entriesTotal }}" {{ overview.showsTablesReadiness ? '' : 'hidden' }}>
+        <div class="small {{ wrapper_class|default('') }} {{ seated ? 'text-success' : 'text-warning-ink' }}" data-seating-readiness data-assigned="{{ overview.entriesWithTableNumber }}" data-total="{{ overview.entriesTotal }}" {{ overview.showsTablesReadiness ? '' : 'hidden' }}>
             <i class="bi {{ seated ? 'bi-check-circle' : 'bi-exclamation-circle' }} me-1" aria-hidden="true"></i>{{ progress }} <span class="text-body-secondary">- {{ note }}</span>
         </div>
     {%- else -%}

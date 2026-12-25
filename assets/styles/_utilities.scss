@@ -151,6 +151,7 @@ $utilities: map-merge(
           'white': $white,
           'body': var(--#{$prefix}body-color),
           'muted': $text-muted,
+          'warning-ink': $warning-ink, // words that ask for a look (DESIGN.md "The One Notice Rule")
           'heading': $headings-color,
           'darker': $gray-900,
           'border': darken($border-color, 8%),

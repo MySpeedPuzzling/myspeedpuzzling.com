@@ -281,7 +281,7 @@ export default class extends Controller {
                 line = texts.with_form || '';
             } else if (upload.waitingUntil !== null) {
                 line = navigator.onLine === false ? (texts.waiting || '') : (texts.retrying || '');
-                tone = 'text-warning-emphasis';
+                tone = 'text-warning-ink';
             } else {
                 const slow = upload.elapsedMs > this.constructor.SLOW_UPLOAD_AFTER_MS;
                 line = (slow ? texts.uploading_slow : texts.uploading) || '';

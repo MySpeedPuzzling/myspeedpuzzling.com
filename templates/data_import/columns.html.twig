@@ -120,7 +120,7 @@
                         {% if mark == 'working' %}
                             {{ own_icon('wait', 'line', 'bi text-muted') }}
                         {% elseif mark == 'check' %}
-                            <i class="bi bi-exclamation-circle text-warning" aria-hidden="true"></i>
+                            <i class="bi bi-exclamation-circle text-warning-ink" aria-hidden="true"></i>
                         {% else %}
                             <i class="bi bi-check-lg text-success" aria-hidden="true"></i>
                         {% endif %}
@@ -262,7 +262,6 @@
             {{ include('data_import/_flow_footer.html.twig', {import: import, primary: {
                 label: 'data_import.flow.primary.check_first'|trans,
                 url: path('data_import_sheet', {importId: import.importId, sheetId: first_held.sheetId}),
-                icon: 'bi-eye',
                 testid: 'import-flow-check-first',
             }}, with_context = false) }}
             <a href="{{ path('data_import_detail', {importId: import.importId, after: 'check'}) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-flow-continue" rel="nofollow">{{ 'data_import.check.check_later'|trans }}</a>

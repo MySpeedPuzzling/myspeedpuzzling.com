@@ -30,7 +30,7 @@
                             <span class="badge bg-info text-dark me-1">New page</span>
                             <strong>{{ claim.proposedName }}</strong>
                             {% if claim.existingArtistSlug is not null %}
-                                <div class="small text-warning-emphasis mt-1" data-testid="artist-claim-existing">
+                                <div class="small text-warning-ink mt-1" data-testid="artist-claim-existing">
                                     An artist of this name exists:
                                     <a href="{{ path('artist_detail', {slug: claim.existingArtistSlug}) }}" target="_blank" rel="noopener">{{ claim.existingArtistName }}</a>
                                     ({{ claim.existingArtistPuzzlesCount }} puzzles) - approving hands over that artist.

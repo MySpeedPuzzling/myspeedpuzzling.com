@@ -693,8 +693,8 @@
   }
 
   > .is-against {
-    background: tint-color($warning, 80%);
-    color: shade-color($warning, 60%);
+    background: $warning-tint;
+    color: $warning-ink;
   }
 }
 

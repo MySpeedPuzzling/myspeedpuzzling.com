@@ -122,14 +122,14 @@
     color: $gray-600;
 
     &--warning {
-      color: shade-color($warning, 55%);
+      color: $warning-ink;
     }
   }
 
   &__cap {
     margin-bottom: 0;
     font-size: .85rem;
-    color: shade-color($warning, 55%);
+    color: $warning-ink;
   }
 
   // Narrow (a phone, a modal): the name and × on one line, its language and "Make main title" under it, a line between

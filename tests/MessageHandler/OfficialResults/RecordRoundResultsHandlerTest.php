@@ -8,16 +8,19 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetRoundResultsOverview;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultChangeOutcome;
 use SpeedPuzzling\Web\Services\RoundResultChangesParser;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Twig\Environment;
 
 final class RecordRoundResultsHandlerTest extends KernelTestCase
 {
@@ -409,6 +412,33 @@ final class RecordRoundResultsHandlerTest extends KernelTestCase
 
         self::assertSame('participant_already_in_round', $recorded->outcomes[0]->reason);
         self::assertFalse($this->database->fetchOne("SELECT 1 FROM competition_participant WHERE name = 'Somebody New'"));
+    }
+
+    /**
+     * A puzzle of 0 pieces is one whose count nobody knows (results-desk.md "A puzzle of 0 pieces"): any positive number
+     * of pieces placed is taken, the desk's state carries no piece count, and the result reads "1700 pcs" - never
+     * "of 0" or a negative missing.
+     */
+    public function testARoundWhosePuzzleHasZeroPiecesTakesAnyCountOfPieces(): void
+    {
+        $this->database->executeStatement('UPDATE puzzle SET pieces_count = 0 WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_1000_05]);
+
+        $recorded = $this->record([
+            self::change(self::filip(), 'result', null, ['piecesPlaced' => 1700]),
+            self::change(self::filip(), 'result', ['piecesPlaced' => 1700], ['piecesPlaced' => 0]),
+            self::change(self::anna(), 'missing_pieces', null, 12),
+        ]);
+
+        self::assertSame(['applied', 'rejected', 'applied'], self::statuses($recorded));
+        self::assertSame('invalid_pieces_placed', $recorded->outcomes[1]->reason);
+        self::assertSame(1700, $this->entryRow(OfficialResultsFixture::ENTRY_A_FILIP)['result_pieces_placed']);
+
+        $overview = self::getContainer()->get(GetRoundResultsOverview::class)->forRound(OfficialResultsFixture::ROUND_GROUP_A);
+        self::assertNull($overview->piecesCount);
+
+        $twig = self::getContainer()->get(Environment::class);
+        $shown = trim(strip_tags($twig->render('official_results/_result.html.twig', ['result' => RoundEntryResult::unfinished(1700), 'pieces_count' => $overview->piecesCount])));
+        self::assertSame('1700 pcs', $shown);
     }
 
     private function participantCount(): int

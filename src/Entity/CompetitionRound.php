@@ -487,7 +487,8 @@ class CompetitionRound implements EntityWithEvents
 
     /**
      * The piece count of the round's puzzle when the round has exactly one - the most pieces an unfinished official
-     * result can have placed is one less. Null for a round with no puzzle or several.
+     * result can have placed is one less. Null for a round with no puzzle or several, and for a puzzle whose piece count
+     * is not known (0 in the catalogue) - then any number of pieces placed is taken and nothing is counted as missing.
      */
     public function singlePuzzlePiecesCount(): null|int
     {
@@ -497,7 +498,7 @@ class CompetitionRound implements EntityWithEvents
 
         $roundPuzzle = $this->roundPuzzles->first();
 
-        return $roundPuzzle === false ? null : $roundPuzzle->puzzle->piecesCount;
+        return $roundPuzzle === false || $roundPuzzle->puzzle->piecesCount < 1 ? null : $roundPuzzle->puzzle->piecesCount;
     }
 
     /**

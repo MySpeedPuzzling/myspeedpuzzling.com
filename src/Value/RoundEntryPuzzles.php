@@ -23,7 +23,8 @@ use Ramsey\Uuid\Uuid;
  * 3. at most K items (`too_many_puzzles`);
  * 4. `atSeconds` 1..RoundEntryResult::MAX_SECONDS (`invalid_split`); a not-done item never before a done one, given
  *    splits strictly increase (`splits_out_of_order`);
- * 5. `piecesPlaced` 1..that puzzle's pieces − 1 (`invalid_pieces_placed`);
+ * 5. `piecesPlaced` 1..that puzzle's pieces − 1 (`invalid_pieces_placed`) - a puzzle of 0 pieces is one whose count is
+ *    not known: any positive number;
  * 6. with the result (`puzzles_mismatch`): did not start = no record; finished = exactly K items, all done, no split
  *    after the time and the last item's split (when given) = the time; unfinished = at least one item not done and
  *    pieces placed = Σ pieces of the done items + Σ `piecesPlaced` of the others; no result yet = anything.
@@ -146,7 +147,9 @@ final readonly class RoundEntryPuzzles
                 return 'invalid_split';
             }
 
-            if ($item->piecesPlaced !== null && ($item->piecesPlaced < 1 || $item->piecesPlaced > $piecesByRoundPuzzleId[$item->roundPuzzleId] - 1)) {
+            $pieces = $piecesByRoundPuzzleId[$item->roundPuzzleId];
+
+            if ($item->piecesPlaced !== null && ($item->piecesPlaced < 1 || (self::known($pieces) && $item->piecesPlaced > $pieces - 1))) {
                 return 'invalid_pieces_placed';
             }
         }
@@ -235,15 +238,22 @@ final readonly class RoundEntryPuzzles
     }
 
     /**
-     * The pieces of the chosen puzzles - what the entry places when it finishes them all.
+     * The pieces of the chosen puzzles - what the entry places when it finishes them all. Null when one of them has a
+     * piece count that is not known (0 pieces): then nothing is counted as missing.
      *
      * @param array<string, int> $piecesByRoundPuzzleId
      */
-    public function piecesCount(array $piecesByRoundPuzzleId): int
+    public function piecesCount(array $piecesByRoundPuzzleId): null|int
     {
         $total = 0;
         foreach ($this->items as $item) {
-            $total += $piecesByRoundPuzzleId[$item->roundPuzzleId] ?? 0;
+            $pieces = $piecesByRoundPuzzleId[$item->roundPuzzleId] ?? 0;
+
+            if (!self::known($pieces)) {
+                return null;
+            }
+
+            $total += $pieces;
         }
 
         return $total;
@@ -251,13 +261,20 @@ final readonly class RoundEntryPuzzles
 
     /**
      * The most pieces an entry of the round can place: its K biggest puzzles (K × the biggest is the write path's looser
-     * typo bound, unfinishedMaximum()).
+     * typo bound, unfinishedMaximum()). Null when a puzzle of the round has a piece count that is not known (0 pieces).
      *
      * @param array<string, int> $piecesByRoundPuzzleId
      */
-    public static function roundPiecesBound(int $toSolve, array $piecesByRoundPuzzleId): int
+    public static function roundPiecesBound(int $toSolve, array $piecesByRoundPuzzleId): null|int
     {
         $counts = array_values($piecesByRoundPuzzleId);
+
+        foreach ($counts as $pieces) {
+            if (!self::known($pieces)) {
+                return null;
+            }
+        }
+
         rsort($counts);
 
         return array_sum(array_slice($counts, 0, max(0, $toSolve)));
@@ -265,13 +282,32 @@ final readonly class RoundEntryPuzzles
 
     /**
      * The most pieces placed an unfinished result of a `pick` round may have when no record says more (A §2.2):
-     * K × the round's biggest puzzle − 1.
+     * K × the round's biggest puzzle − 1. Null = no bound: a puzzle of the round has a piece count that is not known.
      *
      * @param array<string, int> $piecesByRoundPuzzleId
      */
-    public static function unfinishedMaximum(int $toSolve, array $piecesByRoundPuzzleId): int
+    public static function unfinishedMaximum(int $toSolve, array $piecesByRoundPuzzleId): null|int
     {
-        return $piecesByRoundPuzzleId === [] ? 0 : $toSolve * max($piecesByRoundPuzzleId) - 1;
+        if ($piecesByRoundPuzzleId === []) {
+            return 0;
+        }
+
+        foreach ($piecesByRoundPuzzleId as $pieces) {
+            if (!self::known($pieces)) {
+                return null;
+            }
+        }
+
+        return $toSolve * max($piecesByRoundPuzzleId) - 1;
+    }
+
+    /**
+     * A puzzle's piece count is known when it is positive - the catalogue keeps 0 for a puzzle whose pieces nobody knows
+     * (results-desk.md "A puzzle of 0 pieces")
+     */
+    private static function known(int $pieces): bool
+    {
+        return $pieces > 0;
     }
 
     /**

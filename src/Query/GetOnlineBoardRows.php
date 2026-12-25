@@ -93,7 +93,7 @@ SELECT
     o.confirmation,
     o.camera_mode,
     (
-        SELECT CASE WHEN COUNT(*) = 1 THEN MAX(p.pieces_count) END
+        SELECT CASE WHEN COUNT(*) = 1 AND MIN(p.pieces_count) > 0 THEN MAX(p.pieces_count) END
         FROM competition_round_puzzle crp
         INNER JOIN puzzle p ON p.id = crp.puzzle_id
         WHERE crp.round_id = cr.id

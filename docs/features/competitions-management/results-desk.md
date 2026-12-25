@@ -110,6 +110,20 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   `piecesPlaced`. The box for pieces missing from a *finished* puzzle ("Finished, but pieces were missing:") shows only
   where they cost a penalty - a standing's rule (`round.penalisedMissing`) or a league's `penaliseFinishedMissing`
   (`leaguePenalisedMissing`) - or when a value is saved (never uneditable).
+- **A puzzle of 0 pieces** (2026-12-25: a round whose one puzzle had 0 pieces refused every count, checked against
+  "≤ 0 − 1"): 0 in the catalogue means the piece count is **not known**, exactly like no count at all. Any positive
+  number of pieces placed is taken, nothing is counted as missing and the result reads "1700 pcs", never "of 0" or a
+  negative missing. Said at the sources, so every reader takes its existing "not known" path:
+  `CompetitionRound::singlePuzzlePiecesCount()` (write path, online confirmation and review, advancing), the round
+  state / sheet / online board statements (`GetRoundResultsOverview`, `GetParticipantsSheetState`, `GetOnlineBoardRows`:
+  `MIN(pieces_count) > 0`), the sums of several puzzles (`GetStandingResults`, `GetLeagueStructure`,
+  `GetUnofficialResultRounds`, `UnofficialResultRules::piecesOf()`: unknown when any puzzle is), a `pick` round's puzzles
+  (`RoundPuzzleFormatView` sends `piecesCount: null`; `RoundEntryPuzzles` rule 5 has no upper limit for such a puzzle,
+  `piecesCount()` / `roundPiecesBound()` / `unfinishedMaximum()` are null when one counted puzzle is not known - JS twin
+  `official_results_puzzles.js`, `entryPieces()`), and the public pages (`GetPublishedRoundResults`, `PublishedRoundEntry::ownPiecesCount()`,
+  `UnfinishedPiecesCount`). An online "pieces left" report on such a round cannot become pieces placed: it waits for a
+  host. The personal add form's own rule (`UnfinishedResult`, 1 ≤ placed < the puzzle's pieces) is a separate feature
+  and unchanged.
 - **What it counts as in the league** (a league night, `leagueUnfinished` in the page's state - absent otherwise):
   "counts as 1:37:10 in the league" after the preview and under a saved unfinished result; on a night of several such
   leagues one line each, named. `LeagueUnfinishedTimes` asks the league's own code (`StandingCalculator::scoreOf()` +

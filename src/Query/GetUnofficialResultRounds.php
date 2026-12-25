@@ -46,7 +46,7 @@ readonly final class GetUnofficialResultRounds
 SELECT cr.id AS round_id, cr.name AS round_name, c.id AS competition_id, c.name AS competition_name, cr.category,
     cr.team_size, cr.minutes_limit, cr.stopwatch_status, cr.stopwatch_started_at, cr.stopwatch_stopped_at,
     o.unofficial_days, o.extra_minutes, cr.timezone, c.location_country_code AS country, cs.location_country_code AS series_country,
-    (SELECT SUM(p.pieces_count) FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = cr.id) AS pieces
+    (SELECT CASE WHEN bool_and(p.pieces_count > 0) THEN SUM(p.pieces_count) END FROM competition_round_puzzle crp INNER JOIN puzzle p ON p.id = crp.puzzle_id WHERE crp.round_id = cr.id) AS pieces
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 INNER JOIN competition_round cr ON cr.competition_id = c.id

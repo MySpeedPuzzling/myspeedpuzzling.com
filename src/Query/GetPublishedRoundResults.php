@@ -182,7 +182,8 @@ SQL;
 
         return new PublishedRoundResults(
             entries: $entries,
-            piecesCount: $onlyPuzzle?->piecesCount,
+            // 0 pieces = not known: "N pieces" only, nothing missing
+            piecesCount: $onlyPuzzle !== null && $onlyPuzzle->piecesCount > 0 ? $onlyPuzzle->piecesCount : null,
             profilePuzzleId: $profilePuzzleId,
             rankedCount: $rankedCount,
             // Somebody signed in, linked to nothing here, on a round with names nobody is linked to: maybe one is theirs

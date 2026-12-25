@@ -46,7 +46,8 @@ readonly final class RoundPuzzleFormatView implements \JsonSerializable
                 'name' => $slot->puzzle?->puzzleName,
                 'brand' => $slot->puzzle?->manufacturerName,
                 'imageUrl' => $slot->puzzle !== null ? ($this->imageUrls[$slot->roundPuzzleId] ?? null) : null,
-                'piecesCount' => $this->piecesCounts[$slot->roundPuzzleId] ?? null,
+                // 0 pieces = not known: the pages read null as "no upper limit, nothing missing"
+                'piecesCount' => ($this->piecesCounts[$slot->roundPuzzleId] ?? 0) > 0 ? $this->piecesCounts[$slot->roundPuzzleId] : null,
             ], $this->slots),
         ];
     }

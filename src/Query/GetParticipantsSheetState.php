@@ -243,7 +243,8 @@ SELECT
     {$leagueNight} AS is_league_night
 FROM competition_round cr
 LEFT JOIN LATERAL (
-    SELECT CASE WHEN COUNT(*) = 1 THEN MAX(puzzle.pieces_count) END AS pieces_count
+    -- A puzzle of 0 pieces = its count is not known (results-desk.md "A puzzle of 0 pieces")
+    SELECT CASE WHEN COUNT(*) = 1 AND MIN(puzzle.pieces_count) > 0 THEN MAX(puzzle.pieces_count) END AS pieces_count
     FROM competition_round_puzzle crp
     INNER JOIN puzzle ON puzzle.id = crp.puzzle_id
     WHERE crp.round_id = cr.id

@@ -105,7 +105,7 @@ export function itemsRefusal(items, round) {
 
         const count = pieces.get(idOf(item));
 
-        if (given(item.piecesPlaced) && (item.piecesPlaced < 1 || (count !== null && item.piecesPlaced > count - 1))) {
+        if (given(item.piecesPlaced) && (item.piecesPlaced < 1 || (count > 0 && item.piecesPlaced > count - 1))) {
             return 'invalid_pieces_placed';
         }
     }
@@ -217,10 +217,10 @@ export function duration(items, index) {
 
 /**
  * RoundEntryPuzzles::unfinishedMaximum() - the most pieces placed an unfinished result without a record may have:
- * K × the round's biggest puzzle − 1.
+ * K × the round's biggest puzzle − 1. Null = no bound: a puzzle of the round has a piece count nobody knows (0 or none).
  */
 export function unfinishedMaximum(round) {
     const counts = (round?.puzzles ?? []).map((puzzle) => puzzle.piecesCount ?? 0);
 
-    return counts.length === 0 ? 0 : (round?.toSolve ?? 0) * Math.max(...counts) - 1;
+    return counts.length === 0 ? 0 : (counts.every((count) => count > 0) ? (round?.toSolve ?? 0) * Math.max(...counts) - 1 : null);
 }

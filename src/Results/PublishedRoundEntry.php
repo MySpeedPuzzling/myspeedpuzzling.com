@@ -178,7 +178,8 @@ readonly final class PublishedRoundEntry
 
         $pieces = 0;
         foreach ($this->puzzleChips as $chip) {
-            if ($chip->puzzle === null) {
+            // Hidden, or 0 pieces = a count nobody knows
+            if ($chip->puzzle === null || $chip->puzzle->piecesCount < 1) {
                 return null;
             }
 

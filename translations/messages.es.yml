@@ -723,7 +723,7 @@ loading_place:
   "empty":
     "solo":
       "title": "¿Con quién quieres compararte?"
-      "text": "Añade a un amigo, a alguien de tu club o a quien quieras: verás quién es más rápido en los puzzles que habéis resuelto los dos."
+      "text": "Añade a un amigo, a alguien de tu club o a quien quieras: verás quién es más rápido en los puzzles resueltos por ambos."
       "button": "Añadir un jugador"
     "pairs":
       "title": "Compara parejas"
@@ -1936,13 +1936,13 @@ competition_referees:
   "puzzling_team":
     "renamed": "%player% puso a tu pareja/equipo el nombre «%name%»."
     "name_removed": "%player% quitó el nombre de tu pareja/equipo."
-    "results_shared": "%player% te ha añadido a resultados que hicisteis juntos."
+    "results_shared": "%player% te ha añadido a resultados que hicieron juntos."
   "guest_claim":
     "requested": "%player% dice que es “%guest%” en resultados que guardaste. Confirma, por favor, si es así."
     "accepted": "%player% confirmó que eres “%guest%”. Esos resultados ya están en tu historial."
   "guest_link":
-    "requested": "%player% dice que eres «%guest%» en resultados que armasteis juntos. ¿Eres tú?"
-    "accepted": "%player% confirmó que es «%guest%». Vuestros resultados juntos ya están en su historial."
+    "requested": "%player% dice que eres «%guest%» en resultados que armaron juntos. ¿Eres tú?"
+    "accepted": "%player% confirmó que es «%guest%». Los resultados que armaron juntos ya están en su historial."
   reactions:
       applause_named_alone: "Aplausos de %name% para tu resultado en %puzzle%"
       applause_named: "Aplausos de %name% y 1 más para tu resultado en %puzzle%|Aplausos de %name% y %count% más para tu resultado en %puzzle%"
@@ -3368,8 +3368,8 @@ badges:
         <li><strong>Unirse con el enlace de la competición</strong> funciona sin cuenta. Escribes tu nombre y tu país, los nombres de tu pareja o equipo y, si quieres que te enviemos tu enlace personal, un correo electrónico. Los nombres y los resultados son públicos como en cualquier otro evento (sección 21); el correo solo lo ven los organizadores y se borra 60 días después del último día del evento. Un jugador con cuenta al que elijas como compañero solo queda vinculado si acepta. Algunos eventos tienen su propia página de entrada: escribes la contraseña del evento y tu nombre, y si el nombre no aclara quién eres, un organizador te deja entrar. Guardamos con el evento los nombres que se escriben allí (el tuyo y el de un compañero o el de la persona a la que sustituyes), la hora y la respuesta del organizador.</li>
         <li><strong>Fotos como prueba de tu tiempo:</strong> antes de la ronda, la página te explica las fotos y confirmas que lo has leído; sin esa confirmación no puedes participar online. Después, la página toma una foto pequeña cada 30 segundos (cada 10 segundos en los 3 últimos minutos antes del inicio), una de tu tapete vacío, una al inicio y otra al final, y cada vez que tocas «Terminado» – o levantas las manos, si el organizador usa la detección del final – una foto a tamaño completo con los fotogramas de los 5 segundos de antes y de después. Las fotos muestran tu puzzle y tu mesa, y pueden mostrar tus manos, tu cara o tu habitación. Se suben directamente a nuestro almacenamiento[[cloudflare_storage]] en Cloudflare[[/cloudflare_storage]] (sección 13).</li>
         [[timelapse]]<li><strong>Time-lapse</strong>, si la ronda lo ofrece: un vídeo corto de tu puzzle de principio a fin, hecho con una imagen que tu cámara toma cada 3 segundos. Es una elección aparte, separada de las fotos anteriores: el interruptor «Hacer mi timelapse» de la página de la competición está desactivado hasta que tú lo actives, y esas imágenes solo se toman mientras está activado. Sin él no hay time-lapse y participas como siempre. Si lo vuelves a desactivar, borramos las imágenes y los vídeos que ya se hicieron en ese evento. Las imágenes muestran lo mismo que las fotos anteriores y se suben directamente a nuestro almacenamiento[[cloudflare_storage]] en Cloudflare[[/cloudflare_storage]]; con ellas hacemos el vídeo. Puedes ver y descargar tu propio time-lapse mientras exista el vídeo (mira la tabla de abajo); nadie más puede descargarlo. Los demás, también los organizadores, solo pueden verlo si lo permites – mientras exista el vídeo – y puedes dejar de compartirlo en cualquier momento. La única excepción es resolver el puzzle por adelantado (más abajo). En una pareja o un equipo, el time-lapse muestra a todos los de tu mesa, así que quien lleva el móvil pregunta antes a los demás.</li>[[/timelapse]]
-        [[timelapse]]<li><strong>Resolver el puzzle por adelantado</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle por adelantado. Hasta que termina la ronda, solo tú, los organizadores y el equipo de MySpeedPuzzling podéis ver tu puzzle, y tu cámara permanece apagada en la sala común y en el estudio del evento. Si los organizadores lo aceptan, se convierte después en un resultado oficial. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
-        <li><strong>Tu resultado y su foto en tu perfil</strong>: si participas con tu sesión iniciada, tu resultado se añade solo a tu perfil en cuanto es oficial. Puedes desactivarlo para ti en la página de la competición, y un mismo interruptor vale para el resultado y su foto. Mientras el organizador mantenga el puzzle en secreto, el resultado espera oculto en tu perfil: nadie más ve el tiempo, la foto ni el puzzle, y aparece solo cuando se revela el puzzle. Una pareja o un equipo recibe un único resultado compartido. Se añade con la cuenta de una de las personas que lo forman, junto con las demás, y solo ella decide sobre la foto. La foto es la foto a tamaño completo más nítida que toma la cámara en los primeros segundos después de terminar. La ves al terminar y puedes quitarla. Los demás la ven solo si se la muestras, como cualquier foto de tus resultados (sección 23): si «Mostrar a los demás» ya está activado para tus fotos nuevas, la ve cualquiera que pueda ver el resultado; si no, allí solo la veis tú y los demás del resultado hasta que actives el interruptor, que está junto a la foto justo al terminar. Puedes desactivarlo o quitar la foto en cualquier momento; las fotos guardadas como prueba de tu tiempo se quedan hasta que termina su plazo. Si participas como invitado, no se añade nada a ningún perfil.</li>
+        [[timelapse]]<li><strong>Resolver el puzzle por adelantado</strong>, si el organizador lo permite en una ronda: haces el puzzle antes de la ronda, con el reloj y la cámara de la página de la competición. La cámara toma una foto de la caja cerrada con un código al lado, una cada pocos segundos mientras haces el puzzle y otra del final; con las imágenes de mientras haces el puzzle hacemos un vídeo time-lapse, que puedes descargar. Antes de cada intento, la página te pide tu consentimiento; sin él no puedes resolver el puzzle por adelantado. Hasta que termina la ronda, solo tú, los organizadores y el equipo de MySpeedPuzzling pueden ver tu puzzle, y tu cámara permanece apagada en la sala común y en el estudio del evento. Si los organizadores lo aceptan, se convierte después en un resultado oficial. Como las imágenes prueban el resultado de una ronda que aún no se ha celebrado, los días que las conservamos cuentan desde el final de esa ronda (consulta la tabla de abajo); si la ronda no llega a celebrarse, cuentan desde su final previsto y las imágenes de mientras haces el puzzle se guardan 30 días. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que elimines tu cuenta.</li>[[/timelapse]]
+        <li><strong>Tu resultado y su foto en tu perfil</strong>: si participas con tu sesión iniciada, tu resultado se añade solo a tu perfil en cuanto es oficial. Puedes desactivarlo para ti en la página de la competición, y un mismo interruptor vale para el resultado y su foto. Mientras el organizador mantenga el puzzle en secreto, el resultado espera oculto en tu perfil: nadie más ve el tiempo, la foto ni el puzzle, y aparece solo cuando se revela el puzzle. Una pareja o un equipo recibe un único resultado compartido. Se añade con la cuenta de una de las personas que lo forman, junto con las demás, y solo ella decide sobre la foto. La foto es la foto a tamaño completo más nítida que toma la cámara en los primeros segundos después de terminar. La ves al terminar y puedes quitarla. Los demás la ven solo si se la muestras, como cualquier foto de tus resultados (sección 23): si «Mostrar a los demás» ya está activado para tus fotos nuevas, la ve cualquiera que pueda ver el resultado; si no, allí solo la ven tú y los demás del resultado hasta que actives el interruptor, que está junto a la foto justo al terminar. Puedes desactivarlo o quitar la foto en cualquier momento; las fotos guardadas como prueba de tu tiempo se quedan hasta que termina su plazo. Si participas como invitado, no se añade nada a ningún perfil.</li>
         <li><strong>La detección del final</strong>, si el organizador la activa, reconoce las manos levantadas en el propio teléfono: el análisis se hace solo en el teléfono, y solo se nos envía el momento que reconoció, junto con las fotos descritas arriba. Reconoce una postura, no quién eres. Nuestro propio servidor también puede revisar las fotos del final para ver si faltan piezas; el resultado solo sirve de orientación a las personas que revisan la ronda.</li>
         <li><strong>Datos de la ronda:</strong> cuándo estuvo listo tu teléfono, los toques y otros momentos que comunica con su hora exacta (también cuando la página estaba en segundo plano o perdió la cámara o la conexión), la calidad de la conexión y de la sincronización del reloj, un identificador que la página crea para tu dispositivo, la identificación de tu navegador, el tamaño de la pantalla y los ajustes de la cámara, y lo que indicas cuando se acaba el tiempo (piezas que faltan o piezas colocadas). Estos datos se conservan con tu entrada en la competición.</li>
         <li><strong>Vídeo en directo</strong>, si el organizador lo activa: desde que tocas «Todo listo», la cámara de tu puzzle se envía en directo a la sala de vídeo del evento, donde los organizadores la ven en la sala de control. <strong>Todos los que participan ese día en el evento están en la misma sala de vídeo, también los de sus otras rondas.</strong> Nuestras páginas solo les muestran la cámara de tu puzzle donde el organizador lo permite, pero el servicio de vídeo no puede impedir técnicamente que un participante la reciba, así que cuenta con que todos ellos pueden verla. Todos los participantes oyen la voz del presentador. El presentador puede invitarte al <strong>estudio</strong>, donde hablas con tu cámara y tu micrófono ante el público; solo apareces allí si tocas «Entrar», y puedes salir en cualquier momento. Los demás te ven con el nombre con el que estás inscrito en el evento, como en los resultados oficiales, con tu país y tu foto de perfil; si tocan tu nombre, también ven tu rating y tu nivel. Con un perfil privado no ven nada de tu perfil, solo ese nombre y el país que introdujeron los organizadores. Si haces privado tu perfil mientras estás conectado, los demás ven el cambio en un minuto aproximadamente, sin que tengas que volver a entrar; lo mismo vale para la sala común. Los nombres vienen de nuestros propios servidores; el vídeo en directo pasa por Cloudflare (sección 13). <strong>No damos tu nombre a Cloudflare.</strong> Recibe un número aleatorio que te representa, la imagen y el sonido mientras dura la llamada y, como en cualquier conexión, tu dirección IP. La página de vídeo también le envía estadísticas de la llamada: la calidad de la conexión y datos de tu dispositivo y navegador. Los nombres de tus cámaras, micrófonos y altavoces no se envían a Cloudflare. Borramos en Cloudflare el registro de tu número a partir de siete días después de que termine el evento, en cuanto ya no hay nadie en la sala de vídeo. Cloudflare guarda datos de las llamadas pasadas con ese número, como las horas a las que entraste y saliste: esos datos no podemos borrarlos, y Cloudflare no indica cuánto tiempo los conserva. Para las estadísticas de las llamadas indica 6 meses. Si ves el estudio en la página pública del evento, tu navegador también se conecta a Cloudflare. Cloudflare recibe entonces tu dirección IP y estadísticas de la llamada, con un número aleatorio creado para esa visita. Ese número no lo guardamos, así que no podemos relacionarlo contigo, y no lo borramos en Cloudflare. No grabamos el vídeo en directo ni hacemos que Cloudflare lo grabe; aun así, como en cualquier videollamada, otro participante podría grabar su propia pantalla.</li>
@@ -6172,7 +6172,7 @@ event_photos:
         meta_description: "Fotos de %event% en MySpeedPuzzling: las fotos de puzzles terminados que compartieron los jugadores."
         share: "Compartir"
         share_title: "Fotos de %event%"
-        not_public: "Solo tú y el equipo del evento veis esta página. Las fotos aparecerán aquí cuando el evento esté publicado y aprobado."
+        not_public: "Solo tú y el equipo del evento pueden ver esta página. Las fotos aparecerán aquí cuando el evento esté publicado y aprobado."
         footer: "Las fotos son de los jugadores que las hicieron. Cada jugador puede dejar de mostrar las suyas en cualquier momento."
         report_sign_in: "Inicia sesión para denunciar una foto."
         report_without_account: "¿Sales en una foto y no tienes cuenta? Escribe a %email%."
@@ -8437,7 +8437,7 @@ favorite_puzzlers:
     "link": "Ahora tiene cuenta"
     "link_code_label": "¿Quién es?"
     "link_submit": "Preguntarle"
-    "link_help": "Búscalo por nombre o por código de jugador. Se le pedirá que lo confirme: cuando lo haga, vuestros resultados juntos aparecerán también en su historial y el invitado pasará a ser ese jugador en todos los puzzles que armasteis juntos."
+    "link_help": "Búscalo por nombre o por código de jugador. Se le pedirá que lo confirme: cuando lo haga, los resultados juntos aparecerán también en su historial y el invitado pasará a ser ese jugador en todos los puzzles que armaron juntos."
     "link_search_placeholder": "Nombre o #código de jugador"
     "link_no_results": "No hemos encontrado a nadie. Prueba con su código de jugador: está en su perfil."
     "link_favorite": "En tus favoritos"
@@ -8447,7 +8447,7 @@ favorite_puzzlers:
     "intro": "¿Alguien guardó resultados contigo como invitado, solo con tu nombre y sin cuenta? Aquí están los invitados cuyo nombre coincide con el tuyo. Elige uno, revisa los resultados y pide a esa persona que lo confirme. Los resultados son suyos, así que decide ella."
     "entry_title": "Encuentra resultados contigo"
     "entry_text": "¿Montaste puzles con alguien que te guardó como invitado? Lleva esos resultados a tu historial."
-    "import_hint": "¿Tu pareja guardó algunos de vuestros resultados en pareja? También pueden llegar a tu historial."
+    "import_hint": "¿Tu pareja guardó algunos de los resultados en pareja? También pueden llegar a tu historial."
     "pending_title": "Esperando un sí"
     "pending_line": "%player% · “%guest%”"
     "pending_since": "Pedido el %date%"
@@ -8490,7 +8490,7 @@ favorite_puzzlers:
       "refused": "De acuerdo, no ha cambiado nada."
   "guest_link":
     "title": "¿Eres tú?"
-    "question": "%player% dice que eres «%guest%», un invitado sin cuenta en los resultados que armasteis juntos."
+    "question": "%player% dice que eres «%guest%», un invitado sin cuenta en los resultados que armaron juntos."
     "see_profile": "Ver su perfil"
     "explain": "Si lo confirmas, este resultado pasa a formar parte de tu historial y «el invitado» pasas a ser tú. Si no eres tú, recházalo: nada cambia y nadie se entera.|Si lo confirmas, estos %count% resultados pasan a formar parte de tu historial y «el invitado» pasas a ser tú. Si no eres tú, recházalo: nada cambia y nadie se entera."
     "accept": "Sí, soy yo"
@@ -8987,8 +8987,8 @@ duplicate_check:
         own_today: "Guardaste exactamente %time% en este rompecabezas hoy a las %clock%"
         own: "Ya guardaste exactamente %time% en este rompecabezas para el %date%"
         own_other_day: "Tienes %time% en este rompecabezas del %date%"
-        with_viewer_pair: "%name% ya guardó vuestro resultado en pareja con exactamente %time% (%date%) – está en tu perfil"
-        with_viewer_team: "%name% ya guardó vuestro resultado en equipo con exactamente %time% (%date%) – está en tu perfil"
+        with_viewer_pair: "%name% ya guardó el resultado en pareja con exactamente %time% (%date%) – está en tu perfil"
+        with_viewer_team: "%name% ya guardó el resultado en equipo con exactamente %time% (%date%) – está en tu perfil"
         teammate: "%name% ya tiene exactamente %time% en este rompecabezas del %date%"
         teammate_other_day: "%name% tiene %time% en este rompecabezas del %date%"
 
@@ -11891,7 +11891,7 @@ compete:
         watching: "{1}1 mirando|[0,Inf[%count% mirando"
         public: "El escenario es público: también puede verlo gente de fuera del evento."
         watch_here: "Ver el escenario aquí"
-        watch_here_line: "El escenario se ve en el móvil con el que competís."
+        watch_here_line: "El escenario se ve en el móvil con el que compiten."
         join: "Unirme"
         not_now: "Ahora no"
         on_stage: "Estás en el escenario - todos te ven y te oyen."
@@ -11964,7 +11964,7 @@ compete:
         team_label: "Equipo"
         your_team: "Tu equipo: %name%"
         team_one_phone: "Tu equipo compite con un solo móvil. Cualquier miembro del equipo puede abrir su propio enlace: cronometra el móvil que esté listo el último."
-        team_one_phone_only_link: "Tu equipo compite con un solo móvil y este es el único enlace de tu equipo. Ábrelo en el móvil con el que vais a montar el puzzle."
+        team_one_phone_only_link: "Tu equipo compite con un solo móvil y este es el único enlace de tu equipo. Ábrelo en el móvil con el que van a montar el puzzle."
         team_one_phone_some_links: "Tu equipo compite con un solo móvil: cronometra el que esté listo el último."
         consent_team: "Tú llevas el móvil de tu equipo: al aceptar, aceptas en nombre de todos los de tu mesa. Avísales antes."
         not_you: "¿No eres tú?"
@@ -13371,16 +13371,16 @@ insights:
             members: "Del ritmo de cada uno"
             own_time: "De tu propio ritmo"
         basis:
-            together: "{1}De vuestro 1 resultado juntos.|[0,Inf[De vuestros %count% resultados juntos."
+            together: "{1}De 1 resultado juntos.|[0,Inf[De los %count% resultados juntos."
             members: "Del ritmo propio de cada persona."
             own_time: "De tu propio ritmo."
-        for_you_two: "%time% para vosotros dos"
+        for_you_two: "%time% para los dos"
         for_your_team: "%time% para tu equipo"
-        most_likely_two: "Lo más probable para vosotros dos"
+        most_likely_two: "Lo más probable para los dos"
         most_likely_team: "Lo más probable para tu equipo"
         # A rough estimate promises less
-        rough_two: "Para vosotros dos"
-        rough_team: "Para vuestro equipo"
+        rough_two: "Para los dos"
+        rough_team: "Para tu equipo"
         rough_label: "Nuestra estimación aproximada"
         rough_why:
             puzzle: "Una estimación aproximada · la dificultad de un puzzle la sabemos por los primeros intentos en solitario, y de este aún hay muy pocos"
@@ -13388,8 +13388,8 @@ insights:
             other: "Una estimación aproximada"
         # Why a rough estimate is rough when the line-up has a guest (RoughEstimateNote): one = by name, many = 2+ guests
         rough_guest:
-            one: "Una estimación aproximada · %name% participa sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
-            many: "Una estimación aproximada · en tu equipo hay %count% personas sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada resultado conjunto que añadáis."
+            one: "Una estimación aproximada · %name% participa sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada nuevo resultado conjunto."
+            many: "Una estimación aproximada · en tu equipo hay %count% personas sin cuenta, así que aún no tenemos sus tiempos en solitario. Se afinará con cada nuevo resultado conjunto."
         none: "Aún no hay estimación para este grupo."
         alone: "En solitario: %time%"
         empty:
@@ -13400,14 +13400,14 @@ insights:
         shown_now: "(mostrado ahora)"
         row:
             together: "{1}1 juntos|[0,Inf[%count% juntos"
-            never: "Aún no habéis armado juntos"
+            never: "Aún sin puzzles juntos"
             no_estimate: "aún sin estimación"
         chooser:
             title: "Estimar para"
         people:
             title: "Elige personas"
             none: "Aún no hay a quién elegir. Las personas aparecen aquí cuando tienen tiempos propios."
-            pair_hint: "Vuestro tiempo juntos con cada persona. Toca una para verlo."
+            pair_hint: "Tu tiempo en pareja con cada persona. Toca una para verlo."
             team_hint: "Marca a todas las personas de tu equipo."
             filter: "Buscar a una persona"
             no_match: "Nadie coincide."
@@ -14292,7 +14292,7 @@ partner_finder:
         looking_for_pair: "Pareja"
         looking_for_team: "Un equipo al que unirme"
         teams_of: "equipos de %size%"
-        group_pair_hint: "Un grupo busca un equipo: dos ya sois pareja."
+        group_pair_hint: "Un grupo busca un equipo: dos personas ya son una pareja."
         goal: "Mi objetivo"
         strengths: "Se me da bien"
         strengths_limit: "Hasta %max%."
@@ -14478,9 +14478,9 @@ partner_finder:
         custom_strength_too_long: "«%chip%» es demasiado largo: como máximo %max% caracteres."
         custom_strength_characters: "No uses < ni >."
         group_size: "Solo o un grupo de hasta %max% personas."
-        needed: "Indica cuántas personas más necesitáis."
+        needed: "Indica cuántas personas más hacen falta."
         looking_for: "Elige lo que buscas."
-        pair_for_group: "Dos ya sois pareja: un grupo busca un equipo."
+        pair_for_group: "Dos personas ya son una pareja: un grupo busca un equipo."
         co_members: "Añade como máximo tantos puzzlers como tiene tu grupo además de ti."
         languages: "Elige como máximo %max% idiomas."
         note_too_long: "La nota puede tener como máximo %max% caracteres."
@@ -14696,7 +14696,7 @@ listing_request:
         send_answers: "Enviar respuestas"
         open_chat: "Abrir chat"
         reply_in_chat: "Responder en el chat"
-        seller_hint: "Cuando un puzzle haya cambiado de manos, márcalo como vendido a %name%: sale de tu lista y podéis valoraros."
+        seller_hint: "Cuando un puzzle haya cambiado de manos, márcalo como vendido a %name%: sale de tu lista y pueden valorarse mutuamente."
         buyer_hint: "Cuando %name% diga que sí, el puzzle quedará reservado para ti y se abrirá un chat."
     answer:
         yes: "Sí, reservarlo"
@@ -15346,7 +15346,7 @@ data_import:
         needs_exact_day: "El resultado no tiene fecha. Abre la fila y ponle un día, un mes o un año."
         puzzle_not_available: "El puzzle ya no se puede elegir. Elige el puzzle de nuevo."
         similar_result_exists: "Tu perfil ya tiene un resultado de este puzzle que se parece a esta fila: el mismo tiempo otro día, o el mismo día con otro tiempo. Si fue otra vez que lo montaste, añádelo igualmente."
-        somebody_elses_result: "Otra persona ya registró un resultado en pareja o en equipo de este puzzle con este día y este tiempo. Si lo montasteis juntos, mejor pídele que te vincule; o añádelo igualmente."
+        somebody_elses_result: "Otra persona ya registró un resultado en pareja o en equipo de este puzzle con este día y este tiempo. Si lo montaron juntos, mejor pídele que te vincule; o añádelo igualmente."
         said_already_on_profile: "Tu archivo dice que este resultado ya está en MySpeedPuzzling, y no lo hemos encontrado. Añádelo igualmente si falta."
         people_do_not_fit_type: "La fila dice pareja o equipo y no nombra a nadie, o dice individual y nombra a personas. Abre la fila e indica con quién montaste el puzzle."
         unusual_time: "El tiempo es poco habitual para ti y este puzzle. Si es correcto, dilo y se añadirá."
@@ -16134,7 +16134,7 @@ data_import:
         rows: "{1}1 fila|[0,Inf[%count% filas"
         who: "¿Quién es %name%?"
         maybe: "quizá"
-        solved_together: "Ya tenéis resultados juntos"
+        solved_together: "Ya hay resultados juntos"
         save: "Guardar"
         ask_hint: "En los resultados que ya añadiste, «%guest%» es un invitado. Solo esa persona puede convertir al invitado en su propio perfil."
         ask: "Pedir a %player% que confirme que es «%guest%»"
@@ -16389,7 +16389,7 @@ import_guide:
         a2: "Sí: una fila, varias filas, una tanda o todo lo que añadió una importación. Antes ves qué desaparece. Un resultado que cambiaste después se conserva salvo que digas lo contrario."
         q3: "¿Quién ve mi archivo?"
         a3: "Solo tú. Lo guardamos 30 días y luego se elimina; lo que añadiste se queda en tu perfil."
-        q4: "¿Y los puzzles que no tenéis?"
+        q4: "¿Y los puzzles que no están en MySpeedPuzzling?"
         a4: "Se guardan, con sus resultados, en una página que solo ves tú. No cuentan en estadísticas ni clasificaciones hasta que se emparejen con un puzzle de nuestra base de datos; te avisamos cuando aparezca uno."
         q5: "Mi pareja está en MySpeedPuzzling: ¿también recibe el resultado?"
         a5: "Si tu archivo tiene su código de jugador, sí. Un simple nombre es un invitado salvo que digas quién es; entonces se le avisa una vez y el resultado está también en su perfil."
@@ -16535,7 +16535,7 @@ unlisted_puzzles:
     reason:
         needs_exact_day: "El resultado no tiene fecha, así que sigue fuera del catálogo. Sin fecha no se puede añadir a tu perfil."
         similar_result_exists: "Tu perfil ya tiene un resultado de ese puzzle que se parece a este: el mismo tiempo otro día, o el mismo día con otro tiempo. Sigue fuera del catálogo para que nada se añada dos veces."
-        somebody_elses_result: "Otra persona ya registró un resultado en pareja o equipo de ese puzzle con este día y tiempo. Sigue fuera del catálogo: si lo resolvisteis juntos, pídele que te vincule."
+        somebody_elses_result: "Otra persona ya registró un resultado en pareja o equipo de ese puzzle con este día y tiempo. Sigue fuera del catálogo: si lo resolvieron juntos, pídele que te vincule."
         people_do_not_fit_type: "El resultado dice pareja o equipo y no nombra a nadie, o dice individual y nombra personas. Sigue fuera del catálogo."
         unusual_time: "El tiempo es inusual para ti y ese puzzle, así que sigue fuera del catálogo."
         first_try_taken: "El resultado dice primer intento y ya tienes un primer intento en ese puzzle. Sigue fuera del catálogo."
@@ -17038,7 +17038,7 @@ competition_toolkit:
         unpublish_text: "Los enlaces y la tabla en tu web dejarán de funcionar. Puedes publicarla de nuevo cuando quieras."
         delete_text: "Las rondas y sus resultados se quedan como están."
         delete_public_text: "Su página pública y la tabla en tu web dejarán de funcionar. Las rondas y sus resultados se quedan como están."
-        form_help: "Hasta que la publiques, solo la veis tú y tu equipo."
+        form_help: "Hasta que la publiques, solo tú y tu equipo pueden verla."
         what: "Qué clasifica"
         which_rounds: "Rondas que se suman"
         stages_for: "El cuadro se puede usar para: %categories%."
@@ -18537,7 +18537,7 @@ event_wizard:
         share_help: "Envía el enlace a tus jugadores."
         share_do: "Compartir"
         publish: "Publícalo"
-        publish_help: "Hasta entonces solo lo veis tú y tu equipo."
+        publish_help: "Hasta entonces solo tú y tu equipo pueden verlo."
         manage_event: "Gestionar el evento"
         manage_series: "Gestionar la serie"
         manage_league: "Gestionar la liga"
@@ -21216,7 +21216,7 @@ league_ranking:
         unpublish: "Ocultar el ranking"
         publish_explainer: "Todo el mundo verá la tabla y de dónde viene cada punto."
         publish_waiting: "%count% resultado espera a que digas de quién es; hasta entonces no cuenta para nadie.|%count% resultados esperan a que digas de quién son; hasta entonces no cuentan para nadie."
-        unpublish_explainer: "Solo tú y tu equipo veréis el ranking. No se borra nada y puedes volver a publicarlo cuando quieras."
+        unpublish_explainer: "Solo tú y tu equipo podrán ver el ranking. No se borra nada y puedes volver a publicarlo cuando quieras."
         waiting_title: "%count% resultado en espera: ¿de quién es?|%count% resultados en espera: ¿de quién son?"
         waiting_text: "No estábamos seguros de quién es, así que no cuenta para nadie hasta que lo digas. Basta un toque en cada uno."
         review_title: "%count% persona por revisar|%count% personas por revisar"
@@ -21442,15 +21442,15 @@ league_ranking:
         lists_changed: "Tus listas acaban de cambiar: alguien más ha añadido o quitado una. Échale un vistazo y añádela de nuevo."
         rule_range: "Elige un número del %min% al %max%."
     preview:
-        banner: "Vista previa - este ranking aún no está publicado. Solo tú y los demás organizadores podéis verlo."
+        banner: "Vista previa - este ranking aún no está publicado. Solo tú y los demás organizadores pueden verlo."
         back_to_manage: "Volver a la gestión del ranking"
         hidden_names: "%count% lista tuya todavía no está en esta tabla: sus nombres aún no se pueden mostrar. Los visitantes tampoco verán a esas personas ni sus puntos.|%count% listas tuyas todavía no están en esta tabla: sus nombres aún no se pueden mostrar. Los visitantes tampoco verán a esas personas ni sus puntos."
         hidden_names_link: "Tus listas"
     names:
         title: "Nombres de tus listas"
-        help: "Cada lista tiene su propia respuesta y puedes cambiarla cuando quieras. Mientras los nombres de una lista estén ocultos, solo tú y tu equipo veis a sus personas y sus puntos."
+        help: "Cada lista tiene su propia respuesta y puedes cambiarla cuando quieras. Mientras los nombres de una lista estén ocultos, solo tú y tu equipo pueden ver a sus personas y sus puntos."
         shown: "Todos ven estos nombres"
-        hidden: "Solo tú y tu equipo veis estos nombres"
+        hidden: "Solo tú y tu equipo pueden ver estos nombres"
         show: "Estos nombres se pueden mostrar"
         hide: "Ocultar los nombres"
     twice:
@@ -21561,9 +21561,9 @@ league_wizard:
         preview_ranked_apart: "Clasificación por separado: %places%, cada lugar con su propia tabla."
         preview_ranked_apart_groups: "Clasificación por separado: %places%, cada lugar con su propia tabla para cada grupo."
         preview_ranked_together: "Todos los lugares se clasifican juntos."
-        title: "¿Dónde y cuándo jugáis?"
+        title: "¿Dónde y cuándo se juega?"
         where: "Lugares"
-        where_help: "¿Jugáis en un lugar dos días? Añádelo dos veces, una por cada día."
+        where_help: "¿Se juega en un lugar dos días? Añádelo dos veces, una por cada día."
         place_name: "Lugar"
         place_name_placeholder: "p. ej. Café de la Esquina"
         weekday: "Día"
@@ -21611,7 +21611,7 @@ league_wizard:
         remove_division: "Quitar este grupo"
         groups_are_sides: "Los grupos son para niveles, como Competitivo y Relajado. Para %names% no los necesitas: los lugares ya dicen quién juega por cada bando."
         remove_groups: "Quitar estos grupos"
-        sides: "¿Vuestros lugares compiten entre sí?"
+        sides: "¿Los lugares compiten entre sí?"
         sides_no: "No"
         sides_no_help: "Cada lugar tiene su propio evento en el calendario con todas sus noches."
         sides_yes: "Sí, un bando contra otro"
@@ -22844,30 +22844,30 @@ recap_prediction:
     # A pair/team result (docs/features/pair-team-predictions/README.md); *_other: anybody outside the line-up
     group:
         # The flag on the bar
-        your_time: "Vuestro tiempo juntos"
+        your_time: "El tiempo juntos"
         rough_why:
             puzzle: "Solo una estimación aproximada: la dificultad de un puzzle la sabemos por los primeros intentos en solitario, y de este había muy pocos."
             together: "Solo una estimación aproximada: había muy pocos resultados juntos."
             other: "Solo una estimación aproximada."
         rough_guest:
-            one: "Solo una estimación aproximada: %name% participa sin cuenta, así que no tenemos sus tiempos en solitario. Mejora con cada resultado conjunto que añadáis."
-            many: "Solo una estimación aproximada: en vuestro equipo hay %count% personas sin cuenta, así que no tenemos sus tiempos en solitario. Mejora con cada resultado conjunto que añadáis."
+            one: "Solo una estimación aproximada: %name% participa sin cuenta, así que no tenemos sus tiempos en solitario. Mejora con cada nuevo resultado conjunto."
+            many: "Solo una estimación aproximada: en el equipo hay %count% personas sin cuenta, así que no tenemos sus tiempos en solitario. Mejora con cada nuevo resultado conjunto."
         rough_guest_other:
             one: "Solo una estimación aproximada: %name% participa sin cuenta, así que no hay tiempos suyos en solitario. Mejora con cada nuevo resultado conjunto."
             many: "Solo una estimación aproximada: en este equipo hay %count% personas sin cuenta, así que no hay tiempos suyos en solitario. Mejora con cada nuevo resultado conjunto."
         basis:
-            together: "Según vuestro resultado juntos|Según vuestros %count% resultados juntos"
+            together: "Según un resultado juntos|Según los %count% resultados juntos"
             members: "Según el ritmo de cada persona - aún hay pocos resultados juntos"
-            own_time: "Según vuestro tiempo anterior juntos en este puzzle"
+            own_time: "Según el tiempo anterior juntos en este puzzle"
         basis_short:
-            together: "Según vuestro resultado en común|Según vuestros %count% resultados en común"
+            together: "Según un resultado en común|Según los %count% resultados en común"
             members: "Según el ritmo de cada persona"
-            own_time: "Según vuestro tiempo anterior aquí"
+            own_time: "Según el tiempo anterior juntos aquí"
         next_try:
-            label: "Vuestro próximo intento juntos"
+            label: "El próximo intento juntos"
             rough: "solo una estimación aproximada"
         detail:
-            time: "Vuestro tiempo juntos: %time%."
+            time: "El tiempo juntos: %time%."
     detail:
         prediction: "Nuestra predicción: %range%."
         time: "Tu tiempo: %time%."
@@ -22996,9 +22996,9 @@ recap_prediction:
             headline:
                 "1": "Nos quedamos un poco cortos"
                 "2": "No acertamos con la estimación"
-                "3": "Seguimos conociendo vuestro ritmo"
+                "3": "Seguimos aprendiendo"
             message:
-                "1": "La bola de cristal aún os está conociendo."
+                "1": "La bola de cristal acaba de conocerlos."
                 "2": "¿Otro más juntos? ¡Por la ciencia!"
         after_break:
             headline_you:
@@ -23034,7 +23034,7 @@ recap_prediction:
                 "3": "¡Gran trabajo en equipo!"
                 "4": "¿Sin peleas por las piezas del borde?"
                 "5": "¿A quién le tocó el cielo?"
-                "6": "¡Chocad esos cinco!"
+                "6": "¡Choquen esos cinco!"
                 "7": "¿De quién era el codo sobre esa pieza?"
                 "8": "Los aperitivos también ayudaron, ¿no?"
             message_pair:
@@ -23577,7 +23577,7 @@ result_page:
         more: "Añadir más fotos"
         adding: "Añadiendo tu foto…"
         added: "Añadida a tu resultado. Solo la ves tú."
-        added_team: "Añadida a tu resultado. Solo la veis tú y tu equipo."
+        added_team: "Añadida a tu resultado. Solo tú y tu equipo pueden verla."
         added_public: "Añadida a tu resultado. Los demás también la ven, como tus otras fotos."
         partial: "Añadidas %added% de %count%. Elige las demás otra vez."
         full: "Añadidas %added% de %count%. En un resultado caben %max% fotos."
@@ -23587,7 +23587,7 @@ result_page:
             headline: "¡Tu primer resultado!"
             line: "Te damos la bienvenida a la mesa. Aquí empieza todo."
         two_of_you:
-            headline: "¡Ya sois dos!"
+            headline: "¡Ya son dos!"
             line: "Este puzzle tiene compañía."
         last:
             headline: "¡Todas las piezas en su sitio!"
@@ -23621,7 +23621,7 @@ result_page:
             line: "El primer tiempo individual en la tabla de este puzzle."
         faster:
             headline: "¡Más rápido que la última vez!"
-            line: "Ya os vais conociendo."
+            line: "Ya te va conociendo."
         again:
             headline: "¡Hecho una vez más!"
             line: "Siempre gusta ver a viejos amigos."
@@ -23646,13 +23646,13 @@ result_page:
         column_times: "%from% a %to%: %count% tiempo|%from% a %to%: %count% tiempos"
         pair:
             place: "N.º %rank% de %total% parejas en este puzzle"
-            took_longer: "%count% pareja tardó más que vosotros|%count% parejas tardaron más que vosotros"
+            took_longer: "%count% pareja tardó más que ustedes|%count% parejas tardaron más que ustedes"
             with_others: "En la tabla con %count% pareja más|En la tabla con %count% parejas más"
             first: "La primera pareja en este puzzle"
             first_text: "La próxima pareja ya tendrá un tiempo que mirar."
         team:
             place: "N.º %rank% de %total% equipos en este puzzle"
-            took_longer: "%count% equipo tardó más que vosotros|%count% equipos tardaron más que vosotros"
+            took_longer: "%count% equipo tardó más que ustedes|%count% equipos tardaron más que ustedes"
             with_others: "En la tabla con %count% equipo más|En la tabla con %count% equipos más"
             first: "El primer equipo en este puzzle"
             first_text: "El próximo equipo ya tendrá un tiempo que mirar."
@@ -23775,7 +23775,7 @@ result_picture:
         only_first: "En un resultado caben hasta %count% fotos. Solo está aquí la primera, y es solo para la imagen"
         together: "Fotos añadidas. El estilo «%style%» las reúne en una sola imagen"
         joins: "Se añade 1 foto a tu resultado. Solo la ves tú.|Se añaden %count% fotos a tu resultado. Solo las ves tú."
-        joins_team: "Se añade 1 foto a tu resultado. Solo la veis tú y tu equipo.|Se añaden %count% fotos a tu resultado. Solo las veis tú y tu equipo."
+        joins_team: "Se añade 1 foto a tu resultado. Solo tú y tu equipo pueden verla.|Se añaden %count% fotos a tu resultado. Solo tú y tu equipo pueden verlas."
         joins_public: "Se añade 1 foto a tu resultado. Los demás también la ven.|Se añaden %count% fotos a tu resultado. Los demás también las ven."
         kept_many: "%count% foto añadida a tu resultado|%count% fotos añadidas a tu resultado"
     edit:
@@ -24041,8 +24041,8 @@ organizer:
         rejected_organization: "Esta organización no se ha aprobado"
         draft_series: "Esta serie es un borrador"
         draft_organization: "Esta organización es un borrador"
-        draft_text_series: "Hasta que la publiques, solo tú y tu equipo la veis, con sus fechas."
-        draft_text_organization: "Hasta que la publiques, solo tú y tu equipo veis su página."
+        draft_text_series: "Hasta que la publiques, solo tú y tu equipo pueden verla, con sus fechas."
+        draft_text_organization: "Hasta que la publiques, solo tú y tu equipo pueden ver su página."
 
 event_manage:
     tabs:
@@ -24065,7 +24065,7 @@ event_manage:
         series_question: "¿Publicar la serie «%name%»?"
         series_text: "Con ella se publican todas sus fechas que no son borradores."
         unpublish_question: "¿Volver a dejar «%name%» como borrador?"
-        unpublish_text: "Solo tú y tu equipo lo veréis hasta que lo publiques de nuevo."
+        unpublish_text: "Solo tú y tu equipo podrán verlo hasta que lo publiques de nuevo."
         no_puzzle: "Todavía sin puzzle: %rounds%."
         organization_text: "Se harán públicos su página, su lugar en la lista de organizaciones y «Organizado por» en sus eventos."
         organization_contents: "Sus series y eventos se quedan como están: los públicos siguen públicos y los borradores siguen siendo borradores."
@@ -24561,7 +24561,7 @@ event_collection:
         adders_see: "Quien puede añadir puzzles siempre puede ver la lista."
         add:
             organisers: "Solo la organización"
-            organisers_help: "Vosotros completáis la lista."
+            organisers_help: "La organización completa la lista."
             chosen: "Personas elegidas"
             chosen_help: "Las eliges abajo después de guardar."
             attendees: "Asistentes"
@@ -25229,7 +25229,7 @@ organization_collection:
     page:
         title: "Nuestros puzzles"
         lead: "Puzzles para pedir prestados: abre una colección y pide uno."
-        lead_team: "Las colecciones de vuestra organización. Los demás solo ven las abiertas a todos o a las personas que habéis elegido."
+        lead_team: "Las colecciones de la organización. Los demás solo ven las abiertas a todos o a las personas elegidas."
     filter:
         label: "Libres o prestados"
         free: "Libres ahora"

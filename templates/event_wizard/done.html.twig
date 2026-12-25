@@ -37,7 +37,7 @@
             <h3 class="mng-row-title">{{ venue.labelKey|trans }}</h3>
             <p class="mng-row-sub mb-0">{{ venue.noteKey|trans(venue.noteParameters) }}</p>
             {{ include('event_wizard/_get_ready_copy.html.twig', {row: venue, solid: true}, with_context: false) }}
-            {% if venue.route is not null %}<p class="mt-2 mb-0"><a href="{{ path(venue.route, venue.routeParameters) }}">{{ (venue.done ? 'online_venue.settings.title' : venue.linkKey)|trans }}</a></p>{% endif %}
+            {% if venue.route is not null %}<p class="mt-2 mb-0"><a class="link-button link-button--quiet" href="{{ path(venue.route, venue.routeParameters) }}">{{ (venue.done ? 'online_venue.settings.title' : venue.linkKey)|trans }}</a></p>{% endif %}
         </section>
         {% if things is not empty %}
             <section class="mng-card mng-card--list wz-done mt-3" data-wizard-done-after-venue>{{ _self.things(things, name, false) }}</section>

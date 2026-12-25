@@ -16,7 +16,7 @@
     {%- set tools = tools|merge([{key: 'live', icon: 'bi-phone', label: in_menu ? 'league_manage.enter_times' : 'results_desk.tools.live_entry', url: path('live_results', {roundId: round_id}|merge(tool_query))}]) -%}
 {%- endif -%}
 {%- if current|default(null) != 'desk' -%}
-    {%- set tools = tools|merge([{key: 'desk', icon: 'bi-trophy', label: 'results_desk.tools.results', url: path('results_desk', {roundId: round_id}|merge(tool_query))}]) -%}
+    {%- set tools = tools|merge([{key: 'desk', icon: 'place', label: 'results_desk.tools.results', url: path('results_desk', {roundId: round_id}|merge(tool_query))}]) -%}
 {%- endif -%}
 {%- if not is_online and current|default(null) != 'seating' -%}
     {%- set tools = tools|merge([{key: 'seating', icon: 'bi-123', label: 'results_desk.tools.seating', url: path('round_seating', {roundId: round_id}|merge(tool_query)), not_used: table_numbers_off|default(false)}]) -%}
@@ -25,7 +25,7 @@
     {%- set tools = tools|merge([{key: 'participants', icon: 'bi-people', label: 'participants_sheet.title', url: path('participants_sheet', {competitionId: competition_id, tab: round_id}|merge(tool_query))}]) -%}
 {%- endif -%}
 {%- if with_stopwatch|default(false) and current|default(null) != 'stopwatch' -%}
-    {%- set tools = tools|merge([{key: 'stopwatch', icon: 'bi-stopwatch', label: 'competition.stopwatch.title', url: path('manage_round_stopwatch', {roundId: round_id}|merge(in_menu ? tool_query : {}))}]) -%}
+    {%- set tools = tools|merge([{key: 'stopwatch', icon: 'time', label: 'competition.stopwatch.title', url: path('manage_round_stopwatch', {roundId: round_id}|merge(in_menu ? tool_query : {}))}]) -%}
 {%- endif -%}
 {#- A round that uses online timing (docs/features/online-competitions/): its settings and the event's personal links -
     only to a viewer who may set it up; asked only for online events, nothing for any other round (online_round_tools) -#}
@@ -43,7 +43,7 @@
 {%- for tool in tools -%}
     {%- if in_menu %}<li>{% endif -%}
     <a href="{{ tool.url }}" class="{{ in_menu ? 'mng-menu-item' : 'btn ' ~ button_class|default('btn-sm btn-outline-primary') }}" data-round-tool="{{ tool.key }}"{{ tool.key == 'live' ? ' data-turbo="false"' }}>
-        <i class="bi {{ tool.icon }}{{ in_menu ? '' : ' me-1' }}" aria-hidden="true"></i>{{ tool.label|trans }}
+        {{ include('_icon_named.html.twig', {name: tool.icon, class: in_menu ? '' : 'me-1'}, with_context = false) }}{{ tool.label|trans }}
         {%- if tool.not_used|default(false) %} {{ include('_label.html.twig', {label: 'results_desk.tools.seating_not_used'|trans, class: in_menu ? '' : 'ms-1', attributes: {'data-round-tool-not-used': ''}}, with_context = false) }}{% endif -%}
     </a>
     {%- if in_menu %}</li>{% endif -%}

@@ -521,7 +521,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'assets/displays/' => self::ORGANISER,
                 'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
                 'assets/controllers/results_desk_controller.js' => self::ORGANISER,
-                'templates/data_import/sheet.html.twig' => 'a column that is not imported',
                 'templates/unlisted_puzzles/' => 'a puzzle kept for its owner alone: choices to be drawn',
                 'templates/admin/' => 'administration',
                 'templates/competition_toolkit/' => self::ORGANISER,

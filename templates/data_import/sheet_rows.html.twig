@@ -18,7 +18,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-sheet-rows-page" data-import-flow-screen="sheet_rows">
     <h1 class="page-title mb-2">{{ 'data_import.columns.rows.title'|trans }}</h1>
-    <p class="text-muted fs-sm text-break">{{ sheet_name }} · {{ 'data_import.columns.state.need_look'|trans({'%number%': total|format_number}) }}</p>
+    <p class="text-muted fs-sm text-break">{{ sheet_name }} · {{ 'data_import.columns.state.need_look'|trans({'%number%': total|plain_number}) }}</p>
 
     {% if state in ['recognising', 'parsing'] %}
         {{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'data_import.columns.rows.not_ready'|trans, testid: 'import-rows-not-ready'}, with_context = false) }}
@@ -27,27 +27,13 @@
     {% else %}
         <p class="fs-sm text-muted">{{ 'data_import.columns.rows.intro'|trans }}</p>
 
-        {% for row in rows %}
-            {{ include('data_import/_parsed_row.html.twig', {row: row, open_row_import_id: import_id}) }}
-        {% endfor %}
+        <div class="card list-group list-group-flush import-rows">
+            {% for row in rows %}
+                {{ include('data_import/_parsed_row.html.twig', {row: row, open_row_import_id: import_id, in_list: true}, with_context = false) }}
+            {% endfor %}
+        </div>
 
-        {% if pages > 1 %}
-            <nav class="d-flex align-items-center justify-content-between gap-2 mt-3" aria-label="{{ 'data_import.columns.rows.title'|trans }}" data-testid="import-rows-pages">
-                {% if page > 1 %}
-                    <a class="btn btn-outline-primary d-inline-flex align-items-center" style="min-height: 44px;" rel="prev" data-testid="import-rows-previous"
-                       href="{{ path('data_import_sheet_rows', {importId: import_id, sheetId: sheet.sheetId, page: page - 1}) }}"><i class="bi bi-chevron-left me-1"></i>{{ 'data_import.columns.rows.previous'|trans }}</a>
-                {% else %}
-                    <span></span>
-                {% endif %}
-                <span class="fs-sm text-muted text-center">{{ 'data_import.columns.rows.page'|trans({'%page%': page|format_number, '%pages%': pages|format_number}) }}</span>
-                {% if page < pages %}
-                    <a class="btn btn-outline-primary d-inline-flex align-items-center" style="min-height: 44px;" rel="next" data-testid="import-rows-next"
-                       href="{{ path('data_import_sheet_rows', {importId: import_id, sheetId: sheet.sheetId, page: page + 1}) }}">{{ 'data_import.columns.rows.next'|trans }}<i class="bi bi-chevron-right ms-1"></i></a>
-                {% else %}
-                    <span></span>
-                {% endif %}
-            </nav>
-        {% endif %}
+        {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_sheet_rows', parameters: {importId: import_id, sheetId: sheet.sheetId}}, with_context = false) }}
     {% endif %}
 
     {{ include('data_import/_flow_footer.html.twig', {

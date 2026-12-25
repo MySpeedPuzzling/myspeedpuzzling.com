@@ -410,7 +410,7 @@ final class ImportColumnsScreenTest extends WebTestCase
         // The value as the sheet has it, and what is the matter in plain words
         self::assertSame('1:13:??', $rows->filter('[data-testid="parsed-row-problem-value"]')->text());
         self::assertStringContainsString('We could not read a time here.', $rows->text());
-        self::assertCount(0, $look->filter('[data-testid="import-rows-pages"]'));
+        self::assertCount(0, $look->filter('.page-numbers'));
     }
 
     public function testASheetThatIsNotPuzzlesAndOneWhoseSetUpFailedSayWhatTheyAre(): void
@@ -745,12 +745,12 @@ final class ImportColumnsScreenTest extends WebTestCase
         $first = $this->browser->request('GET', '/en/import/' . $importId . '/sheets/' . $sheetId . '/need-a-look');
         self::assertResponseIsSuccessful();
         self::assertCount(50, $first->filter('[data-testid="parsed-row"]'));
-        self::assertSame('Page 1 of 3', trim($first->filter('[data-testid="import-rows-pages"] span.fs-sm')->text()));
-        self::assertCount(0, $first->filter('[data-testid="import-rows-previous"]'));
+        self::assertSame('Page 1 of 3', trim($first->filter('.page-numbers-here')->text()));
+        self::assertCount(0, $first->filter('.page-numbers [rel="prev"]'));
         // A cell's value is text on the page - never markup, never part of an address
         self::assertSame('about an hour <b>3</b>', $first->filter('[data-testid="parsed-row-problem-value"]')->eq(0)->text());
         self::assertStringNotContainsString('<b>3</b>', (string) $this->browser->getResponse()->getContent());
-        self::assertSame('/en/import/' . $importId . '/sheets/' . $sheetId . '/need-a-look?page=2', $first->filter('[data-testid="import-rows-next"]')->attr('href'));
+        self::assertSame('/en/import/' . $importId . '/sheets/' . $sheetId . '/need-a-look?page=2', $first->filter('.page-numbers [rel="next"]')->attr('href'));
 
         $last = $this->browser->request('GET', '/en/import/' . $importId . '/sheets/' . $sheetId . '/need-a-look?page=3');
         self::assertCount(10, $last->filter('[data-testid="parsed-row"]'));

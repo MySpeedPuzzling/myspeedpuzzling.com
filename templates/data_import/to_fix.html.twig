@@ -40,7 +40,7 @@
     </div>
 
     <div id="import-to-fix-pages">
-        {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_to_fix', parameters: {importId: import.importId}, label: 'data_import.to_fix.title'|trans}, with_context = false) }}
+        {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_to_fix', parameters: {importId: import.importId}}, with_context = false) }}
     </div>
 
     {{ include('data_import/_to_fix_left_out.html.twig', {import_id: import.importId, page: page, csrf: csrf, left_out: left_out}, with_context = false) }}

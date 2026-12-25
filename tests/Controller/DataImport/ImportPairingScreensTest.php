@@ -232,14 +232,14 @@ final class ImportPairingScreensTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(50, $crawler->filter('[data-testid="import-puzzle-card"]'));
         self::assertSame('Zq5b Paged Nothing Qxv 01 <b>', self::spaced($crawler->filter('[data-testid="import-puzzle-name"]')->first()->text()));
-        self::assertSame('/en/import/' . $importId . '/puzzles/not-found?page=2', $crawler->filter('[data-testid="import-pages-next"]')->attr('href'));
+        self::assertSame('/en/import/' . $importId . '/puzzles/not-found?page=2', $crawler->filter('.page-numbers [rel="next"]')->attr('href'));
         // A name of the file is shown as text, never as markup - and never stands in an address
         self::assertStringNotContainsString('Qxv 01 <b>', (string) $this->browser->getResponse()->getContent());
         self::assertSame([], array_filter($crawler->filter('a')->each(static fn (Crawler $link): string => (string) $link->attr('href')), static fn (string $href): bool => str_contains($href, 'Paged')));
 
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/puzzles/not-found?page=2');
         self::assertCount(2, $crawler->filter('[data-testid="import-puzzle-card"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="import-pages-next"]'));
+        self::assertCount(0, $crawler->filter('.page-numbers [rel="next"]'));
 
         // A page that is not there is the last one
         $crawler = $this->browser->request('GET', '/en/import/' . $importId . '/puzzles/not-found?page=99');
@@ -1375,7 +1375,7 @@ final class ImportPairingScreensTest extends WebTestCase
 
         // The larger sheet has a page full of groups (fifty of its sixty-two) - and costs the same
         self::assertCount(50, $this->browser->request('GET', '/en/import/' . $imports['many'] . '/to-fix')->filter('[data-testid="import-to-fix-group"]'));
-        self::assertCount(1, $this->browser->getCrawler()->filter('[data-testid="import-pages-next"]'));
+        self::assertCount(1, $this->browser->getCrawler()->filter('.page-numbers [rel="next"]'));
         self::assertSame($budgets['few'], $budgets['many'], 'the number of statements must not grow with rows or groups');
 
         // The import, a page of groups, the groups about a time ("Import all of them without a time") and the rows

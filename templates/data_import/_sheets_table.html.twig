@@ -5,61 +5,58 @@
 #}
 <div class="fold-list mb-3">
     {% embed '_fold.html.twig' with {fold: {title: 'data_import.sheets.title'|trans, wide: true, test_id: 'import-sheets'}} %}{% block body %}
-    <div class="card">
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead>
-                    <tr class="fs-sm text-muted">
-                        <th scope="col" class="ps-3 fw-normal">{{ 'data_import.sheets.sheet'|trans }}</th>
-                        <th scope="col" class="text-end fw-normal">{{ 'data_import.sheets.rows'|trans }}</th>
-                        <th scope="col" class="text-end pe-3 fw-normal">{{ 'data_import.sheets.columns'|trans }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for sheet in sheets %}
-                        <tr data-testid="import-sheet">
-                            <td class="ps-3 text-break">
-                                {% if sheet.title != '' %}{{ sheet.title }}{% else %}<span class="text-muted">{{ 'data_import.sheets.untitled'|trans }}</span>{% endif %}
-                                {% if sheet.hidden %}
-                                    {{ include('_label.html.twig', {kind: 'private', label: 'data_import.sheets.hidden'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-hidden'}}, with_context = false) }}
+    <table class="small-table small-table-numbers">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'data_import.sheets.sheet'|trans }}</th>
+                <th scope="col">{{ 'data_import.sheets.rows'|trans }}</th>
+                <th scope="col">{{ 'data_import.sheets.columns'|trans }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sheet in sheets %}
+                <tr data-testid="import-sheet">
+                    <th scope="row" class="text-wrap text-break">
+                        {% if sheet.title != '' %}{{ sheet.title }}{% else %}<span class="text-muted">{{ 'data_import.sheets.untitled'|trans }}</span>{% endif %}
+                        {% if sheet.hidden %}
+                            {{ include('_label.html.twig', {kind: 'private', label: 'data_import.sheets.hidden'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-hidden'}}, with_context = false) }}
+                        {% endif %}
+                        {# What the import takes the sheet for and how its rows fared (docs/features/data-import/columns.md) - read only #}
+                        <div class="fs-sm fw-normal text-muted" data-testid="import-sheet-state">
+                            {% if sheet.failed %}
+                                {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: 'data_import.sheets.failed'|trans, attributes: {'data-testid': 'import-sheet-failed'}}, with_context = false) }}
+                            {% elseif not sheet.mapped %}
+                                <span data-testid="import-sheet-recognising">{{ 'data_import.sheets.recognising'|trans }}</span>
+                            {% else %}
+                                {% if sheet.kind is not null %}
+                                    <span class="fw-medium" data-testid="import-sheet-kind" data-kind="{{ sheet.kind.value }}">{{ ('data_import.sheets.kind.' ~ sheet.kind.value)|trans }}</span>
                                 {% endif %}
-                                {# What the import takes the sheet for and how its rows fared (docs/features/data-import/columns.md) - read only #}
-                                <div class="fs-sm text-muted" data-testid="import-sheet-state">
-                                    {% if sheet.failed %}
-                                        {{ include('_label.html.twig', {icon: 'bi-exclamation-triangle', label: 'data_import.sheets.failed'|trans, attributes: {'data-testid': 'import-sheet-failed'}}, with_context = false) }}
-                                    {% elseif not sheet.mapped %}
-                                        <span data-testid="import-sheet-recognising">{{ 'data_import.sheets.recognising'|trans }}</span>
+                                {% if sheet.state == 'waiting' and sheet.heldForACheck %}
+                                    {{ include('_label.html.twig', {icon: 'bi-eye', label: 'data_import.sheets.waiting_for_check'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-check-first'}}, with_context = false) }}
+                                {% elseif sheet.state == 'waiting' %}
+                                    {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-waiting'}}, with_context = false) }}
+                                {% elseif not sheet.parsed %}
+                                    <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
+                                {% elseif sheet.kind is not null and sheet.kind.value not in ['not_puzzles', 'somebody_else'] %}
+                                    {% if sheet.parsed %}
+                                        <div class="facts-line facts-line--auto" data-testid="import-sheet-parsed">
+                                            <span>{{ 'data_import.columns.state.understood'|trans({'%number%': sheet.rowsUnderstood|plain_number}) }}</span>
+                                            <span>{{ 'data_import.columns.state.need_look'|trans({'%number%': sheet.rowsNeedLook|plain_number}) }}</span>
+                                            {% if sheet.rowsWaiting > 0 %}<span>{{ 'data_import.columns.state.waiting_rows'|trans({'%number%': sheet.rowsWaiting|plain_number}) }}</span>{% endif %}
+                                            {% if sheet.rowsLeftOut > 0 %}<span>{{ 'data_import.columns.state.rows_left_out'|trans({'%number%': sheet.rowsLeftOut|plain_number}) }}</span>{% endif %}
+                                        </div>
                                     {% else %}
-                                        {% if sheet.kind is not null %}
-                                            <span class="fw-medium" data-testid="import-sheet-kind" data-kind="{{ sheet.kind.value }}">{{ ('data_import.sheets.kind.' ~ sheet.kind.value)|trans }}</span>
-                                        {% endif %}
-                                        {% if sheet.state == 'waiting' and sheet.heldForACheck %}
-                                            {{ include('_label.html.twig', {icon: 'bi-eye', label: 'data_import.sheets.waiting_for_check'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-check-first'}}, with_context = false) }}
-                                        {% elseif sheet.state == 'waiting' %}
-                                            {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans, class: 'ms-1', attributes: {'data-testid': 'import-sheet-waiting'}}, with_context = false) }}
-                                        {% elseif not sheet.parsed %}
-                                            <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
-                                        {% elseif sheet.kind is not null and sheet.kind.value not in ['not_puzzles', 'somebody_else'] %}
-                                            {% if sheet.parsed %}
-                                                <div data-testid="import-sheet-parsed">
-                                                    {{ 'data_import.sheets.understood'|trans({'%understood%': sheet.rowsUnderstood|format_number, '%look%': sheet.rowsNeedLook|format_number}) }}
-                                                    {%- if sheet.rowsWaiting > 0 %} · {{ 'data_import.columns.state.waiting_rows'|trans({'%number%': sheet.rowsWaiting|format_number}) }}{% endif %}
-                                                    {%- if sheet.rowsLeftOut > 0 %} · {{ 'data_import.columns.state.rows_left_out'|trans({'%number%': sheet.rowsLeftOut|format_number}) }}{% endif %}
-                                                </div>
-                                            {% else %}
-                                                <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
-                                            {% endif %}
-                                        {% endif %}
+                                        <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
                                     {% endif %}
-                                </div>
-                            </td>
-                            <td class="text-end text-nowrap" data-testid="import-sheet-rows">{{ sheet.rows|format_number }}</td>
-                            <td class="text-end text-nowrap pe-3" data-testid="import-sheet-columns">{{ sheet.columns|format_number }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </th>
+                    <td data-testid="import-sheet-rows">{{ sheet.rows|plain_number }}</td>
+                    <td data-testid="import-sheet-columns">{{ sheet.columns|plain_number }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
     {% endblock %}{% endembed %}
 </div>

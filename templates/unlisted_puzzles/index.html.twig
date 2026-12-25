@@ -40,7 +40,7 @@
             {% endfor %}
         </div>
 
-        {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'unlisted_puzzles', parameters: {}, label: 'unlisted_puzzles.title'|trans}, with_context = false) }}
+        {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'unlisted_puzzles', parameters: {}}, with_context = false) }}
     {% endif %}
 
     {# Matched ones left the list - while the match can be taken back (30 days) their page stays one tap away #}

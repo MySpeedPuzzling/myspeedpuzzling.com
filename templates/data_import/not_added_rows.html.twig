@@ -21,7 +21,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-not-added-page" data-import-flow-screen="not_added_rows" data-rows="{{ counts.notAdded }}">
     <h1 class="page-title mb-2">{{ 'data_import.not_added.title'|trans }}</h1>
-    <p class="text-muted fs-sm mb-2">{{ 'data_import.not_added.intro'|trans({'%number%': counts.notAdded|format_number}) }}</p>
+    <p class="text-muted fs-sm mb-2">{{ 'data_import.not_added.intro'|trans({'%number%': counts.notAdded|plain_number}) }}</p>
     {% if counts.notAdded > 0 %}
         {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.wait_after_add'|trans, testid: 'import-explain-wait'}, with_context = false) }}
     {% endif %}
@@ -31,7 +31,7 @@
            question one answer settles for the most rows (guided-flow.md §5.10 "ordered by what the player can do") #}
         <div class="card card-body mb-3" id="import-not-added-people" data-testid="import-not-added-people" data-rows="{{ people_rows }}">
             <h2 class="part-title mb-1">{{ 'data_import.not_added.people.title'|trans }}</h2>
-            <p class="fs-sm text-muted mb-2">{{ 'data_import.not_added.people.hint'|trans({'%number%': people_rows|format_number}) }}</p>
+            <p class="fs-sm text-muted mb-2">{{ 'data_import.not_added.people.hint'|trans({'%number%': people_rows|plain_number}) }}</p>
             <form action="{{ path('data_import_not_added_people', {importId: import.importId}) }}" method="post">
                 <input type="hidden" name="_token" value="{{ csrf }}">
                 <input type="hidden" name="request_id" value="{{ people_request_id }}">
@@ -42,17 +42,17 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="submit" name="action" value="guests" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" data-testid="import-not-added-people-guests">
-                        {{ own_icon('team', 'line', 'bi me-1') }}{{ 'data_import.not_added.people.submit'|trans({'%number%': people_rows|format_number}) }}
+                        {{ own_icon('team', 'line', 'bi me-1') }}{{ 'data_import.not_added.people.submit'|trans({'%number%': people_rows|plain_number}) }}
                     </button>
                     <button type="submit" name="action" value="solo" class="btn btn-outline-secondary text-wrap" style="min-height: 44px;" data-testid="import-not-added-people-solo">
-                        {{ 'data_import.not_added.people.solo'|trans({'%number%': people_rows|format_number}) }}
+                        {{ 'data_import.not_added.people.solo'|trans({'%number%': people_rows|plain_number}) }}
                     </button>
                 </div>
                 {% if names_later_rows > 0 %}
                     <div class="border-top mt-3 pt-3">
                         <p class="fs-sm text-muted mb-2" id="import-people-later-hint">{{ 'data_import.not_added.people.later_hint'|trans({'%buddy%': 'data_import.not_added.people.buddy'|trans, '%mydata%': 'my_data.title'|trans, '%who%': 'my_data.who_solved.button'|trans}) }}</p>
                         <button type="submit" name="action" value="later" class="btn btn-outline-primary text-wrap" style="min-height: 44px;" aria-describedby="import-people-later-hint" data-testid="import-not-added-people-later">
-                            {{ 'data_import.not_added.people.later'|trans({'%number%': names_later_rows|format_number}) }}
+                            {{ 'data_import.not_added.people.later'|trans({'%number%': names_later_rows|plain_number}) }}
                         </button>
                     </div>
                 {% endif %}
@@ -67,11 +67,11 @@
     {% if rows is empty %}
         <p class="text-muted" data-testid="import-not-added-none">{{ 'data_import.not_added.none'|trans }}</p>
     {% else %}
-        <div class="d-flex flex-column gap-2">
+        <div class="card list-group list-group-flush import-rows">
             {% for row in rows %}
                 {% set code = row.failure ?? 'error' %}
                 {% set sentence = ('data_import.reason.' ~ code)|trans %}
-                <div class="card card-body p-3" data-testid="import-not-added-row" data-row-id="{{ row.rowId }}" data-code="{{ code }}">
+                <div class="list-group-item" data-testid="import-not-added-row" data-row-id="{{ row.rowId }}" data-code="{{ code }}">
                     {{ include('data_import/_add_row.html.twig', {row: row}) }}
                     <p class="fs-sm mt-2 mb-2" data-testid="import-not-added-why">
                         <i class="bi bi-eye me-1 text-warning" aria-hidden="true"></i>{{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.error'|trans : sentence }}
@@ -131,7 +131,7 @@
             {% endfor %}
         </div>
 
-        {{ include('data_import/_pages.html.twig', {page: page, pages: pages, route: 'data_import_not_added', parameters: batch_id is null ? {importId: import.importId} : {importId: import.importId, batch: batch_id}, label: 'data_import.not_added.title'|trans}) }}
+        {{ include('_page_numbers.html.twig', {page: page, pages: pages, route: 'data_import_not_added', parameters: batch_id is null ? {importId: import.importId} : {importId: import.importId, batch: batch_id}}, with_context = false) }}
     {% endif %}
 
     {{ include('data_import/_flow_footer.html.twig', {import: import, continue_after: 'add'}, with_context = false) }}

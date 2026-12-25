@@ -13272,7 +13272,7 @@ event_duplicate:
     add_again: "Přidáš znovu"
     again_people: "Lidi, puzzle a výsledky."
     again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
-    slides_come: "Snímky pódia, ve stejném pořadí a se stejnými značkami \"Ne před startem\"."
+    slides_come: "Snímky scény, ve stejném pořadí a se stejnými značkami \"Ne před startem\"."
     online:
         comes: "Online časomíra, nastavená jako teď u každého kola."
         again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, referenční obrázek, losování o ceny a zprávy."
@@ -15907,9 +15907,6 @@ data_import:
             intro: "Každý z těchto řádků obsahuje něco, co jsme nedokázali s jistotou přečíst. Otevři řádek a oprav ho - nebo odpověz pro více řádků najednou."
             empty: "Všechny řádky tohoto listu se podařilo přečíst."
             not_ready: "Řádky tohoto listu se právě čtou - vrať se za chvíli."
-            page: "Strana %page% z %pages%"
-            previous: "Předchozí"
-            next: "Další"
         problem:
             other: "Tohle jsme nedokázali přečíst s jistotou."
             waiting: "Tento řádek čeká na tvoji odpověď na otázku u listu."
@@ -16009,7 +16006,6 @@ data_import:
         waiting_for_answer: "Čeká na tvoji odpověď"
         waiting_for_check: "Čeká, až zkontroluješ jeho sloupce"
         parsing: "Procházíme jeho řádky…"
-        understood: "Přečtené řádky: %understood% · nepodařilo se přečíst: %look%"
     google:
         title: "Vlož odkaz na Tabulky Google"
         link_label: "Odkaz na tabulku Google"

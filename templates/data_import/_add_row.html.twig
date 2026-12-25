@@ -16,16 +16,14 @@
         <div class="fw-medium text-break" data-testid="add-row-puzzle">
             {%- if title is not null %}{{ title }}{% else %}<span class="text-muted fw-normal">{{ 'data_import.columns.row.no_name'|trans }}</span>{% endif -%}
         </div>
-        <div class="fs-sm text-muted text-break">
-            {%- if row.puzzleId is not null -%}
-                {%- if row.brandName is not null %}{{ row.brandName }} · {% endif -%}
-                {{ 'data_import.columns.row.pieces'|trans({'%number%': row.piecesCount|format_number}) }}
-            {%- else -%}
-                {%- if said.text('brand') is not null %}{{ said.text('brand') }}{% endif -%}
-                {%- if said.pieces is not null %}{% if said.text('brand') is not null %} · {% endif %}{{ 'data_import.columns.row.pieces'|trans({'%number%': said.pieces|format_number}) }}{% endif -%}
-            {%- endif -%}
+        <div class="facts-line fs-sm text-muted text-break">
+            {%- set brand = row.puzzleId is not null ? row.brandName : said.text('brand') -%}
+            {%- set pieces = row.puzzleId is not null ? row.piecesCount : said.pieces -%}
+            {%- set facts = brand is not null ? [brand] : [] -%}
+            {%- if pieces is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': pieces|plain_number})]) %}{% endif -%}
+            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
         </div>
-        <div class="fs-sm text-break" data-testid="add-row-said">
+        <div class="facts-line fs-sm text-break" data-testid="add-row-said">
             {%- set facts = [] -%}
             {%- if said.time is not null %}{% set facts = facts|merge([said.time]) %}{% endif -%}
             {%- if said.day is not null %}
@@ -42,11 +40,12 @@
             {%- if said.kind == 'both' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
             {%- if said.kind in ['owned', 'both'] and said.copies is not null and said.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': said.copies})]) %}{% endif -%}
             {%- if said.kind == 'wish_list' %}{% set facts = facts|merge(['data_import.columns.row.kind.wish_list'|trans]) %}{% endif -%}
-            {{ facts|join(' · ') }}
+            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
         </div>
-        <div class="fs-xs text-muted text-break">
-            {%- if said.sheetTitle is not null and said.sheetTitle != '' %}{{ said.sheetTitle }} · {% endif -%}
-            {{ 'data_import.columns.row.number'|trans({'%number%': said.rowNumber|format_number}) }}
+        <div class="facts-line fs-xs text-muted text-break">
+            {%- set facts = said.sheetTitle is not null and said.sheetTitle != '' ? [said.sheetTitle] : [] -%}
+            {%- set facts = facts|merge(['data_import.columns.row.number'|trans({'%number%': said.rowNumber|plain_number})]) -%}
+            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
         </div>
     </div>
 </div>

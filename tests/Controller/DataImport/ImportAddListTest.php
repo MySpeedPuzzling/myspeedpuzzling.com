@@ -93,7 +93,7 @@ final class ImportAddListTest extends WebTestCase
         // repeats another row add nothing
         self::assertSame(['57', '59'], [$list->attr('data-total'), $list->attr('data-rows-taken')]);
         self::assertCount(50, $crawler->filter('[data-testid="import-add-list-row"]'));
-        self::assertSame($path . '?page=2', $crawler->filter('[data-testid="import-pages-next"]')->attr('href'));
+        self::assertSame($path . '?page=2', $crawler->filter('.page-numbers [rel="next"]')->attr('href'));
         $second = $this->browser->request('GET', $path . '?page=2');
         self::assertCount(7, $second->filter('[data-testid="import-add-list-row"]'));
         $listed = [...self::rowIds($crawler), ...self::rowIds($second)];

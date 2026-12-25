@@ -24,7 +24,7 @@
 .players-search-more {
     margin: 0;
     font-size: .875rem;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 .players-search-results {
@@ -52,5 +52,5 @@
 
 // A private player found by their exact code: no link, no card
 .players-search-hidden .players-person-name {
-    color: $gray-600;
+    color: $text-soft;
 }

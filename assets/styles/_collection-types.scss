@@ -329,7 +329,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    color: var(--#{$prefix}secondary-color, #{$text-soft});
     font-size: .8125rem;
     line-height: 1.35;
 
@@ -366,7 +366,7 @@
 
 .library-count {
     flex: none;
-    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    color: var(--#{$prefix}secondary-color, #{$text-soft});
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
 
@@ -385,7 +385,7 @@
     width: 2.5rem;
     height: 2.75rem;
     padding: 0;
-    color: var(--#{$prefix}secondary-color, #{$text-muted});
+    color: var(--#{$prefix}secondary-color, #{$gray-600});
     font-size: 1.125rem;
 }
 

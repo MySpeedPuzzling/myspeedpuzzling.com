@@ -87,7 +87,7 @@
 .lw-day-empty {
     display: none;
     margin-top: .25rem;
-    color: $text-muted;
+    color: $text-soft;
     font-size: .8125rem;
 
     @media (hover: none) and (pointer: coarse) {
@@ -96,7 +96,7 @@
 }
 
 .lw-week-day {
-    color: $text-muted;
+    color: $text-soft;
     font-size: .8125rem;
 }
 
@@ -118,7 +118,7 @@
         background: $gray-100;
 
         .lw-week-label {
-            color: $text-muted;
+            color: $gray-600;
             font-weight: 400;
         }
 

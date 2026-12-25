@@ -105,7 +105,7 @@ $ns-ios-footnote: #6d6d72;
     margin-top: .125rem;
     font-size: .8125rem;
     line-height: 1.4;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 .ns-row-help-plain {
@@ -131,7 +131,7 @@ $ns-ios-footnote: #6d6d72;
 .ns-state {
     flex: 0 0 auto;
     font-size: .875rem;
-    color: $gray-600;
+    color: $text-soft;
     white-space: nowrap;
 }
 
@@ -201,7 +201,7 @@ $ns-ios-footnote: #6d6d72;
     margin: .5rem .25rem 0;
     font-size: .8125rem;
     line-height: 1.45;
-    color: $gray-600;
+    color: $text-soft;
 }
 
 // "On this phone" before the shell answered (a phone the server does not know): the room of the "Turn on" state is kept,

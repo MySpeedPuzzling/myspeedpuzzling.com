@@ -673,7 +673,7 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     border-color: $mng-edge;
 
     .mng-day-date {
-        color: $gray-600;
+        color: $text-soft;
         font-size: .875rem;
         line-height: 1.45;
     }
@@ -5120,7 +5120,7 @@ turbo-frame[busy] .import-confirm {
 
 .mng-points-head {
     font-size: .75rem;
-    color: $text-muted;
+    color: $text-soft;
     text-align: center;
 
     &:first-child {

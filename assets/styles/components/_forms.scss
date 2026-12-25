@@ -296,7 +296,7 @@ input[type="search"]::-webkit-search-results-decoration {
   padding: .75rem;
   border: 1.5px dashed $input-border-color;
   border-radius: $border-radius;
-  color: $gray-600;
+  color: $text-soft;
   font-size: $font-size-sm;
   text-align: center;
 }
@@ -329,7 +329,7 @@ input[type="search"]::-webkit-search-results-decoration {
   border: 1px solid $border-color;
   border-radius: $border-radius;
   background: $gray-100;
-  color: $gray-600;
+  color: $text-soft;
 
   img {
     width: 100%;

@@ -305,7 +305,7 @@ a.rx-count-link {
     margin-bottom: -10px;
     font-size: .8125rem;
     line-height: 1.25;
-    color: $gray-600;
+    color: $text-soft;
     white-space: nowrap;
     text-decoration: none;
 
@@ -358,7 +358,7 @@ a.rx-count-link {
     font-size: .75rem;
     line-height: 1;
     white-space: nowrap;
-    color: $gray-600;
+    color: $text-soft;
     vertical-align: middle;
 
     &:first-child {
@@ -396,7 +396,7 @@ a.rx-count-link {
         height: 32px;
         margin: var(--post-hang) 0;
         padding-right: 8px;
-        color: $gray-600;
+        color: $text-soft;
 
         &:empty {
             width: 6px;
@@ -428,7 +428,7 @@ a.rx-count-link {
 
     .post-count {
         font-weight: $font-weight-medium;
-        color: $gray-600;
+        color: $text-soft;
     }
 
     .post-unread {
@@ -454,7 +454,7 @@ a.rx-count-link {
 
 .rx-who-count {
     margin-left: .25rem;
-    color: $gray-600;
+    color: $text-soft;
     font-size: .875rem;
     font-weight: $font-weight-normal;
     text-transform: none;
@@ -496,7 +496,7 @@ a.rx-count-link {
 }
 
 .rx-popover-count {
-    color: $gray-600;
+    color: $text-soft;
     font-size: .875rem;
 }
 
@@ -530,7 +530,7 @@ a.rx-count-link {
 .rx-who-inline-title {
     font-size: .8125rem;
     font-weight: $font-weight-semibold;
-    color: $gray-600;
+    color: $text-soft;
     margin-bottom: .25rem;
 }
 
@@ -622,7 +622,7 @@ a.rx-count-link {
 .result-share-note {
     margin: 0;
     text-align: center;
-    color: $text-muted;
+    color: $text-soft;
     font-size: $font-size-sm;
 }
 

@@ -23,8 +23,8 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Green fills, big numbers, charts | #42d697 | `$success` |
 | Titles, names, times: the one dark colour (Jan, 2026-12-25; no more #111 or #222) | #2b3445 | `$gray-900` |
 | Something got worse ("▼ 3"), always with an arrow, a sign or the word | #a8393b | `$numbers-down` |
-| Secondary text in new parts | #5b6478 | `$text-soft` |
-| Secondary text on pages not moved yet, ⋯, placeholders | #7d879c | `$gray-600` |
+| Grey words: the second line, notes, numbers beside a title (Jan, 2026-12-25). Not yet on the online event's pages and displays; the embedded table keeps its grey | #5b6478 | `$text-soft`, `.text-muted` |
+| Icons, ⋯, marks, lines, what is switched off; an icon in a line of words has the colour of the line. Never words (`PaleGreyWordsGuardTest`) | #7d879c | `$gray-600` |
 
 `$primary-ink` is #c7393b and not the more frequent #d63c42, because it is readable on white (5.15:1), grey (4.72) and pale
 coral (4.56); #d63c42 only on white.

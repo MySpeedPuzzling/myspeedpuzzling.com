@@ -139,8 +139,8 @@ your bar, your time), and a small icon that leads a row or a button or marks a w
 
 - White on `coral`; small coral words that tell something are `coral-ink`, on white and on `coral-tint`. Never dark text on coral, never a new red.
 - `icon-on` is only the solid fill of an icon that is on (The Icon Rule), never a button, a word or a frame.
-- `ink`: titles, names, numbers. `text`: sentences. `soft`: the second line. `quiet`: ⋯ and
-  placeholders, and the second line on pages not moved yet.
+- `ink`: titles, names, numbers. `text`: sentences. `soft`: the second line and every other grey word. `quiet`: icons, ⋯,
+  lines and what is switched off, never words (`PaleGreyWordsGuardTest`).
 - `success`, `info`, `warning`, `danger` only say a state: an icon or a tint. Words on a tint are `ink`
   or that colour's own `-ink`, never the colour itself.
 - A colour that means nothing (another tile colour per list) goes.

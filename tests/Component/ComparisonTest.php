@@ -394,6 +394,9 @@ final class ComparisonTest extends WebTestCase
     public function testFiltersAreActions(): void
     {
         $client = self::createClient();
+        // The brands come in the order of the list kept for an hour on disk: a test before this one may have kept its own
+        // rolled-back puzzles in it
+        self::getContainer()->get('cache.app')->delete('puzzle_filter_options_v2');
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->mount($client, ['kind' => 'solo']);

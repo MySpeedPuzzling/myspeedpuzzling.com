@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
 use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
@@ -51,6 +52,7 @@ final class StartMarketplaceConversationController extends AbstractController
         readonly private MercureTopicCollector $mercureTopicCollector,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private EventDateFormatter $eventDateFormatter,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -68,6 +70,7 @@ final class StartMarketplaceConversationController extends AbstractController
 
         $sellSwapListItem = $this->sellSwapListItemRepository->get($sellSwapListItemId);
         $puzzle = $this->getPuzzleOverview->byId($sellSwapListItem->puzzle->id->toString());
+        $puzzleImageHidden = $puzzle->hideImageUntil !== null && $puzzle->hideImageUntil > $this->clock->now();
         $recipientId = $sellSwapListItem->player->id->toString();
         $recipient = $this->messageRecipients->ofOffer($this->getPlayerProfile->byId($recipientId));
         $isModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
@@ -147,6 +150,7 @@ final class StartMarketplaceConversationController extends AbstractController
                     'recipient' => $recipient,
                     'sell_swap_list_item' => $sellSwapListItem,
                     'puzzle' => $puzzle,
+                    'puzzle_image_hidden' => $puzzleImageHidden,
                     'conversation' => $existingConversation,
                     'messages' => $messages,
                     'is_recipient' => $isRecipient,
@@ -159,6 +163,7 @@ final class StartMarketplaceConversationController extends AbstractController
             'recipient' => $recipient,
             'sell_swap_list_item' => $sellSwapListItem,
             'puzzle' => $puzzle,
+            'puzzle_image_hidden' => $puzzleImageHidden,
             'prefill_message' => $prefillMessage,
         ];
 

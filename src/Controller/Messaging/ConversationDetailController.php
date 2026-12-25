@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\MarkMessagesAsRead;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetMessages;
@@ -31,6 +32,7 @@ final class ConversationDetailController extends AbstractController
         readonly private MercureTopicCollector $mercureTopicCollector,
         readonly private GetTransactionRatings $getTransactionRatings,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -76,11 +78,14 @@ final class ConversationDetailController extends AbstractController
 
         $puzzleContext = null;
         if ($conversation->puzzle !== null) {
+            // A competition may keep the picture secret long after the listing was written about
+            $imageHidden = $conversation->puzzle->isImageHiddenAt($this->clock->now());
             $puzzleContext = [
                 'id' => $conversation->puzzle->id->toString(),
                 'name' => $conversation->puzzle->name,
-                'image' => $conversation->puzzle->image,
-                'imageRatio' => $conversation->puzzle->imageRatio,
+                'image' => $imageHidden ? null : $conversation->puzzle->image,
+                'imageRatio' => $imageHidden ? null : $conversation->puzzle->imageRatio,
+                'imageHidden' => $imageHidden,
                 'piecesCount' => $conversation->puzzle->piecesCount,
             ];
 

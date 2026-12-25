@@ -40,21 +40,21 @@
                         <ol class="qa-list list-unstyled mb-0">
                             {% for question in asked %}
                                 {%- set asker = question.asker -%}
-                                {%- set masked = asker.isPrivate or asker.playerId is null -%}
                                 <li class="qa-item qa-mine-asked" id="qa-asked-{{ question.questionId }}">
                                     <div class="qa-head">
-                                        <div class="qa-author">
-                                            {% if masked %}
-                                                <span class="qa-avatar">{{- include('_player_avatar.html.twig', {player_id: null, name: 'secret_puzzler_name'|trans, avatar: null, country_code: null, hidden: true}) -}}</span>
-                                                <span class="qa-name-line"><span class="qa-name" id="qa-asked-a-{{ question.questionId }}">{{ 'secret_puzzler_name'|trans }}</span> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
-                                            {% else %}
-                                                {%- set name = player_display_name(asker.playerName, asker.playerCode) -%}
-                                                <a class="qa-avatar" href="{{ path('player_profile', {playerId: asker.playerId}) }}"{{ player_card(asker.playerId, hidden: masked) }} tabindex="-1" aria-hidden="true">
-                                                    {{- include('_player_avatar.html.twig', {player_id: asker.playerId, name: name, avatar: asker.playerAvatar, country_code: asker.playerCountry}) -}}
-                                                </a>
-                                                <span class="qa-name-line"><a class="qa-name" id="qa-asked-a-{{ question.questionId }}" href="{{ path('player_profile', {playerId: asker.playerId}) }}"{{ player_card(asker.playerId, hidden: masked) }}>{{ name }}</a> <span class="qa-verb">{{ 'home_feed.card.question_asks_about'|trans }}</span> <span class="qa-mine-puzzle">{{ question.puzzleName }}</span></span>
-                                            {% endif %}
-                                        </div>
+                                        {{ include('puzzle_qa/_author.html.twig', {
+                                            entry: {
+                                                isMasked: asker.isPrivate or asker.playerId is null,
+                                                authorId: asker.playerId,
+                                                authorName: asker.playerName,
+                                                authorCode: asker.playerCode,
+                                                authorAvatar: asker.playerAvatar,
+                                                authorCountry: asker.playerCountry,
+                                            },
+                                            label_id: 'qa-asked-a-' ~ question.questionId,
+                                            verb: 'home_feed.card.question_asks_about'|trans,
+                                            about: question.puzzleName,
+                                        }, with_context = false) }}
                                     </div>
                                     <p class="qa-text qa-clamp"{% if question.language != locale %} lang="{{ question.language }}"{% endif %}>{{ question.content }}</p>
                                     <p class="qa-items">

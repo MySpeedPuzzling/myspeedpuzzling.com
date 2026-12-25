@@ -32,12 +32,8 @@
                     {% for librarian in librarians %}
                         {# Private to the team member looking: a masked row, no name, picture or profile link #}
                         {% set librarian_name = librarian.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(librarian.playerName, librarian.playerCode) %}
-                        <li class="list-group-item d-flex align-items-center gap-2 py-2">
-                            {{ include('messaging/_avatar.html.twig', {avatar: librarian.playerAvatar, size: 32}) }}
-                            <span class="flex-grow-1 min-width-0 text-truncate">
-                                {% if librarian.isPrivate %}{{ librarian_name }}{% else %}<a href="{{ path('player_profile', {playerId: librarian.playerId}) }}"{{ player_card(librarian.playerId, hidden: librarian.isPrivate) }}>{{ librarian_name }}</a>{% endif %}
-                                <span class="fs-sm text-muted d-block d-sm-inline">#{{ librarian.playerCode|upper }}</span>
-                            </span>
+                        <li class="list-group-item d-flex align-items-center gap-2 px-0 py-1">
+                            {{ include('_player_line.html.twig', {player: librarian, link_hidden: false, class: 'flex-grow-1'}, with_context = false) }}
                             <form method="post" action="{{ path('collection_librarian_remove', {collectionId: collection.id, collectionLibrarianId: librarian.collectionLibrarianId}) }}" class="flex-shrink-0">
                                 <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'organization_collection.librarians.remove_label'|trans({'%name%': librarian_name}) }}">{{ 'organization_collection.librarians.remove'|trans }}</button>

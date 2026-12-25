@@ -8,39 +8,33 @@
     Who earned an achievement (AchievementDetailController, docs/features/xp-levels/ux-polish/design-spec.md §1
     "Holders page", amended by §8.1/§8.2): hero (seal, description, the member viewer's tier and medal number or "held
     at launch"), the 5-seal ladder with holder counts linking to each tier's section, then per tier the newest holders
-    as 48 px rows - avatar with flag, name, earned date ("at launch" for the launch backfill's, listed last). No number
+    as rows (players/_person) - avatar with flag, name, earned date ("at launch" for the launch backfill's, listed last). No number
     column: most holders are not listed, so serials would be mostly gaps. A player is listed (and counted) once, under
     the highest tier they hold - the ladder adds up to everybody who earned the achievement.
 #}
 
 {# One holder row: avatar with flag · name · earned date; the tier's first holder (after launch) keeps the trophy #}
 {% macro holder_row(holder) %}
-    {% set name = player_display_name(holder.playerName, holder.playerCode) %}
+    {% set earned -%}
+        {%- if holder.heldAtLaunch -%}
+            {{ 'badges.holders.at_launch'|trans }}
+        {%- else -%}
+            <time datetime="{{ holder.earnedAt|date('Y-m-d') }}">{{ holder.earnedAt|format_date('medium') }}</time>
+        {%- endif -%}
+    {%- endset %}
     <li class="holder-row">
-        <a href="{{ path('player_profile', {playerId: holder.playerId}) }}"{{ player_card(holder.playerId, hidden: false) }} class="holder-row-link">
-            {{ include('_player_avatar.html.twig', {
-                player_id: holder.playerId,
-                name: name,
-                avatar: holder.avatar,
-                country_code: holder.countryCode ? holder.countryCode.name : null,
-                country_name: holder.countryCode ? holder.countryCode.localizedName(app.request.locale) : null,
-                size: 'lg',
-            }) }}
-            <span class="holder-row-name">
-                {{ name }}
-                {% if holder.firstToEarn %}
-                    <span class="visually-hidden">({{ 'badges.detail.first_to_earn'|trans }})</span>
-                    {{ own_icon('place', 'line', 'bi holder-row-trophy') }}
-                {% endif %}
-            </span>
-            <span class="holder-row-date">
-                {%- if holder.heldAtLaunch -%}
-                    {{ 'badges.holders.at_launch'|trans }}
-                {%- else -%}
-                    <time datetime="{{ holder.earnedAt|date('Y-m-d') }}">{{ holder.earnedAt|format_date('medium') }}</time>
-                {%- endif -%}
-            </span>
-        </a>
+        {{ include('players/_person.html.twig', {
+            player: {
+                playerId: holder.playerId,
+                playerName: holder.playerName,
+                playerCode: holder.playerCode,
+                playerCountry: holder.countryCode,
+                playerAvatar: holder.avatar,
+            },
+            note: holder.firstToEarn ? 'badges.detail.first_to_earn'|trans : null,
+            note_icon: 'place',
+            value: earned,
+        }, with_context = false) }}
     </li>
 {% endmacro %}
 
@@ -155,7 +149,7 @@
                in the profile and showed "Content missing"; the two buttons aim at the frame themselves #}
             <turbo-frame id="holders-tier-{{ section.tier.value }}" target="_top">
                 {% if section.holders|length > 0 %}
-                    <ul class="holder-rows">
+                    <ul class="people-rows">
                         {% for holder in section.holders %}
                             {{ _self.holder_row(holder) }}
                         {% endfor %}

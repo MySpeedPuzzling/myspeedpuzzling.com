@@ -42,11 +42,11 @@ final class AchievementHoldersPageTest extends WebTestCase
         $rows = $crawler->filter('#tier-1 .holder-row');
         self::assertSame(['Zen Holder 1', 'Sarah Williams', 'Admin User'], $this->names($rows));
         self::assertSame('2026-09-10', $rows->eq(0)->filter('time')->attr('datetime'));
-        self::assertSame('at launch', trim($rows->eq(2)->filter('.holder-row-date')->text()));
+        self::assertSame('at launch', trim($rows->eq(2)->filter('.players-person-value')->text()));
         self::assertCount(0, $rows->eq(2)->filter('time'));
         // No number column; the first holder earned it at launch, so nobody is "First to earn"
-        self::assertSelectorNotExists('.holder-row-no');
-        self::assertSelectorNotExists('.holder-row-trophy');
+        self::assertSelectorNotExists('.holder-row .players-person-rank');
+        self::assertSelectorNotExists('.holder-row .players-person-note');
         // A guest holds nothing: no hero line
         self::assertSelectorNotExists('.achievement-hero-mine');
     }
@@ -63,8 +63,8 @@ final class AchievementHoldersPageTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('#tier-1 .holder-row');
         self::assertCount(2, $rows);
-        self::assertCount(0, $rows->eq(0)->filter('.holder-row-trophy'));
-        self::assertCount(1, $rows->eq(1)->filter('.holder-row-trophy'));
+        self::assertCount(0, $rows->eq(0)->filter('.players-person-note'));
+        self::assertCount(1, $rows->eq(1)->filter('.players-person-note'));
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_ADMIN, $rows->eq(1)->filter('a')->attr('href'));
         self::assertStringContainsString('3 puzzlers', $crawler->filter('#tier-1 .achievement-tier-section-count')->text());
         // Counted but never listed: said as such, not as a list one could open
@@ -82,7 +82,7 @@ final class AchievementHoldersPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '#tier-1 .holder-row');
-        self::assertSelectorNotExists('.holder-row-trophy');
+        self::assertSelectorNotExists('.holder-row .players-person-note');
     }
 
     public function testTheLadderCountsEveryTierAndLinksToItsSection(): void
@@ -120,7 +120,8 @@ final class AchievementHoldersPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['Admin User (First to earn)'], $this->names($crawler->filter('#tier-3 .holder-row')));
+        self::assertSame(['Admin User'], $this->names($crawler->filter('#tier-3 .holder-row')));
+        self::assertSame('First to earn', trim($crawler->filter('#tier-3 .holder-row .players-person-note')->text()));
         self::assertSame('2026-09-04', $crawler->filter('#tier-3 .holder-row time')->attr('datetime'));
         // Admin was first to Silver, but stands under Gold - nobody listed under Silver carries its trophy
         self::assertSame(['Sarah Williams'], $this->names($crawler->filter('#tier-2 .holder-row')));
@@ -325,7 +326,7 @@ final class AchievementHoldersPageTest extends WebTestCase
      */
     private function names(Crawler $rows): array
     {
-        return $rows->each(static fn (Crawler $row): string => trim($row->filter('.holder-row-name')->text()));
+        return $rows->each(static fn (Crawler $row): string => trim($row->filter('.players-person-name')->text()));
     }
 
     private function earn(string $playerId, string $earnedAt, int $tier = 1): void

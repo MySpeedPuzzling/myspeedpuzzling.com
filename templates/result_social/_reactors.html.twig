@@ -6,15 +6,15 @@
     Inputs: page (ReactorsPage), result (ReactableResult), more_frame (null|string: the Turbo Frame "Show more" loads into),
     popover (bool, optional: the desktop popover - "See all" instead of "Show more")
 #}
-<ul class="rx-who list-unstyled mb-0" data-testid="reactors">
+<ul class="rx-who people-rows" data-testid="reactors">
     {% for reactor in page.reactors %}
-        {% set name = player_display_name(reactor.playerName, reactor.playerCode) %}
         <li class="rx-who-row{{ reactor.isViewer ? ' is-you' }}">
-            <a class="rx-who-link" href="{{ path('player_profile', {playerId: reactor.playerId}) }}" data-turbo-frame="_top"{{ player_card(reactor.playerId, hidden: false) }}>
-                {{- include('_player_avatar.html.twig', {player_id: reactor.playerId, name: name, avatar: reactor.playerAvatar, country_code: reactor.playerCountry, size: ''}) -}}
-                <span class="rx-who-name">{{ reactor.isViewer ? 'reactions.who_you'|trans : name }}</span>
-                {%- if reactor.followed and not reactor.isViewer %}<span class="rx-who-star" title="{{ 'reactions.who_followed'|trans }}" aria-label="{{ 'reactions.who_followed'|trans }}" role="img">{{ own_icon('fav', 'on', 'bi') }}</span>{% endif -%}
-            </a>
+            {{- include('players/_person.html.twig', {
+                player: reactor,
+                words: reactor.isViewer ? 'reactions.who_you'|trans : null,
+                star: reactor.followed and not reactor.isViewer ? 'reactions.who_followed'|trans : null,
+                frame: '_top',
+            }, with_context = false) -}}
         </li>
     {% endfor %}
 </ul>

@@ -1,22 +1,26 @@
 {#
-    One person in a Players page list (docs/features/players-page/README.md): avatar with the flag, name, an
+    One person in a list with something to say about them on the right: the Players page
+    (docs/features/players-page/README.md), who holds an achievement, who applauded, supporters: avatar with the flag, name, an
     optional line under it, an optional value on the right and an optional rank. It is a link to the profile; with
     JavaScript a tap opens the player card instead (player_card()). Only for players the viewer may know.
 
     Inputs:
       - player: anything with playerId, playerName, playerCode, playerCountry (CountryCode, a plain code or null) and
                 playerAvatar (optional)
-      - value (string, optional): right-hand text, e.g. "14 puzzles"
+      - value (string or markup, optional): right-hand text, e.g. "14 puzzles", a <time>
       - rank (int, optional)
       - note (string, optional): one quiet line under the name - the #CODE in a search, the person's most notable moment,
         "joined 3 days ago"; note_icon (a name for _icon_named.html.twig, brand colour) and note_more ("+1": more moments) with it
+      - words (string, optional): stands for the name ("You")
+      - star (string, optional): the favourite star after the name, with these words as its label
+      - frame (string, optional): data-turbo-frame of the link - `_top` where the list stands in a frame
       - highlight_query (string, optional): marks the searched text in the name (instant search)
 #}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
 {%- set country_name = player.playerCountry.value is defined ? player.playerCountry.localizedName(app.request.locale) : null -%}
 {%- set name = player_display_name(player.playerName, player.playerCode) -%}
 <a class="players-person"
-   href="{{ path('player_profile', {playerId: player.playerId}) }}"{{ player_card(player.playerId, hidden: false) }}>
+   href="{{ path('player_profile', {playerId: player.playerId}) }}"{% if frame is defined and frame %} data-turbo-frame="{{ frame }}"{% endif %}{{ player_card(player.playerId, hidden: false) }}>
     {%- if rank is defined and rank -%}
         <span class="players-person-rank">{{ rank }}</span>
     {%- endif -%}
@@ -29,7 +33,9 @@
         size: 'lg',
     }) -}}
     <span class="players-person-main">
-        <span class="players-person-name">{{ highlight_query|default(null) ? highlight(name, highlight_query) : name }}</span>
+        <span class="players-person-name">{% if words is defined and words %}{{ words }}{% else %}{{ highlight_query|default(null) ? highlight(name, highlight_query) : name }}{% endif %}
+            {%- if star is defined and star %} <span class="players-person-star" title="{{ star }}" aria-label="{{ star }}" role="img">{{ own_icon('fav', 'on', 'bi') }}</span>{% endif -%}
+        </span>
         {%- if note is defined and note -%}
             <span class="players-person-note" title="{{ note }}">
                 {%- if note_icon is defined and note_icon %}{{ include('_icon_named.html.twig', {name: note_icon, class: 'players-person-note-icon'}, with_context = false) }}{% endif -%}

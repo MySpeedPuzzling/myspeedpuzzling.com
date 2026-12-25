@@ -90,12 +90,12 @@ final class ApplaudedByTest extends WebTestCase
         $list = '/en/result/' . self::TIME . '/applause';
 
         $crawler = $this->browser->request('GET', $list);
-        self::assertCount(1, $crawler->filter('body[data-controller~="players-card"] a.rx-who-link[data-player-card]'));
+        self::assertCount(1, $crawler->filter('body[data-controller~="players-card"] .rx-who a.players-person[data-player-card]'));
 
         foreach (['iPhone) MySpeedPuzzling iOS/1.3.0; Hotwire Native iOS', 'Linux; Android 15) MySpeedPuzzling Android/1.3.0; Hotwire Native Android'] as $app) {
             $crawler = $this->browser->request('GET', $list, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (' . $app]);
             self::assertResponseIsSuccessful();
-            self::assertCount(1, $crawler->filter('a.rx-who-link'), $app);
+            self::assertCount(1, $crawler->filter('.rx-who a.players-person'), $app);
             self::assertCount(0, $crawler->filter('body[data-controller~="players-card"]'), $app);
             $crawler = $this->browser->request('GET', '/en/result/' . self::TIME, server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (' . $app]);
             self::assertCount(1, $crawler->filter('body[data-controller~="players-card"]'), $app);

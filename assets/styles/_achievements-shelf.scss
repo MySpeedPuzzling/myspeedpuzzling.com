@@ -506,58 +506,9 @@ $shelf-press: scale(.97);
     }
 }
 
-.holder-rows {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    > .holder-row:first-child .holder-row-link {
-        border-top: 0;
-    }
-}
-
-.holder-row-link {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: .75rem;
-    align-items: center;
-    min-height: 48px;
-    padding: .25rem .5rem;
-    border-top: 1px solid $shelf-line;
-    color: inherit;
-    font-size: .875rem;
-    text-decoration: none;
-    transition: transform 120ms ease;
-
-    &:hover,
-    &:focus-visible {
-        background: $shelf-tint;
-        color: inherit;
-    }
-
-    &:active {
-        transform: $shelf-press;
-    }
-}
-
-.holder-row-name {
-    min-width: 0;
-    overflow: hidden;
-    color: $shelf-ink;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.holder-row-trophy {
-    margin-left: .25rem;
-    color: #f0a500;
-}
-
-.holder-row-date {
-    font-size: .75rem;
-    white-space: nowrap;
-    color: $progression-muted;
-    font-variant-numeric: tabular-nums;
+// The holders' avatars under the tier's seal, the lines between them wider
+.holder-row .players-person {
+    padding-inline: .5rem;
 }
 
 // --- Reduced motion: nothing moves (design-spec P7) -----------------------------------------------------------------
@@ -566,16 +517,14 @@ $shelf-press: scale(.97);
     .progress-fill-run,
     .achievements-next-row,
     .achievement-cell-link,
-    .achievement-ladder-step,
-    .holder-row-link {
+    .achievement-ladder-step {
         transition: none;
     }
 
     // No press-scale either (§8.6)
     .achievements-next-row:active,
     .achievement-cell-link:active,
-    .achievement-ladder-step:active,
-    .holder-row-link:active {
+    .achievement-ladder-step:active {
         transform: none;
     }
 

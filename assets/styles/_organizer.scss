@@ -444,6 +444,12 @@ $mng-focus: 0 0 0 3px rgba($primary-ink, .28);
     }
 }
 
+// A person (_player_line): the row has the room around the line already
+.mng-row > .player-line {
+    margin-block: -.5rem;
+    padding-inline: 0;
+}
+
 // A round under its event: no day of its own, its words start where the event's do
 .mng-row.mng-row--sub {
     padding-left: 1.25rem;

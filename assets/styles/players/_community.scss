@@ -423,8 +423,10 @@ ol.community-most-active-list {
     @include players-content-card(1rem 1.25rem .75rem);
 }
 
+// People under each other with a line between them: this page, who holds an achievement, supporters, who applauded
 .community-most-active-list,
-.community-people-list {
+.community-people-list,
+.people-rows {
     display: grid;
     // A row never grows past the list: its one-line chips ellipsize instead
     grid-template-columns: minmax(0, 1fr);
@@ -440,6 +442,26 @@ ol.community-most-active-list {
 
     > li + li {
         border-top: 1px solid $gray-300;
+    }
+}
+
+// Off the Players page nothing is cut: a long name wraps, and beside it "2 months ago" does too (a date stays whole)
+.people-rows {
+    .players-person-name,
+    .players-person-note-text,
+    .players-person-value {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .players-person-value {
+        flex: 0 1 auto;
+        overflow-wrap: normal;
+        text-align: right;
+    }
+
+    time {
+        white-space: nowrap;
     }
 }
 

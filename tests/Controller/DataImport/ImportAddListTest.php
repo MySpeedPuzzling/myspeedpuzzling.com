@@ -124,12 +124,12 @@ final class ImportAddListTest extends WebTestCase
         // A row: the puzzle with its picture's place, time, date, added as - and what it would not add, said
         $first = $crawler->filter('[data-testid="import-add-list-row"]')->eq(0);
         self::assertSame('ready', $first->attr('data-state'));
-        self::assertSame('Zq List Harbour', self::spaced($first->filter('[data-testid="add-row-puzzle"]')->text()));
-        self::assertSame('0:50:00 · Jan 1, 2023 · solo', self::spaced($first->filter('[data-testid="add-row-said"]')->text()));
+        self::assertSame('Zq List Harbour', self::spaced($first->filter('[data-testid="add-row"] .puzzle-row-name')->text()));
+        self::assertSame('0:50:00 Jan 1, 2023 solo', self::spaced($first->filter('.puzzle-row-more-facts')->first()->text()));
         self::assertSame("Don't import this row", $first->filter('[data-testid="import-add-list-leave-out"]')->attr('aria-label'));
         self::assertSame('+ collection', self::note($second, $both));
         // A day known to the month only is added as the month - explained on the row
-        self::assertMatchesRegularExpression('/^1:23:20 · Mar(ch)? 2021 · solo/', self::spaced(self::row($second, $both)->filter('[data-testid="add-row-said"]')->text()));
+        self::assertMatchesRegularExpression('/^1:23:20 Mar(ch)? 2021 solo/', self::spaced(self::row($second, $both)->filter('.puzzle-row-more-facts')->first()->text()));
         self::assertStringContainsString('The result is added as “March 2021”', self::row($second, $both)->filter('[data-testid="import-explain-month-only"]')->text());
         self::assertSame('Kept just for you', self::note($second, $unlisted));
         // Nothing of the file is in an address
@@ -743,7 +743,7 @@ final class ImportAddListTest extends WebTestCase
         );
         self::assertCount(0, $sheets->eq(1)->filter('[data-testid="import-add-reading"]'));
         // One row of each sheet, as it will look
-        self::assertSame('0:45:10 · Apr 3, 2023 · solo', self::spaced($sheets->eq(0)->filter('[data-testid="import-add-example"] [data-testid="add-row-said"]')->text()));
+        self::assertSame('0:45:10 Apr 3, 2023 solo', self::spaced($sheets->eq(0)->filter('[data-testid="import-add-example"] .puzzle-row-more-facts')->first()->text()));
         self::assertCount(4, $crawler->filter('[data-testid="import-add-example"]'));
 
         // The words this screen introduces are explained where they are met, in the specification's own sentences

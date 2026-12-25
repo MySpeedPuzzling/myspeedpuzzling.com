@@ -46,6 +46,21 @@ html:has(.import-saved-notice) {
 }
 
 // The rows of a file one under another: one card with lines (`card list-group list-group-flush`), from edge to edge on a phone
+// A row of the file with its puzzle (_add_row.html.twig): the shared compact row, the time is what people check
+.import-add-row {
+    margin-block: -.375rem;
+
+    > .puzzle-row.puzzle-row-compact {
+        --puzzle-row-picture: 56px;
+    }
+}
+
+.import-add-row-time {
+    color: $gray-900;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
 .card.import-rows {
     @include list-edge-to-edge('> .list-group-item');
 

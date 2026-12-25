@@ -1,6 +1,6 @@
 {#
     The event's teams as its round results page will show them (round_results/_player_times.html.twig with the
-    organizer's results): places (equal times share one), the gap lines, then the unfinished teams by pieces placed and
+    organizer's results), in the same rows: places (equal times share one), the gap lines, then the unfinished teams by pieces placed and
     the times over the limit, each after a section line; a claimed team gone from the sheet stays there, marked. Variables: item (ResultsImportEvent), ranked (list<PreviewResultRow>)
 #}
 <section data-results-import-ranked>
@@ -8,41 +8,31 @@
     {% if ranked is empty %}
         <p class="text-muted small">{{ 'results_import_counts.none'|trans }}</p>
     {% else %}
-        <div class="table-responsive custom-table-wrapper mb-2">
-            <table class="table custom-table table-striped table-hover mb-0">
-                <thead>
-                <tr>
-                    <th class="text-center" style="width: 3rem;">#</th>
-                    <th>{{ 'results_import_counts.name_column'|trans }}</th>
-                    <th class="text-end">{{ 'round_results.column_result'|trans }}</th>
-                </tr>
-                </thead>
-                <tbody>
+        {# The rows of the round page itself (round_results/_list_row.html.twig): what they see here is what gets published #}
+        <div class="times-list times-list-event mb-2">
+            <table class="times-table" role="table" style="--times-digits: {{ ranked|filter(row => row.rank is not null)|length|plain_number|length }}">
+                {{ include('times/_head.html.twig', {explains: ranked|filter(row => row.gap is not null and not row.gap.isNone) is not empty, ranked: true, date: false, who: 'results_import_counts.name_column'|trans, value: 'round_results.column_result'|trans}, with_context = false) }}
+                <tbody role="rowgroup">
                 {% set previous_status = null %}
                 {% for row in ranked %}
                     {% if previous_status is not null and row.status != previous_status %}
-                        <tr>
-                            <td colspan="3" class="small text-muted fw-medium">{{ ('round_results.section.' ~ row.status.value)|trans }}</td>
-                        </tr>
+                        <tr class="times-section" role="row"><td role="cell">{{ ('round_results.section.' ~ row.status.value)|trans }}</td></tr>
                     {% endif %}
                     {% set previous_status = row.status %}
-                    <tr data-results-import-row="{{ row.status.value }}">
-                        <td class="text-center tabular-nums" data-results-import-rank>{{ row.rank }}</td>
-                        <td class="player-name">
-                            <span class="lb-player lb-anonymous-team">
-                                <span class="lb-name lb-name-guest text-break">{{ row.teamName }}</span>
-                                {#- A single person (Team Size 1, solo-and-relays.md §1): the name says it all, like on the round page -#}
-                                {% if row.teamSize > 1 %}<span class="d-block small text-muted">{{ 'puzzling_team.anonymous_puzzlers'|trans({'%count%': row.teamSize}) }}</span>{% endif %}
-                            </span>
-                            {% if row.keptClaimed %}<div class="small text-warning-emphasis" data-results-import-kept>{{ 'results_import.differences.kept_claimed'|trans }}</div>{% endif %}
-                        </td>
-                        <td class="text-end">
-                            {{ include('results_import/_result.html.twig', {seconds: row.seconds, pieces: row.piecesPlaced, pieces_count: item.puzzle ? item.puzzle.piecesCount : null}) }}
-                            {% if row.rank is not null and row.rank > 1 %}
-                                <br>{{ include('_time_gaps.html.twig', {to_leader: row.gapToLeader, to_faster: row.gapToFaster}) }}
-                            {% endif %}
-                        </td>
-                    </tr>
+                    {%- set place %}<span data-results-import-rank>{{ row.rank is not null ? include('round_results/_place.html.twig', {place: row.rank, cup: true}, with_context = false) }}</span>{% endset -%}
+                    {%- set facts %}{% if row.keptClaimed %}<span class="times-fact" data-results-import-kept>{{ 'results_import.differences.kept_claimed'|trans }}</span>{% endif %}{% endset -%}
+                    {{ include('round_results/_list_row.html.twig', {
+                        attributes: {'data-results-import-row': row.status.value},
+                        ranked: true,
+                        place: place,
+                        own: false,
+                        people: range(1, max(1, row.teamSize))|map(spot => {anonymousSlot: 'sheet-' ~ spot}),
+                        team_name: row.teamName,
+                        facts: facts,
+                        gap: row.gap,
+                        unfinished: row.status.value == 'unfinished',
+                        value: include('results_import/_result.html.twig', {seconds: row.seconds, pieces: row.piecesPlaced, pieces_count: item.puzzle ? item.puzzle.piecesCount : null}, with_context = false),
+                    }, with_context = false) }}
                 {% endfor %}
                 </tbody>
             </table>

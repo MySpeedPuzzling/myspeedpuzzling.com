@@ -120,6 +120,13 @@ final class ResultsImportFlowTest extends WebTestCase
         self::assertSelectorTextContains('[data-results-import-confirm-heading]', 'Import 2 events, 5 results?');
         self::assertSelectorExists('[data-results-import-no-undo]');
 
+        // "Cancel" keeps the ticks: one taken out stays out
+        $check = (string) $crawler->filter('[data-results-import-form] input[name="check"]')->attr('value');
+        $fewer = $this->browser->request('GET', $this->pageUrl() . '/import?' . http_build_query(['check' => $check, 'events' => ['103']]));
+        $back = $fewer->filter('[data-results-import-confirm-form] .form-end-cancel')->attr('href');
+        $again = $this->browser->request('GET', (string) $back);
+        self::assertSame(['103'], $again->filter('[data-results-import-tick]:checked')->each(static fn (Crawler $box): string => (string) $box->attr('value')));
+
         $confirmForm = $confirm->filter('[data-results-import-confirm-form]')->form();
         $this->browser->submit($confirmForm);
         $location = (string) $this->browser->getResponse()->headers->get('Location');

@@ -125,7 +125,6 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/organizer/_edit_summary.html.twig' => 1,
         'templates/pairs_and_teams/_members.html.twig' => 1,
         'templates/result_social/_reactors.html.twig' => 1,
-        'templates/results_import/confirm.html.twig' => 1,
         'templates/seating/round_seating.html.twig' => 1,
         'templates/site_search/_panel.html.twig' => 6,
         'templates/site_search/_results.html.twig' => 5,

@@ -16883,7 +16883,6 @@ results_import:
         relay_same_puzzle_twice: "Les deux liens mènent au même puzzle - un relais a besoin de deux puzzles différents."
         relay_needs_time: "« %detail% » n'a pas de temps - chaque équipe d'un relais a besoin de son temps total."
     preview:
-        back: "Retour à tous les événements"
         warnings: "À regarder (rien de cela n'empêche l'import) :"
         event: "L'événement"
         name: "Nom"
@@ -16932,7 +16931,6 @@ results_import:
         events: "%count% événement|%count% événements"
         no_undo: "Pas de retour en arrière : une fois importés, les résultats sont publics sur MySpeedPuzzling. Pour corriger quelque chose plus tard, corrigez votre feuille, vérifiez-la à nouveau et importez de nouveau l'événement."
         button: "Importer %count% événement|Importer %count% événements"
-        cancel: "Retour"
     outcome:
         imported: "Importé"
         unchanged: "Rien à changer - déjà importé ainsi"

@@ -16886,7 +16886,6 @@ results_import:
         relay_same_puzzle_twice: "Oba odkazy vedou na stejné puzzle - štafeta potřebuje dvě různá puzzle."
         relay_needs_time: "„%detail%“ nemá čas - každý tým štafety potřebuje svůj celkový čas."
     preview:
-        back: "Zpět na všechny události"
         warnings: "Stojí za pohled (nic z toho import nezastaví):"
         event: "Událost"
         name: "Název"
@@ -16935,7 +16934,6 @@ results_import:
         events: "{1}%count% událost|[2,4]%count% události|[0,Inf[%count% událostí"
         no_undo: "Import nejde vrátit zpět: po importu jsou výsledky na MySpeedPuzzling veřejné. Pokud budete chtít později něco opravit, opravte tabulku, zkontrolujte ji znovu a událost importujte znovu."
         button: "{1}Importovat %count% událost|[2,4]Importovat %count% události|[0,Inf[Importovat %count% událostí"
-        cancel: "Zpět"
     outcome:
         imported: "Importováno"
         unchanged: "Není co měnit - už je takto importovaná"

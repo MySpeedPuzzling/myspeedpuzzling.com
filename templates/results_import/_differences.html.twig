@@ -32,7 +32,7 @@
     {% endif %}
 
     {% if item.teamChanges is not empty %}
-        <ul class="list-group small" data-results-import-team-changes>
+        <ul class="card list-group list-group-flush import-rows small" data-results-import-team-changes>
             {% for change in item.teamChanges %}
                 <li class="list-group-item d-flex flex-wrap justify-content-between gap-2" data-results-import-team-change="{{ change.kind }}">
                     <div class="min-w-0">

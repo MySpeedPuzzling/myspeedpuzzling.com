@@ -26,7 +26,6 @@ final class NativeBackLinkTest extends KernelTestCase
         'data_import/_flow_footer.html.twig' => 'steps of the import',
         'event_wizard/' => 'steps of the wizard',
         'league_wizard/' => 'steps of the wizard',
-        'results_import/confirm.html.twig' => 'Cancel beside the confirming button',
 
         // Inside a modal or a panel: the native Back closes it whole
         'insights/line_up/_chooser_people.html.twig' => 'a step inside the chooser',

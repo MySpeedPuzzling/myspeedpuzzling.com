@@ -152,6 +152,7 @@ Organization ──< Results source (sheet + format) ──< Source item (a tab 
   people; the import's result says "Team results - new: 2, …" by the round's category), each event with its status, teams and changes, the no-undo note (P3), and a form carrying
   a **new import id** (UUIDv7). Only the source's **latest** check is imported from - an older one (somebody checked
   again meanwhile) goes back to the page with "Your sheet was checked again meanwhile"; nothing ticked, likewise.
+  "Cancel" on the confirmation leads back with the ticks (`?check=<id>&ticked=<key>.<key>`, of this check only).
 - **Import**: `results_import_import` `POST …/import` (session CSRF `results_import_import_<sourceId>`, always a
   redirect to `…?import=<id>#import-result`) dispatches `ImportResultsFromCheck` (`HandledOutsideTransaction` +
   `SerializedByLock` on `results-import-<sourceId>`): the stored check's sheet parsed again through the source's format -
@@ -207,6 +208,8 @@ duplicates an event.
   sheet - an import is made only from the latest check) and the read stored as the new check, so the page shows the new
   sheet's events at once. Answered as `ResultsSourceSheetChange` (the handler's result); always a redirect + flash -
   success to the page, a refusal back to `#your-sheet`. A refusal writes nothing, not even a check.
+  The refused link stays: `RefusedSheetLink` in the session, read once (never a flash, the layout prints those) - the form
+  stands open with it, the reason is under the field.
 - **Who and when - not stored durably (no schema change)**: the change is logged at `info` with the player, the
   previous and the new id (`Results source …: spreadsheet changed by …` - `info` reaches Loki only next to a warning of
   the same request, fingers_crossed); the check written by the change shows "Last checked … by …" until the next check,

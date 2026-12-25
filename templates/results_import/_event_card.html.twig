@@ -4,7 +4,7 @@
     never converted). For an imported event, links to it and to its results.
     Variables: item (ResultsImportEvent), event (ParsedEvent)
 #}
-<div class="card shadow-sm" data-results-import-event-card>
+<div class="card" data-results-import-event-card>
     <div class="card-body">
         <h2 class="part-title mb-3">{{ 'results_import.preview.event'|trans }}</h2>
         <dl class="row small mb-0">
@@ -56,9 +56,9 @@
 
     {% if item.stored is not null and item.stored.competitionSlug %}
         <div class="card-body border-top small" data-results-import-stored-links>
-            <a href="{{ path('event_detail', {slug: item.stored.competitionSlug}) }}" class="me-3">{{ 'results_import.preview.open_event'|trans }}</a>
+            <a href="{{ path('event_detail', {slug: item.stored.competitionSlug}) }}" class="link-button me-3">{{ 'results_import.preview.open_event'|trans }}</a>
             {% if item.stored.roundSlug %}
-                <a href="{{ path('event_round_results', {slug: item.stored.competitionSlug, roundSlug: item.stored.roundSlug}) }}">{{ 'results_import.preview.open_results'|trans }}</a>
+                <a class="link-button" href="{{ path('event_round_results', {slug: item.stored.competitionSlug, roundSlug: item.stored.roundSlug}) }}">{{ 'results_import.preview.open_results'|trans }}</a>
             {% endif %}
         </div>
     {% endif %}

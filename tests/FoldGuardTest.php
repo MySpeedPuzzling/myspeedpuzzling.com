@@ -17,7 +17,7 @@ final class FoldGuardTest extends TestCase
     public const string OTHER_PAGES = '#^(
         (admin|analytics_studio|compete|competition_toolkit|event_manage|event_wizard
         |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
-        |online_moderation|online_rounds|online_venue|organization|organizer|participants_sheet|restructure|results_import
+        |online_moderation|online_rounds|online_venue|organization|organizer|participants_sheet|restructure
         |seating|unofficial_results)/
         |competition/_participant_import_plan\.html\.twig$
         |events/_(manage_items|organized_group|organized_menu)\.html\.twig$

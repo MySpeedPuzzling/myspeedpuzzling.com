@@ -3,7 +3,7 @@
 #}
 <section class="mt-4" data-results-import-history>
     <h2 class="part-title mb-2">{{ 'results_import.history.heading'|trans }}</h2>
-    <ul class="list-group shadow-sm small">
+    <ul class="card list-group list-group-flush import-rows small">
         {% for log in history %}
             {% set imported = log.events|filter(event => event.outcome == 'imported') %}
             <li class="list-group-item" data-results-import-history-entry="{{ log.id }}">

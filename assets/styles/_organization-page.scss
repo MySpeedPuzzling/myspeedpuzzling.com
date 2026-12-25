@@ -40,6 +40,24 @@
     font-size: .75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    // A long name ends in "…" and the line would cut the link's ring there: the line has the ring, with room for it that the
+    // margin takes back
+    &:has(> .ev-series-by-link) {
+        width: fit-content;
+        max-width: calc(100% + 8px);
+        margin: -2px -4px;
+        padding: 2px 4px;
+    }
+
+    &:has(> .ev-series-by-link:focus-visible) {
+        @include focus-ring($inside: true);
+        border-radius: 4px;
+
+        > .ev-series-by-link {
+            outline: 0;
+        }
+    }
 }
 
 // The organization's name links its page - above the series name's link stretched over the line
@@ -54,11 +72,6 @@
     &:hover {
         color: $ev-coral-ink;
         text-decoration-color: currentColor;
-    }
-
-    // The line cuts off what stands out of it
-    &:focus-visible {
-        @include focus-ring($inside: true);
     }
 }
 

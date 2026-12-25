@@ -93,6 +93,22 @@ main:has(.hf-page) {
     a:focus-visible {
         outline-offset: -2px;
     }
+
+    // Words alone: a little further out at the sides, where the box has room. Not above and below: a card or the page's end is there
+    .show-all-link:focus-visible,
+    .hf-rail-links a:focus-visible {
+        position: relative;
+        outline: 0;
+
+        &::after {
+            @include focus-ring($inside: true);
+            content: '';
+            position: absolute;
+            inset: 0 -.375rem;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+    }
 }
 
 .hf-rail-links {

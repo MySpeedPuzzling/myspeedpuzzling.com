@@ -137,8 +137,18 @@
     td[data-edit] {
         cursor: cell;
 
+        // A cell has its room on the left only: the ring half of it further right, so it stands around the words.
         &:focus-visible {
-            @include focus-ring($inside: true);
+            outline: 0;
+
+            &::after {
+                @include focus-ring($inside: true);
+                content: '';
+                position: absolute;
+                inset: 0 -.5rem 0 .5rem;
+                border-radius: 4px;
+                pointer-events: none;
+            }
         }
     }
 

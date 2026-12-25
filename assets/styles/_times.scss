@@ -400,9 +400,14 @@ $times-picture: 52px;
     z-index: 2;
 }
 
-// Its line cuts off what stands out of it
-.times-puzzle-name:focus-visible {
+// The ring goes around the words, not around the strip for the brand's dot (.times-puzzle-line), and stays between the lines above
+// and below. The words stand where they stood
+.times-puzzle-line > .times-puzzle-name:focus-visible {
     @include focus-ring($inside: true);
+    max-width: calc(100% - .75rem + 8px);
+    margin-right: -4px;
+    margin-left: calc(.75rem - 4px);
+    padding: 0 4px;
 }
 
 .times-date {
@@ -1227,6 +1232,9 @@ $times-picture: 52px;
         order: 3;
         flex: 1 1 0;
         min-width: 0;
+        // Cuts off the strip for the brand's dot, with room for the name's ring, taken back by the margin
+        margin: 0 -4px;
+        padding: 0 4px;
         overflow: hidden;
         color: $gray-700;
         font-size: .8125rem;
@@ -1384,7 +1392,7 @@ $times-picture: 52px;
             grid-column: 3 / 6;
             grid-row: 2;
             // A day with its year is wider than the time it stands under and reaches over here
-            max-width: calc(100% - 1.5rem);
+            max-width: calc(100% - 1.5rem + 8px); // the ring's room on both sides
         }
 
         .times-facts {

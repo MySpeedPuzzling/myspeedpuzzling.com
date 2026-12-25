@@ -20,13 +20,13 @@
     <div class="mng pb-4" data-league-list>
         {# Somebody who only manages leagues of others came for those #}
         {% set only_manages = leagues is not empty and leagues|filter(league => not league.managedOnly) is empty %}
-        {% set new_link %}<a href="{{ path('league_new', series_id ? {series: series_id} : (organization_id ? {organization: organization_id} : {})) }}" class="btn {{ only_manages ? 'btn-outline-secondary' : 'btn-primary' }}" data-league-new-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.list.new'|trans }}</a>{% endset %}
+        {% set new_link %}<a href="{{ path('league_new', series_id ? {series: series_id} : (organization_id ? {organization: organization_id} : {})) }}" class="btn {{ only_manages ? 'btn-outline-secondary' : 'btn-primary' }}" data-league-new-link>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'league_manage.list.new'|trans }}</a>{% endset %}
         {% embed 'organizer/_header.html.twig' with {title: 'league_manage.list.title'|trans} %}
             {% block actions %}{% if leagues is not empty %}{{ new_link }}{% endif %}{% endblock %}
         {% endembed %}
 
         {% if leagues is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'event', title: 'league_manage.list.empty'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-list-empty'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'league', title: 'league_manage.list.empty'|trans, text: 'league_manage.list.intro'|trans, attr: 'data-league-list-empty'} %}
                 {% block actions %}{{ new_link }}{% endblock %}
             {% endembed %}
         {% else %}

@@ -159,7 +159,7 @@
                                 side_name: side_name,
                                 season_word: season_word,
                             } only %}
-                                {% block words %}<span data-organizer-edit-form-title>{{ row.team.name }}</span> {{ include('_label.html.twig', {kind: row.status in ['needs_choice', 'refused'] ? 'you' : null, icon: {new: 'bi-plus-lg', removed: 'bi-dash-lg', refused: 'bi-x-lg'}[row.status] ?? null, label: ('league_roster.status.' ~ row.status)|trans}, with_context = false) }}{% endblock %}
+                                {% block words %}<span data-organizer-edit-form-title>{{ row.team.name }}</span> {{ include('_label.html.twig', {kind: row.status in ['needs_choice', 'refused'] ? 'you' : null, icon: {new: 'plus', removed: 'bi-dash-lg', refused: 'bi-x-lg'}[row.status] ?? null, label: ('league_roster.status.' ~ row.status)|trans}, with_context = false) }}{% endblock %}
                                 {% block more %}
                                 <ul class="mng-facts mng-facts--small">
                                     <li>{{ row.team.captain }}{% if row.team.partner is not empty %}, {{ row.team.partner }}{% else %} ({{ 'league_roster.preview.partner_later'|trans }}){% endif %}</li>

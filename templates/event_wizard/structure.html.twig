@@ -123,7 +123,7 @@
                                 </div>
                             </div>
                         {% endfor %}
-                        <button type="button" class="btn btn-outline-secondary" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.structure.add_stage'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard.structure.add_stage'|trans }}</button>
                     </div>
                 {% endblock %}
             {% endembed %}
@@ -184,7 +184,7 @@
                                 </div>
                             </div>
                         {% endfor %}
-                        <button type="button" class="btn btn-outline-secondary" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.structure.challenges.add_row'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard.structure.challenges.add_row'|trans }}</button>
                     </div>
                     {% if form.challengesSum is defined %}
                         <div class="wz-part" data-event-wizard-challenges-sum>
@@ -364,7 +364,7 @@
                                 {{ form_errors(row) }}
                             </div>
                         {% endfor %}
-                        <button type="button" class="btn btn-outline-secondary mt-3" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard.structure.add_round'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary mt-3" hidden data-event-wizard-rows-target="add" data-action="event-wizard-rows#add">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard.structure.add_round'|trans }}</button>
                     </div>
                     <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'form-text mt-3') }}</div>
                     {% if rounds is empty %}<p class="form-text">{{ 'event_wizard.structure.empty_help'|trans }}</p>{% endif %}

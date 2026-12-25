@@ -114,7 +114,7 @@
                         }) }}
                     </template>
                     <button type="button" class="btn btn-outline-secondary mt-3" data-action="round-rows#add" data-round-rows-target="add" hidden data-add-template-round>
-                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.dates.add_template_round'|trans }}
+                        {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard_series.dates.add_template_round'|trans }}
                     </button>
                     {% do form.category.setRendered %}
                     {% do form.startTime.setRendered %}
@@ -202,7 +202,7 @@
                                         }) }}
                                     </template>
                                     <button type="button" class="link-button link-button--quiet mt-2" data-action="round-rows#add" data-round-rows-target="add" hidden>
-                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'event_wizard_series.dates.add_round'|trans }}
+                                        {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'event_wizard_series.dates.add_round'|trans }}
                                     </button>
                                 </div>
                             {% endif %}

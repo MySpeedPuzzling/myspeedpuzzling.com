@@ -12,7 +12,7 @@
 {% block wizard_main_class %} wz-main--lists{% endblock %}
 
 {% block wizard_content %}
-    {%- set icons = {past: 'period', one_round: 'event', several_rounds: 'bi-diagram-3', series: 'cal', league: 'bi-trophy', other: 'bi-calendar-event'} -%}
+    {%- set icons = {past: 'period', one_round: 'event', several_rounds: 'bi-diagram-3', series: 'series', league: 'league', other: 'bi-calendar-event'} -%}
 
     {% if unfinished is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-unfinished-title" data-event-wizard-unfinished>

@@ -42,7 +42,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   plain line, or imports `own-icons` after the theme's variables. Not for e-mails.
 
 - **The plus** of live results, online rounds, the overview of results, displays, the league wizard and the stopwatch is still a glyph:
-  those pages change after 28 February.
+  those pages change after 28 February. So does the eye in the line under a countdown on the round's stopwatch page
+  (`competition_toolkit/_stopwatch_reveal.html.twig`: `public` / `hidden`).
 
 ## Switch an icon in a script
 

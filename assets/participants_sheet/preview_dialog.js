@@ -23,7 +23,7 @@ import { escapeHtml } from './sheet_grid.js';
 import { iconHtml } from './sheet_icon.js';
 
 const STATUS_ICONS = {
-    new: 'bi-plus-circle',
+    new: 'plus',
     change: 'edit',
     same: 'bi-check2',
     warning: 'bi-exclamation-triangle',

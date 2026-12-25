@@ -111,7 +111,7 @@
         {{ include('participants_sheet/_import_dialog.html.twig') }}
 
         {# Our own icons for what the scripts build (assets/participants_sheet/sheet_icon.js) #}
-        {% for icon in ['edit', 'hidden', 'info', 'mail', 'place', 'search', 'wait'] %}<template data-sheet-icon="{{ icon }}">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</template>{% endfor %}
+        {% for icon in ['edit', 'hidden', 'info', 'mail', 'place', 'plus', 'search', 'wait'] %}<template data-sheet-icon="{{ icon }}">{{ include('_icon_named.html.twig', {name: icon}, with_context = false) }}</template>{% endfor %}
 
         {# The state the state endpoint answers - the first paint needs no request. Escaped for a script tag
            (JSON_HEX_TAG and friends): nothing typed into a name can end it #}

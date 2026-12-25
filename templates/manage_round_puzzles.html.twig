@@ -42,7 +42,7 @@
 
     {% if arranged is empty %}
         {% embed 'organizer/_empty.html.twig' with {icon: 'puzzle', title: 'event_manage.puzzles.empty_title'|trans, text: 'event_manage.puzzles.empty'|trans} %}
-            {% block actions %}<a href="{{ add_url }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_puzzle'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ add_url }}" class="btn btn-primary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'competition.add_puzzle'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}
         {# What each puzzle's row says about its secret - said once above the list when it is the same for all of them #}
@@ -63,12 +63,12 @@
             {{ include('organizer/_notice.html.twig', {tone: 'info', title: 'event_manage.puzzles.differs_title'|trans, text: 'event_manage.puzzles.differs_text'|trans}, with_context: false) }}
         {% endif %}
         {% embed 'organizer/_section_head.html.twig' with {title: page_title} %}
-            {% block actions %}<a href="{{ add_url }}" class="btn btn-outline-secondary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition.add_puzzle'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ add_url }}" class="btn btn-outline-secondary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'competition.add_puzzle'|trans }}</a>{% endblock %}
         {% endembed %}
         <div class="mng-card mng-card--list">
             {% if same or automatic %}
                 <div class="mng-card-head mng-secret-head">
-                    {{ include('_icon_named.html.twig', {name: arranged[0].hidden or automatic ? 'hidden' : 'bi-eye'}, with_context = false) }}
+                    {{ include('_icon_named.html.twig', {name: arranged[0].hidden or automatic ? 'hidden' : 'public'}, with_context = false) }}
                     <p>
                         {% if same %}{{ 'event_manage.puzzles.all'|trans }} {{ sentences[arranged[0].roundPuzzleId] }}.{% endif %}
                         {% if automatic %}

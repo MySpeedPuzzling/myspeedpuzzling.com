@@ -135,7 +135,7 @@
                 {% set nobody = app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\AddLeagueManagersController::NOBODY_FLASH'))|first %}
                 <div class="mng-card-foot">
                     <details class="mng-add" id="{{ constant('SpeedPuzzling\\Web\\Controller\\Leagues\\AddLeagueManagersController::FORM') }}"{{ nobody ? ' open' }} data-league-managers-add>
-                        <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'league_manage.managers.add_one'|trans }}</summary>
+                        <summary class="mng-quiet">{{ own_icon('plus', 'line', 'bi') }}{{ 'league_manage.managers.add_one'|trans }}</summary>
                         <div class="mng-edit-panel">
                             <p class="mb-1">{{ 'league_manage.managers.they_can'|league_trans }}</p>
                             <p class="mb-3">{{ 'league_manage.managers.they_cannot'|trans }}</p>

@@ -29,8 +29,8 @@
     <div class="mng pb-4" data-organized-page data-controller="organizer-confirm">
         {% embed 'organizer/_header.html.twig' with {title: title} %}
             {% block actions %}
-                {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues>{{ own_icon('event', 'line', 'bi me-1') }}{{ 'league_manage.list.title'|trans }}</a>{% endif %}
-                {% if total > 0 or refereed is not empty %}<a class="btn {{ refereed|filter(entry => entry.main) is empty ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('event_wizard') }}" data-add-event><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'events_page.add_event'|trans }}</a>{% endif %}
+                {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues>{{ own_icon('league', 'line', 'bi me-1') }}{{ 'league_manage.list.title'|trans }}</a>{% endif %}
+                {% if total > 0 or refereed is not empty %}<a class="btn {{ refereed|filter(entry => entry.main) is empty ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('event_wizard') }}" data-add-event>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'events_page.add_event'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
 
@@ -49,7 +49,7 @@
         {% endif %}
 
         <p class="mng-page-links">
-            <a class="mng-quiet" href="{{ path('add_organization', back) }}" data-add-organization><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'organizer_tools.organize.add_organization'|trans }}</a>
+            <a class="mng-quiet" href="{{ path('add_organization', back) }}" data-add-organization>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'organizer_tools.organize.add_organization'|trans }}</a>
             <a class="mng-quiet" href="{{ path('organizations') }}" data-organizations-directory>{{ 'organizer_tools.organize.directory'|trans }}</a>
         </p>
         {{ include('organizer/_confirm_dialog.html.twig') }}

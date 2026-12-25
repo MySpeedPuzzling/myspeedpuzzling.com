@@ -34,7 +34,7 @@
     {%- if full and entry.profileState is not null %}
         {% if entry.profileState.value == 'offer' %}
             <a class="btn btn-sm btn-outline-primary" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: official.profilePuzzleId, competition: event.id, official_entry: entry.ref.toString()}) }}" data-official-add-to-profile>
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.add_to_profile'|trans }}
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'round_results.official.add_to_profile'|trans }}
             </a>
         {% elseif entry.profileState.value == 'link_to_round' and official.linkableTimeId(entry) is not null %}
             {% set linkable_time_id = official.linkableTimeId(entry) %}

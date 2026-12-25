@@ -5,7 +5,7 @@
 {% block wizard_title %}{{ 'event_wizard.basics.title'|trans }}{% endblock %}
 
 {% block wizard_intro %}
-    {% if organization_name is not null %}<span data-event-wizard-organization><i class="bi bi-building me-1" aria-hidden="true"></i>{{ 'event_wizard.basics.under'|trans({'%organization%': organization_name}) }}</span>{% endif %}
+    {% if organization_name is not null %}<span data-event-wizard-organization>{{ own_icon('organization', 'line', 'bi me-1') }}{{ 'event_wizard.basics.under'|trans({'%organization%': organization_name}) }}</span>{% endif %}
 {% endblock %}
 
 {% block wizard_main_class %} wz-main--form{% endblock %}

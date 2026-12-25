@@ -90,7 +90,7 @@
         {% set i = weeks|length %}
         {% set new_week %}
         <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'league_manage.weeks.new_week'|league_trans }}" data-league-week="new">
-            <summary class="btn {{ weeks is empty and can_add_nights ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.weeks.add_week'|league_trans }}</summary>
+            <summary class="btn {{ weeks is empty and can_add_nights ? 'btn-primary' : 'btn-outline-secondary' }}">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'league_manage.weeks.add_week'|league_trans }}</summary>
             <div class="mng-card mt-2 mb-0">
                 <h3 class="mng-card-title mb-3">{{ 'league_manage.weeks.new_week'|league_trans }}</h3>
                 <input type="hidden" name="weeks[{{ i }}][id]" value="">
@@ -201,7 +201,7 @@
                         {% set chosen = add and add.week == week.id|lower ? add : null %}
                         {% set add_error = chosen and unsaved %}
                         <details class="mng-add" id="add-{{ week.id }}" data-organizer-edit-form-panel data-league-week-add{{ chosen ? ' open' }}>
-                            <summary class="mng-quiet"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'league_manage.weeks.add_night'|trans }}</summary>
+                            <summary class="mng-quiet">{{ own_icon('plus', 'line', 'bi') }}{{ 'league_manage.weeks.add_night'|trans }}</summary>
                             <div class="mng-edit-panel">
                                 {% if candidates is empty %}<p class="mb-2">{{ 'league_manage.weeks.add_none'|trans }}</p>{% else %}
                                 <div class="mng-fields">

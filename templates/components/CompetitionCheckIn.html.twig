@@ -24,7 +24,7 @@
     {% set elsewhere = this.notInRound %}
     {% if visible is empty and elsewhere is empty %}
         <div class="mng-card mng-empty" id="check-in-empty">
-            <span class="mng-empty-icon" aria-hidden="true"><i class="bi {{ this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'bi-people' }}"></i></span>
+            <span class="mng-empty-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: this.totalCount > 0 and missing == 0 ? 'bi-check2-all' : 'participants'}, with_context = false) }}</span>
             <h3 class="mng-empty-title">{{ (this.totalCount == 0 ? 'competition.participants.no_participants' : (searchQuery|trim is empty and missing == 0 ? 'competition_registration.check_in.all_here' : 'competition_registration.check_in.nobody_found'))|trans }}</h3>
         </div>
     {% elseif visible is not empty %}

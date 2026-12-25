@@ -5,7 +5,7 @@
 #}
 {%- if leagues is not empty -%}
 <div class="ev-standings-links d-flex flex-wrap align-items-center gap-2 mb-3" data-league-links>
-    <span class="small text-muted">{{ own_icon('event', 'line', 'bi me-1') }}{{ 'league_public.links'|trans({'%count%': leagues|length}) }}</span>
+    <span class="small text-muted">{{ own_icon('league', 'line', 'bi me-1') }}{{ 'league_public.links'|trans({'%count%': leagues|length}) }}</span>
     {% for league in leagues %}
         <a class="btn btn-sm btn-outline-primary" href="{{ path('league_detail', {slug: league.slug}) }}" data-league-link>{{ league.name }}</a>
     {% endfor %}

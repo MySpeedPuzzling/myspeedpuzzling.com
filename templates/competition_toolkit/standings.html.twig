@@ -26,7 +26,7 @@
     <div data-competition-standings>
         {% embed 'organizer/_section_head.html.twig' with {title: page_title, help: 'competition_toolkit.standings_page.help'|trans} %}
             {% block actions %}
-                {% if tables is not empty %}<a href="{{ add_url }}" class="btn btn-outline-primary" data-standing-add-link><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'competition_standing.list.add'|trans }}</a>{% endif %}
+                {% if tables is not empty %}<a href="{{ add_url }}" class="btn btn-outline-primary" data-standing-add-link>{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'competition_standing.list.add'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
 

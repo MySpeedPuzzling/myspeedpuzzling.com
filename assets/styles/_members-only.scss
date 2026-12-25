@@ -2,6 +2,7 @@
 
 $members-strip: $progress-fill;
 $members-coral: mix($primary, $white, 50%);
+$members-green: #a9ecd0;
 $members-histogram: 8 14 26 45 70 88 100 82 64 50 34 24 15 9 5;
 $members-months: 35 50 30 60 45 70 55 40 65 80 60 90;
 
@@ -224,7 +225,7 @@ button.members-glass {
     border-radius: .5rem;
     overflow: hidden;
 
-    span:nth-child(1) { background: #a9ecd0; }
+    span:nth-child(1) { background: $members-green; }
     span:nth-child(2) { background: #d2f5e6; }
     span:nth-child(3) { background: $gray-200; }
     span:nth-child(4) { background: $gray-300; }
@@ -302,7 +303,7 @@ button.members-glass {
     span {
         height: 40px;
         background:
-            linear-gradient(#a9ecd0, #a9ecd0) left top / 58% 16px no-repeat,
+            linear-gradient($members-green, $members-green) left top / 58% 16px no-repeat,
             linear-gradient($members-coral, $members-coral) left bottom 6px / 78% 8px no-repeat,
             linear-gradient($gray-300, $gray-300) left bottom 6px / 100% 8px no-repeat;
     }
@@ -419,7 +420,7 @@ button.members-glass {
     span:nth-child(3n) {
         width: 62%;
         border-radius: 10px;
-        background: #a9ecd0;
+        background: $members-green;
     }
 
     span:nth-child(4) { background: $gray-400; }

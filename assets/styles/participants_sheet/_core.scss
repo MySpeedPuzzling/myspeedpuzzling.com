@@ -819,70 +819,10 @@ $sheet-cell-height: 2.25rem;
 
 // ---------------------------------------------------------------- dialogs
 
-.sheet-preview,
-.sheet-help {
-    width: min(44rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 2rem);
-    padding: 0;
-    border: 0;
-    border-radius: $border-radius-lg;
-    box-shadow: 0 1rem 3rem rgba($black, .25);
-
-    &::backdrop {
-        background-color: rgba($black, .4);
-    }
-
-    @media (max-width: 767.98px) {
-        width: 100vw;
-        max-width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
-        margin: 0;
-        border-radius: 0;
-    }
-}
-
-.sheet-preview-form {
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100dvh - 2rem);
-}
-
-.sheet-preview-head,
-.sheet-help-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1.25rem .75rem;
-    border-bottom: 1px solid $sheet-line;
-}
-
-.sheet-preview-body,
-.sheet-help-body {
-    flex: 1 1 auto;
-    padding: 1rem 1.25rem;
-    overflow-y: auto;
-}
-
-.sheet-preview-foot {
-    padding: .75rem 1.25rem 1rem;
-    border-top: 1px solid $sheet-line;
-
-    .sheet-preview-message {
-        margin-bottom: .5rem;
-        color: $sheet-danger-text;
-
-        &[hidden] {
-            display: none;
-        }
-    }
-
-    .btn {
-        @media (max-width: 767.98px) {
-            min-height: 44px;
-        }
-    }
+// Above the buttons, over the whole width
+.sheet-preview-message {
+    flex: 1 1 100%;
+    color: $sheet-danger-text;
 }
 
 .sheet-preview-line {
@@ -928,12 +868,7 @@ $sheet-cell-height: 2.25rem;
     color: $sheet-danger-text;
 }
 
-// The Help dialog: task help (two columns where there is room), then the shortcuts; the head stays, the body scrolls
-.sheet-help[open] {
-    display: flex;
-    flex-direction: column;
-}
-
+// The Help window: task help (two columns where there is room), then the shortcuts
 .sheet-help-tasks {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));

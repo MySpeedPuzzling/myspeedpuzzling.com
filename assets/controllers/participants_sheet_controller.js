@@ -10,6 +10,7 @@ import { resultText } from '../participants_sheet/sheet_results.js';
 import { recordChips } from '../official_results_desk_puzzles.js';
 import { replacedEntries, replaceQuestion, ReplaceTexts } from '../official_results_replace.js';
 import { openReplaceDialog } from '../replace_results_dialog.js';
+import { windowHtml } from '../window_html.js';
 import { SheetLive } from '../participants_sheet/sheet_live.js';
 import { SheetGrid, escapeHtml } from '../participants_sheet/sheet_grid.js';
 import { PreviewDialog } from '../participants_sheet/preview_dialog.js';
@@ -1560,16 +1561,21 @@ export default class extends Controller {
                 .map((key) => `<tr><th scope="row"><kbd>${escapeHtml(core.t(`help_keys_${key}`))}</kbd></th><td>${escapeHtml(core.t(`help_does_${key}`))}</td></tr>`)
                 .join('');
             const dialog = document.createElement('dialog');
-            dialog.className = 'sheet-help';
+            dialog.className = 'modal sheet-help';
             dialog.setAttribute('aria-labelledby', 'sheet-help-title');
-            dialog.innerHTML = `<div class="sheet-help-head"><h2 class="h5 mb-0" id="sheet-help-title">${escapeHtml(core.t('help_title'))}</h2><button type="button" class="btn-close" data-help-close aria-label="${escapeHtml(core.t('help_close'))}"></button></div>
-                <div class="sheet-help-body">
+            dialog.innerHTML = windowHtml({
+                long: true,
+                titleId: 'sheet-help-title',
+                title: core.t('help_title'),
+                closeLabel: core.t('help_close'),
+                closeAttributes: 'data-help-close',
+                body: `
                     <h3 class="h6 text-uppercase text-body-secondary mb-2" id="sheet-help-tasks">${escapeHtml(core.t('help_tasks_title'))}</h3>
                     <div class="sheet-help-tasks mb-4" role="group" aria-labelledby="sheet-help-tasks">${tasks}</div>
                     <h3 class="h6 text-uppercase text-body-secondary mb-2" id="sheet-help-keys">${escapeHtml(core.t('help_keys_title'))}</h3>
                     <table class="table table-sm align-middle mb-3" aria-labelledby="sheet-help-keys"><tbody>${rows}</tbody></table>
-                    <p class="small mb-0">${escapeHtml(core.t('help_mac'))}</p>
-                </div>`;
+                    <p class="small mb-0">${escapeHtml(core.t('help_mac'))}</p>`,
+            });
             dialog.addEventListener('click', (event) => {
                 if (event.target.closest('[data-help-close]') || event.target === dialog) {
                     dialog.close();

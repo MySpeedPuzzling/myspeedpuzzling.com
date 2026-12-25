@@ -18,6 +18,7 @@
  * Texts come from the caller (`texts.t()` of the core texts: preview_status_*, preview_confirm, preview_cancel...).
  */
 
+import { windowEndHtml, windowHtml } from '../window_html.js';
 import { escapeHtml } from './sheet_grid.js';
 
 const STATUS_ICONS = {
@@ -42,13 +43,14 @@ export class PreviewDialog {
      * @param {Element|null} [options.summary]     shown above the lines (what would be replaced)
      * @param {Array<object>} [options.lines]
      * @param {boolean} [options.loading]
+     * @param {boolean} [options.long]             false = never more than a few lines: as high as they are (window_html.js)
      * @param {string} [options.confirmLabel]
      * @param {string} [options.message]          a note above the buttons (e.g. "Could not check with the server")
      * @param {function(object): (Promise<object|void>|object|void)} [options.onConfirm]
      * @param {function(): void} [options.returnFocus]   where the focus goes when the dialog closes (default: where it was)
      */
     constructor(options) {
-        this.options = { counts: [], lines: [], loading: false, ...options };
+        this.options = { counts: [], lines: [], loading: false, long: true, ...options };
         this.id = `sheet-preview-${++dialogCounter}`;
         this.choices = {};
         this.ticks = {};
@@ -65,29 +67,27 @@ export class PreviewDialog {
     open() {
         this.returnFocus = document.activeElement;
         const dialog = document.createElement('dialog');
-        dialog.className = 'sheet-preview';
+        dialog.className = 'modal sheet-preview';
         dialog.setAttribute('aria-labelledby', `${this.id}-title`);
-        dialog.innerHTML = `
-            <form method="dialog" class="sheet-preview-form" novalidate>
-                <div class="sheet-preview-head">
-                    <h2 class="h5 mb-0" id="${this.id}-title" tabindex="-1"></h2>
-                    <button type="button" class="btn-close" data-preview-cancel aria-label="${escapeHtml(this.t('preview_close'))}"></button>
-                </div>
-                <div class="sheet-preview-body">
-                    <p class="sheet-preview-intro" data-preview-intro></p>
-                    <p class="sheet-preview-counts fw-semibold" data-preview-counts></p>
-                    <div class="sheet-preview-summary mb-3" data-preview-summary></div>
-                    <div class="sheet-preview-loading" data-preview-loading role="status"></div>
-                    <ul class="sheet-preview-lines list-unstyled" data-preview-lines></ul>
-                </div>
-                <div class="sheet-preview-foot">
-                    <div class="sheet-preview-message small" data-preview-message role="alert"></div>
-                    <div class="d-flex gap-2 justify-content-end">
-                        <button type="button" class="btn btn-outline-secondary" data-preview-cancel>${escapeHtml(this.t('preview_cancel'))}</button>
-                        <button type="submit" class="btn btn-primary" data-preview-confirm></button>
-                    </div>
-                </div>
-            </form>`;
+        dialog.innerHTML = windowHtml({
+            form: true,
+            long: this.options.long,
+            titleId: `${this.id}-title`,
+            title: '',
+            closeLabel: this.t('preview_close'),
+            closeAttributes: 'data-preview-cancel',
+            body: `
+                <p data-preview-intro></p>
+                <p class="fw-semibold" data-preview-counts></p>
+                <div class="mb-3" data-preview-summary></div>
+                <div data-preview-loading role="status"></div>
+                <ul class="list-unstyled mb-0" data-preview-lines></ul>`,
+            end: `<div class="sheet-preview-message small" data-preview-message role="alert"></div>${windowEndHtml({
+                main: { words: '', attributes: 'type="submit" data-preview-confirm' },
+                cancel: { words: this.t('preview_cancel'), attributes: 'data-preview-cancel' },
+            })}`,
+        });
+        dialog.querySelector(`#${this.id}-title`).tabIndex = -1;
         this.dialog = dialog;
         this.options.host.append(dialog);
 
@@ -95,6 +95,8 @@ export class PreviewDialog {
             event.preventDefault();
             this.finish(null);
         });
+        // Android's system Back closes the <dialog> itself (native_overlay_controller.js): 'close' without a 'cancel' before it
+        dialog.addEventListener('close', () => this.finish(null));
         dialog.querySelectorAll('[data-preview-cancel]').forEach((button) => button.addEventListener('click', () => this.finish(null)));
         dialog.querySelector('form').addEventListener('submit', (event) => {
             event.preventDefault();

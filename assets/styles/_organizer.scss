@@ -3678,6 +3678,11 @@ html:has(.has-bar) {
 .wz-part.mng-new-puzzle {
     display: grid;
     gap: 1.125rem;
+
+    // A photo with a long name does not push the fields out of the phone
+    > * {
+        min-width: 0;
+    }
 }
 
 // A card that is one line until it is opened

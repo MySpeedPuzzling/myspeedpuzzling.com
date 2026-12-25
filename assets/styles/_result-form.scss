@@ -8,6 +8,16 @@
   border-top: 1px solid $input-disabled-border-color;
 }
 
+.result-form-box {
+  // The window is its card already, as for the people picker (_copuzzler-picker.scss)
+  .modal & {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 .result-form-part {
   @include media-breakpoint-down(md) {
     @include result-form-line;

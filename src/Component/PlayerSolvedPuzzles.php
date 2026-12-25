@@ -109,8 +109,9 @@ final class PlayerSolvedPuzzles
     #[LiveProp]
     public string $pagedList = '';
 
+    // '' = nobody named a kind (no ?category=, no filter of one kind): the first one with results opens, see populate()
     #[LiveProp(writable: true, url: true)]
-    public string $category = 'solo';
+    public string $category = '';
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'first_try'))]
     public bool $onlyFirstTries = false;
@@ -512,10 +513,6 @@ final class PlayerSolvedPuzzles
         $this->allRanks = null;
         $this->filterPills = null;
 
-        if (in_array($this->category, ['solo', 'duo', 'group'], true) === false) {
-            $this->category = 'solo';
-        }
-
         // Comes from the URL (?team=) as well as from the filter select
         if ($this->team !== null && Uuid::isValid($this->team) === false) {
             $this->team = null;
@@ -554,6 +551,11 @@ final class PlayerSolvedPuzzles
         // Fetch all puzzles (unfiltered)
         $this->allSoloPuzzles = $this->getPlayerSolvedPuzzles->soloByPlayerId($playerId);
         ['duo' => $this->allDuoPuzzles, 'team' => $this->allTeamPuzzles] = $this->getPlayerSolvedPuzzles->groupByPlayerId($playerId);
+
+        if (in_array($this->category, ['solo', 'duo', 'group'], true) === false) {
+            $this->category = $this->firstKindWithResults();
+        }
+
         $this->personalBests = new PersonalBests([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles]);
 
         $this->puzzleArtists = $this->getArtists->ofPuzzles(array_map(
@@ -642,6 +644,20 @@ final class PlayerSolvedPuzzles
 
         // Under "first tries only" / "unboxed only" the rows show those attempts, so they rank on that board
         $this->ranking = $this->getRanking->forPuzzles($playerId, $shownPuzzleIds, firstTries: $this->onlyFirstTries, unboxed: $this->onlyUnboxed);
+    }
+
+    /**
+     * Somebody who only puzzles in a pair does not open on an empty Solo. Placings exist for solo results alone, so that
+     * filter names its kind
+     */
+    private function firstKindWithResults(): string
+    {
+        return match (true) {
+            $this->placing !== null, $this->allSoloPuzzles !== [] => 'solo',
+            $this->allDuoPuzzles !== [] => 'duo',
+            $this->allTeamPuzzles !== [] => 'group',
+            default => 'solo',
+        };
     }
 
     /**

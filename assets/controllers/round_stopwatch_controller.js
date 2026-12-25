@@ -356,7 +356,7 @@ export default class extends Controller {
             times_up: labels.labelTimesUp ?? '',
             stopped: labels.labelStopped ?? '',
         };
-        const colours = { idle: 'text-muted', scheduled: 'text-primary', running: 'text-success', times_up: 'text-danger', stopped: 'text-warning', extra: 'text-warning' };
+        const colours = { idle: 'text-muted', scheduled: 'text-primary', running: 'text-success', times_up: 'text-danger', stopped: 'text-warning', extra: 'text-body' };
         const shown = view.inExtraTime ? 'extra' : view.phase;
 
         if (view.inExtraTime) {
@@ -390,36 +390,15 @@ export default class extends Controller {
     }
 
     /**
-     * "Extra time 1:48 · 3 still going" - a line of facts (the dot never stands alone where it wraps); the number only once
-     * an answer said it
+     * "Extra time 1:48 · 3 still going" - a calm status in the page's own text colour, the dot between spaces like the
+     * site's other "a · b" lines (a no-break space before it: it never starts a wrapped line); the number only once an
+     * answer said it
      */
     setExtraLine(element, view) {
         const time = extraTimeText(this.element.dataset.labelExtraTime, view.extraLeftMs);
         const going = this.stillGoingText();
-        const key = `extra\u0000${time}\u0000${going ?? ''}`;
 
-        if (this.lastTexts.get(element) === key) {
-            return;
-        }
-
-        this.lastTexts.set(element, key);
-        const line = document.createElement('span');
-        line.className = 'facts-line justify-content-center';
-        const first = document.createElement('span');
-        first.textContent = time;
-        line.append(first);
-
-        if (going !== null) {
-            const second = document.createElement('span');
-            const dot = document.createElement('span');
-            dot.className = 'facts-dot';
-            dot.setAttribute('aria-hidden', 'true');
-            dot.textContent = '·';
-            second.append(dot, document.createTextNode(going));
-            line.append(document.createTextNode(' '), second);
-        }
-
-        element.replaceChildren(line);
+        this.setText(element, going === null ? time : `${time}\u00a0· ${going}`);
     }
 
     stillGoingText() {

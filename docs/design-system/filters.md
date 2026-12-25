@@ -19,6 +19,8 @@ and My data.
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
   what a page of achievements shows. In a row of their own `.filter-pills` wraps them, `.filter-bar` slides on a phone. How many there
   are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
+- **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
+  plain pill with an arrow, never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
   typed there and sent with its arrow or Enter; it is right as it is, no other row gets one.

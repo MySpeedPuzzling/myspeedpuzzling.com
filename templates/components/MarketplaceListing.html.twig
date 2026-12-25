@@ -260,17 +260,17 @@
     {# To the own offers, and which line-up the predictions on the cards are for
        (docs/features/pair-team-predictions/README.md D4) #}
     {% if logged_user.profile is not null %}
-        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+        <div class="btn-hit-row justify-content-end align-items-center mb-3">
             {% if items is not empty and this.estimates is not null %}
                 {{ include('insights/line_up/_estimates_for_control.html.twig', {return_path: this.returnUrl}) }}
             {% endif %}
             {% if is_member %}
                 {% set marketplaceChainUrl = path('marketplace', {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}) %}
-                <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId, return: marketplaceChainUrl, return_title: 'marketplace.title'|trans}) }}" class="btn btn-outline-primary btn-xs">
+                <a href="{{ path('sell_swap_list_detail', {playerId: logged_user.profile.playerId, return: marketplaceChainUrl, return_title: 'marketplace.title'|trans}) }}" class="btn btn-sm btn-outline-primary btn-hit">
                     {{ 'marketplace.manage_my_offers'|trans }}
                 </a>
             {% else %}
-                <button type="button" class="btn btn-outline-primary btn-xs" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                <button type="button" class="btn btn-sm btn-outline-primary btn-hit" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
                     {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'marketplace.manage_my_offers'|trans }}
                 </button>
             {% endif %}

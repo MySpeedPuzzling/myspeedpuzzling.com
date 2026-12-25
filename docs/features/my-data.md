@@ -142,7 +142,7 @@ Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no J
   ("Ascending" / "Descending"; a date says "Newest first" / "Oldest first", on the closed button too) - the wide table's headers do both too.
 - **From 992 px - a real `<table>`** in the look of the small table (`_small-table.scss`), with one exception: a table of one's own
   data with many columns may scroll inside its card. In `.my-data-scroll` it scrolls both ways inside its own box
-  (`max-height: calc(100vh - 140px)`), so the header row stays in sight (`position: sticky`) and **the page body never
+  (`max-height: calc(100vh - 140px)`), so the header row and the column with the puzzle's name stay in sight (`position: sticky`) and **the page body never
   scrolls sideways** whatever the number of columns. Sortable headers are links (`aria-sort` on the sorted one).
 
 **Above the rows, on every width** (`_toolbar.html.twig`, `MyDataFilterPills`, `docs/design-system/filters.md`): the search in a form

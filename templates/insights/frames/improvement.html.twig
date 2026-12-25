@@ -113,7 +113,9 @@
                     {%- set latest = rating_series.days|last -%}
                     {{- 'insights.improvement.rating.latest'|trans({'%rating%': '<b>' ~ latest.rating|round ~ '</b>', '%date%': latest.date|events_date('yMMMd')})|raw -}}
                     {%- for window in [{days: 30, change: rating_series.changeOver30Days}, {days: 90, change: rating_series.changeOver90Days}] -%}
-                        {%- if window.change is not null %} {{ 'insights.improvement.rating.change'|trans({'%days%': window.days, '%change%': '<b>' ~ (window.change >= 0 ? '+' : '−') ~ window.change|abs|round ~ '</b>'})|raw }}{% endif -%}
+                        {%- if window.change is not null -%}
+                            {%- set change = window.change|round %} {{ 'insights.improvement.rating.change'|trans({'%days%': window.days, '%change%': '<b' ~ (change == 0 ? '' : ' class="numbers-change is-' ~ (change > 0 ? 'up' : 'down') ~ '"') ~ '>' ~ (change >= 0 ? '+' : '−') ~ change|abs ~ '</b>'})|raw }}
+                        {%- endif -%}
                     {%- endfor -%}
                     {%- if rating_series.biggestRise is not null %} {{ 'insights.improvement.rating.rise'|trans({'%change%': rating_series.biggestRise.change|round, '%date%': rating_series.biggestRise.date|events_date('yMMMd')}) }}{% endif -%}
                 </p>

@@ -8,7 +8,7 @@
         {% if ignored_conversations is empty %}
             {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.ignored'|trans}, with_context = false) }}
         {% else %}
-            <div class="row g-3">
+            <div class="row g-3 conversation-cards">
                 {% for conversation in ignored_conversations %}
                     {{ include('messaging/_ignored_card.html.twig', {conversation: conversation}) }}
                 {% endfor %}
@@ -18,7 +18,7 @@
         {% if pending_requests is empty %}
             {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.message_requests'|trans}, with_context = false) }}
         {% else %}
-            <div class="row g-3">
+            <div class="row g-3 conversation-cards">
                 {% for request in pending_requests %}
                     {{ include('messaging/_request_card.html.twig', {conversation: request}) }}
                 {% endfor %}
@@ -28,7 +28,7 @@
         {% if conversations is empty %}
             {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.conversations'|trans}, with_context = false) }}
         {% else %}
-            <div class="card list-group list-group-flush">
+            <div class="card list-group list-group-flush conversation-list">
                 {% for conversation in conversations %}
                     {{ include('messaging/_conversation_list_item.html.twig') }}
                 {% endfor %}

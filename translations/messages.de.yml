@@ -14192,6 +14192,7 @@ puzzles_needing_improvement:
     meta:
         title: "Puzzles, die Verbesserung brauchen - hilf mit, die Puzzle-Datenbank zu vervollständigen"
     intro: "Bei diesen Puzzles fehlt uns etwas in der Datenbank. Wenn du eines davon zu Hause hast oder im Laden siehst, kannst du es ergänzen."
+    how_title: "So funktioniert es"
     how_it_works: "Die Liste zeigt Puzzles ohne EAN - die 13-stellige Nummer unter dem Strichcode auf der Schachtel - und Puzzles, deren Bild zu klein oder unscharf ist. Klicke auf „Änderung vorschlagen“, gib die EAN ein oder füge ein scharfes Foto der Schachtelvorderseite hinzu, und ein Moderator prüft es. Jede genehmigte Änderung bringt dir Karma."
     karma_link: "Was ist Karma?"
     order_explained: "Zuerst kommen Puzzles, für die noch niemand etwas vorgeschlagen hat."

@@ -14435,6 +14435,7 @@ puzzles_needing_improvement:
     meta:
         title: "Puzzles needing improvement - help complete the puzzle database"
     intro: "These puzzles are missing something in our database. If you have one of them at home, or find it in a shop, you can fill it in."
+    how_title: "How it works"
     how_it_works: "The list shows puzzles without an EAN - the 13-digit number under the barcode on the box - and puzzles whose picture is too small or blurry. Click \"Suggest a change\", type the EAN or add a sharp photo of the box front, and a moderator will check it. Every approved change earns you karma."
     karma_link: "What is karma?"
     order_explained: "Puzzles nobody has suggested anything for yet come first."

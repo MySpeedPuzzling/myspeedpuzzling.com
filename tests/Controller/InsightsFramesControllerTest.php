@@ -119,6 +119,14 @@ final class InsightsFramesControllerTest extends WebTestCase
         $browser = $this->browser(player: self::MEMBER);
         $this->joinLadder($browser, self::MEMBER);
 
+        foreach ([100 => 1.0, 40 => 1.1, 0 => 1.05] as $daysAgo => $rating) {
+            $this->connection($browser)->executeStatement(
+                "INSERT INTO player_rating_snapshot (id, player_id, pieces_count, snapshot_date, computed_at, elo_rating)
+                VALUES (gen_uuid_v7(), :id, 500, CURRENT_DATE - CAST(:daysAgo AS int), NOW(), :rating)",
+                ['id' => self::MEMBER, 'daysAgo' => $daysAgo, 'rating' => $rating],
+            );
+        }
+
         $frames = $this->everyFrame($browser);
 
         $rating = $frames['/en/insights/rating'];
@@ -183,7 +191,10 @@ final class InsightsFramesControllerTest extends WebTestCase
 
         $improvement = $frames['/en/insights/improvement'];
         self::assertCount(1, $improvement->filter('[id^="ins-chart-improvement-"]'), 'pace curve');
-        self::assertCount(1, $improvement->filter('[data-testid="insights-rating-over-time"]'));
+        $overTime = $improvement->filter('[data-testid="insights-rating-over-time"] .ins-take');
+        self::assertStringContainsString('Over 30 days: −50. Over 90 days: +50.', $overTime->text());
+        self::assertSame('−50', $overTime->filter('.numbers-change.is-down')->text());
+        self::assertSame('+50', $overTime->filter('.numbers-change.is-up')->text());
         // The ladder puzzles are rated after the batch: the pace on a puzzle of average difficulty, its note and takeaway
         self::assertCount(1, $improvement->filter('[data-testid="insights-improvement-average-note"]'));
         self::assertStringContainsString('On a puzzle of average difficulty', $improvement->filter('[data-testid="insights-improvement-takeaway"]')->text());

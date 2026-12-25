@@ -14191,6 +14191,7 @@ puzzles_needing_improvement:
     meta:
         title: "Puzzle k vylepšení - pomoz doplnit databázi puzzle"
     intro: "U těchto puzzle nám v databázi něco chybí. Pokud některé máš doma nebo je uvidíš v obchodě, můžeš údaje doplnit."
+    how_title: "Jak to funguje"
     how_it_works: "Seznam ukazuje puzzle bez EAN - třináctimístného čísla pod čárovým kódem na krabici - a puzzle, jejichž obrázek je příliš malý nebo rozmazaný. Klikni na „Navrhnout změnu“, napiš EAN nebo přidej ostrou fotku přední strany krabice a moderátor to zkontroluje. Za každou schválenou změnu získáš karmu."
     karma_link: "Co je karma?"
     order_explained: "Nejdřív jsou puzzle, ke kterým zatím nikdo nic nenavrhl."

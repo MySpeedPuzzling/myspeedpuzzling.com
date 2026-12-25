@@ -14192,6 +14192,7 @@ puzzles_needing_improvement:
     meta:
         title: "Puzzles por mejorar - ayuda a completar la base de datos de puzzles"
     intro: "A estos puzzles les falta algo en nuestra base de datos. Si tienes alguno en casa o lo ves en una tienda, puedes completarlo."
+    how_title: "Cómo funciona"
     how_it_works: "La lista muestra puzzles sin EAN (el número de 13 dígitos bajo el código de barras de la caja) y puzzles cuya imagen es demasiado pequeña o borrosa. Haz clic en «Sugerir un cambio», escribe el EAN o añade una foto nítida del frente de la caja y un moderador lo revisará. Cada cambio aprobado te da karma."
     karma_link: "¿Qué es el karma?"
     order_explained: "Primero aparecen los puzzles para los que nadie ha sugerido nada todavía."

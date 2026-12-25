@@ -6,10 +6,10 @@
             {% block fields %}{{ form_row(form.street) }}{% endblock %}
         {% endembed %}
 
-    Inputs: title (the heading, left out for a form with one group), note (a grey sentence below it), class, attributes
+    Inputs: title (the heading, left out for a form with one group), title_id (for aria-labelledby), note (a grey sentence below it), class, attributes
 #}
 <section {{ html_attr({class: ['field-group', class ?? '']|filter(name => name)}, attributes ?? {}) }}>
-    {% if title is defined and title %}<h2 class="field-group-title">{{ title }}</h2>{% endif %}
+    {% if title is defined and title %}<h2 class="field-group-title"{% if title_id ?? null %} id="{{ title_id }}"{% endif %}>{{ title }}</h2>{% endif %}
     {% if note is defined and note %}<p class="field-legend">{{ note }}</p>{% endif %}
     {% block fields %}{% endblock %}
 </section>

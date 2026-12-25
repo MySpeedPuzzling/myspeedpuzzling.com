@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\PastEventFormData;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -64,6 +65,7 @@ final class PastEventFormType extends AbstractType
         $builder->add('location', TextType::class, [
             'label' => 'competition.form.location',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
         ]);
 
         $countries = [];
@@ -90,6 +92,7 @@ final class PastEventFormType extends AbstractType
             'label' => 'event_wizard_backfill.event.series',
             'required' => false,
             'placeholder' => $this->translator->trans('event_wizard_backfill.event.series_none'),
+            'field_mark' => FieldMark::None,
             'choices' => [...array_keys($seriesChoices), PastEventFormData::NEW],
             'choice_translation_domain' => false,
             'choice_label' => fn (string $value): string => $value === PastEventFormData::NEW
@@ -100,12 +103,14 @@ final class PastEventFormType extends AbstractType
         $builder->add('newSeriesName', TextType::class, [
             'label' => 'event_wizard_backfill.event.new_series_name',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
         ]);
 
         $builder->add('organization', ChoiceType::class, [
             'label' => 'organizer_tools.form.organization',
             'required' => false,
             'placeholder' => $this->translator->trans('organizer_tools.form.organization_none'),
+            'field_mark' => FieldMark::None,
             'choices' => [...array_keys($organizationChoices), PastEventFormData::NEW],
             'choice_translation_domain' => false,
             'choice_label' => fn (string $value): string => $value === PastEventFormData::NEW
@@ -116,6 +121,7 @@ final class PastEventFormType extends AbstractType
         $builder->add('newOrganizationName', TextType::class, [
             'label' => 'event_wizard_backfill.event.new_organization_name',
             'required' => false,
+            'field_mark' => FieldMark::Needed,
         ]);
     }
 

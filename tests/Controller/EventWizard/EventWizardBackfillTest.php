@@ -86,6 +86,7 @@ final class EventWizardBackfillTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame($before, $this->rows('competition'), 'Nothing is created before the player decides');
+        self::assertSelectorNotExists('.wz .btn-primary', '"None of these" leads on, Continue only asks again');
         $card = $this->browser->getCrawler()->filter('[data-event-wizard-past-match="event"][data-match-id="' . CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024 . '"]');
         self::assertCount(1, $card);
         // Not the player's event: straight to "Link my results"
@@ -244,7 +245,7 @@ final class EventWizardBackfillTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/new-event/' . $id . '/link-results');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-event-wizard-link-waits]');
+        self::assertSelectorExists('[data-testid="event-wizard-link-waits"]');
         self::assertSelectorExists('[data-event-wizard-rail]');
         $box = $crawler->filter('[data-time-id="' . PuzzleSolvingTimeFixture::TIME_08 . '"] input[type="checkbox"]');
         self::assertNotNull($box->attr('checked'), 'A result of the event\'s day and puzzle, linked to nothing, is pre-ticked');
@@ -257,7 +258,7 @@ final class EventWizardBackfillTest extends WebTestCase
 
         $this->browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-event-wizard-past-pending]');
+        self::assertSelectorExists('[data-testid="event-wizard-past-pending"]');
         self::assertSelectorTextContains('[data-event-wizard-past-waiting]', 'linked once an admin approves the event');
         self::assertSelectorTextContains('[data-event-wizard-past-rounds]', 'Solo');
 

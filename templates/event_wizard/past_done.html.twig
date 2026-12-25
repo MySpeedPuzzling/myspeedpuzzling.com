@@ -4,15 +4,15 @@
 
 {% block wizard_title %}{{ 'event_wizard_backfill.done.title'|trans }}{% endblock %}
 
-{% block wizard_content %}
-    {% if not is_public %}{{ include('organizer/_notice.html.twig', {title: 'event_wizard_backfill.done.pending'|trans, icon: 'bi-clock', attr: 'data-event-wizard-past-pending'}, with_context = false) }}{% endif %}
+{% block wizard_main_class %} wz-main--form{% endblock %}
 
-    <section class="mng-card mng-card--list" data-event-wizard-past-done>
-        <header class="mng-card-head">
-            <h2 class="mng-card-title">{% if competition.series is not null %}{{ competition.series.name }} · {% endif %}{{ competition.name }}</h2>
-            <a class="mng-quiet mng-push" href="{{ path('manage_competition', {competitionId: competition.id.toString}) }}">{{ 'event_wizard_backfill.done.edit'|trans }}</a>
-        </header>
-        <dl class="wz-facts">
+{% block wizard_content %}
+    {% if not is_public %}{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'event_wizard_backfill.done.pending'|trans, testid: 'event-wizard-past-pending'}, with_context = false) }}{% endif %}
+
+    {#- One thing, so no box around it -#}
+    <section{% if not is_public %} class="mt-4"{% endif %} data-event-wizard-past-done>
+        <h2 class="field-group-title">{% if competition.series is not null %}{{ competition.series.name }} · {% endif %}{{ competition.name }}</h2>
+        <dl class="wz-facts wz-facts--plain">
             <div>
                 <dt>{{ 'event_wizard.basics.when'|trans }}</dt>
                 <dd>
@@ -34,10 +34,11 @@
                 <dt>{{ 'event_wizard_backfill.done.results'|trans }}</dt>
                 <dd data-event-wizard-past-results>
                     {% if linked_count > 0 or waiting_count == 0 %}<div>{{ 'event_wizard_backfill.done.linked'|trans({'%count%': linked_count}) }}</div>{% endif %}
-                    {% if waiting_count > 0 %}<div data-event-wizard-past-waiting><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.done.waiting'|trans({'%count%': waiting_count}) }}</div>{% endif %}
+                    {% if waiting_count > 0 %}<div data-event-wizard-past-waiting>{{ own_icon('wait', 'line', 'me-1') }}{{ 'event_wizard_backfill.done.waiting'|trans({'%count%': waiting_count}) }}</div>{% endif %}
                 </dd>
             </div>
         </dl>
+        <p class="mt-3 mb-4"><a class="link-button link-button--quiet" href="{{ path('manage_competition', {competitionId: competition.id.toString}) }}">{{ 'event_wizard_backfill.done.edit'|trans }}</a></p>
     </section>
 
     <div class="wz-actions">

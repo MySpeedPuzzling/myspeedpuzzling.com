@@ -12,8 +12,10 @@
     {{ (series is not null ? 'event_wizard_backfill.link.help_series' : 'event_wizard_backfill.link.help')|trans }}
 {% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
-    {% if waits %}{{ include('organizer/_notice.html.twig', {title: 'event_wizard_backfill.link.waits'|trans, icon: 'bi-clock', attr: 'data-event-wizard-link-waits'}, with_context = false) }}{% endif %}
+    {% if waits %}{{ include('_notice.html.twig', {kind: 'waiting', icon: 'wait', text: 'event_wizard_backfill.link.waits'|trans, testid: 'event-wizard-link-waits'}, with_context = false) }}{% endif %}
 
     {{ form_start(form) }}
     {{ form_errors(form) }}
@@ -44,7 +46,7 @@
                                 {% if time.isLinkedHere %}
                                     <span class="mng-row-sub wz-ok">{{ 'event_wizard_backfill.link.linked_here'|trans }}</span>
                                 {% elseif waiting[time.timeId] is defined %}
-                                    <span class="mng-row-sub" data-waiting><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting[time.timeId]}) }}</span>
+                                    <span class="mng-row-sub" data-waiting>{{ own_icon('wait', 'line', 'me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': waiting[time.timeId]}) }}</span>
                                 {% elseif time.currentEventName is not null %}
                                     <span class="mng-row-sub wz-warn-text" data-linked-elsewhere>{{ 'event_wizard_backfill.link.linked_elsewhere'|trans({'%event%': time.currentEventName}) }}</span>
                                 {% endif %}

@@ -6,7 +6,10 @@
 
 {% block wizard_intro %}{{ 'event_wizard_backfill.event.help'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ form_start(form, {attr: {
         novalidate: 'novalidate',
         'data-controller': 'organizer-form wizard-step',
@@ -66,56 +69,42 @@
         </section>
     {% endif %}
 
-        {{ form_errors(form) }}
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ form_label(form.name, null, {label_attr: {class: 'wz-q-label required'}}) }}</h2></div>
-            <div class="wz-q-body">
-                {{ form_widget(form.name) }}
-                {{ form_errors(form.name) }}
-                {{ form_help(form.name) }}
-            </div>
-        </section>
+    {{ form_errors(form) }}
+    {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+    {% embed 'form/_section.html.twig' %}
+        {% block fields %}{{ form_row(form.name) }}{% endblock %}
+    {% endembed %}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ 'event_wizard.basics.when'|trans }}</h2></div>
-            <div class="wz-q-body"><div class="mng-field-narrow">{{ include('event_wizard/_date_field.html.twig', {field: form.date, required: true}, with_context = false) }}</div></div>
-        </section>
+    {% embed 'form/_section.html.twig' with {title: 'event_wizard.basics.when'|trans} %}
+        {% block fields %}<div class="mng-field-narrow">{{ include('event_wizard/_date_field.html.twig', {field: form.date, own: true}, with_context = false) }}</div>{% endblock %}
+    {% endembed %}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-where">{{ 'event_wizard.basics.where'|trans }}</h2></div>
-            <div class="wz-q-body">
-                {{ include('event_wizard/_choices.html.twig', {field: form.isOnline, labelledby: 'event-wizard-where', icons: {'0': 'bi-geo-alt', '1': 'bi-globe2'}}, with_context = false) }}
-                <div class="wz-part" data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0"{{ form.isOnline.vars.value == '0' ? '' : ' hidden' }}>
-                    <div class="wz-fields">
-                        <div>
-                            {{ form_label(form.location, null, {label_attr: {class: 'form-label required'}}) }}
-                            {{ form_widget(form.location) }}
-                            {{ form_errors(form.location) }}
-                        </div>
-                        <div data-controller="country-autocomplete">{{ form_row(form.locationCountryCode, {row_attr: {class: 'mb-0'}}) }}</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        {#- Only when the player says so (smart forms) -#}
-        <section class="mng-card">
-            <div class="wz-switch">{{ form_row(form.partOf, {row_attr: {class: 'mb-0'}}) }}</div>
-            <div class="wz-part" data-organizer-form-target="part" data-show-field="partOf" data-show-values="1" data-event-wizard-past-part-of{{ form.partOf.vars.checked ? '' : ' hidden' }}>
+    {% embed 'form/_section.html.twig' with {title: 'event_wizard.basics.where'|trans, title_id: 'event-wizard-where'} %}
+        {% block fields %}
+            {{ include('event_wizard/_choices.html.twig', {field: form.isOnline, labelledby: 'event-wizard-where', icons: {'0': 'pin', '1': 'online'}}, with_context = false) }}
+            <div class="wz-part" data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0"{{ form.isOnline.vars.value == '0' ? '' : ' hidden' }}>
                 <div class="wz-fields">
-                    <div>
-                        {{ form_row(form.series, {row_attr: {class: 'mb-2'}}) }}
-                        <div data-organizer-form-target="part" data-show-field="series" data-show-values="new"{{ form.series.vars.value == 'new' ? '' : ' hidden' }}>{{ form_row(form.newSeriesName, {row_attr: {class: 'mb-0'}}) }}</div>
-                    </div>
-                    <div>
-                        {{ form_row(form.organization, {help: 'event_wizard_backfill.event.organization_help', row_attr: {class: 'mb-2'}}) }}
-                        <div data-organizer-form-target="part" data-show-field="organization" data-show-values="new"{{ form.organization.vars.value == 'new' ? '' : ' hidden' }}>{{ form_row(form.newOrganizationName, {row_attr: {class: 'mb-0'}}) }}</div>
-                    </div>
+                    {{ form_row(form.location) }}
+                    <div data-controller="country-autocomplete">{{ form_row(form.locationCountryCode) }}</div>
                 </div>
             </div>
-        </section>
+        {% endblock %}
+    {% endembed %}
 
-        <p class="form-text">{{ 'event_wizard_backfill.event.approval_note'|trans }}</p>
-        {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard'), attr: 'data-event-wizard-continue'}, with_context = false) }}
+    {#- Only when the player says so (smart forms) -#}
+    {% embed 'form/_section.html.twig' %}
+        {% block fields %}
+            {{ form_row(form.partOf) }}
+            <div class="field-inside" data-organizer-form-target="part" data-show-field="partOf" data-show-values="1" data-event-wizard-past-part-of{{ form.partOf.vars.checked ? '' : ' hidden' }}>
+                {{ form_row(form.series) }}
+                <div data-organizer-form-target="part" data-show-field="series" data-show-values="new"{{ form.series.vars.value == 'new' ? '' : ' hidden' }}>{{ form_row(form.newSeriesName) }}</div>
+                {{ form_row(form.organization, {help: 'event_wizard_backfill.event.organization_help'}) }}
+                <div data-organizer-form-target="part" data-show-field="organization" data-show-values="new"{{ form.organization.vars.value == 'new' ? '' : ' hidden' }}>{{ form_row(form.newOrganizationName) }}</div>
+            </div>
+        {% endblock %}
+    {% endembed %}
+
+    <p class="form-text">{{ 'event_wizard_backfill.event.approval_note'|trans }}</p>
+    {{ include('event_wizard/_bar.html.twig', {back: path('event_wizard'), quiet: cards is not empty, attr: 'data-event-wizard-continue'}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

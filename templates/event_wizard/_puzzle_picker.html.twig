@@ -17,7 +17,7 @@
         </div>
     </div>
     <div data-time-form-autocomplete-target="newPuzzle" class="wz-part d-none">
-        <div class="mng-field-narrow">{{ form_row(slot.piecesCount, {label_attr: {class: 'required'}, row_attr: {class: 'mb-2'}}) }}</div>
+        <div class="mng-field-narrow">{{ form_row(slot.piecesCount, {field_mark: 'needed', label_attr: {class: 'required'}, row_attr: {class: 'mb-2'}}) }}</div>
         {% block new_puzzle %}{% endblock %}
     </div>
     {% block extras %}{% endblock %}

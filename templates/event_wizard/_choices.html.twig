@@ -1,6 +1,6 @@
 {#
     A radio field as option cards. `field` (an expanded choice's view), `labelledby` (the id of the question), `texts`
-    (value → one line), `icons` (value → bi-…), `titles` (value → instead of the choice's label), `class`, `hooks` (value →
+    (value → one line), `icons` (value → one of our own, own_icon(), or bi-…), `titles` (value → instead of the choice's label), `class`, `hooks` (value →
     raw attributes of the card), `without` (values not offered here). The choices' names, values and ids are the form's.
 #}
 <div class="wz-choices{{ class|default ? ' ' ~ class }}" role="radiogroup"{% if labelledby|default %} aria-labelledby="{{ labelledby }}"{% endif %}>
@@ -9,7 +9,7 @@
         <div class="mng-option"{% if (hooks|default({}))[value] is defined %} {{ hooks[value]|raw }}{% endif %}>
             <label class="mng-option-label" for="{{ choice.vars.id }}">
                 <input type="radio" class="form-check-input{{ field.vars.errors|length > 0 ? ' is-invalid' }}" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ value }}"{{ choice.vars.checked ? ' checked' }}{{ choice.vars.required or field.vars.required ? ' required' }}{{ choice.vars.disabled ? ' disabled' }}>
-                {% if (icons|default({}))[value] is defined %}<span class="wz-icon wz-icon--small" aria-hidden="true"><i class="bi {{ icons[value] }}"></i></span>{% endif %}
+                {% if (icons|default({}))[value] is defined %}<span class="wz-icon wz-icon--small" aria-hidden="true">{% if icons[value] starts with 'bi-' %}<i class="bi {{ icons[value] }}"></i>{% else %}{{ own_icon(icons[value], 'line') }}{% endif %}</span>{% endif %}
                 <span>
                     <span class="mng-option-title">{{ (titles|default({}))[value] ?? (choice.vars.choice_translation_domain is defined and choice.vars.choice_translation_domain is same as(false) ? choice.vars.label : choice.vars.label|trans(choice.vars.label_translation_parameters)) }}</span>
                     {% if (texts|default({}))[value] is defined %}<span class="mng-option-text">{{ texts[value] }}</span>{% endif %}

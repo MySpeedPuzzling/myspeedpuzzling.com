@@ -104,10 +104,8 @@
                             <div class="form-text mng-tick-said" data-date-move-rounds-target="effect" data-move-rounds-effect hidden></div>
                         </div>
                     {% elseif rounds_stay %}
-                        <div class="mng-together mng-together--inset mt-3" data-date-move-rounds-target="option" data-rounds-stay="{{ rounds_stay.value }}" hidden>
-                            <strong>{{ 'event_manage.details.rounds_stay'|trans }}</strong> {{ ('event_manage.details.rounds_stay_' ~ rounds_stay.value)|trans }}
-                            <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}">{{ 'event_manage.details.rounds_stay_link'|trans }}</a>
-                        </div>
+                        {% set stay_words %}<strong>{{ 'event_manage.details.rounds_stay'|trans }}</strong> {{ ('event_manage.details.rounds_stay_' ~ rounds_stay.value)|trans }} <a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}">{{ 'event_manage.details.rounds_stay_link'|trans }}</a>{% endset %}
+                        {{ include('organizer/_form_fact.html.twig', {words: stay_words, attributes: {'data-date-move-rounds-target': 'option', 'data-rounds-stay': rounds_stay.value, hidden: true}}, with_context: false) }}
                     {% endif %}
                     {#- Its name ends with its day: offered together with the new date, the address stays -#}
                     {% if form.renameWithDate is defined %}

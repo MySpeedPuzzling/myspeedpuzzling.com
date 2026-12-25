@@ -21,14 +21,14 @@
 
         {# What the switch does to the people there are - said beside it, only once it is turned the other way #}
         {% if competition.registrationByRound and (waits > 0 or partly_paid > 0) %}
-            <div class="mng-together mng-together--inset rr-choice-off">
-                {% if waits > 0 %}<p class="mb-0" data-round-waits="{{ waits }}">{{ 'round_registration.settings.switch_off_warning'|trans({'%count%': waits}) }}</p>{% endif %}
-                {% if partly_paid > 0 %}<p class="mb-0{{ waits > 0 ? ' mt-2' }}" data-partly-paid="{{ partly_paid }}">{{ 'round_registration.settings.partly_paid_warning'|trans({'%count%': partly_paid}) }}</p>{% endif %}
+            <div class="rr-choice-off">
+                {% if waits > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.switch_off_warning'|trans({'%count%': waits}), attributes: {'data-round-waits': waits}}, with_context: false) }}{% endif %}
+                {% if partly_paid > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.partly_paid_warning'|trans({'%count%': partly_paid}), attributes: {'data-partly-paid': partly_paid}}, with_context: false) }}{% endif %}
             </div>
         {% elseif not competition.registrationByRound and (without_round > 0 or counts.waitlisted > 0) %}
-            <div class="mng-together mng-together--inset rr-choice-on">
-                {% if without_round > 0 %}<p class="mb-0" data-without-round="{{ without_round }}">{{ 'round_registration.settings.switch_on_people'|trans({'%count%': without_round}) }}</p>{% endif %}
-                {% if counts.waitlisted > 0 %}<p class="mb-0{{ without_round > 0 ? ' mt-2' }}" data-event-waitlist="{{ counts.waitlisted }}">{{ 'round_registration.settings.switch_on_waitlist'|trans }}</p>{% endif %}
+            <div class="rr-choice-on">
+                {% if without_round > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.switch_on_people'|trans({'%count%': without_round}), attributes: {'data-without-round': without_round}}, with_context: false) }}{% endif %}
+                {% if counts.waitlisted > 0 %}{{ include('organizer/_form_fact.html.twig', {words: 'round_registration.settings.switch_on_waitlist'|trans, attributes: {'data-event-waitlist': counts.waitlisted}}, with_context: false) }}{% endif %}
             </div>
         {% endif %}
 

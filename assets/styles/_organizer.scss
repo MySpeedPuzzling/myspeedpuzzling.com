@@ -3942,6 +3942,10 @@ html:has(.has-bar) {
         line-height: 1.1666;
     }
 
+    strong {
+        font-weight: 500;
+    }
+
     // The answer itself, under its name
     .field-label + & {
         margin-top: 0;
@@ -4158,6 +4162,7 @@ html:has(.has-bar) {
 }
 
 // Inside a card, not over its whole width: .mng-together--inset
+.mng-form-fact a,
 .mng-together a {
     color: $mng-ink;
     text-decoration: underline;

@@ -3,10 +3,10 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * "Who applauded" from a feed post's count on the web (docs/features/home-feed/phase-3-reactions-share.md "Who
  * applauded"): on a desktop (a fine pointer, ≥ 992 px) a small popover under the count with the first 8 rows and
- * "See all N" (the site modal); everywhere else the link's own target - the site modal, a sheet on phones. The apps
+ * "Show all N" (the site modal); everywhere else the link's own target - the site modal, a sheet on phones. The apps
  * never get this controller: their count link opens the native sheet.
  *
- * One popover on the page at a time; it closes on Escape (focus back on the count), an outside click, "See all" and
+ * One popover on the page at a time; it closes on Escape (focus back on the count), an outside click, "Show all" and
  * a Turbo visit. Its content is the same route's `?popover=1` answer (ResultReactionsController) - the server keeps
  * every rule: You first, then the people you follow, newest; private players one unnamed line, blocked ones never.
  */
@@ -117,7 +117,7 @@ document.addEventListener('click', (event) => {
         return;
     }
 
-    // "See all" opens the site modal - the popover makes way; a click elsewhere closes it
+    // "Show all" opens the site modal - the popover makes way; a click elsewhere closes it
     if (event.target.closest('.rx-popover [data-rx-see-all]') || !event.target.closest('.rx-popover')) {
         closePopover(false);
     }

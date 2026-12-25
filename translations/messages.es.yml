@@ -1447,7 +1447,6 @@ competition_referees:
     "small":
       "title": "Una comunidad pequeña."
       "active": "{0}Cada puzzle registrado aquí pone a este país en el mapa.|{1}1 puzzlero resolvió un puzzle en los últimos 30 días.|]1,Inf[%count% puzzleros resolvieron un puzzle en los últimos 30 días."
-    "full_list": "Ver la lista completa"
     "followed":
       "title": "Los más seguidos"
       "hint": "★ = en favoritos"
@@ -1636,7 +1635,6 @@ competition_referees:
     "kind_label": "Resultados contados"
     "all": "Todos"
     "solo": "Solo"
-    "full_list": "Ver todo"
     "chip":
       "personal_best": "Nuevo récord personal en %pieces% piezas"
       "puzzles_milestone": "Ya suma %puzzles% puzzles"
@@ -4541,7 +4539,6 @@ badges:
   "thank_you": "¡Gracias por tu calificación!"
   "title": "Calificaciones"
   "title_for_player": "Calificaciones para %name%"
-  "view_all": "Ver todo"
 "marketplace":
   "on_your_wishlist": "En tu lista de deseos"
   "no_wishlist_results": "Ahora mismo nadie ofrece puzzles de tu lista de deseos"
@@ -24459,7 +24456,6 @@ event_collection:
     title: "Puzzles que trae la gente"
     title_online: "Puzzles"
     native_title: "Puzzles"
-    see_all: "Ver todos"
     open: "Abrir la lista"
     pick: "Elige uno por nosotros"
     picking_from: "Elegimos entre los puzzles de"

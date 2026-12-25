@@ -1503,7 +1503,6 @@ competition_referees:
     "small":
       "title": "Malá komunita."
       "active": "{0}Každé puzzle, které tu zaznamenáš, pomáhá dostat tuhle zemi na mapu.|{1}Za posledních 30 dní složil puzzle 1 puzzler.|[2,4]Za posledních 30 dní složili puzzle %count% puzzleři.|[5,Inf[Za posledních 30 dní složilo puzzle %count% puzzlerů."
-    "full_list": "Zobrazit celý seznam"
     "followed":
       "title": "Nejsledovanější"
       "hint": "★ = v oblíbených"
@@ -1691,7 +1690,6 @@ competition_referees:
     "kind_label": "Počítané výsledky"
     "all": "Vše"
     "solo": "Sólo"
-    "full_list": "Zobrazit vše"
     "chip":
       "personal_best": "Nový osobní rekord na %pieces% dílků"
       "puzzles_milestone": "%puzzles% složených puzzlí"
@@ -2289,7 +2287,7 @@ badges:
         new_label: "nově přidaný"
         title: "{1}1 nový úspěch|[2,4]%count% nové úspěchy|[0,Inf[%count% nových úspěchů"
         held: "{0}Zatím nemáš žádný z nich - podívej se, co který vyžaduje.|{1}Jeden z nich už máš, z dřívějších výsledků.|[2,4]%count% z nich už máš, z dřívějších výsledků.|[0,Inf[%count% z nich už máš, z dřívějších výsledků."
-        see_all: "Všechny úspěchy"
+        see_all: "Zobrazit všechny úspěchy"
         members_only: "Členové sbírají úspěchy a zjistí, které z nich už mají."
     reveals:
         meta_title: "Odhal své úspěchy"
@@ -4620,7 +4618,6 @@ recap_progress:
   "thank_you": "Děkujeme za tvoje hodnocení!"
   "title": "Hodnocení"
   "title_for_player": "Hodnocení pro %name%"
-  "view_all": "Zobrazit vše"
 "marketplace":
   "on_your_wishlist": "Na tvém seznamu přání"
   "no_wishlist_results": "Žádné puzzle z tvého seznamu přání teď nikdo nenabízí"
@@ -24456,7 +24453,6 @@ event_collection:
     title: "Puzzle, která lidé přinesou"
     title_online: "Puzzle"
     native_title: "Puzzle"
-    see_all: "Zobrazit všechny"
     open: "Otevřít seznam"
     pick: "Vyber nám jedno"
     picking_from: "Vybíráme z puzzlí na akci"

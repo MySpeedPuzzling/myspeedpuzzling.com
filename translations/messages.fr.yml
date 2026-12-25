@@ -1441,7 +1441,7 @@ competition_referees:
     "pieces": "%pieces% pièces"
   "related":
     "title": "Plus de puzzles %brand%"
-    "view_all": "Voir tous les puzzles %brand%"
+    "view_all": "Afficher tous les puzzles %brand%"
     "title_pieces": "Plus de puzzles %brand% %pieces% pièces"
 "puzzlers":
   "meta":
@@ -1492,7 +1492,6 @@ competition_referees:
     "small":
       "title": "Une petite communauté."
       "active": "{0}Chaque puzzle enregistré ici met ce pays sur la carte.|{1}1 puzzleur a assemblé un puzzle ces 30 derniers jours.|]1,Inf[%count% puzzleurs ont assemblé un puzzle ces 30 derniers jours."
-    "full_list": "Voir la liste complète"
     "followed":
       "title": "Les plus suivis"
       "hint": "★ = dans les favoris"
@@ -1680,7 +1679,6 @@ competition_referees:
     "kind_label": "Résultats comptés"
     "all": "Tous"
     "solo": "Solo"
-    "full_list": "Tout voir"
     "chip":
       "personal_best": "Nouveau meilleur temps en %pieces% pièces"
       "puzzles_milestone": "Cap des %puzzles% puzzles atteint"
@@ -2323,7 +2321,7 @@ competition_referees:
     "new_label": "ajouté récemment"
     "title": "{1}1 nouveau succès|[0,Inf[%count% nouveaux succès"
     "held": "{0}Vous n’en avez encore aucun - découvrez ce que chacun demande.|{1}Vous en avez déjà 1, grâce à vos résultats passés.|[0,Inf[Vous en avez déjà %count%, grâce à vos résultats passés."
-    "see_all": "Voir tous les succès"
+    "see_all": "Afficher tous les succès"
     "members_only": "Les membres collectionnent les succès et découvrent ceux qu’ils ont déjà."
   "reveals":
     "meta_title": "Révélez vos succès"
@@ -4611,7 +4609,6 @@ competition_referees:
   "thank_you": "Merci pour votre évaluation !"
   "title": "Évaluations"
   "title_for_player": "Évaluations pour %name%"
-  "view_all": "Voir tout"
 "marketplace":
   "on_your_wishlist": "Sur votre liste de souhaits"
   "no_wishlist_results": "Personne ne propose de puzzle de votre liste de souhaits pour le moment"
@@ -14421,7 +14418,7 @@ partner_finder:
             no_results: "Aucun événement à venir avec des manches en duo ou en équipe ne correspond."
             help: "{1}Un événement en personne à venir avec des manches en duo ou en équipe. Tapez le nom d’une série pour trouver ses dates.|[0,Inf[%count% événements en personne à venir avec des manches en duo ou en équipe. Tapez le nom d’une série pour trouver ses dates."
             empty: "Aucun événement à venir n’a de recherche de partenaire pour le moment - elle s’ouvre pour chaque événement en personne avec des manches en duo ou en équipe."
-            all_events: "Voir tous les événements"
+            all_events: "Afficher tous les événements"
         # in the picker's options, next to the date and the place
         looking: "{1}1 personne cherche|[0,Inf[%count% personnes cherchent"
         popular:
@@ -22666,7 +22663,7 @@ reactions:
     who_count: "%count% puzzleur|%count% puzzleurs"
     who_you: "Vous"
     who_followed: "Vous le suivez"
-    who_see_all: "Voir les %count%"
+    who_see_all: "Afficher les %count%"
     who_more: "Afficher plus"
     who_empty: "Personne à afficher ici."
     private_more: "et %count% puzzleur privé|et %count% puzzleurs privés"
@@ -24452,7 +24449,6 @@ event_collection:
     title: "Les puzzles que chacun apporte"
     title_online: "Puzzles"
     native_title: "Puzzles"
-    see_all: "Tout voir"
     open: "Ouvrir la liste"
     pick: "Choisir pour nous"
     picking_from: "Choix parmi les puzzles de"

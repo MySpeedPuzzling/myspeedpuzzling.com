@@ -44,7 +44,7 @@ use SpeedPuzzling\Web\Value\MostActiveKind;
  */
 readonly final class GetMostActivePeople
 {
-    // Rows per period on the page; "See all" opens the full list (the directory)
+    // Rows per period on the page; "Show all" opens the full list (the directory)
     public const int LIMIT = 5;
 
     public function __construct(

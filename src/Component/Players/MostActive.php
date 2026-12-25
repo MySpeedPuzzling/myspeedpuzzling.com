@@ -23,7 +23,7 @@ final class MostActive
 
     public CommunityPeriod $period = CommunityPeriod::Month;
 
-    // On a country page "See all" stays on that page (its directory is right below)
+    // On a country page "Show all" stays on that page (its directory is right below)
     public bool $scopeFixed = false;
 
     public function __construct(

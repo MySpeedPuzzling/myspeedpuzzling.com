@@ -11573,7 +11573,7 @@ recap_progress:
         late: "Deine XP für diese Zeit werden noch gezählt. Sie erscheinen gleich in deinem XP-Verlauf."
         max: "Das höchste Level - deine XP zählen weiter"
         title: "Level %level%"
-        to_next: "%current% von %needed% XP bis Level %level%"
+        to_next: "%current% von %needed% XP bis Level %level%"
         xp_gained: "+%xp% XP"
     receipt:
         history_link: "Dein XP-Verlauf"

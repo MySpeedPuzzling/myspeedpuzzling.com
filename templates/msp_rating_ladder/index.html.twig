@@ -69,7 +69,7 @@
             open: not qualification_folded,
             attr: stimulus_controller('collapsible-hint', {url: path('dismiss_hint'), type: 'msp_rating_qualification', signedIn: true}).toArray()|merge({'data-action': 'toggle->collapsible-hint#toggled'}),
         }} %}
-            {% block lead %}{{ own_icon('place', 'line', 'bi text-primary flex-shrink-0') }}{% endblock %}
+            {% block lead %}{{ own_icon('place', 'line', 'bi d-flex align-items-center text-primary flex-shrink-0') }}{% endblock %}
             {% block body %}
                 <p class="text-muted fs-sm mb-2">{{ 'puzzle_intelligence.elo.qualification_desc'|trans }}</p>
                 {% for need in [

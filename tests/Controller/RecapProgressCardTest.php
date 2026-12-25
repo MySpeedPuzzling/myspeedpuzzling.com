@@ -54,7 +54,7 @@ final class RecapProgressCardTest extends WebTestCase
         // Curve v7: 50 XP is Level 4 (41), 45 before this time - no level-up
         self::assertStringContainsString('Level 4', $level->text());
         self::assertStringContainsString('+5 XP', $level->text());
-        self::assertStringContainsString('9 of 19 XP to Level 5', $level->text());
+        self::assertStringContainsString("9 of 19 XP to Level\u{A0}5", $level->text());
         self::assertCount(1, $level->filter('a.recap-row[href="/en/my/xp-history"]'));
         // The receipt is one tap away, not on the page
         self::assertCount(1, $level->filter('details.recap-receipt li.is-total'));

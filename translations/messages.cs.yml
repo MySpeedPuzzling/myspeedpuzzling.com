@@ -2633,7 +2633,7 @@ recap_progress:
     level:
         title: "Úroveň %level%"
         xp_gained: "+%xp% XP"
-        to_next: "%current% z %needed% XP do úrovně %level%"
+        to_next: "%current% z %needed% XP do úrovně %level%"
         max: "Nejvyšší úroveň – tvoje XP se počítají dál"
         late: "Tvoje XP za tento čas se ještě počítají. Za chvilku se objeví v tvé XP historii."
         announce: "+%xp% XP za tento čas."

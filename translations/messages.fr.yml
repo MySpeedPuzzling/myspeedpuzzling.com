@@ -2626,7 +2626,7 @@ competition_referees:
   "level":
     "title": "Niveau %level%"
     "xp_gained": "+%xp% XP"
-    "to_next": "%current% XP sur %needed% avant le niveau %level%"
+    "to_next": "%current% XP sur %needed% avant le niveau %level%"
     "max": "Le niveau maximal - vos XP continuent de s'accumuler"
     "late": "Vos XP pour ce temps sont encore en cours de calcul. Ils apparaîtront dans votre historique d'XP dans un instant."
     "announce": "+%xp% XP pour ce temps."

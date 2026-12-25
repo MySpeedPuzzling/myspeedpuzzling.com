@@ -75,6 +75,9 @@ final class LeagueNightDayNotKnownTest extends WebTestCase
         $form = $this->browser->request('GET', '/en/edit-event-round/' . $roundId);
         self::assertResponseIsSuccessful();
         self::assertNotNull($form->filter('input[name$="[dayUnknown]"]')->attr('checked'));
+        // round_day_unknown_controller.js writes the words of this name: only they are its target, the star stands beside them
+        self::assertSame('Week starts on', $form->filter('label.field-label.required[for$="_startsAt"] [data-round-day-unknown-target="label"]')->text());
+        self::assertCount(1, $form->filter('label[for$="_startsAt"] .field-star'));
 
         // The public league page: the week is played (its last day is over) but not counted yet - said by its week
         $public = $this->browser->request('GET', '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG);

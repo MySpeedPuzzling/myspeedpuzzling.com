@@ -16,6 +16,11 @@
       - required (bool): the browser stops an empty one
       - name, value ('1'), checked, disabled, input_attributes: of the field - or `input`, a ready field (the theme)
       - class, attributes: of the line; label_class, label_attributes: of the words
+
+    Blocks, for a tick at the start of a list's row ({% embed 'form/_choice.html.twig' with {…} only %}, results_import/_event_list.html.twig):
+      - words: inside the label, instead of `words` (a status pill and the name)
+      - more: the row's facts below them. They belong to the target too, a link in them stays a link; a button stands beside the
+        line, not in it
 #}
 {%- set choice_kind = kind ?? 'tick' -%}
 {%- set choice_error = error ?? null -%}
@@ -40,8 +45,9 @@
         }, input_attributes ?? {}) }}>
     {%- endif %}
     <div class="field-choice-words">
-        <label {{ html_attr({class: ['form-check-label', label_class ?? '', (mark ?? 'none') == 'needed' ? 'required' : '']|filter(name => name), for: id}, label_attributes ?? {}) }}>{% if pill ?? null %}{{ include('_result_pill.html.twig', {kind: pill}, with_context: false) }}<span class="visually-hidden">.</span> {% endif %}{{ words }}{% if (mark ?? 'none') == 'needed' %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</label>
+        <label {{ html_attr({class: ['form-check-label', label_class ?? '', (mark ?? 'none') == 'needed' ? 'required' : '']|filter(name => name), for: id}, label_attributes ?? {}) }}>{% if pill ?? null %}{{ include('_result_pill.html.twig', {kind: pill}, with_context: false) }}<span class="visually-hidden">.</span> {% endif %}{% block words %}{{ words }}{% endblock %}{% if (mark ?? 'none') == 'needed' %}<span class="field-star" aria-hidden="true">*</span>{% endif %}</label>
         {% if choice_help %}{{ include('form/_help.html.twig', {words: choice_help, id: id ~ '_help'}, with_context: false) }}{% endif %}
         {% if choice_error %}{{ include('form/_error.html.twig', {words: choice_error, id: id ~ '_error'}, with_context: false) }}{% endif %}
+        {%- block more %}{% endblock %}
     </div>
 </div>

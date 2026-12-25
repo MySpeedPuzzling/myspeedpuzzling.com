@@ -170,6 +170,12 @@ $list-edge-gap: .5rem;
   box-shadow: 0 2px 10px rgba($gray-900, .2);
 }
 
+// Something chosen that has a 1 px edge of its own: with the line inside it the 2 px of $line-chosen
+@mixin line-chosen {
+  border-color: $primary;
+  box-shadow: inset 0 0 0 1px $primary;
+}
+
 // Where the keyboard is (DESIGN.md "The Focus Rule"): one ring for everything that is pressed, only in :focus-visible. Inside
 // where it would be cut off or lie over a neighbour. A real outline, so it stays in the high contrast colours of Windows
 

@@ -37,11 +37,9 @@
 }
 
 // On, and nothing on it says so but the colour: no × because it cannot be taken away, no solid icon.
-// Its edge and the line inside it are $line-chosen's 2 px together: change both together (_variables.scss)
 @mixin filter-pill-on-alone {
-    border-color: $primary;
+    @include line-chosen;
     background: $primary-tint;
-    box-shadow: inset 0 0 0 1px $primary;
 }
 
 .filter-pill {
@@ -961,8 +959,7 @@
     }
 
     .form-check-input:checked ~ .form-option-label {
-        border-color: mix($primary, $white, 50%);
-        background: $primary-tint;
+        @include filter-pill-on-alone;
     }
 
     // The circle is not seen, its pill shows where the keys are

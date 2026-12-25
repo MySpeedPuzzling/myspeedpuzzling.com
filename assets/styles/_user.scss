@@ -410,15 +410,16 @@ $skill-legend: #1a1a2e;
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
         }
 
-        &--today {
-            border-color: $primary;
-            border-width: 2px;
+        &--today,
+        &--selected {
+            &,
+            &:hover {
+                @include line-chosen;
+            }
         }
 
         &--selected {
             background-color: rgba($primary, 0.08);
-            border-color: $primary;
-            box-shadow: 0 0 0 2px rgba(254, 64, 66, 0.2);
         }
 
         &--streak {

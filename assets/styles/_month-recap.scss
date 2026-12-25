@@ -331,7 +331,7 @@
         position: relative;
 
         &[aria-pressed="true"] {
-            box-shadow: 0 0 0 3px $primary;
+            box-shadow: $ring-chosen;
         }
     }
 

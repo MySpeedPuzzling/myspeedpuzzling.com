@@ -4,6 +4,7 @@
 
     Inputs:
       - with_place (bool): the column Place - solo results only
+      - with_ppm, with_menu (bool, true): PPM and ⋯ - not in a list where no row fills them
       - with_who (bool): the column Who - the results of many people
       - feed (bool): Recent activity - "When" instead of the date, no PPM
 #}
@@ -14,9 +15,9 @@
         <th scope="col" class="result-col-puzzle">{{ 'result_row.column.puzzle'|trans }}</th>
         <th scope="col" class="result-col-labels"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></th>
         {% if with_place|default(false) %}<th scope="col" class="result-col-place">{{ 'result_row.column.place'|trans }}</th>{% endif %}
-        {% if not feed|default(false) %}<th scope="col" class="result-col-ppm">PPM</th>{% endif %}
+        {% if not feed|default(false) and (with_ppm ?? true) %}<th scope="col" class="result-col-ppm">PPM</th>{% endif %}
         <th scope="col" class="{{ feed|default(false) ? 'result-col-when' : 'result-col-day' }}">{{ ('result_row.column.' ~ (feed|default(false) ? 'when' : 'date'))|trans }}</th>
         <th scope="col" class="result-col-time">{{ 'result_row.column.time'|trans }}</th>
-        <th scope="col" class="result-col-menu"><span class="visually-hidden">{{ 'result_row.column.actions'|trans }}</span></th>
+        {% if with_menu ?? true %}<th scope="col" class="result-col-menu"><span class="visually-hidden">{{ 'result_row.column.actions'|trans }}</span></th>{% endif %}
     </tr>
 </thead>

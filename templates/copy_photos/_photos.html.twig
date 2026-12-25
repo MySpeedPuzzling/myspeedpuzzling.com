@@ -20,7 +20,7 @@
          data-testid="copy-photos">
     <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
         <h2 class="copy-photos-title mb-0" id="copy-photos-title-{{ item_id }}">
-            {{ own_icon('photo', 'line', 'bi me-1') }}{{ 'copy_photos.title'|trans }}
+            {{- 'copy_photos.title'|trans -}}
         </h2>
         <span class="copy-photos-counter small text-muted text-nowrap" data-testid="copy-photos-counter">
             {%- if photo_count > max_photos -%}

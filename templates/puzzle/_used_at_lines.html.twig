@@ -18,7 +18,7 @@
                 {% set parts = parts|merge([('competition.round.category.' ~ line.category.value)|trans]) %}
             {% endif %}
         {% endif %}
-        <li class="mb-1" data-used-at-line="{{ line.isRound ? 'round' : 'tag' }}">
+        <li data-used-at-line="{{ line.isRound ? 'round' : 'tag' }}">
             {%- if line.routeName is not null -%}
                 <a href="{{ path(line.routeName, line.routeParameters) }}">{{ parts|join(' · ') }}</a>
             {%- else -%}
@@ -27,7 +27,7 @@
         </li>
     {% endfor %}
     {% for name in names|default([]) %}
-        <li class="mb-1" data-used-at-line="name">{{ name }}</li>
+        <li data-used-at-line="name">{{ name }}</li>
     {% endfor %}
     {% if more > 0 %}
         <li class="text-muted" data-used-at-more>{{ 'series_readers.used_at.more'|trans({'%count%': more}) }}</li>

@@ -30,7 +30,7 @@ batch with a puzzle already in the target.
 
 - **Page** (`collections/detail.html.twig`, `can_select` = owner with an active membership): every card gets a
   checkbox over its image's top left corner (`_puzzle_library_item.html.twig`, `selectable`; `.collection-select-check`:
-  the forms' 24 px tick box, 44 px to touch, on a phone whole on the picture, 6 px in from its corner), the list gets
+  the forms' 24 px tick box, 44 px to touch, whole on the picture, 6 px in from its corner), the list gets
   `collections/_selection_bar.html.twig`. The comparison launcher pill is hidden while anything is selected (it sat
   under the bar).
   `collection_selection_controller.js`:

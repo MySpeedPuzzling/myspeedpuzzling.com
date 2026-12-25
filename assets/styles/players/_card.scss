@@ -444,6 +444,11 @@
     gap: .25rem;
     margin-bottom: .875rem;
 
+    // Without the achievements three are left: the same room beside and between them, not one at each edge
+    &:not(:has(> :nth-child(4))) {
+        justify-content: space-evenly;
+    }
+
     a {
         display: grid;
         justify-items: center;

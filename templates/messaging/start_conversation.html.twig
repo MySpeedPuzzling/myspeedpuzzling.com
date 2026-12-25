@@ -11,12 +11,12 @@
 {% endblock %}
 
 {% block content %}
-{% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
-
 {% if conversation is defined and conversation is not null %}
     {# Existing conversation - show chat #}
     <div class="row justify-content-center">
         <div class="col-lg-8">
+            {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
+
             <div class="card" data-controller="messaging conversation-realtime"
              data-messaging-today-value="{{ now()|date('Y-m-d') }}"
              data-messaging-today-label-value="{{ 'messaging.day.today'|trans }}"
@@ -103,6 +103,8 @@
     {# New conversation form #}
     <div class="row justify-content-center">
         <div class="col-lg-8">
+            {% include '_return_back_button.html.twig' with {fallbackUrl: path('conversations_list'), fallbackTitle: 'messaging.back_to_messages'|trans} %}
+
             {{ include('_page_head.html.twig', {title: 'messaging.new_message'|trans}, with_context = false) }}
 
             <div class="card">

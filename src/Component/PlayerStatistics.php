@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use DateTimeImmutable;
 use IntlDateFormatter;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldCountLine;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterOption;
@@ -120,6 +121,9 @@ final class PlayerStatistics
 
     public null|DateTimeImmutable $firstResultDate = null;
 
+    /** Not one result, whatever the period: nothing to switch between, to filter or to step through */
+    public bool $nothingSolvedEver = false;
+
     /** A short key of the state - the chart container carries it, so a change rebuilds the chart, never morphs it */
     public string $stateKey = '';
 
@@ -135,6 +139,7 @@ final class PlayerStatistics
         readonly private TranslatorInterface $translator,
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private OwnFieldMatches $ownFieldMatches,
+        readonly private CountPlayerSolves $countPlayerSolves,
     ) {
     }
 
@@ -233,6 +238,16 @@ final class PlayerStatistics
         $this->timing = null;
         $this->own = [];
         $this->loaded = false;
+    }
+
+    /**
+     * "Clear all" of the empty place: the kind goes with the filters, so nothing is left that could empty the page again
+     */
+    #[LiveAction]
+    public function clearFiltersAndKind(): void
+    {
+        $this->clearFilters();
+        $this->scope = StatisticsScope::All->queryValue();
     }
 
     /**
@@ -582,6 +597,9 @@ final class PlayerStatistics
         if ($this->firstResultDate !== null && $this->firstResultDate < $minimum) {
             $this->firstResultDate = $minimum;
         }
+
+        // Results may all be without a date: they are in "All time" only, so its switch has to stay
+        $this->nothingSolvedEver = $this->firstResultDate === null && $this->countPlayerSolves->hasAnyResult($this->playerId) === false;
     }
 
     private function period(): StatisticsPeriod

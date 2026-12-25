@@ -7,7 +7,7 @@
     profile, never to the component's endpoint -#}
 {%- set solved_social = result_social_for(this.shownTimeIds) -%}
 {%- set solved_social_return = path('player_profile', {playerId: this.playerId}) %}
-{%- set with_place = category == 'solo' %}
+{%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">
         {% if this.searchQuery is not empty or this.activeFiltersCount > 0 %}
@@ -28,7 +28,7 @@
 {% else %}
 <div class="result-rows">
     <table class="result-table">
-        {{ include('result/_list_head.html.twig', {with_place: with_place}, with_context = false) }}
+        {{ include('result/_list_head.html.twig', {with_place: columns.place, with_ppm: columns.ppm, with_menu: columns.menu}, with_context = false) }}
         <tbody>
             {% for solved_puzzle in solved_puzzles %}
                 {% set puzzle = solved_puzzle[0] %}
@@ -41,7 +41,9 @@
                     puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
                     with_difficulty: this.withDifficulty,
                     tier: this.withDifficulty ? this.difficultyTiers[puzzle.puzzleId] ?? null : null,
-                    with_place: with_place,
+                    with_place: columns.place,
+                    with_ppm: columns.ppm,
+                    with_menu: columns.menu,
                     rank: row_rank,
                     personal_best: this.personalBest(puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,

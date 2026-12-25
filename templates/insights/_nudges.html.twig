@@ -1,5 +1,6 @@
 {# "How can my insights get sharper?" - what the player can do so the page knows more (NudgesBuilder), for everyone #}
-{% set nudges = this.report.nudges %}
+{# Below the first ten results the card above asks for more of them, with the same button #}
+{% set nudges = this.report.nudges|filter(nudge => this.enoughResults or nudge.code.value != 'more_results') %}
 {% if nudges is not empty %}
     <section class="ins-sec" id="insights-sharper" data-testid="insights-section-nudges">
         {{ include('insights/_section_head.html.twig', {question: 'insights.nudges.question', title: 'insights.nudges.title', badge_text: 'insights.badge.everyone'}) }}

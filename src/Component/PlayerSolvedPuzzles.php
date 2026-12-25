@@ -976,6 +976,35 @@ final class PlayerSolvedPuzzles
     }
 
     /**
+     * The columns of the computer's table that only some lists fill: the place (solo only) and the PPM - a list of relaxed
+     * solves has neither - and the ⋯ of whoever may change a result. Asked of the whole list, not of the rows on screen:
+     * "Show 50 more" never adds a column
+     *
+     * @return array{place: bool, ppm: bool, menu: bool}
+     */
+    public function getFilledColumns(): array
+    {
+        $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $timed = false;
+        $paced = false;
+        $menu = false;
+
+        foreach ($this->tabRows() as $group) {
+            $shown = $group[0] ?? null;
+
+            if ($shown === null) {
+                continue;
+            }
+
+            $timed = $timed || $shown->time !== null;
+            $paced = $paced || $shown->time !== null || ($shown->isUnfinished() && $shown->timeLimitSeconds !== null);
+            $menu = $menu || $shown->isEditableBy($viewerId) || $shown->isReleasableBy($viewerId);
+        }
+
+        return ['place' => $timed && $this->category === 'solo', 'ppm' => $paced, 'menu' => $menu];
+    }
+
+    /**
      * The result each rendered row links (its first attempt - the one the row shows and opens) - the row's compact
      * applause + comments control is that result's (docs/features/home-feed/phase-3-reactions-share.md "Everywhere"):
      * one statement each for every row shown, never per row

@@ -198,6 +198,7 @@ final class ImportEntryPointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-statistics/' . $playerId);
         self::assertResponseIsSuccessful();
         self::assertSame([self::GUIDE], $crawler->filter('[data-testid="statistics-empty"] a[data-testid="empty-list-import"]')->extract(['href']));
+        self::assertCount(0, $crawler->filter('[data-testid="period-all"], [data-testid="statistics-filters"]'), 'Nothing to choose a period of or to filter');
 
         // The collection and the solved puzzles, on their page and on the profile
         foreach (['/en/puzzle-collection/', '/en/solved-puzzles/', '/en/player-profile/'] as $page) {

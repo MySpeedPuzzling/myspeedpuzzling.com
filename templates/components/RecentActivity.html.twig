@@ -26,10 +26,12 @@
                 endpoint (the page refreshes itself through it) -#}
             {%- set social = result_social_for(this.items|map(item => item.id)) -%}
             {%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
+            {#- The column of ⋯ only where a result of this list is the viewer's to change -#}
+            {%- set with_menu = viewer_id is not null and this.items|filter(item => item.isEditableBy(viewer_id) or item.isReleasableBy(viewer_id)) is not empty -%}
             {%- set page_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') %}
             <div class="result-rows mt-4">
                 <table class="result-table{{ this.isOnProfile ? '' : ' result-table-people' }}">
-                    {{ include('result/_list_head.html.twig', {feed: true, with_who: not this.isOnProfile}, with_context = false) }}
+                    {{ include('result/_list_head.html.twig', {feed: true, with_who: not this.isOnProfile, with_menu: with_menu}, with_context = false) }}
                     <tbody>
                         {% for item in this.items %}
                             {% set is_viewers = viewer_id is not null and (
@@ -44,6 +46,7 @@
                                 row_class: this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' : '',
                                 result: item,
                                 feed: true,
+                                with_menu: with_menu,
                                 with_who: not this.isOnProfile,
                                 own: is_viewers and not this.isOnProfile,
                                 my_time: item.isSpeedMode and item.players is null and viewer_id is not null and not is_viewers ? this.myBestTimes[item.puzzleId] ?? null : null,

@@ -73,7 +73,8 @@ has one lock (`insights/_lock.html.twig`) with the free trial button (`FreeTrial
 whose trial is not open, the unlock date and the membership link. There are no other calls to action.
 
 **Results thresholds** (`InsightsReport::MIN_RESULTS` = 10, `UNLOCK_THRESHOLDS` = 10 / 25 / 50):
-- fewer than 10 solo results that count: the friendly empty state ("Insights start at 10 results") and the nudges;
+- fewer than 10 solo results that count: the friendly empty state ("Insights start at 10 results", "Add a time") and the
+  other nudges - never the one for more results, it would ask for the same twice;
 - from 10: the page;
 - the first nudge says what the next threshold unlocks: at 25 strengths and weak spots start to show (a split needs
   10 results of its own); at 50 the form and the profile card become steady.

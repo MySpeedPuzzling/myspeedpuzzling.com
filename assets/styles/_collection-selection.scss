@@ -1,6 +1,7 @@
 // Selecting several puzzles on your own collection page (docs/features/collections/bulk-actions.md)
 
-// The forms' tick box (.field-choice) on the picture's top left corner: 44 px to touch, never as far as the picture's middle
+// The forms' tick box (.field-choice) whole on the picture, 6 px in from its top left corner: 44 px to touch, never as far
+// as the picture's middle
 $select-check-touch: 44px;
 $select-check-size: 24px;
 
@@ -8,8 +9,8 @@ $select-check-size: 24px;
     // A picture higher than wide stands in the middle of its 84 px, so its corner is further in
     --picture-in: calc(max(0, 1 - var(--picture-ratio, 1)) * 42px);
     position: absolute;
-    top: -14px;
-    left: calc(var(--picture-in) - 14px);
+    top: -4px;
+    left: calc(var(--picture-in) - 4px);
     z-index: 2;
     display: flex;
     align-items: center;
@@ -29,18 +30,10 @@ $select-check-size: 24px;
     }
 }
 
-// A phone's rows run edge to edge: the box stands whole on the picture, 6 px in from its corner
-@media (max-width: 575.98px) {
-    .collection-select-check {
-        top: -4px;
-        left: calc(var(--picture-in) - 4px);
-    }
-
-    // A box's own card (collections/_box_card) keeps its side room, so its corner is free as on a computer
-    .collection-box .collection-select-check {
-        top: -14px;
-        left: -14px;
-    }
+// A box's own card (collections/_box_card) begins with its name, no picture stands there: on the card's corner
+.collection-box > .card > .collection-select-check {
+    top: -14px;
+    left: -14px;
 }
 
 // No room is made for the bar under the last cards: it would grow the page by its height on the first tick (the page

@@ -28,6 +28,8 @@ are read to compare them, and times that stand under each other are the quickest
   (`Services\PersonalBests`, the rule of the result page). Among all their attempts, whatever the filters keep. Never beside
   "1st try", on a time that needs verification, a relax, unfinished or relay result; hidden results are not in this list at all. No query: the
   list has every attempt loaded. On a computer only - the phone's row was picked without it.
+- **A column nobody fills is left out**: Place and PPM in a list of relaxed solves only, ⋯ in a list where the viewer may change
+  nothing (`PlayerSolvedPuzzles::getFilledColumns()`, asked of the whole filtered list, not of the rows on screen).
 - **Place** without its share of the field ("top 7.6 %" is in the result's window).
 - **Time**: Relax and relay are a pill, an unfinished result the pieces placed with its estimate under it.
 

@@ -863,7 +863,6 @@ loading_place:
     "membership_ends": "メンバーシップ終了"
     "membership_ends_info": "自動でのお支払いはなく、そのまま終了します。"
   "hero":
-    "eyebrow": "メンバーシップ"
     "title": "パズルのひとつひとつを、もっと楽しく"
     "title_member": "メンバーになっていただき、ありがとうございます"
     "lead": "それぞれのパズルが本当はどれくらい難しいのかを知り、自分が速くなっていく様子を確かめ、パズルをきちんと整理できます。メンバーシップは、MySpeedPuzzlingが独立したまま成長し続ける支えにもなります。"
@@ -873,7 +872,6 @@ loading_place:
     "progress": "詳細な統計、グラフ、実績"
     "organise": "自分だけのコレクション、まとめてスキャン、販売と貸し出し"
   "highlights":
-    "eyebrow": "できること"
     "title": "メンバーに特に人気の3つ"
     "difficulty":
       "title": "パズルの難しさがわかる"

@@ -2753,7 +2753,6 @@ recap_progress:
     "membership_ends": "Konec členství"
     "membership_ends_info": "Žádná automatická platba – členství prostě skončí."
   "hero":
-    "eyebrow": "Členství"
     "title": "Vytěž víc z každého složeného puzzle"
     "title_member": "Děkujeme, že jsi členem"
     "lead": "Uvidíš, jak těžké každé puzzle doopravdy je, budeš sledovat, jak se zrychluješ, a své puzzle budeš mít v pořádku. Každé členství zároveň pomáhá, aby MySpeedPuzzling zůstal nezávislý a dál rostl."
@@ -2763,7 +2762,6 @@ recap_progress:
     "progress": "Podrobné statistiky, grafy a úspěchy"
     "organise": "Vlastní sbírky, hromadné skenování, prodej a půjčování"
   "highlights":
-    "eyebrow": "Co získáš"
     "title": "Tři věci, které mají členové nejraději"
     "difficulty":
       "title": "Víš, jak těžké puzzle je"

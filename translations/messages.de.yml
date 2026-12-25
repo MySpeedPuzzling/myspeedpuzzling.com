@@ -2665,7 +2665,6 @@ badges:
     "membership_ends": "Mitgliedschaft endet"
     "membership_ends_info": "Keine automatische Zahlung – sie endet einfach."
   "hero":
-    "eyebrow": "Mitgliedschaft"
     "title": "Hol mehr aus jedem Puzzle heraus"
     "title_member": "Danke, dass du Mitglied bist"
     "lead": "Sieh, wie schwer jedes Puzzle wirklich ist, verfolge, wie du schneller wirst, und halte deine Puzzles in Ordnung. Jede Mitgliedschaft hilft außerdem, dass MySpeedPuzzling unabhängig bleibt und wächst."
@@ -2675,7 +2674,6 @@ badges:
     "progress": "Detaillierte Statistiken, Diagramme und Erfolge"
     "organise": "Eigene Sammlungen, Multiscan, Verkaufen und Verleihen"
   "highlights":
-    "eyebrow": "Was du bekommst"
     "title": "Drei Dinge, die Mitglieder am meisten lieben"
     "difficulty":
       "title": "Wisse, wie schwer ein Puzzle ist"

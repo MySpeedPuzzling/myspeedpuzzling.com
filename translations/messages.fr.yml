@@ -2745,7 +2745,6 @@ competition_referees:
     "membership_ends": "Fin de l'adhésion"
     "membership_ends_info": "Aucun paiement automatique – elle prend simplement fin."
   "hero":
-    "eyebrow": "Adhésion"
     "title": "Tirez davantage de chaque puzzle que vous faites"
     "title_member": "Merci d'être membre"
     "lead": "Découvrez la vraie difficulté de chaque puzzle, voyez-vous progresser et gardez vos puzzles bien rangés. Chaque adhésion aide aussi MySpeedPuzzling à rester indépendant et à grandir."
@@ -2755,7 +2754,6 @@ competition_referees:
     "progress": "Statistiques détaillées, graphiques et succès"
     "organise": "Vos propres collections, le scan multiple, la vente et le prêt"
   "highlights":
-    "eyebrow": "Ce que vous obtenez"
     "title": "Les trois choses que les membres préfèrent"
     "difficulty":
       "title": "Sachez si un puzzle est difficile"

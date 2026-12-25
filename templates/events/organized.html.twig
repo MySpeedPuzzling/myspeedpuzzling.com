@@ -29,14 +29,14 @@
     <div class="mng pb-4" data-organized-page data-controller="organizer-confirm">
         {% embed 'organizer/_header.html.twig' with {title: title} %}
             {% block actions %}
-                {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues><i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'league_manage.list.title'|trans }}</a>{% endif %}
+                {% if has_leagues %}<a class="btn btn-outline-secondary" href="{{ path('league_list') }}" data-your-leagues>{{ own_icon('event', 'line', 'bi me-1') }}{{ 'league_manage.list.title'|trans }}</a>{% endif %}
                 {% if total > 0 or refereed is not empty %}<a class="btn {{ refereed|filter(entry => entry.main) is empty ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ path('event_wizard') }}" data-add-event><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'events_page.add_event'|trans }}</a>{% endif %}
             {% endblock %}
         {% endembed %}
 
         {% if refereed is not empty %}{{ include('events/_refereed.html.twig', {items: refereed, today: today}, with_context = false) }}{% endif %}
         {% if total == 0 and refereed is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-event', title: 'events_organizer.organize.empty'|trans, text: 'organizer_tools.organize.empty_hint'|trans, attr: 'data-organized-empty'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'event', title: 'events_organizer.organize.empty'|trans, text: 'organizer_tools.organize.empty_hint'|trans, attr: 'data-organized-empty'} %}
                 {% block actions %}<a class="btn btn-primary" href="{{ path('event_wizard') }}" data-add-event>{{ 'events_page.add_event'|trans }}</a>{% endblock %}
             {% endembed %}
         {% endif %}

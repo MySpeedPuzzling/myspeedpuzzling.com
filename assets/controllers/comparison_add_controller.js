@@ -236,7 +236,7 @@ export default class extends Controller {
             return null;
         }
 
-        const section = this.section('favorites', this.textsValue.favoritesHeading, items.length);
+        const section = this.section('favorites', this.choose(this.textsValue.favoritesHeading, items.length), items.length);
         const list = this.list('favorites');
         const empty = document.createElement('p');
         empty.className = 'cmp-options__status';

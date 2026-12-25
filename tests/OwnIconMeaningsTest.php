@@ -253,7 +253,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/event_parts/_round_results_inline.html.twig' => self::ORGANISER,
                 'templates/event_wizard/' => self::ORGANISER,
                 'templates/events/_header.html.twig' => self::ORGANISER,
-                'templates/events/organized.html.twig' => self::ORGANISER,
                 'templates/league/' => self::ORGANISER,
                 'templates/league_manage/' => self::ORGANISER,
                 'templates/official_results/' => self::ORGANISER,

@@ -72,7 +72,7 @@
                 {#- Its owner turned off "Allow embedding" (YouTube's oEmbed when the link was saved): our player could only say
                     "Video unavailable", so the still links out to the stream on YouTube #}
                 <a class="broadcast-watch-facade broadcast-watch-out" href="{{ video.watchUrl }}" target="_blank" rel="noopener noreferrer" data-online-broadcast-watch-target="out"{% if embeddable %} hidden{% endif %}>
-                    <span class="broadcast-watch-out-pill"><i class="bi bi-youtube" aria-hidden="true"></i>{{ 'online_broadcast_watch.on_youtube'|trans }}<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+                    <span class="broadcast-watch-out-button"><i class="bi bi-youtube" aria-hidden="true"></i>{{ 'online_broadcast_watch.on_youtube'|trans }}<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
                     <span class="broadcast-watch-out-note">{{ 'online_broadcast_watch.on_youtube_note'|trans }}</span>
                     <span class="visually-hidden">{{ 'online_broadcast_watch.new_tab'|trans }}</span>
                 </a>

@@ -31,7 +31,7 @@
     object-fit: cover;
 }
 
-// "Allow embedding" is off on YouTube: the still links out to the stream, a pill and one line over a dimmed picture
+// "Allow embedding" is off on YouTube: the still links out to the stream, a button-like label and one line over a dimmed picture
 .broadcast-watch-out {
     display: flex;
     flex-direction: column;
@@ -54,7 +54,7 @@
     }
 }
 
-.broadcast-watch-out-pill {
+.broadcast-watch-out-button {
     display: inline-flex;
     align-items: center;
     gap: .5rem;

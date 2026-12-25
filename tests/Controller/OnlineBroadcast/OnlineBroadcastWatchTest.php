@@ -241,7 +241,7 @@ final class OnlineBroadcastWatchTest extends WebTestCase
         self::assertSame('https://www.youtube.com/watch?v=' . self::NO_EMBED, $out->attr('href'));
         self::assertSame('_blank', $out->attr('target'));
         self::assertSame('noopener noreferrer', $out->attr('rel'));
-        self::assertSame('Watch on YouTube', trim($out->filter('.broadcast-watch-out-pill')->text()));
+        self::assertSame('Watch on YouTube', trim($out->filter('.broadcast-watch-out-button')->text()));
         self::assertNotNull($crawler->filter('button.broadcast-watch-facade')->attr('hidden'));
         self::assertSame('false', $crawler->filter('[data-controller="online-broadcast-watch"]')->attr('data-online-broadcast-watch-embeddable-value'));
         self::assertCount(0, $crawler->filter('iframe'));

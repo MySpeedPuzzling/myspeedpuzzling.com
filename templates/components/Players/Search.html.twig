@@ -45,13 +45,13 @@
                             {{- include('_player_avatar.html.twig', {player_id: player.playerId, name: player_display_name(null, player.playerCode), hidden: true, size: 'lg'}) -}}
                             <span class="players-person-main">
                                 <span class="players-person-name">{{ 'secret_puzzler_name'|trans }}</span>
-                                <span class="players-person-chips"><span class="players-person-chip">#{{ player.playerCode|upper }}</span></span>
+                                <span class="players-person-note">#{{ player.playerCode|upper }}</span>
                             </span>
                         </span>
                     {% else %}
                         {{ include('players/_person.html.twig', {
                             player: player,
-                            chips: ['#' ~ player.playerCode|upper],
+                            note: '#' ~ player.playerCode|upper,
                             value: solved_totals[player.playerId] is defined ? 'players.search.puzzles'|trans({'%count%': solved_totals[player.playerId]}) : null,
                             highlight_query: this.searchString,
                         }, with_context = false) }}

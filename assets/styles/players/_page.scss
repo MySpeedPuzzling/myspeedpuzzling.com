@@ -95,26 +95,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.players-person-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-    margin-top: .125rem;
-}
-
-.players-person-chip {
-    // A pill stays one line: a long chip ("Nouveau meilleur temps en 500 pièces") ellipsizes rather than wrapping inside
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: .75rem;
-    padding: .0625rem .5rem;
-    border-radius: 99px;
-    background: $gray-200;
-    color: $gray-700;
-}
-
 .players-person-value {
     margin-left: auto;
     flex: none;

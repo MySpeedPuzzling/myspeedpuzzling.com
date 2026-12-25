@@ -21,7 +21,7 @@
         <span class="lu-row__body">
             <span class="lu-row__name">
                 {{- name|trim -}}
-                {%- if is_fastest %} <span class="lu-fastest" data-testid="line-up-fastest">{{ 'insights.line_up.fastest'|trans }}</span>{% endif -%}
+                {%- if is_fastest %} {{ include('_label.html.twig', {label: 'insights.line_up.fastest'|trans, attributes: {'data-testid': 'line-up-fastest'}}, with_context = false) }}{% endif -%}
             </span>
             <small class="lu-row__facts">{{ include('insights/line_up/_row_facts.html.twig', {line_up: line_up}, with_context = false) }}</small>
         </span>

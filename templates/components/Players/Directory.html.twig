@@ -171,10 +171,10 @@
                         {%- set quiet = card.puzzles == 0 and criteria.period.isDefault and criteria.kind.isDefault -%}
                         {%- if card.competesInEvents or card.swapsPuzzles or card.onInstagram or quiet -%}
                             <span class="players-directory-card-chips">
-                                {%- if card.competesInEvents -%}<span class="players-directory-card-chip">{{ 'players.directory.card.events'|trans }}</span>{%- endif -%}
-                                {%- if card.swapsPuzzles -%}<span class="players-directory-card-chip">{{ 'players.directory.card.swaps'|trans }}</span>{%- endif -%}
-                                {%- if card.onInstagram -%}<span class="players-directory-card-chip">{{ 'players.directory.card.instagram'|trans }}</span>{%- endif -%}
-                                {%- if quiet -%}<span class="players-directory-card-chip is-quiet">{{ 'players.directory.card.quiet'|trans }}</span>{%- endif -%}
+                                {%- if card.competesInEvents -%}{{ include('_label.html.twig', {kind: 'event', label: 'players.directory.card.events'|trans}, with_context = false) }}{%- endif -%}
+                                {%- if card.swapsPuzzles -%}{{ include('_label.html.twig', {kind: 'swap', label: 'players.directory.card.swaps'|trans}, with_context = false) }}{%- endif -%}
+                                {%- if card.onInstagram -%}{{ include('_label.html.twig', {label: 'players.directory.card.instagram'|trans}, with_context = false) }}{%- endif -%}
+                                {%- if quiet -%}{{ include('_label.html.twig', {label: 'players.directory.card.quiet'|trans}, with_context = false) }}{%- endif -%}
                             </span>
                         {%- endif -%}
                     </a>

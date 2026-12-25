@@ -143,7 +143,7 @@
                 <div class="achievement-tier-section-text">
                     <h2 class="achievement-tier-section-title" id="tier-{{ section.tier.value }}-title">
                         {{ section.tier.translationKey()|trans }}
-                        {% if is_mine %}<span class="achievement-tier-section-mine">{{ 'badges.holders.your_tier'|trans }}</span>{% endif %}
+                        {% if is_mine %}{{ include('_label.html.twig', {kind: 'you', label: 'badges.holders.your_tier'|trans}, with_context = false) }}{% endif %}
                     </h2>
                     <p class="achievement-tier-section-requirement">{{ ('badges.requirement.' ~ type.value ~ '_' ~ section.tier.value)|trans }}</p>
                 </div>

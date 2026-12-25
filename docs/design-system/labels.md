@@ -35,7 +35,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `owned` (you have a copy) | `box` | given |
 | `ships` (ships to you) | `ship` | given |
 | `private` (only you, not shared, hidden until ...) | `hidden` - never the lock, that is "members only" | given |
-| `partner` (looking for a partner) | `pplus` | given |
+| `partner` (looking for a partner, a group that needs more) | `pplus` | given |
 | `event` (belongs to an event, somebody goes there) | `event` | given |
 | `extra_time` (a result in an online round's extra time after the limit) | `time` | `extra_time.tag` |
 | `live` (it is happening now) | the pulsing red dot | `events_page.when.live` |
@@ -57,6 +57,12 @@ the tick or the heart there (`_puzzle-row.scss`). Styles and tests find a status
 An import that could not be read, "check first", a sign-in that failed, "EAN missing": the same grey line, with the icon
 that says it (`icon: 'bi-exclamation-triangle'`, `bi-eye`, `bi-question-circle`, `bi-upc`). The word asks for help, not a
 colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `inside` (a result that needs verification).
+
+## Where a fact is no label
+
+A fact that belongs to a page's name stands on the quiet line under it (`_page_head.html.twig`, `facts`: "500 pieces · Last 24
+months"), a player's code on the line under the name, both without a pill. In a list of people a label says what they do (goes to
+events, swaps) or how they compare with you ("Similar to you" is coral, "Faster" and "Slower" are grey).
 
 ## A label that leads somewhere
 
@@ -116,6 +122,8 @@ size smaller, a whole one would cover the icon.
 - A result's 1st try, Unboxed, Relax and so on: `_result_pill.html.twig` ([result-badges.md](../features/result-badges.md)).
 - The mark of a members-only part: `members_only/_tag.html.twig`.
 - A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
+- Achievement Points (amber, `ap-chip`) and the level (indigo, `xp-level-chip`): each has its colour so nobody mixes them up; the
+  facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals.
 - Brands, numbers of pieces and events that lead to a list of puzzles: not drawn yet, they keep their look.
 - "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
 - The admin pages, and the pages of an online event with the Results desk (`mng-pill`, `docs/TODO.md`): they keep their look for now.

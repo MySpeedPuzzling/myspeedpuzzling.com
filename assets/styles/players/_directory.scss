@@ -118,20 +118,6 @@
     gap: .3125rem;
 }
 
-.players-directory-card-chip {
-    padding: .0625rem .5rem;
-    border-radius: 99px;
-    background: $gray-200;
-    color: $gray-700;
-    font-size: .75rem;
-
-    &.is-quiet {
-        background: none;
-        box-shadow: $line-inside;
-        color: $gray-600;
-    }
-}
-
 .players-directory-note {
     margin: 0;
     padding: 1rem;

@@ -41,13 +41,12 @@
                 <a class="pf-listing-name" href="{{ path('player_profile', {playerId: row.playerId}) }}"{{ player_card(row.playerId, hidden: row.private) }}>{{ name }}</a>
                 {% if row.playerName %}<span class="pf-listing-code">#{{ row.playerCode|upper }}</span>{% endif %}
             {% endif %}
-            <span class="pf-kind pf-kind-{{ kind_class }}">
-                {%- if row.group -%}
-                    {{ 'partner_finder.listing.kind_group'|trans({'%size%': row.groupSize, '%count%': row.needed ?? 1}) }}
-                {%- else -%}
-                    {{ ('partner_finder.listing.kind_' ~ kind_class)|trans }}
-                {%- endif -%}
-            </span>
+            {{ include('_label.html.twig', {
+                kind: 'partner',
+                label: row.group
+                    ? 'partner_finder.listing.kind_group'|trans({'%size%': row.groupSize, '%count%': row.needed ?? 1})
+                    : ('partner_finder.listing.kind_' ~ kind_class)|trans,
+            }, with_context = false) }}
         </div>
 
         {% if row.coMembers is not empty %}
@@ -103,7 +102,7 @@
                 {% endif %}
 
                 {% if speed is not null %}
-                    <span class="pf-speed pf-speed-{{ speed }}">{{ ('partner_finder.listing.speed_' ~ speed)|trans }}</span>
+                    {{ include('_label.html.twig', {kind: speed == 'similar' ? 'you' : 'fact', label: ('partner_finder.listing.speed_' ~ speed)|trans}, with_context = false) }}
                 {% endif %}
             </div>
         {% endif %}

@@ -26,11 +26,11 @@
 
         <ul class="pf-teaser-kinds">
             {% if teaser.offer.offers(enum('SpeedPuzzling\\Web\\Value\\PartnerKind').Pair) %}
-                <li><span class="pf-kind pf-kind-pair">{{ 'partner_finder.kind.pair'|trans }}</span> {{ teaser.pairs|plain_number }}</li>
+                <li>{{ 'partner_finder.kind.pair'|trans }} {{ include('_label.html.twig', {kind: 'count', label: teaser.pairs|plain_number}, with_context = false) }}</li>
             {% endif %}
             {% if teaser.offer.offers(enum('SpeedPuzzling\\Web\\Value\\PartnerKind').Team) %}
-                <li><span class="pf-kind pf-kind-team">{{ 'partner_finder.kind.team'|trans }}</span> {{ teaser.teams|plain_number }}</li>
-                <li><span class="pf-kind pf-kind-group">{{ 'partner_finder.page.kind_groups'|trans }}</span> {{ teaser.groups|plain_number }}</li>
+                <li>{{ 'partner_finder.kind.team'|trans }} {{ include('_label.html.twig', {kind: 'count', label: teaser.teams|plain_number}, with_context = false) }}</li>
+                <li>{{ 'partner_finder.page.kind_groups'|trans }} {{ include('_label.html.twig', {kind: 'count', label: teaser.groups|plain_number}, with_context = false) }}</li>
             {% endif %}
         </ul>
 

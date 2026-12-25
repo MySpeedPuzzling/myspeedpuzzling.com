@@ -64,8 +64,8 @@ Beginnings that were joined on 2026-12-24 (search again, this list ages; the liv
 `ins-dot--`, `ins-kind--`, `ins-moves__list--`, `ins-pace__bar--`, `ins-stag--`, `ins-strip--`, `lb-avatar-`, `lb-tint-`,
 `lb-value-`, `lg-grid-wrap--`, `live-refresh-status-`, `lpp-status--`, `lpp-tint-`, `lu-avatar--`, `medal-rarity-`,
 `members-glass--`, `members-preview--`, `membership-status-icon--`, `mng-notice--`, `mng-pill--` (the online pages only), `mng-ready--`,
-`msp-photo-viewer-`, `nothing-here--`, `ns-body-`, `ns-row-`, `ntf-icon-`, `numbers__grid--`, `one-thing--`, `pf-kind-`,
-`pf-speed-`, `players-card-notice-`, `popular-chip-`, `popular-rows-`, `popular-strip-`, `progress-bar-skill-`,
+`msp-photo-viewer-`, `nothing-here--`, `ns-body-`, `ns-row-`, `ntf-icon-`, `numbers__grid--`, `one-thing--`,
+`players-card-notice-`, `popular-chip-`, `popular-rows-`, `popular-strip-`, `progress-bar-skill-`,
 `progression-hub-icon-`, `pz-style--`, `range-bar__zone--`, `result-photos-public-`, `result-pill-`, `rp-beyond-`,
 `rp-more-`, `rp-print--`, `rpe-type--`, `sheet-…-`, `social-identity-badge-`, `text-`, `text-skill-`, `tier-`,
 `xp-avatar-ring-`, `xp-level-band-`

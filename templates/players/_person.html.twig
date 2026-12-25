@@ -1,6 +1,6 @@
 {#
-    One person in a Players page list (docs/features/players-page/README.md): avatar with the flag, name, optional
-    chips under the name, an optional value on the right and an optional rank. It is a link to the profile; with
+    One person in a Players page list (docs/features/players-page/README.md): avatar with the flag, name, an
+    optional line under it, an optional value on the right and an optional rank. It is a link to the profile; with
     JavaScript a tap opens the player card instead (player_card()). Only for players the viewer may know.
 
     Inputs:
@@ -8,8 +8,7 @@
                 playerAvatar (optional)
       - value (string, optional): right-hand text, e.g. "14 puzzles"
       - rank (int, optional)
-      - chips (list<string>, optional): short tags under the name (search: the #CODE)
-      - note (string, optional): one quiet line under the name instead of chips - the person's most notable moment,
+      - note (string, optional): one quiet line under the name - the #CODE in a search, the person's most notable moment,
         "joined 3 days ago"; note_icon (a name for _icon_named.html.twig, brand colour) and note_more ("+1": more moments) with it
       - highlight_query (string, optional): marks the searched text in the name (instant search)
 #}
@@ -36,13 +35,6 @@
                 {%- if note_icon is defined and note_icon %}{{ include('_icon_named.html.twig', {name: note_icon, class: 'players-person-note-icon'}, with_context = false) }}{% endif -%}
                 <span class="players-person-note-text">{{ note }}</span>
                 {%- if note_more is defined and note_more %}<span class="players-person-note-more">{{ note_more }}</span>{% endif -%}
-            </span>
-        {%- endif -%}
-        {%- if chips is defined and chips is not empty -%}
-            <span class="players-person-chips">
-                {%- for chip in chips -%}
-                    <span class="players-person-chip" title="{{ chip }}">{{ chip }}</span>
-                {%- endfor -%}
             </span>
         {%- endif -%}
     </span>

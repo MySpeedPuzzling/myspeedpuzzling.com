@@ -8,8 +8,6 @@ $pf-muted: $gray-600;
 $pf-ink: $gray-800;
 $pf-coral-soft: mix($primary, $white, 10%);
 $pf-coral-ink: $primary-ink;
-$pf-team-soft: #eef1fd;
-$pf-team-ink: #4459b8;
 $pf-group-soft: $success-tint;
 $pf-group-ink: $success-ink;
 $pf-goal-soft: #fff6e3;
@@ -60,35 +58,6 @@ $pf-goal-ink: #8a5a00;
 
 .pf-list-me {
     flex-shrink: 0;
-}
-
-// Kind chips (rows, teaser)
-.pf-kind {
-    display: inline-flex;
-    align-items: center;
-    padding: .125rem .5rem;
-    border-radius: 999px;
-    background: $pf-coral-soft;
-    color: $pf-coral-ink;
-    font-size: .75rem;
-    font-weight: 600;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-
-.pf-kind-team {
-    background: $pf-team-soft;
-    color: $pf-team-ink;
-}
-
-.pf-kind-group {
-    background: $pf-group-soft;
-    color: $pf-group-ink;
-}
-
-.pf-kind-both {
-    background: linear-gradient(90deg, $pf-coral-soft 0%, $pf-team-soft 100%);
-    color: $pf-ink;
 }
 
 // Chips: "Good at", languages, goal
@@ -245,22 +214,6 @@ a.pf-listing-name {
         color: $pf-ink;
         font-weight: 600;
     }
-}
-
-.pf-speed {
-    padding: .0625rem .5rem;
-    border-radius: 999px;
-    background: $pf-group-soft;
-    color: $pf-group-ink;
-    font-size: .75rem;
-    font-weight: 600;
-}
-
-.pf-speed-faster,
-.pf-speed-slower {
-    background: $pf-soft;
-    color: $pf-muted;
-    font-weight: 500;
 }
 
 .pf-listing-chips {

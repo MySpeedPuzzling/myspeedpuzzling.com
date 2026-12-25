@@ -147,6 +147,18 @@ final class LeagueYourPuzzleTest extends WebTestCase
         $this->assertNothingOfThePlan('a rival who picked a name');
     }
 
+    public function testANightWhoseDayIsNotKnownYetSaysItsWeek(): void
+    {
+        $this->open('before_night');
+        $this->database->executeStatement('UPDATE competition_round SET day_known = false WHERE id = :night', ['night' => $this->season->rounds['Monday'][1]]);
+
+        TestingLogin::asPlayer($this->browser, self::PLAYER);
+        $block = $this->browser->request('GET', self::PAGE)->filter('[data-league-your-puzzle]');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Week of', $block->text());
+        self::assertStringNotContainsString('Wed', $block->text(), 'never the first day of the week as if it were the day');
+    }
+
     public function testThePageAsksForThePlanOnlyWhenItIsOpenToTheTeams(): void
     {
         $measure = function (): int {

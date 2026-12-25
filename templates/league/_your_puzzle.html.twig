@@ -19,7 +19,7 @@
                 </span>
                 <div class="lg-yours-text">
                     <p class="lg-yours-night">
-                        {{- puzzle.weekName ?? 'league_public.week'|league_trans({'%number%': puzzle.weekPosition}) }} · {{ puzzle.dayKnown ? puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) : week_of(puzzle.localStart, puzzle.localStart.timezone.name, 'MMMd') -}}
+                        {{- puzzle.weekName ?? 'league_public.week'|league_trans({'%number%': puzzle.weekPosition}) }} · {{ puzzle.dayKnown ? puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) : week_of(puzzle.localStart, puzzle.localStart|date('e', false), 'MMMd') -}}
                         {%- if puzzle.timeKnown %}, {{ puzzle.localStart|date('H:i', false) }}{% endif -%}
                         {%- if puzzle.place %} · {{ puzzle.place }}{% endif -%}
                     </p>

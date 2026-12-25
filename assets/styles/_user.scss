@@ -309,15 +309,6 @@ $skill-legend: #1a1a2e;
   transform: rotate(180deg);
 }
 
-// Confidence indicators
-$confidence-low: #e8a838;    // amber/warning
-$confidence-medium: #5ec4d4; // teal
-$confidence-high: $success;   // green
-
-.text-confidence-low { color: $confidence-low !important; }
-.text-confidence-medium { color: $confidence-medium !important; }
-.text-confidence-high { color: $confidence-high !important; }
-
 // Low-confidence badge fading
 .badge-tier-low-confidence {
     opacity: 0.6;

@@ -39,14 +39,16 @@
 
     {% if editions is not empty %}
         <div class="sp-list{{ chosen is not null ? ' d-none' }}" data-series-edition-preview-target="list">
-            <input type="search"
-                   class="form-control form-control-sm sp-search"
-                   placeholder="{{ 'series_picker.search_placeholder'|trans }}"
-                   aria-label="{{ 'series_picker.search_placeholder'|trans }}"
-                   autocomplete="off"
-                   enterkeyhint="search"
-                   data-series-edition-preview-target="search"
-                   data-action="input->series-edition-preview#search change->series-edition-preview#stop keydown.enter->series-edition-preview#ignoreEnter">
+            {#- No form field (no name): what is typed in it is nobody's business but this list's -#}
+            {{ include('filters/_search.html.twig', {
+                id: 'series-edition-search',
+                value: '',
+                placeholder: 'series_picker.search_placeholder'|trans,
+                attributes: {
+                    'data-series-edition-preview-target': 'search',
+                    'data-action': 'input->series-edition-preview#search change->series-edition-preview#stop keydown.enter->series-edition-preview#ignoreEnter',
+                },
+            }, with_context = false) }}
             <div data-series-edition-preview-target="items" aria-live="polite">
                 {{ include('competition_picker/_edition_list.html.twig', {editions: editions, searched: false}) }}
             </div>

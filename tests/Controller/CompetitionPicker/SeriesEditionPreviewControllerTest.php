@@ -72,6 +72,7 @@ final class SeriesEditionPreviewControllerTest extends WebTestCase
         // The short list is there, folded behind "change"
         self::assertStringContainsString('d-none', (string) $crawler->filter('[data-series-edition-preview-target="list"]')->attr('class'));
         self::assertCount(2, $crawler->filter('.sp-edition'));
+        self::assertCount(1, $crawler->filter('#series-edition-search:not([name])'), 'no field of the form around it');
     }
 
     public function testMatchedByTheDayWhenExactlyOneEditionIsNear(): void
@@ -147,7 +148,7 @@ final class SeriesEditionPreviewControllerTest extends WebTestCase
 
         self::assertStringContainsString('No dates are listed for this series yet', $this->text($crawler, '.sp-note'));
         self::assertCount(0, $crawler->filter('.sp-edition'));
-        self::assertCount(0, $crawler->filter('.sp-search'));
+        self::assertCount(0, $crawler->filter('#series-edition-search'));
         self::assertCount(0, $crawler->filter('.sp-line'));
     }
 

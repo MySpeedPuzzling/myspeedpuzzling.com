@@ -71,6 +71,13 @@
     grid-area: lang;
   }
 
+  // Above the language link's larger tap area, which reaches down here when its words are long
+  &__name,
+  &__remove {
+    position: relative;
+    z-index: 1;
+  }
+
   &__remove {
     grid-area: rm;
     align-self: stretch;

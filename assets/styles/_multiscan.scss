@@ -166,8 +166,13 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         flex: none;
     }
 
-    &[aria-checked="false"] > :not(.multiscan-box-tick) {
-        opacity: .5;
+    // Taken off: grey words, only the picture fades - they are still read to tick it again
+    &[aria-checked="false"] {
+        color: $text-soft;
+
+        > :first-child {
+            opacity: .5;
+        }
     }
 }
 

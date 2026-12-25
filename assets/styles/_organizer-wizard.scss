@@ -1690,8 +1690,15 @@ html.platform-android .wz-main--form {
         }
     }
 
+    // Not chosen: its name and rounds in grey words, still there to be read and changed
     &:has(input[name="selected[]"]:not(:checked)) > :not(.wz-date-day) {
-        opacity: .5;
+        .form-control,
+        .form-select,
+        .input-group-text,
+        .link-button,
+        .btn-icon {
+            color: $text-soft;
+        }
     }
 }
 

@@ -40,7 +40,8 @@ const TOM = person('TOM', 'Tom %new%');
 const EVA = person('EVA', 'Eva');
 const JAN = person('JAN', 'Jan');
 let teams = [];
-globalThis.fetch = window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ teams, people: structuredClone([TOM, EVA, JAN]) }) });
+let people = [TOM, EVA, JAN];
+globalThis.fetch = window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ teams, people: structuredClone(people) }) });
 
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { default: CopuzzlerPickerController } = await import('../assets/controllers/copuzzler_picker_controller.js');
@@ -82,7 +83,7 @@ async function mount(defaultMode = 'solo') {
                 ${target('chips')}${target('identity')}
                 <div data-copuzzler-picker-target="teamsSection">${target('teamsLabel')}${target('teams')}</div>
                 <div data-copuzzler-picker-target="peopleSection">${target('peopleLabel')}${target('people')}</div>
-                ${target('search', 'select')}
+                <label data-copuzzler-picker-target="searchLabel"></label>${target('search', 'select')}
                 <div data-copuzzler-picker-target="pending">${target('pendingText', 'p')}${target('pendingAdd', 'button', 'type="button" data-action="copuzzler-picker#addPending"')}${target('pendingDiscard', 'button', 'type="button"')}</div>
                 <div data-copuzzler-picker-target="nameRow">${target('nameToggle', 'button', 'type="button"')}<div data-copuzzler-picker-target="nameField"><input name="team_name" value="" data-copuzzler-picker-target="nameInput" data-action="input->copuzzler-picker#nameChanged"></div></div>
                 ${target('doneButton', 'button', 'type="button"')}
@@ -251,6 +252,25 @@ const scenarios = {
         await until(() => sent().length === 1);
 
         return { withSolo, open: !$('[data-copuzzler-picker-target="body"]').hidden, withoutSolo: offersDone() };
+    },
+    // "Somebody else?" above the search: seen only with somebody offered or picked, always the field's name
+    async searchLabel() {
+        const shown = () => !$('[data-copuzzler-picker-target="searchLabel"]').classList.contains('visually-hidden');
+        people = [];
+        await mount();
+        press('[data-mode="pair"]');
+        await until(() => $('select').tomselect !== undefined);
+        const nobody = shown();
+        $('select').tomselect.createItem('Aunt Zoe');
+        await until(() => sent().length === 1);
+        press('#change');
+        const picked = shown();
+        people = [TOM, EVA, JAN];
+        await mount();
+        press('[data-mode="pair"]');
+        await until(() => $(offered(TOM)) !== null);
+
+        return { nobody, picked, offered: shown() };
     },
     async several() {
         const search = await pairWithTomThenTyped('Aunt Zoe, Uncle Bob');

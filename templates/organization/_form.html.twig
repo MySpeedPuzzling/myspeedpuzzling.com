@@ -62,22 +62,7 @@
 
     {% if form.slug is defined %}
         <section class="mng-form-section">
-            <details class="mng-card mng-card--fold mng-more" id="org-address"{{ landing|default == 'org-address' ? ' open' }}>
-                <summary>{{ 'event_manage.details.address'|trans }}<span class="mng-more-now" data-slug-now>{{ form.slug.vars.value }}</span></summary>
-                <div class="mng-form-card">
-                    <div>
-                        {{ form_label(form.slug) }}
-                        {% if slug_prefix|default(null) is not null %}
-                            {# The address the slug completes, above the input - beside it, it would squeeze the input on a phone #}
-                            <div class="form-text text-break mb-1" data-slug-prefix>{{ slug_prefix }}</div>
-                        {% endif %}
-                        {{ form_widget(form.slug) }}
-                        {{ form_help(form.slug) }}
-                        {{ form_errors(form.slug) }}
-                    </div>
-                    {{ form_row(form.shortName) }}
-                </div>
-            </details>
+            {{ include('organizer/_address_fold.html.twig', {id: 'org-address', slug: form.slug, short: form.shortName, slug_prefix: slug_prefix|default(null)}, with_context: false) }}
         </section>
     {% endif %}
 

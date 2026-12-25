@@ -371,11 +371,13 @@ final class EditCompetitionControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
+        $this->assertSelectorExists('#event-address:not([open])');
         $browser->submitForm('Save changes', [
             'competition_form[slug]' => '',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('#event-address[open]');
         $this->assertSelectorTextContains('body', 'The address cannot be empty');
 
         $browser->submitForm('Save changes', [
@@ -385,6 +387,16 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Use lower-case letters, digits and hyphens');
         self::assertSame('euro-jigsaw-jam', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['slug']);
+
+        // A refused field is never behind a closed fold, also when the page lands at another one
+        $browser->submitForm('Save changes', [
+            'competition_form[name]' => '',
+            'competition_form[shortcut]' => str_repeat('x', 251),
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('[data-organizer-landing-target-value="event-basics"]');
+        $this->assertSelectorExists('#event-address[open]');
     }
 
     public function testTheCurrentLogoIsShownAndKeptWhenNoNewOneIsUploaded(): void

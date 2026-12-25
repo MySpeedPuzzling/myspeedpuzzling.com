@@ -86,10 +86,13 @@ a.ec-card-name:hover {
     color: $primary;
 }
 
+.ec-card-facts:not(.facts-line) {
+    display: block;
+}
+
 .ec-card-facts,
 .ec-bringers {
-    display: block;
-    margin: .125rem 0 0;
+    margin-block: .125rem 0;
     color: $ev-muted;
     font-size: .8125rem;
     line-height: 1.4;
@@ -215,35 +218,10 @@ a.ec-card-name:hover {
 .ec-search {
     display: flex;
     gap: .5rem;
-}
 
-.ec-search-field {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-
-    > i {
-        position: absolute;
-        top: 50%;
-        left: .875rem;
-        color: $ev-muted;
-        transform: translateY(-50%);
+    > .search-field {
+        flex: 1 1 auto;
     }
-
-    > .form-control {
-        height: 48px;
-        padding-left: 2.5rem;
-        // 16 px: iOS zooms into a smaller field
-        font-size: 1rem;
-    }
-}
-
-.ec-scan {
-    flex: none;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    font-size: 1.25rem;
 }
 
 .ec-add-bar {
@@ -283,6 +261,12 @@ a.ec-card-name:hover {
     gap: .75rem;
     padding: .625rem .75rem;
 
+    // Room for the brand beside a long button (German)
+    @media (max-width: 359.98px) {
+        gap: .5rem;
+        padding-inline: .5rem;
+    }
+
     + .ec-row {
         border-top: 1px solid $ev-line;
     }
@@ -297,6 +281,7 @@ a.ec-card-name:hover {
 .ec-row-text {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .ec-row-action {
@@ -311,6 +296,10 @@ a.ec-card-name:hover {
     .ec-add {
         min-width: 5rem;
         min-height: 44px;
+
+        @media (max-width: 359.98px) {
+            padding-inline: .75rem;
+        }
     }
 }
 

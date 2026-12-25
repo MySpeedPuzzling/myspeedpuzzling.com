@@ -2,23 +2,20 @@
    narrows the list while typing, so the element with `data-controller="directory-search"` must wrap this and the list.
    Without JavaScript it is a plain GET form (?q=, the server hides what does not match).
    Expects: action, query, matching, label, placeholder, button, show_all, rows (the drawing of _nothing_here.html.twig) #}
-<form method="get" action="{{ action }}" class="d-flex gap-2 mb-3" role="search" style="max-width: 30rem;" data-action="submit->directory-search#submit">
-    <input
-        type="search"
-        name="q"
-        value="{{ query }}"
-        class="form-control directory-search-input"
-        maxlength="120"
-        placeholder="{{ placeholder }}"
-        aria-label="{{ label }}"
-        aria-controls="directory-search-results"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        enterkeyhint="search"
-        data-directory-search-target="input"
-        data-action="input->directory-search#filter"
-    >
+<form method="get" action="{{ action }}" class="directory-search" role="search" data-action="submit->directory-search#submit">
+    {{ include('filters/_search.html.twig', {
+        id: 'directory-search-input',
+        value: query,
+        placeholder: placeholder,
+        label: label,
+        attributes: {
+            name: 'q',
+            maxlength: 120,
+            'aria-controls': 'directory-search-results',
+            'data-directory-search-target': 'input',
+            'data-action': 'input->directory-search#filter',
+        },
+    }, with_context = false) }}
     <button type="submit" class="btn btn-outline-primary" data-directory-search-target="submit">{{ button }}</button>
 </form>
 

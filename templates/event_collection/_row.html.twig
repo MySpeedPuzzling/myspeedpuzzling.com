@@ -3,7 +3,7 @@
     <span class="ec-row-image">{{ lazy_puzzle_image(image, 'puzzle_small', '', position, 56, 'rounded', 56, image_ratio) }}</span>
     <span class="ec-row-text">
         <span class="ec-card-name" id="event-puzzle-name-{{ puzzle_id|lower }}">{{ puzzle_name }}</span>
-        <span class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: pieces, brand: brand ?? ''}, with_context: false) }}</span>
+        <span class="ec-card-facts facts-line facts-line--auto"><span><span class="lb-pcs-long">{{ 'pieces_count'|trans({'%count%': pieces})|raw }}</span><span class="lb-pcs-short">{{ 'pieces_count_short'|trans({'%count%': pieces})|raw }}</span></span>{% if brand %} <span>{{ brand }}</span>{% endif %}</span>
     </span>
     {{ include('event_collection/_row_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id|lower, entry_id: entry_id, search: search}, with_context: false) }}
 </li>

@@ -150,7 +150,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
             $this->sorted($crawler->filter('input[name="listings[]"]:checked')->each(static fn (Crawler $input): string => (string) $input->attr('value'))),
         );
         self::assertSame('2 selected', trim($crawler->filter('[data-event-offers-picker-target="count"]')->text()));
-        self::assertSame('Search your 7 offers…', $crawler->filter('input.event-offers-picker-search')->attr('placeholder'));
+        self::assertSame('Search your 7 offers…', $crawler->filter('#event-offers-search')->attr('placeholder'));
 
         self::assertStringContainsString('Also at Puzzle Meetup #1', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_03)->text());
         self::assertStringContainsString('Reserved', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_03)->text());

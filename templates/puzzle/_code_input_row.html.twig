@@ -6,7 +6,7 @@
     <div class="input-group">
         {{ form_widget(row, {attr: input_attr}) }}
         <button type="button" class="btn btn-outline-secondary code-inputs__remove" data-action="optional-rows#remove" aria-label="{{ remove_label }}" title="{{ remove_label }}">
-            <span aria-hidden="true">&times;</span>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
     </div>
     {{ form_errors(row) }}

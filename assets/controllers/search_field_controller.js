@@ -25,11 +25,10 @@ export default class extends Controller {
 
         if (searched) {
             input.form?.requestSubmit();
-
-            return;
         }
 
-        if (this.hasInputTarget || window.matchMedia('(hover: hover)').matches) {
+        // A list that changes in place (a frame, a script) keeps the cursor; a new page takes it anyway
+        if ((this.hasInputTarget && !searched) || window.matchMedia('(hover: hover)').matches) {
             input.focus();
         }
     }

@@ -88,7 +88,7 @@
          data-action="barcode-scanner:scanned->ean-scan-fill#fill hide.bs.tab@document->barcode-scanner#stopScanning">
         {% set first_ean = propose_form.eans.children|first %}
         {% set first_ean_input %}
-            <div class="input-group has-validation">
+            <div class="input-group">
                 {{ form_widget(first_ean, {attr: first_ean.vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': first_ean.vars.id ~ '_error1'} : {}}) }}
                 <button type="button" class="btn btn-outline-secondary"
                         data-barcode-scanner-target="toggleButton"

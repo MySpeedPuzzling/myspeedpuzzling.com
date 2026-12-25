@@ -25,11 +25,10 @@ $event-offers-success: $success-ink;
     gap: .5rem;
     align-items: center;
     margin-bottom: .625rem;
-}
 
-.event-offers-picker-search {
-    flex: 1 1 12.5rem;
-    min-width: 0;
+    > .search-field {
+        flex: 1 1 12.5rem;
+    }
 }
 
 .event-offers-picker-actions {
@@ -41,7 +40,7 @@ $event-offers-success: $success-ink;
 
 .event-offers-picker-count {
     margin-left: .25rem;
-    color: $gray-600;
+    color: $text-soft;
     font-size: .8125rem;
     white-space: nowrap;
 }
@@ -98,7 +97,7 @@ $event-offers-success: $success-ink;
 }
 
 .event-offers-picker-sub {
-    color: $gray-600;
+    color: $text-soft;
     font-size: .75rem;
 }
 

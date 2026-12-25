@@ -9266,7 +9266,7 @@ marketplace_events:
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
 puzzle_codes:
-    add_another: "+ weiterer"
+    add_another: "weiterer"
     remove: "Diesen Code entfernen"
     help:
         link: "Was ist das?"
@@ -9283,7 +9283,7 @@ puzzle_names:
     main_title_language_not_set: "Englisch oder unbekannt"
     language_not_known: "Sprache unbekannt"
     other_names: "Weitere Namen"
-    add_name: "+ Weiteren Namen hinzufügen"
+    add_name: "Weiteren Namen hinzufügen"
     name: "Name"
     language: "Sprache"
     make_main_title: "Zum Haupttitel machen"

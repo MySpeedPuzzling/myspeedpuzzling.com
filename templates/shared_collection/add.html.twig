@@ -25,13 +25,19 @@
 
         <div data-controller="barcode-scanner event-puzzle-search" data-action="barcode-scanner:scanned->event-puzzle-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'shared_collection'}, with_context = false) }}>
             <form method="get" action="{{ path('shared_collection_add', {collectionId: collection_id}) }}" class="ec-search" role="search" data-event-puzzle-search-target="form" data-turbo-frame="shared-puzzles-results">
-                <label class="ec-search-field">
-                    <span class="visually-hidden">{{ 'event_collection.add.search'|trans }}</span>
-                    {{ own_icon('search', 'line', 'bi') }}
-                    <input type="search" name="q" value="{{ search }}" class="form-control" placeholder="{{ 'event_collection.add.search'|trans }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="200"
-                           data-event-puzzle-search-target="input" data-barcode-scanner-target="input" data-action="input->event-puzzle-search#typed">
-                </label>
-                <button type="button" class="btn btn-outline-primary ec-scan" data-action="click->barcode-scanner#toggle" data-barcode-scanner-target="toggleButton" aria-label="{{ 'accessibility.barcode_scanner'|trans }}"><i class="bi-upc-scan" aria-hidden="true"></i></button>
+                {{ include('filters/_search.html.twig', {
+                    id: 'shared-puzzles-search',
+                    value: search,
+                    placeholder: 'event_collection.add.search'|trans,
+                    scan_button: true,
+                    attributes: {
+                        name: 'q',
+                        maxlength: 200,
+                        'data-event-puzzle-search-target': 'input',
+                        'data-barcode-scanner-target': 'input',
+                        'data-action': 'input->event-puzzle-search#typed',
+                    },
+                }, with_context = false) }}
                 <noscript><button type="submit" class="btn btn-primary">{{ 'event_collection.add.search_button'|trans }}</button></noscript>
             </form>
             {{ include('_barcode_scanner_viewfinder.html.twig', {class: 'mt-3'}, with_context: false) }}
@@ -52,7 +58,7 @@
                             <span class="ec-row-image">{{ lazy_puzzle_image(search ? puzzle.puzzleImage : puzzle.image, 'puzzle_small', '', loop.index, 56, 'rounded', 56, search ? puzzle.puzzleImageRatio : puzzle.imageRatio) }}</span>
                             <span class="ec-row-text">
                                 <span class="ec-card-name" id="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}">{{ puzzle.puzzleName }}</span>
-                                <span class="ec-card-facts">{{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName ?? ''}, with_context: false) }}</span>
+                                <span class="ec-card-facts facts-line facts-line--auto"><span><span class="lb-pcs-long">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="lb-pcs-short">{{ 'pieces_count_short'|trans({'%count%': puzzle.piecesCount})|raw }}</span></span>{% if puzzle.manufacturerName %} <span>{{ puzzle.manufacturerName }}</span>{% endif %}</span>
                             </span>
                             {{ include('shared_collection/_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id, on_list: state is not null, mine: state is not null and state.addedByViewer, search: search}, with_context: false) }}
                         </li>

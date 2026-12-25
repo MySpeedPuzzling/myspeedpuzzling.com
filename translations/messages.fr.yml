@@ -9310,7 +9310,7 @@ marketplace_events:
         intro: "Cochez ceux que vous emporterez. Les participants les verront et pourront aussi vous demander n'importe quel autre puzzle de votre liste. Vous pouvez modifier ce choix à tout moment."
         search: "Rechercher dans votre %count% offre…|Rechercher dans vos %count% offres…"
         select_all: "Tout sélectionner"
-        clear: "Effacer"
+        clear: "Effacer la sélection"
         selected: "%count% sélectionné|%count% sélectionnés"
         skip: "Passer pour l'instant"
         save: "Enregistrer"
@@ -9353,7 +9353,7 @@ marketplace_events:
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
 puzzle_codes:
-    add_another: "+ un autre"
+    add_another: "un autre"
     remove: "Retirer ce code"
     help:
         link: "Qu'est-ce que c'est ?"
@@ -9370,7 +9370,7 @@ puzzle_names:
     main_title_language_not_set: "Anglais ou inconnu"
     language_not_known: "Langue inconnue"
     other_names: "Autres noms"
-    add_name: "+ Ajouter un autre nom"
+    add_name: "Ajouter un autre nom"
     name: "Nom"
     language: "Langue"
     make_main_title: "Définir comme titre principal"

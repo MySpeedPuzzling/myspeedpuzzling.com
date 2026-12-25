@@ -9745,7 +9745,7 @@ marketplace_events:
         intro: "Tick the ones you'll pack. People going will see them, and they can ask you about anything else on your list. You can change this any time."
         search: "Search your %count% offer…|Search your %count% offers…"
         select_all: "Select all"
-        clear: "Clear"
+        clear: "Clear selection"
         selected: "%count% selected"
         skip: "Skip for now"
         save: "Save"
@@ -9788,7 +9788,7 @@ marketplace_events:
 # Puzzle names (docs/features/puzzle-names/README.md) - the names editor and the stale-form message
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
 puzzle_codes:
-    add_another: "+ another"
+    add_another: "another"
     remove: "Remove this code"
     # "What is it?" next to the add form's EAN and brand code labels (templates/puzzle/_codes_help_modal.html.twig)
     help:
@@ -9808,7 +9808,7 @@ puzzle_names:
     # Empty choice of an other name's language
     language_not_known: "Language not known"
     other_names: "Other names"
-    add_name: "+ Add another name"
+    add_name: "Add another name"
     name: "Name"
     language: "Language"
     make_main_title: "Make main title"

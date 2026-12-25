@@ -9257,7 +9257,7 @@ marketplace_events:
 
 # A puzzle's EANs and brand codes in a form - one input per code (templates/puzzle/_code_inputs.html.twig)
 puzzle_codes:
-    add_another: "+ 追加"
+    add_another: "追加"
     remove: "このコードを削除"
     help:
         link: "これは何？"
@@ -9274,7 +9274,7 @@ puzzle_names:
     main_title_language_not_set: "英語、または不明"
     language_not_known: "言語不明"
     other_names: "その他の名前"
-    add_name: "+ 別の名前を追加"
+    add_name: "別の名前を追加"
     name: "名前"
     language: "言語"
     make_main_title: "メインタイトルにする"

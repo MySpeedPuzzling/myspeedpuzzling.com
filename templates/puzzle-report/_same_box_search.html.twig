@@ -1,14 +1,15 @@
 {# Search or scan for one more puzzle - inside an element with the controller same-box #}
 <div class="mt-3" data-controller="barcode-scanner" data-action="barcode-scanner:scanned->same-box#scanned hide.bs.tab@document->barcode-scanner#stopScanning">
-    <div class="input-group">
-        <input type="search" class="form-control" autocomplete="off" enterkeyhint="search"
-               placeholder="{{ 'puzzle_box.same_box.search'|trans }}" aria-label="{{ 'puzzle_box.same_box.search'|trans }}"
-               data-same-box-target="query" data-action="input->same-box#typed keydown.enter->same-box#searchNow:prevent">
-        <button type="button" class="btn btn-outline-primary px-3" aria-label="{{ 'puzzle_report.scan.button'|trans }}"
-                data-barcode-scanner-target="toggleButton" data-action="click->barcode-scanner#toggle">
-            <i class="bi-upc-scan" aria-hidden="true"></i>
-        </button>
-    </div>
+    {{ include('filters/_search.html.twig', {
+        id: 'same-box-search',
+        value: '',
+        placeholder: 'puzzle_box.same_box.search'|trans,
+        scan_button: true,
+        attributes: {
+            'data-same-box-target': 'query',
+            'data-action': 'input->same-box#typed keydown.enter->same-box#searchNow:prevent',
+        },
+    }, with_context = false) }}
     <div class="mt-2">{{ include('_barcode_scanner_panel.html.twig') }}</div>
 </div>
 <ul class="same-box-tiles mt-3 {{ large|default(false) ? 'is-large' }}" data-same-box-target="results" aria-live="polite"></ul>

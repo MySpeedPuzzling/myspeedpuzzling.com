@@ -8,15 +8,10 @@
   // one-line row squeezed the name input to nothing
   container: names-editor / inline-size;
 
-  // The main title has a slot of its own - a quiet panel: an accent border read as an error
   &__main {
     display: flex;
     flex-direction: column;
     gap: .45rem;
-    padding: .85rem 1rem;
-    border: 1px solid $gray-300;
-    border-radius: $border-radius-lg;
-    background: $gray-100;
   }
 
   &__main-input {
@@ -34,7 +29,7 @@
 
   &__hint {
     font-size: .8rem;
-    color: $gray-600;
+    color: $form-text-color;
   }
 
   &__quiet-link {
@@ -132,11 +127,11 @@
 
   &__remove {
     grid-area: rm;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 44px;
+    height: 44px;
     padding: 0;
     line-height: 1;
-    font-size: 1.15rem;
+    font-size: .875rem;
   }
 
   &__row-note {
@@ -202,6 +197,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+// "Suggest a change": the chosen brand reads as the field's value, its × behind it
+[data-controller~="brand-picker"] .ts-wrapper.plugin-remove_button .ts-control > .item {
+  padding: 0 !important;
+  background: none;
+
+  // A brand without a logo starts where every field's words do
+  .icon:empty {
+    display: none;
+  }
+
+  > .remove {
+    margin-left: .25rem;
+    padding: 0 .5rem;
+    border: 0;
+    border-radius: $border-radius-sm;
+    color: $gray-600;
   }
 }
 

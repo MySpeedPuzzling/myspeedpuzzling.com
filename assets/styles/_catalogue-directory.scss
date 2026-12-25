@@ -120,7 +120,13 @@
     }
 }
 
-.directory-search-input {
-    // 16 px: iOS zooms into a smaller field on focus
-    font-size: 1rem;
+.directory-search {
+    display: flex;
+    gap: .5rem;
+    max-width: 30rem;
+    margin-bottom: 1rem;
+
+    > .search-field {
+        flex: 1 1 auto;
+    }
 }

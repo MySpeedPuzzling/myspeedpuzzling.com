@@ -41,17 +41,15 @@
             <p class="text-muted mt-3" data-competitor-list-empty>{{ 'competitor_page.list.empty'|trans }}</p>
         {% else %}
             <div class="competitor-list-search mt-3" data-competitor-list-target="bar" hidden>
-                <label class="visually-hidden" for="competitor-list-search">{{ 'competitor_page.list.search'|trans }}</label>
-                <input type="search"
-                       id="competitor-list-search"
-                       class="form-control"
-                       placeholder="{{ 'competitor_page.list.search'|trans }}"
-                       autocomplete="off"
-                       autocapitalize="none"
-                       spellcheck="false"
-                       enterkeyhint="search"
-                       data-competitor-list-target="search"
-                       data-action="input->competitor-list#search keydown.enter->competitor-list#keepEnter">
+                {{ include('filters/_search.html.twig', {
+                    id: 'competitor-list-search',
+                    value: '',
+                    placeholder: 'competitor_page.list.search'|trans,
+                    attributes: {
+                        'data-competitor-list-target': 'search',
+                        'data-action': 'input->competitor-list#search keydown.enter->competitor-list#keepEnter',
+                    },
+                }, with_context = false) }}
             </div>
 
             {% if view.people is not empty %}

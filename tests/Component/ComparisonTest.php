@@ -42,9 +42,7 @@ final class ComparisonTest extends WebTestCase
         $crawler = $this->mount($client, ['kind' => 'solo'])->render()->crawler();
         self::assertCount(1, $crawler->filter('[data-testid="comparison-table"]'));
         self::assertCount(0, $crawler->filter('.ls-list [data-testid="comparison-view-switch"]'), 'The rows fade, the switch stays');
-        self::assertSame(['Table', 'Cards'], $crawler->filter('[data-testid="comparison-view-switch"] button')->each(
-            static fn (Crawler $button): string => trim($button->text()),
-        ));
+        self::assertSame(['Table', 'Cards', 'Charts'], self::views($crawler));
         self::assertSame('true', $crawler->filter('[data-testid="comparison-view-table"]')->attr('aria-pressed'));
         self::assertGapsSayBehindTheFastest($crawler->filter('.cmp-table__delta'));
 
@@ -67,6 +65,32 @@ final class ComparisonTest extends WebTestCase
             $this->mount($client, ['kind' => 'solo'])->call('changeView', ['view' => $view]);
             self::assertSame('cards', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
         }
+    }
+
+    /**
+     * One switch: the charts are a view beside the table and the cards, a tap on one of those leaves them
+     */
+    public function testTheChartsAreAViewOfTheSameSwitch(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->mount($client, ['kind' => 'solo', 'tab' => 'charts']);
+        $crawler = $component->render()->crawler();
+        self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"] .own-icon'), 'No padlock for members');
+
+        $crawler = $component->call('changeView', ['view' => 'cards'])->render()->crawler();
+        self::assertSame(['Cards'], self::views($crawler, '[aria-pressed="true"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-cards"]'));
+        self::assertSame('cards', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
+
+        // Charts are not remembered, an address with the old value of the list opens the remembered view
+        $component->call('changeTab', ['tab' => 'charts']);
+        self::assertSame('cards', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['Cards'], self::views($client->request('GET', '/en/compare?kind=solo&tab=puzzles'), '[aria-pressed="true"]'));
+        self::assertSame(['Charts'], self::views($client->request('GET', '/en/compare?kind=solo&tab=charts'), '[aria-pressed="true"]'));
     }
 
     /**
@@ -118,6 +142,9 @@ final class ComparisonTest extends WebTestCase
 
         self::assertCount(150, $component->call('changeView', ['view' => 'cards'])->render()->crawler()->filter('[data-testid="comparison-row"]'));
 
+        $component->call('changeTab', ['tab' => 'charts'])->render();
+        self::assertCount(150, $component->call('changeView', ['view' => 'table'])->render()->crawler()->filter('[data-testid="comparison-row"]'), 'Back from the charts');
+
         self::assertCount(50, $component->call('chooseSort', ['value' => 'pieces'])->render()->crawler()->filter('[data-testid="comparison-row"]'));
     }
 
@@ -133,7 +160,7 @@ final class ComparisonTest extends WebTestCase
         $crawler = $component->render()->crawler();
         self::assertCount(0, $crawler->filter('[data-testid^="comparison-pair-"]'), 'Not for a plain list');
         self::assertNotCount(0, $crawler->filter('.ls-list [data-testid="comparison-row"]'));
-        self::assertCount(0, $crawler->filter('.ls-list .filter-row, .ls-list .cmp-tabs, .ls-list .modal, .ls-list .ls-list'), 'The results fade, what chooses them stays');
+        self::assertCount(0, $crawler->filter('.ls-list .filter-row, .ls-list .seg-switch, .ls-list .modal, .ls-list .ls-list'), 'The results fade, what chooses them stays');
         self::assertCount(0, $crawler->filter('.cmp-ring-a, .cmp-ring-b'), 'Nobody marked as A or B while the pair plays no part');
         // The sort says whose lead it is
         self::assertSame('Biggest lead: You', trim($crawler->filter('.filter-sort [data-live-value-param="lead"]')->text()));
@@ -466,7 +493,8 @@ final class ComparisonTest extends WebTestCase
         $crawler = $this->mount($client, ['kind' => 'solo'])->call('changeTab', ['tab' => 'charts'])->render()->crawler();
 
         self::assertCount(1, $crawler->filter('[data-testid="comparison-charts-locked"]'));
-        self::assertSame('true', $crawler->filter('[data-testid="comparison-tab-charts"]')->attr('aria-selected'));
+        self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-view-charts"] .own-icon'), 'The padlock');
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -617,6 +645,16 @@ SQL,
         self::assertIsNumeric($count);
 
         return (int) $count;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function views(Crawler $crawler, string $which = ''): array
+    {
+        return $crawler->filter('[data-testid="comparison-view-switch"] button' . $which)->each(
+            static fn (Crawler $button): string => trim($button->text()),
+        );
     }
 
     private function storedView(string $playerId): mixed

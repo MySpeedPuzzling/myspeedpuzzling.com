@@ -135,6 +135,23 @@ $cmp-bleed: 1rem;
     &::-webkit-scrollbar {
         display: none;
     }
+
+    // As high as the people beside it
+    &__add {
+        --#{$prefix}btn-padding-x: .875rem;
+        --#{$prefix}btn-padding-y: 0;
+        --#{$prefix}btn-font-size: .875rem;
+
+        display: inline-flex;
+        flex: 0 0 auto;
+        gap: .375rem;
+        align-items: center;
+        height: 44px;
+
+        :where(html.platform-android) & {
+            height: 48px;
+        }
+    }
 }
 
 .cmp-chip {
@@ -143,9 +160,10 @@ $cmp-bleed: 1rem;
     align-items: center;
     gap: .4375rem;
     height: 44px;
-    max-width: 240px;
+    // The whole name; one longer than the screen ends in "…"
+    max-width: 100%;
     padding: 0 .25rem 0 .5rem;
-    border: 1px solid $gray-300;
+    border: 1px solid $edge;
     border-radius: 999px;
     background: $white;
     color: $cmp-text;
@@ -163,8 +181,8 @@ $cmp-bleed: 1rem;
     }
 
     &--self {
-        border-color: transparent;
-        background: $cmp-self-tint;
+        border-color: $primary;
+        color: $primary-ink;
         padding-right: .75rem;
     }
 
@@ -179,19 +197,6 @@ $cmp-bleed: 1rem;
         background: $gray-100;
         color: $cmp-muted;
         cursor: pointer;
-    }
-
-    &--add {
-        gap: .375rem;
-        padding: 0 .875rem;
-        border: 1px dashed $primary;
-        color: $primary-ink;
-        font-weight: 500;
-        cursor: pointer;
-
-        &:hover {
-            background: rgba($primary, .06);
-        }
     }
 
     &__remove {
@@ -465,43 +470,18 @@ $cmp-bleed: 1rem;
     }
 }
 
-// --- Tabs -------------------------------------------------------------------------------------------------------------
+// --- Table / Cards / Charts ---------------------------------------------------------------------------------------------
 
-.cmp-tabs {
-    display: flex;
-    margin-top: .75rem;
-    border-bottom: 1px solid $gray-300;
-}
+.cmp-view {
+    margin: .75rem 0;
 
-.cmp-tab {
-    display: inline-flex;
-    flex: 1 1 0;
-    align-items: center;
-    justify-content: center;
-    gap: .375rem;
-    height: 44px;
-    margin-bottom: -1px;
-    padding: 0 .5rem;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: $gray-700;
-    font-size: .875rem;
-    font-weight: 500;
-    white-space: nowrap;
+    // The members' charts: the padlock stands behind the word, not above it
+    .seg-switch-option .seg-switch-word .own-icon {
+        font-size: .875rem;
 
-    &.is-active {
-        border-bottom-color: $primary;
-        color: $primary-ink;
-    }
-
-    &:focus-visible {
-        @include focus-ring($inside: true);
-    }
-
-    &__lock {
-        font-size: .75rem;
-        color: $gray-600;
+        > svg {
+            display: inline-block;
+        }
     }
 }
 
@@ -512,17 +492,9 @@ $cmp-bleed: 1rem;
 // --- List -------------------------------------------------------------------------------------------------------------
 
 .cmp-listhead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    margin-top: .75rem;
+    margin: .75rem 0 0;
     font-size: .75rem;
     color: $cmp-muted;
-}
-
-.cmp-listhead__count {
-    min-width: 0;
 }
 
 // What every time is ("their best" / "their first try") + tap for all tries

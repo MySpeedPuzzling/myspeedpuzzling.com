@@ -1448,7 +1448,6 @@ competition_referees:
     "lead": "最大リード：%a% vs %b%"
     "lag": "最大ビハインド：%a% vs %b%"
   "tabs":
-    "label": "比較"
     "puzzles": "パズル"
     "charts": "グラフ"
   "filters":

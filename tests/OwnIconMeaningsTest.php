@@ -456,7 +456,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/results_import/' => self::ORGANISER,
                 'templates/participants_sheet/' => self::ORGANISER,
                 'templates/competition/' => self::ORGANISER,
-                'templates/comparison/_results.html.twig' => 'the switch between a table and cards: how it is shown, not whose data',
+                'templates/comparison/_view_switch.html.twig' => 'the switch between a table and cards: how it is shown, not whose data',
             ],
             'instead' => "own_icon('data'), own_icon('import') or own_icon('export')",
             'old' => '<i class="bi bi-table me-1"></i>',

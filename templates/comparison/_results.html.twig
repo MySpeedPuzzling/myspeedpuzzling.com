@@ -1,33 +1,8 @@
-{# The compared puzzles: side-by-side rows for two subjects, the remembered view (Table / Cards) for 3+ #}
+{# The compared puzzles: side-by-side rows for two subjects, the remembered view (Table / Cards, _view_switch.html.twig) for 3+ #}
 {% set result = this.result %}
 {% set subjects_count = result.subjects|length %}
 {% set view = this.listView %}
-<div class="cmp-listhead">
-    <span class="cmp-listhead__count ls-list">
-        {{- this.showLabel(result.criteria.show)|trans -}}
-    </span>
-
-    {% if subjects_count >= 3 %}
-        {% set view_options = [] %}
-        {% for option, glyph in {table: 'bi-table', cards: 'bi-view-stacked'} %}
-            {% set view_options = view_options|merge([{
-                label: ('comparison.view.' ~ option)|trans,
-                glyph: glyph,
-                selected: option == view,
-                attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeView', 'data-live-view-param': option, 'data-testid': 'comparison-view-' ~ option},
-            }]) %}
-        {% endfor %}
-        {{ include('_seg_switch.html.twig', {
-            options: view_options,
-            label: 'comparison.view.label'|trans,
-            fit: true,
-            class: 'flex-shrink-0',
-            attributes: {'data-testid': 'comparison-view-switch'},
-            chosen: {'aria-pressed': 'true'},
-            other: {'aria-pressed': 'false'},
-        }, with_context = false) }}
-    {% endif %}
-</div>
+<p class="cmp-listhead ls-list">{{ this.showLabel(result.criteria.show)|trans }}</p>
 
 <div class="ls-list">
 {% if result.isEmpty %}

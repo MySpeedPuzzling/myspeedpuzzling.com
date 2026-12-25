@@ -1,0 +1,29 @@
+{# How the comparison is shown: Table / Cards / Charts, with two subjects Puzzles / Charts (their list has one form). Table and
+   Cards are remembered on the player, Charts only in the address (`tab=charts`) #}
+{% set charts %}{{ 'comparison.tabs.charts'|trans }}{% if not this.isMember %} {{ own_icon('lock', 'line') }}{% endif %}{% endset %}
+{% set views = this.listView == constant('SpeedPuzzling\\Web\\Component\\Comparison::PAIR_ROWS')
+    ? {puzzles: {label: 'comparison.tabs.puzzles'|trans, glyph: 'bi-list-ul', action: 'changeTab', name: 'tab'}}
+    : {
+        table: {label: 'comparison.view.table'|trans, glyph: 'bi-table', action: 'changeView', name: 'view'},
+        cards: {label: 'comparison.view.cards'|trans, glyph: 'bi-view-stacked', action: 'changeView', name: 'view'},
+    } %}
+{% set views = views|merge({charts: {label: charts, glyph: 'bi-bar-chart-line', action: 'changeTab', name: 'tab'}}) %}
+{{ include('_seg_switch.html.twig', {
+    options: views|map((view, key) => {
+        label: view.label,
+        glyph: view.glyph,
+        selected: key == 'charts' ? this.isCharts : not this.isCharts and (key == 'puzzles' or key == this.listView),
+        attributes: {
+            'aria-controls': 'comparison-panel',
+            'data-action': 'live#action',
+            'data-live-action-param': view.action,
+            ('data-live-' ~ view.name ~ '-param'): key,
+            'data-testid': 'comparison-view-' ~ key,
+        },
+    }),
+    label: 'comparison.view.label'|trans,
+    class: 'cmp-view',
+    attributes: {'data-testid': 'comparison-view-switch'},
+    chosen: {'aria-pressed': 'true'},
+    other: {'aria-pressed': 'false'},
+}, with_context = false) }}

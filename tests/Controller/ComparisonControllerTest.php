@@ -106,11 +106,13 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="comparison-chip-remove"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-head-to-head"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-league"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-members-line"]'));
         self::assertCount(1, $crawler->filter('[data-testid="filter-locked-times"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-similar-locked"]'));
-        // Exactly two subjects: always side-by-side rows, no view switch
+        // Exactly two subjects: always side-by-side rows, so the switch offers them and the charts
+        self::assertSame(['Puzzles', 'Charts'], $crawler->filter('[data-testid="comparison-view-switch"] button')->each(
+            static fn (Crawler $button): string => trim($button->text()),
+        ));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-duel-rows"]'));
         self::assertSame('Each time is their best on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         // No tier for free players - not on the picture, not after the pieces

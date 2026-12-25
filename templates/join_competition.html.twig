@@ -11,6 +11,12 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
+    {# Whom the buttons register: "Jane Smith (United States)", the name alone without a country #}
+    {% set joining_as = player_display_name(profile.playerName, profile.code) %}
+    {% if profile_country %}
+        {% set joining_as = 'competition.join.name_and_country'|trans({'%name%': joining_as, '%country%': profile_country.localizedName(app.request.locale)}) %}
+    {% endif %}
+
     {{ include('_page_crumbs.html.twig', {levels: [{name: 'events.title'|trans, url: path('events')}, {name: competition.name, url: competition_url}]}) }}
 
     <div class="rr-page pb-4">
@@ -90,7 +96,7 @@
                 <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}">
                     <input type="hidden" name="self_join" value="1">
                     <button type="submit" class="btn btn-outline-secondary gr-submit">
-                        <i class="bi bi-person-plus me-1"></i>{{ (over ? 'competition.join.add_me_as' : 'competition.join.join_as')|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.localizedName(app.request.locale) : ''}) }}
+                        <i class="bi bi-person-plus me-1"></i>{{ (over ? 'competition.join.add_me_as' : 'competition.join.join_as')|trans({'%name%': joining_as}) }}
                     </button>
                 </form>
             {% endif %}

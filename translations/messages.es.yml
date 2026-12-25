@@ -5813,13 +5813,14 @@ fair_use_policy:
     "select_name": "— Selecciona tu nombre —"
     "connect_confirm": "Conectar y unirse"
     "not_on_list": "¿No encuentras tu nombre en la lista?"
-    "join_as": "Unirse como %name% %country%"
+    "join_as": "Unirse como %name%"
+    "name_and_country": "%name% (%country%)"
     "no_list_description": "Únete a este evento para ver cómo te comparas con otros participantes."
     "you_are_going": "¡Vas a ir!"
     "you_were_on_the_list": "Estabas en la lista."
     "i_was_there": "Estuve allí"
     "i_was_there_title": "Estuve allí: %competitionName%"
-    "add_me_as": "Añadirme como %name% %country%"
+    "add_me_as": "Añadirme como %name%"
     "change": "Cambiar"
     "leave": "Abandonar"
     "im_going": "¡Voy!"
@@ -6137,8 +6138,8 @@ competition_registration:
   confirm:
     reserved: "Al inscribirte, reservas tu plaza de inmediato."
     full: "El evento está lleno: pasarás a la lista de espera (n.º %position%). Si el organizador te da una plaza, te lo comunicaremos por correo."
-    register_as: "Inscribirme como %name% %country%"
-    join_waitlist_as: "Unirme a la lista de espera como %name% %country%"
+    register_as: "Inscribirme como %name%"
+    join_waitlist_as: "Unirme a la lista de espera como %name%"
   manage:
     mark_paid: "Marcar como pagado"
   check_in:

@@ -5802,13 +5802,14 @@ qr_code:
     "select_name": "— 名前を選択 —"
     "connect_confirm": "接続して参加"
     "not_on_list": "リストに名前が見つかりませんか？"
-    "join_as": "%name% %country%として参加"
+    "join_as": "%name%として参加"
+    "name_and_country": "%name%（%country%）"
     "no_list_description": "このイベントに参加して、他の参加者と自分を比較しましょう。"
     "you_are_going": "参加予定です！"
     "you_were_on_the_list": "参加者リストに入っていました。"
     "i_was_there": "参加しました"
     "i_was_there_title": "参加しました：%competitionName%"
-    "add_me_as": "%name% %country%として追加"
+    "add_me_as": "%name%として追加"
     "change": "変更"
     "leave": "退出"
     "im_going": "参加します！"
@@ -6126,8 +6127,8 @@ competition_registration:
   confirm:
     reserved: "登録すると、すぐに枠が確保されます。"
     full: "イベントは満員のため、キャンセル待ちになります（%position%番目）。主催者が枠を割り当てた場合は、メールでお知らせします。"
-    register_as: "%name% %country%として登録"
-    join_waitlist_as: "%name% %country%としてキャンセル待ちに登録"
+    register_as: "%name%として登録"
+    join_waitlist_as: "%name%としてキャンセル待ちに登録"
   manage:
     mark_paid: "支払い済みにする"
   check_in:

@@ -46,6 +46,12 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-registration-confirm]', 'does not process payments');
         self::assertCount(0, $crawler->filter('select[name="participant_id"]'), 'Nobody is listed - no picker');
         self::assertSame(0, $this->rowsOf(PlayerFixture::PLAYER_ADMIN, self::NATIONALS));
+        self::assertSelectorTextSame('[data-registration-submit]', 'Register as Admin User (Czechia)');
+
+        // Without a country the name stands alone, no empty brackets
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET country = NULL WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        $browser->request('GET', self::JOIN);
+        self::assertSelectorTextSame('[data-registration-submit]', 'Register as Admin User');
     }
 
     public function testNameFoundOnTheOrganisersListIsOnlyPreselected(): void

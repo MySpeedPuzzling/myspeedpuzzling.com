@@ -4,7 +4,8 @@
     and what happens - a reserved spot or the waitlist - before anything is saved: the GET never registers anybody.
 
     - registration: SpeedPuzzling\Web\Results\EventRegistration
-    - competition, profile, profile_country, register_csrf_id
+    - competition, register_csrf_id
+    - joining_as: whom it registers, "Jane Smith (United States)"
 #}
 <div data-registration-confirm>
     {% if registration.entryFeeText %}
@@ -32,7 +33,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token(register_csrf_id) }}">
             <button type="submit" class="btn {{ registration.isFull ? 'btn-warning' : 'btn-primary' }} gr-submit" data-registration-submit>
                 {% if registration.isFull %}{{ own_icon('wait', 'line', 'bi me-1') }}{% else %}<i class="bi bi-person-plus me-1" aria-hidden="true"></i>{% endif %}
-                {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': player_display_name(profile.playerName, profile.code), '%country%': profile_country ? profile_country.localizedName(app.request.locale) : ''}) -}}
+                {{- (registration.isFull ? 'competition_registration.confirm.join_waitlist_as' : 'competition_registration.confirm.register_as')|trans({'%name%': joining_as}) -}}
             </button>
         </form>
     {% else %}

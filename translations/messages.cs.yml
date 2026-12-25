@@ -5892,13 +5892,14 @@ qr_code:
     "select_name": "— Vyber své jméno —"
     "connect_confirm": "Propojit a přihlásit se"
     "not_on_list": "Nemůžeš najít své jméno na seznamu?"
-    "join_as": "Přihlásit se jako %name% %country%"
+    "join_as": "Přihlásit se jako %name%"
+    "name_and_country": "%name% (%country%)"
     "no_list_description": "Přihlas se na tuto událost a podívej se, jak si stojíš ve srovnání s ostatními účastníky."
     "you_are_going": "Jdeš na to!"
     "you_were_on_the_list": "Tvoje jméno bylo na seznamu."
     "i_was_there": "Zapsat moji účast"
     "i_was_there_title": "Moje účast: %competitionName%"
-    "add_me_as": "Zapsat mě jako %name% %country%"
+    "add_me_as": "Zapsat mě jako %name%"
     "change": "Změnit"
     "leave": "Odhlásit se"
     "im_going": "Jdu na to!"
@@ -6216,8 +6217,8 @@ competition_registration:
   confirm:
     reserved: "Registrací si místo hned rezervuješ."
     full: "Událost je plná - budeš na čekací listině (#%position%). Pokud ti organizátor uvolní místo, pošleme ti e-mail."
-    register_as: "Registrovat se jako %name% %country%"
-    join_waitlist_as: "Zapsat se na čekací listinu jako %name% %country%"
+    register_as: "Registrovat se jako %name%"
+    join_waitlist_as: "Zapsat se na čekací listinu jako %name%"
   manage:
     mark_paid: "Označit jako zaplaceno"
   check_in:

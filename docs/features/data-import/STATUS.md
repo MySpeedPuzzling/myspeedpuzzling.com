@@ -56,6 +56,9 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-25 - **Puzzle Tracker's `Location` is read as "Where it is"**, like its `Storage Location`: real exports have
+  either header with the same kind of values (rooms, shelves), and a header a known export does not list is dropped
+  without a word. Imports set up before this keep their mapping.
 - 2026-12-25 - **Puzzle Tracker's folders export is known in French too** (Sentry WEB-K3, the warning of 2026-12-20 did its
   job): `Dossier` was not read, so a "Liste d'attente" puzzle was left out without a word and "Terminé" puzzles became
   results that are not in the collection. The by-values net missed it because it did not know "Liste d'attente"; it does

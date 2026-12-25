@@ -266,7 +266,8 @@ word), and a Waiting list / In progress row with an end date too (`status_with_d
 silently). `ID` is the row's number in that very file, so it is **not** a `source_row_id` - but every row is still a
 puzzle (`everyRowIsAPuzzle`). Tags may stand without a space (`#PairsSpeed#Club`): `#1pers` / `#individualspeed` solo,
 `#2pers` / `#pairsspeed` pair, `#3pers`… / `#teamspeed` team; two that contradict each other are asked
-(`type_unknown`). "0" stars is "not rated". `Photos` is kept with the row (what is done with the player's own: [photos.md](photos.md)); pieces per minute, sell price and artist are
+(`type_unknown`). "0" stars is "not rated". Where the box is kept stands under `Storage Location` or `Location`
+(both seen in real exports, both rooms and shelves) → "Where it is"; the shop has its own `Place of purchase`. `Photos` is kept with the row (what is done with the player's own: [photos.md](photos.md)); pieces per minute, sell price and artist are
 not imported. A file that went through a program with the wrong encoding ("NÃ©v") is repaired for this layout only
 (`MisreadText`, applied to the headers and, by `KnownExportLayout::cells()`, to the cells). Only words seen in real
 exports are in the layout; in another language the folder is found by its values, and

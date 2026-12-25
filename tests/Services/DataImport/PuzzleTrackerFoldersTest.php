@@ -103,6 +103,27 @@ final class PuzzleTrackerFoldersTest extends TestCase
         )));
     }
 
+    #[DataProvider('provideStorageHeaders')]
+    public function testTheStoragePlaceIsReadUnderBothOfItsHeaders(string $header): void
+    {
+        $sheet = (new Kit())->workbook([Kit::sheet('', [
+            1 => ['ID', 'Name', 'Folder', 'Brand', 'Piece count', $header, 'Place of purchase'],
+            2 => ['1', 'Invented Harbour', 'Waiting list', 'Trefl', '500', 'Top shelf', 'Toy fair'],
+        ])])[''];
+
+        self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, $sheet['proposal']->mapping->layout);
+        self::assertEquals(['where_it_is' => 'Top shelf', 'bought_from' => 'Toy fair'], $sheet['rows'][2]->parsed['custom'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideStorageHeaders(): iterable
+    {
+        yield 'Storage Location' => ['Storage Location'];
+        yield 'Location' => ['Location'];
+    }
+
     public function testColumnsThePlayerLeftOutAndAnotherOrderAreStillTheExport(): void
     {
         self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, KnownExportLayout::matching(['Barcode', 'Piece count', 'Brand', 'Folder', 'Name', 'ID'])?->id);

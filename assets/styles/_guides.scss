@@ -248,12 +248,16 @@ ol.guide-steps {
 .guide-scoreboard {
     margin: 1.75rem 0 2rem;
     padding: 1.75rem 1.25rem 1.5rem;
-    text-align: center;
     @include white-card-big;
 
     @include media-breakpoint-up(md) {
         padding: 2.25rem 2rem 2rem;
     }
+}
+
+.guide-scoreboard-eyebrow,
+.guide-scoreboard-main {
+    text-align: center;
 }
 
 .guide-scoreboard-eyebrow {
@@ -303,43 +307,14 @@ ol.guide-steps {
     margin-bottom: 1.5rem;
 }
 
-// Two by two on a phone; in one row each column is as wide as its time needs
-.guide-scoreboard-more {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-
-    > :last-child {
-        grid-column: 1 / -1;
-    }
-
-    @include media-breakpoint-up(md) {
-        grid-template-columns: repeat(5, auto);
-
-        > :last-child {
-            grid-column: auto;
-        }
-    }
-}
-
 .guide-stat-number {
     display: block;
-    font-size: 1.25rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: $headings-color;
-    font-variant-numeric: tabular-nums;
-
-    @include media-breakpoint-up(md) {
-        font-size: 1.4375rem;
-    }
-}
-
-.guide-stat-number-big {
     font-size: clamp(2.5rem, 6vw + .5rem, 4rem);
+    font-weight: 700;
     line-height: 1.1;
     letter-spacing: -.02em;
     color: $primary;
+    font-variant-numeric: tabular-nums;
 }
 
 .guide-stat-label {

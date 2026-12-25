@@ -48,4 +48,4 @@ money on the referral page) go without: all of a card have an icon, or none.
 
 ## Not this part
 
-The scoreboard of the "How long does it take" guides (one headline number and five more, `guides/_scoreboard.html.twig`), the rows of facts on a result, the community fact cards, the numbers of an organiser's page.
+The one big answer of the "How long does it take" guides (`guides/_scoreboard.html.twig`; the numbers under it are this part), the rows of facts on a result, the community fact cards, the numbers of an organiser's page.

@@ -381,6 +381,10 @@ the part under its head scrolls.
 
 **A search whose results open under it** asks for their room with `scroll-margin-bottom` on the field; `reveal()` adds it.
 
+**The search above a list** goes to the top of the page at the tap, in the browsers and the apps
+(`docs/design-system/filters.md` "The search goes to the top on a phone"). Measured: WebKit's own focus undoes a scroll of the same
+tap 450 ms later and centres the field; with `focus({ preventScroll: true })` on `mousedown` the page stays and the keyboard comes.
+
 Walked in the app (iPhone 17 Pro, iOS 26.1), typed with the keyboard's keys and saved: My fields and an own field while adding a
 result, the edit window, Suggest a change (with ↑ and the artist picker), a result's comment, a person's note and profile search.
 

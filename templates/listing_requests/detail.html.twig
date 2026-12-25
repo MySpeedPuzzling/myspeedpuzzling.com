@@ -35,7 +35,7 @@
                 </p>
             {% endif %}
 
-            {% if is_seller %}
+            {% if is_seller and request_overview.isWaiting %}
                 <p class="fs-sm">{{ 'listing_request.detail.seller_explain'|trans({'%name%': name}) }}</p>
             {% endif %}
 
@@ -98,20 +98,21 @@
                                         words: ('listing_request.answer.' ~ answer)|trans,
                                         input_attributes: {form: 'listing-request-answer-form'},
                                     }, with_context: false) }}
+                                    {% if answer == 'gone' and item.listingId is not null %}
+                                        {# Hidden or not, it is sent: the handler takes only what was answered "gone" off the list #}
+                                        <div class="field-inside field-inside--chosen">
+                                            {{ include('form/_choice.html.twig', {
+                                                id: 'remove-' ~ item.itemId,
+                                                name: 'removeFromList[]',
+                                                value: item.itemId,
+                                                checked: true,
+                                                words: 'listing_request.answer.remove_from_list'|trans,
+                                                input_attributes: {form: 'listing-request-answer-form'},
+                                            }, with_context: false) }}
+                                        </div>
+                                    {% endif %}
                                 {% endfor %}
                             </fieldset>
-                            {% if item.listingId is not null %}
-                                <div class="border-top mt-1 pt-1">
-                                    {{ include('form/_choice.html.twig', {
-                                        id: 'remove-' ~ item.itemId,
-                                        name: 'removeFromList[]',
-                                        value: item.itemId,
-                                        checked: true,
-                                        words: 'listing_request.answer.remove_from_list'|trans,
-                                        input_attributes: {form: 'listing-request-answer-form'},
-                                    }, with_context: false) }}
-                                </div>
-                            {% endif %}
                         {% endif %}
                     </div>
                 {% endfor %}
@@ -142,15 +143,16 @@
                 </ul>
             {% endif %}
 
-            <div class="d-flex flex-wrap gap-2">
-                {% if is_seller %}
-                    {% if request_overview.isWaiting %}
-                        <button type="submit" form="listing-request-answer-form" class="btn btn-primary">{{ 'listing_request.detail.send_answers'|trans }}</button>
-                    {% endif %}
-                    <button type="submit" form="listing-request-answer-form" name="chat" value="1" class="btn btn-outline-primary">
-                        {{ own_icon('chat', 'line', 'bi me-1') }}{{ (request_overview.replied ? 'listing_request.detail.open_chat' : 'listing_request.detail.reply_in_chat')|trans }}
-                    </button>
-                {% else %}
+            {% if is_seller %}
+                {{ include('form/_help.html.twig', {words: 'listing_request.detail.seller_hint'|trans({'%name%': name})}, with_context: false) }}
+                {% set chat_words %}{{ own_icon('chat', 'line', 'bi') }}{{ (request_overview.replied ? 'listing_request.detail.open_chat' : 'listing_request.detail.reply_in_chat')|trans }}{% endset %}
+                {{ include('form/_end.html.twig', {
+                    main: request_overview.isWaiting ? 'listing_request.detail.send_answers'|trans : null,
+                    main_attributes: {form: 'listing-request-answer-form'},
+                    second: {words: chat_words, attributes: {form: 'listing-request-answer-form', name: 'chat', value: '1'}},
+                }, with_context: false) }}
+            {% else %}
+                <div class="d-flex flex-wrap gap-2">
                     {% if request_overview.replied %}
                         <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary">{{ own_icon('chat', 'line', 'bi me-1') }}{{ 'listing_request.detail.open_chat'|trans }}</a>
                     {% endif %}
@@ -160,9 +162,9 @@
                             <button type="submit" class="btn btn-outline-secondary">{{ 'listing_request.detail.withdraw_all'|trans }}</button>
                         </form>
                     {% endif %}
-                {% endif %}
-            </div>
-            <p class="fs-xs text-muted mt-2 mb-0">{{ (is_seller ? 'listing_request.detail.seller_hint' : 'listing_request.detail.buyer_hint')|trans({'%name%': name}) }}</p>
+                </div>
+                <p class="fs-xs text-muted mt-2 mb-0">{{ 'listing_request.detail.buyer_hint'|trans({'%name%': name}) }}</p>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

@@ -679,6 +679,7 @@
                 {# Collection section (Collection mode only, not in edit form) #}
                 {% if solving_time_form.collection is defined %}
                     <div class="field-group result-form-part d-none" data-puzzle-add-form-target="collectionSection">
+                        <h2 class="field-group-title">{{ 'added_time_recap.add_to_collection'|trans }}</h2>
                         {% if not has_active_membership|default(true) %}
                             {# Non-member: show locked input with system collection name #}
                             <div class="field">

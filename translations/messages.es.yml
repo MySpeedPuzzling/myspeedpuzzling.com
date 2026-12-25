@@ -14554,7 +14554,7 @@ borrow_request:
         yes: "Sí, te lo presto"
         not_owned: "Ya no lo tengo"
         declined: "Esta vez no"
-        remove_from_collection: "Si ya no lo tengo, quitarlo también de mi colección"
+        remove_from_collection: "Quitarlo también de mi colección"
 wishlist_availability:
     offers: "{1}1 oferta|[0,Inf[%count% ofertas"
     ships_to_you: "Envía a tu país"
@@ -14684,7 +14684,7 @@ listing_request:
         yes: "Sí, reservarlo"
         gone: "Ya no lo tengo"
         declined: "Esta vez no"
-        remove_from_list: "Si ya no lo tengo, quitarlo también de mi lista de venta/intercambio"
+        remove_from_list: "Quitarlo también de mi lista de venta/intercambio"
 sandbox_banner:
     text: "Sandbox: jugadores y resultados inventados para hacer pruebas. Nada de aquí afecta al MySpeedPuzzling real."
     link: "Ir a MySpeedPuzzling"
@@ -18906,7 +18906,7 @@ participant_claim_link:
         too_many_help: "Espera un minuto y vuelve a abrir el enlace."
         draft_team: "Este enlace funcionará cuando se publique el evento."
         no_profile: "Tu cuenta aún no tiene perfil de jugador, así que no hay nada que vincular. Ponte en contacto con nosotros y lo resolveremos."
-        is_this_you: "%name%: ¿eres tú?"
+        is_this_you: "¿Eres tú?"
         guest_help: "Inicia sesión o crea una cuenta: volverás aquí y vincularás tu perfil a este nombre de la lista de participantes."
         sign_in: "Iniciar sesión"
         create_account: "Crear una cuenta"

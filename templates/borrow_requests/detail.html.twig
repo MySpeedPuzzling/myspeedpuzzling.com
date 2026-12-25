@@ -32,7 +32,9 @@
                 {% if club %}
                     <p class="fs-sm" data-testid="borrow-request-club">{{ 'organization_collection.ask.team_explain'|trans({'%name%': name, '%organization%': request_overview.organizationName}) }}</p>
                 {% endif %}
-                <p class="fs-sm">{{ (club ? 'organization_collection.ask.team_items' : 'borrow_request.detail.owner_explain')|trans({'%name%': name}) }}</p>
+                {% if request_overview.isWaiting %}
+                    <p class="fs-sm">{{ (club ? 'organization_collection.ask.team_items' : 'borrow_request.detail.owner_explain')|trans({'%name%': name}) }}</p>
+                {% endif %}
 
                 <form method="post" action="{{ path('borrow_request_detail', {requestId: request_overview.requestId}) }}" data-testid="borrow-request-answer-form">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
@@ -76,33 +78,31 @@
                                                 value: answer,
                                                 words: (club and answer == 'not_owned' ? 'organization_collection.ask.not_owned' : 'borrow_request.answer.' ~ answer)|trans,
                                             }, with_context: false) }}
+                                            {% if answer == 'not_owned' and not club %}
+                                                {# Hidden or not, it is sent: the handler takes only what was answered "not_owned" out #}
+                                                <div class="field-inside field-inside--chosen">
+                                                    {{ include('form/_choice.html.twig', {
+                                                        id: 'remove-' ~ item.itemId,
+                                                        name: 'removeFromCollection[]',
+                                                        value: item.itemId,
+                                                        checked: true,
+                                                        words: 'borrow_request.answer.remove_from_collection'|trans,
+                                                    }, with_context: false) }}
+                                                </div>
+                                            {% endif %}
                                         {% endfor %}
                                     </fieldset>
-                                    {% if not club %}
-                                        <div class="border-top mt-1 pt-1">
-                                            {{ include('form/_choice.html.twig', {
-                                                id: 'remove-' ~ item.itemId,
-                                                name: 'removeFromCollection[]',
-                                                value: item.itemId,
-                                                checked: true,
-                                                words: 'borrow_request.answer.remove_from_collection'|trans,
-                                            }, with_context: false) }}
-                                        </div>
-                                    {% endif %}
                                 {% endif %}
                             </div>
                         {% endfor %}
                     </div>
 
-                    <div class="d-flex flex-wrap gap-2">
-                        {% if request_overview.isWaiting %}
-                            <button type="submit" class="btn btn-primary">{{ 'borrow_request.detail.send_answers'|trans }}</button>
-                        {% endif %}
-                        <button type="submit" name="chat" value="1" class="btn btn-outline-primary">
-                            {{ own_icon('chat', 'line', 'bi me-1') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}
-                        </button>
-                    </div>
-                    <p class="fs-xs text-muted mt-2 mb-0">{{ (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name}) }}</p>
+                    {{ include('form/_help.html.twig', {words: (club ? 'organization_collection.ask.team_hint' : 'borrow_request.detail.owner_hint')|trans({'%name%': name})}, with_context: false) }}
+                    {% set chat_words %}{{ own_icon('chat', 'line', 'bi') }}{{ (request_overview.replied ? 'borrow_request.detail.open_chat' : 'borrow_request.detail.reply_in_chat')|trans }}{% endset %}
+                    {{ include('form/_end.html.twig', {
+                        main: request_overview.isWaiting ? 'borrow_request.detail.send_answers'|trans : null,
+                        second: {words: chat_words, attributes: {name: 'chat', value: '1'}},
+                    }, with_context: false) }}
                 </form>
             {% else %}
                 <div class="d-flex flex-column gap-2 mb-3">

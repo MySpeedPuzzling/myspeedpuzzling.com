@@ -14797,7 +14797,7 @@ borrow_request:
         yes: "Yes, you can borrow it"
         not_owned: "I don't have it any more"
         declined: "Not this time"
-        remove_from_collection: "If I don't have it any more, also take it out of my collection"
+        remove_from_collection: "Also take it out of my collection"
 wishlist_availability:
     offers: "{1}1 offer|[0,Inf[%count% offers"
     ships_to_you: "Ships to you"
@@ -14927,7 +14927,7 @@ listing_request:
         yes: "Yes, reserve it"
         gone: "I don't have it any more"
         declined: "Not this time"
-        remove_from_list: "If I don't have it any more, also take it off my sell/swap list"
+        remove_from_list: "Also take it off my sell/swap list"
 sandbox_banner:
     text: "Sandbox: made-up players and results for testing. Nothing here touches the real MySpeedPuzzling."
     link: "Go to MySpeedPuzzling"
@@ -19154,7 +19154,7 @@ participant_claim_link:
         too_many_help: "Please wait a minute and open the link again."
         draft_team: "This link works once the event is published."
         no_profile: "Your account has no player profile yet, so there is nothing to link. Please contact us and we will sort it out."
-        is_this_you: "%name% - is this you?"
+        is_this_you: "Is this you?"
         guest_help: "Sign in or create an account - you come back here and link your profile to this name on the participant list."
         sign_in: "Sign in"
         create_account: "Create an account"

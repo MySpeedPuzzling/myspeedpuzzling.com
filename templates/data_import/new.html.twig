@@ -45,7 +45,7 @@
             {% set share_words %}{{ 'data_import.google.share_hint'|trans }} <span class="fw-semibold">{{ 'data_import.google.share_steps'|trans }}</span>{% endset %}
             {{ include('form/_help.html.twig', {words: share_words, id: 'data-import-google-help'}, with_context: false) }}
 
-            {{ include('form/_end.html.twig', {main: 'data_import.google.submit'|trans, main_attributes: {'data-testid': 'import-google-submit'}}, with_context: false) }}
+            {{ include('form/_end.html.twig', {second: {words: 'data_import.google.submit'|trans, attributes: {'data-testid': 'import-google-submit'}}}, with_context: false) }}
         </form>
     </div>
 

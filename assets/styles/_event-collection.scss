@@ -68,6 +68,10 @@
     // The row's own room hangs out at the top and the bottom like at its sides
     .ec-card > & {
         margin-block: -.375rem;
+
+        > .puzzle-row.puzzle-row-compact {
+            --puzzle-row-picture: 56px;
+        }
     }
 }
 
@@ -93,6 +97,8 @@
         text-decoration: underline;
         text-decoration-color: $ev-line;
         text-underline-offset: .15em;
+        // The whole card opens the puzzle: more to hit around a name, nothing moves
+        padding-block: .25rem;
         pointer-events: auto;
     }
 }
@@ -247,6 +253,41 @@
 
         @media (max-width: 359.98px) {
             padding-inline: .75rem;
+        }
+    }
+}
+
+// A puzzle to add: its button stands beside it, and under it where the name would have too little room (a long button on a
+// narrow phone). The row's room at the left ends where the name begins and the puzzle hangs out into it, so the button
+// under it starts at the name
+.ec-row-puzzle {
+    flex-wrap: wrap;
+    row-gap: .25rem;
+    padding-left: calc(.75rem + 48px + .625rem);
+
+    @media (max-width: 359.98px) {
+        padding-left: calc(.5rem + 48px + .625rem);
+    }
+
+    // Beside the button the puzzle takes all the room (9999 to 1), the button under it has the whole line
+    > .ec-puzzle {
+        flex: 9999 1 12rem;
+        margin-left: calc(-.375rem - 48px - .625rem);
+    }
+
+    // "Added" with "Remove" below it at the right, both in one line where there is room
+    > .ec-row-action {
+        flex: 1 0 auto;
+        width: min-content;
+        white-space: nowrap;
+
+        form {
+            flex-flow: row wrap;
+            align-items: center;
+        }
+
+        .ec-quiet {
+            margin-left: auto;
         }
     }
 }

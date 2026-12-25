@@ -1,7 +1,7 @@
 {# A puzzle of the adding page. Variables: collection_id, puzzle_id, puzzle_name, brand, pieces, image, image_ratio, position, entry_id, search #}
-<li class="ec-row">
+<li class="ec-row ec-row-puzzle">
     {% set count %}{{ 'pieces_count'|trans({'%count%': pieces})|raw }}{% endset %}
-    <div class="puzzle-rows-compact puzzle-rows-compact-whole ec-puzzle">
+    <div class="puzzle-rows-compact ec-puzzle">
         {{ include('puzzle/_row_compact.html.twig', {
             puzzle_id: puzzle_id,
             link: false,

@@ -61,16 +61,21 @@
     .wz-fields > * > .field {
         margin-bottom: 0;
     }
+}
 
+// A list runs from edge to edge on a phone: those steps, the first page and "All set"
+.wz-main.wz-main--form,
+.wz-main.wz-main--lists {
     .mng-card--list {
-        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label');
+        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label, .wz-more > .fold-line, .wz-more-search, .wz-more-none');
 
         @media (max-width: 575.98px) {
             border-width: 1px 0;
             border-radius: 0;
             box-shadow: none;
 
-            .mng-card-head {
+            .mng-card-head,
+            .mng-row {
                 border-radius: 0;
             }
         }
@@ -479,22 +484,6 @@ a.wz-step-line {
     }
 }
 
-.wz-unfinished-more {
-    border-top: 1px solid $mng-line;
-
-    > summary {
-        padding: .25rem 1rem;
-
-        @include media-breakpoint-up(md) {
-            padding: .25rem 1.25rem;
-        }
-    }
-
-    &[open] > summary {
-        border-bottom: 1px solid $mng-line;
-    }
-}
-
 .wz-rest-name {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -523,72 +512,75 @@ a.wz-step-line {
 
 // ---- One's own series, first on "What do you want to add?" ------------------------------------------------------------------
 
+// Something waits folded away below these rows: the last of them is not the end of the card
+.wz-main--lists .mng-list:has(+ details) > .mng-row {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.wz-main--lists .mng-list + .show-rest-list {
+    border-top: 1px solid $mng-line;
+}
+
+// The name and its facts share a line on a computer: six series take the room of four
 .wz-series {
-    display: grid;
-    gap: .5rem .75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    @include media-breakpoint-up(md) {
+        display: flex;
+        gap: .125rem 1rem;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+}
+
+// "Show all" with the search: the last line of the card
+.wz-more {
+    border-top: 1px solid $mng-line;
+    border-bottom: 0;
+
+    > .fold-line {
+        padding: .625rem 1rem;
+
+        @include media-breakpoint-up(md) {
+            padding: .625rem 1.25rem;
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+
+    > .fold-body {
+        padding-bottom: 0;
+        color: inherit;
+    }
+
+    // The first one that is left stands under the search, not under a row
+    .mng-list > .mng-row {
+        border-top: 1px solid $mng-line;
+        border-radius: 0;
+    }
+}
+
+.wz-more-search {
+    padding: 0 1rem .75rem;
 
     @include media-breakpoint-up(md) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0 1.25rem .75rem;
     }
 
-    @include media-breakpoint-up(xl) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-.wz-series-link {
-    display: flex;
-    gap: .75rem;
-    align-items: center;
-    height: 100%;
-    min-height: 3.5rem;
-    padding: .5rem .875rem;
-    border: 1px solid $mng-edge;
-    border-radius: .75rem;
-    background: $white;
-    box-shadow: 0 1px 2px rgba($gray-900, .06);
-    color: $mng-ink;
-    text-decoration: none;
-
-    &:hover {
-        border-color: $gray-500;
-        background: $gray-100;
-        color: $mng-ink;
-    }
-
-    > .bi {
-        flex: none;
-        color: $primary;
-        font-size: 1.125rem;
+    > .search-field {
+        max-width: 24rem;
     }
 }
 
-.wz-series-name {
-    display: block;
-    font-size: .9375rem;
-    font-weight: 500;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-
-.wz-series-facts {
-    display: block;
+.wz-more-none {
+    margin: 0;
+    padding: .75rem 1rem;
+    border-top: 1px solid $mng-line;
     color: $mng-muted;
-    font-size: .8125rem;
-}
 
-.wz-more {
-    margin-top: .25rem;
-
-    &[open] > summary {
-        margin-bottom: .25rem;
-    }
-
-    .mng-search {
-        margin-bottom: .75rem;
+    @include media-breakpoint-up(md) {
+        padding: .75rem 1.25rem;
     }
 }
 
@@ -1711,7 +1703,7 @@ html:has(.wz-bar) {
     display: flex;
     gap: 1rem;
     align-items: flex-start;
-    padding: 1.25rem;
+    margin-bottom: 1.25rem;
 
     p {
         margin: .25rem 0 0;
@@ -1737,19 +1729,6 @@ html:has(.wz-bar) {
 }
 
 .wz-done-things {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    > li {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .75rem 1rem;
-        align-items: center;
-        padding: 1rem 1.25rem;
-        border-top: 1px solid $mng-edge;
-    }
-
     p {
         margin: .125rem 0 0;
         color: $mng-muted;

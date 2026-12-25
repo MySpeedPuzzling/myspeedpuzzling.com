@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\WizardNextThing;
 use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -56,11 +57,16 @@ final class LeagueWizardDoneController extends AbstractController
 
         if ($state->teamsCount === 0) {
             $who = $state->category->value;
-            $missing[] = new WizardNextThing('teams', 'bi-people', 'league_wizard.done.teams_' . $who, 'league_wizard.teams.' . $who . '.none', 'league_wizard.done.teams_do', LeagueWizardStep::Teams->route(), ['leagueId' => $state->leagueId, ReviewReturn::PARAMETER => ReviewReturn::DONE]);
+            $icon = match ($state->category) {
+                RoundCategory::Solo => 'one',
+                RoundCategory::Duo => 'pair',
+                RoundCategory::Team => 'team',
+            };
+            $missing[] = new WizardNextThing('teams', $icon, 'league_wizard.done.teams_' . $who, 'league_wizard.teams.' . $who . '.none', 'league_wizard.done.teams_do', LeagueWizardStep::Teams->route(), ['leagueId' => $state->leagueId, ReviewReturn::PARAMETER => ReviewReturn::DONE]);
         }
 
         if ($state->editableNights() !== [] && $state->nightsWithPuzzles() === 0) {
-            $missing[] = new WizardNextThing('puzzles', 'bi-grid-3x3-gap', 'event_wizard.done.puzzles', 'event_wizard.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', LeagueWizardStep::Puzzles->route(), ['leagueId' => $state->leagueId, ReviewReturn::PARAMETER => ReviewReturn::DONE]);
+            $missing[] = new WizardNextThing('puzzles', 'puzzle', 'event_wizard.done.puzzles', 'event_wizard.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', LeagueWizardStep::Puzzles->route(), ['leagueId' => $state->leagueId, ReviewReturn::PARAMETER => ReviewReturn::DONE]);
         }
 
         // Both are what the first night needs: sharing and publishing wait for a free place

@@ -9,10 +9,10 @@
 
 {% block wizard_title %}{{ 'event_wizard_backfill.entry.question'|trans }}{% endblock %}
 
-{% block wizard_main_attr %} style="max-width: none"{% endblock %}
+{% block wizard_main_class %} wz-main--lists{% endblock %}
 
 {% block wizard_content %}
-    {%- set icons = {past: 'bi-clock-history', one_round: 'bi-stopwatch', several_rounds: 'bi-diagram-3', series: 'bi-calendar-week', league: 'bi-trophy', other: 'bi-calendar-event'} -%}
+    {%- set icons = {past: 'period', one_round: 'event', several_rounds: 'bi-diagram-3', series: 'cal', league: 'bi-trophy', other: 'bi-calendar-event'} -%}
 
     {% if unfinished is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-unfinished-title" data-event-wizard-unfinished>
@@ -20,9 +20,9 @@
             <div class="mng-card mng-card--list">
                 {{ _self.unfinished(unfinished|slice(0, 3)) }}
                 {% if unfinished|length > 3 %}
-                    <details class="mng-more wz-unfinished-more">
-                        <summary>{{ 'event_wizard.entry.your_series_all'|trans({'%count%': unfinished|length - 3}) }}</summary>
-                        {{ _self.unfinished(unfinished|slice(3)) }}
+                    <details class="show-rest-list" data-controller="show-rest">
+                        {{ include('_show_rest.html.twig', {count: unfinished|length - 3, words: 'event_wizard.entry.your_series_all'|trans({'%count%': unfinished|length - 3}), summary: true}, with_context = false) }}
+                        {{ _self.unfinished(unfinished|slice(3), true) }}
                     </details>
                 {% endif %}
             </div>
@@ -33,19 +33,19 @@
     {% if online_evenings is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-evening-title" data-event-wizard-online-evenings>
             <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-evening-title">{{ 'event_wizard_evening.entry.title'|trans }}</h2></div>
-            <ul class="wz-series">
-                {% for organization in online_evenings %}
-                    <li>
-                        <a href="{{ path('event_wizard_online_evening', {organization: organization.id}) }}" class="wz-series-link" data-online-evening="{{ organization.id }}">
-                            <span class="flex-grow-1" style="min-width: 0;">
-                                <span class="wz-series-name">{{ 'event_wizard_evening.entry.card'|trans }}</span>
-                                <span class="wz-series-facts">{{ organization.name }} · {{ 'event_wizard_evening.entry.card_help'|trans }}</span>
-                            </span>
-                            <i class="bi bi-camera-video" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for organization in online_evenings %}
+                        <li class="mng-row mng-row--link">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><a href="{{ path('event_wizard_online_evening', {organization: organization.id}) }}" class="mng-row-link" data-online-evening="{{ organization.id }}">{{ 'event_wizard_evening.entry.card'|trans }}</a></div>
+                                <div class="mng-row-sub">{{ organization.name }} · {{ 'event_wizard_evening.entry.card_help'|trans }}</div>
+                            </div>
+                            <i class="bi bi-chevron-right mng-link-chevron" aria-hidden="true"></i>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
         </section>
     {% endif %}
 
@@ -55,22 +55,23 @@
         {%- set first_phone = 3 -%}
         <section class="mng-section" aria-labelledby="event-wizard-series-title" data-event-wizard-your-series>
             <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-series-title">{{ 'event_wizard.entry.your_series_title'|trans }}</h2></div>
-            {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, first), first_phone: first_phone}, with_context = false) }}
-            {% if managed_series|length > first_phone %}
-                {#- The search finds the ones that stand above too -#}
-                <details class="mng-more wz-more{{ managed_series|length <= first ? ' wz-below-md' }}" data-controller="organizer-filter">
-                    <summary>
+            <div class="mng-card mng-card--list">
+                {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, first), first_phone: first_phone}, with_context = false) }}
+                {% if managed_series|length > first_phone %}
+                    {%- set all -%}
                         {% if managed_series|length > first %}<span class="mng-from-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first}) }}</span>{% endif %}
                         <span class="wz-below-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first_phone}) }}</span>
-                    </summary>
-                    <div class="mng-search">
-                        <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" class="form-control" placeholder="{{ 'event_wizard.entry.your_series_find'|trans }}" aria-label="{{ 'event_wizard.entry.your_series_find'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
-                    </div>
-                    {{ include('event_wizard/_your_series.html.twig', {series: managed_series, filter: true, first: first, first_phone: first_phone}, with_context = false) }}
-                    <p class="wz-intro mt-2" data-organizer-filter-target="none" hidden>{{ 'event_wizard.entry.your_series_not_found'|trans }}</p>
-                </details>
-            {% endif %}
+                    {%- endset -%}
+                    {#- The search finds the ones that stand above too -#}
+                    {% embed '_fold.html.twig' with {fold: {title: all, wide: true, class: 'wz-more' ~ (managed_series|length <= first ? ' wz-below-md'), attr: {'data-controller': 'organizer-filter'}}, series: managed_series, first: first, first_phone: first_phone} only %}
+                        {% block body %}
+                            <div class="wz-more-search">{{ include('filters/_search.html.twig', {id: 'event-wizard-series-search', value: null, placeholder: 'event_wizard.entry.your_series_find'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}</div>
+                            {{ include('event_wizard/_your_series.html.twig', {series: series, filter: true, first: first, first_phone: first_phone}, with_context = false) }}
+                            <p class="wz-more-none" data-organizer-filter-target="none" hidden>{{ 'event_wizard.entry.your_series_not_found'|trans }}</p>
+                        {% endblock %}
+                    {% endembed %}
+                {% endif %}
+            </div>
         </section>
     {% endif %}
 
@@ -86,7 +87,7 @@
                     <div class="mng-option wz-kind"{% if past %} data-event-wizard-past-choice{% endif %}>
                         <label class="mng-option-label" for="event-wizard-kind-{{ choice.value }}">
                             <input class="form-check-input" type="radio" name="kind" value="{{ choice.value }}" id="event-wizard-kind-{{ choice.value }}" required>
-                            <span class="wz-icon" aria-hidden="true"><i class="bi {{ icons[choice.value] ?? 'bi-calendar-event' }}"></i></span>
+                            <span class="wz-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: icons[choice.value] ?? 'bi-calendar-event'}, with_context = false) }}</span>
                             <span>
                                 <span class="mng-option-title">{{ (choice.value == 'series' and managed_series is not empty ? 'event_wizard.entry.series_new' : text_key)|trans }}</span>
                                 <span class="mng-option-text">{{ (text_key ~ '_help')|trans }}</span>
@@ -132,9 +133,10 @@
     {% endif %}
 {% endblock %}
 
-{% macro unfinished(items) %}
+{#- `waiting`: the rest of the list, folded away (_show_rest.html.twig) -#}
+{% macro unfinished(items, waiting = false) %}
     {%- set routes = {event: ['event_wizard_continue', 'competitionId'], series: ['event_wizard_series_continue', 'seriesId'], league: ['league_wizard_continue', 'leagueId']} -%}
-    <ul class="mng-list">
+    <ul class="mng-list"{% if waiting %} data-show-rest-target="rows"{% endif %}>
         {% for item in items %}
             <li class="mng-row" data-unfinished="{{ item.kind }}">
                 <div class="mng-row-main">

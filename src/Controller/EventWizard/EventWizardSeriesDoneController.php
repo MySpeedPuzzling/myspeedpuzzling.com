@@ -47,9 +47,9 @@ final class EventWizardSeriesDoneController extends AbstractController
         $missing = [];
 
         if ($editions === []) {
-            $missing[] = new WizardNextThing('dates', 'bi-calendar-plus', 'event_wizard.done.dates', 'event_wizard.done.dates_help', 'event_wizard.entry.add_dates', EventWizardStep::Dates->route(), ['seriesId' => $seriesId]);
+            $missing[] = new WizardNextThing('dates', 'cal', 'event_wizard.done.dates', 'event_wizard.done.dates_help', 'event_wizard.entry.add_dates', EventWizardStep::Dates->route(), ['seriesId' => $seriesId]);
         } elseif ($withoutPuzzles !== []) {
-            $missing[] = new WizardNextThing('puzzles', 'bi-grid-3x3-gap', 'event_wizard.done.puzzles', 'event_wizard_series.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', 'manage_competition_series', ['seriesId' => $seriesId]);
+            $missing[] = new WizardNextThing('puzzles', 'puzzle', 'event_wizard.done.puzzles', 'event_wizard_series.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', 'manage_competition_series', ['seriesId' => $seriesId]);
         }
 
         $page = $series->slug !== null ? ['slug' => $series->slug] : null;

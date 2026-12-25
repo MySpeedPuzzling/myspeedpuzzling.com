@@ -4,23 +4,20 @@
     there on a phone), with `filter` also first (so many on a wider screen): the list holds them all, those that already
     stand above only while something is typed
 #}
-<ul class="wz-series">
+<ul class="mng-list">
     {% for item in series %}
         {%- set search = filter|default(false) -%}
-        {%- set class = search ? (loop.index <= first_phone ? 'wz-again' : (loop.index <= first ? 'wz-again wz-again--md')) : (loop.index > first_phone ? 'mng-from-md') -%}
-        <li{% if class is not empty %} class="{{ class }}"{% endif %}{% if search %} data-organizer-filter-target="item"{% endif %}>
-            <a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="wz-series-link"{% if not search or loop.index > first %} data-your-series="{{ item.id }}"{% endif %}>
-                <span class="flex-grow-1" style="min-width: 0;">
-                    <span class="wz-series-name">{{ item.name }}</span>
-                    <span class="wz-series-facts">
-                        {{- 'event_wizard.entry.your_series_dates'|trans({'%count%': item.datesCount}) -}}
-                        {%- if item.organizationName is not null and item.organizationName not in item.name %} · {{ item.organizationName }}{% endif -%}
-                        {%- if item.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% elseif not item.isApproved %} · {{ 'restructure.pending_mark'|trans }}{% endif -%}
-                    </span>
-                </span>
-                <span class="visually-hidden">{{ 'event_wizard.entry.add_dates'|trans }}</span>
-                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
-            </a>
+        {%- set class = search ? (loop.index <= first_phone ? ' wz-again' : (loop.index <= first ? ' wz-again wz-again--md')) : (loop.index > first_phone ? ' mng-from-md') -%}
+        <li class="mng-row mng-row--link{{ class }}"{% if search %} data-organizer-filter-target="item"{% endif %}>
+            <div class="mng-row-main wz-series">
+                <div class="mng-row-title"><a href="{{ path('event_wizard_series_next_dates', {seriesId: item.id}) }}" class="mng-row-link"{% if not search or loop.index > first %} data-your-series="{{ item.id }}"{% endif %}>{{ item.name }}<span class="visually-hidden"> {{ 'event_wizard.entry.add_dates'|trans }}</span></a></div>
+                <div class="mng-row-sub">
+                    {{- 'event_wizard.entry.your_series_dates'|trans({'%count%': item.datesCount}) -}}
+                    {%- if item.organizationName is not null and item.organizationName not in item.name %} · {{ item.organizationName }}{% endif -%}
+                    {%- if item.isDraft %} · {{ 'restructure.draft_mark'|trans }}{% elseif not item.isApproved %} · {{ 'restructure.pending_mark'|trans }}{% endif -%}
+                </div>
+            </div>
+            <i class="bi bi-chevron-right mng-link-chevron" aria-hidden="true"></i>
         </li>
     {% endfor %}
 </ul>

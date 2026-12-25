@@ -26,7 +26,7 @@ final class FilterSheetScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(8, $results);
+        self::assertCount(9, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

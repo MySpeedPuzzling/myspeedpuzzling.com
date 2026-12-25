@@ -564,7 +564,7 @@ export default class extends Controller {
     }
 
     chosenPills() {
-        return this.hasBarTarget ? [...this.barTarget.querySelectorAll('.filter-pill--chosen')].map((pill) => pill.id).join(' ') : '';
+        return this.hasBarTarget ? [...this.barTarget.querySelectorAll('.filter-pill--chosen, .filter-pill[aria-pressed="true"]')].map((pill) => pill.id).join(' ') : '';
     }
 
     onShow = () => {

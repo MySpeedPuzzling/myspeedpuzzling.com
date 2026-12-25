@@ -112,6 +112,21 @@ const scenarios = {
         }
     },
 
+    async 'a row slid to the side goes back to its start when something is chosen, a yes/no pill too'() {
+        await mount();
+        const bar = $('.filter-bar');
+        const drawAgain = () => renders.forEach((rendered) => rendered());
+        bar.scrollLeft = 200;
+        drawAgain();
+        assert.equal(bar.scrollLeft, 200, 'nothing was chosen');
+
+        tap($('#filter-first'));
+        $('#filter-first').setAttribute('aria-pressed', 'true');
+        $('#filter-all').after($('#filter-first'));
+        drawAgain();
+        assert.equal(bar.scrollLeft, 0);
+    },
+
     async 'the pills keep their places while the panel is open, and what was chosen moves to the front once it is closed'() {
         await mount();
         const row = () => [...$('.filter-bar').children].map((pill) => [pill.id, pill.style.order]);

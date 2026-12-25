@@ -5,6 +5,7 @@
     Inputs:
       - result: PuzzleResultDetail, attempt: PuzzleResultAttempt
       - in_modal (bool): the share sheet comes back to the window
+      - in_corner (bool): the ⋯ stands in the window's corner, the list keeps a little away from the window's edge
       - link (bool): "Share link", for everybody
       - share (bool): the viewer's own share sheet
       - edit (bool): the edit form
@@ -13,7 +14,7 @@
 #}
 {% if link|default(false) or share|default(false) or edit|default(false) or gallery|default(false) or report|default(false) %}
 <div class="dropdown pr-menu">
-    <button type="button" class="pr-menu-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ result.puzzleName }}, {{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
+    <button type="button" class="pr-menu-button" data-bs-toggle="dropdown"{{ in_corner|default(false) ? ' data-bs-offset="-12,2"' }} aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ result.puzzleName }}, {{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}">{{ include('_more_icon.html.twig', with_context = false) }}</button>
     <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {
         title: result.puzzleName,
         note: [attempt.time is not null ? attempt.time|puzzlingTime, result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact')]|filter(part => part)|join(' · '),

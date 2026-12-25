@@ -74,6 +74,8 @@ readonly final class PuzzleResultAttempt
          * @var list<string>
          */
         public array $extraPhotos = [],
+        // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 
@@ -94,6 +96,15 @@ readonly final class PuzzleResultAttempt
     public function isUnfinished(): bool
     {
         return $this->piecesPlaced !== null;
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish: how long it kept going into
+     * the extra time (docs/features/online-competitions/extra-time.md), else its time limit
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     public function isEditableBy(null|string $playerId): bool
@@ -136,6 +147,7 @@ readonly final class PuzzleResultAttempt
             roundChoices: $this->roundChoices,
             timeLimitSeconds: $this->timeLimitSeconds,
             extraPhotos: $this->extraPhotos,
+            keptGoingSeconds: $this->keptGoingSeconds,
         );
     }
 }

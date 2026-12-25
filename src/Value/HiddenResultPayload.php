@@ -56,6 +56,9 @@ readonly final class HiddenResultPayload
         public array $photos = [],
         public null|bool $photosPublic = null,
         public array $customValues = [],
+        // Unfinished: how long the official entry it comes from kept going into the round's extra time
+        // (AddUnfinishedPuzzleSolvingTime::$keptGoingSeconds) - older payloads have no key, read as null
+        public null|int $keptGoingSeconds = null,
     ) {
     }
 
@@ -87,6 +90,7 @@ readonly final class HiddenResultPayload
             paceConfirmedExpectedSeconds: $unfinished ? null : $message->paceConfirmedExpectedSeconds,
             piecesPlaced: $unfinished ? $message->piecesPlaced : null,
             timeLimitMinutes: $unfinished ? $message->timeLimitMinutes : null,
+            keptGoingSeconds: $unfinished ? $message->keptGoingSeconds : null,
         );
     }
 
@@ -211,6 +215,7 @@ readonly final class HiddenResultPayload
             'photos' => array_map(static fn (HiddenResultPhoto $photo): array => $photo->toArray(), $this->photos),
             'photos_public' => $this->photosPublic,
             'custom_values' => $this->customValues === [] ? new \stdClass() : $this->customValues,
+            'kept_going_seconds' => $this->keptGoingSeconds,
         ];
     }
 
@@ -273,6 +278,7 @@ readonly final class HiddenResultPayload
             photos: $photos,
             photosPublic: is_bool($data['photos_public'] ?? null) ? $data['photos_public'] : null,
             customValues: $customValues,
+            keptGoingSeconds: self::int($data, 'kept_going_seconds'),
         );
     }
 
@@ -304,6 +310,7 @@ readonly final class HiddenResultPayload
             'photos' => $this->photos,
             'photosPublic' => $this->photosPublic,
             'customValues' => $this->customValues,
+            'keptGoingSeconds' => $this->keptGoingSeconds,
         ];
 
         /** @phpstan-ignore argument.type */

@@ -36,6 +36,7 @@ final class HiddenSolvingTimeResponse extends SolvingTimeResponse
             timeLimitSeconds: $result->timeLimitSeconds,
             estimatedFinishLowSeconds: $result->estimatedFinishLowSeconds,
             estimatedFinishHighSeconds: $result->estimatedFinishHighSeconds,
+            keptGoingSeconds: $result->keptGoingSeconds,
         );
     }
 }

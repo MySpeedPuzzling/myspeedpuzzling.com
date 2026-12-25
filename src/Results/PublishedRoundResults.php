@@ -84,6 +84,19 @@ readonly final class PublishedRoundResults
     }
 
     /**
+     * How long an unfinished entry that kept going into the extra time solved - null for every other entry and while it
+     * is not known (GetKeptGoingSolvedSeconds). "Add to my profile" stores it on the result (OfficialEntryTimePrefill).
+     */
+    public function keptGoingSecondsOf(PublishedRoundEntry $entry): null|int
+    {
+        if ($entry->result->isUnfinished() === false || $entry->result->inExtraTime === false) {
+            return null;
+        }
+
+        return $this->keptGoingSeconds[$entry->ref->toString()] ?? null;
+    }
+
+    /**
      * The division chips: the divisions somebody is ranked in - a division without results has no section and no chip
      * (review 2026-12-18), unless the page is filtered to it
      *

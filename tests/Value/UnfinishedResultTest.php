@@ -113,4 +113,50 @@ final class UnfinishedResultTest extends TestCase
         self::assertFalse(UnfinishedResult::fromInput(479, null, 500, 90)->equals(UnfinishedResult::fromInput(479, null, 500, 60)));
         self::assertFalse(UnfinishedResult::fromInput(479, null, 500, 90)->equals(UnfinishedResult::fromInput(480, null, 500, 90)));
     }
+
+    public function testKeptGoingIntoTheExtraTimePlacedThePiecesInThatTime(): void
+    {
+        // A 60 min round, solved on to 70 min in the extra time and unfinished (extra-time.md, group 4)
+        $result = UnfinishedResult::fromInput(479, null, 500, 60, keptGoingSeconds: 4200);
+
+        self::assertSame(3600, $result->timeLimitSeconds);
+        self::assertSame(4200, $result->keptGoingSeconds);
+        self::assertSame(4200, $result->placedInSeconds());
+        self::assertSame(4200, $result->secondsSpent);
+    }
+
+    public function testWithoutTheExtraTimeThePiecesWerePlacedInTheLimit(): void
+    {
+        $result = UnfinishedResult::fromInput(479, null, 500, 60);
+
+        self::assertNull($result->keptGoingSeconds);
+        self::assertSame(3600, $result->placedInSeconds());
+    }
+
+    public function testATimeNotPastTheLimitIsNoExtraTime(): void
+    {
+        // A new limit that reaches the time they solved: they stopped within it
+        self::assertNull(UnfinishedResult::fromInput(479, null, 500, 70, keptGoingSeconds: 4200)->keptGoingSeconds);
+        self::assertNull(UnfinishedResult::fromInput(479, null, 500, 75, keptGoingSeconds: 4200)->keptGoingSeconds);
+        self::assertSame(4200, UnfinishedResult::fromInput(479, null, 500, 69, keptGoingSeconds: 4200)->keptGoingSeconds);
+    }
+
+    public function testALaterTotalStaysTheTimeSpent(): void
+    {
+        $result = UnfinishedResult::fromInput(479, 6000, 500, 60, keptGoingSeconds: 4200);
+
+        self::assertSame(4200, $result->placedInSeconds());
+        self::assertSame(6000, $result->secondsSpent);
+        // A later total shorter than the time kept going cannot be: the time kept going is dropped
+        self::assertNull(UnfinishedResult::fromInput(479, 4000, 500, 60, keptGoingSeconds: 4200)->keptGoingSeconds);
+    }
+
+    public function testTheTimeKeptGoingIsPartOfTheResult(): void
+    {
+        $kept = UnfinishedResult::fromInput(479, null, 500, 60, keptGoingSeconds: 4200);
+
+        self::assertTrue($kept->equals(UnfinishedResult::fromInput(479, null, 500, 60, keptGoingSeconds: 4200)));
+        self::assertFalse($kept->equals(UnfinishedResult::fromInput(479, null, 500, 60, keptGoingSeconds: 4500)));
+        self::assertFalse($kept->equals(UnfinishedResult::fromInput(479, null, 500, 60)));
+    }
 }

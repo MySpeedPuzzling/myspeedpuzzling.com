@@ -48,6 +48,8 @@ trait UnfinishedResultSeeding
         int $secondsSpent = 5400,
         // The time limit kept on the result (its PPM) - by default the round's, none without a round
         null|int $timeLimitSeconds = null,
+        // Kept going into the round's extra time: how long it solved, over the limit (extra-time.md)
+        null|int $keptGoingSeconds = null,
     ): PuzzleSolvingTime {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
 
@@ -94,8 +96,9 @@ trait UnfinishedResultSeeding
             piecesPlaced: $piecesPlaced,
             finishedLaterSeconds: $finishedLaterSeconds,
             puzzlingTeam: self::getContainer()->get(PuzzlingTeamResolver::class)->resolve($group),
-            secondsSpent: $finishedLaterSeconds ?? $secondsSpent,
+            secondsSpent: $finishedLaterSeconds ?? $keptGoingSeconds ?? $secondsSpent,
             timeLimitSeconds: $timeLimitSeconds ?? ($round?->minutesLimit !== null ? $round->minutesLimit * 60 : null),
+            keptGoingSeconds: $keptGoingSeconds,
         );
         $entityManager->persist($time);
         $entityManager->flush();

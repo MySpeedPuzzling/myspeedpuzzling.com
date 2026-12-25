@@ -107,6 +107,25 @@ final class AddUnfinishedPuzzleSolvingTimeHandlerTest extends KernelTestCase
         self::assertSame(4350, $this->row($timeId)['seconds_spent']);
     }
 
+    public function testAnOfficialEntryThatKeptGoingKeepsTheTimeItSolved(): void
+    {
+        // "Add to my profile" of an online entry that kept going into the extra time to 70 min (extra-time.md, group 4)
+        $timeId = $this->add(roundId: CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, keptGoingSeconds: 4200);
+
+        self::assertSame(3600, $this->timeLimitOf($timeId));
+        self::assertSame(4200, $this->database->fetchOne('SELECT kept_going_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertSame(4200, $this->row($timeId)['seconds_spent']);
+    }
+
+    public function testTheTimeKeptGoingNeedsTheEntrysRound(): void
+    {
+        // Without the round of the entry it came from (the round resolved from the puzzle alone) nothing says it kept going
+        $timeId = $this->add(keptGoingSeconds: 4200);
+
+        self::assertNull($this->database->fetchOne('SELECT kept_going_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertSame(3600, $this->row($timeId)['seconds_spent']);
+    }
+
     private function timeLimitOf(string $timeId): null|int
     {
         $limit = $this->database->fetchOne('SELECT time_limit_seconds FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
@@ -339,6 +358,7 @@ final class AddUnfinishedPuzzleSolvingTimeHandlerTest extends KernelTestCase
         SolvingTimeSource $createdVia = SolvingTimeSource::Form,
         string $userId = self::USER,
         bool $onlySelf = false,
+        null|int $keptGoingSeconds = null,
     ): string {
         $id ??= Uuid::uuid7();
 
@@ -365,6 +385,7 @@ final class AddUnfinishedPuzzleSolvingTimeHandlerTest extends KernelTestCase
             roundId: $roundId,
             createdVia: $createdVia,
             seriesId: $seriesId,
+            keptGoingSeconds: $keptGoingSeconds,
         ));
 
         return $id->toString();

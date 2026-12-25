@@ -132,7 +132,7 @@
                             {%- elseif timedCount == 0 -%}
                                 {%- set myUnfinished = this.myUnfinishedAttempts|first -%}
                                 <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
-                                {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds, limit_seconds: myUnfinished.timeLimitSeconds, people: myUnfinished.players|length}) }}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds, limit_seconds: myUnfinished.placedInSeconds, people: myUnfinished.players|length}) }}
                                 {%- if myUnfinished.finishedAt is not null %} <span class="text-muted">({{ result_date(myUnfinished.finishedAt, myUnfinished.datePrecision) }})</span>{% endif -%}
                                 {%- if myUnfinished.isEditableBy(logged_user.profile.playerId) %}
                                     {{ include('_edit_time_button.html.twig', {timeId: myUnfinished.timeId, context: 'puzzle-detail'}) }}
@@ -198,7 +198,7 @@
                                 </span>
                                 {% elseif row.kind == 'unfinished' %}
                                 <span>
-                                    {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, limit_seconds: row.attempt.timeLimitSeconds, people: row.attempt.players|length}) }}
+                                    {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length}) }}
                                     {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
                                         {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
                                     {% endif %}
@@ -472,7 +472,7 @@
                                 attempts: unfinished_row|length,
                                 is_pair: this.category == 'duo',
                                 team_page_label: lead.isSolo or lead.nobodyClaimed ? null : team_page_label,
-                                more: include('_unfinished_result_facts.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, finished_later: lead.finishedLaterSeconds, limit_seconds: lead.timeLimitSeconds, people: lead.players|length}, with_context = false),
+                                more: include('_unfinished_result_facts.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, finished_later: lead.finishedLaterSeconds, limit_seconds: lead.placedInSeconds, people: lead.players|length}, with_context = false),
                             }, with_context = false),
                             when: lead,
                             value: include('_unfinished_result_badge.html.twig', {placed: lead.piecesPlaced, total: this.piecesCount, quiet_unit: true}, with_context = false),

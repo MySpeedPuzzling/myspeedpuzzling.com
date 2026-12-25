@@ -174,6 +174,9 @@ readonly final class EditUnfinishedPuzzleSolvingTimeHandler
             totalSeconds: $totalTime?->seconds,
             puzzlePiecesCount: $puzzle->piecesCount,
             roundMinutesLimit: $minutesLimit,
+            // How long it kept going into the extra time stays while the result stays in that round on that puzzle - it
+            // was measured in that round's run (extra-time.md "As built: the profile keeps the time kept going")
+            keptGoingSeconds: $staysWhereRecorded && $puzzleChanges === false ? $solvingTime->keptGoingSeconds : null,
         );
 
         if ($totalTime !== null) {

@@ -214,8 +214,9 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
             timeLimitSeconds: $solvingTime->timeLimitSeconds,
-            estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->lowSeconds,
-            estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->highSeconds,
+            estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->placedInSeconds(), $solvingTime->finishedLaterSeconds)?->lowSeconds,
+            estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->placedInSeconds(), $solvingTime->finishedLaterSeconds)?->highSeconds,
+            keptGoingSeconds: $solvingTime->keptGoingSeconds,
             prediction: $this->predictionBefore($data->groupPlayers !== [], $timeSeconds, $timeId->toString(), $data->puzzleId),
         );
     }
@@ -437,8 +438,9 @@ final readonly class CreateSolvingTimeProcessor implements ProcessorInterface
             piecesPlaced: $solvingTime->piecesPlaced,
             finishedLaterSeconds: $solvingTime->finishedLaterSeconds,
             timeLimitSeconds: $solvingTime->timeLimitSeconds,
-            estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->lowSeconds,
-            estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->timeLimitSeconds, $solvingTime->finishedLaterSeconds)?->highSeconds,
+            estimatedFinishLowSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->placedInSeconds(), $solvingTime->finishedLaterSeconds)?->lowSeconds,
+            estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->placedInSeconds(), $solvingTime->finishedLaterSeconds)?->highSeconds,
+            keptGoingSeconds: $solvingTime->keptGoingSeconds,
             prediction: $this->predictionBefore($solvingTime->puzzlingTeam !== null, $solvingTime->secondsToSolve, $resend->timeId, $solvingTime->puzzle->id->toString()),
         );
     }

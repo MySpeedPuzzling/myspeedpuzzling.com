@@ -242,6 +242,7 @@ SELECT
     puzzle_solving_time.seconds_spent,
     puzzle_solving_time.finished_later_seconds,
     puzzle_solving_time.time_limit_seconds,
+    puzzle_solving_time.kept_going_seconds,
     puzzle_solving_time.time_limit_typed,
     puzzle_solving_time.player_id AS player_id,
     pieces_count,
@@ -390,6 +391,7 @@ SELECT
     puzzle_solving_time.seconds_spent,
     puzzle_solving_time.finished_later_seconds,
     puzzle_solving_time.time_limit_seconds,
+    puzzle_solving_time.kept_going_seconds,
     puzzle_solving_time.player_id AS player_id,
     -- A single person's result imported from an event and claimed (solo-and-relays.md §1): released, never edited
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
@@ -549,6 +551,7 @@ SELECT
     puzzle_solving_time.seconds_spent,
     puzzle_solving_time.finished_later_seconds,
     puzzle_solving_time.time_limit_seconds,
+    puzzle_solving_time.kept_going_seconds,
     puzzle_solving_time.player_id AS player_id,
     -- A single person's result imported from an event and claimed (solo-and-relays.md §1): released, never edited
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
@@ -756,6 +759,7 @@ SELECT
     pst.seconds_spent,
     pst.finished_later_seconds,
     pst.time_limit_seconds,
+    pst.kept_going_seconds,
     pst.player_id AS player_id,
     pieces_count,
     {$photos},

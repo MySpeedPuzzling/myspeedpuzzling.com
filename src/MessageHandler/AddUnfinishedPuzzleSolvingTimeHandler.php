@@ -189,6 +189,8 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
             totalSeconds: $totalTime?->seconds,
             puzzlePiecesCount: $puzzle->piecesCount,
             roundMinutesLimit: $minutesLimit,
+            // Only in the round the official entry is of - a typed limit is no round's run
+            keptGoingSeconds: $event->round !== null && $typedLimit === false && $event->round->id->toString() === strtolower((string) $message->roundId) ? $message->keptGoingSeconds : null,
         );
 
         // The total is a real time - the same guard as any time typed into the form
@@ -265,6 +267,7 @@ readonly final class AddUnfinishedPuzzleSolvingTimeHandler
             secondsSpent: $unfinished->secondsSpent,
             timeLimitSeconds: $unfinished->timeLimitSeconds,
             timeLimitTyped: $typedLimit,
+            keptGoingSeconds: $unfinished->keptGoingSeconds,
         );
 
         if (PuzzlingTeam::cleanName($message->teamName) !== null) {

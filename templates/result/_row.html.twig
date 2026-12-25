@@ -56,11 +56,11 @@
 {#- A relay: "2 puzzles · total 2:03:04", under its pill in the table, among the facts of the row on phones (three lines
     beside the name would part it from its puzzle) -#}
 {%- set relay_total = result.isRelay ? 'relay_result.profile_total'|trans({'%count%': result.relayPuzzleCount, '%time%': result.relayTotalSeconds|puzzlingTime}) : null -%}
-{#- PPM: of a finished time, or of the pieces placed within the time limit (UnfinishedPace) -#}
+{#- PPM: of a finished time, or of the pieces placed within the time limit - or the time kept going into the extra time (UnfinishedPace) -#}
 {%- set pace = feed ? null : result.time is not null
     ? {seconds: result.time, pieces: result.piecesCount}
-    : (result.isUnfinished and result.timeLimitSeconds is not null ? {seconds: result.timeLimitSeconds, pieces: result.piecesPlaced} : null) -%}
-{%- set finish_estimate = not feed and result.isUnfinished and result.timeLimitSeconds is not null and result.finishedLaterSeconds is null -%}
+    : (result.isUnfinished and result.placedInSeconds is not null ? {seconds: result.placedInSeconds, pieces: result.piecesPlaced} : null) -%}
+{%- set finish_estimate = not feed and result.isUnfinished and result.placedInSeconds is not null and result.finishedLaterSeconds is null -%}
 {#- When: the day it was solved, in a feed when it was saved. A result known to its month or year only: "5 years ago" would
     be counted from a day nobody knows - the month or year itself, and nothing counts it up (date-precision.md) -#}
 {%- set saved_ago = feed and (result.finishedAt is null or result.datePrecision.value == 'day') -%}
@@ -160,7 +160,7 @@
                     (the results' own window has them) -#}
                 <span class="result-row-phone result-row-spare">
                     <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
-                    {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}{%- endif -%}
+                    {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds}) }}{%- endif -%}
                 </span>
             {%- endif -%}
             {%- if relay_total is not null -%}
@@ -233,7 +233,7 @@
         {% endif %}
 
         {% if finish_estimate %}
-            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}</small>
+            <small class="result-row-wide">{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds}) }}</small>
         {% endif %}
         {% if my_time is not null %}
             <small class="result-row-wide">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></small>

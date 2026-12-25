@@ -38,7 +38,18 @@ readonly final class RoundResult
         public null|string $relayResultId = null,
         // An unfinished result's time limit - its PPM (UnfinishedPace)
         public null|int $timeLimitSeconds = null,
+        // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
+        public null|int $keptGoingSeconds = null,
     ) {
+    }
+
+    /**
+     * The seconds an unfinished result's pieces were placed in - its PPM and estimated finish: how long it kept going into
+     * the extra time (docs/features/online-competitions/extra-time.md), else its time limit
+     */
+    public function placedInSeconds(): null|int
+    {
+        return $this->keptGoingSeconds ?? $this->timeLimitSeconds;
     }
 
     public function containsPlayer(null|string $playerId): bool

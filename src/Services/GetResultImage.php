@@ -115,13 +115,18 @@ readonly final class GetResultImage
         $ppmText = sprintf('%s PPM', $ppm);
 
         if ($solvingTime->piecesPlaced !== null) {
-            // Pieces placed within the time limit - their PPM when the limit is known (UnfinishedPace)
+            // Pieces placed within the time limit - their PPM when the limit is known (UnfinishedPace); kept going into
+            // the round's extra time = over the time they solved (extra-time.md)
             $unfinishedPpm = UnfinishedPace::ppm(
                 $solvingTime->piecesPlaced,
-                $solvingTime->timeLimitSeconds,
+                $solvingTime->placedInSeconds(),
                 $solvingTime->players !== null ? count($solvingTime->players) : 1,
             );
-            $ppmText = $unfinishedPpm !== null ? sprintf('%s PPM in the time limit', $unfinishedPpm) : 'pieces placed in the time limit';
+            $ppmText = match (true) {
+                $unfinishedPpm === null => 'pieces placed in the time limit',
+                $solvingTime->keptGoingSeconds !== null => sprintf('%s PPM with the extra time', $unfinishedPpm),
+                default => sprintf('%s PPM in the time limit', $unfinishedPpm),
+            };
         }
         $offsetTop = 20;
 

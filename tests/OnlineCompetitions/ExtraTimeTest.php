@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\RoundResults\OfficialEntryTimePrefill;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
@@ -373,6 +375,74 @@ final class ExtraTimeTest extends KernelTestCase
     }
 
     /**
+     * "Add to my profile" takes the time she solved along (extra-time.md "As built: the profile keeps the time kept going"):
+     * the profile's PPM stays over it whatever happens to the round's limit later; a stop at the limit takes nothing
+     */
+    public function testAddToMyProfileTakesTheTimeKeptGoingAlong(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 300_000, 400);
+        $this->reportPieces($this->onlineEntryOf(self::ARTHUR), $limitMs + 610_000, 600);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 600_000));
+
+        $results = $this->publishedResults();
+        self::assertSame(65 * 60, $results->keptGoingSecondsOf($results->entry('participant_round:' . self::OLIVIA) ?? self::fail()));
+        self::assertSame(70 * 60, $results->keptGoingSecondsOf($results->entry('participant_round:' . self::ARTHUR) ?? self::fail()));
+
+        // The fixture's event is a draft - "Add to my profile" is offered on a public one only
+        $this->publishEvent();
+        $prefill = self::getContainer()->get(OfficialEntryTimePrefill::class)->forViewer(self::COMPETITION, 'participant_round:' . self::OLIVIA, PlayerFixture::PLAYER_REGULAR, null);
+        self::assertNotNull($prefill);
+        self::assertSame(400, $prefill->piecesPlaced);
+        self::assertSame(65 * 60, $prefill->keptGoingSeconds);
+    }
+
+    public function testTheAutomaticResultOnTheProfileKeepsTheTimeKeptGoing(): void
+    {
+        $this->publishEvent();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET online_result_to_profile = true WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 300_000, 400);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 600_000));
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddOnlineResultToProfile(self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED), [new ReceivedStamp('async')]);
+
+        $stored = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+            'SELECT pieces_placed, time_limit_seconds, kept_going_seconds, seconds_spent FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => self::ROUND],
+        );
+        $hidden = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            'SELECT payload FROM hidden_result WHERE player_id = :player',
+            ['player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::assertSame([], $hidden, 'the fixture\'s puzzle is no secret - the result is saved shown');
+        self::assertSame([['pieces_placed' => 400, 'time_limit_seconds' => 3600, 'kept_going_seconds' => 3900, 'seconds_spent' => 3900]], $stored);
+    }
+
+    public function testAStopAtTheLimitTakesNoTimeKeptGoingToTheProfile(): void
+    {
+        $this->setUpRound(extraMinutes: 10, publishesItself: true);
+        $startMs = $this->startOnlineRound(75 * 60);
+        $limitMs = $startMs + self::LIMIT_MS;
+        $this->stopped($this->onlineEntryOf(self::OLIVIA), $limitMs + 30_000, 400);
+        $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
+        self::assertNotNull($this->publish($limitMs + 600_000));
+
+        $results = $this->publishedResults();
+        self::assertNull($results->keptGoingSecondsOf($results->entry('participant_round:' . self::OLIVIA) ?? self::fail()));
+        $this->publishEvent();
+        $prefill = self::getContainer()->get(OfficialEntryTimePrefill::class)->forViewer(self::COMPETITION, 'participant_round:' . self::OLIVIA, PlayerFixture::PLAYER_REGULAR, null);
+        self::assertNotNull($prefill);
+        self::assertNull($prefill->keptGoingSeconds);
+    }
+
+    /**
      * A stop within the grace keeps the limit (Olivia); a host's "End now" inside the extra time ends Arthur's time there
      */
     public function testAStopAtTheLimitKeepsItAndEndNowEndsTheTimeSolved(): void
@@ -467,6 +537,11 @@ final class ExtraTimeTest extends KernelTestCase
         $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
 
         return self::getContainer()->get(OnlineRoundState::class)->forParticipant($access);
+    }
+
+    private function publishEvent(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
     }
 
     private function publishedResults(): PublishedRoundResults

@@ -20,6 +20,10 @@ use SpeedPuzzling\Web\Value\UnfinishedResult;
  *
  * A result the new limit does not fit (its later total is now within the limit) keeps what it had - logged, never
  * refused: the organiser's edit is theirs to make. A limit removed leaves every result as it was recorded.
+ *
+ * A result that kept going into the round's extra time keeps how long it solved (kept_going_seconds, its PPM) - only
+ * its limit follows; a new limit at or past that time makes it an ordinary unfinished result under the new limit
+ * (docs/features/online-competitions/extra-time.md "As built: the profile keeps the time kept going").
  */
 readonly final class UnfinishedResultsFollowRoundLimit
 {
@@ -53,6 +57,8 @@ readonly final class UnfinishedResultsFollowRoundLimit
                     totalSeconds: $time->finishedLaterSeconds,
                     puzzlePiecesCount: $time->puzzle->piecesCount,
                     roundMinutesLimit: $round->minutesLimit,
+                    // Its own time in the extra time stays - dropped only when the new limit reaches it
+                    keptGoingSeconds: $time->keptGoingSeconds,
                 );
             } catch (UnfinishedResultNeedsTimeLimit | InvalidPiecesPlaced | UnfinishedTotalTimeWithinLimit $exception) {
                 $this->logger->info('An unfinished result keeps its time limit - the round\'s new limit does not fit it.', [

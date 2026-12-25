@@ -67,6 +67,11 @@ readonly final class ResultImageVersion
             if ($time->timeLimitSeconds !== null) {
                 $shown[] = $time->timeLimitSeconds;
             }
+
+            // ... over the time it kept going into the extra time - only then, every other card keeps its version
+            if ($time->keptGoingSeconds !== null) {
+                $shown[] = $time->keptGoingSeconds;
+            }
         }
 
         return substr(hash('xxh128', json_encode($shown, JSON_THROW_ON_ERROR)), 0, 16);

@@ -71,7 +71,7 @@ final readonly class ImportRowParser
         ],
         'owned' => [
             'waiting', 'waiting list', 'to do', 'todo', 'tbd', 'unsolved', 'not started', 'unopened', 'new', 'backlog', 'owned',
-            'in progress', 'neslozeno', 'ceka', 'nove', 'offen', 'ungelegt', 'neu', 'pendiente', 'por hacer', 'a faire', '未完成', '未開封',
+            'in progress', 'neslozeno', 'ceka', 'nove', 'offen', 'ungelegt', 'neu', 'pendiente', 'por hacer', 'a faire', 'liste d\'attente', '未完成', '未開封',
         ],
         'wish_list' => ['wish list', 'wishlist', 'wish', 'wanted', 'prani', 'chci', 'wunschliste', 'wunsch', 'deseos', 'souhait', '欲しい'],
     ];

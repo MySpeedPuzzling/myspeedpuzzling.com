@@ -226,10 +226,10 @@ final readonly class KnownExportLayout
     private static function puzzleTrackerFolders(): self
     {
         $custom = static fn (StandardCustomField $field): array => ['readyMade' => $field];
-        $name = ['name', 'namn', 'nev'];
-        $folder = ['folder', 'mapp', 'mappa'];
-        $brand = ['brand', 'marke', 'marka'];
-        $pieces = ['piece count', 'bitantal', 'darabszam'];
+        $name = ['name', 'namn', 'nev', 'nom'];
+        $folder = ['folder', 'mapp', 'mappa', 'dossier'];
+        $brand = ['brand', 'marke', 'marka', 'marque'];
+        $pieces = ['piece count', 'bitantal', 'darabszam', 'nombre de pieces'];
 
         return new self(
             self::PUZZLE_TRACKER_FOLDERS,
@@ -240,29 +240,29 @@ final readonly class KnownExportLayout
                 ...array_fill_keys($folder, ['field' => ImportField::Status]),
                 ...array_fill_keys($brand, ['field' => ImportField::Brand]),
                 ...array_fill_keys($pieces, ['field' => ImportField::Pieces]),
-                ...array_fill_keys(['time', 'tid', 'ido'], ['field' => ImportField::Time]),
-                ...array_fill_keys(['start date', 'startdatum', 'kezdes datuma'], $custom(StandardCustomField::StartedOn)),
-                ...array_fill_keys(['end date', 'slutdatum', 'befejezes datuma'], ['field' => ImportField::SolvedOn]),
+                ...array_fill_keys(['time', 'tid', 'ido', 'temps'], ['field' => ImportField::Time]),
+                ...array_fill_keys(['start date', 'startdatum', 'kezdes datuma', 'date de debut'], $custom(StandardCustomField::StartedOn)),
+                ...array_fill_keys(['end date', 'slutdatum', 'befejezes datuma', 'date de fin'], ['field' => ImportField::SolvedOn]),
                 'storage location' => $custom(StandardCustomField::WhereItIs),
-                ...array_fill_keys(['puzzle type', 'pusseltyp', 'puzzle tipus'], $custom(StandardCustomField::Condition)),
+                ...array_fill_keys(['puzzle type', 'pusseltyp', 'puzzle tipus', 'type de puzzle'], $custom(StandardCustomField::Condition)),
                 ...array_fill_keys(['satisfaction', 'tillfredsstallelse', 'elegedettseg'], $custom(StandardCustomField::HowILikedIt)),
-                ...array_fill_keys(['difficulty', 'svarighetsgrad', 'nehezseg'], $custom(StandardCustomField::HowHardItFelt)),
-                ...array_fill_keys(['quality', 'kvalitet', 'minoseg'], $custom(StandardCustomField::Quality)),
-                ...array_fill_keys(['tags', 'taggar', 'cimkek'], $custom(StandardCustomField::MyTags)),
+                ...array_fill_keys(['difficulty', 'svarighetsgrad', 'nehezseg', 'difficulte'], $custom(StandardCustomField::HowHardItFelt)),
+                ...array_fill_keys(['quality', 'kvalitet', 'minoseg', 'qualite'], $custom(StandardCustomField::Quality)),
+                ...array_fill_keys(['tags', 'taggar', 'cimkek', 'etiquettes'], $custom(StandardCustomField::MyTags)),
                 ...array_fill_keys(['photos', 'bilder', 'fotok'], ['role' => ImportColumnRole::PictureUrl]),
-                ...array_fill_keys(['price', 'pris', 'ar'], $custom(StandardCustomField::PricePaid)),
-                ...array_fill_keys(['missing pieces', 'saknade bitar', 'hianyzo darabok'], $custom(StandardCustomField::MissingPieces)),
-                ...array_fill_keys(['place of purchase', 'inkopsplats', 'vasarlas helye'], $custom(StandardCustomField::BoughtFrom)),
+                ...array_fill_keys(['price', 'pris', 'ar', 'prix'], $custom(StandardCustomField::PricePaid)),
+                ...array_fill_keys(['missing pieces', 'saknade bitar', 'hianyzo darabok', 'pieces manquantes'], $custom(StandardCustomField::MissingPieces)),
+                ...array_fill_keys(['place of purchase', 'inkopsplats', 'vasarlas helye', 'lieu dachat'], $custom(StandardCustomField::BoughtFrom)),
                 ...array_fill_keys(['notes', 'anteckningar', 'megjegyzesek'], $custom(StandardCustomField::PrivateNotes)),
-                ...array_fill_keys(['barcode', 'streckkod', 'vonalkod'], ['field' => ImportField::Barcode]),
+                ...array_fill_keys(['barcode', 'streckkod', 'vonalkod', 'code barres'], ['field' => ImportField::Barcode]),
                 // Not imported, for the same reasons as above: the price it was sold for, the artist - and the pieces
                 // per minute, which are worked out
             ],
             DataImportSheetKind::Results,
             DataImportRowMeaning::ByColumn,
             [
-                ...array_fill_keys(['completed', 'fardig', 'befejezett'], ImportWordMeaning::Both),
-                ...array_fill_keys(['waiting list', 'vantelista', 'varolista'], ImportWordMeaning::Owned),
+                ...array_fill_keys(['completed', 'fardig', 'befejezett', 'termine'], ImportWordMeaning::Both),
+                ...array_fill_keys(['waiting list', 'vantelista', 'varolista', 'liste d\'attente'], ImportWordMeaning::Owned),
                 ...array_fill_keys(['in progress', 'pagaende'], ImportWordMeaning::Owned),
                 ...array_fill_keys(['wish list', 'kivansaglista'], ImportWordMeaning::WishList),
             ],

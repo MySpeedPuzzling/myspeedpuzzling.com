@@ -313,9 +313,25 @@ a:where(:not(#{$focus-kept})):focus-visible,
   @include focus-ring($inside: true);
 }
 
-// A link in a sentence has no corners of its own
-a:where(:not([class], #{$focus-kept})):focus-visible {
+// The ring follows the corners of the part. What has none of its own gets them here; the rule has no weight, so every other keeps its
+:where(a, summary, [role="button"], [tabindex="0"]):where(:focus-visible:not(#{$focus-kept})),
+button:where(:focus-visible:not(#{$focus-kept})) {
   border-radius: 4px;
+}
+
+// The words of a fold in a list (_fold.scss) begin at its line's edge, so the ring stands a little further out
+.fold-list > .fold:not(.fold--card) > .fold-line:not(#{$focus-kept}):focus-visible {
+  position: relative;
+  outline: 0;
+
+  &::after {
+    @include focus-ring;
+    content: '';
+    position: absolute;
+    inset: 0 -.375rem;
+    border-radius: $border-radius-sm;
+    pointer-events: none;
+  }
 }
 
 .btn-outline-primary {

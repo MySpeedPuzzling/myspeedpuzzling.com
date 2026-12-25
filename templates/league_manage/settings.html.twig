@@ -29,7 +29,7 @@
 
 {% block league_content %}
 <div data-league-settings>
-    {# A row opens one or two fields: marks only in the row that has both kinds #}
+    {# A row opens one or two fields that have their answer already: no marks #}
     {% for field in [form.name, form.slug, form.description, form.home ?? null, form.rules.penaltySecondsPerPiece, form.rules.penaliseFinishedMissing, form.rules.order]|filter(field => field is not null) %}{% form_theme field 'form/fields.html.twig' %}{% endfor %}
     {% set rule_warnings = [] %}
     {% for family in resolved.unknownFamilies %}
@@ -64,7 +64,7 @@
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-name', title: 'league_manage.settings.row_name'|trans, value: league_name, text: url('league_detail', {slug: league.slug})|replace({'https://': '', 'http://': ''}), open: refused and (not form.name.vars.valid or not form.slug.vars.valid)} %}
-                        {% block panel %}{{ include('form/_fill_in.html.twig', {show: 'mixed'}, with_context: false) }}{{ form_row(form.name, {field_mark: 'needed'}) }}{{ form_row(form.slug, {field_mark: 'optional', row_attr: {class: 'field mb-0'}}) }}{% endblock %}
+                        {% block panel %}{{ form_row(form.name, {field_mark: 'none'}) }}{{ form_row(form.slug, {field_mark: 'none', row_attr: {class: 'field mb-0'}}) }}{% endblock %}
                     {% endembed %}
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-description', title: 'league_manage.form.description'|trans, value: league.description ?: 'league_manage.settings.no_description'|trans, open: refused and not form.description.vars.valid} %}
                         {% block panel %}{{ form_row(form.description, {field_mark: 'none', row_attr: {class: 'field mb-0'}}) }}{% endblock %}

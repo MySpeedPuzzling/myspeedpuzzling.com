@@ -32,8 +32,8 @@
                the round still has it (AddPuzzleToCompetitionRound) #}
             <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
 
-            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             {{ include('organizer/_section_head.html.twig', {title: 'competition.add_puzzle'|trans, help: 'event_manage.puzzles.add_help'|trans}, with_context: false) }}
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             <div class="mng-card mng-form-card" id="puzzle-which">
                 {{ form_row(form.brand, {'attr': {'data-time-form-autocomplete-target': 'brand'}}) }}
                 {{ form_row(form.puzzle, {'attr': {'data-time-form-autocomplete-target': 'puzzle'}}) }}

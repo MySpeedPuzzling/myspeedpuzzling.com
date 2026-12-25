@@ -48,8 +48,9 @@
                 <section class="mng-form-section">
                     {{ include('organizer/_section_head.html.twig', {title: 'restructure.to_organization.series_legend'|trans}, with_context: false) }}
                     <div class="mng-card mng-form-card" id="new-series">
-                        {{ form_row(form.newSeriesName) }}
-                        {{ form_row(form.newSeriesSlug) }}
+                        {# They stand there filled in: "optional" would read as if a series could be without a name #}
+                        {{ form_row(form.newSeriesName, {field_mark: 'none'}) }}
+                        {{ form_row(form.newSeriesSlug, {field_mark: 'none'}) }}
                     </div>
                 </section>
                 <div class="mng-form-aside">

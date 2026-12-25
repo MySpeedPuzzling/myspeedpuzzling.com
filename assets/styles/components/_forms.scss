@@ -256,6 +256,8 @@ input[type="search"]::-webkit-search-results-decoration {
     display: block;
     font-size: $font-size-sm;
     margin-bottom: 8px;
+    // A long file name without a space stays inside the area
+    overflow-wrap: anywhere;
   }
 
   // Above the file field, which lies over the whole area

@@ -24,18 +24,12 @@
     border: 0;
     font-size: .8rem;
     font-weight: 400;
-    text-decoration: none;
 
     // A finger's room goes up, over the label's line: below it the field begins
     &.link-button::before {
       top: auto;
       bottom: -.5rem;
       transform: translateX(-50%);
-    }
-
-    &:hover,
-    &:focus-visible {
-      text-decoration: underline;
     }
   }
 }
@@ -80,10 +74,10 @@
   &__remove {
     grid-area: rm;
     align-self: stretch;
-    width: 2.25rem;
+    width: 2.75rem;
     padding: 0;
     line-height: 1;
-    font-size: 1.15rem;
+    font-size: .875rem;
   }
 
   > .invalid-feedback {

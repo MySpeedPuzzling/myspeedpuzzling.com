@@ -9387,7 +9387,7 @@ puzzle_names:
     not_english_warning: "Tohle nevypadá jako anglický název. Pokud má krabice anglický název, přidej ho a nastav jako hlavní."
     move_to_other_names: "Přesunout mezi další názvy"
     record_changed_meanwhile: "Toto puzzle se změnilo, zatímco jsi ho upravoval/a. Načti stránku znovu, ať vidíš aktuální stav."
-    add_name_in_another_language: "+ název v jiném jazyce"
+    add_name_in_another_language: "název v jiném jazyce"
     name_on_the_box: "Název na krabici"
     name_in_another_language: "Název v jiném jazyce"
     report_languages_link: "Jde o krabice v různých jazycích?"

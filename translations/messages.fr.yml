@@ -9379,7 +9379,7 @@ puzzle_names:
     not_english_warning: "Cela ne ressemble pas à un titre anglais. Si la boîte a un titre anglais, ajoutez-le et définissez-le comme titre principal."
     move_to_other_names: "Déplacer vers les autres noms"
     record_changed_meanwhile: "Ce puzzle a été modifié pendant que vous l'éditiez. Rechargez la page pour voir l'état actuel."
-    add_name_in_another_language: "+ nom dans une autre langue"
+    add_name_in_another_language: "nom dans une autre langue"
     name_on_the_box: "Nom sur la boîte"
     name_in_another_language: "Nom dans une autre langue"
     report_languages_link: "S'agit-il de boîtes dans des langues différentes ?"

@@ -750,7 +750,7 @@ final class PuzzleAddControllerTest extends WebTestCase
         // A box carries one barcode and one brand code: one input each, the only "+" link is the other names'
         self::assertCount(1, $crawler->filter('input[name^="puzzle_add_form[puzzleEans]"]'));
         self::assertCount(1, $crawler->filter('input[name^="puzzle_add_form[puzzleBrandCodes]"]'));
-        self::assertSame(['+ name in another language'], $crawler->filter('[data-action="optional-rows#add"]')->each(
+        self::assertSame(['name in another language'], $crawler->filter('[data-action="optional-rows#add"]')->each(
             static fn (Crawler $link): string => trim($link->text()),
         ));
         // The scanner fills the EAN input, the phone shows its number pad
@@ -828,7 +828,7 @@ final class PuzzleAddControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle-add');
         // Quiet: one link on the puzzle's label line, no row until it is tapped, all of it hidden until a new puzzle is typed
-        self::assertSame('+ name in another language', trim($crawler->filter('.label-row [data-action="optional-rows#add"]')->text()));
+        self::assertSame('name in another language', trim($crawler->filter('.label-row [data-action="optional-rows#add"]')->text()));
         self::assertCount(0, $crawler->filter('[data-optional-rows-target="rows"] .extra-name-row'));
         self::assertStringContainsString('d-none', (string) $crawler->filter('.label-row [data-time-form-autocomplete-target="newPuzzleExtra"]')->attr('class'));
 

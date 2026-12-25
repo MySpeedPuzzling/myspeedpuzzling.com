@@ -95,7 +95,7 @@
         {# Collapsed: one quiet line, so the form stays short once the choice is made #}
         <div class="copuzzler-summary" data-copuzzler-picker-target="summary" hidden>
             <span class="copuzzler-summary__text" data-copuzzler-picker-target="summaryText"></span>
-            <button type="button" class="link-button small ms-2 flex-shrink-0" data-action="copuzzler-picker#expand">{{ 'copuzzler_picker.change'|trans }}</button>
+            <button type="button" class="link-button link-button--quiet small ms-2 flex-shrink-0" data-action="copuzzler-picker#expand">{{ 'copuzzler_picker.change'|trans }}</button>
         </div>
 
         <div data-copuzzler-picker-target="body">
@@ -113,7 +113,8 @@
             </div>
 
             <div class="copuzzler-section copuzzler-search">
-                <label class="copuzzler-section__label d-block" for="copuzzler-search-input-ts-control">{{ 'copuzzler_picker.search_label'|trans }}</label>
+                {# "Somebody else?" asks only below somebody: with nobody offered or picked it is the field's name for a screen reader #}
+                <label class="copuzzler-section__label d-block" for="copuzzler-search-input-ts-control" data-copuzzler-picker-target="searchLabel">{{ 'copuzzler_picker.search_label'|trans }}</label>
                 <select id="copuzzler-search-input" data-copuzzler-picker-target="search" autocomplete="off"></select>
                 <div class="form-text">{{ 'copuzzler_picker.search_help'|trans }}</div>
             </div>
@@ -130,7 +131,7 @@
             </div>
 
             <div class="copuzzler-name mt-3" data-copuzzler-picker-target="nameRow" hidden>
-                <button type="button" class="link-button small" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
+                <button type="button" class="link-button link-button--quiet small" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
                     {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'copuzzler_picker.name_it'|trans }}
                 </button>
                 <div data-copuzzler-picker-target="nameField" hidden>
@@ -145,7 +146,7 @@
             </div>
 
             <div class="d-flex justify-content-start mt-3">
-                <button type="button" class="btn btn-sm btn-primary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
+                <button type="button" class="btn btn-outline-secondary" data-copuzzler-picker-target="doneButton" data-action="copuzzler-picker#collapse" hidden><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'copuzzler_picker.done'|trans }}</button>
             </div>
         </div>
     </div>

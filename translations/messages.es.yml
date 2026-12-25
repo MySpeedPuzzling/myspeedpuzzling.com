@@ -9295,7 +9295,7 @@ puzzle_names:
     not_english_warning: "Esto no parece un título en inglés. Si la caja tiene un título en inglés, añádelo y conviértelo en el título principal."
     move_to_other_names: "Mover a otros nombres"
     record_changed_meanwhile: "Este puzzle se modificó mientras lo editabas. Recarga la página para ver el estado actual."
-    add_name_in_another_language: "+ nombre en otro idioma"
+    add_name_in_another_language: "nombre en otro idioma"
     name_on_the_box: "Nombre en la caja"
     name_in_another_language: "Nombre en otro idioma"
     report_languages_link: "¿Son cajas en idiomas distintos?"

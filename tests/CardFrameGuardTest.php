@@ -47,7 +47,7 @@ final class CardFrameGuardTest extends TestCase
 
     /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */
     private const array SHADOWED = [
-        '_solving_time_form.html.twig' => 2,
+        '_solving_time_form.html.twig' => 1,
         'first_try/_conflicts.html.twig' => 1,
         'organization_collection/attach.html.twig' => 1,
         'organization_collection/manage.html.twig' => 3,

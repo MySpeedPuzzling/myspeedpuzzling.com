@@ -30,7 +30,7 @@ export default class extends Controller {
     static targets = [
         'modeButton', 'card', 'summary', 'summaryText', 'body', 'chips', 'identity', 'notice',
         'teamsSection', 'teamsLabel', 'teams', 'peopleSection', 'peopleLabel', 'people',
-        'search', 'nameRow', 'nameToggle', 'nameField', 'nameInput', 'doneButton', 'inputs', 'initial',
+        'search', 'searchLabel', 'nameRow', 'nameToggle', 'nameField', 'nameInput', 'doneButton', 'inputs', 'initial',
         'pending', 'pendingText', 'pendingAdd', 'pendingDiscard', 'favoriteIcon', 'third',
     ];
 
@@ -785,6 +785,7 @@ export default class extends Controller {
         this.renderIdentity();
         this.renderTeams();
         this.renderPeople();
+        this.renderSearchLabel();
         this.renderName();
         // "Done" folds the card up: not there where it never folds
         this.doneButtonTarget.hidden = this.selection.length === 0 || this.neverCollapse;
@@ -904,7 +905,7 @@ export default class extends Controller {
         if (this.lastMultiAdd !== null) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'link-button ms-2';
+            undo.className = 'link-button link-button--quiet ms-2';
             undo.dataset.action = 'copuzzler-picker#undoMultiAdd';
             undo.textContent = this.textsValue.undo;
             parts.push(undo);
@@ -1032,7 +1033,7 @@ export default class extends Controller {
         if (this.hideNotice.undo) {
             const undo = document.createElement('button');
             undo.type = 'button';
-            undo.className = 'link-button ms-2';
+            undo.className = 'link-button link-button--quiet ms-2';
             undo.dataset.action = 'copuzzler-picker#undoHide';
             undo.dataset.hideUndo = '';
             undo.textContent = this.textsValue.undo;
@@ -1209,10 +1210,20 @@ export default class extends Controller {
         return Math.max(0, Math.round((Date.now() - new Date(`${date}T00:00:00`).getTime()) / 86400000));
     }
 
+    /** "Somebody else?" needs somebody above it - for a screen reader it stays the name of the search field */
+    renderSearchLabel() {
+        if (!this.hasSearchLabelTarget) {
+            return;
+        }
+
+        const nobody = this.selection.length === 0 && this.teamsSectionTarget.hidden && this.peopleSectionTarget.hidden;
+        this.searchLabelTarget.classList.toggle('visually-hidden', nobody);
+    }
+
     toggleElement(action, text) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'link-button small copuzzler-more';
+        button.className = 'link-button link-button--quiet small copuzzler-more';
         button.dataset.action = `copuzzler-picker#${action}`;
         button.textContent = text;
 

@@ -26,6 +26,7 @@
 }) ?? 'standing-refused' : '' %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <style>
         [data-standing-form]:has([data-standing-mode] input[value="stages"]:checked) [data-standing-sum-only],
         [data-standing-form]:not(:has([data-standing-mode] input[value="stages"]:checked)) [data-standing-stages-only],
@@ -42,11 +43,12 @@
                 <div id="standing-refused">{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: form.vars.errors|map(e => e.message)|join(' ')}, with_context: false) }}</div>
             {% endif %}
 
+            {{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}
             <section class="mng-card mng-form-card" id="standing-what" aria-label="{{ 'competition_toolkit.standings_page.what'|trans }}">
-                {{ form_row(form.name, {row_attr: {class: 'mng-field-narrow'}}) }}
+                {{ form_row(form.name, {row_attr: {class: 'field mng-field-narrow'}}) }}
 
                 <fieldset data-standing-category>
-                    <legend class="form-label">{{ form.category.vars.label|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: form.category.vars.label|trans, tag: 'legend'}, with_context: false) }}
                     {{ form_errors(form.category) }}
                     <div class="mng-ticks">
                         {% for choice in form.category %}<label class="mng-tick"><input type="radio" class="form-check-input" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>{{ choice.vars.label|trans }}</label>{% do choice.setRendered %}{% endfor %}
@@ -56,7 +58,7 @@
 
                 {# How it is decided (competition toolkit v2 S5) #}
                 <fieldset data-standing-mode>
-                    <legend class="form-label">{{ form.mode.vars.label|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: form.mode.vars.label|trans, tag: 'legend'}, with_context: false) }}
                     {{ form_errors(form.mode) }}
                     <div class="mng-options mng-options--two">
                         {% for choice in form.mode %}
@@ -76,10 +78,10 @@
 
                 {# Real events L2a: only when the event has divisions #}
                 {% if form.divisionId is defined %}
-                    <div data-standing-sum-only>{{ form_row(form.divisionId, {row_attr: {class: 'mng-field-narrow', 'data-standing-division-field': ''}}) }}</div>
+                    <div data-standing-sum-only>{{ form_row(form.divisionId, {field_mark: 'none', row_attr: {class: 'field mng-field-narrow', 'data-standing-division-field': ''}}) }}</div>
                 {% endif %}
                 <fieldset data-standing-sum-only>
-                    <legend class="form-label">{{ 'competition_toolkit.standings_page.which_rounds'|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: 'competition_toolkit.standings_page.which_rounds'|trans, tag: 'legend', mark: 'needed'}, with_context: false) }}
                     {{ form_errors(form.roundIds) }}
                     <div class="mng-ticks mng-ticks--rounds">
                         {% for choice in form.roundIds %}
@@ -98,7 +100,7 @@
                 {{ include('organizer/_section_head.html.twig', {title: 'competition_toolkit.standings_page.how'|trans}, with_context: false) }}
                 <section class="mng-card mng-form-card" id="standing-how">
                     <fieldset>
-                        <legend class="form-label">{{ 'competition_toolkit.standings_page.who_leads'|trans }}</legend>
+                        {{ include('form/_label.html.twig', {words: 'competition_toolkit.standings_page.who_leads'|trans, tag: 'legend'}, with_context: false) }}
                         {{ form_errors(form.orderRule) }}
                         <div class="mng-options mng-options--two">
                             {% for choice in form.orderRule %}
@@ -110,9 +112,9 @@
                     </fieldset>
 
                     {# Count the best N (standings.md) - empty = every round counts #}
-                    {{ form_row(form.countBest, {row_attr: {class: 'mng-field-narrow', 'data-standing-count-best': ''}, attr: {class: 'mng-short-number', placeholder: 'competition_toolkit.standings_page.all'|trans}}) }}
+                    {{ form_row(form.countBest, {row_attr: {class: 'field mng-field-narrow', 'data-standing-count-best': ''}, attr: {class: 'mng-short-number', placeholder: 'competition_toolkit.standings_page.all'|trans}}) }}
                     <fieldset data-standing-drop-timing>
-                        <legend class="form-label">{{ form.dropTiming.vars.label|trans }}</legend>
+                        {{ include('form/_label.html.twig', {words: form.dropTiming.vars.label|trans, tag: 'legend'}, with_context: false) }}
                         {{ form_errors(form.dropTiming) }}
                         <div class="mng-options mng-options--two">
                             {% for choice in form.dropTiming %}
@@ -135,10 +137,10 @@
                         open: refused and form_landing(form, {'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule']}) is not null,
                     }} %}{% block body %}
                         <div class="mng-form-card">
-                            {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
+                            {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'field mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
                             {{ form_row(form.penaliseFinishedMissing) }}
                             <fieldset data-standing-missing-rule>
-                                <legend class="form-label">{{ form.missingRule.vars.label|trans }}</legend>
+                                {{ include('form/_label.html.twig', {words: form.missingRule.vars.label|trans, tag: 'legend'}, with_context: false) }}
                                 {{ form_errors(form.missingRule) }}
                                 <div class="mng-options mng-options--two">
                                     {% for choice in form.missingRule %}

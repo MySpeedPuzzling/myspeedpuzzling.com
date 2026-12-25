@@ -19,6 +19,9 @@
 }) : null %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
+    {# The switches of this page are lines of their own #}
+    {% for field in [form.registrationManaged, form.registrationByRound, form.withoutAccount] %}{% form_theme field 'bootstrap_5_layout.html.twig' %}{% endfor %}
     {% set here = {return: path('manage_competition_registration', {competitionId: competition.id}), return_title: page_title} %}
     {{ include('event_manage/_refused.html.twig', {refused: refused, landing: landing}, with_context: false) }}
 
@@ -65,6 +68,7 @@
         </div>
 
         <div class="mng-switched-on">
+            <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
             <section class="mng-form-section">
                 {{ include('organizer/_section_head.html.twig', {title: 'event_manage.registration_form.places'|trans}, with_context: false) }}
                 <div class="mng-card mng-form-card" id="registration-places">{{ form_row(form.capacity) }}</div>
@@ -102,7 +106,7 @@
                 <div class="mng-card mng-form-card" id="registration-dates">
                     <div class="mng-fields">
                         {% for field, empty in {opensAt: 'opens_empty', closesAt: 'closes_empty'} %}
-                            <div>
+                            <div class="field">
                                 {{ form_label(form[field]) }}
                                 {{ form_widget(form[field], {attr: {class: 'form-control date-picker', placeholder: ('event_manage.registration_form.' ~ empty)|trans, 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}'}}) }}
                                 {{ form_help(form[field]) }}

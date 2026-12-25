@@ -25,8 +25,9 @@
             {% endembed %}
         {% endif %}
 
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form, {attr: {class: 'mng-card', 'data-turbo': 'false'}}) }}
-            {{ form_label(form.file, 'league_roster.upload_label'|trans, {label_attr: {class: 'form-label'}}) }}
+            {{ form_label(form.file, 'league_roster.upload_label'|trans) }}
             {{ form_widget(form.file, {attr: {class: 'form-control'}}) }}
             {{ form_errors(form.file) }}
             <p class="form-text">{{ 'league_roster.whitelist'|trans }}</p>

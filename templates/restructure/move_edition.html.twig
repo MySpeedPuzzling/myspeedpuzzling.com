@@ -9,6 +9,7 @@
 {% set page_title = (texts ~ 'title')|trans %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     <div class="mng-narrow ev-restructure">
         {% if not has_choices %}
             {{ include('organizer/_notice.html.twig', {title: 'restructure.nowhere'|trans, text: (texts ~ 'no_choices')|trans}, with_context: false) }}

@@ -15,6 +15,7 @@
     <section class="mng-card tables-form">
         <h2 class="mng-card-title">{{ page_title }}</h2>
         <p class="mng-card-sub mb-3">{{ 'competition.tables.generate_info'|trans }}</p>
+        {% form_theme form 'form/fields.html.twig' %}
         {{ form_start(form) }}
             <div class="tables-form-fields">
                 {{ form_row(form.numberOfRows) }}

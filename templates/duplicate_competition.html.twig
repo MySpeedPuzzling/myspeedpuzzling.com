@@ -8,6 +8,7 @@
 {% set page_title = 'event_duplicate.title'|trans %}
 
 {% block event_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {%- set back_query = app.request.query.has('return') ? {return: app.request.query.getString('return'), return_title: app.request.query.getString('return_title')} : {} -%}
     <div class="mng-narrow">
         {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'event_duplicate.help'|trans}, with_context: false) }}
@@ -16,15 +17,15 @@
             <input type="hidden" name="_token" value="{{ csrf_token('competition_duplicate') }}">
             <div class="mng-card mng-form-card">
                 {{ form_errors(form) }}
-                <div class="required">
-                    {{ form_label(form.dateFrom, null, {label_attr: {class: 'form-label'}}) }}
+                <div class="field">
+                    {{ form_label(form.dateFrom) }}
                     {{ form_widget(form.dateFrom, {attr: {class: 'form-control date-picker', placeholder: 'organizer.choose_day'|trans, autocomplete: 'off', 'data-datepicker-options': {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode}}) }}
                     {% if source_day %}
                         <div class="form-text" data-source-date>{{ 'event_duplicate.form.source_date'|trans({'%date%': source_day|events_date('yMMMMd')}) }}</div>
                     {% endif %}
                     {{ form_errors(form.dateFrom) }}
                 </div>
-                <div class="required">{{ form_row(form.name) }}</div>
+                {{ form_row(form.name) }}
             </div>
 
             <div class="mng-card">

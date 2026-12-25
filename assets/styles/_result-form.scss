@@ -8,6 +8,19 @@
   border-top: 1px solid $input-disabled-border-color;
 }
 
+// The page (puzzle_add, edit-time) on a computer: one column in the middle, read from top to bottom as on a phone. As wide as
+// Settings (.ns). The window keeps its two columns
+.result-form-page {
+  @include media-breakpoint-up(lg) {
+    max-width: 39rem;
+    margin-inline: auto;
+
+    .result-form > .row > .col-lg-6 {
+      width: 100%;
+    }
+  }
+}
+
 .result-form-box {
   // The window is its card already, as for the people picker (_copuzzler-picker.scss)
   .modal & {
@@ -27,7 +40,7 @@
     @include result-form-line;
   }
 
-  // The first part of the right column has nothing above it
+  // The first part of the window's right column has nothing above it
   &--first {
     @include media-breakpoint-up(lg) {
       .modal & {
@@ -117,16 +130,9 @@
   }
 }
 
-// The time and its day under each other where the day would be cut beside it: two columns on a small computer, and the
-// edit window at every width
+// The time and its day under each other where the day would be cut beside it: the edit window at every width
 [data-puzzle-add-form-target='timeSection'],
 [data-puzzle-add-form-target='dateFieldSection'] {
-  .result-form & {
-    @include media-breakpoint-between(lg, xl) {
-      flex: 0 0 100%;
-    }
-  }
-
   .modal .result-form & {
     flex: 0 0 100%;
   }

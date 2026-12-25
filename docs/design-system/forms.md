@@ -121,6 +121,9 @@ Result, Who solved it?, More; in Collection mode the last three give way to the 
 between two parts, which belongs to the part below it (`.result-form-part`), so a hidden part takes its line along. A computer has
 the shared white cards; "Who solved it?" is none.
 
+On a computer (from 992 px) the add and the edit page are one column of 39rem in the middle, title and mode switch included
+(`.result-form-page`), read from top to bottom as on a phone: puzzle, result, who, more. Only the edit window has two columns.
+
 The scripts hold on to more than names and ids, so look here before something moves:
 
 | What | Who needs it |
@@ -133,8 +136,7 @@ The scripts hold on to more than names and ids, so look here before something mo
 
 A question that belongs to one field ("Did you mean Ravensburger?") is plain words right under it, the answers underlined and 44 px
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
-three digits stay whole in the edit window too. Between 992 and 1279 px, and in the edit window at every
-width, the day stands under the time.
+three digits stay whole in the edit window too. There the day stands under the time at every width, on the page beside it (from 500 px).
 
 "* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
 is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,

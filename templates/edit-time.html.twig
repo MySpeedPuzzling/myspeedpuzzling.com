@@ -5,35 +5,38 @@
 {% block title %}{{ 'edit_time.meta.title'|trans }}{% endblock %}
 
 {% block content %}
-    {% if return_url|default(null) %}
-        {{ include('_back_button.html.twig', {url: return_url, title: return_title|default(null), attr: {'data-turbo': 'false'}}, with_context = false) }}
-    {% endif %}
+    {# On a computer one column in the middle (_result-form.scss) #}
+    <div class="result-form-page">
+        {% if return_url|default(null) %}
+            {{ include('_back_button.html.twig', {url: return_url, title: return_title|default(null), attr: {'data-turbo': 'false'}}, with_context = false) }}
+        {% endif %}
 
-    <h1 class="page-title mb-3">{{ 'edit_time.title'|trans }}</h1>
+        <h1 class="page-title mb-3">{{ 'edit_time.title'|trans }}</h1>
 
-    {# "Fix the time" of a result awaiting verification (docs/features/suspicious-time-review.md) #}
-    {% if suggested_seconds|default(null) is not null %}
-        <div class="mt-3">{{ include('_notice.html.twig', {kind: 'tip', text: 'suspicious_time.review.suggested_time'|trans({'%time%': suggested_seconds|puzzlingTime}), testid: 'suggested-time-hint'}, with_context = false) }}</div>
-    {% endif %}
+        {# "Fix the time" of a result awaiting verification (docs/features/suspicious-time-review.md) #}
+        {% if suggested_seconds|default(null) is not null %}
+            <div class="mt-3">{{ include('_notice.html.twig', {kind: 'tip', text: 'suspicious_time.review.suggested_time'|trans({'%time%': suggested_seconds|puzzlingTime}), testid: 'suggested-time-hint'}, with_context = false) }}</div>
+        {% endif %}
 
-    {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time' : null %}
-    <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
-        <div class="mb-4">
-            {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling')}) }}
+        {% set delete_form = solved_puzzle.playerId is same as logged_user.profile.playerId ? 'delete-time' : null %}
+        <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}">
+            <div class="mb-4">
+                {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax'], mode: initial_mode|default('speed_puzzling')}) }}
+            </div>
+
+            {{ include('_solving_time_form.html.twig') }}
         </div>
 
-        {{ include('_solving_time_form.html.twig') }}
+        {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}
+        {% if delete_form is not null %}
+            <form id="{{ delete_form }}"
+                  action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}"
+                  method="post"
+                  data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}{% if xp_delete_warning|default(0) > 0 %} {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}{% endif %}"
+                  data-native-confirm-style="destructive"
+                  data-native-confirm-button="{{ 'delete'|trans }}">
+                <input type="hidden" name="context" value="{{ return_context }}">
+            </form>
+        {% endif %}
     </div>
-
-    {# Group members may edit, but deleting stays with whoever tracked the time. Its button stands at the end of the form above #}
-    {% if delete_form is not null %}
-        <form id="{{ delete_form }}"
-              action="{{ path('delete_time', {timeId: solved_puzzle.timeId}) }}"
-              method="post"
-              data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}{% if xp_delete_warning|default(0) > 0 %} {{ 'edit_time.delete_xp_warning'|trans({'%xp%': xp_delete_warning}) }}{% endif %}"
-              data-native-confirm-style="destructive"
-              data-native-confirm-button="{{ 'delete'|trans }}">
-            <input type="hidden" name="context" value="{{ return_context }}">
-        </form>
-    {% endif %}
 {% endblock %}

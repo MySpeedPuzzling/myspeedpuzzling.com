@@ -329,7 +329,8 @@ modal on the web, never in a kept page.
 - **Title**: short `<title>`s, because the apps take the native bar title from it and the shell truncates long ones:
   "Question", "Tips and questions", "Ask a question", "Your tip". The puzzle's name lives in the page's mini header,
   where it wraps.
-- **Content**: a mini header of the puzzle (64 px picture, name, brand, pieces - never cut, wraps; links to the puzzle);
+- **Content**: the puzzle on top as the shared compact row (`puzzle/_row_alone.html.twig`: picture in its own proportion, none
+  while it is kept secret, the whole name, pieces, brand; links to the puzzle);
   the asker (avatar, the name as its own element + muted "asks", or "Hidden Puzzler"), time stamp, the question in full
   (`nl2br`, `lang`), the language code when it differs from the page; for the asker only the routing state line
   (above - never a number, never who); answers, ordered **the asker's "This helped" first, then answers by players who

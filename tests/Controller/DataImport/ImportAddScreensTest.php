@@ -176,16 +176,16 @@ final class ImportAddScreensTest extends WebTestCase
             ['6 solo results', '1 pair result with Ben <b>Bold</b> (guest)', 'Its puzzle goes to your collection too.', '1 puzzle you own', '1 puzzle for your wish list'],
             $sheet->filter('[data-testid="import-add-sheet-as"] li')->each(static fn (Crawler $line): string => self::spaced($line->text())),
         );
-        self::assertSame('Zq Review Lighthouse', self::spaced($sheet->filter('[data-testid="import-add-example"] [data-testid="add-row-puzzle"]')->text()));
+        self::assertSame('Zq Review Lighthouse', self::spaced($sheet->filter('[data-testid="import-add-example"] [data-testid="add-row"] .puzzle-row-name')->text()));
         self::assertSame('Puzzles you own go to your collection.', self::spaced($crawler->filter('[data-testid="import-add-collection"]')->text()));
         self::assertSame('/en/import/' . $importId . '/columns', $crawler->filter('[data-testid="import-add-how-change"]')->attr('href'));
 
         // The first results as they will appear: the catalogue puzzle, time, day, kind, the people as guests, first try
         $sample = $crawler->filter('[data-testid="import-add-sample"] [data-testid="add-row"]');
         self::assertCount(4, $sample);
-        self::assertSame('Zq Review Lighthouse', self::spaced($sample->eq(0)->filter('[data-testid="add-row-puzzle"]')->text()));
-        self::assertSame('1:02:03 · Mar 1, 2024 · solo · first try', self::spaced($sample->eq(0)->filter('[data-testid="add-row-said"]')->text()));
-        self::assertSame('1:30:00 · Mar 2, 2024 · pair · with Ben <b>Bold</b>', self::spaced($sample->eq(1)->filter('[data-testid="add-row-said"]')->text()));
+        self::assertSame('Zq Review Lighthouse', self::spaced($sample->eq(0)->filter('[data-testid="add-row"] .puzzle-row-name')->text()));
+        self::assertSame('1:02:03 Mar 1, 2024 solo first try', self::spaced($sample->eq(0)->filter('.puzzle-row-more-facts')->first()->text()));
+        self::assertSame('1:30:00 Mar 2, 2024 pair with Ben <b>Bold</b>', self::spaced($sample->eq(1)->filter('.puzzle-row-more-facts')->first()->text()));
         // A name's markup is text, never markup - and nothing of the file is in an address
         self::assertStringContainsString('Ben &lt;b&gt;Bold&lt;/b&gt;', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString('<b>Bold</b>', (string) $this->browser->getResponse()->getContent());

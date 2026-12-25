@@ -45,6 +45,27 @@ html:has(.import-saved-notice) {
     }
 }
 
+// A row of the file with its puzzle (_add_row.html.twig): the shared compact row, the time is what people check
+.import-add-row {
+    margin-block: -.375rem;
+
+    > .puzzle-row.puzzle-row-compact {
+        --puzzle-row-picture: 56px;
+    }
+}
+
+// The row names no puzzle: the words in its place are no name
+.import-add-row-unnamed .puzzle-row .puzzle-row-name {
+    color: $text-soft;
+    font-weight: 400;
+}
+
+.import-add-row-time {
+    color: $gray-900;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
 // The rows of a file one under another: one card with lines (`card list-group list-group-flush`), from edge to edge on a phone
 .card.import-rows {
     @include list-edge-to-edge('> .list-group-item');

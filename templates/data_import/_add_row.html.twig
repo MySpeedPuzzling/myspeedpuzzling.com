@@ -1,51 +1,52 @@
 {#
     One row of an import as the "Add" screens list it (docs/features/data-import/adding-screens.md): the catalogue
     puzzle it was paired with - picture, name, brand, pieces - and what the row says: time, day, solo / pair / team
-    with the people as guests, first try. Everything the row says is the player's own text: escaped, never part of
-    a URL. Variables: row (ImportAddRow).
+    with the people as guests, first try, in the shared compact puzzle row (no link: the row stands beside ticks
+    and buttons). Everything the row says is the player's own text: escaped, never part of a URL.
+    Variables: row (ImportAddRow).
 #}
 {% set said = row.said %}
 {% set title = row.puzzleName ?? said.text('name') %}
-<div class="d-flex gap-2" data-testid="add-row" data-row-id="{{ row.rowId }}">
-    {% if row.puzzleId is not null %}
-        <span class="flex-shrink-0" style="width: 64px;">
-            {{ lazy_puzzle_image(row.image, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (row.brandName ?? '') ~ ' ' ~ row.puzzleName}), 999, 64, 'rounded-2', 64, row.imageRatio) }}
-        </span>
-    {% endif %}
-    <div class="flex-grow-1" style="min-width: 0;">
-        <div class="fw-medium text-break" data-testid="add-row-puzzle">
-            {%- if title is not null %}{{ title }}{% else %}<span class="text-muted fw-normal">{{ 'data_import.columns.row.no_name'|trans }}</span>{% endif -%}
-        </div>
-        <div class="facts-line fs-sm text-muted text-break">
-            {%- set brand = row.puzzleId is not null ? row.brandName : said.text('brand') -%}
-            {%- set pieces = row.puzzleId is not null ? row.piecesCount : said.pieces -%}
-            {%- set facts = brand is not null ? [brand] : [] -%}
-            {%- if pieces is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': pieces|plain_number})]) %}{% endif -%}
-            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
-        </div>
-        <div class="facts-line fs-sm text-break" data-testid="add-row-said">
-            {%- set facts = [] -%}
-            {%- if said.time is not null %}{% set facts = facts|merge([said.time]) %}{% endif -%}
-            {%- if said.day is not null %}
-                {%- set facts = facts|merge([said.day|format_date('medium', timezone='UTC')]) -%}
-            {%- elseif said.period is not null %}
-                {%- set facts = facts|merge([result_date(said.period.day, said.period.precision, 'medium')]) -%}
-            {%- elseif said.text('date') is not null %}
-                {%- set facts = facts|merge([said.text('date')]) -%}
-            {%- endif -%}
-            {%- if said.kind in ['result', 'both'] and row.type is not null %}{% set facts = facts|merge([('data_import.add.type.' ~ row.type)|trans]) %}{% endif -%}
-            {%- if said.people is not empty %}{% set facts = facts|merge(['data_import.add.with_guests'|trans({'%people%': said.people|join(', ')})]) %}{% endif -%}
-            {%- if row.firstTry %}{% set facts = facts|merge(['data_import.add.first_try'|trans]) %}{% endif -%}
-            {%- if said.kind == 'owned' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
-            {%- if said.kind == 'both' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
-            {%- if said.kind in ['owned', 'both'] and said.copies is not null and said.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': said.copies})]) %}{% endif -%}
-            {%- if said.kind == 'wish_list' %}{% set facts = facts|merge(['data_import.columns.row.kind.wish_list'|trans]) %}{% endif -%}
-            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
-        </div>
-        <div class="facts-line fs-xs text-muted text-break">
-            {%- set facts = said.sheetTitle is not null and said.sheetTitle != '' ? [said.sheetTitle] : [] -%}
-            {%- set facts = facts|merge(['data_import.columns.row.number'|trans({'%number%': said.rowNumber|plain_number})]) -%}
-            {% for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span> {% endfor %}
-        </div>
+{% set pieces = row.puzzleId is not null ? row.piecesCount : said.pieces %}
+{# Nothing on these pages is printed raw (ImportFlowScreensTest): the shared text's &nbsp; as the character itself #}
+{% set count = pieces is not null ? 'pieces_count'|trans({'%count%': pieces})|replace({'&nbsp;': "\xC2\xA0"}) %}
+{% set time %}<span class="import-add-row-time">{{ said.time }}</span>{% endset %}
+{%- set facts = [] -%}
+{%- if said.time is not null %}{% set facts = facts|merge([time]) %}{% endif -%}
+{%- if said.day is not null %}
+    {%- set facts = facts|merge([said.day|format_date('medium', timezone='UTC')]) -%}
+{%- elseif said.period is not null %}
+    {%- set facts = facts|merge([result_date(said.period.day, said.period.precision, 'medium')]) -%}
+{%- elseif said.text('date') is not null %}
+    {%- set facts = facts|merge([said.text('date')]) -%}
+{%- endif -%}
+{%- if said.kind in ['result', 'both'] and row.type is not null %}{% set facts = facts|merge([('data_import.add.type.' ~ row.type)|trans]) %}{% endif -%}
+{%- if said.people is not empty %}{% set facts = facts|merge(['data_import.add.with_guests'|trans({'%people%': said.people|join(', ')})]) %}{% endif -%}
+{%- if row.firstTry %}{% set facts = facts|merge(['data_import.add.first_try'|trans]) %}{% endif -%}
+{%- if said.kind == 'owned' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
+{%- if said.kind == 'both' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
+{%- if said.kind in ['owned', 'both'] and said.copies is not null and said.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': said.copies})]) %}{% endif -%}
+{%- if said.kind == 'wish_list' %}{% set facts = facts|merge(['data_import.columns.row.kind.wish_list'|trans]) %}{% endif -%}
+{% set source %}
+    <div class="puzzle-row-more-facts facts-line facts-line--auto">
+        {%- if said.sheetTitle is not null and said.sheetTitle != '' %}<span>{{ said.sheetTitle }}</span> {% endif -%}
+        <span>{{ 'data_import.columns.row.number'|trans({'%number%': said.rowNumber|plain_number}) }}</span>
     </div>
+{% endset %}
+<div class="puzzle-rows-compact puzzle-rows-compact-whole import-add-row{{ title is null ? ' import-add-row-unnamed' }}" data-testid="add-row" data-row-id="{{ row.rowId }}">
+    {{ include('puzzle/_row_compact.html.twig', {
+        puzzle_id: row.puzzleId,
+        link: false,
+        name: title ?? 'data_import.columns.row.no_name'|trans,
+        image: row.image,
+        ratio: row.imageRatio,
+        brand: row.brandName,
+        picture_56: true,
+        meta: [
+            count,
+            row.puzzleId is not null ? row.brandName : said.text('brand'),
+        ],
+        facts: facts,
+        under_facts: source,
+    }, with_context = false) }}
 </div>

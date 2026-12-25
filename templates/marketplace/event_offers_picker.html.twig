@@ -92,26 +92,18 @@
                                            data-action="change->event-offers-picker#update"
                                            {% if choice.bringing %}checked{% endif %}>
 
-                                    <span class="event-offers-picker-thumb">
-                                        {{ lazy_puzzle_image(
-                                            choice.image,
-                                            'puzzle_small',
-                                            choice.puzzleName,
-                                            loop.index,
-                                            46,
-                                            'rounded' ~ (choice.reserved ? ' grayscale' : ''),
-                                            46,
-                                            choice.imageRatio
-                                        ) }}
-                                    </span>
-
-                                    <span class="event-offers-picker-info">
-                                        <span class="event-offers-picker-name">{{ choice.puzzleName }}</span>
-                                        <span class="event-offers-picker-sub facts-line facts-line--auto">
-                                            {% if choice.manufacturerName %}<span>{{ choice.manufacturerName }}</span>{% endif %}
-                                            <span>{{ choice.piecesCount }} {{ 'marketplace.pcs'|trans }}</span>
-                                            <span>{{ ('sell_swap_list.condition.' ~ choice.condition.value)|trans }}</span>
-                                        </span>
+                                    {% set count %}{{ 'pieces_count'|trans({'%count%': choice.piecesCount})|raw }}{% endset %}
+                                    <span class="puzzle-rows-compact puzzle-rows-compact-whole event-offers-picker-puzzle{{ choice.reserved ? ' event-offers-picker-puzzle--reserved' }}">
+                                        {{ include('puzzle/_row_compact.html.twig', {
+                                            puzzle_id: choice.puzzleId,
+                                            link: false,
+                                            name: choice.puzzleName,
+                                            image: choice.image,
+                                            ratio: choice.imageRatio,
+                                            brand: choice.manufacturerName,
+                                            meta: [count, choice.manufacturerName, ('sell_swap_list.condition.' ~ choice.condition.value)|trans],
+                                            position: loop.index,
+                                        }, with_context = false) }}
                                     </span>
 
                                     <span class="event-offers-picker-badges">

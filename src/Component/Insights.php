@@ -494,7 +494,7 @@ final class Insights
     }
 
     /**
-     * The question chips at the top, in page order: [anchor, translation key, free]. The lazy frames add their own sections'
+     * The questions in the fold at the top, in page order: [anchor, translation key, free]. The lazy frames add their own sections'
      * questions here (rating, forecast, re-solve, pairs & teams).
      *
      * @return list<array{anchor: string, key: string, free: bool}>

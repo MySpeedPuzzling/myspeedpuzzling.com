@@ -35,66 +35,46 @@ $ins-primary-ink: $primary-ink;
 }
 
 .ins-asks {
-    // The containing block of the chips' visually-hidden labels: absolutely positioned, they would escape the scroller
-    // and widen the whole page on a phone
-    position: relative;
-    display: flex;
-    gap: .5rem;
-    margin-top: .875rem;
-    overflow-x: auto;
-    scrollbar-width: none;
+    margin-top: 1rem;
 
-    // From md up the chips wrap; on a phone they are one line that scrolls inside itself
-    @include media-breakpoint-up(md) {
-        flex-wrap: wrap;
-        overflow-x: visible;
-    }
-}
+    // Read down, not across: on a computer in columns
+    ul {
+        margin: 0;
 
-.ins-ask {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 44px;
-    padding: .25rem .875rem;
-    border: 1px solid $ins-line;
-    border-radius: 999px;
-    background: $white;
-    flex: 0 0 auto;
-    color: $ins-ink;
-    font-size: .875rem;
-    white-space: nowrap;
-    text-decoration: none;
+        @include media-breakpoint-up(md) {
+            columns: 2;
+            column-gap: 1.5rem;
+        }
 
-    :where(html.platform-android) & {
-        min-height: 48px;
-    }
-
-    // Several lines of them: smaller to look at, 44px to hit - with the gap between the lines nothing overlaps
-    @include media-breakpoint-up(md) {
-        position: relative;
-        min-height: 36px;
-
-        &::before {
-            position: absolute;
-            inset: -5px 0;
-            content: '';
+        @include media-breakpoint-up(lg) {
+            columns: 3;
         }
     }
 
-    &:hover {
-        border-color: $primary;
-        background: $ins-primary-soft;
+    li {
+        break-inside: avoid;
+    }
+
+    a {
+        display: flex;
+        align-items: center;
+        gap: .375rem;
+        min-height: 44px;
+        padding: .25rem 0;
         color: $ins-ink;
+        text-decoration: none;
+
+        :where(html.platform-android) & {
+            min-height: 48px;
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
     }
 
-    &__q {
-        color: $ins-primary-ink;
-        font-weight: 600;
-    }
-
-    &__lock {
-        font-size: .75rem;
+    .own-icon {
+        flex: none;
         color: $ins-muted;
     }
 }

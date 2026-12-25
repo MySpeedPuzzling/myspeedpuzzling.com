@@ -19,7 +19,7 @@
 {# Nothing found has its own "Clear all": never two in view #}
 {% set clear_in_row = pills_on is empty or page.total == 0 ? null : clear_url %}
 
-<div class="filter-place" data-controller="filter-sheet" data-testid="my-data-filters">
+{% set filters_search %}
     <form method="get" action="{{ path('my_data') }}" role="search"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %} data-testid="my-data-search">
         {% for name, value in criteria.query({q: null}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
         {{ include('filters/_search.html.twig', {
@@ -29,70 +29,65 @@
             placeholder: 'my_data.filter.search_placeholder'|trans,
         }, with_context = false) }}
     </form>
-
-    <div class="filter-row">
-        {{ include('filters/_bar.html.twig', {
-            pills: filter_pills,
-            sheet: 'my-data-filters',
-            clear_url: clear_in_row,
-            clear_words: 'puzzle_search.filters.clear_all'|trans,
-        }, with_context = false) }}
-        <div class="filter-row-end">
-            <div class="filter-count" role="status" data-testid="my-data-summary" data-total="{{ page.total }}">
-                {%- if page.total > 0 -%}
-                    {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|plain_number, '%to%': page.lastRow|plain_number, '%total%': page.total|plain_number}) }}
-                {%- elseif all_rows > 0 -%}
-                    {{ (criteria.tab.value == 'results' ? 'insights.filters.count' : 'comparison.list.count')|trans({'%count%': 0}) }}
-                {%- endif -%}
-                {# No room for it beside "Clear all" on a phone #}
-                {%- if page.total != all_rows %}<span class="d-none d-lg-inline"> · {{ 'my_data.summary.all'|trans({'%all%': all_rows|plain_number}) }}</span>{% endif -%}
-            </div>
-            {# Ticking results on a phone (result_selection_controller.js); the table's boxes are always there #}
-            {% if selectable %}
-                <button type="button" class="btn btn-outline-secondary btn-sm my-data-select d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">{{ 'my_data.select.button'|trans }}</button>
-            {% endif %}
-            {% if clear_in_row is not null %}
-                <a class="filter-clear d-lg-none" rel="nofollow" href="{{ clear_in_row }}"{% for name, value in in_app %} {{ name }}="{{ value }}"{% endfor %}>{{ 'puzzle_search.filters.clear_all'|trans }}</a>
-            {% endif %}
-            {# The player's own number, date and rating fields sort too (docs/features/own-field-filters.md F4). A line starts in its
-               order's own direction; the last two turn it round #}
-            {% set orders = [] %}
-            {% for sort in criteria.tab.sorts %}
-                {% set orders = orders|merge([{value: sort.value, label: ('my_data.sort.' ~ sort.value)|trans}]) %}
-            {% endfor %}
-            {% for filter in own_filters.sortable %}
-                {% set orders = orders|merge([{value: filter.id, label: filter.label, line_above: loop.first}]) %}
-            {% endfor %}
-            {% set order_words = '' %}
-            {% set choices = [] %}
-            {% for order in orders %}
-                {% set is_chosen = criteria.isSortedBy(order.value) %}
-                {% if is_chosen %}{% set order_words = order.label %}{% endif %}
-                {% set choices = choices|merge([{
-                    label: order.label,
-                    chosen: is_chosen,
-                    url: path('my_data', is_chosen ? criteria.query({page: null}) : criteria.sortQuery(order.value)),
-                    rel: 'nofollow',
-                    attributes: in_app,
-                    line_above: order.line_above|default(false),
-                }]) %}
-            {% endfor %}
-            {% set turned_round = path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) %}
-            {% for direction in ['asc', 'desc'] %}
-                {% set is_chosen = criteria.descending == (direction == 'desc') %}
-                {% set choices = choices|merge([{
-                    label: ('my_data.dir.' ~ direction)|trans,
-                    chosen: is_chosen,
-                    url: is_chosen ? path('my_data', criteria.query({page: null})) : turned_round,
-                    rel: 'nofollow',
-                    attributes: in_app|merge({'data-testid': 'my-data-' ~ direction}),
-                    line_above: loop.first,
-                }]) %}
-            {% endfor %}
-            {{ include('filters/_sort.html.twig', {id: 'my-data-sort', chosen: order_words, choices: choices}, with_context = false) }}
+{% endset %}
+{# By hand: the button that starts ticking stands between the count and "Clear all", on this page alone #}
+{% set filters_end %}
+    <div class="filter-row-end">
+        <div class="filter-count" role="status" data-testid="my-data-summary" data-total="{{ page.total }}">
+            {%- if page.total > 0 -%}
+                {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|plain_number, '%to%': page.lastRow|plain_number, '%total%': page.total|plain_number}) }}
+            {%- elseif all_rows > 0 -%}
+                {{ (criteria.tab.value == 'results' ? 'insights.filters.count' : 'comparison.list.count')|trans({'%count%': 0}) }}
+            {%- endif -%}
+            {# No room for it beside "Clear all" on a phone #}
+            {%- if page.total != all_rows %}<span class="d-none d-lg-inline"> · {{ 'my_data.summary.all'|trans({'%all%': all_rows|plain_number}) }}</span>{% endif -%}
         </div>
+        {# Ticking results on a phone (result_selection_controller.js); the table's boxes are always there #}
+        {% if selectable %}
+            <button type="button" class="btn btn-outline-secondary btn-sm my-data-select d-lg-none" data-result-selection-target="start" data-action="result-selection#start" aria-pressed="false" data-testid="my-data-select">{{ 'my_data.select.button'|trans }}</button>
+        {% endif %}
+        {% if clear_in_row is not null %}
+            {{ include('filters/_clear.html.twig', {url: clear_in_row, class: 'd-lg-none'}, with_context = false) }}
+        {% endif %}
+        {# The player's own number, date and rating fields sort too (docs/features/own-field-filters.md F4). A line starts in its
+           order's own direction; the last two turn it round #}
+        {% set orders = [] %}
+        {% for sort in criteria.tab.sorts %}
+            {% set orders = orders|merge([{value: sort.value, label: ('my_data.sort.' ~ sort.value)|trans}]) %}
+        {% endfor %}
+        {% for filter in own_filters.sortable %}
+            {% set orders = orders|merge([{value: filter.id, label: filter.label, line_above: loop.first}]) %}
+        {% endfor %}
+        {% set order_words = '' %}
+        {% set choices = [] %}
+        {% for order in orders %}
+            {% set is_chosen = criteria.isSortedBy(order.value) %}
+            {% if is_chosen %}{% set order_words = order.label %}{% endif %}
+            {% set choices = choices|merge([{
+                label: order.label,
+                chosen: is_chosen,
+                url: path('my_data', is_chosen ? criteria.query({page: null}) : criteria.sortQuery(order.value)),
+                rel: 'nofollow',
+                attributes: in_app,
+                line_above: order.line_above|default(false),
+            }]) %}
+        {% endfor %}
+        {% set turned_round = path('my_data', criteria.sortQuery(criteria.ownSortFieldId ?? criteria.sort.value)) %}
+        {% for direction in ['asc', 'desc'] %}
+            {% set is_chosen = criteria.descending == (direction == 'desc') %}
+            {% set choices = choices|merge([{
+                label: ('my_data.dir.' ~ direction)|trans,
+                chosen: is_chosen,
+                url: is_chosen ? path('my_data', criteria.query({page: null})) : turned_round,
+                rel: 'nofollow',
+                attributes: in_app|merge({'data-testid': 'my-data-' ~ direction}),
+                line_above: loop.first,
+            }]) %}
+        {% endfor %}
+        {{ include('filters/_sort.html.twig', {id: 'my-data-sort', chosen: order_words, choices: choices}, with_context = false) }}
     </div>
-
+{% endset %}
+{% set filters_sheet %}
     {% set parts %}
         {% for key in filter_keys|reduce((keys, key) => key in keys ? keys : keys|merge([key]), []) %}
             {% if key == 'pieces' %}
@@ -113,25 +108,33 @@
                 {{ include('filters/_part.html.twig', {key: key, icon: 'team', label: 'my_data.filter.type'|trans, field: field}, with_context = false) }}
             {% elseif key == 'year' %}
                 {% set field %}
-                    <select class="form-select" id="my-data-year" name="year" aria-label="{{ 'my_data.filter.year'|trans }}">
+                    {% set lines %}
                         <option value="">{{ 'filters.any'|trans }}</option>
                         {% if criteria.year is not null and criteria.year not in years %}<option value="{{ criteria.year }}" selected>{{ criteria.year }}</option>{% endif %}
                         {% for year in years %}
                             <option value="{{ year }}"{{ criteria.year == year ? ' selected' }}>{{ year }}</option>
                         {% endfor %}
-                    </select>
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        attributes: {id: 'my-data-year', name: 'year', 'aria-label': 'my_data.filter.year'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: key, icon: 'period', label: 'my_data.filter.year'|trans, line: true, chosen: chosen.year|default(null), field: field}, with_context = false) }}
             {% elseif key == 'collection' %}
                 {% set field %}
-                    <select class="form-select" id="my-data-collection" name="collection" aria-label="{{ 'my_data.filter.collection'|trans }}">
+                    {% set lines %}
                         <option value="">{{ 'filters.any'|trans }}</option>
                         {# In the library's order, null = the main one (CollectionOrder) #}
                         {% for collection in collections %}
                             {% set option_id = collection ? collection.collectionId : 'main' %}
                             <option value="{{ option_id }}"{{ criteria.collectionParam == option_id ? ' selected' }}>{{ collection ? collection.name : 'my_data.main_collection'|trans }}</option>
                         {% endfor %}
-                    </select>
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        attributes: {id: 'my-data-collection', name: 'collection', 'aria-label': 'my_data.filter.collection'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: key, icon: 'list', label: 'my_data.filter.collection'|trans, line: true, chosen: chosen.collection|default(null), field: field}, with_context = false) }}
             {% elseif key == 'own' %}
@@ -152,4 +155,16 @@
         clear_words: 'puzzle_search.filters.clear_all'|trans,
         form: {action: path('my_data'), hidden: without_filters},
     }, with_context = false) }}
-</div>
+{% endset %}
+{{ include('filters/_place.html.twig', {
+    attributes: {'data-testid': 'my-data-filters'},
+    search: filters_search,
+    bar: include('filters/_bar.html.twig', {
+        pills: filter_pills,
+        sheet: 'my-data-filters',
+        clear_url: clear_in_row,
+        clear_words: 'puzzle_search.filters.clear_all'|trans,
+    }, with_context = false),
+    end: filters_end,
+    sheet: filters_sheet,
+}, with_context = false) }}

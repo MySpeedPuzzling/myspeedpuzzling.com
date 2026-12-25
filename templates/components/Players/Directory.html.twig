@@ -58,28 +58,28 @@
         </div>
     {% endif %}
 
-    <div class="filter-place"{{ scopeFixed ? '' : ' data-controller="filter-sheet"' }} data-testid="players-filters" data-nosnippet>
-        <div class="filter-row">
-            {# On a country page every filter is a yes/no pill in sight, so there is no sheet with all of them #}
-            {{ include('filters/_bar.html.twig', {
-                pills: pills,
-                sheet: scopeFixed ? null : 'players-filters',
-                clear_url: clear_url,
-                clear_words: 'puzzle_search.filters.clear_all'|trans,
-            }, with_context = false) }}
-            <div class="filter-row-end">
-                <div class="filter-count" role="status" data-testid="players-count">{{ 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}) }}</div>
-                {% if clear_url is not null %}
-                    <a class="filter-clear d-lg-none" rel="nofollow" href="{{ clear_url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ 'puzzle_search.filters.clear_all'|trans }}</a>
-                {% endif %}
-                {{ include('filters/_sort.html.twig', {
-                    id: 'players-sort',
-                    chosen: sort_labels[criteria.sort.value],
-                    choices: this.sortUrls|map((url, sort) => {label: sort_labels[sort], chosen: criteria.sort.value == sort, url: url, rel: 'nofollow', attributes: in_app}),
-                }, with_context = false) }}
-            </div>
-        </div>
-
+    {# On a country page every filter is a yes/no pill in sight, so there is no sheet with all of them #}
+    {% set bar %}
+        {{ include('filters/_bar.html.twig', {
+            pills: pills,
+            sheet: scopeFixed ? null : 'players-filters',
+            clear_url: clear_url,
+            clear_words: 'puzzle_search.filters.clear_all'|trans,
+        }, with_context = false) }}
+    {% endset %}
+    {% set row_end %}
+        {{ include('filters/_row_end.html.twig', {
+            count: 'players.directory.count'|trans({'%count%': page.total, '%number%': page.total|plain_number}),
+            count_attributes: {'data-testid': 'players-count'},
+            clear_url: clear_url,
+            after: include('filters/_sort.html.twig', {
+                id: 'players-sort',
+                chosen: sort_labels[criteria.sort.value],
+                choices: this.sortUrls|map((url, sort) => {label: sort_labels[sort], chosen: criteria.sort.value == sort, url: url, rel: 'nofollow', attributes: in_app}),
+            }, with_context = false),
+        }, with_context = false) }}
+    {% endset %}
+    {% set sheet %}
         {% if not scopeFixed %}
             {% set field_country %}
                 {{ include('players/_country_select.html.twig', {
@@ -126,7 +126,13 @@
                 },
             }, with_context = false) }}
         {% endif %}
-    </div>
+    {% endset %}
+    {{ include('filters/_place.html.twig', {
+        attributes: {'data-testid': 'players-filters', 'data-nosnippet': ''}|merge(scopeFixed ? {'data-controller': null} : {}),
+        bar: bar,
+        end: row_end,
+        sheet: sheet,
+    }, with_context = false) }}
 
     {% if page.total > 0 %}
         {# "Show more" brings the longer list into this frame, so the page stays where it is, and writes its address over this

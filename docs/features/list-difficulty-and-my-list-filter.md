@@ -9,7 +9,7 @@ System and custom collections, wishlist, unsolved, solved, sell/swap (with the c
 `collection-filter` controller) and lend/borrow (display only - that page has no filter controls).
 
 - Every item shows the **difficulty icon** next to the piece count and **"Completed N×"** (community solve count).
-- Members get the **difficulty chips** (`_difficulty_filter_chips.html.twig`) - filtering is client-side
+- Members get the **difficulty chips** (`filters/_difficulty.html.twig`) - filtering is client-side
   (the pages load their whole list); items carry `data-difficulty-tier`. `0` = not rated yet, which has its own
   "Unknown" chip (`diff-unknown` icon) here and on the puzzle database
   (`PuzzleSearchCriteria::UNRATED_DIFFICULTY` → `pd.difficulty_tier IS NULL` in `SearchPuzzle::difficultyFilter()`).
@@ -53,7 +53,7 @@ is made a flex box, its line box would push the disc below the corner). "Unknown
 
 ### Difficulty filters (members)
 
-`Value\DifficultyFilter` (normalise, options) + `_difficulty_filter_live.html.twig` (checkboxes bound to an array
+`Value\DifficultyFilter` (normalise, options) + `filters/_difficulty.html.twig` (checkboxes bound to an array
 LiveProp, `data-model="difficulty[]"`, strings, `"0"` = not rated yet as on the puzzle search). Non-members see the
 chips disabled, and a value they send is ignored.
 

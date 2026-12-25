@@ -12,32 +12,25 @@
     {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
 {% endfor %}
 {% set results_count = this.report.summary.resultCount %}
-<div class="filter-place ins-filters" data-controller="filter-sheet" data-testid="insights-filters">
-    <div class="filter-row">
-        <div>
-            <label class="visually-hidden" for="insights-when">{{ 'insights.filters.period'|trans }}</label>
-            <select id="insights-when" class="form-select filter-period" data-model="when" data-testid="insights-filter-when">
-                {% for option in this.whenOptions %}
-                    <option value="{{ option.value }}" {{ this.when == option.value ? 'selected' }}>{{ option.label|trans(option.parameters) }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        {# `this.period`, not the criteria: right after "Custom dates" the range is still empty and the report shows the
-           default period, but the fields must be there to pick the days in #}
-        {% if is_member and this.period == 'custom' %}
-            {{ include('filters/_dates.html.twig', {id_prefix: 'insights', from: this.from, to: this.to, period: true}, with_context = false) }}
-        {% endif %}
-
-        {{ include('filters/_bar.html.twig', {pills: pills, sheet: 'insights-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false) }}
-
-        <div class="filter-row-end">
-            <div class="filter-count ls-list" role="status" data-testid="insights-count">{{ 'insights.filters.count'|trans({'%count%': results_count}) }}</div>
-            {% if chosen is not empty %}
-                <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="clearFilters">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-            {% endif %}
-        </div>
-    </div>
-
+{% set filters_before %}
+    {% set lines %}
+        {% for option in this.whenOptions %}
+            <option value="{{ option.value }}" {{ this.when == option.value ? 'selected' }}>{{ option.label|trans(option.parameters) }}</option>
+        {% endfor %}
+    {% endset %}
+    {{ include('filters/_period.html.twig', {
+        id: 'insights-when',
+        label: 'insights.filters.period'|trans,
+        attributes: {'data-model': 'when', 'data-testid': 'insights-filter-when'},
+        options: lines,
+    }, with_context = false) }}
+    {# `this.period`, not the criteria: right after "Custom dates" the range is still empty and the report shows the
+       default period, but the fields must be there to pick the days in #}
+    {% if is_member and this.period == 'custom' %}
+        {{ include('filters/_dates.html.twig', {id_prefix: 'insights', from: this.from, to: this.to, period: true}, with_context = false) }}
+    {% endif %}
+{% endset %}
+{% set filters_sheet %}
     {# A free player whose results are all older than the free window: say why every section is empty. The membership
        link only where membership can be bought (sells_membership(): the web, or an app binary with its store paywall -
        docs/features/mobile-apps/README.md D5) #}
@@ -78,7 +71,7 @@
             {% endfor %}
 
             {% set field %}
-                {{ include('_difficulty_filter_live.html.twig', {id_prefix: 'insights-difficulty', model: 'difficulty', options: this.difficultyOptions, selected: criteria.difficultyTiers, locked: false}, with_context = false) }}
+                {{ include('filters/_difficulty.html.twig', {id_prefix: 'insights-difficulty', model: 'difficulty', options: this.difficultyOptions, current: criteria.difficultyTiers}, with_context = false) }}
             {% endset %}
             {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field}, with_context = false) }}
 
@@ -104,7 +97,7 @@
                 {% set field %}
                     {% if choice.choices is not empty %}
                         {{ include('filters/_choices.html.twig', {id_prefix: 'insights-' ~ key, model: key, multiple: true, current: choice.current, choices: choice.choices, hints: choice.hints|default({})}, with_context = false) }}
-                        {% if choice.note|default(null) is not null %}<p class="filter-part-hint mt-2 mb-0">{{ choice.note }}</p>{% endif %}
+                        {% if choice.note|default(null) is not null %}{{ include('filters/_hint.html.twig', {text: choice.note}, with_context = false) }}{% endif %}
                     {% else %}
                         <p class="filter-part-hint mb-0">{{ 'insights.habits.note_no_zone'|trans }} <a href="{{ path('edit_profile') }}#timezone">{{ 'insights.habits.set_zone'|trans }}</a></p>
                     {% endif %}
@@ -134,4 +127,16 @@
         clear: 'clearFilters',
         is_filtered: chosen is not empty,
     }, with_context = false) }}
-</div>
+{% endset %}
+{{ include('filters/_place.html.twig', {
+    class: 'ins-filters',
+    attributes: {'data-testid': 'insights-filters'},
+    before: filters_before,
+    bar: include('filters/_bar.html.twig', {pills: pills, sheet: 'insights-filters', remove: 'removeFilter', clear: 'clearFilters'}, with_context = false),
+    end: include('filters/_row_end.html.twig', {
+        count: 'insights.filters.count'|trans({'%count%': results_count}),
+        count_attributes: {class: ['ls-list'], 'data-testid': 'insights-count'},
+        clear: chosen is empty ? null : 'clearFilters',
+    }, with_context = false),
+    sheet: filters_sheet,
+}, with_context = false) }}

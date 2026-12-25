@@ -1,0 +1,15 @@
+{#
+    From one number to another, side by side (a price, a number of the player's own): in a part of the sheet. Pieces have choices
+    too (_pieces.html.twig), days have _dates.html.twig.
+
+    Inputs:
+      - label (string, translated): what is measured, for a screen reader
+      - attributes (array): of both fields: min, step
+      - from, to (array): of each: the Live model and value, the `name` in a form, the hook of a script
+#}
+<div class="filter-range">
+    {% for side, own in {from: from, to: to} %}
+        <input {{ html_attr({type: 'number', class: 'form-control', inputmode: 'decimal', placeholder: ('pieces_filter.' ~ side)|trans, 'aria-label': label ~ ': ' ~ ('pieces_filter.' ~ side)|trans}, attributes|default({}), own) }}>
+        {% if loop.first %}<span aria-hidden="true">–</span>{% endif %}
+    {% endfor %}
+</div>

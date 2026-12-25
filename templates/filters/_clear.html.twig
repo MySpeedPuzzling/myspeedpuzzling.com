@@ -1,0 +1,19 @@
+{#
+    "Clear all": takes every filter away, never the typed search and never the order. In the row it stands at the end of the pills
+    on a computer (_bar.html.twig) and beside the count on a phone (_row_end.html.twig), so there are two of them in the page.
+
+    Inputs, one of the three:
+      - action (string): a Live action
+      - url (string): where the filters are the page's address. In the apps it replaces the screen, so Back leaves the list
+      - script (string): a list filtered in the browser: the Stimulus controller with `clearFilters`
+      - words (string), translated, "Clear all" when left out; class (string)
+#}
+{%- set words = words|default('puzzle_search.filters.clear_all'|trans) -%}
+{%- set class = 'filter-clear ' ~ class -%}
+{%- if url|default(null) is not null -%}
+    <a class="{{ class }}" rel="nofollow" href="{{ url }}"{{ is_native_app() ? ' data-turbo-action="replace"' }}>{{ words }}</a>
+{%- elseif script|default(null) is not null -%}
+    <button type="button" class="{{ class }}" data-action="{{ script }}#clearFilters">{{ words }}</button>
+{%- else -%}
+    <button type="button" class="{{ class }}" data-action="live#action" data-live-action-param="{{ action }}">{{ words }}</button>
+{%- endif -%}

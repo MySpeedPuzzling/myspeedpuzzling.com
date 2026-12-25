@@ -1,0 +1,21 @@
+{#
+    A setting that opens a list ("Estimates for: You", "Who's solving? You"): the plain pill with an arrow, never coral. It always has
+    a value and takes nothing out of the list, so it stands in a row of its own.
+
+    Inputs:
+      - icon (string): of our own set
+      - words (string, translated): what it sets and what holds now
+      - attributes (array): what opens the list, hooks. With a `href` it is a link (the apps open their own sheet), else a button
+      - menu (string): the list where it hangs under the pill, a `dropdown-menu`
+#}
+{%- set menu = menu|default(null) -%}
+{%- set attributes = attributes|default({}) -%}
+{%- set tag = attributes.href is defined ? 'a' : 'button' -%}
+<div class="{{ menu is not null ? 'dropdown ' }}filter-pills{{ is_android() ? ' filter-pills--android' }}">
+    <{{ tag }} {{ html_attr({class: 'filter-pill'}, tag == 'button' ? {type: 'button'} : {}, menu is not null ? {'data-bs-toggle': 'dropdown', 'data-bs-strategy': 'fixed', 'aria-expanded': 'false'}, attributes) }}>
+        {{ own_icon(icon) }}
+        <span class="filter-pill-words">{{ words }}</span>
+        <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
+    </{{ tag }}>
+    {{ menu }}
+</div>

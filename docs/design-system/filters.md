@@ -20,17 +20,37 @@ and My data.
   what a page of achievements shows. In a row of their own `.filter-pills` wraps them, `.filter-bar` slides on a phone. How many there
   are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
 - **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
-  plain pill with an arrow, never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
+  plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
   typed there and sent with its arrow or Enter; it is right as it is, no other row gets one.
 - No loading sign in the row: a pill shows its new state, the list below says that it is loading.
 
+## The parts
+
+Nothing of a row or a sheet is written by hand on a page. Each part is a file in `templates/filters/` that says its inputs at its top;
+the page renders them with `include()` and hands them on (`FilterPartsGuardTest` holds the few places that still have markup of their own).
+
+| Part | File |
+|---|---|
+| The place: search, row, sheet in their order, the script | `_place` |
+| The search | `_search` |
+| The pills, each pill | `_bar`, `_pill` |
+| The count, the phone's "Clear all" and the order | `_row_end`, `_clear`, `_sort` |
+| The sheet and one filter in it | `_sheet`, `_part` |
+| Choices, several of many, a switch that opens a field | `_choices`, `_many_choices`, `_switch_with_field` |
+| Pieces, difficulty, the owner's own fields | `_pieces`, `_difficulty`, `_own_fields` |
+| A list to pick from, one number to another, one day to another | `_select`, `_range`, `_dates` |
+| A line under a field | `_hint` |
+| A period or a jump to a month, before the pills | `_period` |
+| A setting that opens a list | `_setting` |
+| A list filtered in the browser, all of it | `_list`, `_list_nothing_found` |
+
 ## "Filters": every filter once
 
 `filters/_sheet.html.twig` holds every filter of the list as a part (`_part.html.twig`), so a Live model is bound once.
 "Filters" opens all of them, a pill only its own part. `filter_sheet_controller.js` drives both; the row and the sheet stand
-together in one `<div data-controller="filter-sheet" class="filter-place">`.
+together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 
 - **A phone, and the apps at every width:** a sheet from the bottom, "Clear all" and "Show 25 puzzles" at its foot. ×, Escape,
   the page behind it, a pull down and Android's Back close it. No keyboard comes up by itself.
@@ -66,7 +86,7 @@ together in one `<div data-controller="filter-sheet" class="filter-place">`.
   are `_own_fields.html.twig` (`form: true` where the sheet is a form).
 - Several of many (brands): `_many_choices.html.twig`. Up to 20 lie open, of more the first 12 and the chosen ones, the rest behind
   "Show 9 more brands".
-- **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`.filter-period`) before the pills. Its own days
+- **The period of a page of numbers (Insights, the comparison) is no filter:** a select (`_period.html.twig`) before the pills. Its own days
   stand right under it on a phone, before the pills, and under the row on a computer. "Clear all" leaves it.
 - The same select jumps to a month in a long list (a series with many dates): no filter either, it takes nothing away.
 - From one day to another is always `filters/_dates.html.twig`: each day under its small word, side by side where both fit (the panel of a computer is wider for them), our

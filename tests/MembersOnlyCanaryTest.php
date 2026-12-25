@@ -72,7 +72,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
     private const array OLD_WORDS = [
         // Forms and actions, nothing to show through glass
         '_solving_time_form.html.twig',
-        '_difficulty_filter_live.html.twig',
         'collections/_main_collection_only.html.twig',
         'collections/modal.html.twig',
         'collections/move_modal.html.twig',

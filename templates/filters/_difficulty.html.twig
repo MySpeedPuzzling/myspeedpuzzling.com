@@ -1,0 +1,17 @@
+{#
+    The levels of difficulty, several at once, each with its small icon (_choices.html.twig). For members: the page includes it for
+    nobody else, a part that is `locked` stands in its place.
+
+    Inputs:
+      - id_prefix (string), model (string) or attributes (array): as in _choices.html.twig
+      - options (list<{value, tier}>): DifficultyFilter::options() or some of them, tier null = not rated yet
+      - current (list<string>)
+#}
+{%- set tiers = options|reduce((all, option) => all + {(option.value): option.tier}, {}) -%}
+{{- include('filters/_choices.html.twig', {
+    id_prefix: id_prefix,
+    multiple: true,
+    current: current|default([]),
+    choices: tiers|map(tier => (tier is null ? 'puzzle_intelligence.difficulty.tiers.unknown' : tier.translationKey)|trans),
+    levels: tiers|map(tier => tier is null ? 'diff-unknown' : tier.icon),
+}|merge(attributes is defined ? {attributes: attributes} : {model: model}), with_context = false) -}}

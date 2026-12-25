@@ -16,59 +16,40 @@
     {% set puzzles_count = this.puzzlesCount %}
     {# Nothing found has its own "Clear all", so the one by the count goes: never two in view #}
     {% set clear = puzzles_count == 0 ? null : 'resetFilters' %}
-    <div class="filter-place mb-3" data-controller="filter-sheet">
-        {{ include('filters/_search.html.twig', {
-            id: 'solved-puzzles-search',
-            model: 'searchQuery',
-            value: this.searchQuery,
-            placeholder: 'filters.text_search_placeholder'|trans,
-        }, with_context = false) }}
-
-        <div class="filter-row">
-            {{ include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'solved-puzzles-filters', remove: 'removeFilter', clear: clear}, with_context = false) }}
-
-            <div class="filter-row-end">
-                <div class="filter-count ls-list" id="solved-puzzles-count" role="status">
-                    {{- 'brand_directory.puzzles_count'|trans({'%count%': puzzles_count, '%formatted_count%': puzzles_count|plain_number}) -}}
-                </div>
-                {% if chosen is not empty and clear is not null %}
-                    <button type="button" class="filter-clear d-lg-none" data-action="live#action" data-live-action-param="{{ clear }}">{{ 'puzzle_search.filters.clear_all'|trans }}</button>
-                {% endif %}
-
-                {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
-                    turned predictions off. For members: difficulty and predictions -#}
-                {% set solo = this.category == 'solo' %}
-                {% set placing_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
-                {% set prediction_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
-                {% set sorts = [] %}
-                {# Pairs and teams have no placings nor predictions: those sorts list them fastest first #}
-                {% set sort_words = 'fastest_times' %}
-                {% for group in [
-                    {sorts: {fastest: 'fastest_times', slowest: 'slowest_times', newest: 'newest_times', oldest: 'oldest_times'}},
-                    {sorts: {fastest_ppm: 'fastest_ppm', slowest_ppm: 'slowest_ppm'}},
-                    {sorts: solo ? placing_sorts|reduce((all, sort) => all|merge({(sort): sort}), {}) : {}},
-                    {sorts: ['easiest', 'hardest']|merge(solo and not this.predictionsOptedOut ? prediction_sorts : [])|reduce((all, sort) => all|merge({(sort): sort}), {}), members: true},
-                ]|filter(group => group.sorts is not empty) %}
-                    {% set first_group = loop.first %}
-                    {% for sort, text in group.sorts %}
-                        {% set sort_words = this.sortBy == sort ? text : sort_words %}
-                        {% set sorts = sorts|merge([{
-                            label: ('sorting.' ~ text)|trans,
-                            chosen: this.sortBy == sort,
-                            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': sort},
-                            locked: (group.members ?? false) and not is_member,
-                            line_above: loop.first and not first_group,
-                        }]) %}
-                    {% endfor %}
-                {% endfor %}
-                {{ include('filters/_sort.html.twig', {chosen: ('sorting.' ~ sort_words)|trans, choices: sorts}, with_context = false) }}
-            </div>
-        </div>
-
+    {% set filters_order %}
+        {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
+            turned predictions off. For members: difficulty and predictions -#}
+        {% set solo = this.category == 'solo' %}
+        {% set placing_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PLACING_SORTS') %}
+        {% set prediction_sorts = constant('SpeedPuzzling\\Web\\Component\\PlayerSolvedPuzzles::PREDICTION_SORTS') %}
+        {% set sorts = [] %}
+        {# Pairs and teams have no placings nor predictions: those sorts list them fastest first #}
+        {% set sort_words = 'fastest_times' %}
+        {% for group in [
+            {sorts: {fastest: 'fastest_times', slowest: 'slowest_times', newest: 'newest_times', oldest: 'oldest_times'}},
+            {sorts: {fastest_ppm: 'fastest_ppm', slowest_ppm: 'slowest_ppm'}},
+            {sorts: solo ? placing_sorts|reduce((all, sort) => all|merge({(sort): sort}), {}) : {}},
+            {sorts: ['easiest', 'hardest']|merge(solo and not this.predictionsOptedOut ? prediction_sorts : [])|reduce((all, sort) => all|merge({(sort): sort}), {}), members: true},
+        ]|filter(group => group.sorts is not empty) %}
+            {% set first_group = loop.first %}
+            {% for sort, text in group.sorts %}
+                {% set sort_words = this.sortBy == sort ? text : sort_words %}
+                {% set sorts = sorts|merge([{
+                    label: ('sorting.' ~ text)|trans,
+                    chosen: this.sortBy == sort,
+                    attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeSortBy', 'data-live-sort-param': sort},
+                    locked: (group.members ?? false) and not is_member,
+                    line_above: loop.first and not first_group,
+                }]) %}
+            {% endfor %}
+        {% endfor %}
+        {{ include('filters/_sort.html.twig', {chosen: ('sorting.' ~ sort_words)|trans, choices: sorts}, with_context = false) }}
+    {% endset %}
+    {% set filters_sheet %}
         {% set parts %}
             {% if 'pieces' in pill_keys %}
                 {% set field %}
-                    {{ include('_pieces_filter_live.html.twig', {
+                    {{ include('filters/_pieces.html.twig', {
                         id_prefix: 'profile-pieces',
                         pieces_model: 'piecesCountRange',
                         min_model: 'piecesMin',
@@ -77,7 +58,6 @@
                         min_value: this.piecesMin,
                         max_value: this.piecesMax,
                         presets: this.availablePiecePresets,
-                        own_range: 'filters.own_range'|trans,
                     }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'puzzle_search.filters.pieces'|trans, field: field}, with_context = false) }}
@@ -93,7 +73,7 @@
                         top25_percent: 'filters.placing.top25_percent'|trans,
                         bottom_half: 'filters.placing.bottom_half'|trans,
                     }}, with_context = false) }}
-                    <p class="filter-part-hint mt-2 mb-0">{{ 'filters.placing.solo_only'|trans }}</p>
+                    {{ include('filters/_hint.html.twig', {text: 'filters.placing.solo_only'|trans}, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'placing', icon: 'place', label: 'filters.placing.label'|trans, field: field}, with_context = false) }}
             {% endif %}
@@ -101,12 +81,11 @@
             {% if is_member %}
                 {% if 'difficulty' in pill_keys %}
                     {% set field %}
-                        {{ include('_difficulty_filter_live.html.twig', {
+                        {{ include('filters/_difficulty.html.twig', {
                             id_prefix: 'profile-difficulty',
                             model: 'difficulty',
                             options: this.difficultyOptions,
-                            selected: this.difficulty,
-                            locked: false,
+                            current: this.difficulty,
                         }, with_context = false) }}
                     {% endset %}
                     {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: field}, with_context = false) }}
@@ -135,14 +114,17 @@
 
             {% if 'brand' in pill_keys %}
                 {% set field %}
-                    <div data-live-ignore>
-                        <select id="profile-brand" class="form-select" data-model="on(change)|manufacturer" data-controller="marketplace-brand-filter" aria-label="{{ 'forms.brand'|trans }}">
-                            <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
-                            {% for name, count in this.availableManufacturers %}
-                                <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }}>{{ name }} ({{ count }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                    {% set lines %}
+                        <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                        {% for name, count in this.availableManufacturers %}
+                            <option value="{{ name }}"{{ this.manufacturer == name ? ' selected' }}>{{ name }} ({{ count }})</option>
+                        {% endfor %}
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        kept: true,
+                        attributes: {id: 'profile-brand', 'data-model': 'on(change)|manufacturer', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'forms.brand'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
             {% endif %}
@@ -174,12 +156,16 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <select data-model="collection" class="form-select" aria-label="{{ 'filters.collection.label'|trans }}">
+                        {% set lines %}
                             <option value="">{{ 'filters.collection.any'|trans }}</option>
                             {% for option in options %}
                                 <option value="{{ option.value }}"{{ this.collection == option.value ? ' selected' }}>{{ option.value == 'none' ? 'filters.collection.none'|trans : (option.name ?? 'collections.system_name'|trans) }} ({{ option.count }})</option>
                             {% endfor %}
-                        </select>
+                        {% endset %}
+                        {{ include('filters/_select.html.twig', {
+                            attributes: {'data-model': 'collection', 'aria-label': 'filters.collection.label'|trans},
+                            options: lines,
+                        }, with_context = false) }}
                     {% endif %}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'collection', icon: 'list', label: 'filters.collection.label'|trans, line: true, chosen: chosen.collection|default(null), field: field}, with_context = false) }}
@@ -187,12 +173,16 @@
 
             {% if 'team' in pill_keys %}
                 {% set field %}
-                    <select data-model="team" class="form-select" aria-label="{{ 'filters.pair_or_team'|trans }}">
+                    {% set lines %}
                         <option value="">{{ 'filters.all_pairs_and_teams'|trans }}</option>
                         {% for team in this.availableTeams %}
                             <option value="{{ team.teamId }}"{{ this.team == team.teamId ? ' selected' }}>{{ team.name }} ({{ team.count }})</option>
                         {% endfor %}
-                    </select>
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        attributes: {'data-model': 'team', 'aria-label': 'filters.pair_or_team'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'team', icon: 'team', label: 'filters.pair_or_team'|trans, line: true, chosen: chosen.team|default(null), field: field}, with_context = false) }}
             {% endif %}
@@ -200,14 +190,17 @@
             {# Artist (docs/features/artists) - only while a solved puzzle names one #}
             {% if 'artist' in pill_keys %}
                 {% set field %}
-                    <div data-live-ignore>
-                        <select id="profile-artist" class="form-select" data-model="on(change)|artist" data-controller="marketplace-brand-filter" aria-label="{{ 'artists.filter.label'|trans }}">
-                            <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
-                            {% for artist in this.availableArtists %}
-                                <option value="{{ artist.id }}"{{ this.artist == artist.id ? ' selected' }}>{{ artist.name }} ({{ artist.count }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                    {% set lines %}
+                        <option value="">{{ 'puzzle_intelligence.elo.search_placeholder'|trans }}</option>
+                        {% for artist in this.availableArtists %}
+                            <option value="{{ artist.id }}"{{ this.artist == artist.id ? ' selected' }}>{{ artist.name }} ({{ artist.count }})</option>
+                        {% endfor %}
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        kept: true,
+                        attributes: {id: 'profile-artist', 'data-model': 'on(change)|artist', 'data-controller': 'marketplace-brand-filter', 'aria-label': 'artists.filter.label'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'artist', icon: 'artist', label: 'artists.filter.label'|trans, line: true, chosen: chosen.artist|default(null), field: field}, with_context = false) }}
             {% endif %}
@@ -261,7 +254,24 @@
             clear: 'resetFilters',
             is_filtered: chosen is not empty,
         }, with_context = false) }}
-    </div>
+    {% endset %}
+    {{ include('filters/_place.html.twig', {
+        class: 'mb-3',
+        search: include('filters/_search.html.twig', {
+            id: 'solved-puzzles-search',
+            model: 'searchQuery',
+            value: this.searchQuery,
+            placeholder: 'filters.text_search_placeholder'|trans,
+        }, with_context = false),
+        bar: include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'solved-puzzles-filters', remove: 'removeFilter', clear: clear}, with_context = false),
+        end: include('filters/_row_end.html.twig', {
+            count: 'brand_directory.puzzles_count'|trans({'%count%': puzzles_count, '%formatted_count%': puzzles_count|plain_number}),
+            count_attributes: {class: ['ls-list'], id: 'solved-puzzles-count'},
+            clear: chosen is empty ? null : clear,
+            after: filters_order,
+        }, with_context = false),
+        sheet: filters_sheet,
+    }, with_context = false) }}
     {% endif %}
 
     {# Category tabs #}

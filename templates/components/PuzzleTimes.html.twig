@@ -275,46 +275,45 @@
     {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set times_pills = this.filterPills %}
     {% set locked_filters = not is_member and (this.availableCountries|length > 1 or this.times|length > 1) %}
-    <div class="filter-place mt-2" data-controller="filter-sheet" data-nosnippet>
-        <div class="filter-row">
-            {% if locked_filters or times_pills is not empty %}
-                {{ include('filters/_bar.html.twig', {
-                    pills: times_pills,
-                    sheet: 'puzzle-times-filters',
-                    action: 'toggleFilter',
-                    remove: 'removeFilter',
-                    clear: this.times is empty and this.unfinishedRows is empty ? null : 'resetFilters',
-                    locked: not is_member,
-                    free: times_pills,
-                }, with_context = false) }}
-            {% endif %}
-            <div class="filter-row-end filter-row-end--empty">
-                {% if this.relaxSolvesCount > 0 and this.times|length > 0 %}
-                    <a class="lb-relax-link" href="#relax-solves" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" aria-label="{{ 'puzzle.relax_solvings_count'|trans({'%count%': this.relaxSolvesCount}) }}" data-testid="relax-link">
-                        <span class="lb-relax-faces" aria-hidden="true">
-                            {%- for relax_row in this.relaxRows|slice(0, 3) -%}
-                                {%- set face = relax_row[0].players|filter(p => p.anonymousSlot is null)|first -%}
-                                {%- if face -%}
-                                    {%- set face_viewer = logged_user.profile is not null and face.playerId is not null and face.playerId == logged_user.profile.playerId -%}
-                                    {{- include('_player_avatar.html.twig', {
-                                        player_id: face.playerId,
-                                        name: player_display_name(face.playerName, face.playerCode),
-                                        avatar: face.playerAvatar,
-                                        country_code: face.playerCountry is null ? null : face.playerCountry.name,
-                                        hidden: face.isPrivate and not face_viewer,
-                                        size: 'xs',
-                                    }, with_context = false) -}}
-                                {%- endif -%}
-                            {%- endfor -%}
-                        </span>
-                        {{ own_icon('relax', 'line', 'bi') }}
-                        <span class="text-nowrap" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
-                        <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
-                    </a>
-                {% endif %}
-            </div>
-        </div>
-
+    {% set times_bar %}
+        {% if locked_filters or times_pills is not empty %}
+            {{ include('filters/_bar.html.twig', {
+                pills: times_pills,
+                sheet: 'puzzle-times-filters',
+                action: 'toggleFilter',
+                remove: 'removeFilter',
+                clear: this.times is empty and this.unfinishedRows is empty ? null : 'resetFilters',
+                locked: not is_member,
+                free: times_pills,
+            }, with_context = false) }}
+        {% endif %}
+    {% endset %}
+    {% set times_relax %}
+        {% if this.relaxSolvesCount > 0 and this.times|length > 0 %}
+            <a class="lb-relax-link" href="#relax-solves" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" aria-label="{{ 'puzzle.relax_solvings_count'|trans({'%count%': this.relaxSolvesCount}) }}" data-testid="relax-link">
+                <span class="lb-relax-faces" aria-hidden="true">
+                    {%- for relax_row in this.relaxRows|slice(0, 3) -%}
+                        {%- set face = relax_row[0].players|filter(p => p.anonymousSlot is null)|first -%}
+                        {%- if face -%}
+                            {%- set face_viewer = logged_user.profile is not null and face.playerId is not null and face.playerId == logged_user.profile.playerId -%}
+                            {{- include('_player_avatar.html.twig', {
+                                player_id: face.playerId,
+                                name: player_display_name(face.playerName, face.playerCode),
+                                avatar: face.playerAvatar,
+                                country_code: face.playerCountry is null ? null : face.playerCountry.name,
+                                hidden: face.isPrivate and not face_viewer,
+                                size: 'xs',
+                            }, with_context = false) -}}
+                        {%- endif -%}
+                    {%- endfor -%}
+                </span>
+                {{ own_icon('relax', 'line', 'bi') }}
+                <span class="text-nowrap" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
+                <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+    {% endset %}
+    {% set times_sheet %}
         {% if is_member and times_pills is not empty %}
             {% set times_chosen = {} %}
             {% for pill in times_pills|filter(pill => pill.isOn) %}
@@ -323,17 +322,20 @@
             {% set times_country %}
                 {# Another tab or another first filter has other countries: only a new id lets the picker be drawn again #}
                 <div id="puzzle-times-country-{{ this.category }}{{ this.onlyFirstTries ? '-first' }}{{ this.onlyUnboxed ? '-unboxed' }}">
-                    <div data-live-ignore>
-                        <select id="times-country" class="form-select" data-model="on(change)|country" data-controller="country-select" aria-label="{{ 'ladder.country'|trans }}">
-                            <option value="">{{ 'forms.country_all'|trans }}</option>
-                            {% if this.country is not null and this.availableCountries[this.country] is not defined %}
-                                <option value="{{ this.country }}" data-icon="fi fi-{{ this.country }}" selected>{{ times_chosen.country }}</option>
-                            {% endif %}
-                            {% for available in this.countries %}
-                                <option value="{{ available.code }}" data-icon="fi fi-{{ available.code }}"{{ this.country == available.code ? ' selected' }}>{{ available.name }} ({{ available.count }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                    {% set lines %}
+                        <option value="">{{ 'forms.country_all'|trans }}</option>
+                        {% if this.country is not null and this.availableCountries[this.country] is not defined %}
+                            <option value="{{ this.country }}" data-icon="fi fi-{{ this.country }}" selected>{{ times_chosen.country }}</option>
+                        {% endif %}
+                        {% for available in this.countries %}
+                            <option value="{{ available.code }}" data-icon="fi fi-{{ available.code }}"{{ this.country == available.code ? ' selected' }}>{{ available.name }} ({{ available.count }})</option>
+                        {% endfor %}
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        kept: true,
+                        attributes: {id: 'times-country', 'data-model': 'on(change)|country', 'data-controller': 'country-select', 'aria-label': 'ladder.country'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 </div>
             {% endset %}
             {% set times_models = {first: 'onlyFirstTries', unboxed: 'onlyUnboxed', favorites: 'onlyFavoritePlayers', mine: 'onlyMyTeams'} %}
@@ -354,7 +356,14 @@
                 is_filtered: times_chosen is not empty,
             }, with_context = false) }}
         {% endif %}
-    </div>
+    {% endset %}
+    {{ include('filters/_place.html.twig', {
+        class: 'mt-2',
+        attributes: {'data-nosnippet': ''},
+        bar: times_bar,
+        end: include('filters/_row_end.html.twig', {after: times_relax}, with_context = false),
+        sheet: times_sheet,
+    }, with_context = false) }}
 
     <div class="ls-list">
 

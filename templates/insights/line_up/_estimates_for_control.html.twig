@@ -14,22 +14,22 @@
     {%- set label = line_up is null
         ? 'insights.line_up.estimates_for.solo_short'|trans
         : (line_up.name ?? 'insights.line_up.estimates_for.you_and'|trans({'%names%': line_up.membersLabel})) -%}
-    {%- set variant = variant|default('pill') -%}
-    {%- set classes = variant == 'line' ? 'dropdown-item' : 'filter-pill' -%}
-    {%- if variant != 'line' -%}<div class="filter-pills{{ is_android() ? ' filter-pills--android' }}">{%- endif -%}
-    {%- if is_web() -%}
-        <button type="button" class="{{ classes }}" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ url }}" data-line-up-sheet-frame-value="estimates-for" data-line-up-sheet-title-value="{{ 'insights.line_up.estimates_for.title'|trans }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimates-for-control">
-    {%- else -%}
-        <a class="{{ classes }}" href="{{ url }}" data-turbo-frame="_top" data-testid="estimates-for-control">
-    {%- endif -%}
     {%- set icon = line_up is null ? 'one' : (line_up.size == 2 ? 'pair' : 'team') -%}
-    {%- if variant == 'line' -%}
-        {{ include('action_list/_line.html.twig', {icon: icon, label: 'insights.line_up.estimates_for.control'|trans({'%who%': label})}, with_context = false) }}
+    {%- set words = 'insights.line_up.estimates_for.control'|trans({'%who%': label}) -%}
+    {%- set opens = is_web() ? {
+        type: 'button',
+        'data-controller': 'line-up-sheet',
+        'data-line-up-sheet-url-value': url,
+        'data-line-up-sheet-frame-value': 'estimates-for',
+        'data-line-up-sheet-title-value': 'insights.line_up.estimates_for.title'|trans,
+        'data-action': 'line-up-sheet#open',
+        'aria-haspopup': 'dialog',
+    } : {href: url, 'data-turbo-frame': '_top'} -%}
+    {%- set opens = opens|merge({'data-testid': 'estimates-for-control'}) -%}
+    {%- if variant|default('pill') == 'line' -%}
+        {%- set tag = is_web() ? 'button' : 'a' -%}
+        <{{ tag }} {{ html_attr({class: 'dropdown-item'}, opens) }}>{{ include('action_list/_line.html.twig', {icon: icon, label: words}, with_context = false) }}</{{ tag }}>
     {%- else -%}
-        {{ own_icon(icon) }}
-        <span class="filter-pill-words">{{ 'insights.line_up.estimates_for.control'|trans({'%who%': label}) }}</span>
-        <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
+        {{- include('filters/_setting.html.twig', {icon: icon, words: words, attributes: opens}, with_context = false) -}}
     {%- endif -%}
-    {%- if is_web() -%}</button>{%- else -%}</a>{%- endif -%}
-    {%- if variant != 'line' -%}</div>{%- endif -%}
 {%- endif -%}

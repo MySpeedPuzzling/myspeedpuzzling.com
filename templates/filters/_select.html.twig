@@ -1,0 +1,12 @@
+{#
+    A list to pick from, in its part of the sheet (_part.html.twig): brands, artists, countries, years.
+
+    Inputs:
+      - attributes (array): id, aria-label and what it writes: a Live model, the `name` in a form, the hook of a script; the
+        controller of the picker with a search in it (tomselect-sync, country-select, marketplace-brand-filter)
+      - options (string): the <option>s
+      - kept (bool): a picker on a Live component: re-renders leave it alone
+#}
+{%- if kept|default(false) %}<div data-live-ignore>{% endif -%}
+<select {{ html_attr({class: 'form-select'}, attributes) }}>{{ options }}</select>
+{%- if kept|default(false) %}</div>{% endif -%}

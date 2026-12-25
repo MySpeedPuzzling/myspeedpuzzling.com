@@ -1,0 +1,13 @@
+{#
+    A select before the pills that is no filter: the period of a page of numbers, or a jump to a month of a long list. Nothing takes it
+    away, "Clear all" leaves it. Its own days are _dates.html.twig with `period`.
+
+    Inputs:
+      - id (string), label (string, translated): read out, the chosen line says it to the eye
+      - attributes (array): the Live model, hooks
+      - options (string): the <option>s
+#}
+<div>
+    <label class="visually-hidden" for="{{ id }}">{{ label }}</label>
+    <select {{ html_attr({id: id, class: 'form-select filter-period'}, attributes) }}>{{ options }}</select>
+</div>

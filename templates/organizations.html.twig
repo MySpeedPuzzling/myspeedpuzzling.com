@@ -37,9 +37,11 @@
             {{ include('_nothing_here.html.twig', {rows: 'events', title: 'organization_page.directory.empty'|trans, test_id: 'organizations-empty'}, with_context = false) }}
         {% else %}
             <div data-controller="organizations-filter">
-            <div class="filter-place mb-2" data-organizations-filter-target="box" hidden>
-                {#- ?q= (the site search's "Show all N organizers") starts the box with that text - the browser filters at once -#}
-                {{ include('filters/_search.html.twig', {
+            {#- ?q= (the site search's "Show all N organizers") starts the box with that text - the browser filters at once -#}
+            {{ include('filters/_place.html.twig', {
+                class: 'mb-2',
+                attributes: {'data-controller': null, 'data-organizations-filter-target': 'box', hidden: ''},
+                search: include('filters/_search.html.twig', {
                     id: 'ev-org-dir-filter-input',
                     value: filter|default(''),
                     placeholder: 'organization_page.directory.filter_placeholder'|trans,
@@ -48,8 +50,8 @@
                         'data-organizations-filter-target': 'input',
                         'data-action': 'input->organizations-filter#filter keydown.esc->organizations-filter#clear',
                     },
-                }, with_context = false) }}
-            </div>
+                }, with_context = false),
+            }, with_context = false) }}
             <ul class="ev-org-dir-list">
                 {% for item in directory.items %}
                     {#- The filter box reads: name, short name, region, country in the page's language and in English -#}

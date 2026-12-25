@@ -110,7 +110,7 @@
             {{ include('filters/_part.html.twig', {key: 'period', icon: 'period', label: 'records.filters.period'|trans, field: field_period}, with_context = false) }}
             {% if is_member %}
                 {% set field_country %}
-                    <select id="records-country" name="country" class="form-select" data-controller="country-select" aria-label="{{ 'ladder.country'|trans }}">
+                    {% set lines %}
                         <option value="">{{ 'forms.country_all'|trans }}</option>
                         {# A country nobody lives in here: without its option the form would drop it #}
                         {% if f.country and countries|filter(player_country => player_country.code == f.country.name) is empty %}
@@ -119,7 +119,11 @@
                         {% for player_country in countries %}
                             <option value="{{ player_country.code }}" data-icon="fi fi-{{ player_country.code }}"{{ f.country and f.country.name == player_country.code ? ' selected' }}>{{ player_country.name }} ({{ player_country.count|plain_number }})</option>
                         {% endfor %}
-                    </select>
+                    {% endset %}
+                    {{ include('filters/_select.html.twig', {
+                        attributes: {id: 'records-country', name: 'country', 'data-controller': 'country-select', 'aria-label': 'ladder.country'|trans},
+                        options: lines,
+                    }, with_context = false) }}
                 {% endset %}
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: chosen.country|default(null), field: field_country}, with_context = false) }}
                 {{ include('filters/_part.html.twig', {key: 'first_try', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'records-first-try', name: 'first_try', on: f.firstTryOnly}}, with_context = false) }}
@@ -132,15 +136,7 @@
             {% endif %}
         {% endset %}
 
-        <div class="filter-place" data-controller="filter-sheet" data-nosnippet>
-            <div class="filter-row">
-                {{ include('filters/_bar.html.twig', {
-                    pills: filter_pills,
-                    sheet: 'records-filters',
-                    clear_url: chosen is not empty ? filters_clear_url : null,
-                    clear_words: 'puzzle_search.filters.clear_all'|trans,
-                }, with_context = false) }}
-            </div>
+        {% set records_sheet %}
             {{ include('filters/_sheet.html.twig', {
                 id: 'records-filters',
                 parts: parts,
@@ -150,7 +146,17 @@
                 clear_words: 'puzzle_search.filters.clear_all'|trans,
                 form: {action: path('records'), hidden: {type: f.type, pieces: pieces}, at_once: true},
             }, with_context = false) }}
-        </div>
+        {% endset %}
+        {{ include('filters/_place.html.twig', {
+            attributes: {'data-nosnippet': ''},
+            bar: include('filters/_bar.html.twig', {
+                pills: filter_pills,
+                sheet: 'records-filters',
+                clear_url: chosen is not empty ? filters_clear_url : null,
+                clear_words: 'puzzle_search.filters.clear_all'|trans,
+            }, with_context = false),
+            sheet: records_sheet,
+        }, with_context = false) }}
 
         {% if f.lockedAsked is not empty %}
             <p class="records-locked-note fs-sm mb-0" data-testid="records-locked-note">

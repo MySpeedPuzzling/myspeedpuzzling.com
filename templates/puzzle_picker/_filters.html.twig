@@ -103,21 +103,15 @@
 {# The list of brands is not in the page (hundreds of them): tomselect-sync fetches it at the first focus. Only the chosen ones,
    with their logos #}
 {% set field_brand %}
-    <select
-        id="picker-brand"
-        class="form-select"
-        name="brand[]"
-        multiple
-        aria-label="{{ 'puzzle_picker.filters.brand.label'|trans }}"
-        data-placeholder="{{ 'puzzle_picker.filters.brand.placeholder'|trans }}"
-        data-controller="tomselect-sync"
-        data-tomselect-sync-options-url-value="{{ path('puzzle_search_filter_options') }}"
-        data-tomselect-sync-options-key-value="manufacturers"
-    >
+    {% set lines %}
         {% for brand_id in criteria.brandIds %}
             <option value="{{ brand_id }}" selected{% if (brand_logos|default({}))[brand_id] is defined %} data-data="{{ {logo: brand_logos[brand_id]|thumbnail('puzzle_small')}|json_encode|e('html_attr') }}"{% endif %}>{{ brand_names[brand_id] ?? brand_id }}</option>
         {% endfor %}
-    </select>
+    {% endset %}
+    {{ include('filters/_select.html.twig', {
+        attributes: {id: 'picker-brand', name: 'brand[]', multiple: '', 'aria-label': 'puzzle_picker.filters.brand.label'|trans, 'data-placeholder': 'puzzle_picker.filters.brand.placeholder'|trans, 'data-controller': 'tomselect-sync', 'data-tomselect-sync-options-url-value': path('puzzle_search_filter_options'), 'data-tomselect-sync-options-key-value': 'manufacturers'},
+        options: lines,
+    }, with_context = false) }}
 {% endset %}
 
 {% set field_collections %}
@@ -130,7 +124,7 @@
             choices: collections|reduce((choices, collection) => choices + {(collection.id): collection.name}, {}),
             counts: collections|reduce((counts, collection) => counts + {(collection.id): collection.count}, {}),
         }, with_context = false) }}
-        <p class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.source.collections_note'|trans }}</p>
+        {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.source.collections_note'|trans}, with_context = false) }}
     {% endif %}
 {% endset %}
 
@@ -144,7 +138,7 @@
             choices: difficulty_tiers|reduce((choices, tier) => choices + {(tier.value): ('puzzle_intelligence.difficulty.tiers.' ~ tier.name)|trans}, {}),
             levels: difficulty_tiers|reduce((levels, tier) => levels + {(tier.value): tier.icon}, {}),
         }, with_context = false) }}
-        <p class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.insights.difficulty_note'|trans }}</p>
+        {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.insights.difficulty_note'|trans}, with_context = false) }}
     {% endif %}
 {% endset %}
 
@@ -165,7 +159,7 @@
             <input class="form-check-input" type="checkbox" name="since_require_solved" value="1" id="picker-since-require-solved" data-filter-toggle-target="field" {{ criteria.sinceRequireSolved ? 'checked' }}>
             <label class="form-check-label fs-sm" for="picker-since-require-solved">{{ 'puzzle_picker.filters.since.require_solved'|trans }}</label>
         </div>
-        <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.since.note'|trans }}</div>
+        {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.since.note'|trans}, with_context = false) }}
     {% endset %}
     {{ include('filters/_switch_with_field.html.twig', {
         id: 'picker-since-on',
@@ -195,7 +189,7 @@
             <input type="number" class="form-control" style="max-width: 6rem;" id="picker-my-time-minutes" name="my_time_minutes" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_MY_TIME_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_MY_TIME_MINUTES') }}" step="1" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.myTimeMinutes ?? '' }}">
             <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
         </div>
-        <div class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.my_time.note'|trans }}</div>
+        {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.my_time.note'|trans}, with_context = false) }}
     {% endset %}
     {{ include('filters/_switch_with_field.html.twig', {
         id: 'picker-my-time-on',
@@ -222,13 +216,14 @@
             <input type="number" class="form-control" style="max-width: 6rem;" id="picker-predicted-max" name="predicted_max" min="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MIN_PREDICTED_MINUTES') }}" max="{{ constant('SpeedPuzzling\\Web\\Value\\PuzzlePickerCriteria::MAX_PREDICTED_MINUTES') }}" step="5" inputmode="numeric" data-filter-toggle-target="field" data-filter-toggle-default="60" value="{{ criteria.predictedMaxMinutes ?? '' }}">
             <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
         </div>
-        <div class="filter-part-hint puzzle-picker-budget-engine mt-2 mb-0">
+        {% set engine %}
             {% if criteria.usesPersonalPrediction %}
                 {{ own_icon('one', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_personal'|trans }}
             {% else %}
                 {{ own_icon('team', 'line', 'bi me-1') }}{{ 'puzzle_picker.filters.budget.engine_community'|trans }}
             {% endif %}
-        </div>
+        {% endset %}
+        {{ include('filters/_hint.html.twig', {text: engine, class: 'puzzle-picker-budget-engine'}, with_context = false) }}
     {% endset %}
     {{ include('filters/_switch_with_field.html.twig', {
         id: 'picker-budget-on',
@@ -255,7 +250,7 @@
                     <span class="fs-sm text-muted">{{ 'puzzle_picker.filters.budget.minutes'|trans }}</span>
                 </div>
             </div>
-            <p class="filter-part-hint mt-2 mb-0">{{ 'puzzle_picker.filters.insights.gap.note'|trans }}</p>
+            {{ include('filters/_hint.html.twig', {text: 'puzzle_picker.filters.insights.gap.note'|trans}, with_context = false) }}
         </div>
     {% endif %}
 {% endset %}

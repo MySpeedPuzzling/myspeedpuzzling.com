@@ -39,10 +39,11 @@
                                     <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
                                 {% elseif sheet.kind is not null and sheet.kind.value not in ['not_puzzles', 'somebody_else'] %}
                                     {% if sheet.parsed %}
-                                        <div data-testid="import-sheet-parsed">
-                                            {{ 'data_import.sheets.understood'|trans({'%understood%': sheet.rowsUnderstood|format_number, '%look%': sheet.rowsNeedLook|format_number}) }}
-                                            {%- if sheet.rowsWaiting > 0 %} · {{ 'data_import.columns.state.waiting_rows'|trans({'%number%': sheet.rowsWaiting|format_number}) }}{% endif %}
-                                            {%- if sheet.rowsLeftOut > 0 %} · {{ 'data_import.columns.state.rows_left_out'|trans({'%number%': sheet.rowsLeftOut|format_number}) }}{% endif %}
+                                        <div class="facts-line facts-line--auto" data-testid="import-sheet-parsed">
+                                            <span>{{ 'data_import.columns.state.understood'|trans({'%number%': sheet.rowsUnderstood|plain_number}) }}</span>
+                                            <span>{{ 'data_import.columns.state.need_look'|trans({'%number%': sheet.rowsNeedLook|plain_number}) }}</span>
+                                            {% if sheet.rowsWaiting > 0 %}<span>{{ 'data_import.columns.state.waiting_rows'|trans({'%number%': sheet.rowsWaiting|plain_number}) }}</span>{% endif %}
+                                            {% if sheet.rowsLeftOut > 0 %}<span>{{ 'data_import.columns.state.rows_left_out'|trans({'%number%': sheet.rowsLeftOut|plain_number}) }}</span>{% endif %}
                                         </div>
                                     {% else %}
                                         <div data-testid="import-sheet-parsing">{{ 'data_import.sheets.parsing'|trans }}</div>
@@ -51,8 +52,8 @@
                             {% endif %}
                         </div>
                     </th>
-                    <td data-testid="import-sheet-rows">{{ sheet.rows|format_number }}</td>
-                    <td data-testid="import-sheet-columns">{{ sheet.columns|format_number }}</td>
+                    <td data-testid="import-sheet-rows">{{ sheet.rows|plain_number }}</td>
+                    <td data-testid="import-sheet-columns">{{ sheet.columns|plain_number }}</td>
                 </tr>
             {% endfor %}
         </tbody>

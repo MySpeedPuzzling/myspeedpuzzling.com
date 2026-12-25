@@ -16007,7 +16007,6 @@ data_import:
         waiting_for_answer: "Espera tu respuesta"
         waiting_for_check: "Espera a que compruebes sus columnas"
         parsing: "Recorriendo sus filas…"
-        understood: "Filas leídas: %understood% · sin poder leer: %look%"
     google:
         title: "Pega un enlace de Hojas de cálculo de Google"
         link_label: "Enlace de la hoja de Google"

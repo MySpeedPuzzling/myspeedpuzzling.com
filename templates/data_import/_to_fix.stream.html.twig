@@ -30,7 +30,7 @@
                 </template>
             </turbo-stream>
             <turbo-stream action="update" target="import-to-fix-left-out-title">
-                <template>{{ 'data_import.to_fix.left_out_title'|trans({'%number%': left_out.total|format_number}) }}</template>
+                <template>{{ 'data_import.to_fix.left_out_title'|trans({'%number%': left_out.total|plain_number}) }}</template>
             </turbo-stream>
         {% else %}
             {# The last one was put back: the block goes, its confirmation stays #}

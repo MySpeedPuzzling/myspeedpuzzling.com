@@ -24,7 +24,7 @@
 
 <div class="mx-auto" style="max-width: 720px;" data-testid="import-added-page" data-import-flow-screen="added_rows" data-rows="{{ counts.added }}" data-total="{{ total }}" data-selecting="{{ selecting ? '1' : '0' }}">
     <h1 class="page-title mb-2">{{ 'data_import.added.title'|trans }}</h1>
-    <p class="text-muted fs-sm mb-2">{{ (batch_id is null ? 'data_import.added.intro' : 'data_import.added.intro_batch')|trans({'%number%': counts.added|format_number}) }}</p>
+    <p class="text-muted fs-sm mb-2">{{ (batch_id is null ? 'data_import.added.intro' : 'data_import.added.intro_batch')|trans({'%number%': counts.added|plain_number}) }}</p>
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.undo'|trans, more: 'data_import.explain.undo_more'|trans, testid: 'import-explain-undo'}, with_context = false) }}
 
     {% if counts.added == 0 and not filtered %}
@@ -61,7 +61,7 @@
                 {# What the button says for 0, 1, 2 … ticked boxes - rendered here, so the script needs no plural rules #}
                 {% set labels = [] %}
                 {% for ticked in 0..rows|length %}
-                    {% set labels = labels|merge([ticked == 0 ? 'data_import.after.list.undo_ticked_plain'|trans : 'data_import.after.list.undo_ticked'|trans({'%count%': ticked, '%number%': ticked|format_number})]) %}
+                    {% set labels = labels|merge([ticked == 0 ? 'data_import.after.list.undo_ticked_plain'|trans : 'data_import.after.list.undo_ticked'|trans({'%count%': ticked, '%number%': ticked|plain_number})]) %}
                 {% endfor %}
                 <form action="{{ path('data_import_undo', {importId: import.importId}) }}" method="get" data-testid="import-added-select-form"
                       data-controller="data-import-ticks" data-data-import-ticks-labels-value="{{ labels|json_encode }}">

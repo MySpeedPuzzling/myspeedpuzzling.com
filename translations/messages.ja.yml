@@ -15998,7 +15998,6 @@ data_import:
         waiting_for_answer: "あなたの回答待ち"
         waiting_for_check: "列の確認待ち"
         parsing: "行を読み取っています…"
-        understood: "読み取れた行: %understood% 件 · 読み取れなかった行: %look% 件"
     google:
         title: "Google スプレッドシートのリンクを貼り付け"
         link_label: "Google スプレッドシートのリンク"

@@ -16007,7 +16007,6 @@ data_import:
         waiting_for_answer: "Wartet auf deine Antwort"
         waiting_for_check: "Wartet darauf, dass du seine Spalten prüfst"
         parsing: "Die Zeilen werden durchgegangen…"
-        understood: "Gelesene Zeilen: %understood% · nicht lesbar: %look%"
     google:
         title: "Google-Sheets-Link einfügen"
         link_label: "Link zur Google-Tabelle"

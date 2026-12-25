@@ -16002,7 +16002,6 @@ data_import:
         waiting_for_answer: "Attend votre réponse"
         waiting_for_check: "Attend que vous vérifiiez ses colonnes"
         parsing: "Lecture de ses lignes…"
-        understood: "Lignes lues : %understood% · non lues : %look%"
     google:
         title: "Coller un lien Google Sheets"
         link_label: "Lien de la feuille Google"

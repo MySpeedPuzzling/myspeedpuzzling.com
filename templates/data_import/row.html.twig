@@ -37,7 +37,7 @@
 {{ include('data_import/_flow_header.html.twig', {import: import, step: 2}) }}
 
 <div class="mx-auto" style="max-width: 560px;" data-testid="import-row-page" data-import-flow-screen="row" data-state="{{ detail.state }}">
-    <h1 class="page-title mb-1">{{ 'data_import.row.title'|trans({'%number%': detail.row.rowNumber|format_number}) }}</h1>
+    <h1 class="page-title mb-1">{{ 'data_import.row.title'|trans({'%number%': detail.row.rowNumber|plain_number}) }}</h1>
     <p class="text-muted fs-sm text-break">{{ sheet_name }}</p>
 
     {% if detail.state == 'left_out' %}

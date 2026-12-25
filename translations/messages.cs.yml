@@ -16006,7 +16006,6 @@ data_import:
         waiting_for_answer: "Čeká na tvoji odpověď"
         waiting_for_check: "Čeká, až zkontroluješ jeho sloupce"
         parsing: "Procházíme jeho řádky…"
-        understood: "Přečtené řádky: %understood% · nepodařilo se přečíst: %look%"
     google:
         title: "Vlož odkaz na Tabulky Google"
         link_label: "Odkaz na tabulku Google"

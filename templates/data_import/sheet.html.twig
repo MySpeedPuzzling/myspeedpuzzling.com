@@ -42,7 +42,7 @@
             {% elseif state in ['parsed', 'waiting'] and sheet.rowsNeedLook > 0 %}
                 <a href="{{ path('data_import_sheet_rows', {importId: import_id, sheetId: sheet.sheetId}) }}"
                    class="btn btn-outline-primary w-100 mt-3 text-wrap d-flex align-items-center justify-content-center" style="min-height: 44px;" data-testid="import-sheet-need-look">
-                    <i class="bi bi-eye me-1"></i>{{ 'data_import.columns.sheet.need_look_link'|trans({'%number%': sheet.rowsNeedLook|format_number}) }}
+                    <i class="bi bi-eye me-1"></i>{{ 'data_import.columns.sheet.need_look_link'|trans({'%number%': sheet.rowsNeedLook|plain_number}) }}
                 </a>
             {% endif %}
         </div>
@@ -82,7 +82,7 @@
                 {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'bi-eye', check_first: check_first, position: check_position|default(null), total: check_total|default(null), time_hint: time_hint} only %}
                     {% block body %}
                         {% if position is not null %}
-                            <p class="fs-xs fw-medium text-uppercase" data-testid="import-sheet-check-position">{{ 'data_import.columns.sheet.check_first.position'|trans({'%number%': position|format_number, '%total%': total|format_number}) }}</p>
+                            <p class="fs-xs fw-medium text-uppercase" data-testid="import-sheet-check-position">{{ 'data_import.columns.sheet.check_first.position'|trans({'%number%': position|plain_number, '%total%': total|plain_number}) }}</p>
                         {% endif %}
                         <p class="notice-title" id="check-first-title">{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_title')|trans }}</p>
                         <p>{{ ('data_import.columns.sheet.check_first.' ~ check_first ~ '_text')|trans }}</p>
@@ -167,7 +167,7 @@
                     {{ include('data_import/_sheet_partner.html.twig', {sheet_partner: sheet_partner}) }}
                 {% endif %}
                 {% if question.rows > 0 %}
-                    <p class="fs-xs text-muted mb-0 mt-2">{{ 'data_import.columns.sheet.question_rows'|trans({'%number%': question.rows|format_number}) }}</p>
+                    <p class="fs-xs text-muted mb-0 mt-2">{{ 'data_import.columns.sheet.question_rows'|trans({'%number%': question.rows|plain_number}) }}</p>
                 {% endif %}
             </div>
         {% endfor %}
@@ -245,7 +245,7 @@
             {% if table is not null %}
                 <p class="fs-sm text-muted">
                     {{ 'data_import.columns.sheet.table'|trans({'%range%': table.range}) }}
-                    {% if tables > 1 %}{{ 'data_import.columns.sheet.more_tables'|trans({'%number%': tables|format_number}) }}{% endif %}
+                    {% if tables > 1 %}{{ 'data_import.columns.sheet.more_tables'|trans({'%number%': tables|plain_number}) }}{% endif %}
                 </p>
             {% endif %}
 

@@ -16250,7 +16250,6 @@ data_import:
         waiting_for_answer: "Waits for your answer"
         waiting_for_check: "Waits for you to check its columns"
         parsing: "Reading through its rows…"
-        understood: "Rows read: %understood% · could not read: %look%"
     google:
         title: "Paste a Google Sheets link"
         link_label: "Link of the Google sheet"

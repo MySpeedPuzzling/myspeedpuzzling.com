@@ -139,9 +139,9 @@ final class ImportParsingTest extends WebTestCase
         $states = $crawler->filter('[data-testid="import-sheet-state"]')->each(static fn ($node): string => trim((string) preg_replace('/\s+/', ' ', $node->text())));
         self::assertSame(
             [
-                'Puzzle list the other sheets point to Rows read: 4 · could not read: 0 · Not imported: 1',
-                'Results Rows read: 5 · could not read: 1 · Not imported: 2',
-                'Results Rows read: 2 · could not read: 0 · Not imported: 1',
+                'Puzzle list the other sheets point to Rows read: 4 Could not read: 0 Not imported: 1',
+                'Results Rows read: 5 Could not read: 1 Not imported: 2',
+                'Results Rows read: 2 Could not read: 0 Not imported: 1',
                 'Not puzzles',
                 'Results Waits for your answer',
             ],

@@ -13,26 +13,29 @@
         {{ include('_seg_switch.html.twig', {options: status_options, label: 'feature_requests.filter.all_statuses'|trans, fit: true}, with_context = false) }}
     </div>
 
-    <div class="d-flex align-items-center gap-2 mb-3">
-        {% set pills = this.filterPills %}
-        {% if pills is not empty %}
-            {{ include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter'}, with_context = false) }}
-        {% endif %}
-        <div class="ms-auto">
-            {{ include('filters/_sort.html.twig', {
-                id: 'feature-requests-sort',
-                chosen: ('feature_requests.sort.' ~ this.chosenSort)|trans,
-                choices: this.sorts|map(sort => {
-                    label: ('feature_requests.sort.' ~ sort)|trans,
-                    chosen: this.chosenSort == sort,
-                    attributes: {'data-action': 'live#action', 'data-live-action-param': 'sortBy', 'data-live-sort-param': sort},
-                }),
-            }, with_context = false) }}
-        </div>
-    </div>
+    {% set items = this.items %}
+    {% set pills = this.filterPills %}
+    {% set order = include('filters/_sort.html.twig', {
+        id: 'feature-requests-sort',
+        chosen: ('feature_requests.sort.' ~ this.chosenSort)|trans,
+        choices: this.sorts|map(sort => {
+            label: ('feature_requests.sort.' ~ sort)|trans,
+            chosen: this.chosenSort == sort,
+            attributes: {'data-action': 'live#action', 'data-live-action-param': 'sortBy', 'data-live-sort-param': sort},
+        }),
+    }, with_context = false) %}
+    {{ include('filters/_place.html.twig', {
+        class: 'mb-3',
+        attributes: {'data-controller': null},
+        bar: pills is empty ? '' : include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter'}, with_context = false),
+        end: include('filters/_row_end.html.twig', {
+            count: items is empty ? '' : 'feature_requests.count'|trans({'%count%': items|length, '%formatted_count%': items|length|plain_number}),
+            count_attributes: {class: ['ls-list'], id: 'feature-requests-count'},
+            after: order,
+        }, with_context = false),
+    }, with_context = false) }}
 
     {# Feature Requests List #}
-    {% set items = this.items %}
     {% if items is empty %}
         {% if this.activeFiltersCount > 0 %}
             {{ include('_nothing_found.html.twig', {

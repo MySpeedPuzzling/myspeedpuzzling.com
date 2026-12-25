@@ -227,6 +227,27 @@ body.conversation-page {
     }
 }
 
+// From edge to edge on a phone: the messages in one card with lines, requests and ignored players as cards of their own
+.card.conversation-list {
+    @include list-edge-to-edge('> .conversation-row');
+
+    @media (max-width: 575.98px) {
+        border-block: 1px solid $border-color;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+.conversation-cards {
+    @include list-edge-to-edge('> * > .card', $gap: true);
+
+    @media (max-width: 575.98px) {
+        > * > .card > .card-body {
+            padding-inline: 0;
+        }
+    }
+}
+
 // The list (messaging/_conversation_list_item.html.twig): the time and the unread number take room only in the name's line,
 // what comes under it has the whole width
 .conversation-row {

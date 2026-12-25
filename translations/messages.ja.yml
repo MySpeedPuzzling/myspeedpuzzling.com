@@ -4783,6 +4783,7 @@ feature_requests:
     comment_placeholder: "この機能アイデアについてのご意見を共有..."
     comment_members_only: "メンバーになってディスカッションに参加"
     add_comment_button: "コメントを追加"
+    count: "提案%formatted_count%件"
     no_requests_yet: "まだ提案はありません。最初のアイデアを共有しましょう！"
     no_comments_yet: "まだコメントはありません。"
     no_comments_yet_write: "まだコメントはありません。最初のコメントを書いてみましょう。"
@@ -14183,6 +14184,7 @@ puzzles_needing_improvement:
     meta:
         title: "改善が必要なパズル - パズルデータベースの充実にご協力ください"
     intro: "これらのパズルはデータベースの情報が不足しています。お手元にある場合やお店で見かけた場合は、情報を追加できます。"
+    how_title: "仕組み"
     how_it_works: "EAN（箱のバーコードの下にある13桁の番号）がないパズルと、画像が小さすぎる・ぼやけているパズルを表示しています。「変更を提案」をクリックして EAN を入力するか、箱の表面のはっきりした写真を追加すると、モデレーターが確認します。承認された変更ごとにカルマがもらえます。"
     karma_link: "カルマとは？"
     order_explained: "まだ誰も提案していないパズルが先に表示されます。"

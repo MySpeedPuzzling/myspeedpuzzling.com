@@ -14,7 +14,14 @@
     ]}) }}
 
     <h1 class="page-title mb-2">{{ 'puzzles_needing_improvement.title'|trans }}</h1>
-    <p class="page-intro">{{ 'puzzles_needing_improvement.intro'|trans }}</p>
+    <p class="page-intro mb-0">{{ 'puzzles_needing_improvement.intro'|trans }}</p>
+    {% embed '_fold.html.twig' with {fold: {title: 'puzzles_needing_improvement.how_title'|trans, more: true, class: 'fs-sm mb-2'}} %}{% block body %}
+        <p class="page-intro fs-sm mb-0">
+            {{ 'puzzles_needing_improvement.how_it_works'|trans }}
+            <a href="{{ path('karma_explainer') }}">{{ 'puzzles_needing_improvement.karma_link'|trans }}</a>
+            {{ 'puzzles_needing_improvement.order_explained'|trans }}
+        </p>
+    {% endblock %}{% endembed %}
 
     {# The filters as pills, all of them once in the sheet (docs/design-system/filters.md) #}
     {% set pills_on = filter_pills|filter(pill => pill.isOn) %}
@@ -218,10 +225,4 @@
         route: 'puzzles_needing_improvement',
         parameters: route_params,
     }, with_context = false) }}
-
-    <p class="page-intro text-muted fs-sm mt-4">
-        {{ 'puzzles_needing_improvement.how_it_works'|trans }}
-        <a href="{{ path('karma_explainer') }}">{{ 'puzzles_needing_improvement.karma_link'|trans }}</a>
-        {{ 'puzzles_needing_improvement.order_explained'|trans }}
-    </p>
 {% endblock %}

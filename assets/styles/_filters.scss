@@ -389,6 +389,11 @@
         min-height: 0;
     }
 
+    // No pills before it (feature requests for a guest): at the end of the line all the same
+    @include media-breakpoint-up(lg) {
+        margin-left: auto;
+    }
+
     > .dropdown {
         min-width: 4.5rem;
         margin-left: auto;

@@ -5,8 +5,8 @@
       - the sharing card: Only me (Share by link; "Use the old link again" after a stop) / Shared by link (the link with
         Share - the system share sheet from a live tap - and Copy, Open, Stop sharing, Reset link) / Paused (Confirm,
         Stop); a private player shares only after the warning dialog (§6.6), never inline;
-      - every item, in the owner's order: drag (or ← →) to arrange (photo_gallery_order_controller.js), make it the
-        cover, remove; an item others are not shown is greyed with the reason (GalleryItemState);
+      - every item, in the owner's order: drag (or ← →) to arrange (photo_gallery_order_controller.js); behind its ⋯
+        make it the cover and remove; an item others are not shown is greyed with the reason (GalleryItemState);
       - Add photos (`gallery_pick`), Edit (modal), Delete.
     Hidden by moderators: only the notice instead of the sharing card (_hidden_notice), with Stop sharing when it is shared.
     The token is only in the link field and the Share / Open targets - never in this page's address (D15).
@@ -212,16 +212,29 @@
                         <div class="gallery-manage-actions">
                             <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-move="earlier" data-action="photo-gallery-order#earlier" aria-label="{{ 'gallery.manage.move_earlier'|trans }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
                             <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-move="later" data-action="photo-gallery-order#later" aria-label="{{ 'gallery.manage.move_later'|trans }}"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-                            {% if not item.isCover and item.photos is not empty %}
-                                <form method="post" action="{{ path('gallery_cover', {galleryId: gallery.galleryId, resultId: item.resultId}) }}">
-                                    <input type="hidden" name="_token" value="{{ csrf }}">
-                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" aria-label="{{ 'gallery.manage.make_cover'|trans }}" title="{{ 'gallery.manage.make_cover'|trans }}" data-testid="my-gallery-make-cover">{{ own_icon('photo', 'line', 'bi') }}</button>
-                                </form>
-                            {% endif %}
-                            <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" class="ms-auto" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'gallery.manage.remove'|trans }}">
-                                <input type="hidden" name="_token" value="{{ csrf }}">
-                                <button type="submit" class="btn btn-sm btn-icon btn-delete btn-hit" aria-label="{{ 'gallery.manage.remove'|trans }}" title="{{ 'gallery.manage.remove'|trans }}" data-testid="my-gallery-remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-                            </form>
+                            {# The arrows stay at hand, what is done once per photo is behind the dots, with words #}
+                            <div class="dropdown ms-auto">
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}" data-testid="my-gallery-more">
+                                    {{ include('_more_icon.html.twig', with_context = false) }}
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, note: result_date(item.solvedAt, item.solvedAtPrecision)}, with_context = false) }}>
+                                    {% if not item.isCover and item.photos is not empty %}
+                                        <li>
+                                            <form method="post" action="{{ path('gallery_cover', {galleryId: gallery.galleryId, resultId: item.resultId}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf }}">
+                                                <button type="submit" class="dropdown-item" data-testid="my-gallery-make-cover">{{ include('action_list/_line.html.twig', {icon: 'photo', label: 'gallery.manage.make_cover'|trans}, with_context = false) }}</button>
+                                            </form>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                    {% endif %}
+                                    <li>
+                                        <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'gallery.manage.remove'|trans }}">
+                                            <input type="hidden" name="_token" value="{{ csrf }}">
+                                            <button type="submit" class="dropdown-item action-list-danger" data-testid="my-gallery-remove">{{ include('action_list/_line.html.twig', {icon: 'bi-x-lg', label: 'gallery.manage.remove'|trans}, with_context = false) }}</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
                         </div>
                     </li>
                 {% endfor %}

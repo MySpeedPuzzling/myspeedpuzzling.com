@@ -25,6 +25,11 @@ registerHooks({
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
         }
 
+        // kept_for_back.js only asks it for the history entry
+        if (specifier === '@hotwired/turbo') {
+            return { url: 'data:text/javascript,export const session = { restorationIdentifier: "entry" };', format: 'module', shortCircuit: true };
+        }
+
         return nextResolve(specifier, context);
     },
 });

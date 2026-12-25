@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Query\GetAchievementHolders;
 use SpeedPuzzling\Web\Query\GetAchievementMedal;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Services\Badges\LaunchStampWindow;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +43,7 @@ final class AchievementDetailController extends AbstractController
         readonly private LaunchStampWindow $launchStampWindow,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private XpFeatureGate $xpFeatureGate,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
     }
 
@@ -79,7 +82,27 @@ final class AchievementDetailController extends AbstractController
             : GetAchievementHolders::LISTED_PER_TIER;
 
         $heldAtLaunch = $this->launchStampWindow->current();
-        $sections = $this->getAchievementHolders->forType($badgeType, $country, $heldAtLaunch, $expandedTier, $shown);
+        $listKey = $badgeType->value . '|' . $country;
+        $keptPerTier = [];
+
+        // Back: every tier as far as it was expanded (assets/kept_rows.js), the page's own request without a tier
+        foreach ($expandedTier === null ? BadgeTier::cases() : [] as $tier) {
+            $kept = $this->requestedKeptRows->of('holders-' . $tier->value);
+
+            if ($kept?->list === $listKey) {
+                $keptPerTier[$tier->value] = $kept->rows;
+            }
+        }
+
+        $sections = $this->getAchievementHolders->forType($badgeType, $country, $heldAtLaunch, $expandedTier, $shown, $keptPerTier);
+        $keptRows = [];
+
+        foreach ($sections as $section) {
+            $listed = count($section->holders);
+            $keptRows[$section->tier->value] = $listed > GetAchievementHolders::LISTED_PER_TIER
+                ? new KeptRows($listKey, $listed)->attribute('holders-' . $section->tier->value)
+                : null;
+        }
 
         // The hero is the viewer's own highest tier (members only - which tiers a player holds is a membership perk),
         // else Bronze: the picture says "this is where you are", never a Diamond nobody asked about. Its number is
@@ -114,6 +137,7 @@ final class AchievementDetailController extends AbstractController
             'viewer_held_at_launch' => $viewerMedal !== null && $heldAtLaunch->holds($viewerMedal->earnedAt),
             'viewer_total' => $viewerTotal,
             'tier_sections' => $sections,
+            'kept_rows' => $keptRows,
             'countries' => CountryFilterOptions::fromCodes($this->getAchievementHolders->countries($badgeType), $request->getLocale()),
             'selected_country' => $country,
             'filter_pills' => [

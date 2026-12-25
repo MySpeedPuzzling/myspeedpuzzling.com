@@ -49,7 +49,8 @@ installDefaultOptionBadges();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
-import { installBackOnTheWeb } from './back_in_place.js';
+import { backReturnsToPlace, installBackOnTheWeb } from './back_in_place.js';
+import { installKeptRows } from './kept_rows.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -98,6 +99,10 @@ installActionLists(Dropdown);
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
+
+    if (backReturnsToPlace()) {
+        installKeptRows(Turbo.session);
+    }
 }
 
 // After Turbo morph/render, cached images lose the "loaded" class.

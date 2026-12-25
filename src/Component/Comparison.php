@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleListInsights;
 use SpeedPuzzling\Web\Services\ComparisonBuilder;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonCriteria;
@@ -40,6 +41,7 @@ use SpeedPuzzling\Web\Value\ComparisonTimes;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -286,6 +288,7 @@ final class Comparison
         private readonly MessageBusInterface $messageBus,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly TranslatorInterface $translator,
+        private readonly RequestedKeptRows $requestedKeptRows,
     ) {
         $this->criteria = ComparisonCriteria::fromUserInput(0, false);
     }
@@ -299,7 +302,23 @@ final class Comparison
             $this->view = $profile->comparisonView->value;
         }
 
+        // Back: as many rows as were shown. Another list (load()) starts from its first page
+        $kept = $this->requestedKeptRows->of('comparison');
+
+        if ($kept !== null) {
+            $this->pagedList = $kept->list;
+            $this->limit = max(ComparisonCriteria::PAGE_SIZE, $kept->rows);
+        }
+
         $this->load();
+    }
+
+    /**
+     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        return $this->limit > ComparisonCriteria::PAGE_SIZE ? new KeptRows($this->pagedList, $this->limit)->attribute('comparison') : null;
     }
 
     #[PreReRender]

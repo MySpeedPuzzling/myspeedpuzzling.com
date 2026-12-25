@@ -20,12 +20,14 @@ use SpeedPuzzling\Web\Results\MarketplaceListingItem;
 use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Results\LineUpEstimates;
 use SpeedPuzzling\Web\Results\PersonalEstimates;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
@@ -181,6 +183,7 @@ final class MarketplaceListing
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private ResolveListEstimates $resolveListEstimates,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
     }
 
@@ -237,6 +240,26 @@ final class MarketplaceListing
         if (in_array($this->sort, GetMarketplaceListings::DIFFICULTY_SORTS, true) && $this->isMember() === false) {
             $this->sort = 'newest';
         }
+    }
+
+    // Back: as many rows as were shown, of the same list only. After normalizePieces(): the filters are in the list's key
+    #[PostMount(priority: -10)]
+    public function openAsItWasLeft(): void
+    {
+        $kept = $this->requestedKeptRows->of('marketplace');
+
+        if ($kept !== null && $kept->list === $this->computeFilterHash()) {
+            $this->filterHash = $kept->list;
+            $this->page = max(1, (int) ceil($kept->rows / self::PER_PAGE));
+        }
+    }
+
+    /**
+     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        return $this->page > 1 ? new KeptRows($this->filterHash, $this->page * self::PER_PAGE)->attribute('marketplace') : null;
     }
 
     #[PreReRender]

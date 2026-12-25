@@ -19,7 +19,7 @@ final class BackOnTheWebTest extends TestCase
 {
     private const string SETUP = <<<'JS'
         import { backReturnsToPlace, installBackOnTheWeb } from './assets/back_in_place.js';
-        const doc = Object.assign(new EventTarget(), { documentElement: { style: {}, hasAttribute: (name) => on && name === 'data-back-in-place' } });
+        const doc = Object.assign(new EventTarget(), { querySelector: () => null, documentElement: { style: {}, hasAttribute: (name) => on && name === 'data-back-in-place' } });
         const win = { document: doc, location: { href: '/here' }, innerHeight: 800, scrollY: 0, scrollTo(x, y) { this.scrollY = y; } };
         // Turbo's History: start() gives the entry a new identifier
         const history = {
@@ -98,7 +98,7 @@ final class BackOnTheWebTest extends TestCase
      */
     public function testAMuchShorterPageStartsAtTheTop(): void
     {
-        self::assertSame('0 4400 4400', $this->script(<<<'JS'
+        self::assertSame('0 4400 4400 3724', $this->script(<<<'JS'
             const seen = [];
             for (const [action, y] of [['restore', 9000], ['restore', 5200], ['advance', 9000]]) {
                 doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
@@ -107,6 +107,13 @@ final class BackOnTheWebTest extends TestCase
                 doc.dispatchEvent(new Event('turbo:load'));
                 seen.push(win.scrollY);
             }
+            // Kept rows, but not all of them: the last one with "Show more" at the bottom of the screen
+            doc.querySelector = () => ({ querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 100 }) }) });
+            history.data = { scrollPosition: { x: 0, y: 9000 } };
+            win.scrollY = 4400;
+            doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: 'restore' } }));
+            doc.dispatchEvent(new Event('turbo:load'));
+            seen.push(win.scrollY);
             process.stdout.write(seen.join(' '));
             JS));
     }
@@ -123,6 +130,82 @@ final class BackOnTheWebTest extends TestCase
             history.start();
             process.stdout.write(`${history.restorationIdentifier} ${history.location}`);
             JS));
+    }
+
+    /**
+     * kept_rows.js: what a list says on leaving goes with the request of Back to that very entry - never with a link to the
+     * same page, a frame on it, another entry or a list that was left as it came (KeptRowsTest has the server's part)
+     */
+    public function testBackAsksForTheRowsThatWereShown(): void
+    {
+        $output = $this->script(<<<'JS'
+            const { installKeptRows } = await import('./assets/kept_rows.js');
+            const kept = new Map();
+            const shown = (...lists) => { doc.querySelectorAll = () => lists.map((keptRows) => ({ dataset: { keptRows } })); };
+            Object.assign(win, new EventTarget(), { addEventListener: (name, run) => { win[name] = run; }, sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) } });
+            const session = { history, navigator: { currentVisit: null } };
+            installKeptRows(session, win);
+            const open = (entry) => { history.restorationIdentifier = entry; doc.dispatchEvent(new Event('turbo:load')); };
+            // Turbo sends the request before it says `turbo:visit`, and its history stands on the new entry by then
+            const visit = (action, entry, target = doc.documentElement) => {
+                history.restorationIdentifier = entry;
+                session.navigator.currentVisit = { action, restorationIdentifier: entry };
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: target });
+                doc.dispatchEvent(request);
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                doc.dispatchEvent(new Event('turbo:load'));
+                return decodeURIComponent(headers['X-Kept-Rows'] ?? '-');
+            };
+            const seen = [];
+            open('a');
+            shown('{"of":"é"}', '{"of":"b"}');
+            seen.push(visit('advance', 'b'));
+            shown();
+            seen.push(visit('advance', 'a2'), visit('restore', 'b'), visit('restore', 'a', {}), visit('restore', 'a'));
+            // Left again as it came: the number is gone
+            seen.push(visit('advance', 'c'), visit('restore', 'a'));
+            // A full page load away
+            shown('{"of":"c"}');
+            win.pagehide();
+            seen.push(visit('restore', 'a'));
+            shown('x'.repeat(5000));
+            visit('advance', 'd');
+            seen.push(visit('restore', 'a'));
+            process.stdout.write(seen.join(' '));
+            JS);
+
+        self::assertSame('- - - - [{"of":"é"},{"of":"b"}] - - [{"of":"c"}] -', $output);
+    }
+
+    /**
+     * kept_for_back.js: what a script had opened (the events page's year of past events) belongs to the history entry - the
+     * same page visited anew starts as it always does
+     */
+    public function testWhatAScriptOpenedIsKeptForTheEntry(): void
+    {
+        $script = <<<'JS'
+            const { registerHooks } = await import('node:module');
+            registerHooks({ resolve: (name, context, next) => name === '@hotwired/turbo' ? { url: 'data:text/javascript,export const session = globalThis.turboSession;', format: 'module', shortCircuit: true } : next(name, context) });
+            const kept = new Map();
+            Object.assign(globalThis, { window: win, turboSession: { restorationIdentifier: 'a' } });
+            Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) } });
+            const { keepForBack, keptForBack } = await import('./assets/kept_for_back.js');
+            const seen = [keptForBack('year')];
+            keepForBack('year', { year: 2025, all: true });
+            turboSession.restorationIdentifier = 'b';
+            seen.push(keptForBack('year'));
+            turboSession.restorationIdentifier = 'a';
+            seen.push(keptForBack('year'), keptForBack('other'), kept.size);
+            Object.defineProperty(globalThis, 'sessionStorage', { get() { throw new Error('blocked'); } });
+            keepForBack('year', 1);
+            seen.push(keptForBack('year'));
+            process.stdout.write(JSON.stringify(seen));
+            JS;
+
+        self::assertSame('[null,null,{"year":2025,"all":true},null,1,null]', $this->script($script));
+        self::assertSame('[null,null,null,null,0,null]', $this->script($script, on: false));
     }
 
     private function script(string $script, bool $on = true): string

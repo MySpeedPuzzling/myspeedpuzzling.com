@@ -1,4 +1,4 @@
-<div {{ attributes }}>
+<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
     {# Marketplace at events (docs/features/marketplace/11-events.md): an event picked = the going sellers' listings,
        bringing first, shipping filters off #}
     {% set chosen_event = this.chosenEvent %}

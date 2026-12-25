@@ -11,9 +11,11 @@ use SpeedPuzzling\Web\Results\PlayerRatingEntry;
 use SpeedPuzzling\Web\Results\RatingMove;
 use SpeedPuzzling\Web\Services\CountryFilterOptions;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -108,7 +110,34 @@ final class MspRatingLadder
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
         readonly private TranslatorInterface $translator,
+        readonly private RequestedKeptRows $requestedKeptRows,
     ) {
+    }
+
+    // Back: as far as the board was opened. Another list (populate()) starts from its top
+    #[PostMount(priority: 30)]
+    public function openAsItWasLeft(): void
+    {
+        $kept = $this->requestedKeptRows->of('rating');
+
+        if ($kept !== null) {
+            $this->pagedList = $kept->list;
+            $this->limit = max(LeaderboardWindow::BOARD_TOP_ROWS, $kept->rows);
+            $this->aboveOwnRow = max(LeaderboardWindow::NEIGHBOURS, $kept->above);
+            $this->belowOwnRow = max(LeaderboardWindow::NEIGHBOURS, $kept->below);
+        }
+    }
+
+    /**
+     * What Back asks for again, null while nothing was opened (assets/kept_rows.js)
+     */
+    public function getKeptRows(): null|string
+    {
+        if ([$this->limit, $this->aboveOwnRow, $this->belowOwnRow] === [LeaderboardWindow::BOARD_TOP_ROWS, LeaderboardWindow::NEIGHBOURS, LeaderboardWindow::NEIGHBOURS]) {
+            return null;
+        }
+
+        return new KeptRows($this->pagedList, $this->limit, $this->aboveOwnRow, $this->belowOwnRow)->attribute('rating');
     }
 
     // The "⋯ N more" row: every row it counts, so the ranking runs on without a break down to the viewer

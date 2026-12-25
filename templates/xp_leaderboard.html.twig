@@ -284,6 +284,10 @@
                         },
                     }) }}
                 {% endif %}
+                {% if kept_rows is not null %}
+                    {# What Back asks for again, at the list's end (assets/kept_rows.js) #}
+                    <div data-kept-rows="{{ kept_rows }}"></div>
+                {% endif %}
             </turbo-frame>
         {% endif %}
     {% endif %}

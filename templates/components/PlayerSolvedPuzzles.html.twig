@@ -1,4 +1,4 @@
-<div {{ attributes }}>
+<div {{ attributes.defaults({'data-kept-rows': this.keptRows}) }}>
 {% if this.nothingSolved %}
     {# Nothing to filter, to sort or to switch between #}
     {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}

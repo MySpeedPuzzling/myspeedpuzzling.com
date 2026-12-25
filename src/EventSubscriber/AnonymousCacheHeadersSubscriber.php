@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
@@ -58,6 +59,8 @@ final class AnonymousCacheHeadersSubscriber implements EventSubscriberInterface
             // Turbo Frame fragments share the URL with the full page - caching
             // either under that URL would serve the wrong variant to the other.
             || $request->headers->has('Turbo-Frame')
+            // Back asked for as many rows as were shown (RequestedKeptRows): one visitor's page, not everybody's
+            || $request->headers->has(RequestedKeptRows::HEADER)
             // The edge bot-blocker turned analytics off for this visitor (base
             // template drops the GA controller) - a shared cache must never
             // hand that GA-less variant to real visitors.

@@ -1603,8 +1603,9 @@ the finished first, the newest tap on top, so every finish moved a tile to the t
 page boundary - between the host aiming and pressing. **A tile never moves under the host's pointer now**, the way the
 venue page's lists hold (`HeldList`, `FreshControls`):
 
-- **The order is held while the host is at the grid** (`console_grid.js orderHeld()`): the pointer over the grid or the
-  spotlight (however long it rests there), a touch of either within `HOLD_ORDER_MS` (3 s, the rows' and `HeldList`'s
+- **The order is held while the host is at the grid** (`console_grid.js orderHeld()`): a mouse over the grid or the
+  spotlight (however long it rests there - asked of the page, `:hover`, so no lost enter / leave can stick; never on a
+  touch screen, whose `:hover` sticks after a tap), a touch of either within `HOLD_ORDER_MS` (3 s, the rows' and `HeldList`'s
   quiet time - a move, a press, a key, the wheel, focus; leaving counts as a touch), the spotlight open (← → walk the
   order the host sees), or a "Bring to the stage" / "Thank you" waiting for its answer. The first drawing takes the
   order as it is.
@@ -1796,7 +1797,8 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   (`COMPETITION_EDIT`'s set: creator, maintainers, the series' and organization's team; an admin). The link's API is
   stateless, so the signed-in browser does not count - only whose link it is; a join-link guest without a player is
   never the team. Readers: `ApiStageController` (the answer via `OnlineStageView::forViewer(…, draftTeam:)` and the
-  solver's `live` / `voices` for "Hear the stage"), `isLive()`; `StageGuestRules::assertMayStand()` refuses anybody
+  solver's `live` / `voices` for "Hear the stage"; a stranger's read of a draft counts in nobody's "N watching" -
+  `StageAudience` hears only the team's), `isLive()` (no caller today); `StageGuestRules::assertMayStand()` refuses anybody
   else on a draft (`draft_team_only`, "This event is a draft: only its team is on the stage…", 6 locales), so a
   stranger is never asked onto it nor stands there. Unchanged and closed: `forPublic()` (spectators, the program
   page) and every public surface of a draft (`DraftCanaryTest` reads through a stranger's link and a guest's).

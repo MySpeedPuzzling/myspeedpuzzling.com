@@ -109,12 +109,12 @@ export class ConsoleVideo {
         this.spotlightId = null;
 
         // A tile never moves under the host's pointer (console_grid.js orderHeld()): the ids as drawn last (null = take
-        // the console's order as it is), whether the pointer is over the grid or the spotlight, the host's last touch,
-        // the page as drawn last and when each tile of it last moved
+        // the console's order as it is), whether a pointer can rest over the grid (a mouse - a touch screen's `:hover`
+        // sticks after a tap), the host's last touch, the page as drawn last and when each tile of it last moved
         this.now = now;
         this.heldIds = null;
         this.orderIsHeld = false;
-        this.pointerInside = false;
+        this.hoverCapable = typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(hover: hover)').matches === true;
         this.touchedAtMs = -Infinity;
         this.drawnPage = null;
         this.movedAt = new Map();
@@ -291,26 +291,29 @@ export class ConsoleVideo {
     }
 
     /**
-     * The host at the grid or the spotlight: over it, or touched it a moment ago - the tiles keep their places
-     * (orderHeld()). Leaving counts as a touch: the order comes HOLD_ORDER_MS later, with the next drawing
+     * The host touched the grid or the spotlight a moment ago - the tiles keep their places (orderHeld()). Leaving
+     * counts as a touch: the order comes HOLD_ORDER_MS later, with the next drawing
      */
     watchPointer(target) {
         const touch = () => {
             this.touchedAtMs = this.now();
         };
 
-        this.listen(target, 'pointerenter', () => {
-            this.pointerInside = true;
-            touch();
-        });
-        this.listen(target, 'pointerleave', () => {
-            this.pointerInside = false;
-            touch();
-        });
-
-        for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin']) {
+        for (const type of ['pointerenter', 'pointerleave', 'pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin']) {
             this.listen(target, type, touch, { passive: true });
         }
+    }
+
+    /**
+     * A mouse rests over the grid or the spotlight now - asked of the page itself (`:hover`), so no enter / leave can
+     * get lost (a spotlight closed by Esc under the pointer, another tab); never on a touch screen, whose `:hover` sticks
+     */
+    pointerOver() {
+        if (this.hoverCapable !== true) {
+            return false;
+        }
+
+        return [this.grid, this.spot?.section].some((element) => element?.matches?.(':hover') === true);
     }
 
     // ---------------------------------------------------------------- the hall
@@ -434,7 +437,7 @@ export class ConsoleVideo {
         const nowMs = this.now();
         this.orderIsHeld = orderHeld({
             drawn: this.heldIds !== null,
-            pointerInside: this.pointerInside,
+            pointerInside: this.pointerOver(),
             touchedAtMs: this.touchedAtMs,
             nowMs,
             spotlightOpen: this.spotlightId !== null,

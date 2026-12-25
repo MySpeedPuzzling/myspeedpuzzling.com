@@ -144,15 +144,18 @@ const scenarios = {
 
     async 'tiles stand still in the console: a finish under the pointer changes the tile, not the order; pages stay; the order comes once away'() {
         let now = 100_000;
+        let hovering = false;
         const console_ = new ConsoleVideo({
             element: { querySelector: () => null, contains: () => true },
-            grid: null,
+            grid: { matches: (selector) => selector === ':hover' && hovering },
             config: { pageSize: 2 },
             t: (key) => key,
             serverNow: () => NOW,
             render: () => {},
             now: () => now,
         });
+        // A mouse: its pointer rests over the grid (`:hover`)
+        console_.hoverCapable = true;
         const people = { anna: null, bert: null, cecil: null, dora: null, emil: null };
         const shown = () => Object.entries(people).map(([id, finishMs]) => item(id, finishMs));
         const ids = (drawn) => drawn.map((entry) => entry.participant.participantId);
@@ -160,7 +163,7 @@ const scenarios = {
         assert.deepEqual(ids(console_.arrange(shown())), ['anna', 'bert'], 'the first drawing: by name');
 
         // The host's pointer comes over the grid; Emil finishes - his tile changes, nobody moves
-        console_.pointerInside = true;
+        hovering = true;
         console_.touchedAtMs = now;
         people.emil = NOW - 1_000;
         now += 10_000;
@@ -172,7 +175,7 @@ const scenarios = {
         assert.deepEqual([console_.pageInfo.from, console_.pageInfo.to, console_.pageInfo.total], [3, 4, 5]);
 
         // Away from the grid: still held for HOLD_ORDER_MS, then the console's order - on the page the host is on
-        console_.pointerInside = false;
+        hovering = false;
         console_.touchedAtMs = now;
         now += HOLD_ORDER_MS - 1;
         assert.deepEqual(ids(console_.arrange(shown())), ['cecil', 'dora']);
@@ -201,38 +204,40 @@ const scenarios = {
 
     async 'tiles stand still in the console: a filter\'s leaver keeps the place while held, another filter takes its own order at once, the spotlight and a stage act hold'() {
         let now = 100_000;
+        let hovering = false;
         const console_ = new ConsoleVideo({
             element: { querySelector: () => null, contains: () => true },
-            grid: null,
+            grid: { matches: (selector) => selector === ':hover' && hovering },
             config: { pageSize: 3 },
             t: (key) => key,
             serverNow: () => NOW,
             render: () => {},
             now: () => now,
         });
+        console_.hoverCapable = true;
         const everybody = [item('anna'), item('bert'), item('cecil'), item('dora')];
         const ids = (drawn) => drawn.map((entry) => entry.participant.participantId);
 
         assert.deepEqual(ids(console_.arrange(everybody, everybody)), ['anna', 'bert', 'cecil']);
         // "Not ready" shows three; Bert gets ready while the pointer is there: his tile stays (with his new state)
-        console_.pointerInside = true;
+        hovering = true;
         const notReady = everybody.filter((entry) => entry.participant.participantId !== 'bert');
         assert.deepEqual(ids(console_.arrange(notReady, everybody)), ['anna', 'bert', 'cecil']);
         // Away: he goes, the others close up
-        console_.pointerInside = false;
+        hovering = false;
         console_.touchedAtMs = now;
         now += HOLD_ORDER_MS;
         assert.deepEqual(ids(console_.arrange(notReady, everybody)), ['anna', 'cecil', 'dora']);
 
         // The host picks another filter: its own order at once, even with the pointer there
-        console_.pointerInside = true;
+        hovering = true;
         console_.releaseOrder();
         const finished = [item('dora', NOW - 5_000), item('bert', NOW - 1_000)];
         assert.deepEqual(ids(console_.arrange(finished, everybody)), ['bert', 'dora']);
         assert.deepEqual([...console_.movedAt.keys()].sort(), ['cecil', 'dora'], 'the host\'s own filter moved nothing under them; the closing-up before did');
 
         // The spotlight open: held without the pointer - ← → walk the order the host sees
-        console_.pointerInside = false;
+        hovering = false;
         now += HOLD_ORDER_MS;
         const all = [item('anna'), item('bert'), item('cecil', NOW - 9_000), item('dora')];
         console_.releaseOrder();
@@ -252,6 +257,13 @@ const scenarios = {
         console_.busyStage.clear();
         console_.arrange(later, later);
         assert.deepEqual(console_.orderedIds, ['dora', 'cecil', 'anna', 'bert'], 'nothing holds it: the newest finish on top');
+
+        // A touch screen: its `:hover` sticks after a tap - only the touch's 3 s hold the order there
+        console_.hoverCapable = false;
+        hovering = true;
+        assert.equal(console_.pointerOver(), false);
+        console_.hoverCapable = true;
+        assert.equal(console_.pointerOver(), true);
     },
 
     async 'paging: 25 tiles a page, a page out of range is the nearest one, 1-based range for the pager'() {

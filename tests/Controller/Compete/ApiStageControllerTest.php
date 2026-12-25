@@ -127,6 +127,8 @@ final class ApiStageControllerTest extends WebTestCase
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
         self::assertIsString(self::at($this->read(), 'me', 'invite'));
         self::assertSame('draft_team_only', $acts->ask($day, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, self::HOST), 'nobody else');
+        // Who watches: the team's reads only - the stranger's links read the stage all along and count for nobody
+        self::assertSame(0, self::at($this->read(), 'me', 'audience'), 'only this page of the team reads it');
 
         // Never public: the spectators' answer of a draft stays empty
         $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);

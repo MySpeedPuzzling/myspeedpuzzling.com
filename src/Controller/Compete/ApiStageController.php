@@ -36,7 +36,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * own microphone off: their hall ids are `muted` (StageMutedGuests - the tiles say "Muted"), and `me.muted` tells the
  * guest's own page to publish no microphone. `me.audience`: how many watch now
  * (StageAudience), only with an invitation or while the person stands there. Every read that is not refused, and a
- * solver's `?hear=1`, counts the link as watching.
+ * solver's `?hear=1`, counts the link as watching - of a draft only the team's (nobody else sees it).
  *
  * A read of its own, beside `venue` (§0 lists the stage in `venue`): it keeps the lounge's answer as it is, and the
  * stage is cached and signalled on its own (`online.stage`). Read on that signal (spread over 2 s, at most once per 3 s),
@@ -103,7 +103,7 @@ final class ApiStageController extends AbstractController
         if ($refused === StageAccess::STILL_SOLVING) {
             // "Hear the stage" (lounge_talk_panel.js asks with `hear=1`): counted as watching, and the voices alone - no
             // picture, no id of anybody beyond them (§3 "Who sees and hears it")
-            if ($request->query->getBoolean('hear')) {
+            if ($request->query->getBoolean('hear') && $mayHaveStage) {
                 $this->stageAudience->seen($day, $participantId, $this->api->nowMs());
             }
 
@@ -129,7 +129,11 @@ final class ApiStageController extends AbstractController
         $muted = $this->mutedOf($day, $stage);
         $voices = $this->voicesOf($day, $stage, $muted);
 
-        $this->stageAudience->seen($day, $participantId, $this->api->nowMs());
+        // Who watches: whoever has the stage - a draft's stranger, answered `stage: null`, is nobody's audience
+        if ($mayHaveStage) {
+            $this->stageAudience->seen($day, $participantId, $this->api->nowMs());
+        }
+
         // A host asked this person to the stage (§3 "People on the stage"): the invitation's id from the cache (one read,
         // no statement; the row decides on the answer - ApiStageAnswerController)
         $invite = $this->stageInviteSignal->open($day, $participantId);

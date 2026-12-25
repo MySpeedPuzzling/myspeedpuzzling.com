@@ -434,6 +434,44 @@ export default function (test) {
         assert.equal(acted.length, 0);
     });
 
+    test('the preview: closed by Android\'s system Back (`close` without a `cancel`) it is answered as Cancel, nothing left in the page', async () => {
+        const { view, acted, announced } = await setup();
+        const done = view.makeTeam(['p-ana', 'p-pat'], 'r-pairs');
+        await tick();
+        openDialog().close();
+        await done;
+        await tick();
+        assert.equal(document.querySelector('dialog.sheet-preview'), null);
+        assert.equal(acted.length, 0);
+        assert.equal(announced.at(-1), 'make_team_cancelled');
+    });
+
+    test('the preview of a paste is a long window: below a strip of the page on a phone\'s web, the whole screen with × first in the Android app; a new pair is as high as its few lines', async () => {
+        const paste = (view) => view.paste({ row: '__new', col: 'name' }, [['Robin Sampler', 'cz']], [{ row: '__new', col: 'name' }]);
+        const pair = (view) => view.makeTeam(['p-ana', 'p-pat'], 'r-pairs');
+
+        for (const [open, app, tall, screen, first] of [
+            [paste, '', true, false, 'H2'],
+            [paste, 'native-app', false, false, 'H2'],
+            [paste, 'native-app platform-android', false, true, 'BUTTON'],
+            [pair, '', false, false, 'H2'],
+            [pair, 'native-app platform-android', false, false, 'H2'],
+        ]) {
+            const { view } = await setup();
+            document.documentElement.className = app;
+            open(view);
+            await tick();
+            const dialog = openDialog();
+            const frame = dialog.querySelector('.modal-dialog').classList;
+            assert.deepEqual([frame.contains('modal-sheet-sm-down'), frame.contains('modal-fullscreen')], [tall, screen], app);
+            assert.equal(dialog.querySelector('.modal-header').firstElementChild.tagName, first, app);
+            assert.ok(dialog.querySelector('.modal-footer [data-preview-confirm]'));
+            dialog.querySelector('.btn-close').click();
+            await tick();
+            assert.equal(document.querySelector('dialog.sheet-preview'), null, app);
+        }
+    });
+
     test('NIT: the large-removal check counts who really goes (refused people left out), says it, takes full-width digits', async () => {
         const state = smallState();
         state.people.push(person('p-x1', 'Xia One'), person('p-x2', 'Xia Two'), person('p-x3', 'Xia Three'));

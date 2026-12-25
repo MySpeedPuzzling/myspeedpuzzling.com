@@ -8,7 +8,8 @@
 
 const TEXT = 'textarea, [contenteditable], input:not([type]), input[type=text], input[type=email], input[type=number], input[type=url], input[type=tel]';
 // An answer to a sent form that says what to correct: what it holds is still not saved
-const TO_CORRECT = 'form[method=post i] .is-invalid';
+// (a step of a wizard says so itself: "Is it one of these?" marks no field)
+const TO_CORRECT = 'form[method=post i] .is-invalid, form[method=post i][data-wizard-step-refused-value="true"]';
 
 export class UnsavedTyping {
     constructor(doc = document) {

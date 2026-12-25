@@ -41,6 +41,42 @@
     }
 }
 
+// The steps that add a past event: as wide as every form (docs/design-system/forms.md), one width from the first step to the
+// last. The questions are the shared groups of fields, a list runs from edge to edge on a phone
+.wz-main.wz-main--form {
+    max-width: 39rem;
+
+    // "Find the puzzle", a part of other steps too: a name like those beside it
+    .form-label {
+        display: block;
+        margin-bottom: $form-label-margin-bottom;
+        color: $form-label-color;
+        font-size: $form-label-font-size;
+        line-height: 1.35;
+    }
+
+    // The space between them is the grid's, below the last one the group's
+    .mng-field-narrow > .field,
+    .wz-fields > .field,
+    .wz-fields > * > .field {
+        margin-bottom: 0;
+    }
+
+    .mng-card--list {
+        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label');
+
+        @media (max-width: 575.98px) {
+            border-width: 1px 0;
+            border-radius: 0;
+            box-shadow: none;
+
+            .mng-card-head {
+                border-radius: 0;
+            }
+        }
+    }
+}
+
 // The name stands above the steps' bar there
 .wz-crumbs .breadcrumb-item.active {
     @include media-breakpoint-down(lg) {
@@ -624,6 +660,29 @@ a.wz-step-line {
     outline: 0;
 }
 
+// Another answer on the page leads on ("Is it one of these?"): white, at the same place
+.wz-bar > .wz-bar-next {
+    flex: none;
+    margin-left: auto;
+    padding-right: 1.25rem;
+    padding-left: 1.25rem;
+}
+
+// Two buttons with long words: without the arrow each stays on one line
+.wz-bar--skip {
+    @include media-breakpoint-down(md) {
+        > .btn {
+            min-width: 0;
+            padding-right: 1rem;
+            padding-left: 1rem;
+        }
+
+        > .btn-primary > .bi {
+            display: none;
+        }
+    }
+}
+
 // What the buttons do, in one line over them
 .wz-bar-line {
     flex: 1 0 100%;
@@ -976,6 +1035,12 @@ html:has(.wz-bar) {
         margin: 0;
         overflow-wrap: anywhere;
     }
+}
+
+// Not in a card
+.wz-facts--plain > div {
+    padding-right: 0;
+    padding-left: 0;
 }
 
 .wz-facts--edit > div {
@@ -1334,12 +1399,42 @@ html:has(.wz-bar) {
     }
 }
 
+// The category beside the search on a computer, so a few puzzles and "Another puzzle" stay in sight
 .wz-past-row {
-    display: grid;
-    gap: .75rem 1.25rem;
-
     @include media-breakpoint-up(md) {
-        grid-template-columns: 12rem minmax(0, 1fr);
+        display: grid;
+        grid-template-columns: 9rem minmax(0, 1fr);
+        gap: 0 1.25rem;
+
+        .wz-fields {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    [data-event-wizard-puzzle-search] {
+        padding-bottom: .5rem;
+    }
+
+    @include media-breakpoint-down(md) {
+        .field > .form-select {
+            max-width: 12rem;
+        }
+    }
+}
+
+[data-event-wizard-past-another] {
+    @include media-breakpoint-down(md) {
+        margin-top: 1rem;
+    }
+}
+
+// The rounds the event has already, above the new ones
+.wz-had {
+    margin-bottom: 1.5rem;
+
+    @include media-breakpoint-down(md) {
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid $mng-line;
     }
 }
 
@@ -1702,6 +1797,18 @@ html:has(.wz-bar) {
 .wz .date-picker.is-invalid,
 .wz .date-picker.is-invalid ~ .form-control {
     background-image: none;
+}
+
+.wz-day-icon {
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    z-index: 5;
+    color: $mng-muted;
+    font-size: 1.125rem;
+    line-height: 1;
+    transform: translateY(-50%);
+    pointer-events: none;
 }
 
 // "Find the puzzle": the other way to it is a quiet one

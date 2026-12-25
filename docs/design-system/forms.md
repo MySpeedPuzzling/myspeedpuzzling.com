@@ -2,7 +2,8 @@
 
 One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors and ticks reach the whole site through
 `assets/styles/_variables.scss` ("Forms"), `components/_field.scss` and `_tom-select.scss`. Names, stars, switches and the end of
-a form come from `templates/form/` and are switched on form by form. Organiser pages keep their " * Required" for now.
+a form come from `templates/form/` and are switched on form by form. Organiser pages keep their " * Required" for now;
+the event wizard's steps for a past event have the star.
 
 ## A Symfony form
 
@@ -57,7 +58,7 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
-| `form/_section.html.twig` | fields that belong together (`{% embed %}`): a thin line between groups on a phone and in a window, the white card on a computer |
+| `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby): a thin line between groups on a phone and in a window, the white card on a computer |
 | `form/_player_or_name.html.twig` | "a player code or a name" (lend, borrow, pass on, reserve, sell): the box, below it the player's favourites and the people of their conversations |
 | `form/_end.html.twig` | the end of the form |
 

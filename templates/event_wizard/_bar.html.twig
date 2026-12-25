@@ -1,6 +1,7 @@
 {#
     Back and Continue, at the bottom of the window (the last thing in the step's form). `back` (url|null), `label` (default
     "Continue"), `note` (HTML, beside the button), `attr` (raw, the button's), `href` (the button is a link: nothing to save), `arrow` (default true),
+    `quiet` (true: a white button, another answer above it leads on),
     `review` (url|null): opened by Review's "Edit" (?from=review, ReviewReturn) the step goes back there, both
     ways (?from=done: to "All set", whose address `review` is then)
 #}
@@ -17,6 +18,6 @@
     {% if href|default(null) is not null %}
         <a href="{{ href }}" class="btn btn-primary"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ label|default('event_wizard.continue'|trans) }}{% if arrow ?? true %}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>{% endif %}</a>
     {% else %}
-        <button type="submit" class="btn btn-primary"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ label|default('event_wizard.continue'|trans) }}{% if arrow ?? true %}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>{% endif %}</button>
+        <button type="submit" class="btn {{ quiet|default(false) ? 'btn-outline-secondary wz-bar-next' : 'btn-primary' }}"{% if attr|default %} {{ attr|raw }}{% endif %}>{{ label|default('event_wizard.continue'|trans) }}{% if arrow ?? true %}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>{% endif %}</button>
     {% endif %}
 </div>

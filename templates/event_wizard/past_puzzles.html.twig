@@ -8,16 +8,19 @@
 
 {% macro row(row) %}
     {#- Category + W1's picker (time_form_autocomplete) - empty = no round -#}
-    <div class="mng-card wz-past-row" data-event-wizard-past-row>
-        <div>{{ form_row(row.category, {row_attr: {class: 'mb-0'}}) }}</div>
+    <div class="field-group wz-past-row" data-event-wizard-past-row>
+        {{ form_row(row.category) }}
         {{ include('event_wizard/_puzzle_picker.html.twig', {slot: row.slot}, with_context = false) }}
     </div>
 {% endmacro %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {% if rounds is not empty %}
-        <section class="mng-card" data-event-wizard-past-existing-rounds>
-            <h2 class="wz-q-title mb-2">{{ 'event_wizard_backfill.puzzles.existing'|trans }}</h2>
+        <section class="wz-had" data-event-wizard-past-existing-rounds>
+            <h2 class="field-group-title">{{ 'event_wizard_backfill.puzzles.existing'|trans }}</h2>
             <ul class="wz-items mb-0">
                 {% for round in rounds %}
                     <li><i class="bi bi-check-lg wz-ok" aria-hidden="true"></i><span>{{ round.name }}{% for round_puzzle in round.roundPuzzles|filter(round_puzzle => round_puzzle.puzzle.name not in round.name) %}{{ loop.first ? ': ' : ', ' }}{{ round_puzzle.puzzle.name }}{% endfor %}</span></li>
@@ -47,7 +50,7 @@
             </button>
         </div>
 
-        <div class="wz-bar">
+        <div class="wz-bar wz-bar--skip">
             <a href="{{ path('event_wizard_link_results', {competitionId: competition_id}) }}" class="btn btn-outline-secondary" data-event-wizard-past-skip>{{ 'event_wizard_backfill.puzzles.skip'|trans }}</a>
             <button type="submit" class="btn btn-primary" data-event-wizard-continue>{{ 'event_wizard.save_continue'|trans }}<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></button>
         </div>

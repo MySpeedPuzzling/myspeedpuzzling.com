@@ -46,6 +46,8 @@ final class UnsavedTypingTest extends TestCase
         yield 'sending failed' => [self::FORM, [['input', 'textarea'], ['submit', 'form'], ['turbo:submit-end', 'form', ['success' => false]]], false];
         yield 'sent, then typed again' => [self::FORM, [['input', 'textarea'], ['submit', 'form'], ['input', 'textarea']], false];
         yield 'the answer has mistakes to correct' => ['<form method="post"><input class="is-invalid"></form>', [], false];
+        yield 'a step of a wizard asks back and marks no field' => ['<form method="post" data-wizard-step-refused-value="true"><input type="text"></form>', [], false];
+        yield 'a step of a wizard as it opens' => ['<form method="post" data-wizard-step-refused-value="false"><input type="text"></form>', [], true];
         yield 'its window was closed' => [self::FORM, [['input', 'textarea'], ['remove', 'form']], true];
         yield 'a form a script sends' => ['<form><input type="text"></form>', [['input', 'input']], false];
         yield 'a search or filter' => ['<form method="GET"><input type="search"></form>', [['input', 'input']], true];

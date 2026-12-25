@@ -393,11 +393,12 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 | Part | Use it for |
 |---|---|
 | `_steps.html.twig` | the steps in the shared look (`docs/design-system/progress.md` "Steps"): a column from 992 px, below it the row of circles with "Step 2 of 6". A step that can be opened is a link in the column; the circles are not links, a tap beside a field would throw away what was typed |
+| `wz-main--form` (block `wizard_main_class`) | the steps that add a past event (`past_event`, `past_puzzles`, `link_results`, `past_done`): as wide as every form (39rem), the shared fields (`form/_section.html.twig`, a star instead of "* Required", `docs/design-system/forms.md`), lists from edge to edge on a phone, one thing without a box. The other steps still have `wz-q` cards |
 | `wz-q` (`wz-q-head` > `wz-q-title`, `wz-q-help`; `wz-q-body`) | one question group per card; `wz-q--wide` = its choices need the whole width |
 | `_choices.html.twig` | a radio field as option cards (names, ids and values stay the form's); `wz-choices--wide` for long texts |
 | `wz-part` + `data-organizer-form-target="part"` | a field that belongs to one answer only |
 | `mng-more wz-fold` + `wizard-fold` | what is rarely needed, the choice made now in words |
-| `_bar.html.twig` | Back at the left, the one coral button at the right; stays at the bottom edge (in the apps above the tab bar). A card holds content, never only buttons: the bar has its white ground, border and shadow only while it floats over the content and is plain at its place at the end of the step, with the same height and place (`wizard_bar_controller.js`; without JavaScript it keeps the ground). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
+| `_bar.html.twig` | Back at the left, the one coral button at the right (`quiet` = a white one while another answer on the page leads on: "Is it one of these?"); stays at the bottom edge (in the apps above the tab bar). A card holds content, never only buttons: the bar has its white ground, border and shadow only while it floats over the content and is plain at its place at the end of the step, with the same height and place (`wizard_bar_controller.js`; without JavaScript it keeps the ground). `review` = Review's address: opened by Review's "Edit" the button says "Save and back to review" |
 | `_finish_later.html.twig` | what is kept and the way out; not before there is a draft |
 | `_review…`, `wz-facts--edit` | the last step: every answer with its "Edit" |
 | `_publish.html.twig` | the bar of the last step: what publishing does in one line above Publish and Keep as draft |
@@ -405,10 +406,11 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 - **No cards inside cards:** choices inside a question card are flat (a border only). Only where the choices are the page
   itself ("What do you want to add?", the ways to bring teams) does each carry the card's shadow.
-- A required answer is marked "* Required" at its label and refused in our words at the field (`novalidate` on the form),
+- A required answer is marked "* Required" at its label (with the shared fields: a star) and refused in our words at the field (`novalidate` on the form),
   all missing ones at once. A step left out on the way says "later" and has no tick.
 - `wizard-step` on a step's `<form>`: a refused answer is scrolled to, its field focused, the fold around it opened; leaving
-  with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed.
+  with changed answers asks first (the same guard as everywhere). A refusal stands at the field and keeps what was typed;
+  `data-wizard-step-refused-value` also tells `assets/unsaved_typing.js` that nothing is saved yet, when no field is marked.
 - Back of a step is a link and no `web-back`: in the apps it goes to the step before, not to the page before.
 - Fields stand in the order of the guides the organisers get by e-mail: league, "Where and when": sides, places, country,
   first week, weeks, weeks without puzzling, awards night and its date, time limit, groups. Never move or rename one.

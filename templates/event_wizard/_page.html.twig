@@ -2,7 +2,8 @@
     The frame of both wizards (docs/features/organizer-pages.md "Wizards"): breadcrumb, the steps (a phone: a bar above
     the title; from 992 px: a column beside the first card), the title with one line under it, the step itself. `wizard_name`
     = what is being set up, null before it exists. Blocks: wizard_crumbs, wizard_steps (rendered twice, `steps_part` =
-    progress | list), wizard_title, wizard_intro, wizard_content.
+    progress | list), wizard_title, wizard_intro, wizard_main_class (`wz-main--form`: a form's
+    width, lists from edge to edge on a phone), wizard_content.
 #}
 {% extends 'base.html.twig' %}
 
@@ -38,7 +39,7 @@
             {% if intro_html|trim is not empty %}<div class="wz-intro">{{ intro_html }}</div>{% endif %}
         </header>
         {{ steps_html }}
-        <div class="wz-main"{% block wizard_main_attr %}{% endblock %}>
+        <div class="wz-main{% block wizard_main_class %}{% endblock %}"{% block wizard_main_attr %}{% endblock %}>
             {% block wizard_content %}{% endblock %}
         </div>
     </div>

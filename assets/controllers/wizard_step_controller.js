@@ -85,7 +85,7 @@ export default class extends Controller {
             fold.open = true;
         }
 
-        const place = problem.closest('.mb-3, fieldset, .wz-table-row, [data-round-row], .wz-q') ?? problem;
+        const place = problem.closest('.mb-3, .field, fieldset, .wz-table-row, [data-round-row], .wz-q') ?? problem;
         place.scrollIntoView({ block: place.getBoundingClientRect().height < window.innerHeight / 2 ? 'center' : 'start', behavior: 'instant' });
 
         const field = problem.matches('input, select, textarea') ? problem : place.querySelector('input:not([type="hidden"]), select, textarea');

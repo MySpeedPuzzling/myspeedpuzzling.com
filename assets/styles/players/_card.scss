@@ -192,19 +192,16 @@
 }
 
 .players-card-face {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 100%;
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
     background: $gray-200;
-    color: $gray-900;
-    font-size: 1.25rem;
-    font-weight: 500;
-    line-height: 1;
 }
+
+// Neither a photo nor a country: the letter as large as the picture asks for
+.players-card-avatar .lb-avatar-initial { font-size: 1.25rem; }
 
 .players-card-flag.fi {
     position: absolute;

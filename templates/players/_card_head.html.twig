@@ -23,11 +23,19 @@
     <span class="players-card-avatar">
         {%- if player.avatar -%}
             <img class="players-card-face" src="{{ player.avatar|thumbnail('puzzle_small') }}" alt="" decoding="async">
+            {%- if player.countryCode -%}
+                <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.localizedName(app.request.locale) }}" aria-hidden="true"></span>
+            {%- endif -%}
         {%- else -%}
-            <span class="players-card-face" aria-hidden="true">{{ name|trim('#')|first|upper }}</span>
-        {%- endif -%}
-        {%- if player.countryCode -%}
-            <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.localizedName(app.request.locale) }}" aria-hidden="true"></span>
+            {# No photo: the whole flag, as in lists #}
+            {{- include('_player_avatar.html.twig', {
+                player_id: player.playerId,
+                name: name,
+                avatar: null,
+                country_code: player.countryCode ? player.countryCode.name : null,
+                country_name: player.countryCode ? player.countryCode.localizedName(app.request.locale) : null,
+                avatar_pixels: 52,
+            }, with_context = false) -}}
         {%- endif -%}
     </span>
     <div class="players-card-who">

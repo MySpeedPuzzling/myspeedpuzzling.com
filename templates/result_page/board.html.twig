@@ -27,7 +27,7 @@
                             {% for person in board.people %}
                                 {% set name = player_display_name(person.name, person.code) %}
                                 <li class="{{ person.isPlayer ? 'is-player' }}">
-                                    {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: name, avatar: person.avatar, country_code: null}, with_context = false) }}
+                                    {{ include('_player_avatar.html.twig', {player_id: person.playerId, name: name, avatar: person.avatar, country_code: person.avatar is null and person.country ? person.country.name : null}, with_context = false) }}
                                     {% if person.isPlayer %}<span>{{ 'result_page.board.you'|trans }}</span>{% else %}<a href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: false) }}>{{ name }}</a>{% endif %}
                                     <b class="tabular-nums">{{ person.seconds|plainTime }}</b>
                                 </li>

@@ -56,6 +56,31 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertSame('_top', $profile->attr('data-turbo-frame'));
     }
 
+    /**
+     * The picture as in lists: a photo with the flag on its corner, no photo = the whole flag, neither = the first letter
+     */
+    public function testAPlayerWithoutAPhotoIsTheWholeFlag(): void
+    {
+        $browser = $this->browser();
+        $picture = fn (): Crawler => $this->card($browser, PlayerFixture::PLAYER_REGULAR)->filter('.players-card-avatar');
+
+        $flag = $picture();
+        self::assertSame('', $flag->text());
+        self::assertSame('Czechia', $flag->filter('.lb-avatar-flag.fi-cz')->attr('title'));
+        self::assertCount(1, $flag->filter('.fi'), 'no second flag on the corner');
+
+        $this->database()->update('player', ['country' => null], ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $letter = $picture();
+        self::assertSame('J', $letter->text());
+        self::assertCount(0, $letter->filter('.fi'));
+
+        $this->database()->update('player', ['country' => 'cz', 'avatar' => 'players/somebody.jpg'], ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $photo = $picture();
+        self::assertCount(1, $photo->filter('img.players-card-face'));
+        self::assertCount(1, $photo->filter('.players-card-flag.fi-cz'));
+        self::assertCount(0, $photo->filter('.lb-avatar-flag'));
+    }
+
     public function testADirectVisitIsANoindexPageWithTheProfileAsCanonical(): void
     {
         $browser = $this->browser();

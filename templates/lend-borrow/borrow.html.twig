@@ -6,11 +6,21 @@
 
 {% block content %}
     <div class="mx-auto" style="max-width: 500px;">
-        {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>{% endset %}
-        {{ include('_page_head.html.twig', {title: 'lend_borrow.borrow.title'|trans, facts: [puzzle_link]}, with_context = false) }}
+        {{ include('_page_head.html.twig', {title: 'lend_borrow.borrow.title'|trans}, with_context = false) }}
 
         <div class="card">
             <div class="card-body">
+                {{ include('puzzle/_row_alone.html.twig', {
+                    puzzle_id: puzzle.puzzleId,
+                    link: false,
+                    name: puzzle.puzzleName,
+                    pieces: puzzle.piecesCount,
+                    brand: puzzle.manufacturerName,
+                    image: puzzle.puzzleImage,
+                    ratio: puzzle.puzzleImageRatio,
+                    class: 'mb-4',
+                }, with_context = false) }}
+
                 {% if not logged_user.profile.activeMembership %}
                     {{ include('members_only/_needed.html.twig', {words: 'lend_borrow.membership_required', cancel_url: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}, with_context = false) }}
                 {% elseif is_already_borrowed %}

@@ -1,6 +1,6 @@
 {#
     The body of "Add to the catalogue" (docs/features/data-import/unlisted-puzzles.md) - the same in the list's modal
-    and on the page of its own. First the catalogue puzzles it may already be (each a button "It is this one" - the
+    and on the page of its own. First the catalogue puzzles it may already be (each with a button "It is this one" - the
     unlisted page's own matching), then the short form. Every form names its action: inside `modal-frame` a form
     without one closes the modal and saves nothing. The buttons (_add_to_catalogue_end.html.twig) stand under the fields on
     the page and in the foot of the window.
@@ -26,16 +26,7 @@
     <div class="grey-tile p-2 mb-3" data-testid="catalogue-own">
         <p class="fw-medium mb-1"><i class="bi bi-check-circle text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.own_title'|trans }}</p>
         <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.catalogue.own_hint'|trans }}</p>
-        <form action="{{ path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}) }}" method="post" data-turbo-frame="_top">
-            <input type="hidden" name="_token" value="{{ csrf }}">
-            <input type="hidden" name="request_id" value="{{ pair_request_id }}">
-            <input type="hidden" name="puzzle_id" value="{{ own_puzzle.puzzleId }}">
-            <button type="submit" class="btn btn-primary w-100 p-2" style="min-height: 44px; white-space: normal;"
-                    data-testid="catalogue-own-puzzle" data-puzzle-id="{{ own_puzzle.puzzleId }}">
-                <span class="d-block text-start text-body bg-body rounded-2 p-2">{{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: own_puzzle, file_pieces: puzzle.piecesCount}, with_context = false) }}</span>
-                <span class="d-block fw-medium text-start mt-2"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.pair.this_one'|trans }}</span>
-            </button>
-        </form>
+        {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}), csrf: csrf, request_id: pair_request_id, catalogue: own_puzzle, file_pieces: puzzle.piecesCount, testid: 'catalogue-own-puzzle', main: true, class: 'mb-0'}, with_context = false) }}
     </div>
     {% if not limit_instead_of_form %}
     <details class="mb-2" data-holds-the-form data-testid="catalogue-form-fold"{% if form_open %} open{% endif %}>
@@ -62,18 +53,9 @@
         <p class="fw-medium mb-2"><i class="bi bi-bookmark-check text-primary me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.catalogue.likely'|trans }}</p>
         {% for catalogue in likely %}
             {# Out of the modal: the answer is the unlisted puzzle's page #}
-            <form action="{{ path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}) }}" method="post" class="mb-2" data-turbo-frame="_top">
-                <input type="hidden" name="_token" value="{{ csrf }}">
-                <input type="hidden" name="request_id" value="{{ pair_request_id }}">
-                <input type="hidden" name="puzzle_id" value="{{ catalogue.puzzleId }}">
-                <button type="submit" class="btn btn-outline-primary w-100 p-2 text-body bg-body" style="min-height: 44px; white-space: normal;"
-                        data-testid="catalogue-likely-puzzle" data-puzzle-id="{{ catalogue.puzzleId }}">
-                    {{ include('data_import/_catalogue_puzzle.html.twig', {puzzle: catalogue, file_pieces: puzzle.piecesCount}, with_context = false) }}
-                    <span class="d-block fs-sm fw-medium text-primary text-start mt-2"><i class="bi bi-check2 me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.pair.this_one'|trans }}</span>
-                </button>
-            </form>
+            {{ include('unlisted_puzzles/_it_is_this_one.html.twig', {url: path('unlisted_puzzle_pair', {unlistedPuzzleId: puzzle.id}), csrf: csrf, request_id: pair_request_id, catalogue: catalogue, file_pieces: puzzle.piecesCount, testid: 'catalogue-likely-puzzle', line: not loop.first}, with_context = false) }}
         {% endfor %}
-        <p class="fs-sm text-muted mb-0">{{ 'unlisted_puzzles.catalogue.likely_none'|trans }}</p>
+        <p class="fs-sm text-muted mt-3 mb-0">{{ 'unlisted_puzzles.catalogue.likely_none'|trans }}</p>
     </div>
 {% endif %}
 

@@ -5,7 +5,16 @@
     </div>
 
     <div class="modal-body">
-        <p class="text-body-secondary mb-3">{{ puzzle.puzzleName }}</p>
+        {{ include('puzzle/_row_alone.html.twig', {
+            puzzle_id: puzzle.puzzleId,
+            link: false,
+            name: puzzle.puzzleName,
+            pieces: puzzle.piecesCount,
+            brand: puzzle.manufacturerName,
+            image: puzzle.puzzleImage,
+            ratio: puzzle.puzzleImageRatio,
+            class: 'mb-4',
+        }, with_context = false) }}
         {{ component('BorrowPuzzleForm', {form: form, puzzleId: puzzle.puzzleId, context: context|default('detail'), collectionId: collection_id|default('')}) }}
     </div>
 </turbo-frame>

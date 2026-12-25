@@ -138,8 +138,8 @@ Owner only, all 6 locales, mobile first, no JavaScript of their own.
   - **"It is this catalogue puzzle"**: MySpeedPuzzling's suggestion (if any) with "Not this one"; "Is it one of
     these?" - what the import's exact rules find for the key, else the catalogue puzzles with a similar name
     (`UnlistedPuzzleMatcher::candidatesOf()`); and the import's own search (`GetImportPuzzleScreen::search()`), a POST
-    answered 422 (`unlisted_puzzle_search`). Every one is the import's catalogue card
-    (`data_import/_catalogue_puzzle.html.twig`) as a button "It is this one".
+    answered 422 (`unlisted_puzzle_search`). Every one is the shared compact
+    row with one button "It is this one" under it (`unlisted_puzzles/_it_is_this_one.html.twig`).
   - **"Remove"** - two steps, like the import's "Take back": a link to `/{_locale}/unlisted-puzzles/{id}/remove`,
     which says what would go for good (so many unlisted results, so many marks; what is a real result by now
     stays), then a POST with its CSRF token. The puzzle goes with its unlisted results and marks; nothing on the
@@ -207,7 +207,7 @@ add-result form (controllers, form types, messages, handlers) is touched, and th
   those the catalogue would take.
 - **Before anything is created** the form shows the catalogue puzzles it may already be - MySpeedPuzzling's
   suggestion and what `UnlistedPuzzleMatcher::candidatesOf()` finds (the import's exact rules, else the same brand
-  and pieces with a similar name; never a hidden or secret puzzle) - each a button "It is this one" that is the
+  and pieces with a similar name; never a hidden or secret puzzle) - each with a button "It is this one" that is the
   unlisted page's own matching (`unlisted_puzzle_pair`).
 - **The brand** goes through `ManufacturerResolver` inside `AddPuzzleHandler`: a typed name that is a brand we have
   (ignoring case and spacing, approved or not) is that brand; only otherwise a new, unapproved brand - exactly what

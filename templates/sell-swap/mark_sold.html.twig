@@ -7,11 +7,21 @@
 {% block content %}
     <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-6">
-            {% set puzzle_link %}<a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}">{{ puzzle.name }}</a>{% endset %}
-            {{ include('_page_head.html.twig', {title: 'sell_swap_list.mark_sold.title'|trans, facts: [puzzle_link]}, with_context = false) }}
+            {{ include('_page_head.html.twig', {title: 'sell_swap_list.mark_sold.title'|trans}, with_context = false) }}
 
             <div class="card">
                 <div class="card-body">
+                    {{ include('puzzle/_row_alone.html.twig', {
+                        puzzle_id: puzzle.id,
+                        link: false,
+                        name: puzzle.name,
+                        pieces: puzzle.piecesCount,
+                        brand: puzzle.manufacturer.name ?? null,
+                        image: puzzle.isImageHiddenAt(now()) ? null : puzzle.image,
+                        ratio: puzzle.imageRatio,
+                        class: 'mb-4',
+                    }, with_context = false) }}
+
                     {{ include('sell-swap/_mark_sold_form.html.twig', {in_modal: false}) }}
                 </div>
             </div>

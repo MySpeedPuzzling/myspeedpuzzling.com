@@ -22,6 +22,8 @@
             {% for time in results %}
                 {%- set puzzle_url = category is not null ? puzzle_path_from_result(time.puzzleId, category) : path('puzzle_detail', {puzzleId: time.puzzleId}) -%}
                 {%- set day = time.datePrecision.value == 'day' -%}
+                {#- Under the pill in the table, among the row's facts on phones (result/_row.html.twig) -#}
+                {%- set relay_total = time.isRelay ? 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) : null -%}
                 <tr class="result-row" data-controller="row-link" data-action="click->row-link#open">
                     <td class="result-row-picture">
                         <div class="position-relative diff-corner-host">
@@ -41,6 +43,7 @@
                             {%- if time.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
                             {%- if time.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
                             {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
+                            {%- if relay_total is not null %}<span class="result-row-phone result-row-relay">{{ relay_total }}</span>{% endif -%}
                         </div>
                     </td>
                     <td class="result-row-day result-row-wide"><time class="ps-date" datetime="{{ result_date_machine(time.solvedAt, time.datePrecision) }}">{{ result_date(time.solvedAt, time.datePrecision, 'compact') }}</time></td>
@@ -49,7 +52,7 @@
                         <a class="ps-time-value" href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" rel="nofollow" data-row-link-target="link"{% if time.isRelay %} data-testid="relay-result"{% else %} data-turbo-frame="modal-frame"{% endif %}>
                             {%- if time.isRelay -%}
                                 {{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }}
-                                <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) }}</span>
+                                <span class="small text-muted result-row-wide">{{ relay_total }}</span>
                             {%- elseif time.time is not null -%}
                                 {{ time.time|puzzlingTime }}
                             {%- elseif time.piecesPlaced is not null -%}

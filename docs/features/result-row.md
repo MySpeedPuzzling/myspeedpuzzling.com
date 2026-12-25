@@ -35,7 +35,8 @@ are read to compare them, and times that stand under each other are the quickest
 
 ## What stands where on a phone - four lines as a rule
 
-1. The name and, on the right, the time. Relax and relay are a pill in the place of the time; an unfinished result shows
+1. The name and, on the right, the time. Relax and relay are a pill in the place of the time; a relay's
+   "2 puzzles · total 02:03:04" is a fact of the last line; an unfinished result shows
    "412 / 500 pcs" there.
 2. "500 pieces · Brand · 2 Sep". Only the brand is ever cut. A result known to its month or year shows that
    (`data-import/date-precision.md`).

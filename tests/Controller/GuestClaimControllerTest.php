@@ -94,12 +94,17 @@ final class GuestClaimControllerTest extends WebTestCase
         }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $relays = $browser->request('GET', '/en/pairs-and-teams/find-me/' . PlayerFixture::PLAYER_WITH_STRIPE . '?guest=g:michael')->filter('[data-testid="guest-claim-results"] [data-testid="relay-result"]');
+        $page = $browser->request('GET', '/en/pairs-and-teams/find-me/' . PlayerFixture::PLAYER_WITH_STRIPE . '?guest=g:michael');
+        $relays = $page->filter('[data-testid="guest-claim-results"] [data-testid="relay-result"]');
 
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $relays);
         self::assertStringContainsString('2 puzzles · total 02:03:04', $relays->first()->text());
         self::assertStringNotContainsString('Relax', $relays->text());
+
+        // On a phone the total stands among the row's facts, not in three lines beside the puzzle's name
+        self::assertCount(2, $relays->filter('.result-row-wide'));
+        self::assertCount(2, $page->filter('[data-testid="guest-claim-results"] .result-row-labels .result-row-phone.result-row-relay'));
     }
 
     public function testThePlayerCannotAnswerTheirOwnClaimNorSeeAPrivatePersonsGuests(): void

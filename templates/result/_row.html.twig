@@ -53,6 +53,9 @@
     can_report: viewer_id is not null and not editable,
     can_add: editable,
 } -%}
+{#- A relay: "2 puzzles · total 2:03:04", under its pill in the table, among the facts of the row on phones (three lines
+    beside the name would part it from its puzzle) -#}
+{%- set relay_total = result.isRelay ? 'relay_result.profile_total'|trans({'%count%': result.relayPuzzleCount, '%time%': result.relayTotalSeconds|puzzlingTime}) : null -%}
 {#- PPM: of a finished time, or of the pieces placed within the time limit (UnfinishedPace) -#}
 {%- set pace = feed ? null : result.time is not null
     ? {seconds: result.time, pieces: result.piecesCount}
@@ -160,6 +163,9 @@
                     {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.timeLimitSeconds}) }}{%- endif -%}
                 </span>
             {%- endif -%}
+            {%- if relay_total is not null -%}
+                <span class="result-row-phone result-row-relay">{{ relay_total }}</span>
+            {%- endif -%}
             {%- if my_time is not null -%}
                 <span class="result-row-phone result-row-mine">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></span>
             {%- endif -%}
@@ -206,7 +212,7 @@
             data-testid="relay-result"
         >
             {{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }}
-            <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': result.relayPuzzleCount, '%time%': result.relayTotalSeconds|puzzlingTime}) }}</span>
+            <span class="small text-muted result-row-wide">{{ relay_total }}</span>
         </a>
         {% else %}
         <a

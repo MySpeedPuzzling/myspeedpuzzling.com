@@ -74,8 +74,9 @@ $result-row-ppm: 1200px;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
 
-        // A relay's "3 puzzles · total 02:32:05" takes two lines before it takes the name's room
+        // A relay's "3 puzzles · total 02:32:05" in the table takes two lines before it takes the name's room
         > .small {
+            display: block;
             max-width: 7rem;
             margin-left: auto;
             font-size: .75rem;
@@ -379,6 +380,10 @@ $result-row-ppm: 1200px;
         .social-compact {
             order: 5;
             margin-left: .125rem;
+        }
+
+        .result-row-relay {
+            color: $text-soft;
         }
 
         .result-row-mine {

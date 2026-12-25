@@ -39,11 +39,11 @@ final class PuzzleTimesChartViewTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#leaderboard-chart-distribution [data-testid="leaderboard-distribution"]'));
         self::assertCount(0, $crawler->filter('#leaderboard-chart-ranking'));
 
-        // Icons only - the words are the buttons' accessible names and tooltips
-        $ranking = $crawler->filter('[data-testid="leaderboard-chart-switch-ranking"]');
-        self::assertSame('Rankings', $ranking->attr('aria-label'));
+        // One card: the title and the switch beside it, icons only - the words are said and shown under a mouse
+        self::assertSame('How everybody did', $crawler->filter('[data-testid="leaderboard-chart-card"] .part-title')->text());
+        $ranking = $crawler->filter('.part-head > .seg-switch--icons-only [data-testid="leaderboard-chart-switch-ranking"]');
         self::assertSame('Rankings', $ranking->attr('title'));
-        self::assertSame('', trim($ranking->text()));
+        self::assertSame('Rankings', $ranking->filter('.visually-hidden')->text());
         self::assertCount(1, $ranking->filter('svg'));
         self::assertSame('Chart view', $crawler->filter('[data-testid="leaderboard-chart-switch"]')->attr('aria-label'));
     }
@@ -104,6 +104,7 @@ final class PuzzleTimesChartViewTest extends WebTestCase
 
         self::assertCount(0, $crawler->filter('[data-testid="leaderboard-chart-switch"]'));
         self::assertCount(1, $crawler->filter('#leaderboard-chart-ranking [data-testid="leaderboard-individual"]'));
+        self::assertSame('How everybody did', $crawler->filter('[data-testid="leaderboard-chart-card"] .part-title')->text());
 
         // The stored choice is untouched - longer leaderboards still open on it
         self::assertSame('distribution', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));

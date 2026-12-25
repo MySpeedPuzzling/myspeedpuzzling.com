@@ -415,6 +415,7 @@ loading_place:
     "result_detail": "Detalle del resultado: %time%"
     "attempts": "Resuelto %count%×"
   "chart":
+    "title": "Así les fue a todos"
     "noun":
       "solo": "Puzzlers"
       "duo": "Parejas"

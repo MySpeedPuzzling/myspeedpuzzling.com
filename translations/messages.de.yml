@@ -413,6 +413,7 @@ loading_place:
     "gap_to_fastest": "Rückstand auf die schnellste Zeit"
     "result_detail": "Ergebnisdetail: %time%"
   "chart":
+    "title": "So lief es bei allen"
     "noun":
       "solo": "Puzzler"
       "duo": "Paare"

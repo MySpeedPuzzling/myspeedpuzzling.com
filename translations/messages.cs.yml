@@ -464,6 +464,7 @@ puzzle_result:
     "result_detail": "Detail výsledku: %time%"
     "attempts": "Složeno %count%×"
   "chart":
+    "title": "Jak to všem šlo"
     "noun":
       "solo": "Puzzleři"
       "duo": "Dvojice"

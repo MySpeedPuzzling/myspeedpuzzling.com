@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use SpeedPuzzling\Web\Message\AddPlayerToFavorites;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -100,6 +102,23 @@ final class HubControllerTest extends WebTestCase
             $crawler = $browser->request('GET', '/en/hub');
             self::assertCount(1, $crawler->filter('.getting-started details[open]'), sprintf('Visit %d', $visit));
         }
+    }
+
+    public function testTheFinishedListIsShownOnceWithTheWaysOn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
+        // The last step he misses
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPlayerToFavorites(PlayerFixture::PLAYER_REGULAR_USER_ID, PlayerFixture::PLAYER_WITH_STRIPE));
+
+        $card = $browser->request('GET', '/en/hub')->filter('.getting-started');
+        self::assertSame('You are all set!', $card->filter('h2.part-title')->text());
+        self::assertSame(['/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR], $card->filter('a.btn-primary')->extract(['href']));
+        self::assertCount(2, $card->filter('a.btn-outline-primary'));
+
+        self::assertCount(0, $browser->request('GET', '/en/hub')->filter('.getting-started'));
     }
 
     public function testAnonymousVisitorGetsNoGettingStartedCard(): void

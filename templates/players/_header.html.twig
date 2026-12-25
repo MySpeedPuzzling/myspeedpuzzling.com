@@ -58,7 +58,7 @@
                     {%- endif -%}
                     <span class="visually-hidden">{{ 'players.scope.sheet_title'|trans }}: </span>
                     <span class="community-scope-button-name">{{ scope_name }}</span>
-                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end action-list community-scope-menu" {{ include('action_list/_attributes.html.twig', {title: 'players.scope.sheet_title'|trans}, with_context = false) }}>
                     {{ include('action_list/_choice.html.twig', {label: 'players.scope.world'|trans, chosen: scope.isWorld, url: path('players'), end: own_icon('country', 'line')}, with_context = false) }}
@@ -111,7 +111,7 @@
                 </a>
             {% endif %}
             <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="filter-pill" data-testid="community-scope-more">
-                {{- 'players.scope.more'|trans }} <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                {{- 'players.scope.more'|trans }} <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
             </a>
         </nav>
     {% endif %}

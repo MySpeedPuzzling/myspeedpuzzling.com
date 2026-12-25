@@ -88,6 +88,11 @@
         font-size: 12px;
     }
 
+    // It opens a list: beside the words, no second icon
+    > .filter-pill-arrow {
+        font-size: 12px;
+    }
+
     > .filter-pill-lock {
         color: $text-soft;
         font-size: 12px;

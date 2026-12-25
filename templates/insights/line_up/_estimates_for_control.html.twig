@@ -16,7 +16,7 @@
     {%- set variant = variant|default('pill') -%}
     {%- set classes = variant == 'line' ? 'dropdown-item' : 'lu-estimates-for' -%}
     {%- if is_web() -%}
-        <button type="button" class="{{ classes }}" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ url }}" data-line-up-sheet-frame-value="estimates-for" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimates-for-control">
+        <button type="button" class="{{ classes }}" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ url }}" data-line-up-sheet-frame-value="estimates-for" data-line-up-sheet-title-value="{{ 'insights.line_up.estimates_for.title'|trans }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimates-for-control">
     {%- else -%}
         <a class="{{ classes }}" href="{{ url }}" data-turbo-frame="_top" data-testid="estimates-for-control">
     {%- endif -%}

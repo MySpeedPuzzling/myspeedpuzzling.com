@@ -15,12 +15,18 @@ export default class extends Controller {
     static values = {
         url: String,
         frame: { type: String, default: 'line-up-chooser' },
+        // The window's title until the answer says its own
+        title: String,
     };
 
     connect() {
         // On the sheet itself: an "Estimates for" row posts - close at once, the page refreshes behind it
         if (this.element.id === 'line-up-sheet') {
             this.element.addEventListener('submit', () => this.chosen());
+            // "Choose people…" and Back swap what is in the window, its title goes with it
+            this.element.addEventListener('turbo:frame-load', (event) => {
+                this.name(this.element, event.target.querySelector('[data-line-up-sheet-title]')?.textContent.trim());
+            });
             // Rows already there stay when they cannot be loaded anew - never Turbo's "Content missing" over them
             this.element.addEventListener('turbo:frame-missing', (event) => event.preventDefault());
         }
@@ -51,6 +57,7 @@ export default class extends Controller {
             }
         });
 
+        this.name(sheet, this.titleValue);
         this.anchor(sheet);
         sheet.addEventListener('hidden.bs.modal', () => {
             if (this.element.isConnected) {
@@ -58,6 +65,12 @@ export default class extends Controller {
             }
         }, { once: true });
         Modal.getOrCreateInstance(sheet).show(this.element);
+    }
+
+    name(sheet, title) {
+        if (title) {
+            sheet.querySelector('.modal-title').textContent = title;
+        }
     }
 
     /**

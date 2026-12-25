@@ -10574,7 +10574,6 @@ participants_sheet_people:
     "guessed": "Déduit de votre navigateur"
   "sheet":
     "title": "Pays"
-    "done": "OK"
     "search_label": "Rechercher un pays"
     "search_placeholder": "Rechercher un pays"
     "upcoming": "%count% à venir|%count% à venir"

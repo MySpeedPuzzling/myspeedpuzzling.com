@@ -490,26 +490,23 @@ $est-mint-text: $success-ink;
         min-width: 0;
     }
 
+    // People choose by the name: it goes on in a second line, never cut
     &__name {
-        overflow: hidden;
         font-size: .9375rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     &__facts {
         color: $est-muted;
         font-size: .75rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
+    // A time stays in one piece, only "no estimate yet" may break
     &__time {
-        flex: none;
         font-size: .9375rem;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+        text-align: right;
         white-space: nowrap;
 
         &--rough {
@@ -521,7 +518,9 @@ $est-mint-text: $success-ink;
     &__no-time {
         color: $est-muted;
         font-size: .75rem;
+        display: block;
         font-weight: 400;
+        white-space: normal;
     }
 
     &__check {
@@ -664,32 +663,10 @@ $est-mint-text: $success-ink;
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
 .lu-sheet {
-    &__header {
-        position: relative;
-        padding: .5rem .75rem 0;
-        justify-content: flex-end;
-
-        .btn-close {
-            margin-right: -.75rem;
-        }
-    }
-
-    &__grabber {
-        position: absolute;
-        top: 6px;
-        left: 50%;
-        width: 36px;
-        height: 4px;
-        margin-left: -18px;
-        border-radius: 2px;
-        background: $gray-300;
-    }
-
-    &__body {
-        padding-top: 0;
-    }
-
     &--popover {
+        --#{$prefix}modal-padding: 1rem;
+        --#{$prefix}modal-header-padding: 1rem 1rem 0;
+
         .lu-sheet__dialog {
             position: fixed;
             top: var(--lu-top, auto);
@@ -707,10 +684,6 @@ $est-mint-text: $success-ink;
             border: 1px solid $est-grid;
             border-radius: .75rem;
             box-shadow: $shadow-action-list;
-        }
-
-        .lu-sheet__grabber {
-            display: none;
         }
     }
 }

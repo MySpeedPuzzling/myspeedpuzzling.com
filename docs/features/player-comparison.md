@@ -251,6 +251,9 @@ then integrated and checked in a browser at 375 px and 1280 px against a copy of
 
 ### Add sheet (feedback round, 2026-10-03)
 
+The window is the stopwatch's puzzle search (`docs/features/stopwatch.md` "The picker"): a tall sheet on a phone's web, the
+app's own bottom sheet on iOS, full screen on Android, centred on a computer.
+
 `templates/comparison/_add_sheet.html.twig` + `comparison_add_controller.js`; nothing is fetched before the sheet opens
 (the page's first render runs no query for it - `ComparisonAddSheetTest`).
 

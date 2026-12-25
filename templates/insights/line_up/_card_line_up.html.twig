@@ -27,7 +27,7 @@
     } only %}
         {% block action %}
             {%- if is_web() -%}
-                <button type="button" class="status-line-link" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
+                <button type="button" class="status-line-link" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ people_url }}" data-line-up-sheet-title-value="{{ 'insights.line_up.people.title'|trans }}" data-action="line-up-sheet#open">{{ 'insights.line_up.choose_people'|trans }}</button>
             {%- else -%}
                 <a class="status-line-link" href="{{ people_url }}" data-turbo-frame="_top">{{ 'insights.line_up.choose_people'|trans }}</a>
             {%- endif -%}
@@ -38,7 +38,7 @@
     <div class="lu-head">
         {%- set chip_label -%}{{ include('insights/line_up/_name.html.twig', {line_up: line_up}, with_context = false) }}{%- endset -%}
         {%- if is_web() -%}
-            <button type="button" class="lu-chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ chooser_url }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimate-card-line-up">
+            <button type="button" class="lu-chip" data-controller="line-up-sheet" data-line-up-sheet-url-value="{{ chooser_url }}" data-line-up-sheet-title-value="{{ 'insights.line_up.chooser.title'|trans }}" data-action="line-up-sheet#open" aria-haspopup="dialog" data-testid="estimate-card-line-up">
         {%- else -%}
             <a class="lu-chip" href="{{ chooser_url }}" data-turbo-frame="_top" data-testid="estimate-card-line-up">
         {%- endif -%}

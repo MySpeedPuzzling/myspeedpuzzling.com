@@ -10490,7 +10490,6 @@ participants_sheet_people:
     "guessed": "Detectado según tu navegador"
   "sheet":
     "title": "Países"
-    "done": "Hecho"
     "search_label": "Buscar países"
     "search_placeholder": "Buscar países"
     "upcoming": "%count% próximo|%count% próximos"

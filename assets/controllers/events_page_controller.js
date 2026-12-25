@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { Modal } from 'bootstrap';
 import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf, matchingOrganizers, hitInScope } from '../events_index.js';
 import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
@@ -34,7 +35,7 @@ const ANNOUNCE_DELAY = 700;
 export default class extends Controller {
     static targets = [
         'listView', 'toolbar', 'search', 'searchHidden', 'searchClear', 'chips', 'guessChip', 'agenda', 'archive',
-        'searchPast', 'searchNothing', 'searchOrganizers', 'sheet', 'sheetPanel', 'sheetSearch', 'sheetEmpty', 'announcer',
+        'searchPast', 'searchNothing', 'searchOrganizers', 'sheet', 'sheetSearch', 'sheetEmpty', 'announcer',
     ];
 
     static values = {
@@ -73,6 +74,11 @@ export default class extends Controller {
         this.offerGuess();
         this.startToolbar();
 
+        if (this.hasSheetTarget) {
+            // From now on the script opens it, not the address (:target stays after replaceState)
+            this.sheetTarget.classList.add('is-scripted');
+        }
+
         if (window.location.hash === '#ev-sheet') {
             // Opened through :target (no JavaScript yet) - take it over
             history.replaceState(history.state, '', window.location.pathname + window.location.search);
@@ -84,7 +90,6 @@ export default class extends Controller {
 
     disconnect() {
         this.stopToolbar();
-        this.unlockScroll();
         clearTimeout(this.searchTrackTimer);
         clearTimeout(this.announceTimer);
     }
@@ -102,10 +107,6 @@ export default class extends Controller {
         event.preventDefault();
         const fromSheet = this.hasSheetTarget && this.sheetTarget.contains(link);
 
-        if (fromSheet) {
-            this.closeSheet(null, { restoreFocus: false });
-        }
-
         const changed = scope !== this.state.scope;
         this.state.scope = scope;
         this.archiveOpen = { year: this.newestYear, all: false };
@@ -118,7 +119,8 @@ export default class extends Controller {
         this.scrollToList();
 
         if (fromSheet) {
-            this.focusQuietly(this.element.querySelector(`.ev-chips [data-ev-scope="${CSS.escape(scope)}"]:not([hidden])`) ?? this.sheetOpener);
+            this.focusAfterSheet = this.element.querySelector(`.ev-chips [data-ev-scope="${CSS.escape(scope)}"]:not([hidden])`) ?? this.sheetOpener;
+            Modal.getInstance(this.sheetTarget)?.hide();
         }
     }
 
@@ -249,8 +251,13 @@ export default class extends Controller {
             return;
         }
 
-        this.sheetTarget.classList.add('is-open');
-        this.lockScroll();
+        if (this.sheetTarget.querySelector('.modal-dialog') === null) {
+            // A page older than this script (open since before a deploy): the new one has the window
+            window.location.reload();
+
+            return;
+        }
+
         this.toolbarAway(false);
 
         if (this.hasSheetSearchTarget) {
@@ -258,60 +265,20 @@ export default class extends Controller {
             this.filterSheet();
         }
 
+        this.focusAfterSheet = this.sheetOpener;
+        Modal.getOrCreateInstance(this.sheetTarget).show();
+    }
+
+    sheetShown() {
         // On a phone the keyboard would cover the list - the search gets focus only with a mouse
-        const fine = window.matchMedia('(pointer: fine)').matches;
-        this.focusQuietly(fine && this.hasSheetSearchTarget ? this.sheetSearchTarget : this.sheetPanelTarget);
-    }
-
-    closeSheet(event, { restoreFocus = true } = {}) {
-        event?.preventDefault?.();
-
-        if (!this.hasSheetTarget || !this.sheetTarget.classList.contains('is-open')) {
-            return;
-        }
-
-        this.sheetTarget.classList.remove('is-open');
-        this.unlockScroll();
-
-        if (restoreFocus) {
-            this.focusQuietly(this.sheetOpener);
+        if (this.hasSheetSearchTarget && window.matchMedia('(pointer: fine)').matches) {
+            this.focusQuietly(this.sheetSearchTarget);
         }
     }
 
-    sheetBackdrop(event) {
-        if (event.target === this.sheetTarget) {
-            this.closeSheet(event);
-        }
-    }
-
-    sheetKeydown(event) {
-        if (event.key === 'Escape') {
-            this.closeSheet(event);
-
-            return;
-        }
-
-        if (event.key !== 'Tab') {
-            return;
-        }
-
-        const focusable = [...this.sheetPanelTarget.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')]
-            .filter((element) => element.offsetParent !== null);
-
-        if (focusable.length === 0) {
-            return;
-        }
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === this.sheetPanelTarget)) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
+    sheetHidden() {
+        this.focusQuietly(this.focusAfterSheet);
+        this.focusAfterSheet = null;
     }
 
     filterSheet() {
@@ -1308,14 +1275,6 @@ export default class extends Controller {
         } catch {
             // Analytics never break the page
         }
-    }
-
-    lockScroll() {
-        document.documentElement.classList.add('ev-sheet-open');
-    }
-
-    unlockScroll() {
-        document.documentElement.classList.remove('ev-sheet-open');
     }
 
     focusQuietly(element) {

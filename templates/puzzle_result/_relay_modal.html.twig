@@ -12,8 +12,13 @@
         <div class="modal-body" data-testid="relay-result-modal">
             <p class="mb-1">{{ 'relay_result.claim_total'|trans({'%count%': relay.puzzleNames|length, '%time%': relay.totalSeconds|puzzlingTime}) }}</p>
             <p class="small text-muted">{{ relay.puzzleNames|join(' + ') }}</p>
-            <p class="small mb-3">{{ 'relay_result.round_hint'|trans }}</p>
-            <a href="{{ round_url }}" class="btn btn-primary btn-sm" data-turbo-frame="_top">{{ 'relay_result.open_round'|trans }}</a>
+            <p class="small mb-0">{{ 'relay_result.round_hint'|trans }}</p>
+            {{ include('form/_end.html.twig', {
+                main: 'relay_result.open_round'|trans,
+                main_href: round_url,
+                main_attributes: {'data-turbo-frame': '_top'},
+                cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}},
+            }, with_context = false) }}
         </div>
     </div>
 </turbo-frame>

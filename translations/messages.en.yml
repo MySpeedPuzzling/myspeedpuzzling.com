@@ -1072,7 +1072,6 @@ events_page:
         guessed: "Guessed from your browser"
     sheet:
         title: "Countries"
-        done: "Done"
         search_label: "Search countries"
         search_placeholder: "Search countries"
         upcoming: "%count% upcoming|%count% upcoming"

@@ -412,7 +412,10 @@ final class ComparisonTest extends WebTestCase
 
         // Each choice is a pill with its own ×
         $pills = static fn (): array => $component->render()->crawler()->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text()));
-        self::assertSame(['All puzzles', 'Difficulty: Unknown', 'Average', 'Trefl', 'Ravensburger'], $pills());
+        $chosen = $pills();
+        self::assertSame(['All puzzles', 'Difficulty: Unknown', 'Average'], array_slice($chosen, 0, 3));
+        // Brands stand by their number of puzzles, a list kept in the app cache - whichever test runs first fills it
+        self::assertEqualsCanonicalizing(['Trefl', 'Ravensburger'], array_slice($chosen, 3));
         self::assertCount(1, $component->render()->crawler()->filter('#filter-times[aria-pressed="true"]'));
 
         $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);

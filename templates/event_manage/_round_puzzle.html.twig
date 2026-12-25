@@ -101,22 +101,19 @@
                     <input type="hidden" name="automatic_reveal_at" value="{{ round.automaticRevealAt.timestamp }}">
 
                     {% if refused is not null %}
-                        <div class="mng-field-error mt-0 mb-3" role="alert" data-reveal-error>{{ refused.message }}</div>
+                        {{ include('form/_error.html.twig', {words: refused.message, class: 'mt-0 mb-3', attributes: {role: 'alert', 'data-reveal-error': ''}}, with_context: false) }}
                     {% endif %}
 
                     {% set current_hide_mode = refused is not null and refused.hideMode in ['entirely', 'image_only'] ? refused.hideMode : (image_only ? 'image_only' : 'entirely') %}
-                    <fieldset class="mb-4">
-                        <legend class="mng-legend">{{ 'competition.reveal.form.hide_mode'|trans }}</legend>
+                    <fieldset class="field">
+                        {{ include('form/_label.html.twig', {words: 'competition.reveal.form.hide_mode'|trans, tag: 'legend'}, with_context: false) }}
                         <div class="mng-options mng-options--cards">
                             {% for mode in ['entirely', 'image_only'] %}
                                 {% embed 'organizer/_option.html.twig' with {name: 'hide_mode', value: mode, checked: current_hide_mode == mode, attr: 'id="hide-mode-' ~ mode ~ '-' ~ puzzle.roundPuzzleId ~ '"', title: ('competition.round_puzzle.form.hide_mode_' ~ mode)|trans, text: ('competition.round_puzzle.form.hide_mode_' ~ mode ~ '_help')|trans} %}
                                     {% block more %}
                                         {# Its name still hidden: "image only" publishes it now, for good - only with a tick #}
                                         {% if mode == 'image_only' and puzzle.hidden and not image_only %}
-                                            <label class="mng-check mng-when-chosen">
-                                                <input class="form-check-input" type="checkbox" name="confirm_name_public" value="1" data-confirm-name-public>
-                                                <span>{{ (puzzle.nameHeldByAnotherRound ? 'competition.reveal.form.confirm_name_public_event' : 'competition.reveal.form.confirm_name_public')|trans }}</span>
-                                            </label>
+                                            {{ include('form/_choice.html.twig', {id: 'confirm-name-public-' ~ puzzle.roundPuzzleId, name: 'confirm_name_public', words: (puzzle.nameHeldByAnotherRound ? 'competition.reveal.form.confirm_name_public_event' : 'competition.reveal.form.confirm_name_public')|trans, class: 'mng-when-chosen', input_attributes: {'data-confirm-name-public': ''}}, with_context: false) }}
                                         {% endif %}
                                     {% endblock %}
                                 {% endembed %}
@@ -130,8 +127,8 @@
                     {% set scheduled_value = refused is not null and refused.revealAt is not empty
                         ? refused.revealAt
                         : ((puzzle.revealMode.value == 'scheduled' and puzzle.revealsAt is not null ? puzzle.revealsAt : round.automaticRevealAt)|date('Y-m-d\\TH:i', timezone)) %}
-                    <fieldset>
-                        <legend class="mng-legend">{{ 'competition.reveal.form.when'|trans }}</legend>
+                    <fieldset class="field" aria-describedby="reveal-when-help-{{ puzzle.roundPuzzleId }}">
+                        {{ include('form/_label.html.twig', {words: 'competition.reveal.form.when'|trans, tag: 'legend'}, with_context: false) }}
                         <div class="mng-options">
                             {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'automatic', checked: current_mode == 'automatic', attr: 'id="reveal-automatic-' ~ puzzle.roundPuzzleId ~ '"' ~ (automatic_over ? ' disabled'), text: null, title: automatic_over
                                 ? 'competition.reveal.form.automatic_over'|trans
@@ -148,8 +145,8 @@
                             {% endembed %}
                             {% embed 'organizer/_option.html.twig' with {name: 'reveal_mode', value: 'scheduled', checked: current_mode == 'scheduled', attr: 'id="reveal-scheduled-' ~ puzzle.roundPuzzleId ~ '"', text: null, title: 'competition.reveal.form.scheduled'|trans} %}
                                 {% block more %}
-                                    <div class="mng-when-chosen">
-                                        <label class="form-label" for="reveal-at-{{ puzzle.roundPuzzleId }}">{{ 'competition.reveal.form.scheduled_at'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</label>
+                                    <div class="field mng-when-chosen mb-0">
+                                        {{ include('form/_label.html.twig', {words: 'competition.reveal.form.scheduled_at'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}), for: 'reveal-at-' ~ puzzle.roundPuzzleId}, with_context: false) }}
                                         <input class="form-control date-picker" type="text" name="reveal_at" id="reveal-at-{{ puzzle.roundPuzzleId }}" value="{{ scheduled_value }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i', enableTime: true, time_24hr: true, altInput: true, altInputClass: 'form-control'}|json_encode }}">
                                     </div>
                                 {% endblock %}
@@ -173,7 +170,7 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <p class="form-text mt-2">{{ 'competition.reveal.form.participants_after_reveal'|trans }}</p>
+                        {{ include('form/_help.html.twig', {words: 'competition.reveal.form.participants_after_reveal'|trans, id: 'reveal-when-help-' ~ puzzle.roundPuzzleId, class: 'mt-2'}, with_context: false) }}
                     </fieldset>
                     <div class="mng-edit-actions">
                         <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>

@@ -72,6 +72,8 @@ export default class extends Controller {
     showError(message) {
         this.errorTarget.textContent = message ?? '';
         this.errorTarget.classList.toggle('d-none', message === null);
+        this.fileTarget.classList.toggle('is-invalid', message !== null);
+        this.fileTarget.setAttribute('aria-invalid', message !== null ? 'true' : 'false');
     }
 
     revokePreview() {

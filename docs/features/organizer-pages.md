@@ -65,7 +65,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_fold.html.twig` with `mng-card-fold` (its line as far in as the card's rows), `mng-card-fold--list` (rows to the edges) | what is over: the last line of a list, or a card of its own (`card: true`), opened on demand; a row of a list that opens (a week of a season, a team), with its labels in the block `state`. `mng-fold-card` is left on the results overview and an online season |
 | `mng-switch-line` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
 | `mng-kind-cards` > `mng-kind-card` | kinds of something to add, each a link to its form (Page content) |
-| `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |
+| `grey-tile` (shared) | one of several things in a form's card (a question, a photo, a sponsor, a link), its "Remove" last |
 | `mng-share` | something to hand over: its picture (`mng-qr`), its address, the buttons (Referees) |
 | `_state_notice.html.twig` (`head`, `kind`: series or organization) | rejected with the reason and what to do, a draft, waiting for approval |
 | `_publish.html.twig`, `_unpublish.html.twig` (`head`, `return`) | publishing a draft (event, date, series, organization) and back, asked first with who sees it then - or why it cannot go back |

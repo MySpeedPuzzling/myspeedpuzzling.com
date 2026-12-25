@@ -13,7 +13,7 @@
         <div class="mng-edit-panel">
             <form method="post" action="{{ path('arrange_round_puzzles', {roundId: round.id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'event_manage.puzzles.moved'|trans }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('arrange_round_puzzles_' ~ round.id) }}">
-                <p class="form-text mt-0 mb-3">{{ 'competition_toolkit.round_format.arrange.help'|trans }}</p>
+                {{ include('form/_help.html.twig', {words: 'competition_toolkit.round_format.arrange.help'|trans, class: 'mt-0 mb-3'}, with_context: false) }}
                 <ol class="mng-arrange">
                     {% for puzzle in arranged %}
                         <li data-organizer-edit-form-item data-arrange-puzzle="{{ puzzle.roundPuzzleId }}">

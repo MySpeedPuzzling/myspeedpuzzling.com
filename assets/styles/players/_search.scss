@@ -9,46 +9,10 @@
 .players-search-form {
     display: flex;
     gap: .5rem;
-}
 
-.players-search-field {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    min-width: 0;
-    height: 44px;
-    margin: 0;
-    padding: 0 .75rem;
-    border: 1px solid $gray-300;
-    border-radius: .5rem;
-    background: $white;
-    cursor: text;
-
-    &:focus-within {
-        border-color: $input-focus-border-color;
-        box-shadow: $input-focus-box-shadow;
-    }
-}
-
-.players-search-icon {
-    flex: none;
-    color: $gray-600;
-}
-
-.players-search-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: $gray-800;
-    // 16 px - iOS zooms into a smaller input on focus
-    font-size: 1rem;
-
-    &::placeholder {
-        color: $gray-500;
+    // As wide as the results under it
+    > .search-field {
+        flex: 1 1 auto;
     }
 }
 

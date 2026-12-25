@@ -20,7 +20,7 @@ final class PlayersSearchPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers?search=Sarah');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('Sarah', $crawler->filter('input.players-search-input')->attr('value'));
+        self::assertSame('Sarah', $crawler->filter('#players-search-input')->attr('value'));
         self::assertCount(1, $crawler->filter('.players-search-result a.players-person[href="/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
         self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
         // Guest pages stay shared-cacheable

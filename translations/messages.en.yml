@@ -1924,7 +1924,6 @@ players:
 
     search:
         submit: "Search"
-        label: "Search puzzlers"
         placeholder: "Search by name or #code"
         too_short: "Type at least two letters of the name, or the #code."
         no_match_hint: "Try a part of the name or the #code."
@@ -11461,7 +11460,6 @@ organization_page:
     byline:
         not_public: "Not public"
     directory:
-        filter_label: "Filter organizations"
         filter_placeholder: "Filter by name or place"
         filter_none: "No organization matches."
         meta_title: "Puzzle organizations - associations, clubs, shops and venues"

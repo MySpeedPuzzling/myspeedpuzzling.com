@@ -3,7 +3,7 @@
 // - `events`: the events page (assets/controllers/events_page_controller.js) - types a query into its search field and
 //   reports which organizer cards show, whether their section and "Nothing found" show, and where the section is;
 // - `directory`: the organizations directory's filter box (assets/controllers/organizations_filter_controller.js) -
-//   types into the box and reports which items show and whether "No organization matches" shows.
+//   types into the box and reports which items show and whether "No organization matches" shows, then what the × and Escape do.
 // Input on stdin: {"events": [{html, lang, queries}], "directory": [{html, queries}]}; one result per query is printed.
 //
 // Faked: matchMedia (a wide screen), ResizeObserver, requestAnimationFrame, CSS.escape, scrolling - jsdom has none.
@@ -97,6 +97,7 @@ function shows(element) {
 const results = { events: [], directory: [] };
 const { default: EventsPageController } = await import('../assets/controllers/events_page_controller.js');
 const { default: OrganizationsFilterController } = await import('../assets/controllers/organizations_filter_controller.js');
+const { default: SearchFieldController } = await import('../assets/controllers/search_field_controller.js');
 
 for (const page of input.events ?? []) {
     const observed = [];
@@ -132,17 +133,26 @@ for (const page of input.directory ?? []) {
     for (const query of page.queries) {
         const dom = mount(page.html, { url: page.url });
         const application = await start(dom, 'organizations-filter', OrganizationsFilterController);
+        application.register('search-field', SearchFieldController);
         const document = dom.window.document;
         const box = document.querySelector('[data-organizations-filter-target="box"]');
-        type(dom, document.querySelector('[data-organizations-filter-target="input"]'), query);
+        const field = document.querySelector('[data-organizations-filter-target="input"]');
+        const items = () => [...document.querySelectorAll('[data-org-directory-item]')].filter(shows).map((item) => item.dataset.orgDirectoryItem);
+        type(dom, field, query);
         await settle();
+        const found = { query, box: shows(box), items: items(), none: shows(document.querySelector('[data-org-directory-no-match]')) };
 
-        observed.push({
-            query,
-            box: shows(box),
-            items: [...document.querySelectorAll('[data-org-directory-item]')].filter(shows).map((item) => item.dataset.orgDirectoryItem),
-            none: shows(document.querySelector('[data-org-directory-no-match]')),
-        });
+        document.querySelector('.search-field-clear').click();
+        await settle();
+        const cross = { value: field.value, items: items(), inField: document.activeElement === field };
+
+        // Escape empties a field with a text in it; an empty one leaves the key to the page
+        const escape = () => !field.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        type(dom, field, query);
+        field.focus();
+        const taken = escape();
+        await settle();
+        observed.push({ ...found, cross, escape: { taken, takenEmpty: escape(), value: field.value, items: items(), inField: document.activeElement === field } });
 
         application.stop();
         dom.window.close();

@@ -221,7 +221,7 @@ final class PlayersControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('/native/en/search?type=players', $crawler->filter('[data-testid="community-search-row"]')->attr('href'));
-        self::assertSelectorNotExists('.players-search-input');
+        self::assertSelectorNotExists('#players-search-input');
         self::assertSame('/native/en/community/scope', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
         self::assertSelectorExists('.community-period:not(.seg-switch--android)[role="tablist"]');
 
@@ -238,7 +238,7 @@ final class PlayersControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-testid="community-search-row"]');
-        self::assertSelectorNotExists('.players-search-input');
+        self::assertSelectorNotExists('#players-search-input');
         self::assertSame(
             ['/en/puzzlers', '/en/puzzlers?scope=cz', '/native/en/community/scope'],
             $crawler->filter('.community-scope-chips a')->each(static fn ($chip): string => (string) $chip->attr('href')),
@@ -259,7 +259,7 @@ final class PlayersControllerTest extends WebTestCase
 
         $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_WITHOUT_SEARCH);
         $browser->request('GET', '/en/puzzlers');
-        self::assertSelectorExists('.players-search-input');
+        self::assertSelectorExists('#players-search-input');
         self::assertSelectorNotExists('[data-testid="community-search-row"]');
     }
 

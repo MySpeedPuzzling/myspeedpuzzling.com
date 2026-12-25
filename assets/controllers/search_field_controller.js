@@ -17,8 +17,9 @@ export default class extends Controller {
             return;
         }
 
-        // Where the search is the page's address (a GET form): the list without it comes from the server
-        const searched = input.name !== '' && input.defaultValue !== '';
+        // Where the search is the page's address (a GET form): the list without it comes from the server. A Live field also
+        // stands in such a form, for a page without JavaScript - the component hears the event below
+        const searched = input.name !== '' && input.defaultValue !== '' && !input.hasAttribute('data-model');
         input.value = '';
         input.dispatchEvent(new Event('input', { bubbles: true }));
 

@@ -243,7 +243,8 @@ final readonly class KnownExportLayout
                 ...array_fill_keys(['time', 'tid', 'ido', 'temps'], ['field' => ImportField::Time]),
                 ...array_fill_keys(['start date', 'startdatum', 'kezdes datuma', 'date de debut'], $custom(StandardCustomField::StartedOn)),
                 ...array_fill_keys(['end date', 'slutdatum', 'befejezes datuma', 'date de fin'], ['field' => ImportField::SolvedOn]),
-                'storage location' => $custom(StandardCustomField::WhereItIs),
+                // Real exports have either header, for the same rooms and shelves
+                ...array_fill_keys(['storage location', 'location'], $custom(StandardCustomField::WhereItIs)),
                 ...array_fill_keys(['puzzle type', 'pusseltyp', 'puzzle tipus', 'type de puzzle'], $custom(StandardCustomField::Condition)),
                 ...array_fill_keys(['satisfaction', 'tillfredsstallelse', 'elegedettseg'], $custom(StandardCustomField::HowILikedIt)),
                 ...array_fill_keys(['difficulty', 'svarighetsgrad', 'nehezseg', 'difficulte'], $custom(StandardCustomField::HowHardItFelt)),

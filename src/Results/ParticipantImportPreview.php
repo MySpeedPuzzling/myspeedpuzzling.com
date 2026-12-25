@@ -164,19 +164,6 @@ readonly final class ParticipantImportPreview
     }
 
     /**
-     * The sheet chooser's link to another sheet - without the mapping, which belongs to the current sheet's columns.
-     *
-     * @return array<string, int|string>
-     */
-    public function sheetQuery(int $sheetIndex): array
-    {
-        return [
-            'sheet' => $sheetIndex,
-            'mode' => $this->mode->value,
-        ];
-    }
-
-    /**
      * The rows' messages grouped by kind (D18): the first message of a kind stands for all of them, followed by the
      * rows it is on - one line instead of 230 identical warnings.
      *

@@ -4105,27 +4105,6 @@ html:has(.has-bar) {
     gap: .5rem;
 }
 
-// Two columns that belong together: what is in the list, what people see
-.mng-pairs {
-    width: 100%;
-    margin-bottom: .5rem;
-
-    th {
-        padding: .25rem .75rem .25rem 0;
-        color: $gray-700;
-        font-size: .875rem;
-        font-weight: 500;
-    }
-
-    td {
-        width: 50%;
-        padding: .5rem .75rem .5rem 0;
-        border-top: 1px solid $mng-line;
-        color: $mng-ink;
-        overflow-wrap: anywhere;
-    }
-}
-
 // Something to hand over: its picture, its address and the buttons
 .mng-share {
     display: flex;
@@ -4864,8 +4843,52 @@ html:has(.has-bar) {
     }
 }
 
-.import-table > :not(caption) > * > * {
-    padding: .5rem;
+// The file's sheet, where it has several
+.import-choice {
+    max-width: 36rem;
+    margin-bottom: 1rem;
+}
+
+// Another sheet or mode was chosen and its plan is on the way: the plan still shown is not confirmed any more
+turbo-frame[busy] .import-confirm {
+    opacity: .5;
+    pointer-events: none;
+}
+
+// Rows in a fold are as narrow as rows in a card of their own
+.import-rows {
+    container: small-table / inline-size;
+}
+
+.import-rows-table {
+    > * > tr > :first-child {
+        width: 1%;
+        padding-right: .5rem;
+        white-space: nowrap;
+    }
+
+    > tbody > tr > * {
+        vertical-align: top;
+    }
+
+    // Narrow: the row's number and the name on one line, what changes under the name
+    @container small-table (max-width: 639.98px) {
+        > * > tr > :first-child {
+            flex: 0 0 2rem;
+            width: auto;
+            padding-right: 0;
+        }
+
+        > * > tr > :nth-child(2) {
+            flex: 1 1 0;
+            text-align: left;
+        }
+
+        > tbody > tr > :nth-child(3) {
+            flex: 1 0 100%;
+            padding: .25rem 0 0 2.75rem;
+        }
+    }
 }
 
 // What the file's columns and tickets are imported as: on a phone each is a block, its choice as wide as the card

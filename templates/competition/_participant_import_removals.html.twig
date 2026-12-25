@@ -1,0 +1,98 @@
+{# What is on the site but not in the file, by kind (_participant_import_plan.html.twig). Variables: removals, is_sync #}
+{% set prefix = 'competition.participants.import.preview.' %}
+<p class="mng-card-sub mb-2">{{ (prefix ~ (is_sync ? 'removals_removed_intro' : 'removals_kept_intro'))|trans }}</p>
+
+{% if removals.isEmpty and removals.participantsKeptWithResults is empty and removals.roundEntriesKeptWithResults is empty %}
+    <p class="small mb-0">{{ (prefix ~ 'removals_nothing')|trans }}</p>
+{% else %}
+    <div class="row g-3">
+        {% if removals.participants is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_participants')|trans({'%count%': removals.participants|length}) }}</h4>
+                <ul class="small mb-0 ps-3">
+                    {% for participant in removals.participants %}
+                        <li>
+                            {{ participant.name }}
+                            {% if participant.country is not empty %}<span class="text-muted">({{ participant.country|upper }})</span>{% endif %}
+                            {% if participant.playerName is not empty %}<span class="text-muted">– {{ (prefix ~ 'msp_player')|trans({'%name%': participant.playerName}) }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if removals.selfJoined is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_self_joined')|trans({'%count%': removals.selfJoined|length}) }}</h4>
+                <p class="small text-muted mb-1">{{ (prefix ~ 'removals_self_joined_help')|trans }}</p>
+                <ul class="small mb-0 ps-3">
+                    {% for participant in removals.selfJoined %}
+                        <li>
+                            {{ participant.name }}
+                            {% if participant.country is not empty %}<span class="text-muted">({{ participant.country|upper }})</span>{% endif %}
+                            {% if participant.playerName is not empty %}<span class="text-muted">– {{ (prefix ~ 'msp_player')|trans({'%name%': participant.playerName}) }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if removals.roundEntries is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_round_entries')|trans({'%count%': removals.roundEntries|length}) }}</h4>
+                <ul class="small mb-0 ps-3">
+                    {% for entry in removals.roundEntries %}
+                        <li>
+                            {{ entry.participantName }} <span class="text-muted">–</span> {{ entry.roundName }}
+                            {% if entry.teamName is not empty %}<span class="text-muted">({{ entry.teamName }})</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if removals.teamChanges is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_team_changes')|trans({'%count%': removals.teamChanges|length}) }}</h4>
+                <ul class="small mb-0 ps-3">
+                    {% for change in removals.teamChanges %}
+                        <li>
+                            {{ change.participantName }} <span class="text-muted">– {{ change.roundName }}:</span>
+                            {{ change.from is empty ? (prefix ~ 'no_team')|trans : change.from }}
+                            → {{ change.to is empty ? (prefix ~ 'no_team')|trans : change.to }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if removals.teams is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_teams')|trans({'%count%': removals.teams|length}) }}</h4>
+                <ul class="small mb-0 ps-3">
+                    {% for team in removals.teams %}
+                        <li>
+                            <span class="text-muted">{{ team.roundName }}:</span>
+                            {{ team.teamName is empty ? (prefix ~ 'unnamed_team')|trans : team.teamName }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if removals.participantsKeptWithResults is not empty or removals.roundEntriesKeptWithResults is not empty %}
+            <div class="col-md-6">
+                <h4 class="h6">{{ (prefix ~ 'removals_kept_with_results')|trans({'%count%': removals.participantsKeptWithResults|length + removals.roundEntriesKeptWithResults|length}) }}</h4>
+                <p class="small text-muted mb-1">{{ (prefix ~ 'removals_kept_with_results_help')|trans }}</p>
+                <ul class="small mb-0 ps-3">
+                    {% for participant in removals.participantsKeptWithResults %}
+                        <li>{{ participant.name }}{% if participant.rounds is not empty %} <span class="text-muted">– {{ participant.rounds|join(', ') }}</span>{% endif %}</li>
+                    {% endfor %}
+                    {% for entry in removals.roundEntriesKeptWithResults %}
+                        <li>{{ entry.participantName }} <span class="text-muted">– {{ entry.roundName }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}

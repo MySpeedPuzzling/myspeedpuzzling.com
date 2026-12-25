@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
- * What the import adds to one round - the confirm button's "Solo 14 · Pairs 5 pairs".
+ * What the import adds to one round - the line "Into rounds: Solo: 14 people · Pairs: 5 pairs" above the confirm button.
  */
 readonly final class ParticipantImportRoundSummary
 {

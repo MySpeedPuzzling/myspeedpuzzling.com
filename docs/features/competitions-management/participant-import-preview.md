@@ -82,7 +82,9 @@ command.
 - `participant_import_preview` GET `/en/import-event-participants/{competitionId}/{token}`: file + sheet chooser +
   encoding/separator, mapping table, mode cards, summary, grouped warnings, rows (unchanged collapsed), "on the site but
   not in the file", confirm form. `noindex`, `Cache-Control: private, no-store`, `Referrer-Policy: same-origin`.
-- The button says what it does ("Add 40, change 3"); in "Update only" the list of who is not in the file is folded.
+- The button says what it does ("Add 40, change 3"; full sync that removes people is a red "Import and remove 14
+  people"); several sheets are a select in the form, no links, so the mode stays; in "Update only" the list of who is
+  not in the file is folded.
 - `participant_import_confirm` POST `…/confirm`, `participant_import_discard` POST `…/discard`.
 
 ## Tests
@@ -257,9 +259,10 @@ the button still said "Add 14". Everything on the day (ready counts, pairs, subs
   unchanged); the planner adds what every unknown name resolves to (chosen or guessed) to the fingerprint, only for a
   file that has any - so the first preview (guess, no choice in the URL) and its confirm (the guess posted back by
   `ParticipantImportPlan::roundNamesQuery()`) hash alike.
-- **The button counts per round** (`ParticipantImportPlan::$roundSummary`, `ParticipantImportRoundSummary`, from the
-  plan's new round entries): "Add 14 · Solo 14 · Pairs 5 pairs" (`+ 2 without a pair` when some have none); a file
-  with a rounds column that enters nobody into any round says "· nobody into a round".
+- **The line above the button counts per round** (`ParticipantImportPlan::$roundSummary`, `ParticipantImportRoundSummary`, from the
+  plan's new round entries): "Into rounds: Solo: 14 people · Pairs: 5 pairs" (`+ 2 without a pair` when some have none). The
+  button only says how many rounds ("Add 14 · 2 rounds"), so it stays short with long round names; a file with a rounds
+  column that enters nobody into any round says "· nobody into a round" on it.
 - **Console command** (`CompetitionParticipantImporter`, also the sandbox demo): it cannot ask, so a name without a
   guess enters nobody as before and is reported with the old `unknown_round` warning (one per name); a guessed name is
   taken and said (`unknown_round_guessed` warning) - new behaviour, before it entered nobody; its `Team: <name>` column

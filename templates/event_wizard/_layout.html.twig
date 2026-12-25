@@ -6,6 +6,9 @@
 
 {% set wizard_name = progress.state.name ?? competition.name ?? series.name ?? null %}
 
+{# Every step has one width, so Back and Continue stay at their place from step to step #}
+{% block wizard_main_class %} wz-main--column{% endblock %}
+
 {% block wizard_steps %}
     {% if progress is not null %}{{ include('event_wizard/_rail.html.twig', {progress: progress, step: step, name: wizard_name, part: steps_part}, with_context = false) }}{% endif %}
 {% endblock %}

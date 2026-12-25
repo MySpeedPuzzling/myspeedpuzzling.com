@@ -1,6 +1,7 @@
 // The wizards (templates/event_wizard/, templates/league_wizard/): one frame for both, on the organiser pages' parts
 // (_organizer.scss, docs/features/organizer-pages.md "Wizards"). Steps on the left from 992 px, a bar above on a phone; one
-// question per card, its answer beside it from 1200 px; Back and Continue always at the bottom of the window.
+// question per card, its answer below it (beside it from 1200 px in the league's steps); Back and Continue always at the
+// bottom of the window.
 
 .wz {
     padding-bottom: 2rem;
@@ -62,6 +63,34 @@
     .wz-more-days,
     .field-inside {
         margin-bottom: 0;
+    }
+}
+
+// The other steps of an event: the same column, the question above its answer
+.wz-main.wz-main--column {
+    max-width: 39rem;
+
+    @include media-breakpoint-up(xl) {
+        .wz-q:not(.wz-q--wide) {
+            display: block;
+
+            > .wz-q-head {
+                margin-bottom: .875rem;
+            }
+        }
+
+        // The rounds as a table have five answers on a line: that card alone takes the whole width
+        &:has(.wz-table--rounds):not(:has(.wz-fold .wz-table--rounds)) {
+            max-width: 62rem;
+
+            .mng-card:not(:has(.wz-table--rounds)),
+            .mng-notice,
+            .wz-actions,
+            .wz-later,
+            .wz-bar {
+                max-width: 39rem;
+            }
+        }
     }
 }
 
@@ -1296,44 +1325,55 @@ html:has(.wz-bar) {
 }
 
 // A round's day and time are read whole: one line takes a wide screen, below it a round is two lines with their labels
+@mixin round-on-two-lines {
+    .wz-table-head {
+        display: none;
+    }
+
+    .wz-table-row {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        padding: .875rem 0;
+
+        > :nth-child(1),
+        > :nth-child(3) {
+            grid-column: span 5;
+        }
+
+        > :nth-child(2) {
+            grid-column: span 7;
+        }
+
+        > :nth-child(4) {
+            grid-column: span 3;
+        }
+
+        .form-label:not(.wz-label-always) {
+            position: static;
+            width: auto;
+            height: auto;
+            clip: auto;
+        }
+    }
+
+    .wz-table-row > .wz-remove {
+        grid-column: span 4;
+        align-self: end;
+    }
+
+    .wz-table-row > .wz-cell-all {
+        grid-column: 1 / -1;
+    }
+}
+
 .wz-table--rounds {
     @include media-breakpoint-between(md, xl) {
-        .wz-table-head {
-            display: none;
-        }
+        @include round-on-two-lines;
+    }
 
-        .wz-table-row {
-            grid-template-columns: repeat(12, minmax(0, 1fr));
-            padding: .875rem 0;
-
-            > :nth-child(1),
-            > :nth-child(3) {
-                grid-column: span 5;
-            }
-
-            > :nth-child(2) {
-                grid-column: span 7;
-            }
-
-            > :nth-child(4) {
-                grid-column: span 3;
-            }
-
-            .form-label:not(.wz-label-always) {
-                position: static;
-                width: auto;
-                height: auto;
-                clip: auto;
-            }
-        }
-
-        .wz-table-row > .wz-remove {
-            grid-column: span 4;
-            align-self: end;
-        }
-
-        .wz-table-row > .wz-cell-all {
-            grid-column: 1 / -1;
+    // "Or add the rounds one by one", a fold of the column
+    .wz-fold & {
+        @include media-breakpoint-up(xl) {
+            @include round-on-two-lines;
         }
     }
 

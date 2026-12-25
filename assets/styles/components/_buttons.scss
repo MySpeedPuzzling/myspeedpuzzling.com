@@ -206,7 +206,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 // The quietest button: plain words. Only for a way out that changes nothing ("Not now", "Keep") beside or under another
-// button, and for "Select all"; what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
+// button, and for "Select all"; Cancel beside another button is white (`btn-outline-secondary`), what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
 .btn-quiet {
   --#{$prefix}btn-color: #{$gray-900};
   --#{$prefix}btn-hover-color: #{$gray-900};

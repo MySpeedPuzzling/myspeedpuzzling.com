@@ -20,7 +20,7 @@
             <p class="rc-error" id="rc-edit-error-{{ comment_id }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
         {% endif %}
         <div class="rc-composer-foot">
-            <a class="btn btn-quiet btn-sm" href="{{ path('result_comments_edit', {commentId: comment_id, cancel: 1}) }}" rel="nofollow">{{ 'result_comments.cancel'|trans }}</a>
+            <a class="btn btn-outline-secondary btn-sm btn-hit" href="{{ path('result_comments_edit', {commentId: comment_id, cancel: 1}) }}" rel="nofollow">{{ 'result_comments.cancel'|trans }}</a>
             <button type="submit" class="btn btn-primary btn-sm btn-hit">{{ 'result_comments.save'|trans }}</button>
         </div>
     </form>

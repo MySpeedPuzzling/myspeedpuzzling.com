@@ -271,7 +271,8 @@ results, whose rows open nothing and so leave nothing out.
 **The Prediction Rule.** One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 
 **The One Button Rule.** One solid coral button per screen, for what most people came to do. The others are white with an `edge`
-line, dark words and at most a coral icon; the quietest is plain text (`.btn-quiet`, only a way out that changes nothing). A word
+line, dark words and at most a coral icon, Cancel beside another button too; the quietest is plain text (`.btn-quiet`, a way out
+that changes nothing: "Not now", "Keep", Cancel under the main button). A word
 in a sentence or a row that does something is a link (`.link-button`). Round ends, room left and right, always one row: what does
 not fit on a phone is a round button with only its icon. The label says what happens.
 

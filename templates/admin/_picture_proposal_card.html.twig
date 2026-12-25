@@ -120,7 +120,7 @@
                 <form method="post" action="{{ decision_url }}" class="flex-fill">
                     {{ grid_fields }}
                     <input type="hidden" name="decision" value="reject">
-                    <button type="submit" class="btn btn-outline-danger w-100 picture-proposal-button" data-picture-review-action="reject" {{ not decidable ? 'disabled' }}>
+                    <button type="submit" class="btn btn-delete w-100 picture-proposal-button" data-picture-review-action="reject" {{ not decidable ? 'disabled' }}>
                         <i class="bi bi-x-lg me-1" aria-hidden="true"></i> Reject <kbd class="d-none d-md-inline ms-1">R</kbd>
                     </button>
                 </form>
@@ -135,7 +135,7 @@
                     <textarea class="form-control form-control-sm" id="picture-proposal-{{ request.id }}-reason" name="rejection_reason" rows="2"
                               maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\DecidePictureProposalController::REJECTION_REASON_MAX_LENGTH') }}"
                               placeholder="{{ constant('SpeedPuzzling\\Web\\Controller\\Admin\\DecidePictureProposalController::DEFAULT_REJECTION_REASON') }}" {{ not decidable ? 'disabled' }}></textarea>
-                    <button type="submit" class="btn btn-outline-danger btn-sm mt-2 picture-proposal-button" data-role="reject-with-reason" {{ not decidable ? 'disabled' }}>Reject with this reason</button>
+                    <button type="submit" class="btn btn-delete btn-sm mt-2 picture-proposal-button" data-role="reject-with-reason" {{ not decidable ? 'disabled' }}>Reject with this reason</button>
                 </form>
             </details>
 

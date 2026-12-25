@@ -34,7 +34,6 @@ final class OldButtonGuardTest extends TestCase
         'assets/participants_sheet/sheet_toasts.js' => [1, self::SHEET],
         'assets/participants_sheet/views/people_view.js' => [2, self::SHEET . '; ' . self::PAYMENT],
         'assets/participants_sheet/views/person_editor.js' => [1, self::PAYMENT],
-        'templates/moderators/_button.html.twig' => [1, 'a drawing of "Reject" on the review pages, which looks like this until their buttons are decided'],
         'templates/stopwatch.html.twig' => [1, 'stop in the list of stopwatches: its colour is not decided yet'],
     ];
 
@@ -63,5 +62,18 @@ final class OldButtonGuardTest extends TestCase
 
         self::assertSame([], array_diff_assoc($found, $left), 'An old button look: use btn-outline-secondary, btn-delete, btn-quiet or link-button (DESIGN.md "Buttons"). When fewer are left, lower the number in LEFT.');
         self::assertSame([], array_diff_key($left, $found), 'Not there any more: take it off LEFT.');
+    }
+
+    public function testNoRedButtonOnTheAdminPages(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(dirname(__DIR__) . '/templates/admin')->name('*.html.twig')->sortByName() as $file) {
+            if (preg_match('/(?<![\w-])btn-(?:outline-)?danger(?![\w-])/', $file->getContents()) === 1) {
+                $found[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertSame([], $found, 'What rejects, removes or takes back is white with red words: btn-delete (DESIGN.md "Buttons").');
     }
 }

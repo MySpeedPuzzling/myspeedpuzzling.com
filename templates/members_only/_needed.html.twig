@@ -24,13 +24,15 @@
             {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
         </button>
     {% else %}
-        {% if sells_membership() %}
-            <a href="{{ path('membership') }}" class="btn btn-primary">
-                {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            {% if sells_membership() %}
+                <a href="{{ path('membership') }}" class="btn btn-primary">
+                    {{ own_icon('lock', 'line', 'bi me-1') }}{{ 'membership.members_exclusive_button'|trans }}
+                </a>
+            {% endif %}
+            <a href="{{ cancel_url }}" class="btn btn-outline-secondary">
+                {{ 'forms.cancel'|trans }}
             </a>
-        {% endif %}
-        <a href="{{ cancel_url }}" class="btn btn-quiet">
-            {{ 'forms.cancel'|trans }}
-        </a>
+        </div>
     {% endif %}
 </div>

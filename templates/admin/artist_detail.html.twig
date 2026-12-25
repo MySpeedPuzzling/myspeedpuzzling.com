@@ -92,7 +92,7 @@
                     <p class="small text-muted">No puzzle has this artist.</p>
                     <form method="post" action="{{ path('admin_artist_delete', {artistId: artist.id}) }}" data-turbo-confirm="Delete {{ artist.name }}?">
                         <input type="hidden" name="_token" value="{{ csrf_token('artist-' ~ artist.id) }}">
-                        <button type="submit" class="btn btn-outline-danger">Delete</button>
+                        <button type="submit" class="btn btn-delete">Delete</button>
                     </form>
                 {% endif %}
             </div>

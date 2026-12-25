@@ -101,11 +101,12 @@
                     class: 'mb-3',
                 }, with_context: false) }}
 
-                <div class="d-flex gap-2 flex-wrap align-items-center">
-                    <button type="submit" class="btn btn-delete text-wrap">
-                        <i class="bi bi-trash me-1"></i>{{ 'account_deletion.confirm.submit'|trans }}
+                {# form/_end by hand: its main button is coral, this one deletes #}
+                <div class="form-end">
+                    <button type="submit" class="btn btn-delete form-end-main">
+                        <i class="bi bi-trash" aria-hidden="true"></i>{{ 'account_deletion.confirm.submit'|trans }}
                     </button>
-                    <a class="btn btn-quiet" href="{{ path('homepage') }}">{{ 'account_deletion.confirm.cancel'|trans }}</a>
+                    <a class="btn form-end-cancel" href="{{ path('homepage') }}">{{ 'account_deletion.confirm.cancel'|trans }}</a>
                 </div>
             </form>
         </div>

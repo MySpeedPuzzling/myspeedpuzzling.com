@@ -35,11 +35,11 @@
                             <form action="{{ path('admin_mute_user', {playerId: player.playerId}) }}" method="post" class="d-inline">
                                 <input type="hidden" name="reason" value="Admin action">
                                 <input type="hidden" name="days" value="7">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Mute 7d</button>
+                                <button type="submit" class="btn btn-sm btn-delete">Mute 7d</button>
                             </form>
                             <form action="{{ path('admin_ban_marketplace', {playerId: player.playerId}) }}" method="post" class="d-inline">
                                 <input type="hidden" name="reason" value="Admin action">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Ban Marketplace</button>
+                                <button type="submit" class="btn btn-sm btn-delete">Ban Marketplace</button>
                             </form>
                             <form action="{{ path('admin_lift_ban', {playerId: player.playerId}) }}" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-sm btn-outline-success">Lift Ban</button>

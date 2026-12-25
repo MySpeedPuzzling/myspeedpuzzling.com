@@ -718,3 +718,9 @@ button.lpp-chip {
     justify-content: center;
     color: $lpp-muted;
 }
+
+// "Your puzzle" on the league's page (league/_your_puzzle.html.twig): one card with a row for each of the player's teams.
+// Here and not in _league.scss, which the embed loads too - the embed never has this block
+.lpp-your-puzzle {
+    max-width: 36rem;
+}

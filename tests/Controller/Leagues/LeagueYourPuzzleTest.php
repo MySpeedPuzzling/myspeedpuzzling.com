@@ -107,9 +107,9 @@ final class LeagueYourPuzzleTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::PAGE);
         $block = $crawler->filter('[data-league-your-puzzle]');
         self::assertCount(1, $block);
-        self::assertStringContainsString('Week 1 · Wed 14 Oct, 06:00', $block->text());
+        self::assertStringContainsString('Week 1 Wed 14 Oct, 06:00', $block->filter('.puzzle-row-more-facts')->text());
         self::assertSame('Amber Owls', trim($block->filter('[data-league-your-puzzle-team]')->text()));
-        self::assertStringContainsString(self::PUZZLE, (string) $block->filter('[data-league-your-puzzle-name]')->attr('href'));
+        self::assertStringContainsString(self::PUZZLE, (string) $block->filter('a.puzzle-row-name')->attr('href'));
         self::assertStringNotContainsString('Amber Owls Two', $block->text());
         self::assertCount(0, $crawler->filter('turbo-frame [data-league-your-puzzle]'), 'never in the table part, which guests share and the live swap brings');
         $cacheControl = (string) $this->browser->getResponse()->headers->get('Cache-Control');

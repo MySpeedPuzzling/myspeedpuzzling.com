@@ -721,8 +721,13 @@ a.pr-team-link {
     font-size: .8125rem;
 }
 
-.pr-round-choice .form-select {
-    min-width: 0;
+// The question and its answer stand apart from the result's own buttons under them
+.pr-round-choice {
+    margin-bottom: 1rem;
+
+    .form-select {
+        min-width: 0;
+    }
 }
 
 .pr-own-social {

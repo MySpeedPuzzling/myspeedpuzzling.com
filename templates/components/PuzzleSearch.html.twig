@@ -229,11 +229,19 @@
         {% if ps_popular_list.count == 0 %}
             {# A picked window with nothing ranked in it: one line and the next wider window #}
             {% set ps_wider = ps_popular.window.wider() %}
-            <div class="popular-empty" id="puzzle-search-popular-empty" data-testid="popular-empty">
-                <p class="mb-2 text-muted">{{ ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans }}</p>
-                {% if ps_wider is not null %}
-                    <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzles', {period: ps_wider.value}) }}" data-period="{{ ps_wider.value }}" data-controller="popular-period" data-action="popular-period#select">{{ ('popular_puzzles.empty.show_' ~ ps_wider.value|replace({'-': '_'}))|trans }}</a>
-                {% endif %}
+            <div class="popular-empty" id="puzzle-search-popular-empty">
+                {{ include('_nothing_here.html.twig', {
+                    rows: 'puzzles',
+                    short: true,
+                    title: ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans,
+                    button: ps_wider is null ? null : {
+                        url: path('puzzles', {period: ps_wider.value}),
+                        label: ('popular_puzzles.empty.show_' ~ ps_wider.value|replace({'-': '_'}))|trans,
+                        attributes: {'data-period': ps_wider.value, 'data-controller': 'popular-period', 'data-action': 'popular-period#select'},
+                    },
+                    second: true,
+                    test_id: 'popular-empty',
+                }, with_context = false) }}
             </div>
         {% else %}
             {# The rows are the list's own cards ("N puzzlers" + the chip instead of the solved count), keyed by puzzle id #}

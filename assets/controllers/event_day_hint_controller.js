@@ -157,32 +157,28 @@ export default class extends Controller {
         this.shownKey = key;
 
         const box = document.createElement('div');
-        box.className = 'event-day-hint';
+        box.className = 'field-question';
 
-        const text = document.createElement('p');
+        const text = document.createElement('span');
         text.className = 'event-day-hint-text';
         text.textContent = hint.text;
 
-        const actions = document.createElement('div');
-        actions.className = 'event-day-hint-actions';
-
         const use = document.createElement('button');
         use.type = 'button';
-        use.className = 'btn btn-sm btn-primary';
+        use.className = 'field-question-yes';
         use.textContent = hint.use;
         use.addEventListener('click', () => this.useDay(hint.day));
 
         const keep = document.createElement('button');
         keep.type = 'button';
-        keep.className = 'btn btn-sm btn-outline-secondary';
+        keep.className = 'field-question-no';
         keep.textContent = hint.keep;
         keep.addEventListener('click', () => {
             this.dismissed.add(key);
             this.clear();
         });
 
-        actions.append(use, keep);
-        box.append(text, actions);
+        box.append(text, use, keep);
         this.outputTarget.replaceChildren(box);
     }
 

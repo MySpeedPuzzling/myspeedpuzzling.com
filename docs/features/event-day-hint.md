@@ -7,10 +7,11 @@ date. Left at today's date it reads as today's solve everywhere: the puzzle's le
 
 ## What the player sees
 
-Under the "Competition / event" picker, once an event and an existing puzzle are chosen:
+Right under the "Competition / event" picker (above its help, so that a phone shows it without scrolling), once an event
+and an existing puzzle are chosen:
 
 > Others solved this puzzle at Cedar Online Speed Events on 24 Oct 2026. Was yours that day too?
-> [Use 24 Oct 2026] [Keep my date]
+> Use 24 Oct 2026 · Keep my date (plain words, underlined - `.field-question`)
 
 - **Use** sets the date field (flatpickr `setDate(…, true)`, so the form's other checks - first try, the round hint -
   follow the new day). The line then goes away: the form's day is no longer later.

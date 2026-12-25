@@ -629,14 +629,15 @@
                             {% set competition_wrong = solving_time_form.competition.vars.errors|length > 0 %}
                             {{ form_label(solving_time_form.competition) }}
                             {{ form_widget(solving_time_form.competition, {'attr': {'data-series-edition-preview-target': 'field', 'aria-describedby': solving_time_form.competition.vars.id ~ (competition_wrong ? '_error1' : '_help')}|merge(competition_wrong ? {'aria-invalid': 'true'} : {})}) }}
+                            {{ form_errors(solving_time_form.competition) }}
+                            {# "When was it?" - the event's earlier day for the puzzle (docs/features/event-day-hint.md): right under
+                               the field, under the help a phone shows it below the screen #}
+                            <div class="event-day-hint-output" data-event-day-hint-target="output" aria-live="polite"></div>
                             {% if not competition_wrong %}
                                 {{ form_help(solving_time_form.competition) }}
                                 <div class="form-text">{{ 'series_picker.hint'|trans }}</div>
                             {% endif %}
-                            {{ form_errors(solving_time_form.competition) }}
                             <div class="sp-preview" data-series-edition-preview-target="output" aria-live="polite"></div>
-                            {# "When was it?" - the event's earlier day for the puzzle (docs/features/event-day-hint.md) #}
-                            <div class="event-day-hint-output" data-event-day-hint-target="output" aria-live="polite"></div>
                             {{ include('_unfinished_result_fields.html.twig') }}
                         </div>
                     </div>

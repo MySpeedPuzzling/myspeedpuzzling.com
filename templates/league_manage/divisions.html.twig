@@ -178,16 +178,17 @@
                 </form>
 
                 {% if moving.fromEvent %}
-                    <h3 class="h6 mt-4">{{ 'league_manage.divisions.moving.events_title'|trans }}</h3>
-                    {% if moving.events is empty %}
-                        <p class="mng-section-help" data-league-event-divisions-none>{{ 'league_manage.divisions.moving.events_none'|trans }}</p>
-                    {% else %}
-                        <p class="mng-section-help">{{ 'league_manage.divisions.moving.events_help'|trans }}</p>
+                    <div class="mt-4">
+                        {%- embed 'organizer/_section_head.html.twig' with {title: 'league_manage.divisions.moving.events_title'|trans, level: 3, events: moving.events} only -%}
+                            {%- block more -%}<p class="mng-section-help"{{ events is empty ? ' data-league-event-divisions-none' }}>{{ ('league_manage.divisions.moving.events_' ~ (events is empty ? 'none' : 'help'))|trans }}</p>{%- endblock -%}
+                        {%- endembed -%}
+                    </div>
+                    {% if moving.events is not empty %}
                         <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" class="mng-card" data-league-event-divisions-form>
                             <input type="hidden" name="_token" value="{{ csrf_token('league-divisions-' ~ league_id) }}">
                             <input type="hidden" name="list" value="event_divisions">
                             {% for event in moving.events %}
-                                <h4 class="h6 mt-2">{{ event.name }}</h4>
+                                <h4 class="mng-legend mt-2">{{ event.name }}</h4>
                                 <ul class="mng-list">
                                     {% for division in event.divisions %}
                                         <li class="mng-row mng-row--line" data-league-event-division="{{ division.id }}">

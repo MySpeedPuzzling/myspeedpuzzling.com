@@ -89,15 +89,15 @@
                  data-controller="online-evening event-wizard-puzzles" data-online-evening-max-value="{{ max_rounds }}"
                  data-event-wizard-puzzles-brands-value="{{ brand_choices|json_encode }}">
           <div {{ start_time_hint.controller(start_hint) }}>
-            <div class="mng-section-head">
-                <div>
-                    <h2 class="mng-section-title" id="online-evening-rounds-title">{{ 'event_wizard_evening.rounds'|trans }}</h2>
+            {% embed 'organizer/_section_head.html.twig' with {title: 'event_wizard_evening.rounds'|trans, id: 'online-evening-rounds-title', zone_label: zone_label, as_last_time: prefill is not null and not form.vars.submitted ? prefill.eventName : null} only %}
+                {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
+                {% block more %}
                     {{ start_time_hint.help(zone_label, 'mng-section-help') }}
-                    {% if prefill is not null and not form.vars.submitted %}
-                        <p class="mng-section-help" data-online-evening-prefill>{{ 'event_wizard_evening.as_last_time'|trans({'%event%': prefill.eventName}) }}</p>
+                    {% if as_last_time is not null %}
+                        <p class="mng-section-help" data-online-evening-prefill>{{ 'event_wizard_evening.as_last_time'|trans({'%event%': as_last_time}) }}</p>
                     {% endif %}
-                </div>
-            </div>
+                {% endblock %}
+            {% endembed %}
             <div data-online-evening-target="list" data-action="change->online-evening#refresh input->online-evening#refresh"
                  data-online-evening-next-day="{{ 'event_wizard_evening.next_day'|trans }}" data-online-evening-later-days="{{ 'event_wizard_evening.later_days'|trans }}">
                 {% for round in form.rounds %}

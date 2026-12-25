@@ -146,7 +146,18 @@
 
     {% if preview is not null %}
         <section class="wz-dates" aria-labelledby="event-wizard-dates-title" id="event-wizard-dates-preview">
-            <h2 class="mng-section-title" id="event-wizard-dates-title">{{ 'organizer_tools.add_editions.preview_title'|trans({'%count%': preview|length}) }}</h2>
+            {%- set with_rounds = form.vars.value.hasRounds -%}
+            {% embed 'organizer/_section_head.html.twig' with {title: 'organizer_tools.add_editions.preview_title'|trans({'%count%': preview|length}), id: 'event-wizard-dates-title', with_rounds: with_rounds, start_hint: start_hint, start_zone_label: start_zone_label} only %}
+                {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
+                {% block more %}
+                    {% if with_rounds %}
+                        <p class="mng-section-help" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
+                        <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'mng-section-help') }}</div>
+                    {% else %}
+                        <p class="mng-section-help" data-dates-no-rounds>{{ 'event_wizard_series.dates.list_no_rounds_help'|trans }}</p>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
             {%- set create_key = progress is not null ? 'event_wizard_series.dates.create' : 'event_wizard_series.dates.create_next' -%}
             {%- set checked_count = preview|filter(item => selected is null ? not item.taken : item.value in selected)|length -%}
             <form method="post" action="{{ app.request.requestUri }}"
@@ -154,15 +165,8 @@
                   data-checked-count-message-value="{{ browser_translation(create_key)|json_encode }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                 {% if selection_error %}<div class="wz-notice" role="alert"{{ row_errors is empty ? ' data-wizard-step-problem' }}>{{ include('_notice.html.twig', {kind: 'problem', text: selection_error}, with_context = false) }}</div>{% endif %}
-                {%- set with_rounds = form.vars.value.hasRounds -%}
                 {%- set template_rows = form.vars.value.templateRows -%}
-                {% if with_rounds %}
-                    <input type="hidden" name="date_rounds_sent" value="1">
-                    <p class="field-legend mb-1" data-dates-rounds-help>{{ 'event_wizard_series.dates.list_rounds_help'|trans }}</p>
-                    <div {{ start_time_hint.controller(start_hint) }}>{{ start_time_hint.help(start_zone_label, 'field-legend') }}</div>
-                {% else %}
-                    <p class="field-legend" data-dates-no-rounds>{{ 'event_wizard_series.dates.list_no_rounds_help'|trans }}</p>
-                {% endif %}
+                {% if with_rounds %}<input type="hidden" name="date_rounds_sent" value="1">{% endif %}
                 <ul class="mng-card mng-card--list wz-date-list">
                     {% for item in preview %}
                         {%- set checked = selected is null ? not item.taken : item.value in selected -%}

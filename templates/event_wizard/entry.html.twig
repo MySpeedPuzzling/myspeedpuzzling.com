@@ -16,7 +16,7 @@
 
     {% if unfinished is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-unfinished-title" data-event-wizard-unfinished>
-            <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-unfinished-title">{{ 'event_wizard.entry.unfinished_title'|trans }}</h2></div>
+            {{ include('organizer/_section_head.html.twig', {title: 'event_wizard.entry.unfinished_title'|trans, id: 'event-wizard-unfinished-title'}, with_context = false) }}
             <div class="mng-card mng-card--list">
                 {{ _self.unfinished(unfinished|slice(0, 3)) }}
                 {% if unfinished|length > 3 %}
@@ -32,7 +32,7 @@
     {#- An organisation with an online venue runs evenings: one page, the venue's ways (creation-wizard.md "An online evening") -#}
     {% if online_evenings is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-evening-title" data-event-wizard-online-evenings>
-            <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-evening-title">{{ 'event_wizard_evening.entry.title'|trans }}</h2></div>
+            {{ include('organizer/_section_head.html.twig', {title: 'event_wizard_evening.entry.title'|trans, id: 'event-wizard-evening-title'}, with_context = false) }}
             <ul class="wz-series">
                 {% for organization in online_evenings %}
                     <li>
@@ -54,7 +54,7 @@
         {%- set first = 6 -%}
         {%- set first_phone = 3 -%}
         <section class="mng-section" aria-labelledby="event-wizard-series-title" data-event-wizard-your-series>
-            <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-series-title">{{ 'event_wizard.entry.your_series_title'|trans }}</h2></div>
+            {{ include('organizer/_section_head.html.twig', {title: 'event_wizard.entry.your_series_title'|trans, id: 'event-wizard-series-title'}, with_context = false) }}
             {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, first), first_phone: first_phone}, with_context = false) }}
             {% if managed_series|length > first_phone %}
                 {%- set all -%}
@@ -79,7 +79,7 @@
     <form method="get" action="{{ path('event_wizard') }}" data-event-wizard-entry data-controller="organizer-form" data-action="change->organizer-form#update">
         {% if organization_id is not null %}<input type="hidden" name="organization" value="{{ organization_id }}">{% endif %}
         <section class="mng-section">
-            {% if managed_series is not empty or unfinished is not empty %}<div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-new-title">{{ 'event_wizard.entry.something_new'|trans }}</h2></div>{% endif %}
+            {% if managed_series is not empty or unfinished is not empty %}{{ include('organizer/_section_head.html.twig', {title: 'event_wizard.entry.something_new'|trans, id: 'event-wizard-new-title'}, with_context = false) }}{% endif %}
             <div class="wz-kinds" role="radiogroup" aria-label="{{ 'event_wizard_backfill.entry.question'|trans }}">
                 {% for choice in choices %}
                     {%- set past = choice.value == 'past' -%}
@@ -109,12 +109,7 @@
 
     {% if events_to_copy is not empty %}
         <section class="mng-section mt-5" data-event-wizard-copy>
-            <div class="mng-section-head">
-                <div>
-                    <h2 class="mng-section-title">{{ 'event_wizard.entry.copy_title'|trans }}</h2>
-                    <p class="mng-section-help">{{ 'event_wizard.entry.copy_help'|trans }}</p>
-                </div>
-            </div>
+            {{ include('organizer/_section_head.html.twig', {title: 'event_wizard.entry.copy_title'|trans, help: 'event_wizard.entry.copy_help'|trans}, with_context = false) }}
             <div class="mng-card mng-card--list">
                 <ul class="mng-list">
                     {% for event in events_to_copy %}

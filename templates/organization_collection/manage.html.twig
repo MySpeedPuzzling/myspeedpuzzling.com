@@ -8,6 +8,7 @@
     loans_blocking, librarians (list<CollectionLibrarianOverview>), librarians_limit, librarians_form
 #}
 
+{% set hide_comparison_launcher = true %}
 {% set list_url = path('collection_detail', {collectionId: collection.id}) %}
 
 {% block title %}{{ 'organization_collection.manage.title'|trans }} - {{ collection.name }}{% endblock %}

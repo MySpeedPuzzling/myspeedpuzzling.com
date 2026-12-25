@@ -86,6 +86,28 @@
         }
     }
 
+    // Any other site: the generic icon with the site's name
+    a.ev-org-social-named {
+        display: inline-flex;
+        gap: .375rem;
+        width: auto;
+        max-width: 100%;
+        padding: 0 .75rem;
+        border-radius: 1.5rem;
+        text-decoration: none;
+
+        span {
+            overflow: hidden;
+            font-size: .875rem;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    li {
+        max-width: 100%;
+    }
+
     // The first drawing stands at the edge of the text when no "Website" is before it
     &:first-child {
         margin-left: -.75rem;

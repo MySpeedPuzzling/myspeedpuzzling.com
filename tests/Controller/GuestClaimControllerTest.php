@@ -81,6 +81,27 @@ final class GuestClaimControllerTest extends WebTestCase
         self::assertStringNotContainsString('Relax', $row->text());
     }
 
+    public function testARelayResultShowsTheTeamsTotal(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $relayId = Uuid::uuid7()->toString();
+        $database->insert('relay_result', ['id' => $relayId, 'seconds' => 7384, 'created_at' => '2026-01-01 10:00:00']);
+
+        foreach (['01:00:00', '01:03:04'] as $time) {
+            $timeId = $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['Michael'], $time);
+            $database->update('puzzle_solving_time', ['seconds_to_solve' => null, 'relay_result_id' => $relayId], ['id' => $timeId]);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $relays = $browser->request('GET', '/en/pairs-and-teams/find-me/' . PlayerFixture::PLAYER_WITH_STRIPE . '?guest=g:michael')->filter('[data-testid="guest-claim-results"] [data-testid="relay-result"]');
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(2, $relays);
+        self::assertStringContainsString('2 puzzles · total 02:03:04', $relays->first()->text());
+        self::assertStringNotContainsString('Relax', $relays->text());
+    }
+
     public function testThePlayerCannotAnswerTheirOwnClaimNorSeeAPrivatePersonsGuests(): void
     {
         $browser = self::createClient();

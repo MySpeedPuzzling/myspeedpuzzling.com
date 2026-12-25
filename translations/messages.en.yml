@@ -1086,6 +1086,7 @@ events_page:
         tba: "Date to be announced"
         no_upcoming_in: "No upcoming dates in %scope% yet."
         no_upcoming_online: "No upcoming dates online yet."
+        only_running: "An event over several weeks is on now - see “%ongoing%” below."
     empty:
         none_in: "No upcoming events in %scope%"
         last_one: "The last one was %name% (%month%)."
@@ -20923,6 +20924,7 @@ league_public:
         division_mark: "A division's short mark with a value = the division the week was played in"
         dropped_line: "does not count (%rule%)"
         missed_line: "no result that week"
+        waiting_line: "not recorded yet"
         played_elsewhere_line: "played in that division that week"
         overall_mark_line: "with a value = earned in that division, not the usual one"
         usual_division: "with a name = the division played in most"
@@ -20943,7 +20945,7 @@ league_public:
         points_for_playing: "{1}Plus 1 point for every week played|[0,Inf[Plus %points% points for every week played"
     facts:
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
-        every: "Every %weekday% from %time%"
+        every: "every %weekday% from %time%"
         solo: "{1}%count% player|[0,Inf[%count% players"
         duo: "{1}%count% pair|[0,Inf[%count% pairs"
         team: "{1}%count% team|[0,Inf[%count% teams"
@@ -26030,7 +26032,7 @@ league_round:
             points_for_playing: "{1}Plus 1 point for every round played|[0,Inf[Plus %points% points for every round played"
         facts:
             weeks: "{1}%count% round|[0,Inf[%count% rounds"
-            every: "Every %weekday% from %time%"
+            every: "every %weekday% from %time%"
         cell:
             missed: "No result this round"
             missed_scored: "No result this round - scored by the league's rules"

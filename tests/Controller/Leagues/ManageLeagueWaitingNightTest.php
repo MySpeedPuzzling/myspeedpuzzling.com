@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The organiser page with a night whose results are published but empty (a night that did not take place): the teams
@@ -38,6 +39,8 @@ final class ManageLeagueWaitingNightTest extends WebTestCase
         $cell = $page->filter(sprintf('[data-league-row="%s"] [data-league-cell="waiting"]', LeagueFixture::ENTRANT_NIGHT_OWLS));
         self::assertCount(1, $cell);
         self::assertCount(1, $cell->filter('[data-league-cell-waiting]'));
+        // The clock has its line in the key of that table alone
+        self::assertSame(['= not recorded yet'], $page->filter('[data-league-legend] [data-league-legend-line="waiting"]')->each(static fn (Crawler $line): string => $line->text()));
     }
 
     public function testADraftEventIsOneNotPublicWarningWithItsCountOfNights(): void

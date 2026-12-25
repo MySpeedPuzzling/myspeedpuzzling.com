@@ -36,8 +36,10 @@
             {% if result.isGroup and result.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: result.players, team_name: result.teamName}) }}{% endif %}
         </div>
         {% if result.isGroup and result.teamId %}
-            {#- An imported result nobody has claimed is headed by the team's name already -#}
-            {% set team_name = result.players|filter(p => p.anonymousSlot is null) is empty ? null : result.teamName %}
+            {#- An imported result nobody has claimed is headed by the team's name already, and a team called like one of its people
+                would say the same words twice -#}
+            {% set names = result.players|filter(p => p.anonymousSlot is null)|map(p => player_display_name(p.playerName, p.playerCode)|lower) %}
+            {% set team_name = names is empty or result.teamName|lower in names ? null : result.teamName %}
             <a class="pr-team-link" data-turbo-frame="_top" href="{{ path('puzzling_team_detail', {teamId: result.teamId}) }}">
                 {{ own_icon(result.membersCount == 2 ? 'pair' : 'team', 'line', 'bi') }}<span>{{ team_name ?? 'puzzle_result.team_page'|trans }}</span>
             </a>

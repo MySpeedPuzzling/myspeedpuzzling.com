@@ -10589,6 +10589,7 @@ participants_sheet_people:
     "tba": "Datum bude oznámeno"
     "no_upcoming_in": "%scope%: zatím žádné nadcházející termíny."
     "no_upcoming_online": "Online zatím žádné nadcházející termíny."
+    "only_running": "Právě probíhá událost na několik týdnů - najdeš ji níže pod „%ongoing%“."
   "empty":
     "none_in": "%scope%: žádné nadcházející události"
     "last_one": "Poslední byla %name% (%month%)."
@@ -20669,6 +20670,7 @@ league_public:
         division_mark: "Krátká značka divize u hodnoty = divize, ve které se týden hrál"
         dropped_line: "nepočítá se (%rule%)"
         missed_line: "ten týden bez výsledku"
+        waiting_line: "zatím nezapsáno"
         played_elsewhere_line: "ten týden hráno v té divizi"
         overall_mark_line: "u hodnoty = získáno v té divizi, ne v obvyklé"
         usual_division: "u jména = divize, kde se hrálo nejčastěji"
@@ -20689,7 +20691,7 @@ league_public:
         points_for_playing: "{1}K tomu 1 bod za každý odehraný týden|[2,4]K tomu %points% body za každý odehraný týden|[0,Inf[K tomu %points% bodů za každý odehraný týden"
     facts:
         weeks: "{1}%count% týden|[2,4]%count% týdny|[0,Inf[%count% týdnů"
-        every: "Hraje se: %weekday% od %time%"
+        every: "hraje se: %weekday% od %time%"
         solo: "{1}%count% hráč|[2,4]%count% hráči|[0,Inf[%count% hráčů"
         duo: "{1}%count% dvojice|[2,4]%count% dvojice|[0,Inf[%count% dvojic"
         team: "{1}%count% tým|[2,4]%count% týmy|[0,Inf[%count% týmů"
@@ -25769,7 +25771,7 @@ league_round:
             points_for_playing: "{1}K tomu 1 bod za každé odehrané kolo|[2,4]K tomu %points% body za každé odehrané kolo|[0,Inf[K tomu %points% bodů za každé odehrané kolo"
         facts:
             weeks: "{1}%count% kolo|[2,4]%count% kola|[0,Inf[%count% kol"
-            every: "Hraje se: %weekday% od %time%"
+            every: "hraje se: %weekday% od %time%"
         cell:
             missed: "Toto kolo bez výsledku"
             missed_scored: "Toto kolo bez výsledku - započítáno podle pravidel ligy"

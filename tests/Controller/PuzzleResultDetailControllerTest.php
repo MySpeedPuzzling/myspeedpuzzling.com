@@ -151,6 +151,20 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('li.pr-attempt.is-only .pr-applaud'));
     }
 
+    public function testATeamCalledLikeOneOfItsPeopleIsNotNamedTwice(): void
+    {
+        $browser = self::createClient();
+        $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1000_01, '01:30:00', ['#admin']);
+
+        $this->nameTeamOf($timeId, 'Night Owls');
+        self::assertSame('Night Owls', $this->modal($browser, $timeId)->filter('.pr-team-link')->text());
+
+        $this->nameTeamOf($timeId, 'JOHN Doe');
+        $crawler = $this->modal($browser, $timeId);
+        self::assertStringContainsString('John Doe', $crawler->filter('.lb-people')->text());
+        self::assertSame('Team page', $crawler->filter('.pr-team-link')->text());
+    }
+
     public function testPrivatePlayerIsNotFoundForStrangersButShownToTheOwnerAndTheFriend(): void
     {
         $browser = self::createClient();
@@ -262,6 +276,14 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $this->assertSuspiciousResultShown($browser, $timeId, 'another player');
+    }
+
+    private function nameTeamOf(string $timeId, string $name): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzling_team SET name = :name WHERE id = (SELECT puzzling_team_id FROM puzzle_solving_time WHERE id = :id)',
+            ['name' => $name, 'id' => $timeId],
+        );
     }
 
     private function assertSuspiciousResultShown(KernelBrowser $browser, string $timeId, string $who): void

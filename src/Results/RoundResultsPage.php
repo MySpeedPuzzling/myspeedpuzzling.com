@@ -65,6 +65,18 @@ readonly final class RoundResultsPage
         return false;
     }
 
+    /**
+     * Whether the page says that the listed times are not the official results: only over times, or when the sentence
+     * carries the link to the official ones.
+     */
+    public function saysUnofficial(): bool
+    {
+        return $this->officialResults === null
+            && $this->round->puzzles !== []
+            && !$this->hasOrganizerResults()
+            && ($this->resultsCount() > 0 || $this->officialResultsLink !== null);
+    }
+
     public function resultsCount(): int
     {
         return array_sum(array_map('count', $this->results)) + count($this->relayResults);

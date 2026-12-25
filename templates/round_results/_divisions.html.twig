@@ -8,7 +8,7 @@
 #}
 {% set round_url = path(round_route, round_route_params|merge({roundSlug: round.slug})) %}
 <nav class="dropdown mb-2" aria-label="{{ 'round_results.division.filter_label'|trans }}" data-official-divisions>
-    <button type="button" class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center mw-100" data-bs-toggle="dropdown" aria-expanded="false">
+    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center mw-100" data-bs-toggle="dropdown" aria-expanded="false">
         <span class="text-truncate">{{ official.division is not null ? official.division.name : (official.allTogether ? 'round_results.division.all_together' : 'round_results.division.by_division')|trans }}</span>
     </button>
     <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: 'round_results.division.filter_label'|trans}, with_context = false) }}>

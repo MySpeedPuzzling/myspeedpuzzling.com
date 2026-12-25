@@ -10497,6 +10497,7 @@ participants_sheet_people:
     "tba": "Fecha por anunciar"
     "no_upcoming_in": "Todavía no hay fechas próximas en %scope%."
     "no_upcoming_online": "Todavía no hay fechas próximas en línea."
+    "only_running": "Hay un evento de varias semanas en marcha: míralo más abajo, en «%ongoing%»."
   "empty":
     "none_in": "No hay eventos próximos en %scope%"
     "last_one": "El último fue %name% (%month%)."
@@ -20673,6 +20674,7 @@ league_public:
         division_mark: "Marca corta de una división junto a un valor = la división en la que se jugó la semana"
         dropped_line: "no cuenta (%rule%)"
         missed_line: "sin resultado esa semana"
+        waiting_line: "aún sin registrar"
         played_elsewhere_line: "jugado en esa división esa semana"
         overall_mark_line: "junto a un valor = conseguido en esa división, no en la habitual"
         usual_division: "junto a un nombre = la división donde más se jugó"
@@ -20693,7 +20695,7 @@ league_public:
         points_for_playing: "{1}Más 1 punto por cada semana jugada|[0,Inf[Más %points% puntos por cada semana jugada"
     facts:
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"
-        every: "Cada %weekday% desde las %time%"
+        every: "cada %weekday% desde las %time%"
         solo: "{1}%count% jugador|[0,Inf[%count% jugadores"
         duo: "{1}%count% pareja|[0,Inf[%count% parejas"
         team: "{1}%count% equipo|[0,Inf[%count% equipos"
@@ -25772,7 +25774,7 @@ league_round:
             points_for_playing: "{1}Más 1 punto por cada jornada jugada|[0,Inf[Más %points% puntos por cada jornada jugada"
         facts:
             weeks: "{1}%count% jornada|[0,Inf[%count% jornadas"
-            every: "Cada %weekday% desde las %time%"
+            every: "cada %weekday% desde las %time%"
         cell:
             missed: "Sin resultado en esta jornada"
             missed_scored: "Sin resultado en esta jornada - puntuado según las reglas de la liga"

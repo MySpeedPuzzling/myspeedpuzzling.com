@@ -279,7 +279,9 @@
 @import "catalogue-directory";
 
 // Competition toolkit hub: a card opened by its anchor (e.g. "Get ready" → #participant-links) starts below the sticky header
-[data-toolkit-card] {
+// - and so does the page's content behind "Skip to content"
+[data-toolkit-card],
+#main-content {
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 

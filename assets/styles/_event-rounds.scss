@@ -245,6 +245,20 @@
     }
 }
 
+// A round's results: the rounds before and after, all of them, the studio's link. On a phone that link often stands alone on
+// the last line - its target's height is no gap to look at
+.ev-round-nav {
+    margin-bottom: 1.5rem;
+
+    @include media-breakpoint-down(md) {
+        margin-bottom: 1rem;
+
+        .ev-round-link-quiet {
+            margin-block: -.25rem;
+        }
+    }
+}
+
 // For few of the visitors, on the event page and on a round's results: grey like the facts
 .ev-round-link-quiet,
 .ev-round-links a.ev-round-link-quiet {

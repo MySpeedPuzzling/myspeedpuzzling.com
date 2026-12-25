@@ -351,6 +351,7 @@ export default class extends Controller {
             const agenda = this.agendaTarget;
             agenda.hidden = nothing;
             let datedShown = 0;
+            let nowShown = 0;
             let dates = 0;
             let anyShown = false;
             let tbaCount = 0;
@@ -390,6 +391,8 @@ export default class extends Controller {
 
                 if (kind === 'month') {
                     datedShown += groupShown;
+                } else if (kind === 'now') {
+                    nowShown += groupShown;
                 }
 
                 this.setText(group.querySelector('[data-ev-group-count]'), this.t(kind === 'tba' ? 'eventsCount' : 'datesCount', { count: groupCount }));
@@ -412,6 +415,12 @@ export default class extends Controller {
                         ? this.t('noUpcomingOnline')
                         : (scope === 'all' ? this.t('noDates', { count: 0 }) : this.t('noUpcomingIn', { scope: scopeName }));
                 }
+            }
+
+            const onlyRunning = agenda.querySelector('[data-ev-only-running]');
+
+            if (onlyRunning) {
+                onlyRunning.hidden = searching || runningShown === 0 || datedShown > 0 || nowShown > 0;
             }
 
             const noMatch = agenda.querySelector('[data-ev-no-match]');

@@ -1,6 +1,6 @@
 {#
     The season facts box of a public league page (LeagueSeasonFacts, read with the head on every request): the first
-    and last night, the weekday and time ("Every Saturday from 12:30" - set only for a season that really is weekly), the places, the teams in the divisions and the
+    and last night, the weekday and time ("every Saturday from 12:30" - set only for a season that really is weekly), the places, the teams in the divisions and the
     home. Only regular nights of publicly visible events feed it. Variables: head (LeaguePublicHead), home_url.
 #}
 {%- set season = head.season -%}
@@ -16,17 +16,14 @@
                     {{ season.firstDay|format_date('medium', timezone: 'UTC') }}
                 {%- endif -%}
                 , {{ 'league_public.facts.weeks'|league_trans({'%count%': season.weeks}) }}
+                {%- if season.weekday and season.time -%}
+                    {#- 2024-01-01 is a Monday: + (weekday - 1) days names the weekday in the page's locale -#}
+                    {{ ' ' }}· <span class="d-inline-block" data-league-fact="time">{{ 'league_public.facts.every'|league_trans({'%weekday%': ('2024-01-0' ~ season.weekday)|format_date(pattern: 'EEEE', timezone: false), '%time%': season.time}) }}</span>
+                {%- endif -%}
             </span>
         </li>
     {% elseif season.weeks > 0 %}
         <li data-league-fact="dates">{{ own_icon('cal', 'line', 'bi') }}<span>{{ 'league_public.facts.weeks'|league_trans({'%count%': season.weeks}) }}</span></li>
-    {% endif %}
-    {% if season.weekday and season.time %}
-        {# 2024-01-01 is a Monday: + (weekday - 1) days names the weekday in the page's locale #}
-        <li data-league-fact="time">
-            {{ own_icon('cal', 'line', 'bi') }}
-            <span>{{ 'league_public.facts.every'|league_trans({'%weekday%': ('2024-01-0' ~ season.weekday)|format_date(pattern: 'EEEE', timezone: false), '%time%': season.time}) }}</span>
-        </li>
     {% endif %}
     {% if season.places is not empty %}
         <li data-league-fact="places">

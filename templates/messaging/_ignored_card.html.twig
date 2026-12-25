@@ -11,7 +11,6 @@
                         <div class="min-width-0">
                             {% if conversation.puzzleName %}
                                 {{ 'messaging.interested_in_puzzle'|trans({'%name%': conversation.otherPlayerName}) }}
-                                <span class="fw-bold">{{ conversation.puzzleName }}</span>
                             {% else %}
                                 {{ 'messaging.wants_to_message'|trans({'%name%': conversation.otherPlayerName}) }}
                             {% endif %}
@@ -22,23 +21,16 @@
                     </div>
 
                     {% if conversation.puzzleName %}
-                        <div class="d-flex align-items-center mb-2">
-                            <span class="text-primary me-2" style="font-size: 0.8rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>
-                            {% if conversation.puzzleImage %}
-                                <img src="{{ conversation.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(conversation.puzzleImageRatio, 50) }} style="max-width: 50px; max-height: 50px; object-fit: contain;">
-                            {% endif %}
-                            <div>
-                                <a href="{{ path('puzzle_detail', {puzzleId: conversation.puzzleId}) }}" class="fw-bold small text-decoration-none">{{ conversation.puzzleName }}</a>
-                                <div>
-                                    {% if conversation.listingType %}
-                                        {{ include('_label.html.twig', {kind: conversation.listingType}, with_context = false) }}
-                                    {% endif %}
-                                    {% if conversation.listingPrice %}
-                                        <span class="fw-bold small">{{ conversation.listingPrice }}</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
+                        {{ include('messaging/_puzzle.html.twig', {
+                            puzzle_id: conversation.puzzleId,
+                            secret: conversation.puzzleImageHidden,
+                            asked: true,
+                            name: conversation.puzzleName,
+                            image: conversation.puzzleImage,
+                            ratio: conversation.puzzleImageRatio,
+                            listing_type: conversation.listingType,
+                            price: conversation.listingPrice ? (conversation.listingPrice ~ ' ' ~ (conversation.listingCurrency ?? ''))|trim : null,
+                        }, with_context = false) }}
                     {% endif %}
 
                     {% if conversation.lastMessageSystemType %}

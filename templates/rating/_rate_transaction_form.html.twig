@@ -1,6 +1,6 @@
 {# Reusable rating form - used in both modal and standalone page #}
 <div class="d-flex align-items-center gap-3 mb-4">
-    {% if sold_swapped_item.puzzle.image is not null %}
+    {% if sold_swapped_item.puzzle.image is not null and not puzzle_image_hidden %}
         <img
             src="{{ sold_swapped_item.puzzle.image|puzzle_image('puzzle_small') }}"
             alt="{{ sold_swapped_item.puzzle.name }}"

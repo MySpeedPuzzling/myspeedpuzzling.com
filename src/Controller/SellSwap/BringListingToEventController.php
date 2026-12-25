@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\MarketplaceBanned;
 use SpeedPuzzling\Web\Message\BringListingToEvent;
@@ -42,6 +43,7 @@ final class BringListingToEventController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -113,7 +115,7 @@ final class BringListingToEventController extends AbstractController
                     'message' => $message,
                     'item_id' => $item->id->toString(),
                     'puzzle_name' => $item->puzzle->name,
-                    'puzzle_image' => $item->puzzle->image,
+                    'puzzle_image' => $item->puzzle->isImageHiddenAt($this->clock->now()) ? null : $item->puzzle->image,
                     'reserved' => $item->reserved,
                     // Reserved by this action, or found reserved already (by another tab) - the actions show it either way
                     'reserved_now' => $reserveForPlayerId !== null && $item->reserved,

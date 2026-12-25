@@ -60,32 +60,18 @@
     {% if puzzle_context is not null %}
         <div class="card-body flex-grow-0 conversation-context border-bottom py-2 px-3">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center min-width-0">
-                    {% if puzzle_context.image %}
-                        <img src="{{ puzzle_context.image|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2 flex-shrink-0" {{ puzzle_image_dimensions(puzzle_context.imageRatio ?? null, 40) }} style="max-width: 40px; max-height: 40px; object-fit: contain;">
-                    {% endif %}
-                    <div class="min-width-0">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle_context.id}) }}" class="fw-bold text-dark text-decoration-none small">
-                            {{ puzzle_context.name }}
-                        </a>
-                        <div class="text-muted" style="font-size: 0.75rem;">
-                            {{ puzzle_context.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if puzzle_context.manufacturerName is defined and puzzle_context.manufacturerName is not null %} &middot; {{ puzzle_context.manufacturerName }}{% endif %}
-                        </div>
-                        {% if puzzle_context.listingType is defined and puzzle_context.listingType is not null %}
-                            <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
-                                {% if puzzle_context.price is defined and puzzle_context.price is not null and puzzle_context.listingType != 'free' and puzzle_context.listingType != 'swap' %}
-                                    <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ puzzle_context.price }} {{ puzzle_context.currency is defined and puzzle_context.currency is not null ? puzzle_context.currency : '' }}</span>
-                                {% endif %}
-
-                                {{ include('_label.html.twig', {kind: puzzle_context.listingType}, with_context = false) }}
-
-                                {% if puzzle_context.condition is defined and puzzle_context.condition is not null %}
-                                    {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ puzzle_context.condition)|trans}, with_context = false) }}
-                                {% endif %}
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
+                {{ include('messaging/_puzzle.html.twig', {
+                    puzzle_id: puzzle_context.id,
+                    secret: puzzle_context.imageHidden,
+                    name: puzzle_context.name,
+                    pieces: puzzle_context.piecesCount,
+                    brand: puzzle_context.manufacturerName ?? null,
+                    image: puzzle_context.image,
+                    ratio: puzzle_context.imageRatio,
+                    listing_type: puzzle_context.listingType ?? null,
+                    price: (puzzle_context.price ?? null) is not null ? (puzzle_context.price ~ ' ' ~ (puzzle_context.currency ?? ''))|trim : null,
+                    condition: puzzle_context.condition ?? null,
+                }, with_context = false) }}
 
                 {% if is_seller and puzzle_context.itemId is defined %}
                     <div class="btn-hit-row">

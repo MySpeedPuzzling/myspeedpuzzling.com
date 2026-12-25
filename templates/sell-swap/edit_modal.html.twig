@@ -8,7 +8,7 @@
 
         <div class="modal-body">
             <div class="d-flex align-items-center mb-4">
-                {% if item.puzzle.image %}
+                {% if item.puzzle.image and not item.puzzle.isImageHiddenAt(now()) %}
                     {{ lazy_puzzle_image(
                         item.puzzle.image,
                         'puzzle_small',

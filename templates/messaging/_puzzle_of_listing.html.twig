@@ -1,0 +1,17 @@
+{#- The puzzle of a listing somebody writes about (messaging/_puzzle.html.twig). Inputs: puzzle (PuzzleOverview), item
+    (SellSwapListItem), link (bool, optional) -#}
+{%- set settings = item.player.sellSwapListSettings -%}
+{%- set currency = settings.customCurrency ?? ((settings.currency ?? 'custom') != 'custom' ? settings.currency : '') -%}
+{{ include('messaging/_puzzle.html.twig', {
+    puzzle_id: puzzle.puzzleId,
+    secret: puzzle.hideImageUntil is not null and puzzle.hideImageUntil > now(),
+    link: link ?? true,
+    name: puzzle.puzzleName,
+    pieces: puzzle.piecesCount,
+    brand: puzzle.manufacturerName,
+    image: puzzle.puzzleImage,
+    ratio: puzzle.puzzleImageRatio,
+    listing_type: item.listingType.value,
+    price: item.price ? (item.price ~ ' ' ~ currency)|trim : null,
+    condition: item.condition.value,
+}, with_context = false) }}

@@ -21,26 +21,8 @@
              data-conversation-realtime-mercure-url-value="{{ mercure_public_url }}"
         >
             {# Puzzle context #}
-            <div class="d-flex align-items-center py-2 px-3 border-bottom">
-                {% if puzzle.puzzleImage %}
-                    <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 40) }} style="max-width: 40px; max-height: 40px; object-fit: contain;">
-                {% endif %}
-                <div>
-                    <span class="fw-bold small">{{ puzzle.puzzleName }}</span>
-                    <div class="text-muted" style="font-size: 0.7rem;">
-                        {{ puzzle.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if puzzle.manufacturerName %} &middot; {{ puzzle.manufacturerName }}{% endif %}
-                    </div>
-                    <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
-                        {% if sell_swap_list_item.price and sell_swap_list_item.listingType.value != 'free' and sell_swap_list_item.listingType.value != 'swap' %}
-                            {% set sellerSettings = sell_swap_list_item.player.sellSwapListSettings %}
-                            <span class="fw-bold text-dark" style="font-size: 0.7rem;">{{ sell_swap_list_item.price }} {{ sellerSettings ? (sellerSettings.customCurrency ?? (sellerSettings.currency != 'custom' ? sellerSettings.currency : '')) : '' }}</span>
-                        {% endif %}
-
-                        {{ include('_label.html.twig', {kind: sell_swap_list_item.listingType.value}, with_context = false) }}
-
-                        {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans}, with_context = false) }}
-                    </div>
-                </div>
+            <div class="py-2 px-3 border-bottom">
+                {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
             </div>
 
             {# New messages as Turbo Streams (Mercure protocol 1.0: turbo_stream_from, private = sent with the subscriber cookie) #}
@@ -122,26 +104,8 @@
             </div>
 
             {# Puzzle context #}
-            <div class="d-flex align-items-center mb-3">
-                {% if puzzle.puzzleImage %}
-                    <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-3" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 80) }} style="max-width: 80px;">
-                {% endif %}
-                <div>
-                    <div class="fw-bold">{{ puzzle.puzzleName }}</div>
-                    <div class="text-muted" style="font-size: 0.75rem;">
-                        {{ puzzle.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if puzzle.manufacturerName %} &middot; {{ puzzle.manufacturerName }}{% endif %}
-                    </div>
-                    <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
-                        {% if sell_swap_list_item.price and sell_swap_list_item.listingType.value != 'free' and sell_swap_list_item.listingType.value != 'swap' %}
-                            {% set sellerSettings = sell_swap_list_item.player.sellSwapListSettings %}
-                            <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ sell_swap_list_item.price }} {{ sellerSettings ? (sellerSettings.customCurrency ?? (sellerSettings.currency != 'custom' ? sellerSettings.currency : '')) : '' }}</span>
-                        {% endif %}
-
-                        {{ include('_label.html.twig', {kind: sell_swap_list_item.listingType.value}, with_context = false) }}
-
-                        {{ include('_label.html.twig', {kind: 'condition', label: ('marketplace.condition.' ~ sell_swap_list_item.condition.value)|trans}, with_context = false) }}
-                    </div>
-                </div>
+            <div class="mb-3">
+                {{ include('messaging/_puzzle_of_listing.html.twig', {puzzle: puzzle, item: sell_swap_list_item, link: false}, with_context = false) }}
             </div>
 
             {# Message form #}

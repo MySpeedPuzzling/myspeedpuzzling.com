@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\FormData\MarkAsReservedFormData;
 use SpeedPuzzling\Web\FormType\MarkAsReservedFormType;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
@@ -42,6 +43,7 @@ final class MarkAsReservedController extends AbstractController
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -96,7 +98,7 @@ final class MarkAsReservedController extends AbstractController
                         'puzzle_context' => [
                             'itemId' => $itemId,
                             'name' => $sellSwapListItem->puzzle->name,
-                            'image' => $sellSwapListItem->puzzle->image,
+                            'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
                             'reserved' => true,
                         ],
                         'other_player' => [
@@ -191,7 +193,7 @@ final class MarkAsReservedController extends AbstractController
                             'puzzle_context' => [
                                 'itemId' => $itemId,
                                 'name' => $sellSwapListItem->puzzle->name,
-                                'image' => $sellSwapListItem->puzzle->image,
+                                'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
                                 'reserved' => true,
                             ],
                             'other_player' => [

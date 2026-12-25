@@ -503,6 +503,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] French "tu" is on the recap and the estimates only; the rest of the site says "vous": Jan decides whether they follow.
 - [ ] "Your best here" (decision 13) for a pair's or team's repeat on the same puzzle: the card still leads with our range there.
 - [ ] Ideas not built: a time to beat as something a player switches on, a "did you like this?" on the messages.
+- [ ] Puzzle page: a filter that leaves the table empty hides the whole row of numbers, the player's own best time with it. Since the card says the best time only where it leads (decision 13), the time is then nowhere on the page.
 
 ## WJPF connections only with consent (`docs/features/wjpf-pairing/README.md`, 2026-12-14)
 

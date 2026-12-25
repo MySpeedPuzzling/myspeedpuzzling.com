@@ -13301,7 +13301,7 @@ insights:
             likely:
                 1: "¡La bola de cristal ya ve un nuevo récord!"
                 2: "¡Es hora de un nuevo récord!"
-                3: "Está pidiendo que lo superes."
+                3: "Tu récord está pidiendo que lo superes."
         state:
             picture: "Sin resoluciones aún · según la imagen"
             first_solves: "{1}1 resolución hasta ahora · primeras resoluciones|[0,Inf[%count% resoluciones hasta ahora · primeras resoluciones"

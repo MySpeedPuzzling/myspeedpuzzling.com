@@ -13296,7 +13296,7 @@ insights:
             likely:
                 1: "La boule de cristal voit un nouveau record !"
                 2: "C’est le moment d’un nouveau record !"
-                3: "Il ne demande qu’à être battu."
+                3: "Ton record ne demande qu’à être battu."
         state:
             picture: "Pas encore résolu · d'après l'image"
             first_solves: "{1}1 résolution pour l'instant · premières résolutions|[0,Inf[%count% résolutions pour l'instant · premières résolutions"

@@ -73,7 +73,7 @@
                                                                     >
                                                                         {{ player.playerName }}
                                                                         {% if player.playerCode %}
-                                                                            <code>#{{ player.playerCode|upper }}</code>
+                                                                            <span class="mng-people-code">#{{ player.playerCode|upper }}</span>
                                                                         {% endif %}
                                                                         {% if player.playerCountry is not null %}
                                                                             <small class="fi fi-{{ player.playerCountry.name }}"></small>
@@ -103,7 +103,7 @@
                                                         {% if spot.playerId %}
                                                             {{ spot.playerName }}
                                                             {% if spot.playerCode %}
-                                                                <code>#{{ spot.playerCode|upper }}</code>
+                                                                <span class="mng-people-code">#{{ spot.playerCode|upper }}</span>
                                                             {% endif %}
                                                             {% if spot.playerCountry is not null %}
                                                                 <small class="fi fi-{{ spot.playerCountry.name }}"></small>

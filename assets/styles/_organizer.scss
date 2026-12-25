@@ -4275,9 +4275,12 @@ html:has(.has-bar) {
 
 // The leaf of something without a day
 .mng-day--none {
+    @include grey-tile;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    height: 2.75rem;
+    border: 0;
     color: $mng-muted;
     font-size: 1.25rem;
 }
@@ -4809,9 +4812,12 @@ html:has(.has-bar) {
 }
 
 .tables-table {
+    @include grey-tile;
     min-width: 0;
-    border: 1px solid $mng-line;
-    border-radius: .5rem;
+
+    .tables-icon:hover {
+        background: $white;
+    }
 }
 
 .tables-table-head {

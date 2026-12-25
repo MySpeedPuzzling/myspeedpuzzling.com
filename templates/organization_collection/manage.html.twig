@@ -22,7 +22,7 @@
             {{ 'organization_collection.manage.lead'|trans({'%collection%': collection.name, '%organization%': organization.name}) }}
         </p>
 
-        <section class="card shadow-sm card-body mb-4" id="librarians" data-testid="organization-collection-librarians">
+        <section class="card card-body mb-4" id="librarians" data-testid="organization-collection-librarians">
             <h2 class="part-title mb-1">{{ 'organization_collection.librarians.title'|trans }}</h2>
             <p class="small text-muted mb-2">{{ 'organization_collection.librarians.lead'|trans }}</p>
             <p class="small text-muted mb-2">{{ 'organization_collection.librarians.lead_can'|trans }}</p>
@@ -56,7 +56,7 @@
             {% endif %}
         </section>
 
-        <section class="card shadow-sm card-body mb-4">
+        <section class="card card-body mb-4">
             <h2 class="part-title mb-1">{{ 'organization_collection.manage.holder.title'|trans }}</h2>
             <p class="small text-muted mb-3" data-testid="organization-collection-holder">
                 {{ (is_holder ? 'organization_collection.manage.holder.you' : 'organization_collection.manage.holder.someone')|trans({'%name%': holder_name}) }}
@@ -83,7 +83,7 @@
             {% endif %}
         </section>
 
-        <section class="card shadow-sm card-body">
+        <section class="card card-body">
             <h2 class="part-title mb-1">{{ 'organization_collection.manage.detach.title'|trans }}</h2>
             <p class="small text-muted mb-3">{{ 'organization_collection.manage.detach.lead'|trans({'%organization%': organization.name}) }}</p>
             {% if loans_blocking > 0 %}

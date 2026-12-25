@@ -47,7 +47,7 @@ a.player-line:focus-visible {
 
 .player-line__name,
 .player-line__code {
-    overflow-wrap: anywhere;
+    @include long-name-wraps;
 }
 
 .player-line__name {

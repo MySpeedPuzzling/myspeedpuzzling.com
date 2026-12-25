@@ -90,7 +90,7 @@ export default class extends Controller {
     render() {
         this.chipsTarget.replaceChildren(...this.chipList.map((chip, index) => {
             const element = document.createElement('span');
-            element.className = 'pf-chip pf-chip-custom';
+            element.className = 'pf-chip';
             element.append(document.createTextNode(chip));
 
             const button = document.createElement('button');

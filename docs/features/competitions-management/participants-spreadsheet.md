@@ -1292,7 +1292,7 @@ included); every text by `tests/ParticipantsSheetRoundTextsTest.php` (round text
   Members keep their column while the organiser works (`memberSlots`); rows keep their order until "Sort". The new
   row: a name (Enter = the next name, Tab = its members) or a person creates the pair/team; Enter in a member cell goes
   on with the same pair/team while it is short of people (always in a team round without a set size), then to the new
-  row. The tray below the grid ("In the round without a pair (5)"): chip → Pair with… / Add to… / New pair / Not in
+  row. The tray below the grid ("In the round without a pair 5"): chip → Pair with… / Add to… / New pair / Not in
   this round, plus "Add people to this round".
 - **Member cells and pickers** (review D-m2): every person option says `exact` (the only person called exactly what
   was typed) and `moves` (picking them takes them out of another pair/team); member columns are `autoHighlight:

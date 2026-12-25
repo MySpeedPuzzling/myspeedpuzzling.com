@@ -1595,7 +1595,7 @@ export class TeamRoundView {
 
     openDialog(options) {
         this.dialog?.close();
-        this.dialog = new RoundDialog({ host: this.context.root, closeLabel: this.t('dialog_close'), ...options }).open();
+        this.dialog = new RoundDialog({ host: this.context.root, closeLabel: this.t('dialog_close'), clearLabel: this.t('search_clear'), ...options }).open();
 
         return this.dialog;
     }
@@ -1785,14 +1785,13 @@ export class TeamRoundView {
 
     renderTray() {
         const tray = this.model.trayOf(this.roundId);
-        const titleKey = this.duo() ? 'tray_title_pair' : 'tray_title_team';
         const chips = tray.map((person) => {
             const marker = this.context.markerFor(`place:${person.id}:${this.roundId}`);
             const waitlisted = this.model.isWaitlisted(person.id) ? ` <span class="sheet-badge sheet-badge-waitlist">${escapeHtml(this.t('waitlisted'))}</span>` : '';
 
             return `<li><button type="button" class="sheet-chip" data-person="${escapeHtml(person.id)}" aria-haspopup="dialog">${flagHtml(person.country)}${escapeHtml(person.name)}${waitlisted}${markerHtml(marker)}</button></li>`;
         }).join('');
-        const html = `<h2 class="h6 sheet-round-tray-title" id="sheet-tray-title-${escapeHtml(this.roundId)}">${escapeHtml(this.tc(titleKey, tray.length))}</h2>
+        const html = `<h2 class="h6 sheet-round-tray-title" id="sheet-tray-title-${escapeHtml(this.roundId)}">${escapeHtml(this.tk('tray_title'))} <span class="sheet-head-count">${tray.length}</span></h2>
             ${tray.length > 0 ? `<ul class="sheet-chips list-unstyled">${chips}</ul>` : `<p class="sheet-muted small mb-2">${escapeHtml(this.tk('tray_empty'))}</p>`}
             <button type="button" class="btn btn-sm btn-outline-secondary" data-tray-add aria-haspopup="dialog"><i class="bi bi-person-plus" aria-hidden="true"></i> ${escapeHtml(this.t('add_people'))}</button>`;
 

@@ -165,7 +165,7 @@ export default function (test) {
         assert.doesNotMatch(guest, /desk@example/);
         assert.match(editor().statusHtml(model.person('g2')), /people_badge_joined/);
         assert.doesNotMatch(editor().statusHtml(model.person('g2')), /data-guest-email/);
-        assert.match(view.cell('g1', 'name').html, /sheet-badge-joined">.*badge_guest/);
+        assert.match(view.cell('g1', 'name').html, /sheet-fact-joined">.*badge_guest/);
         assert.deepEqual(['g1', 'g2'].map((id) => view.cell(id, 'source').text), ['source_guest', 'source_self_joined']);
     });
 

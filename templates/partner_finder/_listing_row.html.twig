@@ -110,16 +110,16 @@
         {% if row.strengths is not empty or row.customStrengths is not empty or row.languages is not empty or row.goal %}
             <ul class="pf-listing-chips">
                 {% for strength in row.strengths %}
-                    <li class="pf-chip">{{ strength.translationKey|trans }}</li>
+                    <li>{{ include('_label.html.twig', {label: strength.translationKey|trans}, with_context = false) }}</li>
                 {% endfor %}
                 {% for chip in row.customStrengths %}
-                    <li class="pf-chip pf-chip-custom">{{ chip }}</li>
+                    <li>{{ include('_label.html.twig', {label: chip}, with_context = false) }}</li>
                 {% endfor %}
                 {% for language in row.languages %}
-                    <li class="pf-chip pf-chip-lang" title="{{ language|language_name(app.request.locale) }}">{{ language|upper }}</li>
+                    <li>{{ include('_label.html.twig', {label: language|upper, attributes: {title: language|language_name(app.request.locale)}}, with_context = false) }}</li>
                 {% endfor %}
                 {% if row.goal %}
-                    <li class="pf-chip pf-chip-goal">{{ row.goal.translationKey|trans }}</li>
+                    <li>{{ include('_label.html.twig', {label: row.goal.translationKey|trans}, with_context = false) }}</li>
                 {% endif %}
             </ul>
         {% endif %}

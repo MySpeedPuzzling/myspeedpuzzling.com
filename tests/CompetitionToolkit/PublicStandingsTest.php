@@ -231,7 +231,7 @@ final class PublicStandingsTest extends WebTestCase
         self::assertSelectorTextContains('[data-standing-rules]', '+30 s per missing piece');
         self::assertSelectorTextContains('[data-standing-rules]', 'pieces missing from a finished puzzle are not penalised');
         self::assertCount(2, $crawler->filter('[data-standing-missing="15"]'));
-        self::assertSame(['00:45:00 · 15 pieces missing'], $crawler->filter('[data-standing-breakdown]')->each(static fn (Crawler $node): string => trim($node->text())));
+        self::assertSame(['15 pieces missing'], $crawler->filter('[data-standing-breakdown]')->each(static fn (Crawler $node): string => trim($node->text())));
 
         // On: + 7:30 - Bob drops behind Alice
         $this->messageBus->dispatch(new EditCompetitionStanding($standingId, self::WS_COMPETITION, 'World Series - Solo', RoundCategory::Solo, $this->soloRounds, new StandingRules(30, penaliseFinishedMissing: true)));

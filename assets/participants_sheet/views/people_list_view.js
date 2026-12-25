@@ -17,6 +17,7 @@
 import { escapeHtml } from '../sheet_grid.js';
 import { addPerson } from '../sheet_changes.js';
 import { parsePlace } from '../sheet_model.js';
+import { searchFieldHtml } from '../sheet_search.js';
 import { isGuest, performRegistrationAction, registrationStatus } from '../registration_actions.js';
 import { currentSuggestions, loadSuggestions, openSuggestionsDialog, rememberSuggested, suggestionAction, suggestionFor } from '../link_suggestions.js';
 import {
@@ -102,8 +103,7 @@ export class PeopleListView {
         root.classList.add('sheet-view', 'sheet-view-people-list');
         root.innerHTML = `<div class="sheet-plist">
                 <div class="sheet-plist-top">
-                    <input type="search" class="form-control" data-plist-search autocomplete="off" spellcheck="false" enterkeyhint="search"
-                           placeholder="${escapeHtml(this.say('search_placeholder'))}" aria-label="${escapeHtml(this.say('search_label'))}">
+                    ${searchFieldHtml(`type="search" data-plist-search aria-label="${escapeHtml(this.say('search_label'))}"`, { placeholder: this.say('search_placeholder'), clear: this.say('search_clear') })}
                     <select class="form-select" data-plist-filter aria-label="${escapeHtml(this.say('filters_label'))}"></select>
                     <select class="form-select sheet-plist-round" data-plist-round aria-label="${escapeHtml(this.say('round_filter_label'))}" hidden></select>
                 </div>
@@ -415,7 +415,7 @@ export class PeopleListView {
 
         const flag = person.country ? ` <span class="fi fi-${escapeHtml(person.country)} shadow-custom" role="img" aria-label="${escapeHtml(this.context.countries[person.country] ?? person.country.toUpperCase())}"></span>` : '';
         const removed = person.removedAt !== null ? ` <span class="sheet-badge sheet-badge-removed">${escapeHtml(this.say('badge_removed'))}</span>` : '';
-        const joined = person.source === 'self_joined' ? ` <span class="sheet-badge sheet-badge-joined">${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>` : '';
+        const joined = person.source === 'self_joined' ? ` <span class="sheet-fact-joined">${escapeHtml(isGuest(person) ? this.say('badge_guest') : this.t('people_badge_joined'))}</span>` : '';
         // Pending link requests (participant-linking.md §7.1) - decided in the person editor the card opens
         const requests = person.removedAt === null && typeof this.model.pendingRequests === 'function' ? this.model.pendingRequests(id) : [];
         const asks = requests.length === 1

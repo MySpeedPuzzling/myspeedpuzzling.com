@@ -616,6 +616,12 @@ $sheet-cell-height: 2.25rem;
     color: $gray-700;
 }
 
+// The number after a heading's words
+.sheet-head-count {
+    color: $text-soft;
+    font-weight: $font-weight-normal;
+}
+
 .sheet-placeholder {
     color: $gray-700;
     font-style: italic;
@@ -637,9 +643,12 @@ $sheet-cell-height: 2.25rem;
     color: $sheet-warning-text;
 }
 
-.sheet-badge-joined {
-    background-color: rgba($sheet-focus, .1);
-    color: shade-color($sheet-focus, 20%);
+// Where a person came from: a fact beside many names, only grey words
+.sheet-fact-joined {
+    margin-left: .375rem;
+    color: $text-soft;
+    font-size: .75rem;
+    font-weight: $font-weight-normal;
 }
 
 .sheet-row-new > :first-child {

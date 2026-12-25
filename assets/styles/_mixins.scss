@@ -117,6 +117,16 @@ $list-edge-gap: .5rem;
   box-shadow: $shadow-card-big;
 }
 
+// A person's name is never cut: a word too long for its line breaks - with a hyphen where the page's language knows one.
+// Only words of 14 letters and more: a shorter one moves to the next line whole, never "Pa-padopoulos"
+@mixin long-name-wraps {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  -webkit-hyphenate-limit-before: 5;
+  -webkit-hyphenate-limit-after: 5;
+}
+
 // A quiet part inside a card or a form: light grey, flat, no card in a card
 @mixin grey-tile {
   border-radius: 10px;

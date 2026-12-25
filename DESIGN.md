@@ -119,7 +119,8 @@ The look follows: a quiet white page, dark words, air between groups and little 
 time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after
 Jan has seen it (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and
 density of the Home feed. Most components below are Jan's picks from the design lab (2026-12-22/23) and reach the site part by
-part; result lines, fields, tables, charts and motion are our working rules.
+part; result lines, fields, tables, charts and motion are our working rules. This page says what; why, and what was turned
+down, is in [`docs/design-system/decisions.md`](docs/design-system/decisions.md).
 
 **Not decided yet (2026-12-24):** the menu, the Me page, the top and bottom bar.
 Nothing below decides them; they keep today's look.
@@ -232,7 +233,8 @@ switches, filter pills; those are 8px on Android). Avatars are round.
 
 **The Made Of Components Rule.** A page is put together only from shared components: one partial and one style file each, used
 everywhere, no variant for a single page. One that nobody decided, or that does not fit, keeps today's look until choices are
-drawn and Jan picks one; then it changes everywhere at once.
+drawn and Jan picks one; then it changes everywhere at once. Before you design a new one: "How we decide" and "A new component" in
+[`docs/design-system/decisions.md`](docs/design-system/decisions.md); its entry there is part of the same change.
 
 **The Big Moment Rule.** A list of equals is dull. A fastest time (from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on) and every
 personal best (`pb_previous`: their fastest solo time at that piece count) get the big picture in its own light; other finishes stay

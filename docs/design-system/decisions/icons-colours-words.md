@@ -1,0 +1,135 @@
+# Why: icons, colours and words
+
+Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
+there. What each icon means now is only in [icons.md](../icons.md).
+
+## Icons
+
+### Our own set (`set`, `fico`, 23 December, live)
+
+- **What:** one drawing per meaning, in one line; soft coral when off, solid when on, a plain line when it only tells
+  something. "The Icon Rule".
+- **Why this one:** Jan: an icon helps to recognise a thing, also for people who see badly, and on and off should be seen in
+  the icon itself. He chose it against our advice to keep ready-made ones for everyday things.
+- **Turned down:** words only (you read every pill); ready-made icons (nothing in them says "jigsaw").
+- **Cost:** every new meaning needs a drawing, tried at 16, 20 and 24 px.
+
+### Icons that got a new sign (`ics`, `icn`, `shm`, 25 December, live)
+
+All follow one reason, ours: the old drawing already meant something else, or came from another set. The ones that teach
+something:
+
+| Meaning | Sign | Why, and what was turned down |
+|---|---|---|
+| Not solved yet | an empty circle | pairs with the circle with a tick; the hourglass means waiting; the piece stands for any puzzle |
+| This cannot be edited here | a crossed pencil | the padlock looked as if you had to pay |
+| Shared with chosen people | an eye with a person | belongs to the open and the crossed eye; two or three people mean a pair or a team |
+| Our answer | our own megaphone | the speech bubble with an arrow is close to comments |
+| Add | a plain plus | a plus in a circle on a round button is a circle in a circle (`adds`) |
+| Sign in | a door with an arrow in | the opposite of Sign out; Jan asked for a real door with both posts; one person means "Me" and solo |
+| The team, and a token | a shield, and a key on a card | reason not recorded; we had suggested the plain key for the token |
+| Check-in, participants | a list with a tick, a list of people | reason not recorded; we had suggested people in both |
+| Bring it to an event | the bag, as before | reason not recorded; the only one of that round that stayed against our suggestion |
+
+### One icon for "helpful" and "good at" (`thumb`, 26 December, live)
+
+- **What:** the thumb means both. **Why this one:** ours: a thumb says "good at" by itself and the word is always beside it.
+- **Turned down:** a strong arm: one meaning each, but it looks like sport.
+- **This is the exception to one icon, one meaning.** It holds only while the word stands there (9).
+
+### A private player's face (`priv`, 25 December, live)
+
+- **What:** hat and glasses, in our own line.
+- **Why this one:** reason not recorded. The lab said for it: friendly when it is big. Against it: the lines run together in
+  small lists, and there are two signs for "private".
+- **Turned down:** the crossed eye (ours: our sign for hidden, clear when small).
+
+### A player without a photo (`noph`, `cface`, 25 December, live; in messages being built)
+
+- **What:** the whole flag, everywhere; the first letter only where no country is known.
+- **Why this one:** ours: people know the flags from every list, so only the few other places change. **Turned down:** letter
+  and flag (every list would change).
+
+### The Master sign keeps its star (`star2`, 25 December, live)
+
+- **Why this one:** reason not recorded. We had suggested three arrows, because a red star beside a name also means
+  "favourite". The sign of a level is known: don't redraw one to keep the icon rule clean (5, 9).
+
+### The edge of a flag (`sms`, 26 December, being built)
+
+- **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and
+  looked dirty when small.
+
+## Colours
+
+### One orange, one dark blue, one coral, one grey (`smc`, 25 December, live)
+
+- **What:** orange for "look at this"; our dark blue for titles and times instead of almost black; the shared coral in the
+  picture editor's panel; one darker grey for small words.
+- **Why this one:** ours: one colour, one meaning, and small words that can be read in the sun. **Cost:** titles are a little
+  softer; the orange is closer to coral than the yellow was.
+- **Jan's earlier choice** was the pale grey for pages not redone yet; when most were, he took the darker one.
+
+### White words on coral, and on the tier colours (`tierw`, 22 and 25 December, live)
+
+- **What:** both stay white.
+- **Why this one:** on coral Jan had seen the alternatives and chose white; dark words on coral are out. On the pale tier
+  colours: reason not recorded; we had suggested dark words on the three palest.
+- **Turned down:** darker tier colours: the greens look alike and yellow turns brown.
+- **So:** coral and the tier colours never carry something only by their words' colour. These two are the only exceptions to
+  readable contrast ([PRODUCT.md](../../../PRODUCT.md)).
+
+### No coral shadows (`sms`, 26 December, being built)
+
+- **What:** every shadow is our dark blue, also under "New" in the feed. **Why this one:** ours: it looked older than the
+  rest of the site.
+
+### White cards with a soft shadow (22 December, live)
+
+- **What:** "The Lift Rule". **Why this one:** Jan: white on white without a shadow loses its edges and looks unfinished; he
+  wants depth, and still clean. No tints from pictures: too many colours.
+- **Use something else when:** it lies in a card already: a flat grey tile, or nothing.
+
+### Links (`sms`, 26 December, being built)
+
+- **What:** dark red, with a line under them inside a sentence; the names of people stay dark.
+- **Why this one:** ours: the light red is hard to read in small letters, and the line helps who does not see red well.
+- **Turned down:** dark words with a line everywhere: the calmest, but a page of links gets many lines.
+
+## Words and numbers
+
+### No capitals (`caps`, 25 December, live)
+
+- **What:** headings in normal letters, also in the footer. **Why this one:** ours: easier to read, and like every other
+  heading.
+
+### Tips for a photo of a new puzzle (`tips`, 25 December, live)
+
+- **What:** a finished puzzle is fine for a new one; a change needs the box.
+- **The problem:** two texts said opposite things. **Why this one:** ours: nobody who adds a time is stopped by a missing
+  box, but the picture everybody sees should be the box.
+
+### Organisers are spoken to like players (`tone`, 26 December, being built)
+
+- **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
+- **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
+
+### Dates and the time of day in English (`wrd`, 26 December, being built)
+
+- **What:** "8 Oct 2026", without the year when it is this year; "19:30".
+- **Why this one:** ours: 08.10. is August for an American and October for a European. Other languages keep their own way.
+
+### Thousands (`thou`, 26 December, being built)
+
+- **What:** no comma ever, a space only from 100000; a rounded number with a plus has the space earlier: "12 500+".
+- **Why this one:** Jan's own rule from October, and his change for the rounded ones; why no comma: reason not recorded.
+
+### Country names (`ctry`, 26 December, being built)
+
+- **What:** four long English names are short. **Why this one:** ours: the standard list has heavy ones, and profiles and
+  filters should say the same.
+
+### Names of rounds we made (`rnme`, 26 December, being built)
+
+- **What:** in the reader's language; a name somebody typed stays as typed. **Why this one:** ours: a German event showed
+  German names to everybody.

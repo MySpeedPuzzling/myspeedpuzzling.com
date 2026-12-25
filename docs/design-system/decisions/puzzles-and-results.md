@@ -1,0 +1,276 @@
+# Why: puzzles, results, offers and events
+
+Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
+there.
+
+## Home feed
+
+### A big moment and an ordinary finish (`feed`, 22 December, live)
+
+- **What:** a fastest time and a personal best are a large card, everything else one quiet row; newest first.
+  [DESIGN.md](../../../DESIGN.md#components) "The Big Moment Rule".
+- **The problem:** every finish weighed the same and the picture was small, so the feed was dull.
+- **Why this one:** Jan wanted it more alive and more ours without many colours. The light is the picture itself, blurred, so
+  it changes with every puzzle while the card stays white. A personal best is always big, because it is a big moment for that
+  person. A fastest time counts only when enough people have solved the puzzle.
+- **Turned down:** one calm dark blue glow for every puzzle (his first pick, changed the same evening, the own light is
+  livelier); cards tinted in the picture's colours (Jan: too many colours).
+- **Use something else when:** it is a list of equals, like results or puzzles: no card is large there.
+
+### The picture beside the words (`moment`, 24 December, live)
+
+- **What:** the big card has its picture at the side, the words in the room beside it.
+- **The problem:** Jan, after seeing the first version live: on a computer it took far too much space, and on a phone the
+  light lay under the words.
+- **Why this one:** ours, under his general yes. The picture stays big and keeps its light, the card is about half as tall,
+  no light lies under a word.
+- **Turned down:** a strip of light (festive, but a lot of colour in a white feed); a row with a larger picture, or no card
+  at all.
+- **Open again when:** the feed looks dull again.
+
+### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
+
+- **Why this one:** Jan had made it green so that people notice it, and it does that.
+- **Turned down:** a grey box with a green tick: calm like the others, so less noticed.
+
+## A puzzle
+
+### Top of the puzzle page (`head`, 23 December, live)
+
+- **What:** the picture first, then four round toggles for what the puzzle is to you; they change at once, with Undo. "The
+  Tap To Change Rule".
+- **The problem:** up to seven pills in six colours, and the Solo / Pair / Team switch twice.
+- **Why this one:** Jan joined two drawings: the large picture, and facts that are buttons. He wants a change to happen at
+  once and long names to fit.
+- **Turned down:** the facts as one grey line (calm, but you can't act on them); only the picture (beautiful, the times start
+  lower).
+- **Being looked at again:** the order of the page below it, see [Not decided yet](../decisions.md#not-decided-yet).
+
+### The prediction card (`pred`, 23 December, live)
+
+- **What:** the card people know, without the second switch and the second "Easy".
+- **Why this one:** Jan likes the card as it is: your best with friendly words, the coloured range, what it is based on. Only
+  repeats went (14).
+- **Turned down:** a short one with a range, or one line: the colours and the friendly words would wait behind a tap, so
+  fewer people see them.
+
+### Your best time once (`best2`, 25 December, live)
+
+- **Why this one:** ours. Members read the same time in the prediction and right below it. The row below also says your
+  place, so it stays there. When we expect you to stay at your best, the prediction still shows it.
+- **Turned down:** once in the prediction: the row with your place would go.
+
+### The times chart (`dtc`, 25 December, being built)
+
+- **What:** the chart keeps its look. It stands in a white card with a title, and its switch no longer lies on it.
+- **Why this one:** Jan finds the chart itself well made, so only its frame was asked. Ours for the frame: the title says
+  what you see, the switch is big enough for a thumb.
+- **Turned down:** beside the numbers: they belong together, but together they fill nearly a whole screen and your own times
+  come after them.
+- **Use something else when:** never redraw a chart along with its page. The charts' look is a question of its own.
+
+### A puzzle in a list (`row`, 23 December, live)
+
+- **What:** picture, name, pieces and brand, one line of facts with icons; the tick or heart and the difficulty sit on the
+  picture. "The Puzzle Line Rule".
+- **The problem:** a coral button in every row, and event names cut in half.
+- **Why this one:** Jan found the plain grey version boring, all facts felt the same. Icons on the picture were his idea:
+  they leave the line for time and solves, and it fits the narrowest phone.
+- **Turned down:** the number big on the right (no room for ⋯); picture tiles (modern, but you see fewer puzzles at once); a
+  flame for popular (Jan: nobody would know what it means).
+- **Use something else when:** people choose by the picture alone, as in a photo wall.
+
+### Solved 122 times (`cnt`, 23 December, live)
+
+- **What:** a puzzle piece with a tick, as a plain line.
+- **Why this one:** Jan wanted a sign after all, usable everywhere, without colour. It is a fact you read, not something you
+  switch on.
+- **Turned down:** words only (clear, but the longest); a flag (countries, and "report"); bars (statistics); a flame (a
+  streak); the piece in soft coral (it draws the eye to every row).
+
+### Place and its change on Popular (23 December, live)
+
+- **What:** one white pill on the picture, "3 ▲ 2".
+- **Why this one:** Jan: the change belongs to the place, not to the other end of the row, where it read like more people.
+
+### How hard a puzzle is (`dlab`, 25 December, live)
+
+- **What:** a coloured sign and a dark word.
+- **The problem:** a solid block with white words, hard to read on yellow.
+- **Why this one:** ours. The same as in lists and filters, so it is learned once, and the quietest.
+- **Turned down:** a pale round label in the level's colour: tight in German on a small phone.
+
+### Relax solves below the times (`smc`, 25 December, live)
+
+- **What:** a white list like every other. **Why this one:** ours. The cup and the title say it, one colour less.
+- **Turned down:** its own tea-coloured ground (no other list has one); a grey one.
+
+### Links to a brand or a number of pieces (`lnks`, 25 December, live)
+
+- **What:** a plain list in columns with the number of puzzles, brands with their logo in a small circle.
+- **The problem:** filled coral pills. Labels tell something and filters change a list, these lead away.
+- **Why this one:** ours for the list; Jan asked for four columns on a computer, the number and the small logos.
+- **Turned down:** white buttons: shorter, but the numbers of pieces look like a row of filters (10).
+
+## Results and times
+
+### A list of times (`times`, 23 December, live)
+
+- **What:** a calm table: two lines on a phone, columns on a computer. "The List Of Times Rule".
+- **The problem:** the coral head was the loudest thing on the page, long names were cut, your row was violet.
+- **Why this one:** Jan: calmer, and it takes less space. Everything from before is still in it. He asked for edge to edge on
+  a phone, names on one line and icons for both gaps. The last details are ours, under his general yes.
+- **Turned down:** the first three large (nice for an event, but one gap, the skill and the applause are gone); a bar per row
+  (you see it at once, but not how much, and on a rating all bars look the same).
+- **Use something else when:** the numbers are not people's times: then it is the small table.
+
+### Behind the fastest, behind the one above (`gapi`, 23 December, live)
+
+- **What:** a crown and an arrow up.
+- **Why this one:** Jan's own mix: the crown for the fastest is new, the arrow stays. He chose them with our two warnings
+  beside them: a crown can mean a paid membership elsewhere, and the arrow can read as "went up".
+- **Turned down:** a 1 and two rows; rows with a bracket (nearly the same when small); a crown with two dots.
+
+### One result in a list (`res`, `dres`, 23 December, live)
+
+- **What:** the puzzle's row with the time on the right; on a computer every fact in a column of its own, the search in front
+  of the filters.
+- **Why this one:** Jan wanted edge to edge here too, to save space, and the search in sight. Ours for the rest: you know the
+  row already, and times that stand under each other are the quickest to compare.
+- **Turned down:** the time first (great on a profile, but in Recent activity you first want to know who and which puzzle); a
+  short row (place, event and applause are gone); two columns of cards on a computer (the times jump from left to right).
+
+### The results of one player on a puzzle (`resw`, 24 December, live)
+
+- **What:** the time and the place large, then the progress, then the attempts with one difference each.
+- **Why this one:** ours, under his general yes. People ask three things: how fast, how good is that, did they get better. A
+  single attempt has its own small story too.
+- **Turned down:** like the feed's card (with seven attempts the list starts a whole picture lower); first, best, latest
+  (short, but the others are hidden).
+
+### Numbers at a glance (`glance`, 23 December, live)
+
+- **What:** one white card, your number on top, more is green and less is red with an arrow and words.
+  [numbers.md](../numbers.md)
+- **The problem:** five kinds on five pages, and your own time last.
+- **Why this one:** Jan kept green and red, which the drawings had dropped: they tell him something at once (2).
+- **Turned down:** no card (light, but lost between two cards); a list, one per line (never tight, but the tallest).
+
+### The four "Records" on Statistics (`rcds`, 25 December, being built)
+
+- **What:** no grey tiles, thin lines between, as the numbers above. **Why this one:** ours: one look for one job on one page
+  (4).
+
+### One rating chart (`rch`, 25 December, live)
+
+- **What:** one chart with a switch Rating / Place, as on the player card.
+- **Why this one:** ours. It works the same in both places and there is less to scroll. **Lost:** seeing both at once on a
+  computer.
+
+### MSP Rating going down is red (`smc`, 25 December, live)
+
+- **What:** up is green, down is red, with the arrow and the number.
+- **Why this one:** reason not recorded. It fits every other "worse" on the site. We had suggested grey, because losing a
+  place is no mistake: often somebody else played more. So the words beside it must never sound like a fault.
+
+### The time ran out (`unfi`, 26 December, being built)
+
+- **What:** a stopwatch with a cross and the limit beside it; a puzzle with its last corner missing where only pieces are
+  missing.
+- **The problem:** the hourglass, which means waiting.
+- **Why this one:** Jan: show the limit, then the crossed stopwatch explains itself. The puzzle is for the other case.
+- **Turned down:** the puzzle for both (ours: it says what happened, but not why); a stop sign on the stopwatch (small, it
+  looks like our stopwatch).
+
+### Compare: who, and one switch (`cmpp`, `cmpv`, 25 December, live)
+
+- **What:** whole names in white pills, you with the coral line; one switch Table / Cards / Charts.
+- **Why this one:** ours. One tap removes somebody, and two switches in two places became one, so the table starts higher.
+- **Turned down:** faces with names under them (longer names are cut, removing needs "Edit"); one line with a window behind
+  it; two switches; tabs and a switch.
+
+## Players
+
+### A tap on a player (`peek`, 23 December, live)
+
+- **What:** the card people know, tidied up, everywhere a player is listed. "The Player Card Rule".
+- **Why this one:** Jan: useful are solved puzzles, rank, the chart, the puzzles you both solved, and shortcuts to where
+  people go, the library first. Not useful: best times, which mislead, and "In favorites". On the rating page the history had
+  to stay.
+- **Turned down:** "You and them", a comparison (Jan: best times mislead); a compare icon in the row without a card.
+- **Holding a finger** opens a quick menu in the apps. It is only a shortcut: nothing is there that is not on the card or the
+  profile.
+
+### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
+
+- **What:** "Show now" stays, the rest is behind ⋯; visitors see only what is filled in, you see "Add more about you".
+- **Why this one:** ours. Up to five buttons per result, and "Not filled" told a visitor nothing. **Lost:** changing or
+  deleting takes two taps.
+
+### New achievements to reveal (`rvl`, 25 December, live)
+
+- **What:** the pink box with the covered cards stays; "Reveal them" is the coral button, Share is white while they wait.
+- **Why this one:** Jan: revealing is the main thing then, sharing can be quiet.
+- **Turned down:** a white button in the box (ours: the wrong one of the two became quiet); a grey notice (it feels less like
+  a reward).
+
+## Marketplace, lending and events
+
+### An offer (`offer`, 23 December, live)
+
+- **What:** a card with the seller below. "The Offer Rule".
+- **The problem:** coloured labels, and a message button over the card's corner.
+- **Why this one:** Jan: people want to see who it is from, and he liked this one better than our row. The seller's words
+  fit, and the button says what it does.
+- **Turned down:** a row with the price on the right (more offers at once); picture tiles (no room for the rating or a
+  message).
+- **Later, Jan:** long event names and comments made every card of a row tall, so each has one line; on a phone the cards run
+  edge to edge with a grey gap.
+
+### "Manage my offers" beside the title (`mphd`, 26 December, being built)
+
+- **Why this one:** ours. A line of its own pushed the first offer down. On a very small phone the estimates keep their own
+  line.
+
+### Reserved (`smc`, 25 December, live)
+
+- **What:** grey for somebody else, coral for you. **Why this one:** ours. Before, the red word meant "not for you", the
+  opposite of everywhere else.
+- **Turned down:** grey for both: calm, but you must read whether it is yours.
+
+### The currency of a sold puzzle (`scur`, 26 December, being built)
+
+- **What:** each sale keeps its currency, and old sales get the one the seller uses today.
+- **Why this one:** reason not recorded for the old ones. We had suggested not to guess: it can be wrong for somebody who
+  changed their currency.
+
+### Histories and plain tables (`tbl`, `dtbl`, 25 December, live)
+
+- **What:** what happened is a sentence per row on a phone and a calm table on a computer. Numbers one compares stay a small
+  table on both.
+- **The problem:** tables slid sideways on a phone and nothing told you so.
+- **Why this one:** ours. In a history nobody compares a column from top to bottom; on a computer there is room to read down
+  one.
+- **Turned down:** three narrow columns (names break, most of all in German); a card per line with the column names (two fill
+  the screen); the first column held still (you still slide for the rest); the phone's rows on a computer (a wide empty space
+  before the date).
+
+### An event in a list (`evl`, 24 December, live)
+
+- **What:** the date first, days left and labels under the whole name.
+- **Why this one:** ours, under his general yes. People look down the dates like in a calendar.
+- **Turned down:** the picture first (many events have none); only words (without dates on the left a month is hard to look
+  through).
+
+### Rounds above an event's participants (`rpl`, 25 December, live)
+
+- **What:** the normal filter pills, with a small dot in the round's colour.
+- **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
+  **Lost:** the big colour; many rounds slide.
+
+### Insights: the questions at the top (`insq`, 25 December, being built)
+
+- **What:** one line, "Questions this page answers", that opens.
+- **Why this one:** ours. Fifteen buttons looked like filters and filtered nothing, and a phone showed one and a half of
+  them. **Lost:** the questions are one tap away.
+- **Turned down:** the look of our filters: two rows that look alike and do different things (10).

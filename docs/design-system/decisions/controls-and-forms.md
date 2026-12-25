@@ -1,0 +1,218 @@
+# Why: buttons, choices, filters, forms and windows
+
+Part of [Why it looks like this](../decisions.md): how to read an entry and the principles (the numbers in brackets) are
+there.
+
+## Buttons and what they do
+
+### Buttons (`buttons`, 23 December, live)
+
+- **What:** round ends, one coral, the others white with a grey line; one row. "The One Button Rule".
+- **The problem:** two coral buttons side by side, one with a glow.
+- **Why this one:** Jan's pick, with his changes: more room at both ends, always one row, the stopwatch as its icon alone on
+  a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
+- **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
+
+### A button that deletes (`del`, 23 December, live)
+
+- **What:** white with red words.
+- **The problem:** it was coral, like every other "go on".
+- **Why this one:** ours. The red doesn't shout and nothing invites a tap.
+- **Turned down:** solid red with white words: clearly different from coral, but louder.
+
+### Removing something (`undo`, 26 December, being built)
+
+- **What:** at once with Undo when nothing is lost (a wish, a favourite, a bare entry in a collection); a question that says
+  what goes when something is; always a question for a gallery, a league, an account.
+- **The problem:** nearly everything asked, but the same thing on the puzzle page did not.
+- **Why this one:** ours. Quick where it can't hurt, careful where it can (11). Several ticked wishes at once still ask:
+  Jan's earlier wish.
+- **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
+  ask (the message is gone after ten seconds, and a second removal hides the first Undo).
+
+### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus come with a new app version)
+
+- **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The
+  List Rule".
+- **Why this one:** reason not recorded. The lab said for it: the most natural in the apps. Against it: it needs new versions
+  of both apps, and until people update they see the web's list. We had suggested the web's list everywhere.
+- **Turned down:** beside the button on a phone too: little room at the end of a page, and it doesn't say which puzzle it is
+  about.
+- On a computer the name on top was turned down: one more line in every list, and the button is right there.
+
+### A list that goes on: "Show 50 more" (`more`, 23 December, live)
+
+- **Why this one:** ours. You decide, you know how long the list is, and the end of the page stays in reach.
+- **Jan:** the feed goes on by itself, as people know it (5).
+- **Turned down:** going on by itself everywhere (one never reaches the end, and a place is hard to find again); pages
+  everywhere (you start at the top each time).
+- **Use something else when:** the pages have addresses search engines know (a brand's puzzles): then "‹ Page 3 of 24 ›".
+
+### Back to top (`sms`, 26 December, being built)
+
+- **What:** the same word at the end of the list, big enough to hit, with an arrow, quiet and dark. **Why this one:** ours.
+- **Turned down:** a round button that follows you: it lies on the pictures and close to the bar at the bottom.
+
+## One of several
+
+### One of a few (`switch`, 23 December, live)
+
+- **What:** a grey track, the chosen one a white plate with a coral edge and a soft shadow. "The One Look Per Choice Rule".
+- **Why this one:** Jan wanted the icons of the add form, recognised at once by people who see badly, and some depth on the
+  chosen one. The coral edge is ours: without it the white plate can hardly be told from the track.
+- **Turned down:** full coral (it competes with the main button); underlined (looks like tabs, so people expect another
+  page).
+- **Use something else when:** it leads to another page (tabs), narrows a list (a filter), or the words are long (marks).
+- Periods have no icon: the same calendar three times tells nobody anything.
+
+### Choices in a form (`chl`, 26 December, being built)
+
+- **What:** big marks, one under another; round for one, square for several; the whole line can be tapped.
+- **Why this one:** ours: all answers are seen at once and are easy to hit.
+- **Jan added:** where the answer is a **way** and not a value, and needs an icon and an explanation, a box around each
+  answer is right: the kinds of event in the wizard. Few of them, on a page, and the answer decides what comes next.
+- **Turned down:** boxes everywhere (tall, and in a window a box in a box); a field that opens a list (answers seen only
+  after a tap, right for more than about eight); small buttons side by side (long German answers make an untidy pile).
+
+### Option cards on the organisers' pages (23 December, live)
+
+- **What:** they stay cards. Only a league's settings use plain lines, because there it was three cards inside a card.
+- **Why this one:** Jan saw lines and cards side by side on the real pages and liked the cards more. We had agreed on lines
+  and built them.
+- **What we learned:** designers agreeing with each other is not his look at the page. For a new panel of long choices in a
+  card, show him both.
+
+### What is chosen (`chos`, `epil`, 25 and 26 December, being built; in the picture editor live)
+
+- **What:** one coral line of 2 px everywhere, a thin white gap before it on colours and pictures, no pale glow.
+- **The problem:** the line differed from page to page, and the picture editor had the site's only dark pills.
+- **Why this one:** ours: one sign for one thing (4), seen on every colour (3).
+
+### Tabs (`tabs`, 23 December, live)
+
+- **What:** underlined, they slide on a phone; for sister pages only. "The Tabs Rule".
+- **Why this one:** ours. The player's pages already had it, and any number of tabs fits, in German too.
+- **Turned down:** small pills (look like filters: another page, or fewer things?); three and the rest under "More" (most
+  pages hidden).
+
+## Filters
+
+### Above a list (`fbar`, `fdesk`, 23 December, live)
+
+- **What:** the search on top, under it one row of pills, the same on a phone and a computer. [filters.md](../filters.md)
+- **The problem:** eleven looks; on one page you could not even see what was on.
+- **Why this one:** Jan: the search belongs outside the filters, and the row is like one he knows and likes in another tool.
+  Ours: a pill shows its value, so no second row of chips is needed, and the list starts high with two filters or fifteen.
+- **Turned down:** one button and chips below it (closest to what was there); a column on the left (too much for a page with
+  two filters); an open bar (it grows with every new filter).
+- **Use something else when:** it sorts. The order is never a filter and stands on its own at the end.
+
+### The sheet on a phone (`fsheet`, 23 December, live)
+
+- **What:** short choices open, long ones as a line. **Why this one:** ours; Jan took it as a try. What is used most is one
+  tap away, brands open on their own.
+- **Turned down:** everything open (long); one line each (every choice one more tap).
+- **Open again when:** people do not find a filter that is folded to a line.
+
+### Filters of your solved puzzles (`solpl`, 25 December, live)
+
+- **What:** all of them stay in sight, up to twelve.
+- **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
+  long way. **Do not** shorten a row of filters only because it is long (2).
+
+### The search moves up while you type (`srch`, 25 December, on trial)
+
+- **What:** on a phone the field goes to the top of the screen, so the first results are seen above the keyboard.
+- **Why this one:** ours. **Lost:** the page moves once. It is tried on a real iPhone and a real Android phone before
+  everybody gets it.
+
+## Forms
+
+### Fields (`fld`, 23 December, live)
+
+- **What:** white boxes, words above, a red star or "optional", the switch on the left of its words. [forms.md](../forms.md)
+- **The problem:** edges so light that they were hardly seen, and pale small words.
+- **Why this one:** Jan's three changes: say what is needed, the switch where the eye starts, a thin line between the parts
+  where a phone has no cards. Ours for the rest: an empty and a filled field look different, and nothing is cut.
+- **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
+  long answers fight for one line; right for the lists of Settings).
+
+### Own fields keep "optional" at each one (`sms`, 26 December, live)
+
+- **Why this one:** reason not recorded; it stays as today. We had suggested saying it once.
+- **Turned down:** one sentence above them; no word at all (a star would mark what is needed, and there is none).
+
+### The end of a form (`fend`, `dfend`, 23 December, live)
+
+- **What:** a phone: the main button over the whole width, Cancel as words below. A computer: one row on the right, Delete
+  alone on the left.
+- **The problem:** the main button stood in five places, so the same job changed sides between a page and a window.
+- **Why this one:** ours: the same as in his windows, easy to hit, long German fits, and nobody hits Delete by accident.
+- **Turned down:** a bar that stays (covers a part of every screen, little room with the keyboard up); side by side on a
+  phone (German gets tight, and Cancel is as easy to hit as Save); full width on a computer (a very long bar).
+- **Use something else when:** the form is in a window: there the buttons do stay in view.
+
+### Cancel when you edit a time (`sms`, 26 December, being built)
+
+- **What:** on the website yes, in the apps no. **Why this one:** ours: in the apps it would be a second Back. In a window
+  Cancel stays everywhere.
+
+### The add form on a computer (`addcol`, 25 December, live)
+
+- **What:** one column in the middle. **Why this one:** ours: half of the page stood empty under one small card, and it reads
+  like on the phone. **Lost:** the page is longer.
+
+### "1st try" and Unboxed in the add form (24 December, live)
+
+- **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.
+
+### "None of these" and other quiet ways out (19 December, live)
+
+- **What:** a small grey button with an icon, apart from the main choices, always there.
+- **Why this one:** Jan. A white one over the whole width did not read as a button, a red one stood out too much and gets
+  tapped by mistake; without it people are stuck.
+
+### Collections in the add form without a membership (`pcol`, 26 December, being built)
+
+- **What:** only the main collection, with the way to the membership. **Why this one:** ours: it was meant so and had broken.
+  Nobody loses a collection or a puzzle.
+
+## Windows and the page around them
+
+### Windows (`win`, `wdesk`, 23 December, live)
+
+- **What:** from the bottom on a phone, the main button over the width, Cancel below; a card in the middle on a computer.
+  "The Window Rule".
+- **The problem:** twelve looks, the main button sometimes left and sometimes right, and the buttons scrolled away with the
+  text.
+- **Why this one:** ours: always in view, easy to hit, and German fits.
+- **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
+  are far from the thumb).
+
+### Titles (`ttl`, 23 December, live)
+
+- **What:** one size for a page, one for a part, no icon beside them; buttons with icon and word below on a phone. "The Page
+  Title Rule".
+- **Why this one:** ours for the place: big enough for a finger, and a long name has the whole width. Jan: a little smaller
+  on a phone. **Cost:** one more line on every page with buttons.
+- **Turned down:** round buttons beside the name (you must guess what they are); one ⋯ (calm, but many would never find what
+  is in it).
+
+### Folds (`fold`, `dfold`, 23 December, live)
+
+- **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".
+- **The problem:** about fifty ways to make it, four signs for it.
+- **Why this one:** ours: it is what phones do, and the arrow is the one of fields that open.
+- **Turned down:** plus and minus (a plus means "add" here); a card each (fewer questions fit); the title on the left (only
+  good for a page of nothing but questions).
+
+### The ring for the keyboard (`ring`, 25 December, live)
+
+- **What:** one dark line with a white gap. "The Focus Rule".
+- **Why this one:** ours: seen on white, on coral and on a photo. **Turned down:** a coral ring: hardly seen on coral, and a
+  chosen filter already has a coral line.
+
+### The membership page's bar (`mbar`, 25 December, live)
+
+- **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
+  The bar is still always there.

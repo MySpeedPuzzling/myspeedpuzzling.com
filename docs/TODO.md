@@ -18,7 +18,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
-- [ ] Quiet buttons nobody has seen in a browser yet: "Not now" on the phone notifications question (after a saved time, after a sent message), Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
+- [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
+- [ ] Quiet buttons nobody has seen in a browser yet: Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
 - [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
 - [ ] The same in one of the apps with a piece count of Records and the filter of a player's achievements: one Back leaves the page

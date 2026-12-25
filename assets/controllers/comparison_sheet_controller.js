@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
+import { disposeBootstrapInstance } from '../left_page_release.js';
 
 /**
  * A Bootstrap modal inside the compare page's live component, driven by the server's render:
@@ -34,7 +35,8 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener('hidden.bs.modal', this.onHidden);
-        this.modal?.dispose();
+        // The page that goes has let go of it already (left_page_release.js)
+        disposeBootstrapInstance(this.modal);
         this.modal = null;
     }
 

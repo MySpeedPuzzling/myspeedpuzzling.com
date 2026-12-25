@@ -128,7 +128,7 @@ final class KeptRowsTest extends WebTestCase
      */
     private function rows(Crawler $list, string $selector): array
     {
-        return array_values($list->filter($selector)->each(static fn (Crawler $row): string => $row->attr('id') . ' ' . $row->text()));
+        return $list->filter($selector)->each(static fn (Crawler $row): string => $row->attr('id') . ' ' . $row->text());
     }
 
     /**

@@ -600,11 +600,6 @@
     &:not(:has(.org-loan-actions > *, .org-loan-who)) {
         display: none;
     }
-
-    // Who has it and the note are what the lent card (.puzzle-lent) is for now - never faded with the rest
-    .puzzle-lent & .text-muted {
-        opacity: 1;
-    }
 }
 
 // The picker's × stands where a refused field has its mark; the red border and the words below say it

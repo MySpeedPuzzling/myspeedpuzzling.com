@@ -33,19 +33,19 @@
     {% if online_evenings is not empty %}
         <section class="mng-section" aria-labelledby="event-wizard-evening-title" data-event-wizard-online-evenings>
             <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-evening-title">{{ 'event_wizard_evening.entry.title'|trans }}</h2></div>
-            <div class="mng-card mng-card--list">
-                <ul class="mng-list">
-                    {% for organization in online_evenings %}
-                        <li class="mng-row mng-row--link">
-                            <div class="mng-row-main">
-                                <div class="mng-row-title"><a href="{{ path('event_wizard_online_evening', {organization: organization.id}) }}" class="mng-row-link" data-online-evening="{{ organization.id }}">{{ 'event_wizard_evening.entry.card'|trans }}</a></div>
-                                <div class="mng-row-sub">{{ organization.name }} · {{ 'event_wizard_evening.entry.card_help'|trans }}</div>
-                            </div>
-                            <i class="bi bi-chevron-right mng-link-chevron" aria-hidden="true"></i>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </div>
+            <ul class="wz-series">
+                {% for organization in online_evenings %}
+                    <li>
+                        <a href="{{ path('event_wizard_online_evening', {organization: organization.id}) }}" class="wz-series-link" data-online-evening="{{ organization.id }}">
+                            <span class="flex-grow-1" style="min-width: 0;">
+                                <span class="wz-series-name">{{ 'event_wizard_evening.entry.card'|trans }}</span>
+                                <span class="wz-series-facts">{{ organization.name }} · {{ 'event_wizard_evening.entry.card_help'|trans }}</span>
+                            </span>
+                            <i class="bi bi-camera-video" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
         </section>
     {% endif %}
 
@@ -55,23 +55,23 @@
         {%- set first_phone = 3 -%}
         <section class="mng-section" aria-labelledby="event-wizard-series-title" data-event-wizard-your-series>
             <div class="mng-section-head"><h2 class="mng-section-title" id="event-wizard-series-title">{{ 'event_wizard.entry.your_series_title'|trans }}</h2></div>
-            <div class="mng-card mng-card--list">
-                {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, first), first_phone: first_phone}, with_context = false) }}
-                {% if managed_series|length > first_phone %}
-                    {%- set all -%}
-                        {% if managed_series|length > first %}<span class="mng-from-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first}) }}</span>{% endif %}
-                        <span class="wz-below-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first_phone}) }}</span>
-                    {%- endset -%}
-                    {#- The search finds the ones that stand above too -#}
-                    {% embed '_fold.html.twig' with {fold: {title: all, wide: true, class: 'wz-more' ~ (managed_series|length <= first ? ' wz-below-md'), attr: {'data-controller': 'organizer-filter'}}, series: managed_series, first: first, first_phone: first_phone} only %}
+            {{ include('event_wizard/_your_series.html.twig', {series: managed_series|slice(0, first), first_phone: first_phone}, with_context = false) }}
+            {% if managed_series|length > first_phone %}
+                {%- set all -%}
+                    {% if managed_series|length > first %}<span class="mng-from-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first}) }}</span>{% endif %}
+                    <span class="wz-below-md">{{ 'event_wizard.entry.your_series_all'|trans({'%count%': managed_series|length - first_phone}) }}</span>
+                {%- endset -%}
+                {#- The search finds the ones that stand above too -#}
+                <div class="fold-list wz-more{{ managed_series|length <= first ? ' wz-below-md' }}">
+                    {% embed '_fold.html.twig' with {fold: {title: all, wide: true, attr: {'data-controller': 'organizer-filter'}}, series: managed_series, first: first, first_phone: first_phone} only %}
                         {% block body %}
-                            <div class="wz-more-search">{{ include('filters/_search.html.twig', {id: 'event-wizard-series-search', value: null, placeholder: 'event_wizard.entry.your_series_find'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}</div>
+                            {{ include('filters/_search.html.twig', {id: 'event-wizard-series-search', value: null, placeholder: 'event_wizard.entry.your_series_find'|trans, attributes: {'data-organizer-filter-target': 'input', 'data-action': 'organizer-filter#filter keydown.enter->organizer-filter#keep'}}, with_context = false) }}
                             {{ include('event_wizard/_your_series.html.twig', {series: series, filter: true, first: first, first_phone: first_phone}, with_context = false) }}
-                            <p class="wz-more-none" data-organizer-filter-target="none" hidden>{{ 'event_wizard.entry.your_series_not_found'|trans }}</p>
+                            <p class="wz-intro mt-2" data-organizer-filter-target="none" hidden>{{ 'event_wizard.entry.your_series_not_found'|trans }}</p>
                         {% endblock %}
                     {% endembed %}
-                {% endif %}
-            </div>
+                </div>
+            {% endif %}
         </section>
     {% endif %}
 

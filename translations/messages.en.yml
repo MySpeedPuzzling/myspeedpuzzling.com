@@ -8762,7 +8762,6 @@ difficulty_ranking:
         brand: "Each solver's first solo attempt is compared with their own usual time for puzzles with the same number of pieces – what counts is how much longer or shorter a puzzle took than usual, so %brand% puzzles of different sizes can be ranked side by side. A puzzle gets rated once at least 10 qualified solvers have done it: %total% %brand% puzzles so far."
     methodology_link: "How we measure puzzle difficulty"
     breadcrumb_pieces: "%pieces%-Piece Puzzles"
-    median_solo: "Median %time%"
     solo_solves: "%count% solo solve|%count% solo solves"
     difficulty_locked: "Difficulty rating – for members"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."

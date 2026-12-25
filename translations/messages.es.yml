@@ -8259,7 +8259,6 @@ difficulty_ranking:
         brand: "El primer intento en solitario de cada puzzlero se compara con su tiempo habitual en puzzles con el mismo número de piezas: lo que cuenta es cuánto se aleja el tiempo de su ritmo habitual, así que los puzzles %brand% de distintos tamaños se pueden clasificar juntos. Un puzzle recibe su valoración cuando al menos 10 puzzleros cualificados lo han armado: %total% puzzles %brand% hasta ahora."
     methodology_link: "Cómo medimos la dificultad"
     breadcrumb_pieces: "Puzzles de %pieces% piezas"
-    median_solo: "Mediana %time%"
     solo_solves: "%count% resolución en solo|%count% resoluciones en solo"
     difficulty_locked: "Dificultad – solo para miembros"
     members_scope: "Top %count% de %total% puzzles valorados, cada uno con su dificultad."

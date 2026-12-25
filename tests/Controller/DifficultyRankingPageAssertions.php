@@ -22,6 +22,7 @@ trait DifficultyRankingPageAssertions
     {
         self::assertStringNotContainsString('badge-tier-', $html);
         self::assertStringNotContainsString('data-difficulty-tier', $html);
+        self::assertCount(0, $crawler->filter('.diff-corner'));
 
         foreach (DifficultyTier::cases() as $tier) {
             // Neither the tier icons nor the tier names
@@ -72,7 +73,7 @@ trait DifficultyRankingPageAssertions
     private function rankedNames(Crawler $crawler): array
     {
         /** @var list<string> $names */
-        $names = $crawler->filter('#difficulty-ranking > li a.fw-medium')->each(
+        $names = $crawler->filter('#difficulty-ranking > li a.puzzle-row-name')->each(
             static fn (Crawler $link): string => $link->text(),
         );
 

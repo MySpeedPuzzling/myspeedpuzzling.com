@@ -191,6 +191,12 @@ final class BrandPuzzlesControllerTest extends WebTestCase
         self::assertCount(1, $medianList);
         self::assertSame('/en/puzzle/brand/ravensburger/500-pieces', $medianList->filter('a')->attr('href'));
         self::assertCount(0, $medianList->filter('a[href="/en/puzzle/500-pieces"]'));
+
+        // How many solves are behind a median is a fact of its line; the sentence stands once, under the numbers
+        $solves = $medianList->filter('li')->first()->filter('.puzzle-row-fact');
+        self::assertCount(1, $solves);
+        self::assertMatchesRegularExpression('/^\d+ solo solves?$/', (string) $solves->attr('title'));
+        self::assertSame(1, substr_count($crawler->filter('main')->text(), 'Based on '));
     }
 
     public function testSecondPage(): void

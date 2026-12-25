@@ -79,7 +79,8 @@ One look for a puzzle wherever it is a line of a list. Its parts are partials, e
 and menu: `puzzle/_row_picture`, `_row_mark`, `_row_facts`, styles `_puzzle-row.scss` (`.puzzle-row`). Used by the
 starting view's rows (`puzzle-overview/popular-puzzles.md`) and by `_puzzle_item.html.twig`: the results of a search or a
 filter, the brand, piece count and artist pages, an event's "More puzzles", and the library: collections, wishlist, solved, unsolved,
-lent and borrowed puzzles (`_puzzle_library_item.html.twig`).
+lent and borrowed puzzles (`_puzzle_library_item.html.twig`), and the hardest / easiest puzzles
+(`puzzle/difficulty_ranking.html.twig`: the place on the picture, solo solves; the difficulty for members only).
 
 On phones (below 576 px) the rows and their lines run from one side of the screen to the other, 10 px beside the content; a
 narrowed computer window gets 18 px, because half of its scrollbar lies over each side. That is the rule for every list

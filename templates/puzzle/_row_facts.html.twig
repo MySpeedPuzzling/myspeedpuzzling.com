@@ -2,7 +2,7 @@
     The facts of a puzzle in a list, inside a .puzzle-row-facts: the viewer's best solo time in coral or else the usual
     solo time, then how many times it was solved.
     Inputs: my_time (null|int), usual_time (null|int, PuzzleOverview::$usualTimeSolo), solved_times (null|int - null where the
-    list counts something else, 0 says nothing)
+    list counts something else, 0 says nothing), solved_words (optional: how a list that counts only some solves says it)
 -#}
 {%- if my_time is not null -%}
     <span class="puzzle-row-fact puzzle-row-fact-mine">{{ own_icon('time') }}{{ 'puzzle_row.your_time'|trans({'%time%': my_time|plainTime}) }}</span>
@@ -11,6 +11,6 @@
     <span class="puzzle-row-fact puzzle-row-fact-usual" title="{{ usual_words }}">{{ own_icon('time') }}<span aria-hidden="true">{{ usual_time|roundedTime }}</span><span class="visually-hidden">{{ usual_words }}</span></span>
 {%- endif -%}
 {%- if solved_times is not null and solved_times > 0 -%}
-    {%- set solved_words = 'site_search.solved'|trans({'%count%': solved_times|plain_number}) -%}
+    {%- set solved_words = solved_words|default('site_search.solved'|trans({'%count%': solved_times|plain_number})) -%}
     <span class="puzzle-row-fact puzzle-solved-times" title="{{ solved_words }}">{{ own_icon('times') }}<span aria-hidden="true">{{ solved_times|plain_number }}×</span><span class="visually-hidden">{{ solved_words }}</span></span>
 {%- endif -%}

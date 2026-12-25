@@ -113,6 +113,11 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border-radius: $border-radius;
     text-align: start;
     white-space: normal;
+
+    // The whole row is a button and so of medium weight: only the name stays strong
+    .facts-line {
+        font-weight: $font-weight-normal;
+    }
 }
 
 .multiscan-choice-word {

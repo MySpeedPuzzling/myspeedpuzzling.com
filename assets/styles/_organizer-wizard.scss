@@ -1690,13 +1690,18 @@ html.platform-android .wz-main--form {
         }
     }
 
-    // Not chosen: its name and rounds in grey words, still there to be read and changed
+    // Not chosen: its name and rounds in grey words and light frames, still there to be read and changed. A field in use and
+    // a refused one keep their own frame
     &:has(input[name="selected[]"]:not(:checked)) > :not(.wz-date-day) {
-        .form-control,
-        .form-select,
+        .form-control:not(:focus, .is-invalid),
+        .form-select:not(:focus, .is-invalid),
         .input-group-text,
-        .link-button,
-        .btn-icon {
+        .btn-icon:not(:hover, :focus) {
+            border-color: $gray-300;
+            color: $text-soft;
+        }
+
+        .link-button {
             color: $text-soft;
         }
     }

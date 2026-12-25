@@ -97,7 +97,7 @@
                             {% elseif column == 'brand' %}
                                 <td data-column="brand">{{ row.puzzle.brandName }}</td>
                             {% elseif column == 'pieces' %}
-                                <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|format_number }}</td>
+                                <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|plain_number }}</td>
                             {% elseif column == 'time' %}
                                 <td data-column="time" class="text-end text-nowrap fw-medium"{% if row.editableInPlace and row.seconds is not null %}{{ _self.edit('time', row.editValue('time')) }}{% endif %}>
                                     {%- if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif -%}

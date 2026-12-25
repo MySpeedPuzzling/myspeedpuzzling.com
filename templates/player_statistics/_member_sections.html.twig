@@ -100,8 +100,8 @@
         <div class="pstats-card__head">
             <h2 class="pstats-card__title" id="pstats-brands-title">{{ 'statistics.page.brands.title'|trans }}</h2>
             <span class="pstats-card__meta">
-                {{- 'statistics.page.brands.count'|trans({'%count%': report.brands|length, '%number%': report.brands|length|locale_number}) -}}
-                {%- if report.newBrandsCount > 0 %} · {{ 'statistics.page.brands.new_count'|trans({'%count%': report.newBrandsCount, '%number%': report.newBrandsCount|locale_number}) }}{% endif -%}
+                {{- 'statistics.page.brands.count'|trans({'%count%': report.brands|length, '%number%': report.brands|length|plain_number}) -}}
+                {%- if report.newBrandsCount > 0 %} · {{ 'statistics.page.brands.new_count'|trans({'%count%': report.newBrandsCount, '%number%': report.newBrandsCount|plain_number}) }}{% endif -%}
             </span>
             {{ stats.filtered(filter_note) }}
         </div>
@@ -148,7 +148,7 @@
                         <div class="pstats-mix__button is-static">
                     {% endif %}
                         <span class="pstats-mix__label">{{ ('statistics.page.mix.' ~ item.key)|trans }}</span>
-                        <span class="pstats-mix__value">{{ item.count|locale_number }} · {{ percent }} %</span>
+                        <span class="pstats-mix__value">{{ item.count|plain_number }} · {{ percent }} %</span>
                         <span class="pstats-mix__track" aria-hidden="true">{% if item.count > 0 %}<span class="pstats-mix__fill" style="width: {{ percent }}%"></span>{% endif %}</span>
                     {% if item.key != 'with_photo' %}</button>{% else %}</div>{% endif %}
                 </li>
@@ -170,13 +170,13 @@
             <ul class="pstats-records" role="list">
                 <li class="pstats-record">
                     <span class="pstats-record__label">{{ 'statistics.page.records.biggest'|trans }}</span>
-                    <span class="pstats-record__value">{{ 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|locale_number}) }}</span>
+                    <span class="pstats-record__value">{{ 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|plain_number}) }}</span>
                     <span class="pstats-record__sub">{{ records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans }} · {{ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'medium') }}</span>
                 </li>
                 {% if records.busiestDay is not null %}
                     <li class="pstats-record">
                         <span class="pstats-record__label">{{ 'statistics.page.records.busiest_day'|trans }}</span>
-                        <span class="pstats-record__value">{{ 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|locale_number}) }}</span>
+                        <span class="pstats-record__value">{{ 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|plain_number}) }}</span>
                         <span class="pstats-record__sub">{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}</span>
                     </li>
                 {% endif %}
@@ -194,9 +194,9 @@
                 {% endif %}
                 <li class="pstats-record">
                     <span class="pstats-record__label">{{ 'statistics.page.records.different'|trans }}</span>
-                    <span class="pstats-record__value">{{ records.distinctPuzzles|locale_number }}</span>
+                    <span class="pstats-record__value">{{ records.distinctPuzzles|plain_number }}</span>
                     {% if period.kind != 'all' and records.solvedAgain > 0 %}
-                        <span class="pstats-record__sub">{{ 'statistics.page.records.solved_again'|trans({'%count%': records.solvedAgain, '%number%': records.solvedAgain|locale_number}) }}</span>
+                        <span class="pstats-record__sub">{{ 'statistics.page.records.solved_again'|trans({'%count%': records.solvedAgain, '%number%': records.solvedAgain|plain_number}) }}</span>
                     {% endif %}
                 </li>
             </ul>
@@ -214,7 +214,7 @@
         <section class="pstats-card" aria-labelledby="pstats-bests-title" data-testid="statistics-bests">
             <div class="pstats-card__head">
                 <h2 class="pstats-card__title" id="pstats-bests-title">{{ 'statistics.page.bests.title'|trans({'%period%': period_words}) }}</h2>
-                <span class="pstats-card__meta">{{ report.personalBests|length|locale_number }}</span>
+                <span class="pstats-card__meta">{{ report.personalBests|length|plain_number }}</span>
                 {{ stats.filtered(filter_note) }}
             </div>
             <ul class="pstats-bests" role="list">
@@ -229,7 +229,7 @@
                 </details>
             {% endif %}
             {% if improved is not empty and firsts is not empty %}
-                {% embed '_fold.html.twig' with {fold: {title: 'statistics.page.bests.firsts'|trans({'%count%': firsts|length, '%number%': firsts|length|locale_number}), wide: true, class: 'fold--ends-card'}} %}{% block body %}
+                {% embed '_fold.html.twig' with {fold: {title: 'statistics.page.bests.firsts'|trans({'%count%': firsts|length, '%number%': firsts|length|plain_number}), wide: true, class: 'fold--ends-card'}} %}{% block body %}
                     {% import 'player_statistics/_macros.html.twig' as stats %}
                     <ul class="pstats-bests" role="list">
                         {% for best in firsts %}{{ stats.best_row(best) }}{% endfor %}

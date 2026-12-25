@@ -29,7 +29,7 @@
 
 {% macro solved(row) %}
     {%- if row.solved is not null -%}
-        {{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|format_number}) }}
+        {{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|plain_number}) }}
         {%- if row.solved.bestSoloSeconds is not null %} · {{ 'my_data.cell.best'|trans({'%time%': row.solved.bestSoloSeconds|puzzlingTime}) }}{% endif -%}
     {%- else -%}
         <span class="text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>
@@ -93,11 +93,11 @@
                             {% elseif column == 'brand' %}
                                 <td data-column="brand">{{ row.puzzle.brandName }}</td>
                             {% elseif column == 'pieces' %}
-                                <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|format_number }}</td>
+                                <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|plain_number }}</td>
                             {% elseif column == 'collection' %}
                                 <td data-column="collection">{{ row.collectionName ?? 'my_data.main_collection'|trans }}</td>
                             {% elseif column == 'copies' %}
-                                <td data-column="copies" class="text-end text-nowrap">{{ row.copies is not null ? row.copies|format_number }}</td>
+                                <td data-column="copies" class="text-end text-nowrap">{{ row.copies is not null ? row.copies|plain_number }}</td>
                             {% elseif column == 'added' %}
                                 <td data-column="added" class="text-nowrap"><time datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time></td>
                             {% elseif column == 'comment' %}
@@ -132,7 +132,7 @@
                     </span>
                     <span class="puzzle-row-facts">
                         {%- if row.solved is not null -%}
-                            {{ include('puzzle/_row_facts.html.twig', {my_time: row.solved.bestSoloSeconds, usual_time: null, solved_times: null}, with_context = false) }}<span class="puzzle-row-fact">{{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|format_number}) }}</span>
+                            {{ include('puzzle/_row_facts.html.twig', {my_time: row.solved.bestSoloSeconds, usual_time: null, solved_times: null}, with_context = false) }}<span class="puzzle-row-fact">{{ 'my_data.cell.solved'|trans({'%count%': row.solved.solvedCount|plain_number}) }}</span>
                         {%- else -%}
                             <span class="puzzle-row-fact text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>
                         {%- endif -%}

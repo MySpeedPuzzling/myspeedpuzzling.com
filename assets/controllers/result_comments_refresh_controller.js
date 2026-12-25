@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { plainNumber } from '../plain_number.js';
 import { coalesced } from '../refresh_coalesce.js';
 
 /**
@@ -19,7 +20,6 @@ export async function refreshCommentCounts(countsUrl, root = document) {
         return;
     }
 
-    const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
     const chunks = [];
 
     for (let index = 0; index < ids.length; index += COUNTS_MAX_IDS) {
@@ -51,7 +51,7 @@ export async function refreshCommentCounts(countsUrl, root = document) {
                 }
 
                 root.querySelectorAll(`.rc-entry-n-${CSS.escape(id)}`).forEach((slot) => {
-                    slot.textContent = fresh > 0 ? format.format(fresh) : '';
+                    slot.textContent = fresh > 0 ? plainNumber(fresh) : '';
                 });
 
                 // "N new" as ready text ('' = none) and the entry's whole name - never pluralised here

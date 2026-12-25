@@ -110,7 +110,7 @@
                                 <button type="button" class="pstats-picker__whole-year{{ period.kind == 'year' and period.from|date('Y', false) == year ? ' is-active' }}"
                                         data-action="statistics-picker#close live#action" data-live-action-param="selectYear" data-live-year-param="{{ year }}">
                                     {{ 'statistics.page.whole_year'|trans({'%year%': year}) }}
-                                    <span class="pstats-picker__count">{{ this.solvesInYear(year)|locale_number }}</span>
+                                    <span class="pstats-picker__count">{{ this.solvesInYear(year)|plain_number }}</span>
                                 </button>
                                 <div class="pstats-picker__months">
                                     {% for month in 1..12 %}
@@ -120,7 +120,7 @@
                                                 class="pstats-picker__month{{ is_current ? ' is-active' }}{{ solves > 0 ? ' has-solves' }}"
                                                 data-action="statistics-picker#close live#action" data-live-action-param="selectMonth" data-live-year-param="{{ year }}" data-live-month-param="{{ month }}"
                                                 {{ this.isFutureMonth(year, month) ? 'disabled' }}
-                                                aria-label="{{ ('dates.months.' ~ month)|trans }} {{ year }}{{ solves > 0 ? ' · ' ~ 'statistics.page.puzzles_count'|trans({'%count%': solves, '%number%': solves|locale_number}) }}">
+                                                aria-label="{{ ('dates.months.' ~ month)|trans }} {{ year }}{{ solves > 0 ? ' · ' ~ 'statistics.page.puzzles_count'|trans({'%count%': solves, '%number%': solves|plain_number}) }}">
                                             {{- (2000 ~ '-' ~ month ~ '-01')|format_date(pattern: 'LLL', timezone: false)|trim('.') -}}
                                         </button>
                                     {% endfor %}
@@ -240,24 +240,24 @@
                 {
                     icon: 'puzzle',
                     label: 'statistics.page.tiles.solves'|trans,
-                    value: totals.solves|locale_number,
+                    value: totals.solves|plain_number,
                     testid: 'statistics-solves',
-                    sub: totals.relaxSolves > 0 ? 'statistics.timed_count'|trans({'%count%': totals.timedSolves|locale_number}) ~ ' · ' ~ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|locale_number}) : null,
+                    sub: totals.relaxSolves > 0 ? 'statistics.timed_count'|trans({'%count%': totals.timedSolves|plain_number}) ~ ' · ' ~ 'statistics.relax_count'|trans({'%count%': totals.relaxSolves|plain_number}) : null,
                     sub_testid: 'timed-relax-split',
                     change: show_deltas and previous.solves > 0 ? {
                         by: totals.solves - previous.solves,
-                        amount: (totals.solves - previous.solves)|abs|locale_number,
+                        amount: (totals.solves - previous.solves)|abs|plain_number,
                         than: compared_with,
                     } : null,
                 },
                 {
                     icon: 'pieces',
                     label: 'statistics.page.tiles.pieces'|trans,
-                    value: totals.pieces|locale_number,
-                    sub: 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|locale_number}),
+                    value: totals.pieces|plain_number,
+                    sub: 'statistics.page.tiles.pieces_sub'|trans({'%count%': totals.distinctPuzzles, '%number%': totals.distinctPuzzles|plain_number}),
                     change: show_deltas and previous.pieces > 0 ? {
                         by: pieces_change,
-                        amount: previous.pieces >= 1000 ? ((pieces_change|abs / previous.pieces)|format_percent_number) : pieces_change|abs|locale_number,
+                        amount: previous.pieces >= 1000 ? ((pieces_change|abs / previous.pieces)|format_percent_number) : pieces_change|abs|plain_number,
                         than: compared_with,
                     } : null,
                 },
@@ -276,11 +276,11 @@
                 {
                     icon: 'cal',
                     label: 'statistics.page.tiles.days'|trans,
-                    value: totals.activeDays|locale_number,
-                    sub: (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|locale_number}),
+                    value: totals.activeDays|plain_number,
+                    sub: (days_so_far < period.days ? 'statistics.page.tiles.days_sub_so_far' : 'statistics.page.tiles.days_sub')|trans({'%count%': days_so_far, '%number%': days_so_far|plain_number}),
                     change: show_deltas and previous.activeDays > 0 ? {
                         by: totals.activeDays - previous.activeDays,
-                        amount: (totals.activeDays - previous.activeDays)|abs|locale_number,
+                        amount: (totals.activeDays - previous.activeDays)|abs|plain_number,
                         than: compared_with,
                     } : null,
                 },
@@ -290,7 +290,7 @@
         {% if not this.streakOptedOut and totals.longestStreak >= 2 %}
             <p class="pstats-streak">
                 {{ own_icon('streak', 'line', 'bi') }}
-                <span><strong>{{ 'statistics.page.streak_days'|trans({'%count%': totals.longestStreak, '%number%': totals.longestStreak|locale_number}) }}</strong> {{ 'statistics.page.streak_in'|trans({'%period%': period_words}) }}</span>
+                <span><strong>{{ 'statistics.page.streak_days'|trans({'%count%': totals.longestStreak, '%number%': totals.longestStreak|plain_number}) }}</strong> {{ 'statistics.page.streak_in'|trans({'%period%': period_words}) }}</span>
                 <a rel="nofollow" href="{{ path('activity_calendar', {playerId: this.playerId}) }}">{{ 'statistics.page.calendar_link'|trans }}</a>
             </p>
         {% endif %}

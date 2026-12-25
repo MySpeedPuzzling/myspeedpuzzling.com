@@ -19278,7 +19278,7 @@ artists:
             already_pending: "このページへの申請はすでに承認待ちです。"
             too_many_pending: "すでに %limit% 件の申請が承認待ちです。まずは結果をお待ちください。"
             note_required: "あなたについて教えてください。"
-            note_too_long: "1,000文字以内でお願いします。"
+            note_too_long: "1000文字以内でお願いします。"
             proof_url_invalid: "http:// または https:// で始まる完全なURLを入力してください。"
             name_required: "アーティスト名を入力してください。"
             name_too_long: "名前は120文字までです。"
@@ -19320,7 +19320,7 @@ artists:
             button: "管理をやめる"
         refused:
             not_allowed: "このアーティストページは編集できません。"
-            bio_too_long: "自己紹介は2,000文字までです。"
+            bio_too_long: "自己紹介は2000文字までです。"
             unknown_country: "リストから国を選んでください。"
             too_many_links: "リンクは%limit%件までです。"
             invalid_link: "リンクはすべて http:// または https:// で始まる完全なURLにしてください。"

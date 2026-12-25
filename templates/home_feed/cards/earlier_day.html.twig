@@ -4,7 +4,7 @@
     <p class="hf-day-title">{{ day|slice(0, 1)|upper ~ day|slice(1) }}</p>
     {# Only what the day has: no "0 photos" #}
     {% set items = [] %}
-    {% if card.extra.records > 0 %}{% set items = items|merge([{icon: 'place', text: 'home_feed.earlier.records'|trans({'%count%': card.extra.records, '%n%': card.extra.records|format_number})}]) %}{% endif %}
-    {% if card.extra.photos > 0 %}{% set items = items|merge([{icon: 'photo', text: 'home_feed.earlier.photos'|trans({'%count%': card.extra.photos, '%n%': card.extra.photos|format_number})}]) %}{% endif %}
+    {% if card.extra.records > 0 %}{% set items = items|merge([{icon: 'place', text: 'home_feed.earlier.records'|trans({'%count%': card.extra.records, '%n%': card.extra.records|plain_number})}]) %}{% endif %}
+    {% if card.extra.photos > 0 %}{% set items = items|merge([{icon: 'photo', text: 'home_feed.earlier.photos'|trans({'%count%': card.extra.photos, '%n%': card.extra.photos|plain_number})}]) %}{% endif %}
     {% if items is not empty %}{{ include('home_feed/_meta.html.twig', {items: items}) }}{% endif %}
 </div>

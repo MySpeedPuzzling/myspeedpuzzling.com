@@ -50,7 +50,7 @@
                 {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
             </span>
             {# A personal best names the pieces in its fact #}
-            {% if row.facts.pbPrevious is null %}<span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>{% endif %}
+            {% if row.facts.pbPrevious is null %}<span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|plain_number})|raw }}</span>{% endif %}
         </div>
     </div>
     <div class="hf-moment-result">

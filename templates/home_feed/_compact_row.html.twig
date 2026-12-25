@@ -57,7 +57,7 @@
                         {%- endif -%}
                     {%- endif -%}
                     {%- if row.piecesCount is not null -%}
-                        <span class="hf-compact-pieces">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
+                        <span class="hf-compact-pieces">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'pieces_count'|trans({'%count%': row.piecesCount|plain_number})|raw }}</span>
                     {%- endif -%}
                 {%- endif -%}
                 {{- social_html -}}

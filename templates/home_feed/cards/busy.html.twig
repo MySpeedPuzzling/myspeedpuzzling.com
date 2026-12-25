@@ -23,7 +23,7 @@
                 {# The "+N" tile opens the list below, like "Show all" #}
                 <span class="hf-thumb hf-thumb-rest" aria-hidden="true" data-action="click->home-feed#openExpand">
                     {{- lazy_puzzle_image(item.puzzleImage, 'puzzle_small', '', 999, 48, 'rounded-2', 48, item.puzzleImageRatio) -}}
-                    <span class="hf-thumb-more">+{{ rest|format_number }}</span>
+                    <span class="hf-thumb-more">+{{ rest|plain_number }}</span>
                 </span>
             {% else %}
                 <a class="hf-thumb hf-above" href="{{ path('puzzle_result_detail', {timeId: (puzzle.rows|first).timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" tabindex="-1" aria-hidden="true">
@@ -36,7 +36,7 @@
     </div>
     <details class="hf-expand">
         {# The post's footer: "Show all 42 puzzles", the count of the session's results (the line above says the same) #}
-        <summary class="hf-show-all"><span>{{ 'home_feed.card.show_all_puzzles'|trans({'%count%': card.rows|length, '%n%': card.rows|length|format_number}) }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
+        <summary class="hf-show-all"><span>{{ 'home_feed.card.show_all_puzzles'|trans({'%count%': card.rows|length, '%n%': card.rows|length|plain_number}) }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
         {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>

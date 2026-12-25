@@ -31,7 +31,7 @@
        data-rc-label="{{ rc_label }}"
        aria-label="{{ rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label }}" title="{{ 'reactions.comments'|trans }}">
         {{- include('_comment_icon.html.twig') -}}
-        <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|format_number }}</span>
+        <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|plain_number }}</span>
         {%- if count|default(null) is not null %}<span class="post-unread rc-entry-unread-{{ tid }}">{{ rc_unread }}</span>{% endif %}
     </a>
 {%- endif -%}

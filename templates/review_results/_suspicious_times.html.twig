@@ -35,7 +35,7 @@
             {% if item.importBatchId is not null and import_results[item.importBatchId] >= 2 and item.importBatchId not in import_groups_said %}
                 {% set import_groups_said = import_groups_said|merge([item.importBatchId]) %}
                 <div data-testid="suspicious-import-group" data-results="{{ import_results[item.importBatchId] }}">
-                    {{ include('_notice.html.twig', {kind: 'info', icon: 'import', text: 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|format_number})}, with_context = false) }}
+                    {{ include('_notice.html.twig', {kind: 'info', icon: 'import', text: 'suspicious_time.review.import_group'|trans({'%number%': import_results[item.importBatchId]|plain_number})}, with_context = false) }}
                 </div>
             {% endif %}
             {% set edit_params = {timeId: item.timeId, context: 'review-results'} %}

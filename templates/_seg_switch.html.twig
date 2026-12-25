@@ -42,7 +42,7 @@
         {%- set seg_disabled = option.disabled ?? false -%}
         {%- set seg_content -%}
             {%- if (option.icon ?? null) is not null %}{{ own_icon(option.icon, option.icon_look ?? 'line') }}{% elseif (option.glyph ?? null) is not null %}<i class="bi {{ option.glyph }}" aria-hidden="true"></i>{% endif -%}
-            <span {{ html_attr({class: ['seg-switch-word', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|locale_number }}</small>{% endif %}{% if (option.waiting ?? null) is not null %} {{ include('_label.html.twig', {kind: 'unread', label: option.waiting}, with_context = false) }}{% endif %}</span>
+            <span {{ html_attr({class: ['seg-switch-word', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|plain_number }}</small>{% endif %}{% if (option.waiting ?? null) is not null %} {{ include('_label.html.twig', {kind: 'unread', label: option.waiting}, with_context = false) }}{% endif %}</span>
         {%- endset -%}
 
         {%- if option.input is defined -%}

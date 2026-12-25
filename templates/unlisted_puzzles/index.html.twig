@@ -30,7 +30,7 @@
         {% if summary.suggested > 0 %}
             <p class="fs-sm d-flex gap-2" data-testid="unlisted-suggested-line" data-suggested="{{ summary.suggested }}">
                 <i class="bi bi-bookmark-check text-primary flex-shrink-0" aria-hidden="true"></i>
-                <span>{{ 'unlisted_puzzles.summary.suggested'|trans({'%number%': summary.suggested|format_number}) }}</span>
+                <span>{{ 'unlisted_puzzles.summary.suggested'|trans({'%number%': summary.suggested|plain_number}) }}</span>
             </p>
         {% endif %}
 
@@ -46,7 +46,7 @@
     {# Matched ones left the list - while the match can be taken back (30 days) their page stays one tap away #}
     {% if summary.matched is not empty %}
         <div class="fold-list mt-3 mb-3">
-            {% embed '_fold.html.twig' with {fold: {title: 'unlisted_puzzles.matched.title'|trans({'%number%': summary.matched|length|format_number}), wide: true, test_id: 'unlisted-matched', attr: {'data-puzzles': summary.matched|length}}} %}{% block body %}
+            {% embed '_fold.html.twig' with {fold: {title: 'unlisted_puzzles.matched.title'|trans({'%number%': summary.matched|length|plain_number}), wide: true, test_id: 'unlisted-matched', attr: {'data-puzzles': summary.matched|length}}} %}{% block body %}
             <p class="fs-sm text-muted mb-2">{{ 'unlisted_puzzles.matched.hint'|trans }}</p>
             <ul class="list-unstyled mb-0">
                 {% for matched in summary.matched %}

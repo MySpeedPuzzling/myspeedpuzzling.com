@@ -6,7 +6,7 @@
     {%- set hours = (seconds // 3600) -%}
     {%- set minutes = (seconds % 3600) // 60 -%}
     {%- if hours > 0 -%}
-        {%- set whole = 'statistics.page.hours_minutes'|trans({'%hours%': hours|locale_number, '%minutes%': minutes}) -%}
+        {%- set whole = 'statistics.page.hours_minutes'|trans({'%hours%': hours|plain_number, '%minutes%': minutes}) -%}
         {%- set tail = ' ' ~ 'statistics.page.minutes'|trans({'%minutes%': minutes}) -%}
         {%- if breakable and whole|length > tail|length and whole ends with tail -%}
             <span class="text-nowrap">{{ whole|slice(0, whole|length - tail|length) }}</span> <span class="text-nowrap">{{ tail|trim }}</span>
@@ -22,12 +22,12 @@
 {% macro size_row(row, max) -%}
     {% import _self as stats %}
     <div class="pstats-size" role="row">
-        <span class="pstats-size__pieces" role="rowheader">{{ 'statistics.page.pieces_short'|trans({'%pieces%': row.pieces|locale_number}) }}</span>
+        <span class="pstats-size__pieces" role="rowheader">{{ 'statistics.page.pieces_short'|trans({'%pieces%': row.pieces|plain_number}) }}</span>
         <span class="pstats-size__solves" role="cell">
-            <span class="pstats-size__count">{{ row.solves|locale_number }}×</span>
+            <span class="pstats-size__count">{{ row.solves|plain_number }}×</span>
             <span class="pstats-size__track" aria-hidden="true"><span class="pstats-size__fill" style="width: {{ max > 0 ? (row.solves / max * 100)|round(1) : 0 }}%"></span></span>
         </span>
-        <span class="pstats-size__relax pstats-size__wide" role="cell">{{ row.relaxSolves > 0 ? row.relaxSolves|locale_number : '–' }}</span>
+        <span class="pstats-size__relax pstats-size__wide" role="cell">{{ row.relaxSolves > 0 ? row.relaxSolves|plain_number : '–' }}</span>
         <span class="pstats-size__best" role="cell">
             {%- if row.bestTime is not null -%}
                 <span class="pstats-size__phone-label">{{ 'statistics.page.sizes.best'|trans }} </span>{{ row.bestTime|shortTime }}
@@ -46,10 +46,10 @@
                 <span class="pstats-size__wide-only" aria-hidden="true">–</span>
             {%- endif -%}
             {%- if row.relaxSolves > 0 -%}
-                <span class="pstats-size__phone-note"> · {{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|locale_number}) }}</span>
+                <span class="pstats-size__phone-note"> · {{ 'statistics.relax_count'|trans({'%count%': row.relaxSolves|plain_number}) }}</span>
             {%- endif -%}
         </span>
-        <span class="pstats-size__total pstats-size__wide" role="cell">{{ row.piecesTotal|locale_number }}</span>
+        <span class="pstats-size__total pstats-size__wide" role="cell">{{ row.piecesTotal|plain_number }}</span>
     </div>
 {%- endmacro %}
 
@@ -60,7 +60,7 @@
             {{- brand.name -}}
             {%- if brand.isNew %} {{ include('_label.html.twig', {kind: 'new', class: 'ms-1'}, with_context = false) }}{% endif -%}
         </span>
-        <span class="pstats-bar__count">{{ brand.solves|locale_number }}</span>
+        <span class="pstats-bar__count">{{ brand.solves|plain_number }}</span>
         <span class="pstats-bar__track" aria-hidden="true"><span class="pstats-bar__fill" style="width: {{ max > 0 ? (brand.solves / max * 100)|round(1) : 0 }}%"></span></span>
     </li>
 {%- endmacro %}
@@ -80,7 +80,7 @@
             <span class="pstats-best__text">
                 <span class="pstats-best__name">{{ best.puzzleName }}</span>
                 <span class="pstats-best__meta">
-                    {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|locale_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
+                    {{- 'statistics.page.pieces_short'|trans({'%pieces%': best.pieces|plain_number}) }} · {{ result_date(best.solvedAt, best.datePrecision, 'medium') -}}
                     {%- if best.previousBest is not null %} · {{ 'statistics.page.bests.before'|trans({'%time%': best.previousBest|shortTime}) }}{% else %} · {{ 'statistics.page.bests.first'|trans }}{% endif -%}
                 </span>
             </span>

@@ -1,6 +1,6 @@
 {# "100 puzzles finished", "First 1,000-piece puzzle": a milestone's own line (_facts.html.twig leaves that one out) #}
 <p class="hf-milestone">
-    {%- if row.facts.nthResult is not null %}{{ 'home_feed.card.milestone'|trans({'%n%': row.facts.nthResult|format_number}) }}
-    {%- elseif row.facts.piecesMilestone is not null %}{{ 'home_feed.fact.pieces_milestone'|trans({'%n%': row.facts.piecesMilestone|format_number}) }}
-    {%- else %}{{ 'home_feed.fact.first_of_pieces'|trans({'%pieces%': row.facts.firstOfPieces|format_number}) }}{% endif -%}
+    {%- if row.facts.nthResult is not null %}{{ 'home_feed.card.milestone'|trans({'%n%': row.facts.nthResult|plain_number}) }}
+    {%- elseif row.facts.piecesMilestone is not null %}{{ 'home_feed.fact.pieces_milestone'|trans({'%n%': row.facts.piecesMilestone|plain_number}) }}
+    {%- else %}{{ 'home_feed.fact.first_of_pieces'|trans({'%pieces%': row.facts.firstOfPieces|plain_number}) }}{% endif -%}
 </p>

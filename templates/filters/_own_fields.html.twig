@@ -14,7 +14,7 @@
             {% for chip in line.chips %}
                 <div class="form-check form-option form-check-inline mb-0" data-testid="{{ testid }}-chip"{% if not form|default(false) %} data-action="change->live#action" data-live-action-param="toggleOwn" data-live-field-param="{{ line.id }}" data-live-token-param="{{ chip.token }}"{% endif %}>
                     <input type="checkbox" class="form-check-input" id="{{ id_prefix }}-{{ line.id }}-{{ loop.index }}"{% if form|default(false) %} name="f[{{ line.id }}][]" value="{{ chip.token }}"{% endif %}{{ chip.active ? ' checked' }}>
-                    <label class="form-option-label gap-1" for="{{ id_prefix }}-{{ line.id }}-{{ loop.index }}" title="{{ chip.label }}"><span class="text-truncate">{{ chip.label }}</span>{% if chip.count is defined %} <span class="text-muted small">{{ chip.count|locale_number }}</span>{% endif %}</label>
+                    <label class="form-option-label gap-1" for="{{ id_prefix }}-{{ line.id }}-{{ loop.index }}" title="{{ chip.label }}"><span class="text-truncate">{{ chip.label }}</span>{% if chip.count is defined %} <span class="text-muted small">{{ chip.count|plain_number }}</span>{% endif %}</label>
                 </div>
             {% endfor %}
         </div>

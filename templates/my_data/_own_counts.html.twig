@@ -18,7 +18,7 @@
                         <a class="filter-pill" rel="nofollow"{{ is_native_app() ? ' data-turbo-action="replace"' }}
                            {% if chip.active %}aria-current="true"{% endif %} data-testid="my-data-own-chip" data-count="{{ chip.count }}"
                            href="{{ path('my_data', criteria.ownFieldToggleQuery(line.field.id, chip.token)) }}">
-                            {{ chip.label }} <span class="filter-pill-n">{{ chip.count|format_number }}</span>
+                            {{ chip.label }} <span class="filter-pill-n">{{ chip.count|plain_number }}</span>
                             {% if chip.active %}<i class="bi bi-x-lg filter-pill-x" aria-hidden="true"></i>{% endif %}
                         </a>
                     {% endfor %}

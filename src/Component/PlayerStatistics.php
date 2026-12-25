@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\OwnFieldFilter;
 use SpeedPuzzling\Web\Services\Statistics\PlayerStatisticsReportBuilder;
-use SpeedPuzzling\Web\Value\RoundedDownCount;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\Statistics\PlayerStatisticsReport;
 use SpeedPuzzling\Web\Value\Statistics\StatisticsActivityBucket;
 use SpeedPuzzling\Web\Value\Statistics\StatisticsFilters;
@@ -461,9 +461,9 @@ final class PlayerStatistics
 
         return [
             'titles' => $titles,
-            'puzzles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.puzzles_count', ['%count%' => $bucket->solves, '%number%' => RoundedDownCount::inLocale($bucket->solves)]), $activity),
+            'puzzles' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.puzzles_count', ['%count%' => $bucket->solves, '%number%' => PlainNumber::format($bucket->solves)]), $activity),
             'time' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->duration($bucket->seconds), $activity),
-            'pieces' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.pieces_count', ['%count%' => $bucket->pieces, '%number%' => RoundedDownCount::inLocale($bucket->pieces)]), $activity),
+            'pieces' => array_map(fn (StatisticsActivityBucket $bucket): string => $this->translator->trans('statistics.page.pieces_count', ['%count%' => $bucket->pieces, '%number%' => PlainNumber::format($bucket->pieces)]), $activity),
         ];
     }
 
@@ -491,7 +491,7 @@ final class PlayerStatistics
         $minutes = intdiv($seconds % 3600, 60);
 
         return $hours > 0
-            ? $this->translator->trans('statistics.page.hours_minutes', ['%hours%' => RoundedDownCount::inLocale($hours), '%minutes%' => $minutes])
+            ? $this->translator->trans('statistics.page.hours_minutes', ['%hours%' => PlainNumber::format($hours), '%minutes%' => $minutes])
             : $this->translator->trans('statistics.page.minutes', ['%minutes%' => $minutes]);
     }
 

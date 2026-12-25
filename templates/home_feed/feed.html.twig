@@ -129,7 +129,7 @@
                 <div class="hf-heading">
                     <h2 class="hf-heading-title">{{ 'home_feed.heading.today'|trans }}</h2>
                     {% if day.solved > 0 %}
-                        <span class="hf-heading-numbers{{ web ? ' d-xl-none' }}">{{ 'home_feed.heading.puzzles'|trans({'%count%': day.solved, '%n%': day.solved|format_number}) }} {{ 'home_feed.heading.puzzlers'|trans({'%count%': day.puzzlers, '%m%': day.puzzlers|format_number}) }}</span>
+                        <span class="hf-heading-numbers{{ web ? ' d-xl-none' }}">{{ 'home_feed.heading.puzzles'|trans({'%count%': day.solved, '%n%': day.solved|plain_number}) }} {{ 'home_feed.heading.puzzlers'|trans({'%count%': day.puzzlers, '%m%': day.puzzlers|plain_number}) }}</span>
                     {% endif %}
                 </div>
 
@@ -154,10 +154,10 @@
                         {
                             icon: 'puzzle',
                             label: puzzles_word|first|upper ~ puzzles_word|slice(1),
-                            value: today.solved|format_number,
-                            sub: today.pieces > 0 ? 'home_feed.rail.tile_pieces'|trans({'%count%': today.pieces, '%n%': today.pieces|format_number}) : null,
+                            value: today.solved|plain_number,
+                            sub: today.pieces > 0 ? 'home_feed.rail.tile_pieces'|trans({'%count%': today.pieces, '%n%': today.pieces|plain_number}) : null,
                         },
-                        {icon: 'team', label: puzzlers_word|first|upper ~ puzzlers_word|slice(1), value: today.puzzlers|format_number},
+                        {icon: 'team', label: puzzlers_word|first|upper ~ puzzlers_word|slice(1), value: today.puzzlers|plain_number},
                     ], big: true}, with_context = false) }}
                 </section>
                 {# "This weekend" and "Trending puzzles" are not built yet (docs/TODO.md "Home feed") #}

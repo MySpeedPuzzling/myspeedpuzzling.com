@@ -22,7 +22,7 @@
             {% if standing is not null %}
                 <div class="pr-place" data-testid="result-place">
                     <span class="pr-figure-label">{% if share is not null %}{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% else %}{{ 'puzzle_result.place'|trans }}{% endif %}</span>
-                    <span class="pr-place-number">{{ 'puzzle_times.stats.rank'|trans({'%rank%': standing.rank|format_number, '%total%': standing.total|format_number}) }}</span>
+                    <span class="pr-place-number">{{ 'puzzle_times.stats.rank'|trans({'%rank%': standing.rank|plain_number, '%total%': standing.total|plain_number}) }}</span>
                 </div>
             {% endif %}
         </div>
@@ -33,7 +33,7 @@
 
         {% if headline.gapToAbove is not null %}
             <div class="pr-gaps" data-testid="result-gaps">
-                <span>{{ include('times/_gap_sign.html.twig', {gap: 'above'}, with_context = false) }}<span>{{ 'puzzle_result.to_place'|trans({'%time%': '<b>' ~ headline.gapToAbove|plainTime|e ~ '</b>', '%place%': headline.placeAbove|format_number|e})|raw }}</span></span>
+                <span>{{ include('times/_gap_sign.html.twig', {gap: 'above'}, with_context = false) }}<span>{{ 'puzzle_result.to_place'|trans({'%time%': '<b>' ~ headline.gapToAbove|plainTime|e ~ '</b>', '%place%': headline.placeAbove|plain_number|e})|raw }}</span></span>
                 {% if headline.gapToFastest is not null %}
                     <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}<span>{{ 'puzzle_result.to_fastest'|trans({'%time%': '<b>' ~ headline.gapToFastest|plainTime|e ~ '</b>'})|raw }}</span></span>
                 {% endif %}

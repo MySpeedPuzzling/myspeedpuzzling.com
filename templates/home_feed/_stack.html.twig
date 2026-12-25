@@ -5,5 +5,5 @@
     {%- for member in stack -%}
         {{- include('_player_avatar.html.twig', {player_id: member.playerId, name: player_display_name(member.playerName, member.playerCode), avatar: member.playerAvatar, country_code: member.playerCountry, size: 'sm'}) -}}
     {%- endfor -%}
-    {%- if card.stackRest > 0 -%}<span class="hf-stack-more">+{{ card.stackRest|format_number }}</span>{%- endif -%}
+    {%- if card.stackRest > 0 -%}<span class="hf-stack-more">+{{ card.stackRest|plain_number }}</span>{%- endif -%}
 </span>

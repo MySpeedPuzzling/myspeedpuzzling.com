@@ -29,7 +29,7 @@
             {{ include('puzzle/_name.html.twig', {name: copy.puzzleName, alternative_names: copy.puzzleAlternativeNames, class: 'd-block fs-xs'}, with_context = false) }}
             <span class="d-block fs-sm text-muted">
                 {%- if copy.brandName is not null %}{{ copy.brandName }} · {% endif -%}
-                {{ 'pieces_count'|trans({'%count%': copy.piecesCount|format_number})|raw }}
+                {{ 'pieces_count'|trans({'%count%': copy.piecesCount|plain_number})|raw }}
             </span>
         </div>
     </div>
@@ -38,7 +38,7 @@
     <ul class="your-copy-facts list-unstyled fs-sm mb-0">
         <li data-testid="my-data-row-solved">
             {%- if solved is not null -%}
-                {{ 'my_data.cell.solved'|trans({'%count%': solved.solvedCount|format_number}) }}
+                {{ 'my_data.cell.solved'|trans({'%count%': solved.solvedCount|plain_number}) }}
                 {%- if solved.bestSoloSeconds is not null %} · {{ 'my_data.cell.best'|trans({'%time%': solved.bestSoloSeconds|puzzlingTime}) }}{% endif -%}
             {%- else -%}
                 <span class="text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>

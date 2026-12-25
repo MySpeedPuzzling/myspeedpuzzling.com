@@ -241,8 +241,8 @@
                 {% if forecast.results is not null %}
                     {% set results = forecast.results %}
                     {% set milestones = milestones|merge([{
-                        name: 'insights.forecast.milestones.results.name'|trans({'%count%': results.nextMilestone|format_number}),
-                        meta: 'insights.forecast.milestones.results.meta'|trans({'%total%': results.results|format_number, '%per_month%': results.perMonth|round}),
+                        name: 'insights.forecast.milestones.results.name'|trans({'%count%': results.nextMilestone|plain_number}),
+                        meta: 'insights.forecast.milestones.results.meta'|trans({'%total%': results.results|plain_number, '%per_month%': results.perMonth|round}),
                         value: results.expectedAt is not null ? 'insights.forecast.milestones.results.around'|trans({'%month%': results.expectedAt|events_date('yMMM')}) : '–',
                         testid: 'results',
                     }]) %}

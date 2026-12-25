@@ -11,7 +11,7 @@
                                                 must get *faster*); default leaderboards.position.goal
           move_html: rendered HTML | null,      one more part after the rank: the MSP Rating's own movement ("▲ 6 places since 13 Oct")
       }) }}
-    Every number goes through format_number, the share through the locale's percent format (one decimal under 10 %), the
+    Every number goes through plain_number, the share through the locale's percent format (one decimal under 10 %), the
     rank sign lives in the translations. Parts that do not fit move to the next line whole (.lb-parts).
 -#}
 <div class="times-my-place" data-testid="lb-position"><div class="lb-parts">

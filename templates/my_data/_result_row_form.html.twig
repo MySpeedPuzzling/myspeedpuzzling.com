@@ -38,7 +38,7 @@
         <p class="fw-semibold mb-1">
             <a href="{{ path('puzzle_detail', {puzzleId: time.puzzleId}) }}" data-turbo-frame="_top" class="text-reset">{{ time.puzzleName }}</a>
         </p>
-        <p class="text-muted mb-1">{{ time.manufacturerName }} · {{ time.piecesCount|format_number }}</p>
+        <p class="text-muted mb-1">{{ time.manufacturerName }} · {{ time.piecesCount|plain_number }}</p>
         <p class="mb-1">
             {{ ('my_data.type.' ~ (others|length == 0 ? 'solo' : (others|length == 1 ? 'duo' : 'team')))|trans }}
             {%- if others is not empty %} {{ 'my_data.cell.with'|trans({'%names%': others|map(person => person.isPrivate ? 'secret_puzzler_name'|trans : person.playerName)|join(', ')}) }}{% endif %}

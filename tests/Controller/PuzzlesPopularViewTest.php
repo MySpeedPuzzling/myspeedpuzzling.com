@@ -398,8 +398,8 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $row = $rowOf();
         self::assertSame('Usual solo time: 1 h 13', self::plain($row->filter('.puzzle-row-fact-usual')->attr('title')));
         self::assertSame('1 h 13', self::plain($row->filter('.puzzle-row-fact-usual > span[aria-hidden]')->text()));
-        self::assertSame('12,459×', self::plain($row->filter('.puzzle-solved-times > span[aria-hidden]')->text()));
-        self::assertStringContainsString('12,459', self::plain($row->filter('.puzzle-solved-times > .visually-hidden')->text()));
+        self::assertSame('12459×', self::plain($row->filter('.puzzle-solved-times > span[aria-hidden]')->text()));
+        self::assertStringContainsString('12459', self::plain($row->filter('.puzzle-solved-times > .visually-hidden')->text()));
 
         $seed(4380, 4380);
         self::assertCount(0, $rowOf()->filter('.puzzle-row-fact-usual'), 'One solo time only');

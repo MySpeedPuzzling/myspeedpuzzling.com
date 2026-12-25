@@ -2198,7 +2198,7 @@ competition_referees:
       "heading": "Niveaux"
       "header_level": "Niveau"
       "header_xp": "XP au total"
-      "summit": "Le niveau 50 est le sommet — %xp% XP au total, environ 1 300 puzzles enregistrés. Vos XP continuent de grandir ensuite."
+      "summit": "Le niveau 50 est le sommet — %xp% XP au total, environ 1300 puzzles enregistrés. Vos XP continuent de grandir ensuite."
     "lose":
       "heading": "Puis-je perdre des XP ?"
       "body": "Seulement quand une résolution change : la supprimer retire ses XP, la modifier les recalcule, et un temps en attente de vérification ne rapporte rien tant qu'il n'est pas confirmé. Rien d'autre ne retire jamais d'XP."
@@ -19310,7 +19310,7 @@ artists:
             already_pending: "Votre demande pour cette page attend déjà d'être approuvée."
             too_many_pending: "Vous avez déjà %limit% demandes en attente – attendez d'abord une décision, s'il vous plaît."
             note_required: "Dites-nous qui vous êtes, s'il vous plaît."
-            note_too_long: "Restez sous les 1 000 caractères, s'il vous plaît."
+            note_too_long: "Restez sous les 1000 caractères, s'il vous plaît."
             proof_url_invalid: "Saisissez une adresse web complète commençant par http:// ou https://."
             name_required: "Saisissez le nom de l'artiste, s'il vous plaît."
             name_too_long: "Le nom peut compter au plus 120 caractères."
@@ -19352,7 +19352,7 @@ artists:
             button: "Quitter la page"
         refused:
             not_allowed: "Vous ne pouvez pas modifier cette page d'artiste."
-            bio_too_long: "La biographie peut compter au plus 2 000 caractères."
+            bio_too_long: "La biographie peut compter au plus 2000 caractères."
             unknown_country: "Choisissez un pays dans la liste, s'il vous plaît."
             too_many_links: "Au plus %limit% liens, s'il vous plaît."
             invalid_link: "Chaque lien doit être une adresse web complète commençant par http:// ou https://."

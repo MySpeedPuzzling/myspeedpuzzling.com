@@ -14,7 +14,7 @@
         <section class="collection-done mt-4" data-testid="collection-done" aria-label="{{ ('collections.done.title.' ~ texts)|trans }}">
             {% embed '_fold.html.twig' with {fold: {
                 title: ('collections.done.title.' ~ texts)|trans,
-                note: ('collections.done.progress.' ~ texts)|trans({'%done%': done|format_number, '%all%': all|format_number, '%count%': all}),
+                note: ('collections.done.progress.' ~ texts)|trans({'%done%': done|plain_number, '%all%': all|plain_number, '%count%': all}),
                 card: true,
                 open: unfolded,
             }} %}
@@ -29,7 +29,7 @@
                                 </a>
                                 <div class="flex-grow-1 min-w-0">
                                     <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" class="fs-sm text-break d-block">{{ item.puzzleName }}</a>
-                                    <span class="fs-xs text-muted d-block">{{ 'pieces_count'|trans({'%count%': item.piecesCount|format_number})|raw }}{% if item.manufacturerName is not null %} · {{ item.manufacturerName }}{% endif %}</span>
+                                    <span class="fs-xs text-muted d-block">{{ 'pieces_count'|trans({'%count%': item.piecesCount|plain_number})|raw }}{% if item.manufacturerName is not null %} · {{ item.manufacturerName }}{% endif %}</span>
                                     <span class="fs-xs text-muted d-block">{{ ('collections.done.on.' ~ texts)|trans({'%date%': result_date(item.doneAt)}) }}</span>
                                 </div>
                                 <div class="dropdown flex-shrink-0">

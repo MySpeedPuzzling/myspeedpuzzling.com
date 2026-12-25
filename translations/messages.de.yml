@@ -2126,7 +2126,7 @@ xp:
             heading: "Level"
             header_level: "Level"
             header_xp: "XP insgesamt"
-            summit: "Level 50 ist der Gipfel — insgesamt %xp% XP, etwa 1.300 erfasste Puzzles. Deine XP wachsen auch danach weiter."
+            summit: "Level 50 ist der Gipfel — insgesamt %xp% XP, etwa 1300 erfasste Puzzles. Deine XP wachsen auch danach weiter."
             show_all: "Alle 50 Level anzeigen"
         lose:
             heading: "Kann ich XP verlieren?"
@@ -19314,7 +19314,7 @@ artists:
             already_pending: "Deine Anfrage für diese Seite wartet bereits auf Freigabe."
             too_many_pending: "Es warten schon %limit% Anfragen von dir – bitte warte zuerst eine Entscheidung ab."
             note_required: "Bitte sag uns, wer du bist."
-            note_too_long: "Bitte bleib unter 1.000 Zeichen."
+            note_too_long: "Bitte bleib unter 1000 Zeichen."
             proof_url_invalid: "Bitte gib eine vollständige Webadresse ein, die mit http:// oder https:// beginnt."
             name_required: "Bitte gib den Namen des Künstlers ein."
             name_too_long: "Der Name darf höchstens 120 Zeichen lang sein."
@@ -19356,7 +19356,7 @@ artists:
             button: "Seite verlassen"
         refused:
             not_allowed: "Du kannst diese Künstlerseite nicht bearbeiten."
-            bio_too_long: "Die Biografie darf höchstens 2.000 Zeichen lang sein."
+            bio_too_long: "Die Biografie darf höchstens 2000 Zeichen lang sein."
             unknown_country: "Bitte wähle ein Land aus der Liste."
             too_many_links: "Bitte höchstens %limit% Links."
             invalid_link: "Jeder Link muss eine vollständige Webadresse sein, die mit http:// oder https:// beginnt."

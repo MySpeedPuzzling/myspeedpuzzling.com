@@ -21,7 +21,7 @@
         {% endif %}
 
         {% if connected > 0 or not_connected == 0 %}
-            {% set connected_title %}{{ 'wjpc2024.connected_participants'|trans }} <span class="part-count">{{ connected|locale_number }}</span>{% endset %}
+            {% set connected_title %}{{ 'wjpc2024.connected_participants'|trans }} <span class="part-count">{{ connected|plain_number }}</span>{% endset %}
             {{ include('_part_head.html.twig', {title: connected_title, note: this.hasAverages ? 'wjpc2024.order_note'|trans}, with_context = false) }}
         {% endif %}
 
@@ -121,7 +121,7 @@
         {% endif %}
 
         {% if not_connected > 0 %}
-            {% set not_connected_title %}{{ 'wjpc2024.not_connected_participants'|trans }} <span class="part-count">{{ not_connected|locale_number }}</span>{% endset %}
+            {% set not_connected_title %}{{ 'wjpc2024.not_connected_participants'|trans }} <span class="part-count">{{ not_connected|plain_number }}</span>{% endset %}
             {{ include('_part_head.html.twig', {title: not_connected_title}, with_context = false) }}
 
             <div class="times-list times-list-event times-list-people times-list-unranked mb-3">

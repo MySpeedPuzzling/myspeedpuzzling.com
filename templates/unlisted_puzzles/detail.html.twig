@@ -43,7 +43,7 @@
     <p class="text-muted mb-2 text-break facts-line">
         {%- set facts = [] -%}
         {%- if puzzle.brandText is not null %}{% set facts = facts|merge([puzzle.brandText]) %}{% endif -%}
-        {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|format_number})]) %}{% endif -%}
+        {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|plain_number})]) %}{% endif -%}
         {%- if puzzle.eans is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.eans'|trans({'%codes%': puzzle.eans|join(', ')})]) %}{% endif -%}
         {%- if puzzle.brandCodes is not empty %}{% set facts = facts|merge(['unlisted_puzzles.detail.brand_codes'|trans({'%codes%': puzzle.brandCodes|join(', ')})]) %}{% endif -%}
         {%- for fact in facts %} <span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor -%}
@@ -55,7 +55,7 @@
         <div class="card card-body mb-3" data-testid="unlisted-working" data-state="{{ working.state }}">
             {% if working.waitsForTomorrow %}
                 {# Today's guard on results from spreadsheets is used up: the rest is added tomorrow, by itself #}
-                <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow">{{ own_icon('wait', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|format_number}) }}</p>
+                <p class="fw-medium mb-1" data-testid="unlisted-waits-for-tomorrow">{{ own_icon('wait', 'line', 'bi me-2') }}{{ 'unlisted_puzzles.pairing.tomorrow'|trans({'%limit%': daily_limit|plain_number}) }}</p>
             {% else %}
                 <p class="fw-medium mb-1">{{ own_icon('wait', 'line', 'bi me-2') }}{{ (working.state == 'undoing' ? 'unlisted_puzzles.pairing.undoing' : 'unlisted_puzzles.pairing.running')|trans }}</p>
             {% endif %}
@@ -76,7 +76,7 @@
                 </a>
             {% endif %}
             {% if puzzle.unlistedLeft > 0 and working is null %}
-                <p class="fs-sm mb-2" data-testid="unlisted-left">{{ 'unlisted_puzzles.paired.left'|trans({'%number%': puzzle.unlistedLeft|format_number}) }}</p>
+                <p class="fs-sm mb-2" data-testid="unlisted-left">{{ 'unlisted_puzzles.paired.left'|trans({'%number%': puzzle.unlistedLeft|plain_number}) }}</p>
                 {% if paired is not null and can_pair %}
                     <form action="{{ pair_url }}" method="post">
                         <input type="hidden" name="_token" value="{{ csrf }}">
@@ -97,21 +97,21 @@
                  data-results-added="{{ pairing.resultsAdded }}" data-results-already-yours="{{ pairing.resultsAlreadyYours }}" data-results-kept="{{ pairing.resultsKept }}" data-items-added="{{ pairing.itemsAdded }}">
                 <p class="fw-medium mb-1">{{ 'unlisted_puzzles.pairing.done'|trans({'%date%': pairing.finishedAt|format_date('long')}) }}</p>
                 <ul class="list-unstyled mb-0">
-                    <li class="py-1"><i class="bi bi-check-circle text-success me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_added'|trans({'%number%': pairing.resultsAdded|format_number}) }}</li>
+                    <li class="py-1"><i class="bi bi-check-circle text-success me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_added'|trans({'%number%': pairing.resultsAdded|plain_number}) }}</li>
                     {% if pairing.resultsAlreadyYours > 0 %}
-                        <li class="py-1"><i class="bi bi-person-check text-muted me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_already_yours'|trans({'%number%': pairing.resultsAlreadyYours|format_number}) }}</li>
+                        <li class="py-1"><i class="bi bi-person-check text-muted me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_already_yours'|trans({'%number%': pairing.resultsAlreadyYours|plain_number}) }}</li>
                     {% endif %}
                     {% if pairing.resultsKept > 0 %}
-                        <li class="py-1"><i class="bi bi-eye text-warning me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_kept'|trans({'%number%': pairing.resultsKept|format_number}) }}</li>
+                        <li class="py-1"><i class="bi bi-eye text-warning me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_kept'|trans({'%number%': pairing.resultsKept|plain_number}) }}</li>
                     {% endif %}
                     {% if pairing.itemsAdded > 0 %}
-                        <li class="py-1">{{ own_icon('box', 'line', 'bi text-success me-2') }}{{ 'unlisted_puzzles.pairing.items_added'|trans({'%number%': pairing.itemsAdded|format_number}) }}</li>
+                        <li class="py-1">{{ own_icon('box', 'line', 'bi text-success me-2') }}{{ 'unlisted_puzzles.pairing.items_added'|trans({'%number%': pairing.itemsAdded|plain_number}) }}</li>
                     {% endif %}
                 </ul>
                 {% if pairing.state == 'undone' %}
                     <p class="text-muted mt-2 mb-0" data-testid="unlisted-pairing-undone">
                         {{ 'unlisted_puzzles.pairing.undone'|trans({'%date%': pairing.undoneAt|format_date('long')}) }}
-                        {% if pairing.resultsKeptByUndo > 0 %}{{ 'unlisted_puzzles.pairing.kept_by_undo'|trans({'%number%': pairing.resultsKeptByUndo|format_number}) }}{% endif %}
+                        {% if pairing.resultsKeptByUndo > 0 %}{{ 'unlisted_puzzles.pairing.kept_by_undo'|trans({'%number%': pairing.resultsKeptByUndo|plain_number}) }}{% endif %}
                     </p>
                 {% elseif working is null and pairing.finishedAt >= undo_until %}
                     <form action="{{ path('unlisted_pairing_undo', {unlistedPuzzleId: puzzle.id, pairingId: pairing.id}) }}" method="post" class="mt-2">

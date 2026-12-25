@@ -21,7 +21,7 @@
         </template>
     </turbo-stream>
     <turbo-stream action="update" targets=".rc-entry-n-{{ tid }}">
-        <template>{{ page.summary.count > 0 ? page.summary.count|format_number }}</template>
+        <template>{{ page.summary.count > 0 ? page.summary.count|plain_number }}</template>
     </turbo-stream>
     {#- The "N new" of this result (phase-4-comments.md "Unread mark") - after writing, the author has read the thread -#}
     <turbo-stream action="update" targets=".rc-entry-unread-{{ tid }}">

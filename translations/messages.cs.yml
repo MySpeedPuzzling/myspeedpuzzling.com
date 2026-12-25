@@ -2184,7 +2184,7 @@ xp:
             heading: "Úrovně"
             header_level: "Úroveň"
             header_xp: "XP celkem"
-            summit: "Úroveň 50 je vrchol — celkem %xp% XP, zhruba 1 300 zaznamenaných puzzlí. Tvoje XP rostou i dál."
+            summit: "Úroveň 50 je vrchol — celkem %xp% XP, zhruba 1300 zaznamenaných puzzlí. Tvoje XP rostou i dál."
             show_all: "Zobrazit všech 50 úrovní"
         lose:
             heading: "Můžu o XP přijít?"
@@ -19313,7 +19313,7 @@ artists:
             already_pending: "Tvoje žádost o tuto stránku už čeká na schválení."
             too_many_pending: "Na schválení ti už čeká nejvíc žádostí najednou (%limit%) – počkej prosím nejdřív na rozhodnutí."
             note_required: "Napiš nám prosím, kdo jsi."
-            note_too_long: "Vejdi se prosím do 1 000 znaků."
+            note_too_long: "Vejdi se prosím do 1000 znaků."
             proof_url_invalid: "Zadej prosím celou webovou adresu začínající http:// nebo https://."
             name_required: "Zadej prosím jméno autora."
             name_too_long: "Jméno může mít nejvýš 120 znaků."
@@ -19355,7 +19355,7 @@ artists:
             button: "Opustit stránku"
         refused:
             not_allowed: "Tuto stránku autora nemůžeš upravovat."
-            bio_too_long: "Bio může mít nejvýš 2 000 znaků."
+            bio_too_long: "Bio může mít nejvýš 2000 znaků."
             unknown_country: "Vyber prosím zemi ze seznamu."
             too_many_links: "Nejvýš %limit% odkazů, prosím."
             invalid_link: "Každý odkaz musí být celá webová adresa začínající http:// nebo https://."

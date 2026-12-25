@@ -138,7 +138,7 @@
                             {#- Several puzzles (competition toolkit A2): shown once the round has or gets a second one - the round
                                 edit form's three choices (reliability hardening T1), K only for "Pick" -#}
                             <div class="wz-part" data-controller="organizer-form" data-action="change->organizer-form#update" data-event-wizard-puzzles-pick{% if existing is empty and row.puzzleFormat.vars.value == 'total' and row.puzzlesToSolve.vars.valid %} hidden{% endif %}>
-                                <div class="form-label" id="{{ row.puzzleFormat.vars.id }}_label">{{ row.puzzleFormat.vars.label|trans }}</div>
+                                {{ include('form/_label.html.twig', {tag: 'div', words: row.puzzleFormat.vars.label|trans, attributes: {id: row.puzzleFormat.vars.id ~ '_label'}}, with_context = false) }}
                                 {{ include('event_wizard/_choices.html.twig', {field: row.puzzleFormat, labelledby: row.puzzleFormat.vars.id ~ '_label'}, with_context = false) }}
                                 <div class="wz-part" data-organizer-form-target="part" data-show-field="puzzleFormat" data-show-values="pick"{{ row.puzzleFormat.vars.value == 'pick' ? '' : ' hidden' }}><div class="mng-field-narrow">{{ form_row(row.puzzlesToSolve, {field_mark: 'needed', attr: {'aria-required': 'true'}}) }}</div></div>
                             </div>

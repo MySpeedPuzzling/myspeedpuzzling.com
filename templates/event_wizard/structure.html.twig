@@ -146,7 +146,7 @@
                         {% endfor %}
                     </div>
                     <div class="wz-part">
-                        <div class="form-label" id="event-wizard-order">{{ 'event_wizard.structure.order'|trans }}</div>
+                        {{ include('form/_label.html.twig', {tag: 'div', words: 'event_wizard.structure.order'|trans, attributes: {id: 'event-wizard-order'}}, with_context = false) }}
                         {{ include('event_wizard/_choices.html.twig', {field: form.interleaved, labelledby: 'event-wizard-order'}, with_context = false) }}
                     </div>
                     {% if form.sumPerCategory is defined %}

@@ -8330,7 +8330,6 @@ difficulty_ranking:
         brand: "Le premier essai en solo de chaque puzzleur est comparé à son temps habituel sur les puzzles du même nombre de pièces : ce qui compte, c'est l'écart par rapport à son rythme habituel, si bien que les puzzles %brand% de tailles différentes peuvent être classés ensemble. Un puzzle est évalué dès qu'au moins 10 puzzleurs qualifiés l'ont assemblé : %total% puzzles %brand% à ce jour."
     methodology_link: "Comment nous mesurons la difficulté"
     breadcrumb_pieces: "Puzzles %pieces% pièces"
-    median_solo: "Médiane %time%"
     solo_solves: "%count% assemblage en solo|%count% assemblages en solo"
     difficulty_locked: "Difficulté – réservée aux membres"
     members_scope: "Top %count% sur %total% puzzles évalués, chacun avec sa difficulté."

@@ -8258,7 +8258,6 @@ difficulty_ranking:
         brand: "Der erste Solo-Versuch jedes Puzzlers wird mit seiner üblichen Zeit für Puzzles mit derselben Teileanzahl verglichen – entscheidend ist, wie stark die Zeit vom gewohnten Tempo abweicht, und so lassen sich auch %brand% Puzzles unterschiedlicher Größe direkt vergleichen. Bewertet wird ein Puzzle, sobald es mindestens 10 qualifizierte Puzzler gelegt haben: bisher %total% %brand% Puzzles."
     methodology_link: "So messen wir die Schwierigkeit"
     breadcrumb_pieces: "%pieces%-teilige Puzzles"
-    median_solo: "Median %time%"
     solo_solves: "%count% Solo-Ergebnis|%count% Solo-Ergebnisse"
     difficulty_locked: "Schwierigkeit – nur für Mitglieder"
     members_scope: "Top %count% von %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."

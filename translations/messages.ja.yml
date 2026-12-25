@@ -8248,7 +8248,6 @@ difficulty_ranking:
         brand: "各パズラーのソロでの初挑戦タイムを、同じピース数のパズルでのその人のふだんのタイムと比べています。大切なのはいつものペースとの差なので、サイズの異なる%brand%のパズルも同じランキングで比べられます。条件を満たすパズラー10人以上が完成させると評価され、これまでに%brand%のパズル%total%個を評価しました。"
     methodology_link: "難易度の測り方"
     breadcrumb_pieces: "%pieces%ピースパズル"
-    median_solo: "中央値 %time%"
     solo_solves: "ソロ記録%count%件"
     difficulty_locked: "難易度 – メンバー限定"
     members_scope: "評価済み%total%個のうち上位%count%個（各パズルの難易度つき）"

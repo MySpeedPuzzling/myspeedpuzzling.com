@@ -8338,7 +8338,6 @@ difficulty_ranking:
         brand: "První sólo pokus každého puzzlera porovnáváme s jeho obvyklým časem na puzzle se stejným počtem dílků – rozhoduje, o kolik se čas liší od jeho obvyklého tempa, takže vedle sebe můžeme seřadit i různě velká puzzle %brand%. Puzzle ohodnotíme, jakmile ho složí aspoň 10 kvalifikovaných puzzlerů: zatím %total% puzzlí %brand%."
     methodology_link: "Jak měříme obtížnost puzzle"
     breadcrumb_pieces: "Puzzle %pieces% dílků"
-    median_solo: "Medián %time%"
     solo_solves: "%count% sólo složení"
     difficulty_locked: "Obtížnost – jen pro členy"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."

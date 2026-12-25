@@ -17123,7 +17123,6 @@ results_import:
         relay_same_puzzle_twice: "Both puzzle links lead to the same puzzle - a relay needs two different puzzles."
         relay_needs_time: "“%detail%” has no time - every team of a relay needs its total time."
     preview:
-        back: "Back to all events"
         warnings: "Worth a look (nothing of this stops the import):"
         event: "The event"
         name: "Name"
@@ -17172,7 +17171,6 @@ results_import:
         events: "%count% event|%count% events"
         no_undo: "There is no undo: once imported, the results are public on MySpeedPuzzling. To correct something later, fix your sheet, check it again and import the event again."
         button: "Import %count% event|Import %count% events"
-        cancel: "Back"
     outcome:
         imported: "Imported"
         unchanged: "Nothing to change - imported like this already"

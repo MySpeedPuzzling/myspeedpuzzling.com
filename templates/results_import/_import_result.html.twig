@@ -3,7 +3,7 @@
     new: 2, …" - its round's category, "Results" when the event is gone), and links to the event and its results.
     Variables: log (ResultsImportLog), event_links (competition id => {name, slug, round_slug, round_category})
 #}
-<section class="card card-body shadow-sm border-success mb-4" id="import-result" data-results-import-result>
+<section class="card card-body mb-4" id="import-result" data-results-import-result>
     <h2 class="part-title mb-1">{{ 'results_import.result.heading'|trans }}</h2>
     <p class="small text-muted mb-3">{{ include('results_import/_log_byline.html.twig', {log: log}) }}</p>
 
@@ -22,9 +22,9 @@
                     {% if link and link.slug %}
                         <div class="small text-nowrap">
                             {% if link.round_slug %}
-                                <a href="{{ path('event_round_results', {slug: link.slug, roundSlug: link.round_slug}) }}" class="me-2" data-results-import-results-link>{{ 'results_import.result.open_results'|trans }}</a>
+                                <a href="{{ path('event_round_results', {slug: link.slug, roundSlug: link.round_slug}) }}" class="link-button me-3" data-results-import-results-link>{{ 'results_import.result.open_results'|trans }}</a>
                             {% endif %}
-                            <a href="{{ path('event_detail', {slug: link.slug}) }}">{{ 'results_import.result.open_event'|trans }}</a>
+                            <a class="link-button" href="{{ path('event_detail', {slug: link.slug}) }}">{{ 'results_import.result.open_event'|trans }}</a>
                         </div>
                     {% endif %}
                 </div>

@@ -16872,7 +16872,6 @@ results_import:
         relay_same_puzzle_twice: "2つのパズルリンクが同じパズルを指しています。リレーには異なる2つのパズルが必要です。"
         relay_needs_time: "「%detail%」にタイムがありません。リレーの各チームには合計タイムが必要です。"
     preview:
-        back: "すべてのイベントに戻る"
         warnings: "確認してください（インポートを止めるものではありません）："
         event: "イベント"
         name: "名前"
@@ -16921,7 +16920,6 @@ results_import:
         events: "%count%件のイベント"
         no_undo: "元に戻すことはできません。インポートすると、結果はMySpeedPuzzlingで公開されます。後で修正するには、シートを修正し、もう一度確認してから、そのイベントを再度インポートしてください。"
         button: "%count%件のイベントをインポート"
-        cancel: "戻る"
     outcome:
         imported: "インポートしました"
         unchanged: "変更なし（すでにこの内容でインポート済み）"

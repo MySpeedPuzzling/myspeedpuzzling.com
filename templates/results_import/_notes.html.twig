@@ -1,0 +1,6 @@
+{# What a notice of the preview lists: blockers or warnings, one line each. Variables: notes (list<ResultsImportNote>) #}
+<ul class="mb-0 ps-3">
+    {% for note in notes %}
+        <li>{{ include('results_import/_note.html.twig', {note: note}, with_context = false) }}</li>
+    {% endfor %}
+</ul>

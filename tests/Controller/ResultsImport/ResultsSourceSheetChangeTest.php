@@ -140,9 +140,29 @@ final class ResultsSourceSheetChangeTest extends WebTestCase
         foreach ($cases as $flash => $pasted) {
             $this->changeSheet($pasted);
             self::assertResponseRedirects($refused, message: $flash);
-            $this->browser->followRedirect();
+            $page = $this->browser->followRedirect();
             self::assertSelectorTextContains('body', $flash);
+
+            // The form stands open with what was pasted - only the sheet they have already is no mistake
+            $refusedLink = $pasted === self::OLD_SHEET ? null : $pasted;
+            self::assertSame($refusedLink !== null, $page->filter('[data-results-import-sheet-change][open]')->count() === 1, $flash);
+            self::assertSame((string) $refusedLink, (string) $page->filter('#results-import-sheet-input')->attr('value'), $flash);
+            $error = $page->filter('#results-import-sheet-error');
+            self::assertSame($refusedLink !== null, $error->count() === 1 && str_contains($error->text(), $flash), $flash);
+            self::assertSame($refusedLink !== null, str_contains((string) $page->filter('#results-import-sheet-input')->attr('aria-describedby'), 'results-import-sheet-error'), $flash);
         }
+
+        // Said once: the next visit has the form closed and empty
+        self::assertCount(0, $this->browser->request('GET', $this->pageUrl())->filter('[data-results-import-sheet-change][open]'));
+
+        // The link is never a message: another page opened in between says the refusal, not the link
+        $this->changeSheet('https://example.com/only-in-the-field');
+        $elsewhere = $this->browser->request('GET', '/en/organizations/' . self::SLUG);
+        self::assertStringContainsString('This is not a link to a Google sheet', $elsewhere->filter('body')->text());
+        self::assertStringNotContainsString('only-in-the-field', $elsewhere->outerHtml());
+        $page = $this->browser->request('GET', $this->pageUrl());
+        self::assertSame('https://example.com/only-in-the-field', $page->filter('#results-import-sheet-input')->attr('value'));
+        self::assertSame(1, substr_count($page->outerHtml(), 'only-in-the-field'));
 
         // Not shared with the link
         $this->fakeSheetShared = false;
@@ -155,6 +175,9 @@ final class ResultsSourceSheetChangeTest extends WebTestCase
         $this->fakeSheetShared = true;
         $this->changeSheet(self::NEW_SHEET, 'stale');
         self::assertResponseRedirects($refused);
+        $page = $this->browser->followRedirect();
+        self::assertSame(self::NEW_SHEET, $page->filter('#results-import-sheet-input')->attr('value'));
+        self::assertCount(0, $page->filter('#results-import-sheet-input.is-invalid'), 'the link is not what was wrong');
 
         self::assertSame(self::OLD_SHEET, $this->storedSpreadsheetId());
         self::assertEquals(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM results_import_check'));

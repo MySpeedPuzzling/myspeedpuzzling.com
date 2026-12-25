@@ -80,9 +80,6 @@ final class NoticeTest extends WebTestCase
         'participants_sheet/page.html.twig',
         'player_profile.html.twig',
         'puzzle-report/_report_duplicate_form.html.twig',
-        'results_import/confirm.html.twig',
-        'results_import/event.html.twig',
-        'results_import/page.html.twig',
         'seating/_table_labels.html.twig',
     ];
 

@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\EventResultsImport\ResultsImportStatus;
 use SpeedPuzzling\Web\Value\EventResultsImport\SheetSnapshot;
 use SpeedPuzzling\Web\Value\EventResultsImport\SheetSnapshotTab;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnreadableSheetTab;
+use SpeedPuzzling\Web\Value\TimeGap;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -164,6 +165,11 @@ final class ResultsImportComparisonTest extends KernelTestCase
         self::assertSame(
             [[null, null], [270, 270], [270, 270], [670, 400], null, null, null],
             array_map(static fn (RoundResult $result): null|array => $result->gap === null ? null : [$result->gap->toFastest, $result->gap->toAbove], $page),
+        );
+        // The preview shows the same ones
+        self::assertEquals(
+            array_map(static fn (RoundResult $result): null|TimeGap => $result->gap, $page),
+            array_map(static fn (PreviewResultRow $row): null|TimeGap => $row->gap, ResultsImportComparison::rankedRows($event)),
         );
         self::assertSame(['Quick Hands', 'Tie One', 'Tie Two', 'Slow Starters', 'Many Pieces', 'Few Pieces', 'After Whistle'], array_map(static fn (RoundResult $result): null|string => $result->teamName, $page));
     }

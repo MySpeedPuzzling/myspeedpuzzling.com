@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\ResultsImportLogRepository;
 use SpeedPuzzling\Web\Services\EventResultsImport\Format\ResultsFormats;
 use SpeedPuzzling\Web\Services\EventResultsImport\ResultsImportComparison;
 use SpeedPuzzling\Web\Services\EventResultsImport\ResultsImportPage;
+use SpeedPuzzling\Web\Value\EventResultsImport\RefusedSheetLink;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -70,12 +71,19 @@ final class ResultsImportController extends AbstractController
             }
         }
 
+        // "Cancel" on the confirmation brings the ticks along - of this check only, a newer one starts anew
+        $ticked = $check !== null && $request->query->getString('check') === $check->id->toString()
+            ? explode('.', $request->query->getString('ticked'))
+            : null;
+
         $response = $this->render('results_import/page.html.twig', [
             'organization' => $organization,
             'source_id' => $source->id->toString(),
             'spreadsheet_id' => $source->spreadsheetId,
             'format' => $this->formats->get($source->format),
             'overview' => $check !== null ? $this->comparison->compare($source, $check) : null,
+            'ticked' => $ticked,
+            'refused_link' => RefusedSheetLink::take($request->getSession(), $source->id->toString()),
             'history' => array_values(array_filter($history, static fn (ResultsImportLog $log): bool => $log !== $justImported)),
             'just_imported' => $justImported,
             'event_links' => $this->getEventLinks->byCompetitionIds($competitionIds),

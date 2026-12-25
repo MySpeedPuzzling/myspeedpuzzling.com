@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\EventResultsImport\PreviousSheetMatch;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultsImportStatus;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundResultStatus;
+use SpeedPuzzling\Web\Value\TimeGap;
 use SpeedPuzzling\Web\Value\UnfinishedResult;
 
 /**
@@ -145,32 +146,27 @@ readonly final class ResultsImportComparison
             return ($a['team']['seconds'] ?? 0) <=> ($b['team']['seconds'] ?? 0);
         });
 
+        $gaps = TimeGap::listOf(array_map(
+            static fn (array $candidate): null|int => $candidate['status'] === RoundResultStatus::Finished ? $candidate['team']['seconds'] : null,
+            $candidates,
+        ));
         $rows = [];
         $rank = 0;
         $ranked = 0;
         $previousSeconds = null;
-        $leaderSeconds = null;
 
-        foreach ($candidates as ['team' => $team, 'status' => $status]) {
+        foreach ($candidates as $index => ['team' => $team, 'status' => $status]) {
             $resultRank = null;
-            $gapToLeader = null;
-            $gapToFaster = null;
 
             if ($status === RoundResultStatus::Finished) {
                 $ranked++;
                 $seconds = (int) $team['seconds'];
-
-                if ($leaderSeconds !== null) {
-                    $gapToFaster = $seconds - $previousSeconds;
-                    $gapToLeader = $ranked > 2 ? $seconds - $leaderSeconds : null;
-                }
 
                 if ($seconds !== $previousSeconds) {
                     $rank = $ranked;
                 }
 
                 $previousSeconds = $seconds;
-                $leaderSeconds ??= $seconds;
                 $resultRank = $rank;
             }
 
@@ -181,8 +177,7 @@ readonly final class ResultsImportComparison
                 seconds: $team['seconds'],
                 piecesPlaced: $team['pieces'],
                 rank: $resultRank,
-                gapToLeader: $gapToLeader,
-                gapToFaster: $gapToFaster,
+                gap: $resultRank !== null ? $gaps[$index] : null,
                 line: $team['line'],
                 keptClaimed: $team['kept'],
             );

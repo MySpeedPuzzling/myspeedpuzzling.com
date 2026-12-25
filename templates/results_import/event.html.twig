@@ -17,15 +17,12 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: organization.name, url: path('organization_detail', {slug: organization.slug})},
-        {label: 'results_import.title'|trans, url: back_url},
-        {label: event.eventName ?? event.title},
-    ]}) }}
+    {{ include('_page_crumbs.html.twig', {levels: [
+        {name: organization.name, url: path('organization_detail', {slug: organization.slug})},
+        {name: 'results_import.title'|trans, url: back_url},
+    ]}, with_context = false) }}
 
     <div class="results-import pb-4" data-results-import-preview="{{ event.key }}">
-        <p class="web-back mb-2"><a href="{{ back_url }}" class="small"><i class="bi bi-chevron-left" aria-hidden="true"></i> {{ 'results_import.preview.back'|trans }}</a></p>
-
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             {{ include('results_import/_status_badge.html.twig', {status: item.status}) }}
             <span class="small text-muted text-break">{{ 'results_import.list.tab'|trans({'%tab%': event.title}) }}</span>
@@ -39,23 +36,18 @@
         {% endif %}
 
         {% if item.blockers is not empty %}
-            <div class="alert alert-danger" role="alert" data-results-import-blockers>
-                <ul class="mb-0 ps-3">
-                    {% for note in item.blockers %}
-                        <li>{{ include('results_import/_note.html.twig', {note: note}) }}</li>
-                    {% endfor %}
-                </ul>
+            <div class="mb-4" role="alert" data-results-import-blockers>
+                {% embed '_notice.html.twig' with {kind: 'problem', notes: item.blockers} only %}
+                    {% block body %}{{ include('results_import/_notes.html.twig', {notes: notes}, with_context = false) }}{% endblock %}
+                {% endembed %}
             </div>
         {% endif %}
 
         {% if item.warnings is not empty %}
-            <div class="alert alert-warning" role="status" data-results-import-warnings>
-                <p class="mb-1 fw-medium">{{ 'results_import.preview.warnings'|trans }}</p>
-                <ul class="mb-0 ps-3 small">
-                    {% for note in item.warnings %}
-                        <li>{{ include('results_import/_note.html.twig', {note: note}) }}</li>
-                    {% endfor %}
-                </ul>
+            <div class="mb-4" role="status" data-results-import-warnings>
+                {% embed '_notice.html.twig' with {kind: 'waiting', title: 'results_import.preview.warnings'|trans, notes: item.warnings} only %}
+                    {% block body %}{{ include('results_import/_notes.html.twig', {notes: notes}, with_context = false) }}{% endblock %}
+                {% endembed %}
             </div>
         {% endif %}
 

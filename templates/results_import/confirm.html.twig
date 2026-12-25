@@ -26,7 +26,7 @@
     <div class="results-import pb-4" data-results-import-confirm>
         <h1 class="page-title mb-3" data-results-import-confirm-heading>{{ 'results_import.confirm.heading'|trans({'%events%': events_text, '%teams%': teams_text}) }}</h1>
 
-        <ul class="list-group shadow-sm mb-3">
+        <ul class="card list-group list-group-flush import-rows mb-3">
             {% for item in events %}
                 <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2" data-results-import-confirm-event="{{ item.event.key }}">
                     <div class="min-w-0">
@@ -45,24 +45,25 @@
                             <div class="small" data-results-import-previous-sheet>{{ 'results_import.list.from_previous_sheet'|trans }}</div>
                         {% endif %}
                     </div>
-                    <a class="small" href="{{ path('results_import_event', {slug: organization.slug, sourceId: source_id, eventKey: item.event.key, check: overview.checkId}) }}">{{ 'results_import.list.preview'|trans }}</a>
+                    <a class="link-button small" href="{{ path('results_import_event', {slug: organization.slug, sourceId: source_id, eventKey: item.event.key, check: overview.checkId}) }}">{{ 'results_import.list.preview'|trans }}</a>
                 </li>
             {% endfor %}
         </ul>
 
-        <div class="alert alert-light border small" role="note" data-results-import-no-undo>
-            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'results_import.confirm.no_undo'|trans }}
-        </div>
+        <div class="mb-3" role="note" data-results-import-no-undo>{{ include('_notice.html.twig', {kind: 'info', text: 'results_import.confirm.no_undo'|trans}, with_context = false) }}</div>
 
-        <form method="post" action="{{ path('results_import_import', {slug: organization.slug, sourceId: source_id}) }}" class="d-flex flex-wrap gap-2" data-results-import-confirm-form>
+        <form method="post" action="{{ path('results_import_import', {slug: organization.slug, sourceId: source_id}) }}" data-results-import-confirm-form>
             <input type="hidden" name="_token" value="{{ csrf_token('results_import_import_' ~ source_id) }}">
             <input type="hidden" name="import" value="{{ import_id }}">
             <input type="hidden" name="check" value="{{ overview.checkId }}">
             {% for item in events %}
                 <input type="hidden" name="events[]" value="{{ item.event.key }}">
             {% endfor %}
-            <button type="submit" class="btn btn-primary" data-results-import-confirm-button>{{ 'results_import.confirm.button'|trans({'%count%': events|length}) }}</button>
-            <a class="btn btn-outline-secondary" href="{{ back_url }}">{{ 'results_import.confirm.cancel'|trans }}</a>
+            {{ include('form/_end.html.twig', {
+                main: 'results_import.confirm.button'|trans({'%count%': events|length}),
+                main_attributes: {'data-results-import-confirm-button': ''},
+                cancel: {href: path('results_import', {slug: organization.slug, sourceId: source_id, check: overview.checkId, ticked: events|map(item => item.event.key)|join('.')})},
+            }, with_context = false) }}
         </form>
     </div>
 {% endblock %}

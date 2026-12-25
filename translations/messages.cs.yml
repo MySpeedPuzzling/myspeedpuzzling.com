@@ -1472,7 +1472,8 @@ competition_referees:
     "all_countries": "Všechny země"
   "search":
     "submit": "Hledat"
-    "placeholder": "Hledej podle jména nebo #kódu"
+    "placeholder": "Jméno nebo #kód"
+    "label": "Hledej podle jména nebo #kódu"
     "too_short": "Napiš aspoň dvě písmena jména, nebo #kód."
     "no_match_hint": "Zkus část jména nebo #kód."
     "found": "Nalezen %count% puzzler|Nalezeni %count% puzzleři|Nalezeno %count% puzzlerů"
@@ -11364,7 +11365,7 @@ series_pages:
     solo: "Sólo"
     pairs: "Dvojice"
     teams: "Týmy"
-    search_placeholder: "Hledat termíny nebo puzzle…"
+    search_placeholder: "Termín nebo puzzle"
     jump_to: "Přejít na měsíc"
     show_all: "Zobrazit vše"
     round_results:

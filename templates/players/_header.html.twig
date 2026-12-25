@@ -4,7 +4,7 @@
       - iOS: the large title and a trailing pull-down-style button that opens the scope sheet (players_scope, a native
         modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the button ellipsizes a long country name
         and wraps under the title rather than squeezing it. Then a field-shaped row opening the native search screen.
-      - Android: the title, then a chip row World · your country · More (the same sheet); search is the app bar's.
+      - Android: the title, then the pills World · your country · More (the same sheet); search is the app bar's.
       - web: the title and a dropdown button (World, your country, the country typeahead); the in-page instant search.
     The page always opens on the world. Signed-in players get their profile country as the second choice; guests a guess
     from the browser's languages, filled in by players_scope_guess_controller.js (guest HTML is shared-cached).
@@ -50,7 +50,7 @@
                  data-players-scope-guess-current-value="{{ scope.key }}"
                  data-players-scope-guess-url-value="{{ path('players') }}"
             >
-                <button type="button" class="community-scope-button dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="community-scope-button">
+                <button type="button" class="filter-pill community-scope-choice" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="community-scope-button">
                     {%- if scope.country is null -%}
                         {{ own_icon('country', 'line', 'bi') }}
                     {%- else -%}
@@ -58,6 +58,7 @@
                     {%- endif -%}
                     <span class="visually-hidden">{{ 'players.scope.sheet_title'|trans }}: </span>
                     <span class="community-scope-button-name">{{ scope_name }}</span>
+                    <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end action-list community-scope-menu" {{ include('action_list/_attributes.html.twig', {title: 'players.scope.sheet_title'|trans}, with_context = false) }}>
                     {{ include('action_list/_choice.html.twig', {label: 'players.scope.world'|trans, chosen: scope.isWorld, url: path('players'), end: own_icon('country', 'line')}, with_context = false) }}
@@ -90,27 +91,27 @@
     </div>
 
     {% if platform == 'android' %}
-        {# M3 filter chips, one tap each - a selected chip shows the check in place of its globe/flag; the row wraps, so
-           "More" (the scope sheet, a native modal: system Back closes it) is never scrolled off-screen #}
-        <nav class="community-scope-chips" aria-label="{{ 'players.scope.label'|trans }}">
-            <a href="{{ path('players') }}" class="community-scope-chip"{% if scope.isWorld %} aria-current="page"{% endif %}>
-                {%- if scope.isWorld %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}{{ own_icon('country', 'line', 'bi') }}{% endif -%}
-                {{ 'players.scope.world'|trans }}
+        {# One of a few, always in sight (docs/design-system/filters.md); the row wraps, so "More" (the scope sheet, a
+           native modal: system Back closes it) is never scrolled off-screen #}
+        <nav class="filter-pills filter-pills--android community-scope-pills" aria-label="{{ 'players.scope.label'|trans }}">
+            <a href="{{ path('players') }}" class="filter-pill"{% if scope.isWorld %} aria-current="page"{% endif %}>
+                {{- own_icon('country', 'line') }} {{ 'players.scope.world'|trans -}}
             </a>
             {% if home_country is not null %}
                 {% set is_home = scope.country == home_country %}
-                <a href="{{ path('players', {scope: home_country.name}) }}" class="community-scope-chip"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
-                    {%- if is_home %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}<i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{% endif -%}
-                    <span class="community-scope-chip-name">{{ home_country.localizedName(locale) }}</span>
+                <a href="{{ path('players', {scope: home_country.name}) }}" class="filter-pill community-scope-choice"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
+                    <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>
+                    <span class="community-scope-button-name">{{ home_country.localizedName(locale) }}</span>
                 </a>
             {% endif %}
             {% if scope.country is not null and scope.country != home_country %}
-                <a href="{{ path('players', {scope: scope.country.name}) }}" class="community-scope-chip" aria-current="page">
-                    <i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i><span class="community-scope-chip-name">{{ scope.country.localizedName(locale) }}</span>
+                <a href="{{ path('players', {scope: scope.country.name}) }}" class="filter-pill community-scope-choice" aria-current="page">
+                    <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
+                    <span class="community-scope-button-name">{{ scope.country.localizedName(locale) }}</span>
                 </a>
             {% endif %}
-            <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="community-scope-chip" data-testid="community-scope-more">
-                {{- 'players.scope.more'|trans }}<i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+            <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="filter-pill" data-testid="community-scope-more">
+                {{- 'players.scope.more'|trans }} <i class="bi bi-chevron-down filter-pill-arrow" aria-hidden="true"></i>
             </a>
         </nav>
     {% endif %}

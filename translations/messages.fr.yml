@@ -1461,7 +1461,8 @@ competition_referees:
     "all_countries": "Tous les pays"
   "search":
     "submit": "Rechercher"
-    "placeholder": "Rechercher par nom ou #code"
+    "placeholder": "Nom ou #code"
+    "label": "Rechercher par nom ou #code"
     "too_short": "Saisissez au moins deux lettres du nom, ou le #code."
     "no_match_hint": "Essayez une partie du nom ou le #code."
     "found": "%count% puzzleur trouvé|%count% puzzleurs trouvés"
@@ -11360,7 +11361,7 @@ series_pages:
     solo: "Solo"
     pairs: "Duos"
     teams: "Équipes"
-    search_placeholder: "Rechercher une date ou un puzzle…"
+    search_placeholder: "Date ou puzzle"
     jump_to: "Aller à un mois"
     show_all: "Tout afficher"
     round_results:

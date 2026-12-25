@@ -206,7 +206,7 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSame('/en/puzzlers/all?period=all_time', $crawler->filter('#community-most-active-all_time .community-see-all')->attr('href'));
 
         // Last month names the closed month (September at the frozen clock), visibly and in "Show all"'s hidden text
-        self::assertSame('in September', trim($crawler->filter('#community-most-active-last_month .community-window')->text()));
+        self::assertSame('In September', trim($crawler->filter('.community-most-active .part-head-note [data-tab-period="last_month"]')->text(null, true)));
         self::assertSame('in September', trim($crawler->filter('#community-facts-last_month .community-window')->text()));
         self::assertSame('- in September', trim($crawler->filter('#community-most-active-last_month .community-see-all .visually-hidden')->text()));
 
@@ -241,14 +241,14 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSelectorNotExists('#players-search-input');
         self::assertSame(
             ['/en/puzzlers', '/en/puzzlers?scope=cz', '/native/en/community/scope'],
-            $crawler->filter('.community-scope-chips a')->each(static fn ($chip): string => (string) $chip->attr('href')),
+            $crawler->filter('.community-scope-pills a')->each(static fn ($chip): string => (string) $chip->attr('href')),
         );
         self::assertSelectorExists('.community-period.seg-switch--android[role="tablist"]');
 
         // From a pushed country screen another country replaces it; World is the root (a pop back)
         $crawler = $browser->request('GET', '/en/puzzlers?scope=de');
-        self::assertSame('replace', $crawler->filter('.community-scope-chips a[href="/en/puzzlers?scope=cz"]')->attr('data-turbo-action'));
-        self::assertNull($crawler->filter('.community-scope-chips a[href="/en/puzzlers"]')->attr('data-turbo-action'));
+        self::assertSame('replace', $crawler->filter('.community-scope-pills a[href="/en/puzzlers?scope=cz"]')->attr('data-turbo-action'));
+        self::assertNull($crawler->filter('.community-scope-pills a[href="/en/puzzlers"]')->attr('data-turbo-action'));
     }
 
     public function testAppShellsWithoutTheTopBarOrTheNativeSearchKeepAWayToSearch(): void

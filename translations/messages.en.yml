@@ -1917,7 +1917,8 @@ players:
 
     search:
         submit: "Search"
-        placeholder: "Search by name or #code"
+        placeholder: "Name or #code"
+        label: "Search by name or #code"
         too_short: "Type at least two letters of the name, or the #code."
         no_match_hint: "Try a part of the name or the #code."
         found: "%count% puzzler found|%count% puzzlers found"
@@ -11609,7 +11610,7 @@ series_pages:
     solo: "Solo"
     pairs: "Pairs"
     teams: "Teams"
-    search_placeholder: "Search dates or puzzles…"
+    search_placeholder: "Date or puzzle"
     jump_to: "Jump to a month"
     show_all: "Show all"
     round_results:

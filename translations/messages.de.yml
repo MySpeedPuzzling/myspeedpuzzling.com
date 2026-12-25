@@ -1414,7 +1414,8 @@ competition_referees:
     "all_countries": "Alle Länder"
   "search":
     "submit": "Suchen"
-    "placeholder": "Nach Name oder #Code suchen"
+    "placeholder": "Name oder #Code"
+    "label": "Nach Name oder #Code suchen"
     "too_short": "Gib mindestens zwei Buchstaben des Namens oder den #Code ein."
     "no_match_hint": "Versuche es mit einem Teil des Namens oder dem #Code."
     "found": "%count% Puzzler gefunden|%count% Puzzler gefunden"
@@ -11273,7 +11274,7 @@ series_pages:
     solo: "Solo"
     pairs: "Paare"
     teams: "Teams"
-    search_placeholder: "Termine oder Puzzles suchen…"
+    search_placeholder: "Termin oder Puzzle"
     jump_to: "Zu einem Monat springen"
     show_all: "Alle anzeigen"
     round_results:

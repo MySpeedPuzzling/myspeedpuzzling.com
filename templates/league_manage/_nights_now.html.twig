@@ -7,7 +7,7 @@
     {% if now.next %}
         {% set night = now.next %}
         {% set where = include('league_manage/_night_when.html.twig', {night: night}, with_context: false) ~ ', ' ~ (night.place ?: night.competitionName) %}
-        <a href="{{ page }}#night-{{ night.roundId }}" data-action="organizer-landing#show"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ (night.today ? 'league_manage.now.today' : 'league_manage.now.next')|trans({'%night%': where}) }}</a>
+        <a href="{{ page }}#night-{{ night.roundId }}" data-action="organizer-landing#show">{{ own_icon('cal', 'line', 'bi') }}{{ (night.today ? 'league_manage.now.today' : 'league_manage.now.next')|trans({'%night%': where}) }}</a>
     {% endif %}
     {% if now.waitingForTimes is not empty %}<a class="is-waiting" href="{{ page }}#night-{{ (now.waitingForTimes|first).roundId }}" data-action="organizer-landing#show">{{ 'league_manage.now.wait_for_times'|trans({'%count%': now.waitingForTimes|length}) }}</a>{% endif %}
     {% if now.waitingToPublish is not empty %}<a class="is-waiting" href="{{ page }}#night-{{ (now.waitingToPublish|first).roundId }}" data-action="organizer-landing#show">{{ 'league_manage.now.wait_to_publish'|trans({'%count%': now.waitingToPublish|length}) }}</a>{% endif %}

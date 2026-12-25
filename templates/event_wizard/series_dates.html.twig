@@ -41,7 +41,7 @@
     }) }}
         {% embed 'form/_section.html.twig' with {title: 'event_wizard_series.dates.when'|trans, title_id: 'event-wizard-when'} %}
             {% block fields %}
-                {{ include('event_wizard/_choices.html.twig', {field: form.how, labelledby: 'event-wizard-when', icons: {repeat: 'bi-arrow-repeat', pick: 'bi-calendar-plus'}}, with_context = false) }}
+                {{ include('event_wizard/_choices.html.twig', {field: form.how, labelledby: 'event-wizard-when', icons: {repeat: 'bi-arrow-repeat', pick: 'cal'}}, with_context = false) }}
 
                 <div class="wz-part" data-organizer-form-target="part" data-show-field="how" data-show-values="repeat"{{ repeat ? '' : ' hidden' }}>
                     <div class="wz-fields">

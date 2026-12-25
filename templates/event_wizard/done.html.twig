@@ -21,7 +21,7 @@
 {% block wizard_content %}
     <section class="wz-done" data-wizard-done>
         <div class="wz-done-head">
-            <span class="wz-done-mark{{ is_public ? ' is-public' }}" aria-hidden="true"><i class="bi {{ is_public ? 'bi-check-lg' : 'bi-clock' }}"></i></span>
+            <span class="wz-done-mark{{ is_public ? ' is-public' }}" aria-hidden="true">{{ include('_icon_named.html.twig', {name: is_public ? 'bi-check-lg' : (status_key == 'organizer_tools.flash.saved_as_draft' ? 'hidden' : 'wait')}, with_context = false) }}</span>
             <div>
                 <h2 class="mng-card-title">{{ name }}</h2>
                 <p data-wizard-done-status>{{ status_key|trans }}</p>

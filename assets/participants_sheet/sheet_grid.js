@@ -36,6 +36,7 @@
  */
 
 import { nextAction } from './grid_keys.js';
+import { iconHtml } from './sheet_icon.js';
 import { rowsFromClipboard, toHtmlTable, toTsv } from './tsv.js';
 
 export const PAGE_SIZE = 20;
@@ -53,11 +54,11 @@ export function escapeHtml(text) {
 
 /**
  * What stands in one line of a list (DESIGN.md "The List Rule"), as templates/action_list/_line.html.twig prints it.
- * `icon`: a Bootstrap icon's class, null = a list of words alone, '' = the place of a tick left empty. `more`: markup of ours
+ * `icon`: a name of sheet_icon.js, null = a list of words alone, '' = the place of a tick left empty. `more`: markup of ours
  * under the note.
  */
 export function listLineHtml(icon, label, note = null, more = '') {
-    return `${icon === null ? '' : `<span class="action-list-icon">${icon ? `<i class="bi ${escapeHtml(icon)}" aria-hidden="true"></i>` : ''}</span>`}<span class="action-list-words">${escapeHtml(label)}${note ? `<small>${escapeHtml(note)}</small>` : ''}${more}</span>`;
+    return `${icon === null ? '' : `<span class="action-list-icon">${icon ? iconHtml(icon) : ''}</span>`}<span class="action-list-words">${escapeHtml(label)}${note ? `<small>${escapeHtml(note)}</small>` : ''}${more}</span>`;
 }
 
 /**
@@ -74,8 +75,8 @@ const MARKER_ICONS = {
     conflict: 'bi-people',
     refused: 'bi-exclamation-octagon',
     warning: 'bi-exclamation-triangle',
-    info: 'bi-info-circle',
-    queue: 'bi-hourglass-split',
+    info: 'info',
+    queue: 'wait',
 };
 
 /**
@@ -92,7 +93,7 @@ export function markerHtml(marker) {
     const title = marker.title ?? marker.text;
 
     return `<span class="sheet-marker sheet-marker-${escapeHtml(marker.state)}"${title ? ` title="${escapeHtml(title)}"` : ''}>`
-        + `<i class="bi ${MARKER_ICONS[marker.state] ?? 'bi-dot'}" aria-hidden="true"></i>`
+        + iconHtml(MARKER_ICONS[marker.state] ?? 'bi-dot')
         + `<span class="${quiet ? 'visually-hidden' : 'sheet-marker-text'}">${escapeHtml(marker.text)}</span></span>`;
 }
 

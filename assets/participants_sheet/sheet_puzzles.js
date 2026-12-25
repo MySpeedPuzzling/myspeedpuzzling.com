@@ -17,6 +17,7 @@ import { consistentRecord, deskEntryUrl, pickFormat, recordChips, recordText } f
 import { formatResultTime } from '../official_results_time.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
 import { escapeHtml } from './sheet_grid.js';
+import { iconHtml } from './sheet_icon.js';
 
 /** The round's `puzzleFormat` when it is a `pick` round, else null. */
 export function roundPickFormat(model, roundId) {
@@ -134,7 +135,7 @@ export function sheetPuzzlesPopoverHtml(popover, texts) {
         ? `<ol class="sheet-puzzles-popover list-unstyled mb-2">${items.join('')}</ol>`
         : `<p class="sheet-puzzles-popover-none small text-body-secondary mb-2">${escapeHtml(texts.none)}</p>`;
     const link = popover.deskUrl !== null
-        ? `<a class="btn btn-sm btn-outline-primary w-100" href="${escapeHtml(popover.deskUrl)}" target="_blank" rel="noopener" data-puzzles-desk><i class="bi bi-table" aria-hidden="true"></i> ${escapeHtml(texts.editOnDesk)}<span class="visually-hidden"> ${escapeHtml(texts.newTab)}</span></a>`
+        ? `<a class="btn btn-sm btn-outline-primary w-100" href="${escapeHtml(popover.deskUrl)}" target="_blank" rel="noopener" data-puzzles-desk>${iconHtml('place')} ${escapeHtml(texts.editOnDesk)}<span class="visually-hidden"> ${escapeHtml(texts.newTab)}</span></a>`
         : '';
 
     return `${list}${link}`;

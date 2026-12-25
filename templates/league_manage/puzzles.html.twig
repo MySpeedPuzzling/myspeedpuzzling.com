@@ -27,7 +27,7 @@
     {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: 'organizer.not_saved'|trans, text: error, attr: 'data-league-puzzles-error'}, with_context: false) }}{% endif %}
 
     {% if puzzles is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-puzzle', title: 'league_manage.puzzles.empty_title'|trans, text: 'league_manage.puzzles.empty'|trans, attr: 'data-league-puzzles-empty'} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'puzzle', title: 'league_manage.puzzles.empty_title'|trans, text: 'league_manage.puzzles.empty'|trans, attr: 'data-league-puzzles-empty'} %}
             {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-primary">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a>{% endblock %}
         {% endembed %}
     {% endif %}
@@ -49,7 +49,7 @@
                         |merge(by_hand is empty ? [] : [{tag: 'by-hand', label: 'league_manage.puzzles.by_hand'|trans, count: by_hand|length}]) %}
                     <noscript><style>.mng-toolbar--filter { display: none !important; }</style></noscript>
                     <div class="mng-toolbar mng-toolbar--filter">
-                        <label class="mng-search"><i class="bi bi-search" aria-hidden="true"></i>
+                        <label class="mng-search">{{ own_icon('search', 'line', 'bi') }}
                             <input type="search" class="form-control" placeholder="{{ 'league_manage.puzzles.search'|trans }}" aria-label="{{ 'league_manage.puzzles.search'|trans }}" autocomplete="off" data-organizer-filter-target="input" data-action="organizer-filter#filter keydown.enter->organizer-filter#keep">
                         </label>
                         {% if chips|length > 1 %}

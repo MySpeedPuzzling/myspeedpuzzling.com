@@ -124,7 +124,7 @@
                             </div>
                         {% elseif section_type.value == 'gallery' %}{% if owner.competitionId is not null %}
                             <div class="mng-together mng-together--inset d-flex flex-wrap align-items-center gap-2" data-event-photos-hint>
-                                <i class="bi bi-images" aria-hidden="true"></i>
+                                {{ own_icon('gallery', 'line', 'bi') }}
                                 <span class="flex-grow-1">{{ 'event_photos.page_editor.hint'|trans }}</span>
                                 <a href="{{ path('event_photos_by_id', {competitionId: owner.competitionId}) }}">{{ 'event_photos.page_editor.link'|trans }}</a>
                             </div>{% endif %}

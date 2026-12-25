@@ -38,7 +38,7 @@
                         {% for round in table.rounds %}
                             {# A dash stays with the word before it, the eye with the last word #}
                             {% set words = round.name|replace({' - ': "\xC2\xA0- "})|split(' ') %}
-                            <th scope="col" class="is-number">{{ words|slice(0, words|length - 1)|join(' ') }} <span class="text-nowrap">{{ words|last }}{% if not round.published %} <i class="bi bi-eye-slash" title="{{ 'competition_standing.preview.unpublished_round'|trans }}" aria-label="{{ 'competition_standing.preview.unpublished_round'|trans }}"></i>{% endif %}</span></th>
+                            <th scope="col" class="is-number">{{ words|slice(0, words|length - 1)|join(' ') }} <span class="text-nowrap">{{ words|last }}{% if not round.published %} <span role="img" title="{{ 'competition_standing.preview.unpublished_round'|trans }}" aria-label="{{ 'competition_standing.preview.unpublished_round'|trans }}">{{ own_icon('hidden', 'line', 'bi') }}</span>{% endif %}</span></th>
                         {% endfor %}
                         <th scope="col" class="is-number is-total">{{ 'competition_standing.preview.total'|trans }}</th>
                     </tr>

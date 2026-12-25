@@ -7,7 +7,7 @@
 <li data-toolkit-card="standings">
     {{ include('competition_toolkit/_tool.html.twig', {tool: {
         id: 'tool-standings',
-        icon: 'bi-trophy',
+        icon: 'place',
         name: 'competition_standing.list.title'|trans,
         text: 'competition_toolkit.tools.standings_help'|trans,
         state: standings is empty ? 'competition_toolkit.tools.none'|trans : 'competition_toolkit.tools.standings'|trans({'%count%': standings|length}) ~ (not_public > 0 ? ' · ' ~ 'competition_toolkit.tools.not_public'|trans({'%count%': not_public}) : ''),

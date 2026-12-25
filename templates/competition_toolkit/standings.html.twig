@@ -32,7 +32,7 @@
 
         {% if tables is empty %}
             {% embed 'organizer/_empty.html.twig' with {
-                icon: 'bi-trophy',
+                icon: 'place',
                 title: 'competition_standing.list.empty'|trans,
                 text: rounds is empty ? 'competition_standing.list.no_rounds'|trans : 'competition_toolkit.standings_page.empty'|trans,
                 attr: 'data-standings-empty',
@@ -89,14 +89,14 @@
                         {% endif %}
                         {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.head.more'|trans({'%name%': standing.name})} %}
                             {% block items %}
-                                <li><a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}" class="mng-menu-item" data-standing-edit-link><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'competition_toolkit.standings_page.change'|trans }}</a></li>
+                                <li><a href="{{ path('edit_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}" class="mng-menu-item" data-standing-edit-link>{{ own_icon('edit', 'line', 'bi') }}{{ 'competition_toolkit.standings_page.change'|trans }}</a></li>
                                 {% if public %}
                                     <li>
                                         <form method="post" action="{{ path('publish_competition_standing', {competitionId: competition.id, standingId: standing.id}) }}"
                                               data-mng-confirm="{{ 'competition_toolkit.standings_page.unpublish_question'|trans({'%name%': standing.name}) }}" data-mng-confirm-text="{{ 'competition_toolkit.standings_page.unpublish_text'|trans }}" data-mng-confirm-yes="{{ 'public_standing.organiser.unpublish'|trans }}">
                                             <input type="hidden" name="_publish_token" value="{{ csrf_token('publish-standing-' ~ standing.id) }}">
                                             <input type="hidden" name="publish" value="0">
-                                            <button type="submit" class="mng-menu-item" data-standing-unpublish><i class="bi bi-eye-slash" aria-hidden="true"></i>{{ 'public_standing.organiser.unpublish'|trans }}</button>
+                                            <button type="submit" class="mng-menu-item" data-standing-unpublish>{{ own_icon('hidden', 'line', 'bi') }}{{ 'public_standing.organiser.unpublish'|trans }}</button>
                                         </form>
                                     </li>
                                 {% endif %}

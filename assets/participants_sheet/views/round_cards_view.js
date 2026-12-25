@@ -222,7 +222,7 @@ export class RoundCardsView {
         }
 
         const live = typeof urls.liveEntry === 'string' && urls.liveEntry !== ''
-            ? `<a class="btn btn-outline-secondary sheet-cards-button" href="${escapeHtml(urls.liveEntry)}" target="_blank" rel="noopener"><i class="bi bi-broadcast" aria-hidden="true"></i> ${escapeHtml(this.t('link_live_entry'))}<span class="visually-hidden"> ${escapeHtml(this.t('new_tab'))}</span></a>`
+            ? `<a class="btn btn-outline-secondary sheet-cards-button" href="${escapeHtml(urls.liveEntry)}" target="_blank" rel="noopener"><i class="bi bi-phone" aria-hidden="true"></i> ${escapeHtml(this.t('link_live_entry'))}<span class="visually-hidden"> ${escapeHtml(this.t('new_tab'))}</span></a>`
             : '';
 
         const qualified = qualifiedCount(roundEntries(this.model, this.roundId, this.results.pending(), this.texts));
@@ -635,7 +635,7 @@ export class RoundCardsView {
             title: label,
             anchor,
             items: [
-                { value: 'rename', label: this.tk('menu_rename'), icon: 'bi-pencil' },
+                { value: 'rename', label: this.tk('menu_rename'), icon: 'edit' },
                 { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), danger: true, disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
                 { value: 'out', label: this.tk('menu_take_out'), icon: 'bi-box-arrow-right', danger: true, disabled: official || holder !== null, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : (holder ? this.reasonText({ reason: 'has_result_in_round', change: { participant: holder.id, round: this.roundId } }) : '') },
             ],

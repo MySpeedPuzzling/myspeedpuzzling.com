@@ -54,7 +54,7 @@
                     <li><a href="{{ path('add_competition_round', own) }}" class="mng-menu-item" data-series-add-round><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'competition.add_round'|trans }}</a></li>
                     <li><a href="{{ path('participants_sheet', own) }}" class="mng-menu-item"><i class="bi bi-people" aria-hidden="true"></i>{{ 'participants_sheet.title'|trans }}</a></li>
                     <li><a href="{{ path('competition_results_overview', {competitionId: edition.competitionId}) }}" class="mng-menu-item" data-results-overview-link><i class="bi bi-clipboard-data" aria-hidden="true"></i>{{ 'event_manage.tabs.results'|trans }}</a></li>
-                    <li><a href="{{ path('edit_competition', own) }}" class="mng-menu-item" data-series-edition-details><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'event_manage.tabs.details'|trans }}</a></li>
+                    <li><a href="{{ path('edit_competition', own) }}" class="mng-menu-item" data-series-edition-details>{{ own_icon('edit', 'line', 'bi') }}{{ 'event_manage.tabs.details'|trans }}</a></li>
                     <li><a href="{{ path('duplicate_competition', own) }}" class="mng-menu-item"><i class="bi bi-copy" aria-hidden="true"></i>{{ 'event_duplicate.button'|trans }}</a></li>
                     {% if is_granted('COMPETITION_DELETE', edition.competitionId) %}
                         <li>{{ include('event_manage/_delete_form.html.twig', {head: own_head, deletion: deletions[edition.competitionId], return: here.return, button_class: 'mng-menu-item mng-menu-item--danger', attr: 'data-delete-edition'}, with_context: false) }}</li>

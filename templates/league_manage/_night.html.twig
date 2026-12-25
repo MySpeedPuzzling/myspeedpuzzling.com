@@ -43,9 +43,9 @@
             </li>
         {% endif %}
         {# Its day is not known yet: setting it is the next thing to do, after the facts (docs/features/leagues/README.md "A night whose day is not known yet") #}
-        {% if fact and not fact.dayKnown and fact.mayEdit and set_day_url|default(null) %}<li class="mng-fact-action"><a href="{{ set_day_url }}" class="mng-quiet" data-action="organizer-landing#show" data-league-set-day="{{ fact.roundId }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> {{ 'league_manage.weeks.set_day'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a></li>{% endif %}
+        {% if fact and not fact.dayKnown and fact.mayEdit and set_day_url|default(null) %}<li class="mng-fact-action"><a href="{{ set_day_url }}" class="mng-quiet" data-action="organizer-landing#show" data-league-set-day="{{ fact.roundId }}">{{ own_icon('cal', 'line', 'bi') }} {{ 'league_manage.weeks.set_day'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a></li>{% endif %}
         {% if fact and not fact.mayEnterResults and not plain and not not_saved|default(false) %}<li data-league-results-elsewhere>{{ 'league_manage.night.results_elsewhere'|trans }}</li>{% endif %}
-        {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
+        {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night">{{ own_icon('wait', 'line', 'bi') }} {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
         {% if quiet and not keep_work|default(false) %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
     </ul>
 </div>

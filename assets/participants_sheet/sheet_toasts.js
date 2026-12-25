@@ -22,6 +22,7 @@
  */
 
 import { escapeHtml } from './sheet_grid.js';
+import { iconHtml } from './sheet_icon.js';
 
 export const TOAST_DURATIONS = { error: 8000, warning: 8000, info: 4000 };
 export const TOAST_MAX = 3;
@@ -29,7 +30,7 @@ export const TOAST_MAX = 3;
 const GAP = 6;
 const EDGE = 8;
 const KINDS = new Set(['error', 'warning', 'info']);
-const ICONS = { error: 'bi-x-octagon', warning: 'bi-exclamation-triangle', info: 'bi-info-circle' };
+const ICONS = { error: 'bi-x-octagon', warning: 'bi-exclamation-triangle', info: 'info' };
 
 let toastCounter = 0;
 
@@ -105,7 +106,7 @@ export class SheetToasts {
         const element = document.createElement('div');
         element.className = `sheet-toast sheet-toast-${level}`;
         element.id = id;
-        element.innerHTML = `<i class="bi ${ICONS[level]} sheet-toast-icon" aria-hidden="true"></i>`
+        element.innerHTML = iconHtml(ICONS[level], 'sheet-toast-icon')
             + `<span class="sheet-toast-text">${escapeHtml(message)}</span>`
             + `${(actions ?? []).map((action, index) => `<button type="button" class="btn btn-sm btn-link sheet-toast-action" data-toast-action="${index}">${escapeHtml(action.label)}</button>`).join('')}`
             + `<button type="button" class="btn-close sheet-toast-close" data-toast-close aria-label="${escapeHtml(this.texts.t('notify_close'))}"></button>`;

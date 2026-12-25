@@ -18,7 +18,7 @@
     </div>
 
     {% if competition.registrationByRound and not round %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-plus', title: 'round_registration.check_in.no_rounds'|trans, text: 'round_registration.check_in.no_rounds_text'|trans} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-list-ol', title: 'round_registration.check_in.no_rounds'|trans, text: 'round_registration.check_in.no_rounds_text'|trans} %}
             {% block actions %}<a href="{{ path('manage_competition_rounds', {competitionId: competition.id}) }}" class="btn btn-primary">{{ 'competition.rounds'|trans }}</a>{% endblock %}
         {% endembed %}
     {% else %}

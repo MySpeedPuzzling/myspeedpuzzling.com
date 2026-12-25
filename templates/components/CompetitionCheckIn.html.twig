@@ -3,7 +3,7 @@
     <div class="checkin-bar">
         <p class="checkin-count" data-check-in-progress>{{ 'competition_registration.check_in.progress'|trans({'%checkedIn%': this.checkedInCount, '%total%': this.totalCount}) }}</p>
         <div class="mng-search">
-            <i class="bi bi-search" aria-hidden="true"></i>
+            {{ own_icon('search', 'line', 'bi') }}
             <label for="check-in-search" class="visually-hidden">{{ 'competition_registration.check_in.search'|trans }}</label>
             <input
                 id="check-in-search"

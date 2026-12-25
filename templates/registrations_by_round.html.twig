@@ -18,7 +18,7 @@
         {% endembed %}
 
         {% if rounds is empty %}
-            {{ include('organizer/_empty.html.twig', {icon: 'bi-list-check', title: 'round_registration.settings.no_rounds'|trans}, with_context: false) }}
+            {{ include('organizer/_empty.html.twig', {icon: 'bi-list-ol', title: 'round_registration.settings.no_rounds'|trans}, with_context: false) }}
         {% endif %}
         {% for list in [ahead, over] %}
             {% if list is not empty %}

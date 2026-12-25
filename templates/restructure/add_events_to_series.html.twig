@@ -11,7 +11,7 @@
 {% block event_content %}
     <div class="mng-narrow ev-restructure">
         {% if events is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-event', title: 'restructure.add_events.no_events'|trans, attr: 'data-no-events'} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'event', title: 'restructure.add_events.no_events'|trans, attr: 'data-no-events'} %}
                 {% block actions %}<a href="{{ path('event_wizard_series_next_dates', {seriesId: series.id}) }}" class="btn btn-primary">{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
             {% endembed %}
         {% else %}

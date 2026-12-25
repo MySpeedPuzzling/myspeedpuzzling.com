@@ -179,7 +179,7 @@
                     <section class="mng-card seating-bar" aria-labelledby="seating-title-{{ round.id }}">
                         <h2 class="mng-card-title seating-title" id="seating-title-{{ round.id }}">{{ 'seating.title'|trans }}</h2>
                         <div class="mng-search seating-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
+                            {{ own_icon('search', 'line', 'bi') }}
                             <label class="visually-hidden" for="seating-filter-{{ round.id }}">{{ 'seating.toolbar.filter'|trans }}</label>
                             <input type="search" class="form-control" id="seating-filter-{{ round.id }}" placeholder="{{ 'seating.toolbar.filter_placeholder'|trans }}" autocomplete="off" data-round-seating-target="filter" data-action="input->round-seating#filterChanged">
                         </div>

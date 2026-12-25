@@ -21,7 +21,7 @@
         <ul class="mng-kind-cards" data-page-section-kinds>
             {% for type in section_types %}
                 <li><a href="{{ path('add_page_section', owner.queryParameter|merge({type: type.value})) }}" class="mng-kind-card">
-                    <i class="bi {{ type.icon }}" aria-hidden="true"></i>
+                    {{ include('_icon_named.html.twig', {name: type.icon}, with_context = false) }}
                     <span><span class="mng-option-title">{{ ('page_sections.type.' ~ type.value)|trans }}</span><span class="mng-option-text">{{ ('page_sections.type_help.' ~ type.value)|trans }}</span></span>
                 </a></li>
             {% endfor %}
@@ -29,7 +29,7 @@
     {% endset %}
 
     {% if not publicly_visible %}
-        {{ include('organizer/_notice.html.twig', {icon: 'bi-eye-slash', title: 'page_sections.not_shown_yet'|trans, text: (is_draft|default(false)
+        {{ include('organizer/_notice.html.twig', {icon: 'hidden', title: 'page_sections.not_shown_yet'|trans, text: (is_draft|default(false)
             ? (owner.isSeries ? 'drafts.hint.page_sections_series' : 'drafts.hint.page_sections')
             : (owner.isSeries ? 'page_sections.not_public_yet_series' : 'page_sections.not_public_yet'))|trans, attr: 'data-page-sections-not-public'}, with_context: false) }}
     {% endif %}
@@ -55,7 +55,7 @@
                     {% set position = {first: loop.first, last: loop.last} %}
                     <li class="mng-row mng-row--tool mng-section-row" id="page-section-{{ section.id }}" data-section-id="{{ section.id }}">
                         <span class="mng-grip" data-drag-handle{% if is_native_app() %} data-native-prevent-pull-to-refresh{% endif %} title="{{ 'page_sections.drag'|trans }}" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
-                        <span class="mng-link-icon mng-from-md" aria-hidden="true"><i class="bi {{ section.type.icon }}"></i></span>
+                        <span class="mng-link-icon mng-from-md" aria-hidden="true">{{ include('_icon_named.html.twig', {name: section.type.icon}, with_context = false) }}</span>
                         <div class="mng-row-main">
                             <div class="mng-row-title">
                                 <a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="text-reset text-break">{{ section_name }}</a>
@@ -72,7 +72,7 @@
                             </span>
                             {% embed 'organizer/_menu.html.twig' with {label: 'event_manage.round.menu'|trans({'%name%': section_name})} %}
                                 {% block items %}
-                                    <li class="mng-below-md"><a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-menu-item"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'page_sections.edit'|trans }}</a></li>
+                                    <li class="mng-below-md"><a href="{{ path('edit_page_section', {sectionId: section.id}) }}" class="mng-menu-item">{{ own_icon('edit', 'line', 'bi') }}{{ 'page_sections.edit'|trans }}</a></li>
                                     {% for move in ['up', 'down'] %}
                                         <li class="mng-below-md"><button type="button" class="mng-menu-item" data-action="page-sections-list#move{{ move|capitalize }}" data-move="{{ move }}"{{ (move == 'up' ? position.first : position.last) ? ' disabled' }}><i class="bi bi-arrow-{{ move }}" aria-hidden="true"></i>{{ ('page_sections.move_' ~ move)|trans }}</button></li>
                                     {% endfor %}
@@ -80,7 +80,7 @@
                                         <form method="post" action="{{ path('change_page_section_visibility', {sectionId: section.id}) }}">
                                             <input type="hidden" name="_token" value="{{ token }}">
                                             <input type="hidden" name="visible" value="{{ section.visible ? '0' : '1' }}">
-                                            <button type="submit" class="mng-menu-item"><i class="bi {{ section.visible ? 'bi-eye-slash' : 'bi-eye' }}" aria-hidden="true"></i>{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}</button>
+                                            <button type="submit" class="mng-menu-item">{{ include('_icon_named.html.twig', {name: section.visible ? 'hidden' : 'bi-eye'}, with_context = false) }}{{ (section.visible ? 'page_sections.hide' : 'page_sections.show')|trans }}</button>
                                         </form>
                                     </li>
                                     <li>
@@ -116,7 +116,7 @@
         <div class="mng-card mng-card--list">
             <ul class="mng-list" data-page-sections-inherited>
                 {% for section in inherited_sections %}
-                    <li class="mng-row mng-row--tool"><span class="mng-link-icon" aria-hidden="true"><i class="bi {{ section.type.icon }}"></i></span><div class="mng-row-main"><div class="mng-row-title">{{ section.title ?: ('page_sections.type.' ~ section.type.value)|trans }}</div></div></li>
+                    <li class="mng-row mng-row--tool"><span class="mng-link-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: section.type.icon}, with_context = false) }}</span><div class="mng-row-main"><div class="mng-row-title">{{ section.title ?: ('page_sections.type.' ~ section.type.value)|trans }}</div></div></li>
                 {% endfor %}
             </ul>
         </div>

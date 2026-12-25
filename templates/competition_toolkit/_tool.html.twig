@@ -1,11 +1,11 @@
 {#
-    One line of the toolkit's list: `tool` = {id, icon, name, text (what it does), state (what is set now; null = nothing to
+    One line of the toolkit's list: `tool` = {id, icon (a name of _icon_named.html.twig), name, text (what it does), state (what is set now; null = nothing to
     say), unset (the state is "off"), ask (what waits for the organiser), open, url (a tool with a page of its own), attr,
     state_attr}. Without `url` it opens where it stands - embed it to fill `panel`; opening one closes the others (the
     details' shared name), and a form in it that was typed in and left says so (CSS, `form.is-dirty`).
 #}
 {% set head %}
-    <span class="mng-link-icon" aria-hidden="true"><i class="bi {{ tool.icon }}"></i></span>
+    <span class="mng-link-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: tool.icon}, with_context = false) }}</span>
     <span class="mng-tool-words">
         <span class="mng-tool-name">{{ tool.name }}</span>
         <span class="mng-tool-text">{{ tool.text }}</span>

@@ -99,7 +99,7 @@
     {% if now.next and not now.next.today %}{% set to_do_shown = to_do_shown|merge([now.next]) %}{% endif %}
     {% set nights_need_event = 'league_manage.managers.nights_need_event'|league_trans({'%home%': league.home.name}) %}
     {% if league.weeks is empty %}
-        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: on_home_team ? 'league_manage.overview.no_weeks'|league_trans : nights_need_event, attr: 'data-league-no-weeks'} %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'cal', title: 'league_manage.weeks.empty_title'|league_trans, text: on_home_team ? 'league_manage.overview.no_weeks'|league_trans : nights_need_event, attr: 'data-league-no-weeks'} %}
             {% block actions %}
                 <a href="{{ weeks_url }}" class="btn {{ on_home_team ? 'btn-primary' : 'btn-outline-secondary' }}">{{ 'league_manage.overview.set_up_weeks'|league_trans }}</a>
                 {% if not league.published and on_home_team %}<a href="{{ path('league_wizard_continue', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_wizard.entry.continue_title'|trans }}</a>{% endif %}
@@ -189,7 +189,7 @@
     {% endfor %}
     {% for kind, texts in by_kind %}
         {% set route = kind in ['unknown_rule', 'rule_param_dropped', 'rules_newer_version'] ? 'settings' : (kind in ['waiting_for_night', 'different_puzzles', 'unfinished_without_limit', 'round_outside_home', 'night_without_side'] ? 'weeks' : 'teams') %}
-        {% set problems = problems|merge([{kind: kind, text: texts|first, more: texts|slice(1), icon: kind == 'waiting_for_night' ? 'bi-hourglass-split' : null, url: path('league_' ~ route, {leagueId: league_id}), link: 'organizer.show'|trans}]) %}
+        {% set problems = problems|merge([{kind: kind, text: texts|first, more: texts|slice(1), icon: kind == 'waiting_for_night' ? 'wait' : null, url: path('league_' ~ route, {leagueId: league_id}), link: 'organizer.show'|trans}]) %}
     {% endfor %}
     {% for item in unplaced %}
         {% set problems = problems|merge([{kind: 'night_without_place', attr: {'data-league-night-without-place': item.round.roundId}, text: 'league_manage.overview.night_without_place'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}), url: weeks_url ~ '#night-' ~ item.round.roundId, link: 'organizer.show'|trans}]) %}
@@ -207,7 +207,7 @@
                 <ul class="mng-list">
                     {% for problem in problems %}
                         <li class="mng-row" data-league-warning="{{ problem.kind }}"{% for name, value in problem.attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>
-                            <span class="mng-row-icon" aria-hidden="true"><i class="bi {{ problem.icon|default('bi-exclamation-lg') }}"></i></span>
+                            <span class="mng-row-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: problem.icon|default('bi-exclamation-lg')}, with_context = false) }}</span>
                             <div class="mng-row-main">
                                 <p class="mng-row-text">{{ problem.text }}</p>
                                 {% if problem.more|default([]) is not empty %}

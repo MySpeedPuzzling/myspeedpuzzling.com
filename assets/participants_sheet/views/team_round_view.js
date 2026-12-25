@@ -1551,7 +1551,7 @@ export class TeamRoundView {
         const official = hasOfficialData(team);
         const membersHold = this.model.membersOf(teamId).find((person) => this.model.holdsDataInRound(person.id, this.roundId)) ?? null;
         const items = [
-            { value: 'rename', label: this.tk('menu_rename'), icon: 'bi-pencil' },
+            { value: 'rename', label: this.tk('menu_rename'), icon: 'edit' },
             { value: 'delete', label: this.tk('menu_delete'), icon: 'bi-trash', detail: this.tk('menu_delete_detail'), danger: true, disabled: official, reason: official ? this.reasonText({ reason: 'team_has_result', change: { team: teamId } }) : '' },
             {
                 value: 'out',
@@ -1658,7 +1658,7 @@ export class TeamRoundView {
         const urls = round.urls ?? {};
         const links = [
             [urls.liveEntry, 'link_live_entry', 'bi-phone'],
-            [urls.resultsDesk, 'link_results_desk', 'bi-trophy'],
+            [urls.resultsDesk, 'link_results_desk', 'place'],
             [this.tablesUsed ? urls.seating : null, 'link_seating', 'bi-123'],
         ].filter(([url]) => typeof url === 'string' && url !== '');
 

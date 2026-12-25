@@ -39,6 +39,7 @@
  */
 
 import { escapeHtml, listLineHtml } from '../sheet_grid.js';
+import { iconHtml } from '../sheet_icon.js';
 import {
     addPerson,
     approveRequest,
@@ -940,7 +941,7 @@ export class PeopleView {
     chromeHtml() {
         return `<div class="sheet-people-toolbar" data-people-toolbar>
                 <div class="sheet-people-search">
-                    <i class="bi bi-search" aria-hidden="true"></i>
+                    ${iconHtml('search')}
                     <input type="search" class="form-control form-control-sm" data-people-search autocomplete="off" spellcheck="false"
                            placeholder="${escapeHtml(this.say('search_placeholder'))}" aria-label="${escapeHtml(this.say('search_label'))}">
                 </div>
@@ -1314,7 +1315,7 @@ export class PeopleView {
                     label,
                     ...column,
                     headerHtml: column.title
-                        ? `<span title="${escapeHtml(column.title)}"><i class="bi bi-lock me-1" aria-hidden="true"></i>${escapeHtml(label)}<span class="visually-hidden"> (${escapeHtml(column.title)})</span></span>`
+                        ? `<span title="${escapeHtml(column.title)}">${iconHtml('hidden', 'me-1')}${escapeHtml(label)}<span class="visually-hidden"> (${escapeHtml(column.title)})</span></span>`
                         : undefined,
                 }));
             }
@@ -2767,7 +2768,7 @@ export class PeopleView {
         }
 
         const items = [
-            { label: this.say('row_edit'), icon: 'bi-pencil', run: () => this.openEditor(personId) },
+            { label: this.say('row_edit'), icon: 'edit', run: () => this.openEditor(personId) },
         ];
 
         if (this.managed && allowedActions(person, { checkIn: this.competition.isOnline !== true }).length > 0) {
@@ -2794,7 +2795,7 @@ export class PeopleView {
             items.push({
                 label: this.say('invite_row'),
                 description: skip !== null ? this.say(`invite_skip_${skip}`) : this.say('invite_row_help', { email: person.email ?? '' }),
-                icon: 'bi-envelope',
+                icon: 'mail',
                 disabled: skip !== null,
                 run: () => this.sendInvitations([personId], { confirm: false }),
             });

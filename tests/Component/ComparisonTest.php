@@ -46,11 +46,13 @@ final class ComparisonTest extends WebTestCase
             static fn (Crawler $button): string => trim($button->text()),
         ));
         self::assertSame('true', $crawler->filter('[data-testid="comparison-view-table"]')->attr('aria-pressed'));
+        self::assertGapsSayBehindTheFastest($crawler->filter('.cmp-table__delta'));
 
         $crawler = $this->mount($client, ['kind' => 'solo'])->call('changeView', ['view' => 'cards'])->render()->crawler();
 
         self::assertCount(1, $crawler->filter('[data-testid="comparison-cards"]'));
         self::assertSame('true', $crawler->filter('[data-testid="comparison-view-cards"]')->attr('aria-pressed'));
+        self::assertGapsSayBehindTheFastest($crawler->filter('.cmp-rank__delta:not(:empty)'));
         self::assertSame('cards', $this->storedView(PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertSame(['1st try'], array_values(array_unique($crawler->filter('[data-testid="comparison-cards"] .result-pill')->each(
             static fn (Crawler $pill): string => trim($pill->text()),
@@ -618,5 +620,18 @@ SQL,
     {
         return self::getContainer()->get(Connection::class)
             ->fetchOne('SELECT comparison_view FROM player WHERE id = :id', ['id' => $playerId]);
+    }
+
+    /**
+     * The crown is only seen: a screen reader gets the words instead of the bare number
+     */
+    private static function assertGapsSayBehindTheFastest(Crawler $gaps): void
+    {
+        self::assertNotCount(0, $gaps);
+
+        foreach ($gaps->each(static fn (Crawler $gap): Crawler => $gap) as $gap) {
+            self::assertCount(1, $gap->filter('[aria-hidden="true"] > .bi'));
+            self::assertMatchesRegularExpression('/^\d[\d:]* behind the fastest$/', trim($gap->filter('.visually-hidden')->text()));
+        }
     }
 }

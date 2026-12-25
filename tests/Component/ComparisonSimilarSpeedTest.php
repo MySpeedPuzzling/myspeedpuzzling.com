@@ -143,13 +143,24 @@ final class ComparisonSimilarSpeedTest extends WebTestCase
         self::assertContains($this->candidate, $state->excludedPlayerIds);
     }
 
+    public function testTheCountryIsInThePagesLanguage(): void
+    {
+        TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->seedSimilarPlayer();
+
+        $card = $this->mount(locale: 'de')->call('roll')->render()->crawler()->filter('[data-testid="comparison-similar-candidate"]');
+
+        self::assertSame('#MIA · Deutschland', trim($card->filter('.cmp-similar-meta')->text()));
+        self::assertStringNotContainsString('Germany', $card->html());
+    }
+
     /**
      * @param list<string> $excludedPlayerIds
      */
-    private function mount(array $excludedPlayerIds = []): TestLiveComponent
+    private function mount(array $excludedPlayerIds = [], string $locale = 'en'): TestLiveComponent
     {
         $component = $this->createLiveComponent('ComparisonSimilarSpeed', ['excludedPlayerIds' => $excludedPlayerIds], $this->client);
-        $component->setRouteLocale('en');
+        $component->setRouteLocale($locale);
 
         return $component;
     }
@@ -170,7 +181,7 @@ final class ComparisonSimilarSpeedTest extends WebTestCase
         $now = self::getContainer()->get(ClockInterface::class)->now();
 
         $this->seedSkill(PlayerFixture::PLAYER_WITH_STRIPE, 60.0, SkillTier::Proficient->value);
-        $this->candidate = $this->seedPlayer('Mia Match', code: 'mia');
+        $this->candidate = $this->seedPlayer('Mia Match', code: 'mia', country: 'de');
         $this->seedSkill($this->candidate, 62.5, SkillTier::Proficient->value);
 
         for ($i = 0; $i < 6; $i++) {

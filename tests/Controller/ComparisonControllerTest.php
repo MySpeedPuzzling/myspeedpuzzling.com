@@ -326,14 +326,14 @@ final class ComparisonControllerTest extends WebTestCase
         $cells = $row->filter('td');
         // Line-up order: herself, PLAYER_ADMIN, PLAYER_REGULAR
         self::assertSame('00:30:00 Sep 21, 2026 fastest of 3 tries', self::squash($cells->eq(0)->text()));
-        self::assertSame('00:31:40 +01:40 Sep 20, 2026 1st try', self::squash($cells->eq(1)->text()));
+        self::assertSame('00:31:40 Sep 20, 2026 1st try', self::cellWithoutItsGap($cells->eq(1), '1:40'));
         self::assertSame('— Not solved', self::squash($cells->eq(2)->text()));
 
         // First tries only (members): her first try, no "fastest of"
         $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=first');
         self::assertSame('Each time is their first try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
-        self::assertSame('00:40:00 +08:20 Sep 1, 2026 1st try', self::squash($row->filter('td')->eq(0)->text()));
+        self::assertSame('00:40:00 Sep 1, 2026 1st try', self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'));
 
         // Members: the tier on the thumbnail's corner, with its name
         $corner = $crawler->filter('[data-testid="comparison-row"] [data-testid="difficulty-corner"]');
@@ -414,6 +414,17 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('[data-testid="comparison-row"]')->count());
 
         self::assertSame($twoSubjects, $this->queryCount($browser), 'The compare page must cost the same at 2 and 10 subjects');
+    }
+
+    /**
+     * The gap to the fastest is seen as a number and read aloud as words; the rest of the cell is returned
+     */
+    private static function cellWithoutItsGap(Crawler $cell, string $gap): string
+    {
+        self::assertSame($gap, self::squash($cell->filter('.cmp-table__delta > [aria-hidden="true"]')->text()));
+        self::assertSame($gap . ' behind the fastest', self::squash($cell->filter('.cmp-table__delta > .visually-hidden')->text()));
+
+        return self::squash(str_replace($cell->filter('.cmp-table__delta')->text(), ' ', $cell->text()));
     }
 
     private static function squash(string $text): string

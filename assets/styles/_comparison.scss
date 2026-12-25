@@ -803,6 +803,10 @@ $cmp-bleed: 1rem;
         color: $cmp-muted;
         text-align: right;
         white-space: nowrap;
+
+        .bi {
+            margin-right: .1875rem;
+        }
     }
 
     .cmp-time {
@@ -999,6 +1003,10 @@ $cmp-bleed: 1rem;
         font-size: .6875rem;
         color: $cmp-muted;
         white-space: nowrap;
+
+        .bi {
+            margin-right: .125rem;
+        }
     }
 
     &__none {

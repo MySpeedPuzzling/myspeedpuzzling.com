@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Component;
 
+use Doctrine\DBAL\Connection;
 use ReflectionClass;
 use SpeedPuzzling\Web\Component\PlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\FilterPill;
+use SpeedPuzzling\Web\Value\PlacingFilter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -23,6 +27,7 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LeaderboardSeeding;
 
     private const string PROFILE = '/en/player-profile/';
 
@@ -44,6 +49,37 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
         self::assertContains('average-time-filter-all', $ids);
         self::assertContains('filter-all', $ids);
         self::assertSame([], array_keys(array_filter(array_count_values($ids), static fn (int $times): bool => $times > 1)));
+    }
+
+    /**
+     * Somebody who only puzzles in a pair does not open on an empty Solo - unless the address or a filter names a kind
+     */
+    public function testTheResultsOpenOnTheFirstKindThatHasSome(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $this->seedPairs(PuzzleFixture::PUZZLE_500_01, 1);
+        $player = $database->fetchOne("SELECT id FROM player WHERE code = 'leaderpair1a'");
+        self::assertIsString($player);
+        $opensOn = static fn (string $query = ''): array => $browser->request('GET', self::PROFILE . $player . $query)
+            ->filter('.puzzle-category-types .active')->extract(['data-live-category-param']);
+
+        self::assertSame(['duo'], $opensOn());
+        self::assertCount(1, $browser->getCrawler()->filter('#solved-puzzles-rows .result-row'));
+        self::assertSame(['duo'], $opensOn('?category=nonsense'));
+        self::assertSame(['solo'], $opensOn('?category=solo'));
+        self::assertSame(['group'], $opensOn('?category=group'));
+        self::assertSame(['solo'], $opensOn('?placing=' . PlacingFilter::cases()[0]->value), 'Placings exist for solo results only');
+
+        $database->executeStatement("UPDATE puzzle_solving_time SET puzzlers_count = 3, puzzling_type = 'team' WHERE player_id = :id", ['id' => $player]);
+        self::assertSame(['group'], $opensOn());
+
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_500_02, $player, 4000);
+        self::assertSame(['solo'], $opensOn());
+
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :id', ['id' => $player]);
+        self::assertSame([], $opensOn(), 'Nothing at all: no switch');
+        self::assertSame('solo', $this->component($this->createLiveComponent(PlayerSolvedPuzzles::class, ['playerId' => $player], $browser))->category);
     }
 
     /**

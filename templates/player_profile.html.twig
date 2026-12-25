@@ -282,12 +282,13 @@
         <div>
             {{ include('_part_head.html.twig', {title: 'profile.solved_puzzles'|trans, class: 'mt-4'}, with_context = false) }}
 
-            {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to #}
+            {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to. No kind named:
+               the component opens the first one with results #}
             {% set team_filter = app.request.query.get('team') %}
             <twig:PlayerSolvedPuzzles
                 playerId="{{ player.playerId }}"
                 team="{{ team_filter }}"
-                category="{{ team_filter ? (app.request.query.get('category') == 'group' ? 'group' : 'duo') : 'solo' }}"
+                category="{{ team_filter ? (app.request.query.get('category') == 'group' ? 'group' : 'duo') : '' }}"
                 :predictionsOptedOut="player.timePredictionsOptedOut"
             />
         </div>

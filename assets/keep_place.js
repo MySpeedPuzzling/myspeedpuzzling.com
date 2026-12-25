@@ -46,6 +46,7 @@ export function putBack(frame, place) {
     const moved = (find(place.id)?.getBoundingClientRect().top ?? place.top) - place.top;
 
     if (Math.abs(moved) >= 1) {
-        page.defaultView.scrollBy({ top: moved, behavior: 'instant' });
+        // To a position, not by a distance: WebKit on iOS 26 moves twice with scrollBy
+        page.defaultView.scrollTo({ top: page.defaultView.scrollY + moved, behavior: 'instant' });
     }
 }

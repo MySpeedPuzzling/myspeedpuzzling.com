@@ -7,7 +7,7 @@ import { placeOf, putBack } from '../assets/keep_place.js';
 // A page that scrolls by `y`; the frame's elements are {id: [top in the page, scrollTop of a box or null]}
 const page = (elements, focused = null) => {
     const state = { y: 1000, moves: [] };
-    const document = { activeElement: { id: '' }, defaultView: { scrollBy: ({ top }) => { state.y += top; state.moves.push(top); } } };
+    const document = { activeElement: { id: '' }, defaultView: { get scrollY() { return state.y; }, scrollTo: (to) => { state.y = to.top; state.moves.push(to); } } };
     const frame = { ownerDocument: document };
     const draw = (content) => {
         const all = Object.entries(content).map(([id, [top, scrollTop = null]]) => ({
@@ -37,7 +37,7 @@ const scenarios = {
         const place = placeOf(frame, 'tick');
         draw({ tick: [1220] });
         putBack(frame, place);
-        assert.deepEqual(state.moves, [-80]);
+        assert.deepEqual(state.moves, [{ top: 920, behavior: 'instant' }]);
     },
     'nothing moves when it stands where it stood'() {
         const { frame, draw, state } = page({ tick: [1300] });
@@ -80,7 +80,7 @@ const scenarios = {
         const place = placeOf(frame, null);
         draw({ field: [1350] });
         putBack(frame, place);
-        assert.deepEqual(state.moves, [50]);
+        assert.deepEqual(state.moves, [{ top: 1050, behavior: 'instant' }]);
     },
 };
 

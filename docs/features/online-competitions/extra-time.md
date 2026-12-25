@@ -270,8 +270,9 @@ while the round page showed it over the time solved. Jan decided on 2026-12-25 t
   (`AddOnlineResultToProfileHandler` reads `GetKeptGoingSolvedSeconds` for the entry), a hidden result (the payload's
   optional `kept_going_seconds`, `HiddenResultPayload::VERSION` unchanged - an older payload reads null) and a removed
   result's snapshot (`RemovedResultSnapshot`). An edit keeps it while the result stays in its round with its puzzle
-  (`EditUnfinishedPuzzleSolvingTimeHandler`), choosing another round drops it (`ChooseSolvingTimeRoundHandler`), and
-  the reconciler clears it for a result it links to another round (`RoundResultsReconciler`).
+  (`EditUnfinishedPuzzleSolvingTimeHandler`); a result put into another round - the player's choice
+  (`ChooseSolvingTimeRoundHandler`) or the reconciler linking it anew (`RoundResultsReconciler`) - keeps it while it is
+  over that round's limit (the same rule; how long they solved is a fact of the attempt).
 - **Readers.** The profile list, the result's page (hero "placed within", estimate, recap words, share card + its
   version), the puzzle page's own times, the result detail, the round page's puzzlers' own times, API v1
   (`estimated_finish_*` over it, additive `kept_going_seconds` on results and on the answers of `POST`/`PUT

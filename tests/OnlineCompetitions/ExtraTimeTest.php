@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
@@ -400,10 +403,16 @@ final class ExtraTimeTest extends KernelTestCase
         self::assertSame(65 * 60, $prefill->keptGoingSeconds);
     }
 
-    public function testTheAutomaticResultOnTheProfileKeepsTheTimeKeptGoing(): void
+    /**
+     * The automatic result on the profile keeps it too - shown at once, or saved hidden while the puzzle is secret and
+     * released with it at the reveal (the hidden result's payload carries it)
+     */
+    #[DataProvider('secretOrNot')]
+    public function testTheAutomaticResultOnTheProfileKeepsTheTimeKeptGoing(bool $secret): void
     {
+        $database = self::getContainer()->get(Connection::class);
         $this->publishEvent();
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET online_result_to_profile = true WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET online_result_to_profile = true WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         $this->setUpRound(extraMinutes: 10, publishesItself: true);
         $startMs = $this->startOnlineRound(75 * 60);
         $limitMs = $startMs + self::LIMIT_MS;
@@ -411,18 +420,41 @@ final class ExtraTimeTest extends KernelTestCase
         $this->handle(new AutoConfirmOnlineRound(self::COMPETITION, self::ROUND));
         self::assertNotNull($this->publish($limitMs + 600_000));
 
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddOnlineResultToProfile(self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED), [new ReceivedStamp('async')]);
+        if ($secret) {
+            $database->executeStatement('UPDATE puzzle SET hide_until = :at WHERE id = :id', ['at' => TestClock::now()->modify('+3 days')->format('Y-m-d H:i:s'), 'id' => PuzzleFixture::PUZZLE_3000]);
+            $database->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = true WHERE round_id = :round', ['round' => self::ROUND]);
+        }
 
-        $stored = self::getContainer()->get(Connection::class)->fetchAllAssociative(
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddOnlineResultToProfile(self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED), [new ReceivedStamp('async')]);
+        $this->entityManager()->clear();
+
+        /** @var list<array{id: string, payload: string}> $hidden */
+        $hidden = $database->fetchAllAssociative('SELECT id, payload FROM hidden_result WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertCount($secret ? 1 : 0, $hidden);
+
+        if ($secret) {
+            $payload = json_decode($hidden[0]['payload'], true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($payload);
+            self::assertSame(3900, $payload['kept_going_seconds'] ?? null);
+            $database->executeStatement('UPDATE puzzle SET hide_until = NULL WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_3000]);
+            $database->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = false WHERE round_id = :round', ['round' => self::ROUND]);
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new ReleaseHiddenResult($hidden[0]['id'], evenIfNotDue: true));
+        }
+
+        $stored = $database->fetchAllAssociative(
             'SELECT pieces_placed, time_limit_seconds, kept_going_seconds, seconds_spent FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
             ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => self::ROUND],
         );
-        $hidden = self::getContainer()->get(Connection::class)->fetchFirstColumn(
-            'SELECT payload FROM hidden_result WHERE player_id = :player',
-            ['player' => PlayerFixture::PLAYER_REGULAR],
-        );
-        self::assertSame([], $hidden, 'the fixture\'s puzzle is no secret - the result is saved shown');
         self::assertSame([['pieces_placed' => 400, 'time_limit_seconds' => 3600, 'kept_going_seconds' => 3900, 'seconds_spent' => 3900]], $stored);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function secretOrNot(): iterable
+    {
+        yield 'shown at once' => [false];
+        yield 'secret puzzle, released at the reveal' => [true];
     }
 
     public function testAStopAtTheLimitTakesNoTimeKeptGoingToTheProfile(): void

@@ -93,8 +93,8 @@ readonly final class ChooseSolvingTimeRoundHandler
                 totalSeconds: $time->finishedLaterSeconds,
                 puzzlePiecesCount: $time->puzzle->piecesCount,
                 roundMinutesLimit: $round->minutesLimit,
-                // Measured in this round's run - only its own round keeps it
-                keptGoingSeconds: $time->competitionRound?->id->equals($round->id) === true ? $time->keptGoingSeconds : null,
+                // How long it solved stays a fact of the attempt - kept while over the chosen round's limit
+                keptGoingSeconds: $time->keptGoingSeconds,
             );
         } catch (UnfinishedResultNeedsTimeLimit | InvalidPiecesPlaced | UnfinishedTotalTimeWithinLimit) {
             return null;

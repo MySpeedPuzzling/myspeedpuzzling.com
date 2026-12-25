@@ -164,7 +164,8 @@ SQL,
      *     player and moment, the results' limit is the round's from then on;
      *  2. every newly linked result of a round with a limit follows that limit (its time spent too, without a later total)
      *     - unless its later total is within it, then it keeps what it had (as UnfinishedResultsFollowRoundLimit does);
-     *     a time it kept going into another round's extra time (kept_going_seconds) was measured there and goes.
+     *     the time it kept going into an extra time (kept_going_seconds) stays while it is over the new limit, as
+     *     UnfinishedResult::fromInput() keeps it, and is its time spent then.
      * Only the ids this run newly linked - an organiser clearing a limit, or a cron run that links nothing new, changes
      * nothing here (no scan of the table). Set-based on purpose: it runs after the flush, beside the two statements above.
      *
@@ -230,9 +231,9 @@ SQL,
             <<<SQL
 UPDATE puzzle_solving_time pst
 SET time_limit_seconds = cr.minutes_limit * 60,
-    seconds_spent = COALESCE(pst.finished_later_seconds, cr.minutes_limit * 60),
+    seconds_spent = COALESCE(pst.finished_later_seconds, CASE WHEN pst.kept_going_seconds > cr.minutes_limit * 60 THEN pst.kept_going_seconds END, cr.minutes_limit * 60),
     time_limit_typed = false,
-    kept_going_seconds = NULL
+    kept_going_seconds = CASE WHEN pst.kept_going_seconds > cr.minutes_limit * 60 THEN pst.kept_going_seconds END
 FROM competition_round cr
 WHERE pst.id IN (:timeIds)
     AND cr.id = pst.competition_round_id
@@ -240,7 +241,7 @@ WHERE pst.id IN (:timeIds)
     AND pst.pieces_placed IS NOT NULL
     AND pst.seconds_to_solve IS NULL
     AND (pst.finished_later_seconds IS NULL OR pst.finished_later_seconds > cr.minutes_limit * 60)
-    AND (pst.time_limit_seconds IS DISTINCT FROM cr.minutes_limit * 60 OR pst.time_limit_typed = true OR pst.kept_going_seconds IS NOT NULL)
+    AND (pst.time_limit_seconds IS DISTINCT FROM cr.minutes_limit * 60 OR pst.time_limit_typed = true)
 SQL,
             ['timeIds' => $timeIds],
             ['timeIds' => ArrayParameterType::STRING],

@@ -6,11 +6,15 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
+use SpeedPuzzling\Web\Query\GetRoundResults;
+use SpeedPuzzling\Web\Services\RoundResults\RoundResultsReconciler;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -24,7 +28,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * An unfinished result that kept going into its online round's extra time keeps how long it solved
  * (docs/features/online-competitions/extra-time.md "As built: the profile keeps the time kept going"): a change of the
  * round's limit moves its time limit as for everybody, never that time - its PPM stays over the time it solved on the
- * profile, the puzzle page and the result detail. A result that stopped in the limit follows the round as before.
+ * profile, the puzzle page, the result detail and the round page's own times; the reconciler keeps it while it fits. A result that stopped in the limit follows the round as before.
  */
 final class KeptGoingUnfinishedResultTest extends KernelTestCase
 {
@@ -81,6 +85,43 @@ final class KeptGoingUnfinishedResultTest extends KernelTestCase
         ));
         self::assertCount(1, $attempts);
         self::assertSame(4200, $attempts[0]->placedInSeconds());
+
+        // "Puzzlers' own times" under the round's official results
+        $detail = null;
+        foreach (self::getContainer()->get(GetEditionRounds::class)->forCompetition(CompetitionFixture::COMPETITION_WJPC_2024) as $editionRound) {
+            if ($editionRound->id === CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION) {
+                $detail = $editionRound;
+            }
+        }
+        self::assertNotNull($detail);
+        $own = array_values(array_filter(
+            array_merge(...array_values(self::getContainer()->get(GetRoundResults::class)->forRound($detail, null))),
+            static fn ($result): bool => $result->timeId === $timeId,
+        ));
+        self::assertCount(1, $own);
+        self::assertSame(4200, $own[0]->placedInSeconds());
+    }
+
+    public function testTheReconcilerKeepsTheTimeKeptGoingWhileItIsOverTheLimit(): void
+    {
+        $timeId = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_02, 479, round: $this->round(), keptGoingSeconds: 4200)->id->toString();
+        $reconciler = self::getContainer()->get(RoundResultsReconciler::class);
+
+        // The 15-minute run: a result already in its round is not touched
+        $reconciler->reconcile(Uuid::fromString(CompetitionFixture::COMPETITION_WJPC_2024));
+        self::assertSame(['time_limit_seconds' => 3600, 'kept_going_seconds' => 4200, 'seconds_spent' => 4200], $this->row($timeId));
+
+        // Linked anew to a round of the same limit: kept
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE id = :id', ['id' => $timeId]);
+        $reconciler->reconcile(Uuid::fromString(CompetitionFixture::COMPETITION_WJPC_2024));
+        self::assertSame(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $this->database->fetchOne('SELECT competition_round_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
+        self::assertSame(['time_limit_seconds' => 3600, 'kept_going_seconds' => 4200, 'seconds_spent' => 4200], $this->row($timeId));
+
+        // Linked anew to a round whose limit reaches it: the pieces were placed in that limit
+        $this->database->executeStatement('UPDATE competition_round SET minutes_limit = 75 WHERE id = :id', ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION]);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE id = :id', ['id' => $timeId]);
+        $reconciler->reconcile(Uuid::fromString(CompetitionFixture::COMPETITION_WJPC_2024));
+        self::assertSame(['time_limit_seconds' => 4500, 'kept_going_seconds' => null, 'seconds_spent' => 4500], $this->row($timeId));
     }
 
     public function testANewLimitThatReachesTheTimeKeptGoingEndsIt(): void

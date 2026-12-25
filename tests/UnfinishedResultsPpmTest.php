@@ -129,6 +129,26 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertMatchesRegularExpression('/>7\.5 PPM</', $content);
     }
 
+    public function testAResultThatKeptGoingShowsItsPpmOverTheTimeItSolved(): void
+    {
+        // Kept going into the extra time to 75 min: 450 pieces in it = 6 PPM, never 7.5 over the 60 min limit
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        self::assertNotNull($round);
+        $this->seedUnfinishedResult(self::PLAYER, PuzzleFixture::PUZZLE_500_01, 450, round: $round, keptGoingSeconds: 4500);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '2 days' WHERE id = :id",
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+
+        $this->browser->request('GET', '/en/events/wjpc-2024/results/qualification-round');
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertSame(1, substr_count($content, self::PPM));
+        self::assertMatchesRegularExpression('/>6(\.0)? PPM</', $content);
+        self::assertDoesNotMatchRegularExpression('/>7\.5 PPM</', $content);
+    }
+
     public function testRoundResultsCarryTheLimitOfTheUnfinishedRowOnly(): void
     {
         $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);

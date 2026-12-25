@@ -71,6 +71,7 @@ organizer_form:
     positive: "Gib eine Zahl über 0 ein."
     number_required: "Gib eine Zahl ein."
     number_range: "Gib eine Zahl von {{ min }} bis {{ max }} ein."
+    team_size_range: "Bitte die Personen pro Team angeben: {{ min }} bis {{ max }}."
     minutes_required: "Gib an, wie viele Minuten die Teilnehmer haben."
     reveal_minutes_required: "Gib die Minuten ein, oder 0."
     puzzles_to_solve_required: "Gib an, wie viele Puzzles gelöst werden."

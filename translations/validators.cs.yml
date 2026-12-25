@@ -71,6 +71,7 @@ organizer_form:
     positive: "Zadej číslo větší než 0."
     number_required: "Zadej číslo."
     number_range: "Zadej číslo od {{ min }} do {{ max }}."
+    team_size_range: "Zadej, kolik lidí je v týmu: {{ min }} až {{ max }}."
     minutes_required: "Zadej, kolik minut lidé mají."
     reveal_minutes_required: "Zadej počet minut, nebo 0."
     puzzles_to_solve_required: "Zadej, kolik puzzle každý soutěžící složí."

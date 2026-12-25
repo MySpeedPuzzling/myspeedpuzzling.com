@@ -31,7 +31,7 @@ final class EventWizardPuzzleFormData
         public RoundCategory $category = RoundCategory::Solo,
         #[Assert\When(
             expression: 'this.category.value === "team"',
-            constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX, notInRangeMessage: 'organizer_form.number_range')],
+            constraints: [new Assert\Range(min: CompetitionRound::TEAM_SIZE_MIN, max: CompetitionRound::TEAM_SIZE_MAX, notInRangeMessage: 'organizer_form.team_size_range')],
         )]
         public null|int $teamSize = null,
         #[Assert\NotBlank(message: 'organizer_form.minutes_required')]

@@ -67,10 +67,10 @@
             </button>
         </div>
     {% endif %}
-    {% if hint is defined %}
-        {{ start_time_hint.alert(template ? null : row.startTime, hint.label, 'ev-round-row-alert', true) }}
-    {% endif %}
     {% if errors is not empty %}
         <div class="ev-round-row-errors invalid-feedback d-block">{{ errors|join(' ') }}</div>
+    {% endif %}
+    {% if hint is defined %}
+        {{ start_time_hint.alert(template ? null : row.startTime, hint.label, 'ev-round-row-alert', true) }}
     {% endif %}
 </div>

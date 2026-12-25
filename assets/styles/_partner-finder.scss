@@ -429,14 +429,18 @@ a.pf-listing-name {
     font-size: .75rem;
 }
 
-// No match / capped / privacy
-.pf-capped,
+// "Showing the first N of M" under a long list
+.pf-capped {
+    margin: 1rem 0 0;
+    color: $text-soft;
+    font-size: $font-size-sm;
+    text-align: center;
+}
+
 // Guest teaser
 .pf-teaser {
+    @include white-card;
     padding: 1.25rem 1rem;
-    border: 1px solid $pf-border;
-    border-radius: .75rem;
-    background: linear-gradient(135deg, mix($primary, $white, 8%) 0%, mix($primary, $white, 3%) 45%, $white 100%);
     text-align: center;
 }
 
@@ -444,6 +448,16 @@ a.pf-listing-name {
     display: inline-flex;
     justify-content: center;
     margin-bottom: .75rem;
+
+    // The avatar is an inline span: without a flex parent it has no size of its own. The first on top, as in _face-stack.scss
+    .pf-face {
+        position: relative;
+        display: inline-flex;
+
+        @for $face from 1 through 8 {
+            &:nth-child(#{$face}) { z-index: 9 - $face; }
+        }
+    }
 
     .pf-face + .pf-face {
         margin-left: -8px;
@@ -607,27 +621,6 @@ a.pf-listing-name {
     font-size: .75rem;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
-}
-
-// What others will see once listed - the only place that says e-mail addresses stay private, so it stands out a bit
-.pf-consent {
-    display: flex;
-    gap: .625rem;
-    align-items: flex-start;
-    margin: 0;
-    padding: .75rem .875rem;
-    border: 1px solid mix($primary, $white, 28%);
-    border-radius: .5rem;
-    background: mix($primary, $white, 7%);
-    color: $gray-800;
-    font-size: .875rem;
-
-    .bi {
-        flex: none;
-        color: $primary;
-        font-size: 1.125rem;
-        line-height: 1.2;
-    }
 }
 
 @media (min-width: 640px) {

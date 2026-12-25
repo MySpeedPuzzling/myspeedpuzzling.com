@@ -33,7 +33,7 @@
         <span>{{ 'data_import.columns.row.number'|trans({'%number%': said.rowNumber|plain_number}) }}</span>
     </div>
 {% endset %}
-<div class="puzzle-rows-compact puzzle-rows-compact-whole import-add-row" data-testid="add-row" data-row-id="{{ row.rowId }}">
+<div class="puzzle-rows-compact puzzle-rows-compact-whole import-add-row{{ title is null ? ' import-add-row-unnamed' }}" data-testid="add-row" data-row-id="{{ row.rowId }}">
     {{ include('puzzle/_row_compact.html.twig', {
         puzzle_id: row.puzzleId,
         link: false,

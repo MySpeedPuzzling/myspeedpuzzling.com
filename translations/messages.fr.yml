@@ -2246,7 +2246,6 @@ competition_referees:
       "next": "Rien en cours pour l'instant. Enregistrez un puzzle et vos prochains objectifs apparaîtront ici."
       "earned": "Aucun succès pour l'instant. Votre premier est plus proche que vous ne le pensez."
       "all": "Aucun succès pour l'instant."
-      "rarest": "Aucun succès pour l'instant."
     "rarity": "%percent% des puzzleurs"
     "ap_leaderboard_link": "Classement des points de succès"
   "shelf":

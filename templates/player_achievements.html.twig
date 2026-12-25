@@ -11,7 +11,7 @@
 {#
     A player's achievements (PlayerAchievementsController): the catalogue's layout (_achievements_layout.html.twig,
     docs/features/xp-levels/ux-polish/design-spec.md §1) with this player's tiers - summary, closest next steps (for
-    every visitor too), All / Earned / Next up / Rarest and the shelf. Every seal opens the detail sheet with this
+    every visitor too), All / Earned / Next up with their order and the shelf. Every seal opens the detail sheet with this
     player's medal (`player`). The owner's unrevealed tiers are "?" seals leading to the reveal page.
 #}
 {% block content %}
@@ -50,6 +50,7 @@
             rows: rows,
             filter: filter,
             filters: filters,
+            order: order,
             filter_counts: filter_counts,
             filter_route: 'player_achievements',
             filter_params: {playerId: player.playerId}|merge(page_return),

@@ -70,7 +70,9 @@ Sources cited below:
 - From 992 px the block becomes a side column next to the shelf (desktop mockup), so the shelf starts at the top.
 
 ### Filters
-- The chips are **All · Earned · Next up · Rarest**. Counts are on the chips, which are ≥ 40 px tall in a 44 px row.
+- The chips are **All · Earned · Next up**; "Rarest first" is an order (`AchievementOrder`, `?order=rarest`) and stands beside
+  them in the shared `filters/_sort.html.twig`, kept from chip to chip. An old link `?show=rarest` opens All in that order.
+  Counts are on the chips, which are ≥ 40 px tall in a 44 px row.
 - **Default = All**, sorted as:
   1. unrevealed tiers ("?") first, because they are an action;
   2. earned types next, highest tier first, rarer first within a tier;
@@ -472,7 +474,7 @@ questions, measured contrast and benchmarks with sources, is kept with the deliv
 - **The Streak achievement** shows no progress numbers to visitors when its owner opted out of streaks. This is a
   pre-existing gap: the achievement ignored the streak opt-out.
 - **Chip counts equal the cells shown** under that filter. 16 tiered types, plus Early Adopter when held.
-- **"Rarest" becomes "Rarest first".** "Earned" is sorted newest first.
+- **"Rarest" becomes "Rarest first"** (since then an order beside the chips, §1 "Filters"). "Earned" is sorted newest first.
 - **Chip and pill rows scroll sideways with a visible peek** of the next chip, never `overflow: hidden`.
 - **Accessible names on cells and tier rows:** "Puzzle Explorer, Gold, tier 3 of 5, 640 of 1,000 toward Platinum".
   Progress bars carry their values.

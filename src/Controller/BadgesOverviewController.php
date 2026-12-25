@@ -33,12 +33,11 @@ final class BadgesOverviewController extends AbstractController
     /** Tiers earned this recently get the "New" dot on a player's shelf (design-spec §1 "The cell") */
     public const int NEW_FOR_DAYS = 7;
 
-    /** The order of the chips on a player's own achievements page; "All" is the default (design-spec §1 "Filters") */
+    /** The chips on a player's own achievements page; "All" is the default (design-spec §1 "Filters") */
     public const array MEMBER_FILTERS = [
         AchievementCatalogueFilter::All,
         AchievementCatalogueFilter::Earned,
         AchievementCatalogueFilter::NextUp,
-        AchievementCatalogueFilter::Rarest,
     ];
 
     public function __construct(

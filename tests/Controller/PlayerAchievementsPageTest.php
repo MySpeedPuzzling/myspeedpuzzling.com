@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * A player's achievements page - the "Achievements" tab of the player pages (PlayerAchievementsController,
@@ -71,7 +72,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         // A visitor gets one list, rarest first: what the player holds leads - no filter chips (?show is ignored)
-        self::assertSelectorNotExists('.achievements-filter');
+        self::assertSelectorNotExists('.achievements-filter, .filter-sort');
         $cells = $crawler->filter('.achievement-cell');
         self::assertCount(AchievementCounts::earnable(), $cells);
         self::assertSelectorNotExists('.achievement-cell-tray');
@@ -92,7 +93,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertGreaterThanOrEqual(AchievementCounts::earnable(), $browser->getCrawler()->filter('.achievement-cell')->count());
     }
 
-    public function testTheFiltersAreAllEarnedNextUpAndRarestWithAllAsTheDefault(): void
+    public function testTheFiltersAreAllEarnedAndNextUpWithAllAsTheDefault(): void
     {
         $browser = self::createClient();
         $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'puzzles_solved', 1, revealed: true);
@@ -102,12 +103,42 @@ final class PlayerAchievementsPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $filters = $crawler->filter('.achievements-filter a')->each(static fn ($node): string => trim($node->text()));
-        self::assertCount(4, $filters);
+        self::assertCount(3, $filters);
         self::assertSame('All ' . AchievementCounts::earnable(), $filters[0]);
         self::assertSame('Earned 1', $filters[1]);
         self::assertStringStartsWith('Next up', $filters[2]);
-        self::assertSame('Rarest first ' . AchievementCounts::earnable(), $filters[3]);
         self::assertSelectorTextContains('.achievements-filter a[aria-current="page"]', 'All');
+    }
+
+    public function testTheRarestFirstIsAnOrderBesideTheFilters(): void
+    {
+        $browser = self::createClient();
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'puzzles_solved', 1, revealed: true);
+        $this->insertBadge(PlayerFixture::PLAYER_WITH_STRIPE, 'supporter', null, revealed: true);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $chosen = static fn (Crawler $page): array => [
+            $page->filter('.achievements-filter a[aria-current="page"]')->attr('href'),
+            $page->filter('.filter-sort-words')->text(),
+            $page->filter('.filter-sort a[aria-current="page"]')->text(),
+        ];
+        $supporterFirst = static fn (Crawler $page): bool => str_contains((string) $page->filter('.achievement-shelf > .achievement-cell')->first()->filter('a')->attr('href'), '/supporter/');
+
+        $usual = $browser->request('GET', self::MEMBER_PAGE);
+        self::assertSame([self::MEMBER_PAGE . '?show=all', 'Default order', 'Default order'], $chosen($usual));
+        self::assertFalse($supporterFirst($usual));
+
+        // The filter stays when the order changes, and the order when the filter does
+        $earned = $browser->request('GET', self::MEMBER_PAGE . '?show=earned');
+        $rarest = $browser->click($earned->filter('.filter-sort a')->selectLink('Rarest first')->link());
+        self::assertSame([self::MEMBER_PAGE . '?show=earned&order=rarest', 'Rarest first', 'Rarest first'], $chosen($rarest));
+        self::assertCount(2, $rarest->filter('.achievement-shelf > .achievement-cell'));
+        self::assertTrue($supporterFirst($rarest));
+
+        // It was one of the filters: an old link shows everything, the rarest first
+        $old = $browser->request('GET', self::MEMBER_PAGE . '?show=rarest');
+        self::assertSame([self::MEMBER_PAGE . '?show=all&order=rarest', 'Rarest first', 'Rarest first'], $chosen($old));
+        self::assertCount(AchievementCounts::totalHolding(1), $old->filter('.achievement-shelf > .achievement-cell'));
+        self::assertTrue($supporterFirst($old));
     }
 
     public function testClosestNextStepsAreTheOwnersOnly(): void

@@ -2432,7 +2432,6 @@ badges:
             all: "Noch keine Erfolge."
             earned: "Noch keine Erfolge. Dein erster ist näher, als du denkst."
             next: "Noch nichts in Arbeit. Erfasse ein Puzzle, und deine nächsten Ziele erscheinen hier."
-            rarest: "Noch keine Erfolge."
         filter:
             all: "Alle"
             earned: "Verdient"

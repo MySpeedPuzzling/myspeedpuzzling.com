@@ -43,6 +43,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class PuzzleAddFormType extends AbstractType
 {
+    /**
+     * Hours, minutes and seconds, here and in EditPuzzleSolvingTimeFormType: the number is selected a moment after the
+     * field gets the cursor, so that typing replaces it. Not any more once something is typed or the field is left:
+     * selecting would mark the first digit for the second to replace, and move the cursor back (TimeFieldsScriptTest).
+     */
+    public const string SELECT_NUMBER_ON_FOCUS = <<<'JS'
+        const timer = setTimeout(() => this.select(), 100);
+        ['input', 'blur'].forEach((type) => this.addEventListener(type, () => clearTimeout(timer), { once: true }))
+        JS;
+
     public function __construct(
         readonly private BrandChoicesBuilder $brandChoicesBuilder,
         readonly private TranslatorInterface $translator,
@@ -190,7 +200,7 @@ final class PuzzleAddFormType extends AbstractType
                 'max' => 999,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => self::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 
@@ -204,7 +214,7 @@ final class PuzzleAddFormType extends AbstractType
                 'max' => 59,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => self::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 
@@ -218,7 +228,7 @@ final class PuzzleAddFormType extends AbstractType
                 'max' => 59,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => self::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 

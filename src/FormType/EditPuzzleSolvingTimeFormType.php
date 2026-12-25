@@ -167,7 +167,7 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
                 'max' => 999,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => PuzzleAddFormType::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 
@@ -181,7 +181,7 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
                 'max' => 59,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => PuzzleAddFormType::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 
@@ -195,7 +195,7 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
                 'max' => 59,
                 'class' => 'form-control text-center time-input',
                 'inputmode' => 'numeric',
-                'onfocus' => 'setTimeout(() => document.activeElement === this && this.select(), 100)',
+                'onfocus' => PuzzleAddFormType::SELECT_NUMBER_ON_FOCUS,
             ],
         ]);
 

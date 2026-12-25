@@ -115,11 +115,12 @@ export default class extends Controller {
 
     /**
      * Flexible (the whole width, at least 300 px) where it fits, compact (150 px wide, taller) where the widget's place is
-     * narrower. A place not shown yet measures 0: the screen's width decides then.
+     * narrower. A place not shown yet measures 0: the screen's width decides then - 375 px, what the venue's card needs
+     * around a 300 px widget (16 px page sides, a 21 px card padding and border each side).
      */
     widgetSize() {
         const room = this.widgetTarget.getBoundingClientRect().width;
-        const fits = room > 0 ? room >= FULL_WIDTH_PX : document.documentElement.clientWidth >= 360;
+        const fits = room > 0 ? room >= FULL_WIDTH_PX : document.documentElement.clientWidth >= 375;
 
         return fits ? 'flexible' : 'compact';
     }

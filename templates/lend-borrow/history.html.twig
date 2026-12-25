@@ -52,7 +52,7 @@
                                             {% endif %}
                                             {% if item.piecesCount %}
                                                 <br>
-                                                <small class="text-muted">{{ item.piecesCount }} pcs</small>
+                                                <small class="text-muted">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</small>
                                             {% endif %}
                                         </div>
                                     </div>

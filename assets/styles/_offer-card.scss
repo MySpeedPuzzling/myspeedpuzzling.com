@@ -5,7 +5,6 @@ $offer-ink:       $gray-900;
 $offer-text:      $gray-700;
 $offer-soft:      $text-soft;
 $offer-line:      $gray-300;
-$offer-reserved:  $primary-ink;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
@@ -96,17 +95,22 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   gap: 0 .25rem;
 }
 
-// "Reserved" over the price is as high as the name with the pieces below it. As a float it lets them stand beside it, and a
-// name of two lines leaves the pieces the whole width
+// "Reserved" over the price is as high as the name with the pieces below it. As floats they let them stand beside them, each
+// line beside its own word, and a name of two lines leaves the pieces the whole width
 .offer-top--reserved {
   display: block;
 
   .offer-price {
-    float: right;
-    // What a seller typed as a currency wraps and leaves the name its half; "12.500 CZK" stays in one piece
-    min-width: min-content;
-    max-width: 50%;
-    margin-left: .25rem;
+    display: contents;
+
+    > * {
+      float: right;
+      clear: right;
+      // What a seller typed as a currency wraps and leaves the name its half; "12.500 CZK" stays in one piece
+      min-width: min-content;
+      max-width: 50%;
+      margin-left: .25rem;
+    }
   }
 
   // A brand that does not fit beside the price goes below it whole
@@ -139,11 +143,21 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   text-align: right;
 }
 
+// For somebody else: grey. For the one who looks it is a coral label under the facts (marketplace/_reserved_for_you)
 .offer-reserved {
-  display: block;
-  color: $offer-reserved;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .2rem;
+  color: $offer-soft;
   font-size: .75rem;
   font-weight: $font-weight-medium;
+
+  > .own-icon {
+    flex: none;
+    font-size: 16px;
+    line-height: 1;
+  }
 }
 
 .offer-amount {

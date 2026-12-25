@@ -45,7 +45,7 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   bronze ground behind the number (`.lb-rank-podium`). A puzzle's list never had it. The cup is for the winner of a round's official results.
 - Zeros at the start of a time stay, a gap has none.
 - Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
-  its day (on the relaxed ground, `times-list-plain`).
+  its day (`times-list-days`; the list is as white as the others, the cup and the title say what it is).
 
 - **Nothing in it**: "Nobody has a time yet. Be the first." (a quiet line, `_status_line.html.twig`); with a filter on "Nobody fits
   this filter" and "Clear all" (`_nothing_found.html.twig`); with relax solves only it says so and they follow.

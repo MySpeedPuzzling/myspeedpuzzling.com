@@ -4,7 +4,7 @@
 // and "How scoring works". Imported by app.scss AND standing_embed.scss - so only Bootstrap parts both have (tables,
 // badges, helpers, utilities). Every class is `lg-`. Text colours keep 4.5:1 on white; `?theme=dark` at the end.
 
-$lg-ink: #222;
+$lg-ink: $gray-900 !default;
 $lg-muted: $text-soft !default;
 $lg-line: $gray-300 !default;
 $lg-soft: $gray-200 !default;

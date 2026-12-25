@@ -207,12 +207,12 @@ final class MarketplaceAtEventsTest extends WebTestCase
 
         $card = $browser->request('GET', '/en/marketplace')->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_04);
 
-        self::assertStringStartsWith('Reserved for you · Puzzle Swap Fair · ', $card->filter('.mpe-reserved-for-you')->text());
+        self::assertStringStartsWith('Reserved for you · Puzzle Swap Fair · ', $card->filter('[data-testid="listing-reserved-for-you"]')->text());
 
         // Anyone else sees the plain reservation
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $card = $browser->request('GET', '/en/marketplace')->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_04);
-        self::assertCount(0, $card->filter('.mpe-reserved-for-you'));
+        self::assertCount(0, $card->filter('[data-testid="listing-reserved-for-you"]'));
         self::assertStringContainsStringIgnoringCase('Reserved', $card->text());
     }
 

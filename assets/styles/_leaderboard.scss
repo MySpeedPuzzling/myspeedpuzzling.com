@@ -19,9 +19,9 @@ $lb-stripe: $gray-100 !default;
 $lb-silver: $progress-track !default;
 $lb-line-colour: $gray-300 !default;
 $lb-guest-ink: $text-soft !default;
-$lb-name-ink: $gray-900 !default;
+$lb-ink: $gray-900 !default;
 // Three sizes in a row - 14 px what you read (names, times, puzzle names, rank), 12 px what supports it (dates, pieces ·
-// brand, gaps, PPM), 11 px pills - and two colours: #111 and this grey (user feedback: too many sizes and greys)
+// brand, gaps, PPM), 11 px pills - and two colours: the dark one and this grey (user feedback: too many sizes and greys)
 $lb-secondary: $text-soft !default;
 
 // Tint of an avatar without a photo, picked by the last hex digit of the player id
@@ -89,7 +89,7 @@ $lb-tints: (
 
 // The time is the row's link to the result detail - it looks like the time, not like a link
 .custom-table-wrapper .table a.lb-detail-link {
-    color: #111;
+    color: $lb-ink;
     text-decoration: none;
 
     &:hover,
@@ -104,7 +104,7 @@ $lb-tints: (
     font-variant-numeric: tabular-nums;
     font-weight: 400;
     line-height: $lb-line;
-    color: #111;
+    color: $lb-ink;
 }
 
 .lb-time-value {
@@ -112,7 +112,7 @@ $lb-tints: (
     font-variant-numeric: tabular-nums;
     font-weight: 400;
     line-height: $lb-line;
-    color: #111;
+    color: $lb-ink;
 }
 
 .lb-gap {
@@ -211,7 +211,7 @@ $lb-tints: (
 // The player partial is used outside the table too (result detail modal)
 a.lb-name,
 .custom-table-wrapper .table a.lb-name {
-    color: $lb-name-ink;
+    color: $lb-ink;
     font-weight: 400;
     text-decoration: none;
 
@@ -303,7 +303,7 @@ a.lb-name,
 
 a.lb-event-link:hover,
 a.lb-event-link:focus-visible {
-    color: #111;
+    color: $lb-ink;
 
     .lb-event-name {
         text-decoration: underline;
@@ -407,7 +407,7 @@ a.lb-event-link:focus-visible {
     overflow-wrap: break-word;
     font-weight: 400;
     line-height: 1.25;
-    color: #111;
+    color: $lb-ink;
     text-decoration: none;
 
     &:hover {
@@ -453,7 +453,7 @@ a.lb-event-link:focus-visible {
     display: block;
     font-variant-numeric: tabular-nums;
     font-weight: 400;
-    color: #111;
+    color: $lb-ink;
     text-decoration: none;
 
     &:hover,
@@ -529,10 +529,10 @@ a.lb-event-link:focus-visible {
 .ps-puzzle-line {
     margin-top: 4px;
     line-height: 1.25;
-    color: #111;
+    color: $lb-ink;
 
     a {
-        color: #111 !important;
+        color: $lb-ink !important;
         text-decoration: none !important;
         font-weight: 400;
 
@@ -963,9 +963,10 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
 }
 
 // Relax solves (docs/features/relax-solves.md "Puzzle page, who solved it relaxed"): the link above the leaderboard - the
-// newest solvers' faces, the count - and the list after it, tinted like tea so it reads as its own list, not ranked rows
-$lb-relax-ground: #f7f1e8;
-$lb-relax-ink: #7a5a2e;
+// newest solvers' faces, the count - and the list after it. White like every list, the cup and the title say it; the embeds
+// on other sites keep the ground they had. The look on the site: _times.scss
+$lb-relax-ground: $white !default;
+$lb-relax-ink: $gray-900 !default;
 
 .lb-relax-link {
     display: inline-flex;

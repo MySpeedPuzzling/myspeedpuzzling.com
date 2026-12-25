@@ -36,13 +36,13 @@
                 image: item.puzzleImage,
                 ratio: item.puzzleImageRatio,
                 name: item.puzzleName,
-                reserved: item.reserved,
+                reserved: item.reserved and not reserved_for_viewer,
                 wished: item.onViewerWishlist,
                 difficulty: difficulty,
             }, with_context = false) }}
 
             <div class="offer-about">
-                {% set price_reserved = item.reserved and reserved_at_event is null %}
+                {% set price_reserved = item.reserved and not reserved_for_viewer %}
                 {% set offer_price %}
                     {{- include('marketplace/_offer_price.html.twig', {
                         listing_type: item.listingType,
@@ -66,17 +66,13 @@
                     swap_too: item.listingType == 'both',
                     photo_count: item.photoCount,
                 }, with_context = false) }}
+                {% if reserved_for_viewer and reserved_at_event is null %}{{ include('marketplace/_reserved_for_you.html.twig', with_context = false) }}{% endif %}
             </div>
 
             {# The badges that say something to this viewer or about the chosen event take the card's whole width: beside the
                picture a phone has no room for the event's name #}
             {% if reserved_at_event is not null %}
-                {% set reserved_label = 'marketplace_events.label.reserved_for_you'|trans({'%event%': reserved_at_event.shortName, '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)}) %}
-                <div class="offer-badge mpe-reserved-for-you" data-testid="listing-reserved">
-                    <span class="badge bg-dark text-light mpe-badge" title="{{ reserved_label }}">
-                        {{- 'marketplace_events.label.reserved_for_you'|trans({'%event%': '<span class="mpe-badge-event">' ~ reserved_at_event.shortName|e ~ '</span>', '%date%': event_dates(reserved_at_event.dateFrom, reserved_at_event.dateTo)|e})|raw -}}
-                    </span>
-                </div>
+                {{ include('marketplace/_reserved_for_you.html.twig', {event: reserved_at_event}, with_context = false) }}
             {% endif %}
             {% if chosen_event is not null and item.bringing %}
                 <div class="offer-badge">

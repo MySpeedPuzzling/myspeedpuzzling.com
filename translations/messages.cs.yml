@@ -4695,6 +4695,7 @@ recap_progress:
   "price_not_disclosed": "Cena neuvedena"
   "reserved": "REZERVOVÁNO"
   "reserved_label": "Rezervováno"
+  "reserved_for_you": "Rezervováno pro tebe"
   "swap_too": "I výměna"
   "new_seller": "Nový prodejce"
   offers_count: "{1}1 nabídka|[2,4]%formatted_count% nabídky|[0,Inf[%formatted_count% nabídek"

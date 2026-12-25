@@ -90,7 +90,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
     text-decoration: none;
 
     &:hover {
-        color: #111;
+        color: $gray-900;
     }
 
     &:focus-visible {

@@ -150,10 +150,13 @@ final class MarketplaceListingCardTest extends WebTestCase
         $this->assertNone($reserved, 'listing-select');
         self::assertCount(1, $reserved->filter('[data-testid="listing-message"]'));
         self::assertStringNotContainsString('Admin User', $reserved->text());
+        self::assertCount(1, $reserved->filter('.grayscale'));
+        $this->assertNone($reserved, 'listing-reserved-for-you');
 
         // Reserved for this buyer: can be ticked
         $mine = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_12);
-        self::assertStringStartsWith('Reserved for you · Puzzle Swap Fair · ', $this->text($mine, 'listing-reserved'));
+        self::assertStringStartsWith('Reserved for you · Puzzle Swap Fair · ', $this->text($mine, 'listing-reserved-for-you'));
+        $this->assertNone($mine, 'listing-reserved');
         self::assertCount(1, $mine->filter('[data-testid="listing-select"]'));
 
         self::assertCount(0, $crawler->filter('[data-testid="listing-own-menu"]'));
@@ -194,6 +197,10 @@ final class MarketplaceListingCardTest extends WebTestCase
         $this->assertNone($elses, 'listing-own-menu');
         self::assertCount(1, $elses->filter('[data-testid="listing-select"]'));
         self::assertCount(1, $elses->filter('[data-testid="listing-message"]'));
+        // No event to pick it up at: about them all the same, nothing grey
+        self::assertSame('Reserved for you', $this->text($elses, 'listing-reserved-for-you'));
+        $this->assertNone($elses, 'listing-reserved');
+        self::assertCount(0, $elses->filter('.grayscale'));
     }
 
     public function testReservingAndTakingItBackPutTheCardInPlace(): void

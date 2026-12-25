@@ -63,7 +63,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The pages of the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
-- [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
+- [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)
 - [ ] The same for `.lb-table .official-profile-action` and `.lb-table .official-entry-puzzles` there (the results of a round are the list of times now)
 - [ ] `.lb-time-date` there has no user either (the date line of the old tables went). Also the `.countdown-…` rules (`components/_countdown.scss`)

@@ -528,15 +528,15 @@ main {
 }
 
 .table-active-player {
-    --cz-table-color: #{$black};
+    --cz-table-color: #{$gray-900};
     --cz-table-bg: #f0ecfb;
     --cz-table-border-color: #d4e2dd;
     --cz-table-striped-bg: #f8ecfb;
-    --cz-table-striped-color: #{$black};
+    --cz-table-striped-color: #{$gray-900};
     --cz-table-active-bg: #f6e5fc;
-    --cz-table-active-color: #{$black};
+    --cz-table-active-color: #{$gray-900};
     --cz-table-hover-bg: #f6e5fc;
-    --cz-table-hover-color: #{$black};
+    --cz-table-hover-color: #{$gray-900};
     color: var(--cz-table-color);
     border-color: var(--cz-table-border-color);
 }
@@ -560,7 +560,7 @@ td.rank {
     }
 
     a {
-        color: #111 !important;
+        color: $gray-900 !important;
         text-decoration: underline;
     }
 }
@@ -910,7 +910,7 @@ td.rank {
     text-align: center;
     line-height: 60px;
     background: $gray-300;
-    color: #333;
+    color: $gray-900;
     font-size: 24px;
 }
 
@@ -1217,12 +1217,12 @@ canvas {
 
 .puzzle-related-card {
     display: block;
-    color: #111;
+    color: $gray-900;
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-        color: #111;
+        color: $gray-900;
 
         .puzzle-related-name {
             text-decoration: underline;

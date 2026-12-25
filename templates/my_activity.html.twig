@@ -184,9 +184,9 @@
                         <span class="flex-grow-1">
                             <span class="fw-semibold">{{ 'my_activity.rating'|trans({'%rank%': activity.rating.rank, '%total%': activity.rating.rankTotal}) }}</span>
                             {% if activity.rating.placesGained > 0 %}
-                                <span class="text-success ms-1">{{ 'my_activity.rating_up'|trans({'%count%': activity.rating.placesGained}) }}</span>
+                                <span class="lb-move-up ms-1">{{ 'my_activity.rating_up'|trans({'%count%': activity.rating.placesGained}) }}</span>
                             {% elseif activity.rating.placesGained < 0 %}
-                                <span class="text-body-secondary ms-1">{{ 'my_activity.rating_down'|trans({'%count%': -activity.rating.placesGained}) }}</span>
+                                <span class="lb-move-down ms-1">{{ 'my_activity.rating_down'|trans({'%count%': -activity.rating.placesGained}) }}</span>
                             {% endif %}
                         </span>
                         <i class="bi bi-chevron-right text-body-secondary" aria-hidden="true"></i>

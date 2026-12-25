@@ -1,0 +1,12 @@
+{#
+    An offer kept for the one who looks: a coral label, it is about them (docs/design-system/labels.md). For everybody else
+    a grey "Reserved" stands over the price (_offer_price.html.twig). On the marketplace and on the seller's own list.
+    event (optional): where they pick it up.
+#}
+{% set event = event|default(null) %}
+{% set label = event is null
+    ? 'marketplace.reserved_for_you'|trans
+    : 'marketplace_events.label.reserved_for_you'|trans({'%event%': event.shortName, '%date%': event_dates(event.dateFrom, event.dateTo)}) %}
+<div class="offer-badge">
+    {{ include('_label.html.twig', {kind: 'you', icon: 'saved', label: label, attributes: {'data-testid': 'listing-reserved-for-you'}}, with_context = false) }}
+</div>

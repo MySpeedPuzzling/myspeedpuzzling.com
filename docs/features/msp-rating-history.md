@@ -3,7 +3,7 @@
 Feature request "MSP Rating History Graph" (91 votes, issue #279): players want to see how their rating **and** their
 place on the ladder evolve. Proposal with the production numbers and mockups:
 https://claude.ai/artifact/LVPnXob5LAzebfaqGJ6GQp. Jan's calls (2026-10-20): a rolling 7-day window only, everything
-free (guests included), ladder movement + "This week" + rating card + profile in one release, a lost place in quiet grey.
+free (guests included), ladder movement + "This week" + rating card + profile in one release, a lost place in quiet grey (red since 2026-12-25).
 
 ## The data
 
@@ -33,8 +33,9 @@ player (2026-10-18 moved the average by −15 points). The days the formula chan
 ("–"); the charts mark them with a dashed line. Every label says "since <day>".
 
 Most places drop every week without anybody doing anything wrong (2026-10-20: 893 down, 210 up, 16 new; median 8
-places) - newcomers enter above, results older than 3 months decay, others' new times shift percentiles. Hence the
-quiet grey for a lost place and green only for a gain.
+places) - newcomers enter above, results older than 3 months decay, others' new times shift percentiles. The
+words stay neutral for that reason. Until 2026-12-25 a lost place was quiet grey; since then it is red
+(`$numbers-down`) like every other change to the worse, with its arrow (Jan).
 
 ## Surfaces
 

@@ -5223,6 +5223,7 @@ marketplace:
     offers_count: "{1}1 offer|[0,Inf[%formatted_count% offers"
     reserved: "RESERVED"
     reserved_label: "Reserved"
+    reserved_for_you: "Reserved for you"
     swap_too: "Swap too"
     new_seller: "New seller"
     contact_seller: "Contact seller"

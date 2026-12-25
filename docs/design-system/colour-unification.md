@@ -21,6 +21,8 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
 | Green words and small ticks on a light ground (`.text-success` is this colour) | #17714a | `$success-ink` |
 | Green fills, big numbers, charts | #42d697 | `$success` |
+| Titles, names, times: the one dark colour (Jan, 2026-12-25; no more #111 or #222) | #2b3445 | `$gray-900` |
+| Something got worse ("▼ 3"), always with an arrow, a sign or the word | #a8393b | `$numbers-down` |
 | Secondary text in new parts | #5b6478 | `$text-soft` |
 | Secondary text on pages not moved yet, ⋯, placeholders | #7d879c | `$gray-600` |
 

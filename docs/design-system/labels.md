@@ -9,7 +9,7 @@ you.
 | Look | Means | `kind` |
 |---|---|---|
 | a thin grey line on white | a fact about the thing | every other kind, or none |
-| a thin coral line, darker coral words | about **you** ("This phone", "Last used" on the sign-in page) | `you` |
+| a thin coral line, darker coral words | about **you** ("This phone", "Last used" on the sign-in page, "Reserved for you") | `you` |
 | solid coral, white words | **new for you** | `new` |
 | a grey number | how many | `count` |
 | a white number on coral | how many wait for you | `unread` |
@@ -29,7 +29,7 @@ The icon and, where the meaning has only one name, the words come from the parti
 | `draft` (only its team sees it yet) | `edit` | `events_page.tag.draft` |
 | `done` (agreed, final, sold) | tick | given |
 | `closed` (declined, withdrawn, expired, gone) | cross | given |
-| `reserved` | `saved` | `marketplace.reserved_label` |
+| `reserved` (for somebody else; for the one who looks `you` with `icon: 'saved'`) | `saved` | `marketplace.reserved_label` |
 | `solved`, `unsolved`, `collection`, `wishlist`, `ordered`, `offer` (a puzzle and you) | `solved`, `puzzle`, `list`, `wish`, `ship`, `offer` | `status.*` |
 | `lent`, `borrowed` | arrow out, arrow in | `status.*`; given where it says to whom |
 | `owned` (you have a copy) | `box` | given |

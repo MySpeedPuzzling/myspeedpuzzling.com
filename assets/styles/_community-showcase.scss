@@ -278,8 +278,7 @@
     letter-spacing: -.015em;
     text-align: center;
     text-wrap: balance;
-    // Near-black over the quiet covers: more contrast than $gray-900, less harsh than #000 (Jan 2026-12-07)
-    color: #111;
+    color: $gray-900;
 }
 
 .guest-home-subline {
@@ -288,8 +287,8 @@
     line-height: 1.5;
     text-align: center;
     text-wrap: pretty;
-    // A hair lighter than the title, clearly darker than the usual $gray-700 (Jan 2026-12-07)
-    color: #1f2430;
+    // A hair lighter than the title, darker than the usual $gray-700 (Jan 2026-12-07)
+    color: $gray-800;
 }
 
 // Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)

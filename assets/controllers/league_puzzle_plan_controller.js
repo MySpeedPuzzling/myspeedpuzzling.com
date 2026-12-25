@@ -36,8 +36,14 @@ export default class extends Controller {
 
         for (const button of this.weekTargets) {
             const active = button.dataset.week === this.weekValue;
-            button.classList.toggle('is-active', active);
             button.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+            if (active) {
+                // Into the middle of its line; not scrollIntoView(), which can scroll the page as well
+                const line = button.parentElement;
+                const offset = button.getBoundingClientRect().left - line.getBoundingClientRect().left;
+                line.scrollLeft += offset - (line.clientWidth - button.offsetWidth) / 2;
+            }
         }
 
         for (const cell of this.element.querySelectorAll('.lpp-cell')) {

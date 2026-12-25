@@ -388,33 +388,15 @@ $lpp-tints: (
 }
 
 // ---- The plan ----
-.lpp-weeks {
-    display: flex;
-    gap: .375rem;
-    margin: 0 -1rem .75rem;
-    padding: .25rem 1rem;
-    overflow-x: auto;
-    scrollbar-width: none;
+// The weeks of a phone, one column at a time: the shared pills in one line to the edges of the screen
+.lpp-weeks.filter-bar {
+    max-width: none;
+    margin-inline: -1rem;
+    margin-bottom: .75rem;
+    padding-inline: 1rem;
 
     @include media-breakpoint-up(md) {
         display: none;
-    }
-}
-
-.lpp-week {
-    flex: none;
-    min-height: 2.75rem;
-    padding: .375rem .875rem;
-    border: 0;
-    border-radius: 2rem;
-    background: $gray-200;
-    color: $lpp-ink;
-    font-size: .9375rem;
-
-    &.is-active {
-        background: $lpp-ink;
-        color: $white;
-        font-weight: 600;
     }
 }
 

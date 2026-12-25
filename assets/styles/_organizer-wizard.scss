@@ -1,6 +1,7 @@
 // The wizards (templates/event_wizard/, templates/league_wizard/): one frame for both, on the organiser pages' parts
 // (_organizer.scss, docs/features/organizer-pages.md "Wizards"). Steps on the left from 992 px, a bar above on a phone; one
-// question per card, its answer beside it from 1200 px; Back and Continue always at the bottom of the window.
+// question per card, its answer below it (beside it from 1200 px in the league's steps); Back and Continue always at the
+// bottom of the window.
 
 .wz {
     padding-bottom: 2rem;
@@ -58,10 +59,99 @@
     // The space between them is the grid's, below the last one the group's
     .mng-field-narrow > .field,
     .wz-fields > .field,
-    .wz-fields > * > .field {
+    .wz-fields > * > .field,
+    .wz-more-days,
+    .field-inside {
         margin-bottom: 0;
     }
+}
 
+// The other steps of an event: the same column, the question above its answer. A table takes the whole width: that card
+// alone, the questions, Back and Continue keep the column
+@mixin table-wider-than-column($table) {
+    max-width: 62rem;
+
+    .mng-card:not(#{$table}),
+    .wz-fold,
+    .wz-intro,
+    .mng-notice,
+    .mng-section-help,
+    .wz-actions,
+    .wz-later,
+    .wz-bar {
+        max-width: 39rem;
+    }
+}
+
+.wz-main.wz-main--column {
+    max-width: 39rem;
+
+    @include media-breakpoint-up(xl) {
+        .wz-q:not(.wz-q--wide) {
+            display: block;
+
+            > .wz-q-head {
+                margin-bottom: .875rem;
+            }
+        }
+
+        // Five answers on a line: the rounds, the stages, the challenges
+        &:has(.wz-table--rounds, .wz-q--table) {
+            @include table-wider-than-column(':is(.wz-q--table, :has(.wz-table--rounds))');
+        }
+    }
+
+    // A date beside its name and its rounds
+    @include media-breakpoint-up(lg) {
+        &:has(.wz-date-list) {
+            @include table-wider-than-column('.wz-date-list');
+        }
+    }
+}
+
+// "More details" after the groups of fields is one more of them that folds: a line on a phone, a card on a computer
+.wz-more-details {
+    margin-top: 1.5rem;
+
+    > .fold-line > .fold-title {
+        font-size: $font-size-lg;
+        font-weight: $headings-font-weight;
+        line-height: 1.5rem;
+    }
+
+    > .fold-body {
+        padding-top: .5rem;
+        color: inherit;
+    }
+
+    @include media-breakpoint-down(md) {
+        border: 0;
+        border-top: 1px solid $input-disabled-border-color;
+        border-radius: 0;
+        box-shadow: none;
+
+        > .fold-line {
+            padding: 1.25rem 0;
+        }
+
+        > .fold-body {
+            padding-inline: 0;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        margin-top: 0;
+
+        > .fold-line,
+        > .fold-body {
+            padding-inline: 1.5rem;
+        }
+    }
+}
+
+// A list runs from edge to edge on a phone: those steps, the first page and "All set"
+.wz-main.wz-main--form,
+.wz-main.wz-main--lists {
     .mng-card--list {
         @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label');
 
@@ -70,7 +160,8 @@
             border-radius: 0;
             box-shadow: none;
 
-            .mng-card-head {
+            .mng-card-head,
+            .mng-row {
                 border-radius: 0;
             }
         }
@@ -224,6 +315,13 @@ a.wz-step-line {
     > .form-control {
         max-width: 42rem;
     }
+}
+
+// "What kind of event": its ticks, beside each other where two fit
+.wz-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0 1rem;
 }
 
 // Fields one under another, or beside each other as far as they fit
@@ -479,20 +577,9 @@ a.wz-step-line {
     }
 }
 
-.wz-unfinished-more {
+// The rest of a list waits folded away: the last row above it is not the end of the card
+.wz-main--lists .mng-list + .show-rest-list {
     border-top: 1px solid $mng-line;
-
-    > summary {
-        padding: .25rem 1rem;
-
-        @include media-breakpoint-up(md) {
-            padding: .25rem 1.25rem;
-        }
-    }
-
-    &[open] > summary {
-        border-bottom: 1px solid $mng-line;
-    }
 }
 
 .wz-rest-name {
@@ -580,14 +667,12 @@ a.wz-step-line {
     font-size: .8125rem;
 }
 
+// "Show all" with the search, below the cards
 .wz-more {
-    margin-top: .25rem;
+    margin-top: .75rem;
 
-    &[open] > summary {
-        margin-bottom: .25rem;
-    }
-
-    .mng-search {
+    .search-field {
+        max-width: 24rem;
         margin-bottom: .75rem;
     }
 }
@@ -1090,6 +1175,13 @@ html:has(.wz-bar) {
     }
 }
 
+// A round's day, start, category and limit on one line, the names of its puzzles wrap
+.wz-rounds--facts > li {
+    @include media-breakpoint-up(md) {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    }
+}
+
 .wz-round-puzzles {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1191,7 +1283,7 @@ html:has(.wz-bar) {
 }
 
 .wz-table--rounds {
-    --wz-columns: minmax(0, 3.5fr) minmax(0, 5fr) minmax(0, 2.75fr) minmax(4.5rem, 1.25fr) 5.5rem;
+    --wz-columns: minmax(0, 3.5fr) minmax(0, 5fr) minmax(0, 2.75fr) minmax(4.5rem, 1.25fr) 6.25rem;
 }
 
 .wz-table-head,
@@ -1255,44 +1347,55 @@ html:has(.wz-bar) {
 }
 
 // A round's day and time are read whole: one line takes a wide screen, below it a round is two lines with their labels
+@mixin round-on-two-lines {
+    .wz-table-head {
+        display: none;
+    }
+
+    .wz-table-row {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        padding: .875rem 0;
+
+        > :nth-child(1),
+        > :nth-child(3) {
+            grid-column: span 5;
+        }
+
+        > :nth-child(2) {
+            grid-column: span 7;
+        }
+
+        > :nth-child(4) {
+            grid-column: span 3;
+        }
+
+        .form-label:not(.wz-label-always) {
+            position: static;
+            width: auto;
+            height: auto;
+            clip: auto;
+        }
+    }
+
+    .wz-table-row > .wz-remove {
+        grid-column: span 4;
+        align-self: end;
+    }
+
+    .wz-table-row > .wz-cell-all {
+        grid-column: 1 / -1;
+    }
+}
+
 .wz-table--rounds {
     @include media-breakpoint-between(md, xl) {
-        .wz-table-head {
-            display: none;
-        }
+        @include round-on-two-lines;
+    }
 
-        .wz-table-row {
-            grid-template-columns: repeat(12, minmax(0, 1fr));
-            padding: .875rem 0;
-
-            > :nth-child(1),
-            > :nth-child(3) {
-                grid-column: span 5;
-            }
-
-            > :nth-child(2) {
-                grid-column: span 7;
-            }
-
-            > :nth-child(4) {
-                grid-column: span 3;
-            }
-
-            .form-label:not(.wz-label-always) {
-                position: static;
-                width: auto;
-                height: auto;
-                clip: auto;
-            }
-        }
-
-        .wz-table-row > .wz-remove {
-            grid-column: span 4;
-            align-self: end;
-        }
-
-        .wz-table-row > .wz-cell-all {
-            grid-column: 1 / -1;
+    // "Or add the rounds one by one", a fold of the column
+    .wz-fold & {
+        @include media-breakpoint-up(xl) {
+            @include round-on-two-lines;
         }
     }
 
@@ -1551,6 +1654,13 @@ html:has(.wz-bar) {
 
 .wz-date-rounds {
     padding-top: .5rem;
+
+    // Beside the date a round's four answers stay inside the card
+    @include media-breakpoint-between(md, xl) {
+        .ev-round-row {
+            grid-template-columns: minmax(7.25rem, 1.2fr) minmax(6rem, 1fr) minmax(7rem, 1fr) auto 44px;
+        }
+    }
 }
 
 // ---- Results to link ---------------------------------------------------------------------------------------------------------------
@@ -1711,7 +1821,7 @@ html:has(.wz-bar) {
     display: flex;
     gap: 1rem;
     align-items: flex-start;
-    padding: 1.25rem;
+    margin-bottom: 1.25rem;
 
     p {
         margin: .25rem 0 0;
@@ -1737,19 +1847,6 @@ html:has(.wz-bar) {
 }
 
 .wz-done-things {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    > li {
-        display: flex;
-        flex-wrap: wrap;
-        gap: .75rem 1rem;
-        align-items: center;
-        padding: 1rem 1.25rem;
-        border-top: 1px solid $mng-edge;
-    }
-
     p {
         margin: .125rem 0 0;
         color: $mng-muted;
@@ -1772,22 +1869,6 @@ html:has(.wz-bar) {
     }
 }
 
-// "This day has passed" under the date
-.wz-past-day {
-    display: flex;
-    gap: .5rem;
-    margin-top: .75rem;
-    padding: .625rem .875rem;
-    border-radius: .75rem;
-    background: $mng-warn-soft;
-    color: $mng-ink;
-    font-size: .9375rem;
-
-    > i {
-        color: $mng-warn;
-    }
-}
-
 .wz-stale {
     margin: 0 0 .5rem;
     font-weight: 600;
@@ -1800,15 +1881,10 @@ html:has(.wz-bar) {
 }
 
 .wz-day-icon {
-    position: absolute;
-    top: 50%;
-    right: 1rem;
     z-index: 5;
     color: $mng-muted;
     font-size: 1.125rem;
     line-height: 1;
-    transform: translateY(-50%);
-    pointer-events: none;
 }
 
 // "Find the puzzle": the other way to it is a quiet one

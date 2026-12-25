@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -56,5 +59,15 @@ final class EventWizardSeriesBasicsFormType extends AbstractType
         $resolver->setDefaults([
             'series' => true,
         ]);
+    }
+
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        // The help of the place says "Optional" itself, the organization starts with "None"
+        foreach (['location', 'organizationId'] as $name) {
+            if (isset($view[$name])) {
+                $view[$name]->vars['field_mark'] = FieldMark::None->value;
+            }
+        }
     }
 }

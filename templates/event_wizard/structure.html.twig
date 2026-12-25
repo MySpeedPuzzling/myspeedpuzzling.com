@@ -88,7 +88,7 @@
             </section>
 
             {#- Qualification: one line per stage, spare stages behind "+ add a stage" -#}
-            <section class="mng-card wz-q wz-q--wide" data-organizer-form-target="part" data-show-field="template" data-show-values="qualification" data-event-wizard-stages{{ form.template.vars.value == 'qualification' ? '' : ' hidden' }}>
+            <section class="mng-card wz-q wz-q--wide wz-q--table" data-organizer-form-target="part" data-show-field="template" data-show-values="qualification" data-event-wizard-stages{{ form.template.vars.value == 'qualification' ? '' : ' hidden' }}>
                 <div class="wz-q-head">
                     <h2 class="wz-q-title">{{ 'event_wizard.structure.stages'|trans }}</h2>
                     <p class="wz-q-help">{{ (toolkit ? 'event_wizard.structure.advance_help' : 'event_wizard.structure.qualify_manually')|trans }}</p>
@@ -149,7 +149,7 @@
 
             {#- Challenges (spws-wizard.md): one row per kind of round - who, how many challenges back to back, how many such
                 rounds, the limit; the rounds are named after their challenges -#}
-            <section class="mng-card wz-q wz-q--wide" data-organizer-form-target="part" data-show-field="template" data-show-values="challenges" data-event-wizard-challenges{{ form.template.vars.value == 'challenges' ? '' : ' hidden' }}>
+            <section class="mng-card wz-q wz-q--wide wz-q--table" data-organizer-form-target="part" data-show-field="template" data-show-values="challenges" data-event-wizard-challenges{{ form.template.vars.value == 'challenges' ? '' : ' hidden' }}>
                 <div class="wz-q-head">
                     <h2 class="wz-q-title">{{ 'event_wizard.structure.challenges.title'|trans }}</h2>
                     <p class="wz-q-help">{{ 'event_wizard.structure.challenges.intro'|trans }} {{ 'event_wizard.structure.challenges.puzzles_next'|trans }}</p>

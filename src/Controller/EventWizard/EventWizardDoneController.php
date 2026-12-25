@@ -60,7 +60,7 @@ final class EventWizardDoneController extends AbstractController
         if ($rounds !== null && $rounds->done === false && $rounds->route !== null) {
             $missing[] = $facts->rounds === []
                 ? new WizardNextThing('rounds', 'bi-list-ol', 'event_wizard.done.rounds', 'event_wizard.done.rounds_help', 'event_wizard.get_ready.link.add_round', $rounds->route, $rounds->routeParameters)
-                : new WizardNextThing('puzzles', 'bi-grid-3x3-gap', 'event_wizard.done.puzzles', 'event_wizard.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', $rounds->route, $rounds->routeParameters);
+                : new WizardNextThing('puzzles', 'puzzle', 'event_wizard.done.puzzles', 'event_wizard.done.puzzles_help', 'event_wizard.get_ready.link.add_puzzle', $rounds->route, $rounds->routeParameters);
         }
 
         $judges = $this->judgesItem->row($facts);

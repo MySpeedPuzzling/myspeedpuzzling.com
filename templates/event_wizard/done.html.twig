@@ -14,10 +14,12 @@
 
 {% block wizard_title %}{{ 'event_wizard_backfill.done.title'|trans }}{% endblock %}
 
+{% block wizard_main_class %} wz-main--lists{% endblock %}
+
 {% block wizard_main_attr %}{% if manage_key == 'event_wizard.done.manage_league' %} data-league-wizard-page{% endif %}{% endblock %}
 
 {% block wizard_content %}
-    <section class="mng-card mng-card--list wz-done" data-wizard-done>
+    <section class="wz-done" data-wizard-done>
         <div class="wz-done-head">
             <span class="wz-done-mark{{ is_public ? ' is-public' }}" aria-hidden="true"><i class="bi {{ is_public ? 'bi-check-lg' : 'bi-clock' }}"></i></span>
             <div>
@@ -28,7 +30,7 @@
         {#- With an online venue the check-in address is what the organiser hands out: its card stands right under this one
             with Copy as the solid button, the things to do after it, every one an outline (host quick wins 2026-12-21) -#}
         {%- set with_venue = venue|default(null) is not null -%}
-        {% if things is not empty and not with_venue %}{{ _self.things(things, name, true) }}{% endif %}
+        {% if things is not empty and not with_venue %}<div class="mng-card mng-card--list">{{ _self.things(things, name, true) }}</div>{% endif %}
     </section>
 
     {% if with_venue %}
@@ -53,11 +55,11 @@
 
 {#- The one or two things still missing; `first_solid`: the first of them is the page's main button -#}
 {% macro things(things, name, first_solid) %}
-            <ul class="wz-done-things">
+            <ul class="mng-list wz-done-things">
                 {% for thing in things %}
-                    {%- set button_class = 'btn ' ~ (first_solid and loop.first ? 'btn-primary' : 'btn-outline-primary') -%}
-                    <li data-wizard-done-thing="{{ thing.key }}">
-                        <span class="wz-icon" aria-hidden="true"><i class="bi {{ thing.icon }}"></i></span>
+                    {%- set button_class = 'btn ' ~ (first_solid and loop.first ? 'btn-primary' : 'btn-outline-secondary') -%}
+                    <li class="mng-row" data-wizard-done-thing="{{ thing.key }}">
+                        <span class="wz-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: thing.icon}, with_context = false) }}</span>
                         <div class="wz-done-what">
                             <h3 class="mng-row-title">{{ thing.titleKey|trans }}</h3>
                             <p>{{ thing.helpKey|trans }}</p>

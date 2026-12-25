@@ -12,12 +12,17 @@
     {#- "Competition" came with the first answer (EventWizardBasicsController) -#}
     {%- if (field.vars.value is not empty and field.vars.value != ['competition']) or (field.vars.name == "logo" and current_logo is not empty) -%}{%- set filled = filled|merge([field.vars.label|trans]) -%}{%- endif -%}
 {%- endfor -%}
-<details class="mng-card mng-more wz-fold"{{ refused ? ' open' }} data-event-wizard-details data-controller="wizard-fold" data-wizard-fold-groups-value="0" data-action="change->wizard-fold#changed">
-    <summary>
-        <span class="wz-q-title">{{ 'event_wizard.basics.more_details'|trans }}</span>
-        <span class="mng-more-now" data-wizard-fold-target="now">{{ filled is empty ? 'event_wizard.basics.more_details_none'|trans : 'event_wizard.basics.more_details_set'|trans({'%fields%': filled|join(', ')}) }}</span>
-    </summary>
-    <div class="wz-fold-body">
+{% embed '_fold.html.twig' with {fold: {
+    title: 'event_wizard.basics.more_details'|trans,
+    note: filled is empty ? 'event_wizard.basics.more_details_none'|trans : 'event_wizard.basics.more_details_set'|trans({'%fields%': filled|join(', ')}),
+    note_attr: {'data-wizard-fold-target': 'now'},
+    heading: 2,
+    card: true,
+    class: 'wz-more-details',
+    open: refused,
+    attr: {'data-event-wizard-details': '', 'data-controller': 'wizard-fold', 'data-wizard-fold-groups-value': '0', 'data-action': 'change->wizard-fold#changed'},
+}} %}
+    {% block body %}
         {{ form_row(form.description) }}
         <div class="wz-fields mb-3">
             {{ form_row(form.link) }}
@@ -33,6 +38,6 @@
             {{ form_row(form.maintainers) }}
         </div>
         {{ form_row(form.eligibility) }}
-        {% if types %}{{ form_row(form.eventTypes) }}{% endif %}
-    </div>
-</details>
+        {% if types %}{{ include('event_wizard/_types.html.twig', {field: form.eventTypes}, with_context = false) }}{% endif %}
+    {% endblock %}
+{% endembed %}

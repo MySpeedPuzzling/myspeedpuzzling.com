@@ -10853,7 +10853,7 @@ collection_tools:
     set_field:
         action: "Vyplnit pole…"
         already_had_value: "1 už mělo hodnotu|%count% už měla hodnotu|%count% už mělo hodnotu"
-        done: "Vyplněno u 1 puzzle|Vyplněno u %count% puzzle|Vyplněno u %count% puzzlí"
+        done: "Vyplněno u 1 puzzle|Vyplněno u %count% puzzlí|Vyplněno u %count% puzzlí"
         empty: "Napiš hodnotu, kterou chceš vyplnit - nikdy tím žádné hodnoty nesmažeš."
         make_field: "Vytvořit pole"
         mode_empty: "Jen tam, kde je prázdné"
@@ -10863,8 +10863,8 @@ collection_tools:
         other_field: "Jiné pole"
         pick: "Které pole?"
         skipped: "1 už tu nebylo|%count% už tu nebyla|%count% už tu nebylo"
-        submit: "Vyplnit u 1 puzzle|Vyplnit u %count% puzzle|Vyplnit u %count% puzzlí"
-        title: "Vyplnit pole u 1 puzzle|Vyplnit pole u %count% puzzle|Vyplnit pole u %count% puzzlí"
+        submit: "Vyplnit u 1 puzzle|Vyplnit u %count% puzzlí|Vyplnit u %count% puzzlí"
+        title: "Vyplnit pole u 1 puzzle|Vyplnit pole u %count% puzzlí|Vyplnit pole u %count% puzzlí"
     sort:
         brand: "Značka A–Z"
         ean: "EAN"

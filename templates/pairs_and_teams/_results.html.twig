@@ -1,33 +1,63 @@
 {#
-    The results of a pair or team, one line each: on its own page, and with one guest - what saying yes adds to the player's
-    history. A small table (DESIGN.md "Tables").
-    Inputs: results (list<PuzzlingTeamTime>), testid (string), category (null|'duo'|'team': on the team's own page - with
-    the puzzle's picture and "Needs verification"; null for a guest's results)
+    The results of a pair or team: on its own page, and with one guest - what saying yes adds to the player's history. The
+    look of every list of results (docs/features/result-row.md, _result-row.scss): a table on a computer, the row of the
+    puzzle lists below 992 px. Its rows are its own markup: the people are the same in every row, so they are not named, and
+    the query knows no photos, place or applause.
+    Inputs: results (list<PuzzlingTeamTime>), testid (string), category (null|'duo'|'team': on the team's own page - the
+    puzzle opens with its board; null for a guest's results)
 #}
-{% set own_page = category|default(null) is not null %}
-<div class="small-table-card {{ own_page ? 'mb-4' : 'mb-5' }}">
-    <table class="small-table small-table-tight small-table-words fs-sm" style="--small-table-gap: .5rem;" data-testid="{{ testid }}">
+{%- set category = category|default(null) -%}
+<div class="result-rows mb-5">
+    <table class="result-table" data-testid="{{ testid }}">
+        <thead>
+            <tr>
+                <th scope="col" class="result-col-picture"><span class="visually-hidden">{{ 'result_row.column.picture'|trans }}</span></th>
+                <th scope="col" class="result-col-puzzle">{{ 'result_row.column.puzzle'|trans }}</th>
+                <th scope="col" class="result-col-labels"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></th>
+                <th scope="col" class="result-col-day">{{ 'result_row.column.date'|trans }}</th>
+                <th scope="col" class="result-col-time">{{ 'result_row.column.time'|trans }}</th>
+            </tr>
+        </thead>
         <tbody>
             {% for time in results %}
-                <tr>
-                    {% if own_page %}
-                        <td style="width: 60px;">
-                            {% if time.puzzleImage is not null %}
-                                <img class="rounded-2" style="max-width: 50px; max-height: 50px;" loading="lazy" alt="" src="{{ time.puzzleImage|thumbnail('puzzle_small') }}">
-                            {% endif %}
-                        </td>
-                    {% endif %}
-                    <td>
-                        <a href="{{ own_page ? puzzle_path_from_result(time.puzzleId, category) : path('puzzle_detail', {puzzleId: time.puzzleId}) }}">{{ time.manufacturerName }} {{ time.puzzleName }}</a><br>
-                        <span class="text-muted">{{ 'pieces_count'|trans({'%count%': time.piecesCount})|raw }}</span>
+                {%- set puzzle_url = category is not null ? puzzle_path_from_result(time.puzzleId, category) : path('puzzle_detail', {puzzleId: time.puzzleId}) -%}
+                {%- set day = time.datePrecision.value == 'day' -%}
+                <tr class="result-row" data-controller="row-link" data-action="click->row-link#open">
+                    <td class="result-row-picture">
+                        <div class="position-relative diff-corner-host">
+                            <a href="{{ puzzle_url }}">{{ include('_puzzle_row_image.html.twig', {image: time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': time.manufacturerName ~ ' ' ~ time.puzzleName}), position: loop.index, ratio: null}) }}</a>
+                        </div>
                     </td>
-                    <td class="text-end text-nowrap">
+                    <td class="result-row-puzzle">
+                        <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ time.puzzleName }}">{{ time.puzzleName }}</a>
+                        <div class="ps-puzzle-meta">
+                            <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: time.piecesCount, brand: time.manufacturerName}, with_context = false) }}</span>
+                            {#- -#}
+                            <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span><time datetime="{{ result_date_machine(time.solvedAt, time.datePrecision) }}">{{ result_date(time.solvedAt, time.datePrecision, day ? 'compact' : 'medium') }}</time></span>
+                        </div>
+                    </td>
+                    <td class="result-row-labels">
+                        <div class="ps-tags">
+                            {%- if time.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
+                            {%- if time.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
+                            {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
+                        </div>
+                    </td>
+                    <td class="result-row-day result-row-wide"><time class="ps-date" datetime="{{ result_date_machine(time.solvedAt, time.datePrecision) }}">{{ result_date(time.solvedAt, time.datePrecision, 'compact') }}</time></td>
+                    <td class="result-row-time">
                         {#- A relay team's result (solo-and-relays.md §2): the total - never relax - linked to the result detail, which leads it to the event's round -#}
-                        {% if own_page and time.isRelay %}<a href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" class="text-decoration-none" rel="nofollow" data-testid="relay-result">{{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }} <span class="small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) }}</span></a>{% elseif time.time is not null %}<strong class="tabular-nums">{{ time.time|puzzlingTime }}</strong>{% elseif time.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: time.piecesPlaced, total: time.piecesCount, finished_later: time.finishedLaterSeconds, stacked: true}) }}{% else %}<span class="text-muted">{{ 'puzzle_add.mode.relax'|trans }}</span>{% endif %}<br>
-                        {% if own_page and time.suspicious %}
-                            {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}<br>
-                        {% endif %}
-                        <span class="text-muted">{{ result_date(time.solvedAt, time.datePrecision, own_page ? 'medium' : 'numeric') }}</span>
+                        <a class="ps-time-value" href="{{ path('puzzle_result_detail', {timeId: time.timeId}) }}" rel="nofollow" data-row-link-target="link"{% if time.isRelay %} data-testid="relay-result"{% else %} data-turbo-frame="modal-frame"{% endif %}>
+                            {%- if time.isRelay -%}
+                                {{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }}
+                                <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': time.relayPuzzleCount, '%time%': time.relayTotalSeconds|puzzlingTime}) }}</span>
+                            {%- elseif time.time is not null -%}
+                                {{ time.time|puzzlingTime }}
+                            {%- elseif time.piecesPlaced is not null -%}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: time.piecesPlaced, total: time.piecesCount, finished_later: time.finishedLaterSeconds, stacked: true, quiet_unit: true}) }}
+                            {%- else -%}
+                                {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
+                            {%- endif -%}
+                        </a>
                     </td>
                 </tr>
             {% endfor %}

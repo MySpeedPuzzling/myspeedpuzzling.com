@@ -148,6 +148,7 @@
                         {% if row.firstAttempt %}<span>{{ 'my_data.column.first_try'|trans }}</span>{% endif %}
                         {% if row.source is not null and row.source.value == 'spreadsheet_import' %}<span>{{ 'my_data.source.spreadsheet_import'|trans }}</span>{% endif %}
                     </span>
+                    {% if row.suspicious %}<span class="puzzle-row-facts">{{ include('_result_pill.html.twig', {kind: 'verification'}, with_context = false) }}</span>{% endif %}
                     {{ include('my_data/_row_own_fields.html.twig', {own_fields: own_fields, columns: columns, id: row.timeId}, with_context = false) }}
                     {% if row.waitingEventName is not null %}<span class="puzzle-row-meta" data-testid="my-data-waiting-link">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': row.waitingEventName}) }}</span>{% endif %}
                     <span class="my-data-side fw-medium">

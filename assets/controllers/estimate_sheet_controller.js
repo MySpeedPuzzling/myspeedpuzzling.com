@@ -70,7 +70,10 @@ export default class extends Controller {
         const url = new URL(frame.dataset.url, window.location.origin);
         url.searchParams.set('puzzle', this.puzzleValue);
         url.searchParams.set('return', window.location.pathname + window.location.search);
-        frame.innerHTML = '';
+        // Another puzzle's choices never stand under this one's numbers while they load
+        frame.replaceChildren(sheet.querySelector('[data-estimate-sheet-waiting]').content.cloneNode(true));
+        // An address that did not load before loads only when it is set anew
+        frame.removeAttribute('src');
         frame.setAttribute('src', url.pathname + url.search);
 
         if (frame.dataset.closesOnSubmit === undefined) {

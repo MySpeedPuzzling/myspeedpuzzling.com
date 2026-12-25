@@ -32,7 +32,8 @@ $result-row-ppm: 1200px;
 }
 
 .result-row,
-.times-row {
+.times-row,
+.puzzle-row-time {
     // The pieces placed stand where the time would, in its look
     .unfinished-result-badge {
         display: inline;
@@ -441,6 +442,12 @@ $result-row-ppm: 1200px;
             color: $text-soft;
             font-size: .875rem;
             font-weight: $font-weight-normal;
+        }
+
+        // A list without ⋯: the time keeps its room before the card's edge
+        .result-col-time:last-child,
+        .result-row-time:last-child {
+            padding-right: 20px;
         }
 
         // The puzzle's column takes what the others leave

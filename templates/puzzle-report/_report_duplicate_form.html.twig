@@ -20,7 +20,7 @@
     {% if ask_same_picture|default([]) is not empty %}
         {# The same barcode on both: the pictures decide, the fields stay as they were sent #}
         <div data-role="same-picture">
-            <h2 class="h5 text-center mb-3">{{ 'puzzle_box.same_picture.question'|trans }}</h2>
+            <h2 class="part-title text-center mb-3">{{ 'puzzle_box.same_picture.question'|trans }}</h2>
             {% if same_picture_box %}<p class="small text-center">{{ 'puzzle_box.same_picture.known_box'|trans({'%name%': same_picture_box}) }}</p>{% endif %}
             <div class="same-picture">
                 {% for shown in [puzzle]|merge(ask_same_picture|slice(0, 1)) %}

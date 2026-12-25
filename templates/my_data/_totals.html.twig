@@ -51,24 +51,28 @@
 
         {% if sums.unsolved > 0 %}
             {% embed '_fold.html.twig' with {fold: {title: 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}), more: true, class: 'fs-sm', test_id: 'my-data-pile'}} %}{% block body %}
-                <div class="row g-3 fs-sm">
+                <div class="row g-3">
                     {% if sums.unsolvedBrands is not empty %}
-                        <div class="col-12 col-sm-6">
-                            <h3 class="fs-sm fw-semibold mb-1">{{ 'collection_tools.totals.pile_brands'|trans }}</h3>
-                            <ul class="list-unstyled mb-0" data-testid="my-data-pile-brands">
+                        <div class="col-12 col-sm-6 pe-sm-4">
+                            <table class="small-table small-table-numbers small-table-tight" data-testid="my-data-pile-brands">
+                                <thead><tr><th scope="col">{{ 'collection_tools.totals.pile_brands'|trans }}</th><th scope="col">{{ 'collection_tools.totals.puzzles_label'|trans }}</th></tr></thead>
+                                <tbody>
                                 {% for brand in sums.unsolvedBrands %}
-                                    <li class="d-flex justify-content-between gap-3"><span class="text-truncate">{{ brand.name }}</span><span class="text-muted">{{ brand.puzzles|format_number }}</span></li>
+                                    <tr><th scope="row">{{ brand.name }}</th><td>{{ brand.puzzles|format_number }}</td></tr>
                                 {% endfor %}
-                            </ul>
+                                </tbody>
+                            </table>
                         </div>
                     {% endif %}
-                    <div class="col-12 col-sm-6">
-                        <h3 class="fs-sm fw-semibold mb-1">{{ 'collection_tools.totals.pile_pieces'|trans }}</h3>
-                        <ul class="list-unstyled mb-0" data-testid="my-data-pile-pieces">
+                    <div class="col-12 col-sm-6{{ sums.unsolvedBrands is not empty ? ' ps-sm-4' }}">
+                        <table class="small-table small-table-numbers small-table-tight" data-testid="my-data-pile-pieces">
+                            <thead><tr><th scope="col">{{ 'collection_tools.totals.pile_pieces'|trans }}</th><th scope="col">{{ 'collection_tools.totals.puzzles_label'|trans }}</th></tr></thead>
+                            <tbody>
                             {% for band, count in sums.unsolvedPieces|filter(count => count > 0) %}
-                                <li class="d-flex justify-content-between gap-3" data-band="{{ band }}"><span>{{ ('collection_tools.totals.band.' ~ band)|trans }}</span><span class="text-muted">{{ count|format_number }}</span></li>
+                                <tr data-band="{{ band }}"><th scope="row">{{ ('collection_tools.totals.band.' ~ band)|trans }}</th><td>{{ count|format_number }}</td></tr>
                             {% endfor %}
-                        </ul>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             {% endblock %}{% endembed %}

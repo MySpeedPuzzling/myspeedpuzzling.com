@@ -878,6 +878,11 @@
     .ts-wrapper {
         flex-direction: column;
         height: auto;
+
+        // The box holds the field and its open list: the arrow would stand in the middle of both, under the typed word
+        &.dropdown-active {
+            background-image: none;
+        }
     }
 
     .ts-dropdown {

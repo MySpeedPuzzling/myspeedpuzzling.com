@@ -593,7 +593,7 @@
                                 <i class="ci-add-user me-1"></i> {{ 'puzzle_add.group_puzzling'|trans }}
                             </button>
 
-                            <div class="card card-body shadow mb-3 {{ not has_group_players ? 'hidden' }}" data-toggle-target="group">
+                            <div class="card card-body result-form-box mb-3 {{ not has_group_players ? 'hidden' }}" data-toggle-target="group">
                                 <div data-add-copuzzler-target="puzzlersGroup" data-ppm-validator-target="groupPlayers">
                                     {% for filled_group_player in filled_group_players %}
                                         {{ include('_group_puzzler_input.html.twig', {
@@ -620,7 +620,7 @@
                         {# One-time events and series (MySpeedPuzzling finds the edition); editions by typing (competition-picker)
                            or from the preview's short list (series-edition-preview, fetched only once a series is chosen) -
                            docs/features/events-page/high-frequency-series.md "The form" #}
-                        <div class="card card-body mb-3 {{ not competition_filled ? 'hidden' }}"
+                        <div class="card card-body result-form-box mb-3 {{ not competition_filled ? 'hidden' }}"
                              data-toggle-target="competition"
                              data-controller="competition-picker series-edition-preview event-day-hint"
                              data-competition-picker-editions-url-value="{{ path('competition_picker_editions') }}"

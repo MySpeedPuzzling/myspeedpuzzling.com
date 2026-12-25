@@ -49,11 +49,14 @@
                     <ul>
                         {% for puzzle in puzzles %}
                             <li>
-                                <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="text-reset">{{ puzzle.puzzleName }}</a>
-                                <span class="text-muted">· {{ puzzle.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
-                                {% if names[puzzle.puzzleId] is defined %}
-                                    <span class="text-muted">· {{ names[puzzle.puzzleId] }}</span>
-                                {% endif %}
+                                <span class="facts-line">
+                                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="text-reset">{{ puzzle.puzzleName }}</a>
+                                    <span class="text-muted"><span class="facts-dot">·</span>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
+                                    <span class="text-muted"><span class="facts-dot">·</span>{{ puzzle.manufacturerName }}</span>
+                                    {% if names[puzzle.puzzleId] is defined %}
+                                        <span class="text-muted"><span class="facts-dot">·</span>{{ names[puzzle.puzzleId] }}</span>
+                                    {% endif %}
+                                </span>
                             </li>
                         {% endfor %}
                     </ul>
@@ -112,7 +115,7 @@
                                     <div class="fw-medium text-truncate">{{ row.puzzle.puzzleName }}</div>
                                     {{ include('puzzle/_name.html.twig', {name: row.puzzle.puzzleName, alternative_names: row.puzzle.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
                                     <div class="small text-muted text-truncate">
-                                        {{ row.puzzle.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': row.puzzle.piecesCount})|raw }}
+                                        {{ 'pieces_count'|trans({'%count%': row.puzzle.piecesCount})|raw }} · {{ row.puzzle.manufacturerName }}
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                                         {% if row.chip %}
@@ -167,7 +170,7 @@
                                         <span class="flex-grow-1 min-w-0">
                                             <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                             {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
-                                            <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
+                                            <span class="facts-line small text-muted"><span>{{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span><span><span class="facts-dot">·</span>{{ candidate.manufacturerName }}</span></span>
                                         </span>
                                         {% if this.hasInLibrary(candidate.puzzleId) %}
                                             {{ include('_label.html.twig', {kind: 'collection', label: 'multiscan.chip.in_library'|trans, class: 'flex-shrink-0', attributes: {'data-testid': 'multiscan-candidate-owned'}}, with_context = false) }}
@@ -505,7 +508,7 @@
                                     {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
-                                        <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
+                                        <span class="facts-line small text-muted"><span>{{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span><span><span class="facts-dot">·</span>{{ candidate.manufacturerName }}</span></span>
                                         {{ include('_label.html.twig', {kind: 'done', label: 'scan.suggestions.brand_code_matches'|trans ~ (candidate.puzzleIdentificationNumber ? ' · ' ~ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') : '')}, with_context = false) }}
                                     </span>
                                     <span class="small multiscan-choice-word">{{ 'scan.suggestions.this_one'|trans }}</span>
@@ -526,7 +529,7 @@
                                     <span class="flex-grow-1 min-w-0">
                                         <span class="multiscan-two-lines">{{ candidate.puzzleName }}</span>
                                         {{ include('puzzle/_name.html.twig', {name: candidate.puzzleName, alternative_names: candidate.puzzleAlternativeNames, class: 'text-truncate'}, with_context = false) }}
-                                        <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}{% if candidate.puzzleEan %} · <span class="font-monospace">{{ puzzle_eans(candidate.puzzleEan)|join(', ') }}</span>{% endif %}</span>
+                                        <span class="facts-line small text-muted"><span>{{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span><span><span class="facts-dot">·</span>{{ candidate.manufacturerName }}</span>{% if candidate.puzzleEan %}<span class="font-monospace"><span class="facts-dot">·</span>{{ puzzle_eans(candidate.puzzleEan)|join(', ') }}</span>{% endif %}</span>
                                     </span>
                                     <span class="small multiscan-choice-word">{{ 'multiscan.resolve.link'|trans }}</span>
                                 </button>

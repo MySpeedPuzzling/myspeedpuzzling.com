@@ -1,35 +1,7 @@
-<turbo-frame id="modal-frame">
-    <div data-controller="qr-code"
-         data-qr-code-image-url-value="{{ qr_image_url }}"
-         data-qr-code-puzzle-name-value="{{ puzzle.puzzleName }}">
-        <div class="modal-header border-0 pb-0">
-            <h5 class="modal-title">{{ 'qr_code.title'|trans }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-        </div>
-
-        <div class="modal-body text-center px-4 pb-4" id="qr-code-print-area">
-            <div class="d-inline-block p-3 mb-3">
-                <img src="{{ qr_image_url }}" alt="QR code" class="img-fluid" width="250" height="250" style="max-width: 250px;">
-            </div>
-
-            <p class="fw-medium mb-1">{{ puzzle.puzzleName }}</p>
-            <p class="text-muted small mb-3">
-                {% if puzzle.manufacturerName is not null %}{{ puzzle.manufacturerName }} &middot; {% endif %}{{ puzzle.piecesCount }} pcs
-            </p>
-
-            <div class="d-flex gap-2 justify-content-center">
-                {% if is_native_app() and native_bridge_component('share') %}{# the apps: Save = the native share sheet with the image (Save to Photos / Files) - a WebView cannot download #}<button type="button" class="btn btn-primary btn-sm" data-controller="share-image" data-share-image-image-url-value="{{ qr_image_url }}" data-share-image-title-value="{{ puzzle.puzzleName|slug }}-qr" data-action="share-image#shareImageAsset">
-                    <i class="bi bi-download me-1"></i> {{ 'qr_code.save'|trans }}
-                </button>{% else %}<a href="{{ qr_image_url }}" download="{{ puzzle.puzzleName|slug }}-qr.png" class="btn btn-primary btn-sm">
-                    <i class="bi bi-download me-1"></i> {{ 'qr_code.save'|trans }}
-                </a>
-{% endif %}
-                <button class="btn btn-outline-primary btn-sm" style="display: none;"
-                        {{ stimulus_target('qr-code', 'shareButton') }}
-                        data-action="qr-code#share">
-                    <i class="bi bi-share me-1"></i> {{ 'qr_code.share'|trans }}
-                </button>
-            </div>
-        </div>
-    </div>
-</turbo-frame>
+{% set note %}{% if puzzle.manufacturerName is not null %}{{ puzzle.manufacturerName }} · {% endif %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+{{ include('_qr_code_window.html.twig', {
+    image_url: qr_image_url,
+    file_name: puzzle.puzzleName|slug,
+    name: puzzle.puzzleName,
+    note: note,
+}, with_context = false) }}

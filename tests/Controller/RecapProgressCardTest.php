@@ -514,7 +514,12 @@ final class RecapProgressCardTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $html = (string) $browser->getResponse()->getContent();
-        $actions = strpos($html, 'class="recap-actions');
+        self::assertSame(
+            ['Add another result', 'Solved it again', 'All results'],
+            array_slice($browser->getCrawler()->filter('.rp-next .rp-next__item')->each(static fn (Crawler $link): string => trim($link->text())), 0, 3),
+            'What next is the same as after a time, each a button of its own',
+        );
+        $actions = strpos($html, 'class="rp-next"');
         $card = strpos($html, 'class="recap-card');
         self::assertNotFalse($actions);
         self::assertNotFalse($card);

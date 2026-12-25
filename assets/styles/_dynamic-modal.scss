@@ -86,3 +86,16 @@
         }
     }
 }
+
+// A QR code cut off cannot be scanned: in a low window it gets smaller (100cqh = the window's room, _window.scss `low-window`)
+.qr-code-picture {
+    max-width: 100%;
+    width: 280px;
+    width: min(280px, max(10rem, 100cqh - 19rem));
+    height: auto;
+
+    // A phone on its side: the words under it scroll
+    @container low-window (max-height: 26rem) {
+        width: max(6rem, 100cqh - 10.5rem);
+    }
+}

@@ -604,7 +604,6 @@ puzzle_result:
   "save": "Uložit"
   "cancel": "Zrušit"
   "close": "Zavřít"
-  "toggle_dropdown": "Rozbalit nabídku"
   "skip_to_content": "Přeskočit na obsah"
   "invalid_file_upload": "Soubor se nepodařilo nahrát."
   "add_new_brand": "Přidat jako novou značku"
@@ -2628,9 +2627,6 @@ badges:
   "meta":
     "title": "Puzzle zaznamenáno"
   "title": "Puzzle úspěšně zaznamenáno!"
-  "add_another": "Zaznamenat další puzzle"
-  "the_same_puzzle": "Zaznamenat stejné puzzle znovu"
-  "puzzle_detail": "Zobrazit detail puzzle"
   "manufacturer": "Výrobce"
   "pieces": "Dílky"
   "group_puzzlers": "Skládáno s"

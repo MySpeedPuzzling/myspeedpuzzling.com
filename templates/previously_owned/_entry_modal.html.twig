@@ -8,9 +8,11 @@
         <div class="modal-body">
             {{ include('previously_owned/_entry.html.twig', {entry: entry}, with_context = false) }}
         </div>
-        <div class="modal-footer justify-content-between">
-            {{ include('previously_owned/_delete.html.twig', {entry: entry, in_modal: true}, with_context = false) }}
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.close'|trans }}</button>
+        <div class="modal-footer">
+            {{ include('form/_end.html.twig', {
+                cancel: {words: 'forms.close'|trans, attributes: {'data-bs-dismiss': 'modal'}},
+                delete: {markup: include('previously_owned/_delete.html.twig', {entry: entry, in_modal: true}, with_context = false)},
+            }, with_context = false) }}
         </div>
     </div>
 </turbo-frame>

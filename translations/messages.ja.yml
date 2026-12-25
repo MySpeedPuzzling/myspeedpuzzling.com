@@ -560,7 +560,6 @@ loading_place:
   "remove": "削除"
   "add": "追加"
   "close": "閉じる"
-  "toggle_dropdown": "メニューを開く"
   "skip_to_content": "本文へスキップ"
   "invalid_file_upload": "ファイルをアップロードできませんでした。"
   "back": "戻る"
@@ -2844,9 +2843,6 @@ badges:
   "meta":
     "title": "パズル記録済み"
   "title": "パズルの記録が完了しました！"
-  "add_another": "別のパズルを記録"
-  "the_same_puzzle": "同じパズルをもう一度記録"
-  "puzzle_detail": "パズル詳細を見る"
   "manufacturer": "メーカー"
   "pieces": "ピース"
   "group_puzzlers": "一緒にパズルした人"

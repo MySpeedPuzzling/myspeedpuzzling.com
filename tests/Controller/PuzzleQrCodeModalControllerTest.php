@@ -53,6 +53,8 @@ final class PuzzleQrCodeModalControllerTest extends WebTestCase
             '/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '/qr-code.png',
             (string) $browser->getResponse()->getContent(),
         );
+        self::assertSelectorExists('.modal-footer .form-end-main[download$="-qr.png"]');
+        self::assertSelectorExists('.modal-footer .form-end-second[data-qr-code-target="shareButton"]');
     }
 
     public function testDropdownLinkToTheModalIsNofollow(): void

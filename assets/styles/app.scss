@@ -1069,20 +1069,6 @@ td.rank {
     }
 }
 
-// Action row of the recap pages shown after adding a time
-.recap-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem;
-
-    .btn {
-        display: inline-flex;
-        align-items: center;
-        gap: .375rem;
-    }
-}
-
 button[data-submit-prevention-target] {
     .spinner-border {
         display: none;

@@ -549,7 +549,6 @@ loading_place:
   "required_field": "¡Este campo es obligatorio!"
   "cancel": "Cancelar"
   "close": "Cerrar"
-  "toggle_dropdown": "Abrir menú"
   "skip_to_content": "Saltar al contenido"
   "invalid_file_upload": "Archivo no válido."
   "add": "Añadir"
@@ -2584,9 +2583,6 @@ badges:
   "meta":
     "title": "Puzzle registrado"
   "title": "¡Puzzle registrado con éxito!"
-  "add_another": "Registrar otro puzzle"
-  "the_same_puzzle": "Registrar el mismo puzzle de nuevo"
-  "puzzle_detail": "Ver detalle del puzzle"
   "manufacturer": "Fabricante"
   "pieces": "Piezas"
   "group_puzzlers": "Armado con"

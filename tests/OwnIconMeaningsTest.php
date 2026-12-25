@@ -35,7 +35,6 @@ final class OwnIconMeaningsTest extends TestCase
      * count can reach zero. Only for a meaning somebody decided on, never to get a new page through.
      */
     private const array GLYPHS_THAT_STAY = [
-        'templates/added_tracking_recap.html.twig' => ['ci-add' => 'the plus of "add another": the plus is the drawing'],
         'templates/pairs_and_teams/_team_card.html.twig' => ['ci-add' => 'the plus of "add a time": the plus is the drawing'],
         'templates/result_photos/_form_row.html.twig' => ['ci-add' => 'the plus of "add photos": the plus is the drawing'],
     ];

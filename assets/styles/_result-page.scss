@@ -468,9 +468,6 @@
 
     > .rp-next {
       grid-column: 1 / -1;
-      grid-template-columns: none;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
       order: -1;
     }
 
@@ -900,6 +897,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .625rem;
+
+  @media (min-width: 992px) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
 }
 
 .rp-next__item {

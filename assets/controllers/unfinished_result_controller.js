@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { chooseTranslation } from '../translation_choice.js';
 
 /**
  * "I didn't finish within the time limit" in the add / edit-time form
@@ -307,7 +308,7 @@ export default class extends Controller {
         const typed = this.hasPiecesTarget && /^\d{1,6}$/.test(this.piecesTarget.value.trim()) ? parseInt(this.piecesTarget.value.trim(), 10) : null;
 
         this.piecesLeftTarget.textContent = total && typed !== null && typed > 0 && typed < total
-            ? '· ' + this.text('pieces_left', { '%count%': String(total - typed) })
+            ? '· ' + this.piecesLeftText(total - typed)
             : '';
     }
 
@@ -320,6 +321,14 @@ export default class extends Controller {
         if (this.hasTimeHelpTarget) {
             this.timeHelpTarget.classList.toggle('d-none', !on);
         }
+    }
+
+    // The forms have a key of their own: the script of a tab opened before a deploy knows `pieces_left` as a plain text
+    // and gets this form in the edit modal - a key it does not know is an empty text there, an object would throw
+    piecesLeftText(count) {
+        const message = this.textsValue.pieces_left_forms;
+
+        return message ? (chooseTranslation(message.message, count, message.locale) ?? String(count)) : '';
     }
 
     text(key, parameters) {

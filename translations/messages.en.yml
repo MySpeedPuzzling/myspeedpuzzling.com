@@ -17005,7 +17005,7 @@ unfinished_result:
         round_line: "%round% · %minutes% min limit"
         over_limit: "%time% is over the %minutes% min limit of %round%. If the time ran out before you finished, turn on \"I didn't finish within the time limit\" - your time stays as the total time."
         pieces_placed: "Pieces placed when the time ran out"
-        pieces_left: "%count% pieces left"
+        pieces_left: "{1}1 piece left|[0,Inf[%count% pieces left"
         time_total: "Total time, if you finished it afterwards"
         time_total_help: "Leave empty if you stopped when the time ran out."
         pieces_required: "How many pieces did you place when the time ran out?"

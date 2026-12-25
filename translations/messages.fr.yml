@@ -16758,7 +16758,7 @@ unfinished_result:
         round_line: "%round% · limite de %minutes% min"
         over_limit: "%time% dépasse la limite de %minutes% min de %round%. Si le temps s'est écoulé avant que vous finissiez, activez « Je n'ai pas fini dans le temps imparti » : votre temps est gardé comme temps total."
         pieces_placed: "Pièces posées quand le temps s'est écoulé"
-        pieces_left: "encore %count% pièces"
+        pieces_left: "{0,1}encore %count% pièce|[2,Inf[encore %count% pièces"
         time_total: "Temps total, si vous l'avez fini ensuite"
         time_total_help: "Laissez vide si vous vous êtes arrêté(e) quand le temps s'est écoulé."
         pieces_required: "Combien de pièces avez-vous posées quand le temps s'est écoulé ?"

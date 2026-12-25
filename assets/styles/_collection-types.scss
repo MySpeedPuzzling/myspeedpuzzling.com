@@ -21,9 +21,9 @@
             min-width: 0;
         }
 
-        // Its middle on the middle of the name's first line, which stands lower by the row's own room
+        // Its middle (22px of the button) on the middle of the name's first line, which stands lower by the row's own room
         > .dropdown {
-            margin-top: .28125rem;
+            margin-top: calc(1.6875rem - 22px);
         }
     }
 }

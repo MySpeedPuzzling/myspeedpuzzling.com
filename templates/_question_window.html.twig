@@ -11,7 +11,7 @@
       - title, texts (list of plain words); title_attributes, text_attributes
       - form (optional): attributes of a <form> around it all, its hidden fields go into the block `fields`
       - yes: {words, attributes, danger} - `danger`: white with red words, something is gone afterwards
-      - other (optional): {words, attributes} - a second answer. With Cancel it makes three: they stand under each other
+      - other (optional): {words, attributes, danger} - a second answer. With Cancel it makes three: they stand under each other
       - no (optional): {words, attributes} - Cancel that closes the window; false where there is none
       - stacked (optional): true = two answers under each other on a computer too, where their words are too long for one row
     Block `fields`: what stands between the text and the buttons.
@@ -39,7 +39,7 @@
     <div class="question-buttons{{ stacked ? ' is-stacked' }}">
         {{ stacked ? button_yes : button_no }}
         {% if other is not null %}
-            <button {{ html_attr({class: ['btn', 'btn-outline-secondary'], type: 'button'}, other.attributes ?? {}) }}>{{ other.words }}</button>
+            <button {{ html_attr({class: ['btn', (other.danger ?? false) ? 'btn-delete' : 'btn-outline-secondary'], type: 'button'}, other.attributes ?? {}) }}>{{ other.words }}</button>
         {% endif %}
         {{ stacked ? button_no : button_yes }}
     </div>

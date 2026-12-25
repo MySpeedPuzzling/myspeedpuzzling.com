@@ -340,7 +340,8 @@ keeps as unlisted for the same key hang on the same unlisted puzzle and wait the
 ### Undo of a pairing
 
 `UndoUnlistedPairing` - the player's own, a finished pairing not older than 30 days (`UnlistedPairing::UNDO_DAYS`),
-never held by the safety switch. The same worker, the other way, exactly what the pairing recorded:
+never held by the safety switch. Its button asks first and says how many results and puzzles the pairing added. The same
+worker, the other way, exactly what the pairing recorded:
 
 - a result it made is deleted through `PuzzleSolvingTimeRepository::delete(…, ImportUndo)` (graveyard, tombstones,
   statistics by the delete's event, `CompensateXpForDeletedSolve`, achievements) - **unless it was changed since**

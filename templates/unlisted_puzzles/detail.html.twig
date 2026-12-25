@@ -114,7 +114,13 @@
                         {% if pairing.resultsKeptByUndo > 0 %}{{ 'unlisted_puzzles.pairing.kept_by_undo'|trans({'%number%': pairing.resultsKeptByUndo|plain_number}) }}{% endif %}
                     </p>
                 {% elseif working is null and pairing.finishedAt >= undo_until %}
-                    <form action="{{ path('unlisted_pairing_undo', {unlistedPuzzleId: puzzle.id, pairingId: pairing.id}) }}" method="post" class="mt-2">
+                    {% set added = [
+                        pairing.resultsAdded > 0 ? 'unlisted_puzzles.pairing.undo_added_results'|trans({'%count%': pairing.resultsAdded}),
+                        pairing.itemsAdded > 0 ? 'unlisted_puzzles.pairing.undo_added_puzzles'|trans({'%count%': pairing.itemsAdded}),
+                    ]|filter(words => words) %}
+                    {% set added = added|length == 2 ? 'unlisted_puzzles.pairing.undo_added_both'|trans({'%results%': added|first, '%puzzles%': added|last}) : added|first %}
+                    <form action="{{ path('unlisted_pairing_undo', {unlistedPuzzleId: puzzle.id, pairingId: pairing.id}) }}" method="post" class="mt-2"
+                          data-turbo-confirm="{{ added ? 'unlisted_puzzles.pairing.undo_confirm'|trans({'%added%': added}) : 'unlisted_puzzles.pairing.undo_confirm_nothing'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'unlisted_puzzles.pairing.undo_yes'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <p class="text-muted mb-2">{{ 'unlisted_puzzles.pairing.undo_hint'|trans }}</p>
                         <button type="submit" class="btn btn-delete w-100 text-wrap" style="min-height: 44px;" data-testid="unlisted-pairing-undo">

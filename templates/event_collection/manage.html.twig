@@ -110,7 +110,7 @@
                                     <form method="post" action="{{ path('event_collection_person_remove', {personId: person.personId}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token('event_collection') }}">
                                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                                        <button type="submit" class="mng-quiet" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': person_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': person_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
                                     </form>
                                 </li>
                             {% endfor %}

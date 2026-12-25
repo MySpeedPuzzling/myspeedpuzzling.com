@@ -37,6 +37,11 @@ registerHooks({
             return { url: esModules[specifier], format: 'module', shortCircuit: true };
         }
 
+        // Only a tap in the comparison's sheets asks for the live component
+        if (specifier === '@symfony/ux-live-component') {
+            return { url: 'data:text/javascript,export const getComponent = null', format: 'module', shortCircuit: true };
+        }
+
         if (specifier.endsWith('.css')) {
             return { url: emptyStub, format: 'module', shortCircuit: true };
         }
@@ -98,6 +103,7 @@ const { default: DynamicModalController } = await import('../assets/controllers/
 const { default: ToastController } = await import('../assets/controllers/toast_controller.js');
 const { default: DatepickerController } = await import('../assets/controllers/datepicker_controller.js');
 const { default: GalleryController } = await import('../assets/controllers/gallery_controller.js');
+const { default: ComparisonSheetController } = await import('../assets/controllers/comparison_sheet_controller.js');
 
 const { Modal, Dropdown, Collapse, Tab, Toast } = bootstrap;
 const application = Application.start(document.documentElement);
@@ -105,6 +111,7 @@ application.register('dynamic-modal', DynamicModalController);
 application.register('toast', ToastController);
 application.register('datepicker', DatepickerController);
 application.register('gallery', GalleryController);
+application.register('comparison-sheet', ComparisonSheetController);
 
 // The timers of the release, run when the scenario says so (the 600 ms wait is what keeps Turbo's copy for Back whole)
 let timers = [];
@@ -213,6 +220,22 @@ const scenarios = {
         window.removeEventListener('error', onError);
 
         return { greyFading, beforeWait, afterWait: Modal.getInstance(element) !== null, errors };
+    },
+
+    // The comparison's two sheets, one of them open: the release takes their windows before the controllers go
+    async comparisonSheetsLetGo() {
+        const errors = [];
+        const handleError = application.handleError;
+        application.handleError = (error, message) => errors.push(`${message}: ${error.message}`);
+        const sheet = (id, open) => `<div id="${id}" class="modal" data-controller="comparison-sheet" data-comparison-sheet-open-value="${open}"><div class="modal-dialog"></div></div>`;
+        const first = await visit(sheet('add', false) + sheet('swap', true));
+        const held = () => ['#add', '#swap'].filter((id) => Modal.getInstance(first.querySelector(id)) !== null).length;
+        const before = held();
+        await visit('<main>Next</main>');
+        runTimers();
+        application.handleError = handleError;
+
+        return { before, after: held(), errors };
     },
 
     // Chromium's hold on viewport-dependent pictures is on copies never shown (Turbo's Back copies): a page that went is

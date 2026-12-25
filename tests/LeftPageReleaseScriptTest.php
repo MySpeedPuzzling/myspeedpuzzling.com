@@ -48,6 +48,15 @@ final class LeftPageReleaseScriptTest extends TestCase
         self::assertSame([], $facts['errors']);
     }
 
+    public function testTheComparisonsSheetsGoWithoutAnErrorInTheConsole(): void
+    {
+        $facts = $this->scenario('comparisonSheetsLetGo');
+
+        self::assertSame(2, $facts['before']);
+        self::assertSame(0, $facts['after']);
+        self::assertSame([], $facts['errors']);
+    }
+
     public function testACopyNeverShownLetsGoOfItsPicturesWithoutFetchingAnything(): void
     {
         $facts = $this->scenario('picturesReleased');

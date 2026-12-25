@@ -27,14 +27,17 @@
         <div class="modal fade" tabindex="-1" aria-labelledby="push-soft-ask-title-{{ moment }}" aria-hidden="true" data-native-push-target="sheet">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
-                    <div class="modal-body text-center px-4 pt-4 pb-3">
+                    <div class="modal-body text-center">
                         <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary mb-3" style="width: 3.5rem; height: 3.5rem; font-size: 1.5rem;" aria-hidden="true">{{ own_icon('bell', 'line', 'bi') }}</div>
-                        <h2 class="h5 mb-2" id="push-soft-ask-title-{{ moment }}">{{ ('native_app.push.ask.' ~ moment ~ '.title')|trans }}</h2>
-                        <p class="text-muted mb-4">{{ ('native_app.push.ask.' ~ moment ~ '.text')|trans }}</p>
-                        <div class="d-grid gap-2">
-                            <button type="button" class="btn btn-primary" data-action="native-push#allow" data-testid="push-soft-ask-allow">{{ 'native_app.push.ask.allow'|trans }}</button>
-                            <button type="button" class="btn btn-quiet" data-action="native-push#notNow">{{ 'native_app.push.ask.not_now'|trans }}</button>
-                        </div>
+                        <h2 class="modal-title mb-2" id="push-soft-ask-title-{{ moment }}">{{ ('native_app.push.ask.' ~ moment ~ '.title')|trans }}</h2>
+                        <p class="text-muted mb-0">{{ ('native_app.push.ask.' ~ moment ~ '.text')|trans }}</p>
+                    </div>
+                    <div class="modal-footer">
+                        {{ include('form/_end.html.twig', {
+                            main: 'native_app.push.ask.allow'|trans,
+                            main_attributes: {type: 'button', 'data-action': 'native-push#allow', 'data-testid': 'push-soft-ask-allow'},
+                            cancel: {words: 'native_app.push.ask.not_now'|trans, attributes: {'data-action': 'native-push#notNow'}},
+                        }, with_context = false) }}
                     </div>
                 </div>
             </div>

@@ -11264,7 +11264,7 @@ series_pages:
     solo: "ソロ"
     pairs: "ペア"
     teams: "チーム"
-    search_placeholder: "日程やパズルを検索…"
+    search_placeholder: "日程かパズル"
     jump_to: "月へ移動"
     show_all: "すべて表示"
     round_results:

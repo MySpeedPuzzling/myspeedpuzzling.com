@@ -441,7 +441,7 @@ Events › Starling Puzzle Collective › Lantern Weekly Jam
 │ [TUE 13 OCT] Jam No. 219 · Online · 19:00 Central European Time    │
 │              In 4 days                    [Registration ↗]          │
 └─────────────────────────────────────────────────────────────────────┘
-[ Search dates or puzzles… ]
+[ ⌕ Date or puzzle ]
 [ Jump to a month ▾ ]   [All] [Solo] [Pairs] [Teams]
 Upcoming · 3                    (month headers, one row per session)
 page sections

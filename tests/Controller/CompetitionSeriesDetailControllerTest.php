@@ -220,7 +220,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
         self::assertCount(1, $bar);
         self::assertNotNull($bar->attr('hidden'), 'without JavaScript there is no filter bar');
         self::assertSame(['All', 'Solo', 'Pairs', 'Teams'], $bar->filter('[data-series-filter-target="chip"]')->each(static fn (Crawler $chip): string => trim($chip->text())));
-        self::assertSame('Search dates or puzzles…', $bar->filter('input[type="search"]')->attr('placeholder'));
+        self::assertSame('Date or puzzle', $bar->filter('input[type="search"]')->attr('placeholder'));
         $months = $bar->filter('select[data-series-filter-target="jump"] option[value!=""]');
         self::assertGreaterThanOrEqual(20, $months->count(), 'a month to jump to for every month with a date');
         // Nothing left: the script shows the sentence for the category, the typed text or both - one tap shows all again

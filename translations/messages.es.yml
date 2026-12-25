@@ -11273,7 +11273,7 @@ series_pages:
     solo: "Solo"
     pairs: "Parejas"
     teams: "Equipos"
-    search_placeholder: "Buscar fechas o puzzles…"
+    search_placeholder: "Fecha o puzzle"
     jump_to: "Ir a un mes"
     show_all: "Mostrar todo"
     round_results:

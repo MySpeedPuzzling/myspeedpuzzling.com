@@ -11360,7 +11360,7 @@ series_pages:
     solo: "Solo"
     pairs: "Duos"
     teams: "Équipes"
-    search_placeholder: "Rechercher une date ou un puzzle…"
+    search_placeholder: "Date ou puzzle"
     jump_to: "Aller à un mois"
     show_all: "Tout afficher"
     round_results:

@@ -11364,7 +11364,7 @@ series_pages:
     solo: "Sólo"
     pairs: "Dvojice"
     teams: "Týmy"
-    search_placeholder: "Hledat termíny nebo puzzle…"
+    search_placeholder: "Termín nebo puzzle"
     jump_to: "Přejít na měsíc"
     show_all: "Zobrazit vše"
     round_results:

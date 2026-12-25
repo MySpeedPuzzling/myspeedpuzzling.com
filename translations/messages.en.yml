@@ -11609,7 +11609,7 @@ series_pages:
     solo: "Solo"
     pairs: "Pairs"
     teams: "Teams"
-    search_placeholder: "Search dates or puzzles…"
+    search_placeholder: "Date or puzzle"
     jump_to: "Jump to a month"
     show_all: "Show all"
     round_results:

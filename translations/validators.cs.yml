@@ -69,6 +69,7 @@ organizer_form:
     too_long: "Použij nejvýš {{ limit }} znaků."
     link_invalid: "Zadej celou webovou adresu, např. https://example.com."
     positive: "Zadej číslo větší než 0."
+    number_required: "Zadej číslo."
     number_range: "Zadej číslo od {{ min }} do {{ max }}."
     minutes_required: "Zadej, kolik minut lidé mají."
     reveal_minutes_required: "Zadej počet minut, nebo 0."

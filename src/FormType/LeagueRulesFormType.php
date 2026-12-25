@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
@@ -217,6 +218,7 @@ final class LeagueRulesFormType extends AbstractType
         }
 
         $builder->add('penaltySecondsPerPiece', IntegerType::class, [
+            'field_mark' => FieldMark::None, // it always has an answer
             'label' => 'league_manage.rules.penalty_seconds_per_piece',
             'help' => $key('league_manage.rules.penalty_seconds_per_piece_help'),
             'constraints' => [new Range(min: 0, max: StandingRules::PENALTY_MAX)],
@@ -229,6 +231,7 @@ final class LeagueRulesFormType extends AbstractType
         ]);
 
         $builder->add('order', EnumType::class, [
+            'field_mark' => FieldMark::None, // it always has an answer
             'class' => StandingOrder::class,
             'expanded' => true,
             'label' => 'league_manage.rules.order',

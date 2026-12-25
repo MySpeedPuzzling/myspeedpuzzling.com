@@ -137,7 +137,7 @@
                         open: refused and form_landing(form, {'standing-rare': ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'missingRule']}) is not null,
                     }} %}{% block body %}
                         <div class="mng-form-card">
-                            {{ form_row(form.penaltySecondsPerPiece, {row_attr: {class: 'field mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
+                            {{ form_row(form.penaltySecondsPerPiece, {field_mark: 'none', row_attr: {class: 'field mng-field-narrow'}, attr: {class: 'mng-short-number'}}) }}
                             {{ form_row(form.penaliseFinishedMissing) }}
                             <fieldset data-standing-missing-rule>
                                 {{ include('form/_label.html.twig', {words: form.missingRule.vars.label|trans, tag: 'legend'}, with_context: false) }}

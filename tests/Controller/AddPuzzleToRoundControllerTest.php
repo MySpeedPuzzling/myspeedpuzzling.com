@@ -115,6 +115,22 @@ final class AddPuzzleToRoundControllerTest extends WebTestCase
         $this->assertSelectorExists(sprintf('input[name="%s[puzzleEans][0]"][value="6000-5533"]', $prefix));
     }
 
+    public function testANewPuzzleNeedsItsPiecesAndAChosenOneDoesNot(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $this->submitPuzzle($browser, 'A brand new round puzzle');
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextSame('.field:has(> [name$="[piecesCount]"]) .invalid-feedback', 'Enter how many pieces it has.');
+        $this->assertSelectorExists('input[name$="[puzzle]"][value="A brand new round puzzle"]');
+
+        $this->submitPuzzle($browser, PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseRedirects();
+    }
+
     public function testAddAndChooseAnotherStaysOnTheFormWithItsWayBack(): void
     {
         $browser = self::createClient();

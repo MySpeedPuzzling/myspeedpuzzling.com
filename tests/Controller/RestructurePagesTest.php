@@ -265,6 +265,15 @@ final class RestructurePagesTest extends WebTestCase
         self::assertSame('Puzzle Meetup Prague', $crawler->filter('input[name="create_organization_from_series_form[name]"]')->attr('value'));
         self::assertSame('puzzle-meetup-prague', $crawler->filter('input[name="create_organization_from_series_form[newSeriesSlug]"]')->attr('value'));
 
+        // Everything that is wrong is said in one round
+        $form = $crawler->selectButton($this->trans('restructure.to_organization.submit'))->form();
+        $form['create_organization_from_series_form[name]'] = '';
+        $form['create_organization_from_series_form[slug]'] = '!!!';
+        $crawler = $browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('#new-organization', 'Enter a name.');
+        self::assertSelectorTextContains('#new-organization', $this->trans('restructure.slug_invalid'));
+
         $form = $crawler->selectButton($this->trans('restructure.to_organization.submit'))->form();
         $form['create_organization_from_series_form[name]'] = 'Prague Puzzle Club';
         $form['create_organization_from_series_form[slug]'] = OrganizationFixture::ORGANIZATION_RIVERBEND_SLUG;

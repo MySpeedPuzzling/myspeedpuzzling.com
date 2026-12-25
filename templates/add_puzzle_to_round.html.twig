@@ -39,7 +39,7 @@
                 {{ form_row(form.puzzle, {'attr': {'data-time-form-autocomplete-target': 'puzzle'}}) }}
 
                 <div data-time-form-autocomplete-target="newPuzzle" class="mng-new-puzzle d-none">
-                    {{ form_row(form.piecesCount) }}
+                    {{ form_row(form.piecesCount, {field_mark: 'needed', attr: {'aria-required': 'true'}}) }}
                     <div class="field">
                         {{ form_label(form.puzzlePhoto) }}
                         {{ include('photo_stash/_photo_drop_area.html.twig', {
@@ -57,6 +57,7 @@
             {{ include('organizer/_section_head.html.twig', {title: 'event_manage.puzzles.secret_title'|trans}, with_context: false) }}
             <div class="mng-card mng-form-card" id="puzzle-secret">
                 {{ form_row(form.hideUntilRoundStarts, {
+                    'help_stays': true,
                     'attr': {'data-action': 'change->time-form-autocomplete#toggleHideOptions'},
                     'help': revealed_right_away
                         ? 'competition.round_puzzle.form.hide_help_round_started'|trans({'%date%': organizer_moment(round.automaticRevealAt, round.displayTimezone, round.timezoneAssumed)})

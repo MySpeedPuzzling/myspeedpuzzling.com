@@ -70,10 +70,12 @@ final class CreateOrganizationFromSeriesController extends AbstractController
             $form->addError(new FormError($this->translator->trans('restructure.to_organization.already_in_organization')));
         }
 
+        // Before isValid(): an address that cannot be one is said together with everything else that is wrong
+        $slug = $form->isSubmitted() ? $this->slugOf($form->get('slug')) : null;
+        $newSeriesSlug = $form->isSubmitted() ? $this->slugOf($form->get('newSeriesSlug')) : null;
+
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            $slug = $this->slugOf($form->get('slug'), $data->slug);
-            $newSeriesSlug = $this->slugOf($form->get('newSeriesSlug'), $data->newSeriesSlug);
             $newSeriesName = $data->newSeriesName !== null && trim($data->newSeriesName) !== '' && trim($data->newSeriesName) !== $series->name
                 ? trim($data->newSeriesName)
                 : null;
@@ -130,9 +132,11 @@ final class CreateOrganizationFromSeriesController extends AbstractController
      *
      * @param FormInterface<mixed> $field
      */
-    private function slugOf(FormInterface $field, null|string $typed): null|string
+    private function slugOf(FormInterface $field): null|string
     {
-        if ($typed === null || trim($typed) === '') {
+        $typed = $field->getData();
+
+        if (is_string($typed) === false || trim($typed) === '') {
             return null;
         }
 

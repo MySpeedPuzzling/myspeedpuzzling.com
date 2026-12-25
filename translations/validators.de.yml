@@ -69,6 +69,7 @@ organizer_form:
     too_long: "Verwende höchstens {{ limit }} Zeichen."
     link_invalid: "Gib eine vollständige Webadresse ein, z.B. https://example.com."
     positive: "Gib eine Zahl über 0 ein."
+    number_required: "Gib eine Zahl ein."
     number_range: "Gib eine Zahl von {{ min }} bis {{ max }} ein."
     minutes_required: "Gib an, wie viele Minuten die Teilnehmer haben."
     reveal_minutes_required: "Gib die Minuten ein, oder 0."

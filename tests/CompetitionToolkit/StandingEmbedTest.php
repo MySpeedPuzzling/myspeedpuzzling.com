@@ -218,6 +218,8 @@ final class StandingEmbedTest extends WebTestCase
                 'lg-pill-ink' => '#4b5160',
                 'lg-muted' => '#5b616d',
                 'lg-total-hover' => '#e9edf3',
+                'lg-amber-ink' => '#6b4600',
+                'lg-amber-soft' => '#fff6e0',
             ],
         ];
         $styles = dirname(__DIR__, 2) . '/assets/styles/';

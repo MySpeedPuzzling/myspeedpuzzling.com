@@ -41,29 +41,31 @@
                         {% for item in request_overview.items %}
                             {% set asks = item.status.value == 'waiting' %}
                             <div class="card card-body p-3">
-                                <div class="d-flex gap-2 align-items-center">
-                                    <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
-                                    <div class="flex-grow-1 min-width-0">
-                                        <div class="fw-medium" id="request-puzzle-{{ item.itemId }}">{{ item.puzzleName }}</div>
-                                        <div class="fs-sm text-muted">{{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} · {{ item.manufacturerName }}{% endif %}</div>
-
-                                        {% if not asks %}
-                                            <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
-                                                {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
-                                                {% if item.status.value == 'yes' and club %}
-                                                    <a class="fs-sm text-decoration-underline" href="{{ path('organization_detail', {slug: request_overview.organizationSlug}) }}#collections">{{ 'organization_collection.ask.lend_from_collection'|trans }}</a>
-                                                {% elseif item.status.value == 'yes' %}
-                                                    {% if has_membership %}
-                                                        <a class="fs-sm text-decoration-underline" data-turbo-frame="modal-frame"
-                                                           href="{{ path('lend_puzzle', {puzzleId: item.puzzleId, borrower: request_overview.counterpartCode}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
-                                                    {% else %}
-                                                        <a class="fs-sm text-decoration-underline" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
-                                                    {% endif %}
-                                                {% endif %}
-                                            </div>
+                                {{ include('messaging/_puzzle.html.twig', {
+                                    puzzle_id: item.puzzleId,
+                                    link: false,
+                                    name: item.puzzleName,
+                                    name_id: 'request-puzzle-' ~ item.itemId,
+                                    pieces: item.piecesCount,
+                                    brand: item.manufacturerName,
+                                    image: item.image,
+                                    asked: true,
+                                }, with_context = false) }}
+                                {% if not asks %}
+                                    <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
+                                        {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
+                                        {% if item.status.value == 'yes' and club %}
+                                            <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('organization_detail', {slug: request_overview.organizationSlug}) }}#collections">{{ 'organization_collection.ask.lend_from_collection'|trans }}</a>
+                                        {% elseif item.status.value == 'yes' %}
+                                            {% if has_membership %}
+                                                <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame"
+                                                   href="{{ path('lend_puzzle', {puzzleId: item.puzzleId, borrower: request_overview.counterpartCode}) }}">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
+                                            {% else %}
+                                                <a class="btn btn-sm btn-outline-primary btn-hit" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'borrow_request.detail.lend_to'|trans({'%name%': name}) }}</a>
+                                            {% endif %}
                                         {% endif %}
                                     </div>
-                                </div>
+                                {% endif %}
                                 {% if asks %}
                                     <fieldset class="mt-2" aria-labelledby="request-puzzle-{{ item.itemId }}">
                                         {% for answer in ['yes', 'not_owned', 'declined'] %}
@@ -106,29 +108,32 @@
                 <div class="d-flex flex-column gap-2 mb-3">
                     {% for item in request_overview.items %}
                         <div class="card card-body p-3">
-                            <div class="d-flex gap-2 align-items-center">
-                                <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
-                                <div class="flex-grow-1 min-width-0">
-                                    <div class="fw-medium">{{ item.puzzleName }}</div>
-                                    <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
-                                        {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
-                                        {% if item.status.value == 'yes' and not club %}
-                                            {% if has_membership %}
-                                                <a class="fs-sm text-decoration-underline" data-turbo-frame="modal-frame"
-                                                   href="{{ path('borrow_puzzle', {puzzleId: item.puzzleId, owner: request_overview.counterpartCode}) }}">{{ 'wishlist_availability.got_it'|trans }}</a>
-                                            {% else %}
-                                                <a class="fs-sm text-decoration-underline" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'wishlist_availability.got_it'|trans }}</a>
-                                            {% endif %}
-                                        {% endif %}
-                                        {% if item.status.isOpen %}
-                                            <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
-                                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                                <input type="hidden" name="itemId" value="{{ item.itemId }}">
-                                                <button type="submit" class="link-button link-button--quiet">{{ 'borrow_request.detail.withdraw_one'|trans }}</button>
-                                            </form>
-                                        {% endif %}
-                                    </div>
-                                </div>
+                            {{ include('messaging/_puzzle.html.twig', {
+                                puzzle_id: item.puzzleId,
+                                link: false,
+                                name: item.puzzleName,
+                                pieces: item.piecesCount,
+                                brand: item.manufacturerName,
+                                image: item.image,
+                                asked: true,
+                            }, with_context = false) }}
+                            <div class="d-flex flex-wrap align-items-center gap-2 btn-hit-row">
+                                {{ include('borrow_requests/_status_badge.html.twig', {status: item.status}) }}
+                                {% if item.status.value == 'yes' and not club %}
+                                    {% if has_membership %}
+                                        <a class="btn btn-sm btn-outline-primary btn-hit" data-turbo-frame="modal-frame"
+                                           href="{{ path('borrow_puzzle', {puzzleId: item.puzzleId, owner: request_overview.counterpartCode}) }}">{{ 'wishlist_availability.got_it'|trans }}</a>
+                                    {% else %}
+                                        <a class="btn btn-sm btn-outline-primary btn-hit" href="#" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ 'wishlist_availability.got_it'|trans }}</a>
+                                    {% endif %}
+                                {% endif %}
+                                {% if item.status.isOpen %}
+                                    <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                        <input type="hidden" name="itemId" value="{{ item.itemId }}">
+                                        <button type="submit" class="link-button link-button--quiet">{{ 'borrow_request.detail.withdraw_one'|trans }}</button>
+                                    </form>
+                                {% endif %}
                             </div>
                         </div>
                     {% endfor %}

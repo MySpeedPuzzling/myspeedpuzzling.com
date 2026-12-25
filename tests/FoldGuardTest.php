@@ -57,7 +57,6 @@ final class FoldGuardTest extends TestCase
         'league_manage/teams.html.twig' => [2, self::FORM],
         'league_manage/weeks.html.twig' => [4, 'forms to add, a menu, and the head of a finished week, which folds the rows of its own card'],
         'league_ranking/settings.html.twig' => [1, self::FORM],
-        'listing_requests/ask_sheet_modal.html.twig' => [1, self::FORM],
         'manage_page_sections.html.twig' => [1, self::FORM],
         'membership/_benefits.html.twig' => [1, self::ROW],
         'my_data/_columns.html.twig' => [1, self::MENU],

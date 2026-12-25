@@ -100,6 +100,8 @@ together in one place (`_place.html.twig`, `data-controller="filter-sheet"`).
 - "Clear all" empties the filters, never the typed search and never the sort. On a phone it stands beside the count, on a
   computer at the end of the row. While nothing is found it stands only in the empty place (`_nothing_found.html.twig`), so
   there are never two in view.
+- "Clear all" in an empty place goes away with it: the focus then stands on the first link or button of the list that came back,
+  nothing scrolls (`data-clears-filters`, `assets/cleared_filters.js`).
 
 The count of the list and its sort (`_sort.html.twig`) share the line under the row. A line of the sort can be `locked` (for
 members) or stand under a line (`line_above`). The sort's button shows the order's name

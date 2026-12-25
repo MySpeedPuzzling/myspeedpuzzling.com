@@ -23,6 +23,8 @@
 {%- set in_browser = in_browser|default(null) -%}
 {%- set filtered = filters > 0 or (in_browser ?? 0) > 0 -%}
 {%- set clear = filtered and clear|default(null) ? {label: 'puzzle_search.filters.clear_all'|trans}|merge(clear) : null -%}
+{#- The focus goes to the list that comes back (assets/cleared_filters.js) -#}
+{%- set clear = clear ? clear|merge({attributes: {'data-clears-filters': ''}|merge(clear.attributes|default({}))}) : null -%}
 {%- set clear_search = searched ? clear_search|default(null) : null -%}
 {%- if is_native_app() -%}
     {%- set same_list = {'data-turbo-action': 'replace'} -%}

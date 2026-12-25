@@ -31,7 +31,7 @@
 
 <div class="ls-list">
 {% if result.isEmpty %}
-    {% set clear = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+    {% set clear = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
     {% set criteria = result.criteria %}
     {% set period_words = criteria.period.value == 'custom'
         ? (criteria.customFrom ? criteria.customFrom|format_date('medium') : '…') ~ ' – ' ~ (criteria.customTo ? criteria.customTo|format_date('medium') : '…')

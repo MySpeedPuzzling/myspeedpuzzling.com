@@ -290,7 +290,7 @@
     {# Results grid #}
     {% if items is empty %}
         {% set mp_typed = this.search|trim %}
-        {% set mp_clear_filters = {attributes: {'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
+        {% set mp_clear_filters = {attributes: {'data-clears-filters': '', 'data-action': 'live#action', 'data-live-action-param': 'clearFilters'}} %}
         <div class="ls-list">
             {% if mp_chosen|keys == ['wishlist'] and mp_typed == '' and this.puzzleName is null %}
                 {{ include('_nothing_here.html.twig', {

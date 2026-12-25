@@ -44,6 +44,7 @@
     font-weight: normal;
     // A long one wraps on a phone (Czech, German) instead of running out of the card
     white-space: normal;
+    text-wrap: balance;
     text-align: start;
     color: $gray-700;
     text-decoration: underline;

@@ -29,19 +29,19 @@
 {% macro label(week, index, season_word) %}{% if week.name is not empty %}{{ week.name }}{% else %}{{ 'league_manage.week_label'|league_trans({'%n%': '<span data-organizer-edit-form-number>' ~ index ~ '</span>'})|raw }}{% endif %}{% endmacro %}
 
 {% macro week_fields(name, week, index, league_id, season_word) %}
+    {% set id = name|replace({'][': '-', '[': '-', ']': ''}) %}
     <div class="mng-fields">
-        <label><span class="form-label d-block">{{ 'league_manage.weeks.name'|trans }}</span>
-            <input type="text" class="form-control" name="{{ name }}[name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|league_trans({'%n%': index}) }}" data-organizer-edit-form-numbered="{{ 'league_manage.week_label'|league_trans({'%n%': '%n%'}) }}">
-        </label>
-        <label><span class="form-label d-block">{{ 'league_manage.weeks.starts_on'|trans }}</span>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.name'|trans, for: id ~ '-name'}, with_context: false) }}
+            <input type="text" class="form-control" id="{{ id }}-name" name="{{ name }}[name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|league_trans({'%n%': index}) }}" data-organizer-edit-form-numbered="{{ 'league_manage.week_label'|league_trans({'%n%': '%n%'}) }}">
+        </div>
+        <div class="field">
+            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.starts_on'|trans, for: id ~ '-startsOn'}, with_context: false) }}
             {# Date picker (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
-            <input type="text" class="form-control date-picker" name="{{ name }}[startsOn]" value="{{ week.startsOn }}" autocomplete="off" placeholder="{{ 'organizer.choose_day'|trans }}" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
-            <span class="form-text d-block">{{ 'league_manage.weeks.starts_on_help'|league_trans }}</span>
-        </label>
-        <label class="mng-check mng-field--wide">
-            <input type="checkbox" class="form-check-input" name="{{ name }}[counts]" value="1"{{ week.counts ? ' checked' }}>
-            <span>{{ 'league_manage.weeks.counts_label'|league_trans }}<small>{{ 'league_manage.weeks.counts_help'|league_trans }}</small></span>
-        </label>
+            <input type="text" class="form-control date-picker" id="{{ id }}-startsOn" name="{{ name }}[startsOn]" aria-describedby="{{ id }}-startsOn-help" value="{{ week.startsOn }}" autocomplete="off" placeholder="{{ 'organizer.choose_day'|trans }}" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
+            {{ include('form/_help.html.twig', {words: 'league_manage.weeks.starts_on_help'|league_trans, id: id ~ '-startsOn-help'}, with_context: false) }}
+        </div>
+        {{ include('form/_choice.html.twig', {id: id ~ '-counts', name: name ~ '[counts]', checked: week.counts, words: 'league_manage.weeks.counts_label'|league_trans, help: 'league_manage.weeks.counts_help'|league_trans, class: 'mng-field--wide'}, with_context: false) }}
     </div>
 {% endmacro %}
 
@@ -124,6 +124,7 @@
             {% for week in weeks %}
                 {% set i = loop.index0 %}
                 {% set name = 'weeks[' ~ i ~ ']' %}
+                {% set id = name|replace({'][': '-', '[': '-', ']': ''}) %}
                 {% set title = _self.label(week, loop.index, season_word) %}
                 {% set nights_count = week.nights|length %}
                 {# A league's manager removes no week with a night they could not put back (LeagueRounds::assertMayLeave()); one that another week has too stays in the league #}
@@ -146,7 +147,7 @@
                             {{ include('organizer/_edit_summary.html.twig', {of: title|striptags}, with_context: false) }}
                             <div class="mng-edit-panel">
                                 {{ _self.week_fields(name, week, loop.index, league_id, season_word) }}
-                                <noscript><label class="d-block mt-3"><span class="form-label d-block">{{ 'league_manage.weeks.position'|trans }}</span><input type="number" class="form-control" name="{{ name }}[position]" value="{{ loop.index }}" min="1" style="width: 6rem;"></label></noscript>
+                                <noscript>{{ include('form/_label.html.twig', {words: 'league_manage.weeks.position'|trans, for: id ~ '-position', class: 'mt-3'}, with_context: false) }}<input type="number" class="form-control" id="{{ id }}-position" name="{{ name }}[position]" value="{{ loop.index }}" min="1" style="width: 6rem;"></noscript>
                                 <div class="mng-edit-actions">
                                     <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
                                     <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
@@ -207,8 +208,9 @@
                             <div class="mng-edit-panel">
                                 {% if candidates is empty %}<p class="mb-2">{{ 'league_manage.weeks.add_none'|trans }}</p>{% else %}
                                 <div class="mng-fields">
-                                    <label class="mng-field--wide"><span class="form-label d-block">{{ 'league_manage.weeks.which_night'|trans }}</span>
-                                        <select class="form-select" name="{{ name }}[add][roundId]"{% if add_error %} aria-invalid="true" aria-describedby="add-error"{% endif %}>
+                                    <div class="field mng-field--wide">
+                                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.which_night'|trans, for: id ~ '-add-roundId'}, with_context: false) }}
+                                        <select class="form-select{{ add_error ? ' is-invalid' }}" id="{{ id }}-add-roundId" name="{{ name }}[add][roundId]"{% if add_error %} aria-invalid="true" aria-describedby="add-error"{% endif %}>
                                             <option value="">{{ 'league_manage.weeks.choose_night'|trans }}</option>
                                             {% for group in [events, other_events] %}{% for event_id, event_name in group %}
                                                 {% set of_event = free|filter(c => c.competitionId == event_id) %}
@@ -224,32 +226,31 @@
                                                 </optgroup>
                                             {% endif %}
                                         </select>
-                                        {% if add_error %}<span class="mng-field-error d-block" id="add-error" data-league-week-add-error>{{ error }}</span>{% endif %}
-                                    </label>
+                                        {% if add_error %}{{ include('form/_error.html.twig', {words: error, id: 'add-error', attributes: {'data-league-week-add-error': ''}}, with_context: false) }}{% endif %}
+                                    </div>
                                     {% if divisions is not empty %}
                                         <fieldset class="mng-field--wide">
-                                            <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>
+                                            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.who_plays'|trans, tag: 'legend'}, with_context: false) }}
                                             <input type="hidden" name="{{ name }}[add][divisionIds][]" value="">
                                             <div class="mng-ticks">
                                                 {% for division in divisions %}<label class="mng-tick"><input type="checkbox" class="form-check-input" name="{{ name }}[add][divisionIds][]" value="{{ division.id.toString }}" data-organizer-edit-form-carry="add_divisions[]"{{ chosen and division.id.toString|lower in chosen.divisionIds ? ' checked' }}>{{ division.name }}</label>{% endfor %}
                                             </div>
                                         </fieldset>
                                     {% endif %}
-                                    <label><span class="form-label d-block">{{ 'league_manage.weeks.place'|trans }}</span>
-                                        <input type="text" class="form-control" name="{{ name }}[add][place]" value="{{ chosen ? chosen.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place_placeholder'|trans }}" list="league-week-places" data-organizer-edit-form-carry="add_place" data-league-week-add-place>
-                                    </label>
+                                    <div class="field">
+                                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.place'|trans, for: id ~ '-add-place'}, with_context: false) }}
+                                        <input type="text" class="form-control" id="{{ id }}-add-place" name="{{ name }}[add][place]" value="{{ chosen ? chosen.place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" placeholder="{{ 'league_manage.weeks.place_placeholder'|trans }}" list="league-week-places" data-organizer-edit-form-carry="add_place" data-league-week-add-place>
+                                    </div>
                                     {% if sides is not empty %}
-                                        <label><span class="form-label d-block">{{ 'league_manage.weeks.side'|trans }}</span>
-                                            <select class="form-select" name="{{ name }}[add][sideId]" data-organizer-edit-form-carry="add_side">
+                                        <div class="field">
+                                            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.side'|trans, for: id ~ '-add-sideId'}, with_context: false) }}
+                                            <select class="form-select" id="{{ id }}-add-sideId" name="{{ name }}[add][sideId]" data-organizer-edit-form-carry="add_side">
                                                 <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
                                                 {% for side in sides %}<option value="{{ side.id.toString }}"{{ chosen and side.id.toString|lower == chosen.sideId ? ' selected' }}>{{ side.name }}</option>{% endfor %}
                                             </select>
-                                        </label>
+                                        </div>
                                     {% endif %}
-                                    <label class="mng-check mng-field--wide">
-                                        <input type="checkbox" class="form-check-input" name="{{ name }}[add][makeUp]" value="1" data-organizer-edit-form-carry="add_make_up"{{ chosen and chosen.makeUp ? ' checked' }}>
-                                        <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|league_trans }}</small></span>
-                                    </label>
+                                    {{ include('form/_choice.html.twig', {id: id ~ '-add-makeUp', name: name ~ '[add][makeUp]', checked: chosen and chosen.makeUp, words: 'league_manage.weeks.make_up_night'|trans, help: 'league_manage.weeks.make_up_note'|league_trans, input_attributes: {'data-organizer-edit-form-carry': 'add_make_up'}, class: 'mng-field--wide'}, with_context: false) }}
                                 </div>
                                 {% endif %}
                                 <div class="mng-edit-actions">
@@ -311,9 +312,10 @@
                                         <div class="mng-edit-panel">
                                             <input type="hidden" name="rename[{{ n }}][event]" value="{{ event_id }}">
                                             <input type="hidden" name="rename[{{ n }}][from]" value="{{ key }}">
-                                            <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.place_name'|trans }}</span>
-                                                <input type="text" class="form-control mng-field-narrow" name="rename[{{ n }}][to]" value="{{ place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" data-league-week-place-rename="{{ place }}">
-                                            </label>
+                                            <div class="field">
+                                                {{ include('form/_label.html.twig', {words: 'league_manage.weeks.place_name'|trans, for: 'place-' ~ n ~ '-to'}, with_context: false) }}
+                                                <input type="text" class="form-control mng-field-narrow" id="place-{{ n }}-to" name="rename[{{ n }}][to]" value="{{ place }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueWeekRound::PLACE_MAX_LENGTH') }}" data-league-week-place-rename="{{ place }}">
+                                            </div>
                                             <div class="mng-edit-actions">
                                                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
                                                 <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>

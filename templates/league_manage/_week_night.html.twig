@@ -9,6 +9,8 @@
 #}
 {% import 'competition/_start_time_hint.html.twig' as start_time_hint %}
 {% set league_id = league.id.toString %}
+{# The ids of its fields #}
+{% set id = name|replace({'][': '-', '[': '-', ']': ''}) %}
 {% set night_places = fact ? (places[fact.competitionId].places ?? {}) : {} %}
 {# The place it is played at now; its own name stands in the facts when it says more #}
 {% set title = fact ? (night.place ?: (fact.ownName ?: fact.competitionName)) : 'league_manage.weeks.night_gone'|trans %}
@@ -55,16 +57,17 @@
                     {% set week_from = (weeks[week_index].startsOn ?? '') ?: null %}
                     {% set week_to = week_from ? week_from|date_modify('+6 days')|date('Y-m-d') : null %}
                     {% set week_name = (weeks[week_index].name ?? '') ?: 'league_manage.week_label'|league_trans({'%n%': week_index + 1}) %}
-                    <div data-controller="league-night-day"
+                    <div class="field" data-controller="league-night-day"
                          data-league-night-day-week-from-value="{{ week_from }}" data-league-night-day-week-to-value="{{ week_to }}"
                          data-league-night-day-event-from-value="{{ fact.eventFrom }}" data-league-night-day-event-to-value="{{ fact.eventTo }}">
-                        <label class="d-block" id="{{ night.anchor }}-day"><span class="form-label d-block">{{ 'league_manage.weeks.night_day'|trans }}</span>
-                            <input type="text" class="form-control date-picker{{ field_error == 'day' ? ' is-invalid' }}" name="{{ name }}[day]" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day data-league-night-day-target="field"{% if not fact.dayKnown %} placeholder="{{ 'league_wizard.places.changing_day_placeholder'|trans }}"{% endif %}
-                                   {%- if field_error == 'day' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-day-error"{% endif %}
+                        <div id="{{ night.anchor }}-day">
+                            {{ include('form/_label.html.twig', {words: 'league_manage.weeks.night_day'|trans, for: id ~ '-day'}, with_context: false) }}
+                            <input type="text" class="form-control date-picker{{ field_error == 'day' ? ' is-invalid' }}" id="{{ id }}-day" name="{{ name }}[day]" aria-describedby="{{ field_error == 'day' ? night.anchor ~ '-day-error ' }}{{ id }}-day-help" value="{{ shown.day }}" autocomplete="off" data-league-week-round-day data-league-night-day-target="field"{% if not fact.dayKnown %} placeholder="{{ 'league_wizard.places.changing_day_placeholder'|trans }}"{% endif %}
+                                   {%- if field_error == 'day' %} aria-invalid="true"{% endif %}
                                    data-datepicker-options="{{ ({dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (field_error == 'day' ? ' is-invalid')}|merge(fact.dayKnown ? {} : {minDate: fact.day|date('Y-m-d', 'UTC'), maxDate: fact.day|date_modify('+6 days')|date('Y-m-d', 'UTC')}))|json_encode }}">
-                        </label>
-                        {% if field_error == 'day' %}<span class="invalid-feedback d-block" id="{{ night.anchor }}-day-error" data-league-week-round-error>{{ error }}</span>{% endif %}
-                        <span class="form-text d-block">{{ fact.dayKnown ? 'league_manage.weeks.night_day_help'|league_trans : 'league_manage.weeks.night_day_unknown_help'|trans({'%date%': week_first_day(fact.startsAt, fact.timezone, 'MMMd')}) }}</span>
+                            {% if field_error == 'day' %}{{ include('form/_error.html.twig', {words: error, id: night.anchor ~ '-day-error', attributes: {'data-league-week-round-error': ''}}, with_context: false) }}{% endif %}
+                            {{ include('form/_help.html.twig', {words: fact.dayKnown ? 'league_manage.weeks.night_day_help'|league_trans : 'league_manage.weeks.night_day_unknown_help'|trans({'%date%': week_first_day(fact.startsAt, fact.timezone, 'MMMd')}), id: id ~ '-day-help'}, with_context: false) }}
+                        </div>
                         {% set outside_week = shown.day and week_from and (shown.day < week_from or shown.day > week_to) %}
                         {% set outside_event = shown.day and fact.eventFrom and fact.eventTo and (shown.day < fact.eventFrom or shown.day > fact.eventTo) %}
                         <span class="mng-field-note" data-league-night-day-target="outsideWeek" data-league-night-outside="week"{% if not outside_week %} hidden{% endif %}>
@@ -81,27 +84,23 @@
                         {% for other in evening %}
                             {% set other_fact = nights[other.roundId] %}
                             {% set other_divisions = divisions|filter(d => d.id.toString|lower in other.divisionIds)|map(d => d.name)|join(' & ') %}
-                            <label class="mng-check mt-2" data-league-week-round-also-move="{{ other.roundId }}">
-                                <input type="checkbox" class="form-check-input" name="{{ name }}[alsoMove][]" value="{{ other.roundId }}" checked>
-                                <span>{{ (fact.dayKnown ? 'league_manage.weeks.also_move' : 'league_manage.weeks.also_set_day')|trans({'%night%': other_divisions ?: (other_fact.ownName ?: other_fact.roundName), '%when%': (other_fact.dayKnown ? other_fact.day|events_date('MMMEd') : week_of(other_fact.startsAt, other_fact.timezone, 'MMMd', true)) ~ (other_fact.time ? ', ' ~ other_fact.startsAt|date('H:i', other_fact.timezone))}) }}</span>
-                            </label>
+                            {{ include('form/_choice.html.twig', {id: id ~ '-alsoMove-' ~ other.roundId, name: name ~ '[alsoMove][]', value: other.roundId, checked: true, words: (fact.dayKnown ? 'league_manage.weeks.also_move' : 'league_manage.weeks.also_set_day')|trans({'%night%': other_divisions ?: (other_fact.ownName ?: other_fact.roundName), '%when%': (other_fact.dayKnown ? other_fact.day|events_date('MMMEd') : week_of(other_fact.startsAt, other_fact.timezone, 'MMMd', true)) ~ (other_fact.time ? ', ' ~ other_fact.startsAt|date('H:i', other_fact.timezone))}), attributes: {'data-league-week-round-also-move': other.roundId}}, with_context: false) }}
                         {% endfor %}
                     </div>
-                    <div {{ start_time_hint.controller({label: zone_label}) }}>
-                        <label class="d-block"><span class="form-label d-block">{{ 'league_manage.weeks.night_time'|trans }}</span>
-                            <input type="text" class="form-control date-picker{{ field_error == 'time' ? ' is-invalid' }}" name="{{ name }}[time]" value="{{ shown.time }}" placeholder="18:30" autocomplete="off" data-league-week-round-time data-start-time-hint-target="field"
-                                   data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}" data-datepicker-morning="{{ 'start_time_hint.morning'|trans }}"
-                                   {%- if field_error == 'time' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-time-error"{% endif %}
-                                   data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
-                        </label>
-                        {% if field_error == 'time' %}<span class="invalid-feedback d-block" id="{{ night.anchor }}-time-error" data-league-week-round-error>{{ error }}</span>{% endif %}
+                    <div class="field" {{ start_time_hint.controller({label: zone_label}) }}>
+                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.night_time'|trans, for: id ~ '-time'}, with_context: false) }}
+                        <input type="text" class="form-control date-picker{{ field_error == 'time' ? ' is-invalid' }}" id="{{ id }}-time" name="{{ name }}[time]" value="{{ shown.time }}" placeholder="18:30" autocomplete="off" data-league-week-round-time data-start-time-hint-target="field"
+                               data-datepicker-unreadable="{{ 'league_manage.weeks.time_unreadable'|trans }}" data-datepicker-morning="{{ 'start_time_hint.morning'|trans }}"
+                               {%- if field_error == 'time' %} aria-invalid="true" aria-describedby="{{ night.anchor }}-time-error"{% endif %}
+                               data-datepicker-options="{{ constant('SpeedPuzzling\\Web\\FormType\\LeagueWizardPlaceFormType::START_TIME_OPTIONS') }}">
+                        {% if field_error == 'time' %}{{ include('form/_error.html.twig', {words: error, id: night.anchor ~ '-time-error', attributes: {'data-league-week-round-error': ''}}, with_context: false) }}{% endif %}
                         {{ start_time_hint.help(zone_label, 'form-text', true) }}
                         {{ start_time_hint.alert(shown.time, zone_label) }}
                     </div>
                 {% endif %}
                 {% if divisions is not empty %}
                     <fieldset class="mng-field--wide" data-league-week-round-divisions>
-                        <legend class="form-label">{{ 'league_manage.weeks.who_plays'|trans }}</legend>
+                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.who_plays'|trans, tag: 'legend'}, with_context: false) }}
                         <input type="hidden" name="{{ name }}[divisionIds][]" value="">
                         <div class="mng-ticks">
                             {% for division in divisions %}
@@ -112,8 +111,9 @@
                 {% endif %}
                 {# Where the night is played - one of its event's places (renamed under "Places", never split here) - and which side plays there #}
                 {% if night_places is not empty or night.place is not empty %}
-                    <label><span class="form-label d-block">{{ 'league_manage.weeks.place'|trans }}</span>
-                        <select class="form-select" name="{{ name }}[place]" data-league-week-round-place>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.place'|trans, for: id ~ '-place'}, with_context: false) }}
+                        <select class="form-select" id="{{ id }}-place" name="{{ name }}[place]" aria-describedby="{{ id }}-place-help" data-league-week-round-place>
                             <option value="">{{ 'league_manage.weeks.no_place'|trans }}</option>
                             {% for place in night_places %}
                                 <option value="{{ place }}"{{ night.place is not empty and night.place|lower == place|lower ? ' selected' }}>{{ place }}</option>
@@ -122,33 +122,32 @@
                                 <option value="{{ night.place }}" selected>{{ night.place }}</option>
                             {% endif %}
                         </select>
-                        <span class="form-text d-block">{{ 'league_manage.weeks.place_new_hint'|trans }}</span>
-                    </label>
+                        {{ include('form/_help.html.twig', {words: 'league_manage.weeks.place_new_hint'|trans, id: id ~ '-place-help'}, with_context: false) }}
+                    </div>
                 {% endif %}
                 {% if sides is not empty %}
-                    <label><span class="form-label d-block">{{ 'league_manage.weeks.side'|trans }}</span>
-                        <select class="form-select" name="{{ name }}[sideId]" data-league-week-round-side>
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.side'|trans, for: id ~ '-sideId'}, with_context: false) }}
+                        <select class="form-select" id="{{ id }}-sideId" name="{{ name }}[sideId]" data-league-week-round-side>
                             <option value="">{{ 'league_manage.weeks.no_side'|trans }}</option>
                             {% for side in sides %}
                                 <option value="{{ side.id.toString }}"{{ night.sideId is not null and night.sideId|lower == side.id.toString|lower ? ' selected' }}>{{ side.name }}</option>
                             {% endfor %}
                         </select>
-                    </label>
+                    </div>
                 {% elseif night.sideId is not null %}
                     <input type="hidden" name="{{ name }}[sideId]" value="{{ night.sideId }}">
                 {% endif %}
                 {# A night whose day is not known yet moves its start along with its week - its event's organiser's to do #}
                 {% if weeks|length > 1 and (not fact or fact.dayKnown or fact.mayEdit) %}
-                    <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|league_trans }}</span>
-                        <select class="form-select" name="{{ name }}[week]">
+                    <div class="field">
+                        {{ include('form/_label.html.twig', {words: 'league_manage.weeks.week'|league_trans, for: id ~ '-week'}, with_context: false) }}
+                        <select class="form-select" id="{{ id }}-week" name="{{ name }}[week]">
                             {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index}) }}</option>{% endfor %}
                         </select>
-                    </label>
+                    </div>
                 {% endif %}
-                <label class="mng-check mng-field--wide">
-                    <input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ night.makeUp ? ' checked' }}>
-                    <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|league_trans }}</small></span>
-                </label>
+                {{ include('form/_choice.html.twig', {id: id ~ '-makeUp', name: name ~ '[makeUp]', checked: night.makeUp, words: 'league_manage.weeks.make_up_night'|trans, help: 'league_manage.weeks.make_up_note'|league_trans, class: 'mng-field--wide'}, with_context: false) }}
             </div>
             <div class="mng-edit-actions">
                 <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>

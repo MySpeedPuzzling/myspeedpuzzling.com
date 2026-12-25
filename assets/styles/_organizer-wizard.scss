@@ -197,7 +197,7 @@
 .wz-main.wz-main--form,
 .wz-main.wz-main--lists {
     .mng-card--list {
-        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times label, .wz-card-body, .wz-facts > div, .wz-rounds > li, .wz-date');
+        @include list-edge-to-edge('.mng-row, .mng-card-head, .mng-card-foot, .wz-times .field-choice, .wz-card-body, .wz-facts > div, .wz-rounds > li, .wz-date');
 
         @media (max-width: 575.98px) {
             border-width: 1px 0;
@@ -341,6 +341,11 @@ a.wz-step-line {
     font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.35;
+
+    // The shared mark shows only in a field's label by itself (components/_field.scss)
+    > .field-optional {
+        display: inline;
+    }
 }
 
 .wz-q-help {
@@ -1728,28 +1733,18 @@ html.platform-android .wz-main--form {
         border-top: 1px solid $mng-line;
     }
 
-    label {
-        display: flex;
-        gap: .875rem;
-        align-items: flex-start;
-        padding: .75rem 1rem;
+    // The whole row is the tick's target, up to the card's edge
+    .field-choice {
+        padding-right: 1rem;
+        padding-left: 1rem;
 
         @include media-breakpoint-up(md) {
-            padding: .75rem 1.25rem;
+            padding-right: 1.25rem;
+            padding-left: 1.25rem;
         }
 
-        &[for] {
-            cursor: pointer;
-
-            &:hover {
-                background: $gray-100;
-            }
-        }
-
-        > .bi,
-        > .form-check-input {
-            flex: none;
-            margin-top: .1875rem;
+        &:has(> input:enabled):hover {
+            background: $gray-100;
         }
     }
 
@@ -1758,13 +1753,20 @@ html.platform-android .wz-main--form {
     }
 }
 
-.wz-time-what {
-    flex: 1;
-    min-width: 0;
+// The puzzle's name and, at the end of the line, the time
+.wz-time-line {
+    display: flex;
+    gap: .875rem;
+    justify-content: space-between;
+
+    > .mng-row-title {
+        min-width: 0;
+    }
 }
 
 .wz-time {
     flex: none;
+    color: $mng-ink; // also in a row that is linked already, its tick is fixed
     font-variant-numeric: tabular-nums;
 }
 

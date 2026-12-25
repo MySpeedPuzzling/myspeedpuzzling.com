@@ -78,7 +78,7 @@ final class EventWizardBasicsFormType extends AbstractType
                 'constraints' => [new NotBlank(message: 'organizer_form.start_time_required')],
                 // A time picker (datepicker_controller.js: our list with a mouse, the device's own on a phone), "HH:MM"
                 'attr' => [
-                    'placeholder' => '10:00',
+                    'placeholder' => 'event_wizard.basics.start_time_example',
                     'autocomplete' => 'off',
                     'class' => 'date-picker',
                     'data-datepicker-options' => '{"noCalendar": true, "enableTime": true, "time_24hr": true, "dateFormat": "H:i"}',

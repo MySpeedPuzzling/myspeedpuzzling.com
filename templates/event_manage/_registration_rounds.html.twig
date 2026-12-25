@@ -10,13 +10,14 @@
     {{ include('organizer/_section_head.html.twig', {title: 'round_registration.settings.title'|trans, help: 'round_registration.settings.help'|trans}, with_context: false) }}
     <div class="mng-card mng-form-card rr-choice{{ refused ? ' is-open' }}" id="registration-rounds">
         <label class="mng-switch-line">
-            {{ form_widget(form.registrationByRound, {label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'registration-by-round-help'}}) }}
+            {#- A wrong number of places is said under its own round, the switch is not what is wrong -#}
+            {{ form_widget(form.registrationByRound, {valid: form.registrationByRound.vars.valid or places_error is not null, label: false, attr: {class: 'rr-choice-input', role: 'switch', 'aria-describedby': 'registration-by-round-help'}}) }}
             <span>
                 <span class="mng-option-title">{{ 'round_registration.settings.switch'|trans }}</span>
                 <span class="mng-option-text" id="registration-by-round-help">{{ 'round_registration.settings.switch_help'|trans }}</span>
             </span>
         </label>
-        {{ form_errors(form.registrationByRound) }}
+        {% if places_error is null %}{{ form_errors(form.registrationByRound) }}{% endif %}
         {% do form.registrationByRound.setRendered %}
 
         {# What the switch does to the people there are - said beside it, only once it is turned the other way #}
@@ -77,7 +78,7 @@
                                 <input type="number" min="1" max="{{ constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX') }}" inputmode="numeric" class="form-control{{ places_error == round.id ? ' is-invalid' }}" name="round_places[{{ round.id }}]" value="{{ typed.capacity }}" placeholder="{{ 'round_registration.settings.no_limit'|trans }}" aria-label="{{ 'round_registration.settings.places_of'|trans({'%round%': round.name}) }}" data-round-places-target="place"{% if places_error == round.id %} aria-invalid="true" aria-describedby="round-places-error"{% endif %}>
                                 <span aria-hidden="true">{{ 'round_registration.settings.places_unit'|trans }}</span>
                             </div>
-                            {% if places_error == round.id %}{{ include('form/_error.html.twig', {words: 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')}, 'validators'), id: 'round-places-error'}, with_context: false) }}{% endif %}
+                            {% if places_error == round.id %}{{ include('form/_error.html.twig', {words: 'organizer_form.number_range'|trans({'{{ min }}': 1, '{{ max }}': constant('SpeedPuzzling\\Web\\Message\\ChangeCompetitionRegistrationSettings::CAPACITY_MAX')|plain_number}, 'validators'), id: 'round-places-error'}, with_context: false) }}{% endif %}
                         </div>
                         {% endfor %}
                     {% endblock %}{% endembed %}

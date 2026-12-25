@@ -157,7 +157,9 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         $crawler = $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         self::assertCount(4, $crawler->filter('[data-event-wizard-starts-error]'));
-        self::assertStringContainsString('Choose the day and type the time', $crawler->filter('[data-event-wizard-starts-row="0"]')->text());
+        // Every row says why, for the eyes too
+        self::assertCount(4, $crawler->filter('[data-event-wizard-starts-row] [data-event-wizard-starts-error]:not(.visually-hidden):contains("Choose the day and type the time")'));
+        self::assertCount(0, $crawler->filter('[data-event-wizard-starts-error] .visually-hidden'));
         self::assertSame(0, $this->roundsCount($competitionId));
 
         // One row's day outside the event, one without its time: said on those rows, still nothing created

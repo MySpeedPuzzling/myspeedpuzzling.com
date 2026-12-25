@@ -156,9 +156,10 @@ final class CompetitionStandingsPagesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/manage-event-standings/' . self::WS_COMPETITION . '/new');
         self::assertCount(1, $crawler->filter('details#standing-rare:not([open])'));
-        $this->submitForm($crawler, ['name' => '', 'category' => 'solo', 'penaltySecondsPerPiece' => '99999', 'roundIds' => $this->soloRounds]);
+        $this->submitForm($crawler, ['name' => '', 'category' => 'solo', 'penaltySecondsPerPiece' => '99999', 'roundIds' => []]);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.mng-ticks--rounds ~ .invalid-feedback', 'Choose at least one round.');
         $fold = $this->browser->getCrawler()->filter('details#standing-rare[open]');
         self::assertCount(1, $fold);
         self::assertSame('99999', $fold->filter('input[name$="[penaltySecondsPerPiece]"]')->attr('value'));

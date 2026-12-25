@@ -70,6 +70,9 @@ Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.
 Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
 before any message, and each field points at its own with `aria-describedby`.
 
+A group (ticks, circles, option cards) has its error below the group, like a field has it below its box, never between the question
+and its answers. A list of rows: every wrong row says what is missing in it, also when it is the same in all of them.
+
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).
 

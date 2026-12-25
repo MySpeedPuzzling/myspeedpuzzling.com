@@ -239,10 +239,8 @@
                                 <div>{{ 'event_wizard.structure.start_time'|trans }}</div>
                             </div>
                         {% endif %}
-                        {%- set refusal = null -%}
                         {% for index, row in form.rows %}
                             {%- set round = planned[index] -%}
-                            {#- The same refusal of several rounds is read once; the other rows are only marked -#}
                             {%- set row_refusal = row.vars.valid or row.vars.errors|length == 0 ? null : (row.vars.errors|first).message -%}
                             {#- What is missing in the row, else its day (outside the event's days) -#}
                             {%- set refused_time = row_refusal is not null and row.time.vars.value is empty -%}
@@ -263,8 +261,7 @@
                                     {{ form_widget(row.time, {attr: {class: 'form-control date-picker' ~ (refused_time ? ' is-invalid'), autocomplete: 'off', 'data-datepicker-options': {noCalendar: true, enableTime: true, time_24hr: true, dateFormat: 'H:i'}|json_encode, 'data-start-time-hint-target': 'field'}}) }}
                                 </div>
                                 {{ start_time_hint.alert(row.time.vars.value, start_zone_label, 'wz-cell-all', true) }}
-                                {% if not row.vars.valid %}<div class="wz-cell-all{{ row_refusal is not null and row_refusal == refusal ? ' visually-hidden' }}" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
-                                {%- set refusal = row_refusal ?? refusal -%}
+                                {% if not row.vars.valid %}<div class="wz-cell-all" data-event-wizard-starts-error>{{ form_errors(row) }}</div>{% endif %}
                             </div>
                         {% endfor %}
                     </div>

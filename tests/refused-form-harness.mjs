@@ -82,8 +82,12 @@ const scenarios = {
         assert.deepEqual([document.getElementById('outer').open, document.getElementById('inner').open, focused()], [true, true, 'wrong']);
     },
     async 'a message about a group: its first tick'() {
-        await page(`${good}<fieldset class="field"><legend>Rounds</legend><p class="invalid-feedback">Choose at least one round.</p><input type="checkbox" id="round"><input type="checkbox" id="other"></fieldset>`);
+        await page(`${good}<fieldset class="field"><legend>Rounds</legend><input type="checkbox" id="round"><input type="checkbox" id="other"><p class="invalid-feedback">Choose at least one round.</p></fieldset>`);
         assert.equal(focused(), 'round');
+    },
+    async 'the places of one round: its row, not the whole card'() {
+        await page('<div class="rr-setting"><input id="right"></div><div class="rr-setting" id="place"><input type="checkbox" id="offered"><input id="places" class="is-invalid"><p class="invalid-feedback">Enter a number.</p></div>');
+        assert.deepEqual([focused(), scrolledTo.id], ['places', 'place']);
     },
     async 'a hidden field and an empty message are passed over'() {
         await page(`<input type="hidden" class="is-invalid" id="unseen"><div hidden><input class="is-invalid" id="folded"></div><p class="invalid-feedback"></p>${wrong}`);

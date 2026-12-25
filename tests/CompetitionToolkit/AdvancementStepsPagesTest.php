@@ -179,8 +179,8 @@ final class AdvancementStepsPagesTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-controller~="organizer-landing"] [data-organizer-refused]', 'This is not saved yet');
-        self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round the qualified come from.');
-        self::assertSelectorTextContains('[data-advancement-step-form]', 'Choose at least one round they go into.');
+        // Each below the ticks it is about
+        self::assertSame(['Choose at least one round the qualified come from.', 'Choose at least one round they go into.'], $this->browser->getCrawler()->filter('[data-advancement-step-form] .mng-ticks ~ .invalid-feedback')->each(static fn ($error): string => trim($error->text())));
         self::assertStringNotContainsString('advancement_step.refused', (string) $this->browser->getResponse()->getContent());
 
         $translator = self::getContainer()->get(TranslatorInterface::class);

@@ -59,8 +59,7 @@
         </div>
 
         <div class="card card-body mb-4" data-results-import-check
-             data-controller="results-import-check"
-             data-results-import-check-busy-value="{{ 'results_import.check.busy'|trans }}">
+             data-controller="results-import-check">
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <form method="post" action="{{ path('results_import_check', {slug: organization.slug, sourceId: source_id}) }}" class="m-0" data-action="submit->results-import-check#start">
                     <input type="hidden" name="_token" value="{{ csrf_token('results_import_check_' ~ source_id) }}">

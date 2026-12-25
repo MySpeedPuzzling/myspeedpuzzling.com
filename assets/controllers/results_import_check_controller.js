@@ -2,15 +2,14 @@ import { Controller } from '@hotwired/stimulus';
 
 /*
  * "Check sheet" on the organization's Results import page (docs/features/event-results-import/results-import-page.md):
- * reading the sheet from Google takes seconds, so the moment the form is sent the button says what is happening, a
- * moving bar and a running count of seconds show it is alive, and after a while a line says a big sheet takes longer.
+ * reading the sheet from Google takes seconds, so the moment the form is sent the button's icon turns, a line says what is
+ * happening, a moving bar and a running count of seconds show it is alive, and after a while a line says a big sheet takes longer.
  * Nothing here is needed for the check itself - without the script the form is sent as before.
  */
 export default class extends Controller {
     static targets = ['button', 'status', 'elapsed', 'slow'];
 
     static values = {
-        busy: String,
         slowAfter: { type: Number, default: 8 },
     };
 
@@ -40,9 +39,10 @@ export default class extends Controller {
 
         if (this.hasButtonTarget) {
             const spinner = document.createElement('span');
-            spinner.className = 'spinner-border spinner-border-sm me-2';
+            spinner.className = 'spinner-border spinner-border-sm me-1';
             spinner.setAttribute('aria-hidden', 'true');
-            this.buttonTarget.replaceChildren(spinner, document.createTextNode(this.busyValue));
+            // In place of the button's icon: its words stay, the line over the bar says what is happening
+            this.buttonTarget.querySelector('i')?.replaceWith(spinner);
             // Turbo switches the button off itself - a form sent without Turbo still sends its token first
             setTimeout(() => {
                 this.buttonTarget.disabled = true;

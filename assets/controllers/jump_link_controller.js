@@ -20,12 +20,15 @@ export default class extends Controller {
      * The calm one, for a page of texts: the browser's own jump. It glides, the keyboard goes on from the place, a folded
      * part opens itself (`hashchange`). In place of the history entry, so Back leaves the page. On the link or on what holds
      * the links. Web only (`is_web()`): in the apps such a tap is the shell's (docs/features/mobile-apps/native-chrome.md).
+     * `data-jump-link-instant-param="true"` = the same without the glide, where parts load as they come into view: they
+     * grow while it passes them, and it would end beside its place.
      */
     glide(event) {
         const link = event.target.closest('a[href^="#"]');
         const id = decodeURIComponent((link?.getAttribute('href') ?? '').slice(1));
+        const target = id === '' ? null : document.getElementById(id);
 
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || id === '' || document.getElementById(id) === null) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || target === null) {
             return;
         }
 
@@ -33,6 +36,10 @@ export default class extends Controller {
         window.location.replace(`#${encodeURIComponent(id)}`);
         // The entry stays the one Turbo knows, with the place it was scrolled to
         session.history.replace(new URL(window.location.href), session.history.restorationIdentifier);
+
+        if (event.params?.instant) {
+            this.atOnce(target);
+        }
     }
 
     jump(event) {
@@ -50,13 +57,7 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-
-        // `behavior: 'instant'` is not known to every browser this site supports - an invalid value throws
-        const root = document.documentElement;
-        const before = root.style.scrollBehavior;
-        root.style.scrollBehavior = 'auto';
-        target.scrollIntoView({ block: 'start' });
-        root.style.scrollBehavior = before;
+        this.atOnce(target);
         // As the browser's own jump does: a field takes the focus (a list of mistakes), anything else ignores this
         target.focus({ preventScroll: true });
 
@@ -64,5 +65,14 @@ export default class extends Controller {
         if (window.location.hash !== `#${id}`) {
             window.history.replaceState(window.history.state, '', `#${id}`);
         }
+    }
+
+    atOnce(target) {
+        // `behavior: 'instant'` is not known to every browser this site supports - an invalid value throws
+        const root = document.documentElement;
+        const before = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        target.scrollIntoView({ block: 'start' });
+        root.style.scrollBehavior = before;
     }
 }

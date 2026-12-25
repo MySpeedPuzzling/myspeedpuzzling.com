@@ -28,26 +28,30 @@
             {{ include('previously_owned/_empty.html.twig') }}
         {% else %}
             <p class="fs-sm text-muted mb-2" id="previously-owned-count" data-testid="previously-owned-count">{{ 'previously_owned.count'|trans({'%count%': entries|length}) }}</p>
-            <ul class="list-unstyled previously-owned-list mb-0">
+            <ul class="puzzle-rows-compact">
                 {% for row in entries %}
-                    <li id="previously-owned-{{ row.entryId }}" class="previously-owned-row" data-testid="previously-owned-row">
-                        <a href="{{ path('previously_owned_entry', {entryId: row.entryId}) }}" data-turbo-frame="modal-frame"
-                           class="previously-owned-link">
-                            <span class="previously-owned-picture">
-                                {{ lazy_puzzle_image(row.image, 'puzzle_small', row.puzzleName, loop.index, 56, 'rounded', 56, row.imageRatio) }}
-                            </span>
-                            <span class="previously-owned-text">
-                                <span class="previously-owned-name">{{ row.puzzleName }}</span>
-                                <span class="d-block fs-xs text-muted">{{ row.manufacturerName ?? '' }}{{ row.manufacturerName ? ' · ' }}{{ 'pieces_count_short'|trans({'%count%': row.piecesCount})|raw }}</span>
-                                <span class="facts-line facts-line--auto fs-xs text-muted">
-                                    {{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}
-                                    {% if row.photoCount > 0 %}
-                                        <span>{{ own_icon('photo', 'line', 'bi me-1') }}{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</span>
-                                    {% endif %}
-                                </span>
-                            </span>
-                            <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
-                        </a>
+                    {% set count %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
+                    {% set left %}
+                        <div class="puzzle-row-more-facts facts-line facts-line--auto">
+                            {{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}
+                            {% if row.photoCount > 0 %}
+                                <span>{{ own_icon('photo', 'line', 'bi me-1') }}{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</span>
+                            {% endif %}
+                        </div>
+                    {% endset %}
+                    <li id="previously-owned-{{ row.entryId }}" data-testid="previously-owned-row">
+                        {{ include('puzzle/_row_compact.html.twig', {
+                            puzzle_id: row.puzzleId,
+                            href: path('previously_owned_entry', {entryId: row.entryId}),
+                            frame: 'modal-frame',
+                            name: row.puzzleName,
+                            image: row.image,
+                            ratio: row.imageRatio,
+                            brand: row.manufacturerName,
+                            meta: [count, row.manufacturerName],
+                            under_facts: left,
+                            position: loop.index,
+                        }, with_context = false) }}
                     </li>
                 {% endfor %}
             </ul>

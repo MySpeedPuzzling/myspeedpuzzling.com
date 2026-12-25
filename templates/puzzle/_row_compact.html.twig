@@ -9,7 +9,8 @@
       - secret (bool, optional): the picture is kept secret for now - a tile instead of it. Pass no puzzle_id with it: nothing on
         the page may lead to the puzzle
       - link (bool, optional, default true): false where a tap must not lead away (over a message being written)
-      - href (optional): the puzzle's page is the default; the whole row opens it
+      - href (optional): the puzzle's page is the default; the whole row opens it. frame (optional, default _top): `modal-frame`
+        when it opens in a window
       - statuses, with_difficulty, tier (optional): the small discs on the picture, see puzzle/_row_picture.html.twig
       - number (null|string: a row that is only the puzzle), note (null|string): a few words under the number. A longer note is the first of `facts`
       - bar (null|int): percent of a bar before the number where the list is wide, a picture of the same number
@@ -31,7 +32,7 @@
     <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
         <div class="puzzle-row-head">
             {% if linked and (link ?? true) -%}
-                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="_top" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}" title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
+                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="{{ frame|default('_top') }}" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}" title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
             {%- else -%}
                 <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %}>{{ name }}</span>
             {%- endif %}

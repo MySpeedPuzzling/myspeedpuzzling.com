@@ -675,50 +675,7 @@
     }
 }
 
-// My data's tab "Previously owned": a calm list, each row one tap into its sheet
-.previously-owned-list {
-    border-top: 1px solid var(--#{$prefix}border-color-translucent);
-}
-
-.previously-owned-row {
-    border-bottom: 1px solid var(--#{$prefix}border-color-translucent);
-}
-
-.previously-owned-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 72px;
-    padding: 0.5rem 0.25rem;
-    color: inherit;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-        background: $gray-100;
-    }
-}
-
-.previously-owned-picture {
-    flex: 0 0 56px;
-    width: 56px;
-    display: flex;
-    justify-content: center;
-}
-
-.previously-owned-text {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.previously-owned-name {
-    display: block;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
+// The window of one "Previously owned" puzzle
 .previously-owned-sheet {
     .previously-owned-details {
         display: grid;

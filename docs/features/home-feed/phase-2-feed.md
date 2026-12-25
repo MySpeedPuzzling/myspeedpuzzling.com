@@ -301,7 +301,8 @@ rows, `RefreshedPageRowIdsTest`).
 - **The fact line wraps and is never cut**: it is the card's point.
 - The "Since" line's parts are separate inline segments that wrap between parts.
 - Chips never wrap. The row scrolls.
-- Ranks use ICU `selectordinal` (Japanese "214人中3位"). Counts use `format_number` (1,222 · 1 222 in cs/fr · 1.222 in de).
+- Ranks use ICU `selectordinal` (Japanese "214人中3位"). Counts use `plain_number` (1222, from 100000 on "100 000"): never a comma or a point
+  between the thousands (`Value\PlainNumber`).
 
 | Card | Made from | Shows | Shown to |
 |------|-----------|-------|----------|
@@ -317,7 +318,7 @@ rows, `RefreshedPageRowIdsTest`).
 | **Beat your time** | read time, by the overtake rule (D2) | "Anna was faster than you on London Postcard · 38:41 vs your 41:12". Dismiss, then the inline "Stop showing these?" (D-beat). At most 3 a day, then one "2 more people were faster than you this week" card. | the viewer only; setting "Someone beat my time" |
 | **New puzzles** | the day's `new_puzzles` row | "11 new puzzles in the catalogue · today", a strip of covers (approved only, never secret), Browse → | setting "New puzzles"; once as a discovery card (D22) |
 | **Events this weekend** | the week's `events_weekend` row | "This weekend: 4 events · 1 online", the next 3 by date, Events →. While an event of today has public live standings, a "Live now · <event> · Standings →" line on top (D10). | setting "Events" |
-| **Day in numbers** | the day's `day_numbers` row | "Tuesday 8 December: 1,222 puzzles · 648 puzzlers", labelled with the UTC date and never "Yesterday" (D9). A 14-day bar chart as inline SVG with a text alternative. Community →. | setting "Day in numbers"; once as a discovery card (D22) |
+| **Day in numbers** | the day's `day_numbers` row | "Tuesday 8 December: 1222 puzzles · 648 puzzlers", labelled with the UTC date and never "Yesterday" (D9). A 14-day bar chart as inline SVG with a text alternative. Community →. | setting "Day in numbers"; once as a discovery card (D22) |
 | **Discovery** | read time | "New: Day in numbers - yesterday's total with a 14-day chart" + **Turn on** / **No thanks**, both written as an explicit setting, so it is never asked again | signed in, once per switch |
 | **Following, guest** | read time | "Sign in to see the people you follow" + Sign in (in the list, not a navigation) | guests on the Following chip |
 | **Since you were here** (a line, not a card) | read time | counts since the stored `seen_until`; each part links to its chip | signed in, All |
@@ -1183,7 +1184,7 @@ are review items.
 - **D-design 13 ⋯ menu.** A bottom sheet on phones (apps + phone web), a dropdown on desktop, with items per card kind
   (the table). Since 2026-12-24 the site's list behind ⋯ (DESIGN.md "The List Rule"), from 576 px beside its button. *Why:* a dropdown in the last card opens under the floating tab bar.
 - **D-design 14 Overflow.** Names on one line, puzzle names on two, the fact line never cut, "Since" parts wrap as
-  segments, chips never wrap; ICU `selectordinal` and `format_number`.
+  segments, chips never wrap; ICU `selectordinal` and `plain_number`.
 - **D-design 15 Rails and widths.** The right rail is sticky only when it fits, with max-height + overflow. 768-991 px
   uses the phone layout with the feed capped at 640 px and centred. The apps use the phone layout at every width.
 - **D-design 16 Small items.**

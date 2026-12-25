@@ -13,13 +13,13 @@
             <span class="community-today-dot" aria-hidden="true"></span>
         </div>
         <p class="community-today-sum">
-            {{ 'community_today.solved'|trans({'%count%': today.solved, '%number%': '<b>' ~ today.solved|locale_number ~ '</b>'})|raw }}
-            {{ 'community_today.puzzlers'|trans({'%count%': today.puzzlers, '%number%': '<b>' ~ today.puzzlers|locale_number ~ '</b>'})|raw }}
+            {{ 'community_today.solved'|trans({'%count%': today.solved, '%number%': '<b>' ~ today.solved|plain_number ~ '</b>'})|raw }}
+            {{ 'community_today.puzzlers'|trans({'%count%': today.puzzlers, '%number%': '<b>' ~ today.puzzlers|plain_number ~ '</b>'})|raw }}
         </p>
         {% if alltime|default([]) is not empty %}
             <dl class="community-today-alltime">
                 {% for number in alltime %}
-                    <div><dt>{{ number.label }}</dt><dd>{{ number.value|locale_number }}</dd></div>
+                    <div><dt>{{ number.label }}</dt><dd>{{ number.value|plain_number }}</dd></div>
                 {% endfor %}
             </dl>
         {% endif %}

@@ -12,8 +12,8 @@
             <span class="d-block fs-sm text-muted text-break">
                 {%- set facts = [] -%}
                 {%- if puzzle.brandText is not null %}{% set facts = facts|merge([puzzle.brandText]) %}{% endif -%}
-                {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|format_number})]) %}{% endif -%}
-                {%- set facts = facts|merge(['unlisted_puzzles.results'|trans({'%number%': puzzle.results|format_number})]) -%}
+                {%- if puzzle.piecesCount is not null %}{% set facts = facts|merge(['data_import.columns.row.pieces'|trans({'%number%': puzzle.piecesCount|plain_number})]) %}{% endif -%}
+                {%- set facts = facts|merge(['unlisted_puzzles.results'|trans({'%number%': puzzle.results|plain_number})]) -%}
                 {{ facts|join(' · ') }}
             </span>
             <span class="d-block mt-1">

@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
+import { plainNumber } from '../plain_number.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
 import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
@@ -173,7 +174,7 @@ export default class extends Controller {
 
         return chosenMetric === 'time'
             ? (value) => `${value} ${unit}`
-            : (value) => new Intl.NumberFormat(document.documentElement.lang || undefined).format(value);
+            : plainNumber;
     }
 
     // The bar's three numbers, the chosen one first

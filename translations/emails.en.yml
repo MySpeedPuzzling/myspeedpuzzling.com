@@ -309,7 +309,7 @@ verify_email:
     preheader: "One click confirms your email address – then you're all set."
     title: "Confirm your email address"
     content: |
-        <p>Welcome to MySpeedPuzzling — you are in good company of over 10,000 other puzzlers!</p>
+        <p>Welcome to MySpeedPuzzling — you are in good company of over 10000 other puzzlers!</p>
         <p>Just confirm your email address and you are all set: time your solves, compare your results with the community and watch your personal bests fall.</p>
     button: "Confirm my email address"
     expires: "The link is valid for %hours% hours."

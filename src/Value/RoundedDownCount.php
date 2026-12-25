@@ -31,7 +31,8 @@ final class RoundedDownCount
     }
 
     /**
-     * An exact count in the same writing as the floors, for numbers shown next to them ("1,271 puzzles finished")
+     * An exact count in the same writing as the floors, for numbers shown next to them on the homepage
+     * ("49,364 jigsaw puzzles"). Every other number of the site is PlainNumber's
      */
     public static function inLocale(int $count, null|string $locale = null): string
     {

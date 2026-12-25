@@ -52,9 +52,9 @@
             native sheet (data-turbo-frame="_top", NativePathConfiguration::REACTIONS_SHEET_ROUTES); the detail: inline -#}
         <a class="rx-count rx-count-link" href="{{ who_url }}" rel="nofollow" data-rx-count="applause"
            {% if inline %}data-turbo-frame="rx-who-{{ tid }}"{% elseif is_web() %}data-turbo-frame="modal-frame" data-controller="reactions-who" data-action="reactions-who#open" data-reactions-who-popover-url-value="{{ path('result_social_reactions', {timeId: tid, popover: 1}) }}"{% else %}data-turbo-frame="_top"{% endif %}
-           aria-label="{{ 'reactions.who_label'|trans({'%count%': applause}) }}">{{ applause|format_number }}</a>
+           aria-label="{{ 'reactions.who_label'|trans({'%count%': applause}) }}">{{ applause|plain_number }}</a>
     {%- else -%}
-        <span class="rx-count" data-rx-count="applause"{% if applause > 0 %} aria-label="{{ 'reactions.count_applause'|trans({'%count%': applause}) }}"{% endif %}>{{ applause > 0 ? applause|format_number }}</span>
+        <span class="rx-count" data-rx-count="applause"{% if applause > 0 %} aria-label="{{ 'reactions.count_applause'|trans({'%count%': applause}) }}"{% endif %}>{{ applause > 0 ? applause|plain_number }}</span>
     {%- endif -%}
 </div>
 {%- endif -%}

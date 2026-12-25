@@ -305,7 +305,7 @@ verify_email:
     preheader: "Un clic para confirmar tu dirección de correo y listo."
     title: "Confirma tu dirección de correo electrónico"
     content: |
-        <p>¡Bienvenido a MySpeedPuzzling! Estás en buena compañía: ya somos más de 10.000 puzzlers.</p>
+        <p>¡Bienvenido a MySpeedPuzzling! Estás en buena compañía: ya somos más de 10000 puzzlers.</p>
         <p>Solo tienes que confirmar tu dirección de correo y listo: cronometra tus montajes, compara tus resultados con la comunidad y mira cómo caen tus récords personales.</p>
     button: "Confirmar mi dirección de correo electrónico"
     expires: "El enlace es válido durante %hours% horas."

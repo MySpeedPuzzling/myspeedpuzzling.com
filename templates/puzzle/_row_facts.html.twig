@@ -11,6 +11,6 @@
     <span class="puzzle-row-fact puzzle-row-fact-usual" title="{{ usual_words }}">{{ own_icon('time') }}<span aria-hidden="true">{{ usual_time|roundedTime }}</span><span class="visually-hidden">{{ usual_words }}</span></span>
 {%- endif -%}
 {%- if solved_times is not null and solved_times > 0 -%}
-    {%- set solved_words = 'site_search.solved'|trans({'%count%': solved_times|locale_number}) -%}
-    <span class="puzzle-row-fact puzzle-solved-times" title="{{ solved_words }}">{{ own_icon('times') }}<span aria-hidden="true">{{ solved_times|locale_number }}×</span><span class="visually-hidden">{{ solved_words }}</span></span>
+    {%- set solved_words = 'site_search.solved'|trans({'%count%': solved_times|plain_number}) -%}
+    <span class="puzzle-row-fact puzzle-solved-times" title="{{ solved_words }}">{{ own_icon('times') }}<span aria-hidden="true">{{ solved_times|plain_number }}×</span><span class="visually-hidden">{{ solved_words }}</span></span>
 {%- endif -%}

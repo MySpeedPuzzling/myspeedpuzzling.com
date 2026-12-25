@@ -30,11 +30,11 @@
 
 {# Update the tab counts #}
 <turbo-stream action="update" target="lent-tab-count">
-    <template>{{ lent_count|locale_number }}</template>
+    <template>{{ lent_count|plain_number }}</template>
 </turbo-stream>
 
 <turbo-stream action="update" target="borrowed-tab-count">
-    <template>{{ borrowed_count|locale_number }}</template>
+    <template>{{ borrowed_count|plain_number }}</template>
 </turbo-stream>
 
 {# Show empty state for lent tab if needed #}

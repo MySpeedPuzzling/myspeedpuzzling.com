@@ -1,6 +1,6 @@
 {# The fact line - the card's point, wraps and is never cut (D-design 14). `row`: FeedRow; `viewer_seconds` (optional):
    the viewer's own best on this puzzle - "You: 41:12", a fact, no faster/slower words (docs/features/home-feed/ranking.md). Ranks as "#3 of 214" (no
-   ordinals to translate); counts through format_number. The result's own pills come first (1st try, Unboxed -
+   ordinals to translate); counts through plain_number. The result's own pills come first (1st try, Unboxed -
    _result_pill.html.twig), then the facts as icon + grey text, a coral icon on a win (docs/features/result-badges.md). #}
 {%- set facts = row.facts -%}
 {#- On a big moment (`moment`: FeedMoment) the headline has said the record or the personal best: the numbers behind it stand here
@@ -13,39 +13,39 @@
 {%- set parts = [] -%}
 {%- if moment is not null -%}
     {%- if facts.rank is not null and facts.of is not null -%}
-        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: false}]) -%}
+        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.rank'|trans({'%rank%': facts.rank|plain_number, '%of%': facts.of|plain_number}), win: false}]) -%}
     {%- endif -%}
     {%- if moment.value == 'record' and facts.recordPrevious is not null -%}
         {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.old_record'|trans({'%delta%': home_feed_delta(facts.recordPrevious - row.seconds)}), win: false}]) -%}
     {%- elseif moment.value == 'personal_best' -%}
-        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.faster_than_before'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: false}]) -%}
+        {%- set parts = parts|merge([{icon: null, text: 'home_feed.moment.faster_than_before'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|plain_number}), win: false}]) -%}
     {%- endif -%}
 {%- elseif facts.puzzleRecord -%}
     {%- set parts = parts|merge([{icon: 'place', text: 'home_feed.fact.puzzle_record'|trans, win: true}]) -%}
 {%- elseif facts.rank is not null and place_shown -%}
-    {%- set parts = parts|merge([{icon: 'place', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), win: facts.rank <= 3}]) -%}
+    {%- set parts = parts|merge([{icon: 'place', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|plain_number, '%of%': facts.of|plain_number}), win: facts.rank <= 3}]) -%}
 {%- endif -%}
 {#- Not again what the card has said: a personal best in the headline, their own earlier time as the old record -#}
 {%- set said_best = moment is not null and moment.value == 'personal_best' -%}
 {%- set said_own = moment is not null and facts.ownBestPrevious == facts.recordPrevious -%}
 {%- if facts.pbPrevious is not null and row.seconds is not null -%}
     {%- if not said_best -%}
-        {%- set parts = parts|merge([{icon: 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), win: true}]) -%}
+        {%- set parts = parts|merge([{icon: 'best', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|plain_number}), win: true}]) -%}
     {%- endif -%}
 {%- elseif facts.ownBestPrevious is not null and row.seconds is not null and not said_own -%}
     {%- set parts = parts|merge([{icon: 'bi-arrow-repeat', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.nthResult is not null and headline != 'nth' -%}
-    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.nth_result'|trans({'%n%': facts.nthResult|format_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.nth_result'|trans({'%n%': facts.nthResult|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.piecesMilestone is not null and headline != 'pieces' -%}
-    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.pieces_milestone'|trans({'%n%': facts.piecesMilestone|format_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.pieces_milestone'|trans({'%n%': facts.piecesMilestone|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.firstOfPieces is not null and headline != 'first_of' -%}
-    {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|format_number}), win: true}]) -%}
+    {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|plain_number}), win: true}]) -%}
 {%- endif -%}
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
-    {%- set parts = parts|merge([{icon: 'brand', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
+    {%- set parts = parts|merge([{icon: 'brand', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|plain_number, '%brand%': row.brandName}), win: false}]) -%}
 {%- endif -%}
 {#- A new puzzler's first result is the "New" tag after the name (cards/finish.html.twig), not a fact -#}
 {%- if viewer_seconds|default(null) is not null -%}

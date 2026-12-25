@@ -453,7 +453,7 @@ questions, measured contrast and benchmarks with sources, is kept with the deliv
     - MSP Rating: teal `$progression-competition`
   - **The "NEW" pill:** white on `#d63c42` (4.58:1), not on `#fe696a` (2.8:1).
 - **One number formatter:**
-  - Twig's locale-aware `format_number`, with no-break separators, for every count, XP, AP, rank and total.
+  - `plain_number` (`Value\PlainNumber`: "4141", from 100000 "1 234 567") for every count, XP, AP, rank and total.
   - Percentages through the locale's percent format, with one decimal under 10 %.
   - A held tier is never "0 %": "< 0.1 %", or "Nobody yet" when there are no holders.
 - **The rank sign lives inside the translation** (`%rank%`), so each locale places it ("#12", "Nr. 12", "12位").

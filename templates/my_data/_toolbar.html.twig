@@ -40,10 +40,10 @@
         <div class="filter-row-end">
             <div class="filter-count" role="status" data-testid="my-data-summary" data-total="{{ page.total }}">
                 {%- if page.total > 0 -%}
-                    {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|format_number, '%to%': page.lastRow|format_number, '%total%': page.total|format_number}) }}
+                    {{ 'my_data.summary.range'|trans({'%from%': page.firstRow|plain_number, '%to%': page.lastRow|plain_number, '%total%': page.total|plain_number}) }}
                 {%- endif -%}
                 {# No room for it beside "Clear all" on a phone #}
-                {%- if page.total != all_rows %}<span{{ page.total > 0 ? ' class="d-none d-lg-inline"' }}>{{ page.total > 0 ? ' · ' }}{{ 'my_data.summary.all'|trans({'%all%': all_rows|format_number}) }}</span>{% endif -%}
+                {%- if page.total != all_rows %}<span{{ page.total > 0 ? ' class="d-none d-lg-inline"' }}>{{ page.total > 0 ? ' · ' }}{{ 'my_data.summary.all'|trans({'%all%': all_rows|plain_number}) }}</span>{% endif -%}
             </div>
             {# Ticking results on a phone (result_selection_controller.js); the table's boxes are always there #}
             {% if selectable %}

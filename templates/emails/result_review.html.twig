@@ -81,7 +81,7 @@
                 {# One item for a whole spreadsheet import whose results were set aside together - never a line per result #}
                 {% for results in markedImportGroups|default([]) %}
                     <li style="-webkit-hyphens: none; hyphens: none; {{ row_style }}{% if not loop.first %} border-top: 1px solid #eef1f5;{% endif %}">
-                        {{ 'result_review.verification_import_group'|trans({'%number%': results|format_number(locale: locale)}) }}
+                        {{ 'result_review.verification_import_group'|trans({'%number%': results|plain_number}) }}
                     </li>
                 {% endfor %}
                 {% for markedTime in markedTimes %}

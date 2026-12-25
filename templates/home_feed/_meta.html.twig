@@ -5,7 +5,7 @@
 #}
 <span class="hf-meta">
     {%- if pieces|default(null) is not null -%}
-        <span class="hf-meta-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}<span>{{ 'pieces_count'|trans({'%count%': pieces|format_number})|raw }}</span></span>
+        <span class="hf-meta-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}<span>{{ 'pieces_count'|trans({'%count%': pieces|plain_number})|raw }}</span></span>
     {%- endif -%}
     {%- if brand|default(null) is not empty -%}
         <span class="hf-meta-item hf-meta-brand">{{ own_icon('brand', 'line', 'bi') }}<span>{{ brand }}</span></span>

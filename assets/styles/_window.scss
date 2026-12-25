@@ -205,7 +205,9 @@ dialog.modal {
     max-height: none;
     padding: 0;
     border: 0;
-    background: none;
+    // Never fully transparent: WebKit on iOS 26 gives the strip behind the clock and the app's top bar the colour of the fixed
+    // box at the page's upper edge, and a transparent one made it black. This much white nobody sees
+    background: rgba($modal-content-bg, .01);
     color: inherit;
 
     &[open] {

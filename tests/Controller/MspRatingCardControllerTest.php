@@ -56,9 +56,8 @@ final class MspRatingCardControllerTest extends WebTestCase
         self::assertSame('Rating −27 since 14 Jun', $points->filter('.visually-hidden')->text());
         self::assertSame('#1', trim($crawler->filter('.players-card-numbers dd')->eq(2)->text()));
         // Both charts with a switch between them, the rating first; the last stored day is yesterday
-        self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="rating"] canvas'));
-        self::assertCount(1, $crawler->filter('.msp-card-chart[data-chart="place"] canvas'));
-        self::assertSame('rating', $crawler->filter('.msp-card-switch input[checked]')->attr('value'));
+        $this->assertOneChartWithASwitch($crawler->filter('.msp-card'));
+        self::assertCount(1, $crawler->filter('.msp-days--small'));
         self::assertSame(['10 Jun', '20 Jun'], $crawler->filter('.players-card-axis span')->each(static fn (Crawler $day): string => $day->text()));
         // The parts of the player card
         self::assertCount(1, $crawler->filter('.players-card-head .players-card-level'));
@@ -82,7 +81,7 @@ final class MspRatingCardControllerTest extends WebTestCase
 
         $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN);
         self::assertSame('Best place', $new->filter('.players-card-numbers dt')->eq(2)->text());
-        self::assertCount(0, $new->filter('canvas, .msp-card-switch'));
+        self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
         self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
     }
 
@@ -128,8 +127,35 @@ final class MspRatingCardControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_REGULAR, server: ['HTTP_TURBO_FRAME' => self::PROFILE_FRAME]);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('turbo-frame#msp-rating-history .msp-profile-history'));
+        $block = $crawler->filter('turbo-frame#msp-rating-history .msp-profile-history');
+        self::assertCount(1, $block);
         self::assertCount(0, $crawler->filter('.players-card'));
+        $this->assertOneChartWithASwitch($block);
+        // Only the card writes the first and the last day under a chart without axes
+        self::assertCount(0, $block->filter('.msp-days--small, .players-card-axis'));
+    }
+
+    public function testWithoutAPlaceOnTwoDaysTheRatingStandsAloneWithoutASwitch(): void
+    {
+        $browser = $this->browser();
+        $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR);
+        $this->database()->executeStatement(
+            "UPDATE player_rating_snapshot SET elo_rank = NULL, best_elo_rank = NULL WHERE player_id = :id AND snapshot_date < '2026-06-20'",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        foreach ([self::FRAME, self::PROFILE_FRAME] as $frame) {
+            $crawler = $this->card($browser, PlayerFixture::PLAYER_REGULAR, $frame);
+            self::assertCount(1, $crawler->filter('.msp-days-chart[data-chart="rating"] canvas'), $frame);
+            self::assertCount(0, $crawler->filter('.msp-days-chart[data-chart="place"], .msp-days-switch input'), $frame);
+            self::assertSame('Rating day by day', $crawler->filter('.msp-days-switch')->text(), $frame);
+        }
+
+        // Rated for one day only: the sentence, on the profile too
+        $this->rateWithHistory(PlayerFixture::PLAYER_ADMIN);
+        $new = $this->card($browser, PlayerFixture::PLAYER_ADMIN, self::PROFILE_FRAME);
+        self::assertCount(0, $new->filter('canvas, .msp-days-switch'));
+        self::assertStringContainsString('after a second day on the ladder', $new->filter('.msp-story-note')->text());
     }
 
     public function testAPlayerOffTheLadderHasNoCard(): void
@@ -209,9 +235,20 @@ final class MspRatingCardControllerTest extends WebTestCase
         return $browser;
     }
 
-    private function card(KernelBrowser $browser, string $playerId): Crawler
+    /** The card and the profile share it: the rating first, the place on the same spot behind radio buttons with a name */
+    private function assertOneChartWithASwitch(Crawler $page): void
     {
-        return $browser->request('GET', '/en/msp-rating/card/' . $playerId, server: ['HTTP_TURBO_FRAME' => self::FRAME]);
+        self::assertCount(1, $page->filter('.msp-days .msp-days-charts'));
+        self::assertSame(['rating', 'place'], $page->filter('.msp-days-chart')->each(static fn (Crawler $chart): null|string => $chart->attr('data-chart')));
+        self::assertCount(2, $page->filter('.msp-days-chart canvas[role="img"][aria-label]'));
+        self::assertSame('Day by day', $page->filter('.msp-days-switch [role="radiogroup"]')->attr('aria-label'));
+        self::assertSame(['rating', 'place'], $page->filter('.msp-days-switch input[type="radio"]')->each(static fn (Crawler $choice): null|string => $choice->attr('value')));
+        self::assertSame('rating', $page->filter('.msp-days-switch input[checked]')->attr('value'));
+    }
+
+    private function card(KernelBrowser $browser, string $playerId, string $frame = self::FRAME): Crawler
+    {
+        return $browser->request('GET', '/en/msp-rating/card/' . $playerId, server: ['HTTP_TURBO_FRAME' => $frame]);
     }
 
     private function database(): Connection

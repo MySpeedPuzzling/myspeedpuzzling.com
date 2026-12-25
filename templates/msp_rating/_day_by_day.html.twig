@@ -1,0 +1,59 @@
+{#
+    The MSP Rating day by day (docs/features/msp-rating-history.md): one chart and a switch Rating | Place, the rating
+    first. The one part of the rating card (_card_story.html.twig) and the profile's rating block (_story.html.twig).
+    Both charts are drawn at once and lie on each other (_msp-rating-history.scss shows the chosen one): the switch needs no
+    JavaScript, nothing jumps or flashes, and no chart is drawn in a hidden, zero-sized box. Without a place chart
+    (fewer than two days on the ladder) there is no switch, without two stored days only the sentence.
+
+    The charts are Chart.js (RatingHistoryChartFactory): comparison-chart writes the server's tooltips and ticks,
+    leaderboard-chart draws the dashed day lines (none for now). Both controllers are eager.
+
+    Inputs:
+      - story (RatingStory), its charts small for a small one
+      - id: unique on the page - the switch's radio buttons and the charts are named after it
+      - small (bool, default false): the card's low chart without axes, the first and the last day are written under it
+#}
+{%- set history = story.history -%}
+{%- set days = history.days|length -%}
+<div class="msp-days{{ small|default(false) ? ' msp-days--small' }}">
+    {% if story.ratingChart is not null %}
+        <div class="msp-days-switch">
+            {% if story.placeChart is not null %}
+                {{ include('leaderboards/_segmented.html.twig', {
+                    name: id,
+                    id: id,
+                    label: 'msp_rating.card.day_by_day'|trans,
+                    options: {rating: 'msp_rating.card.rating'|trans, place: 'msp_rating.card.place'|trans},
+                    selected: 'rating',
+                }, with_context = false) }}
+                <span>{{ 'msp_rating.card.day_by_day'|trans }}</span>
+            {% else %}
+                <span>{{ 'msp_rating.card.rating_heading'|trans }}</span>
+            {% endif %}
+        </div>
+        <div class="msp-days-charts">
+            <div class="msp-days-chart" data-chart="rating" data-controller="comparison-chart leaderboard-chart">
+                {{ render_chart(story.ratingChart, {id: id ~ '-rating-chart', role: 'img', 'aria-label': 'msp_rating.card.rating_chart_label'|trans({'%count%': days})}) }}
+            </div>
+            {% if story.placeChart is not null %}
+                <div class="msp-days-chart" data-chart="place" data-controller="comparison-chart leaderboard-chart">
+                    {{ render_chart(story.placeChart, {id: id ~ '-place-chart', role: 'img', 'aria-label': 'msp_rating.card.place_chart_label'|trans({'%count%': days})}) }}
+                </div>
+            {% endif %}
+        </div>
+        {% if small|default(false) %}
+            <div class="players-card-axis" aria-hidden="true">
+                <span>{{ (history.days|first).date|events_date('MMMd') }}</span>
+                <span>{{ story.isUpToDate ? 'msp_rating.card.today'|trans : (history.days|last).date|events_date('MMMd') }}</span>
+            </div>
+        {% endif %}
+        <p class="msp-story-note">
+            {{ 'msp_rating.card.on_ladder_for'|trans({'%count%': history.daysOnLadder}) }}
+            {%- if story.showsFormulaChange %}
+                · {{ 'msp_rating.card.formula_note'|trans }}
+            {%- endif %}
+        </p>
+    {% else %}
+        <p class="msp-story-note">{{ 'msp_rating.card.no_history'|trans }}</p>
+    {% endif %}
+</div>

@@ -59,8 +59,10 @@ words stay neutral for that reason. Until 2026-12-25 a lost place was quiet grey
   `<turbo-frame id="player-card">`). Place + move, rating + points change, best place + date (the best place reached on any day, during the day included:
   `player_rating_snapshot.best_elo_rank` keeps the day's best while `elo_rank` is its last place - since 2026-11-16, a
   player saw "Best place #278" turn into "#279" within an hour when a newly rated player went ahead; older rows fall back to
-  `elo_rank`, a re-rank resets it to the re-ranked place), rating **or** place day by day: one small chart without axes and a
-  Rating | Place switch, no JavaScript (both are drawn on one spot, `:has()` shows the chosen one); the profile's block shows both
+  `elo_rank`, a re-rank resets it to the re-ranked place), rating **or** place day by day: **one chart with a
+  Rating | Place switch**, the rating first, no JavaScript (both are drawn on one spot, `:has()` shows the chosen one) -
+  `msp_rating/_day_by_day.html.twig`, the one part for the card (small, without axes) and the profile's block (with axes; two
+  charts beside each other until 2026-12-25, Jan)
   (`RatingHistoryChartFactory`: two Chart.js lines, place reversed; tooltips/ticks via `comparison-chart`, dashed lines
   via `leaderboard-chart`'s vertical markers at day index + 0.5 - formula changes are **not** marked for now
   (`RatingHistoryChartFactory::markers()`, Jan 2026-10-20: "Formula update" meant nothing to players), the
@@ -69,7 +71,8 @@ words stay neutral for that reason. Until 2026-12-25 a lost place was quiet grey
   neutral "not available". Noindex page twin, robots.txt Disallow. 3 statements (`RatingStoryBuilder`).
 - **Profile**: the header's MSP chip carries the move ("#312 ▲ 6"; `GetPlayerProfile::byId()` one more scalar,
   `sqlPlaceOnStoredDayOf()`, ~0.5 ms), and below the progress cards a lazy frame (`msp-rating-history`, the card
-  controller) shows the same story for a player on the ladder.
+  controller) shows the same story for a player on the ladder. Fewer than two days with a place: the rating chart alone,
+  no switch; fewer than two stored days: one sentence.
 
 ## What counts (2026-12-11)
 

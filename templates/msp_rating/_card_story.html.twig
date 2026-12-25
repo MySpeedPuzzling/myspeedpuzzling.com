@@ -1,8 +1,6 @@
 {#
     The middle of the MSP Rating card: place, rating and best place with the movement the ladder shows, one chart - the
-    rating or the place day by day - and how many puzzles count, which opens to the strongest ones.
-    Both charts are drawn at once and lie on each other (_msp-rating-history.scss shows the chosen one), so the switch needs
-    no JavaScript and no chart is drawn in a hidden, zero-sized box.
+    rating or the place day by day (_day_by_day.html.twig) - and how many puzzles count, which opens to the strongest ones.
 
     Inputs: story (RatingStory with small charts), what_counts (RatingWhatCounts), shows_difficulty (bool)
 #}
@@ -22,46 +20,7 @@
     },
 ], class: 'players-card-numbers'}, with_context = false) }}
 
-{% if story.ratingChart is not null %}
-    <div class="msp-card-history">
-        <div class="msp-card-switch">
-            {% if story.placeChart is not null %}
-                {{ include('leaderboards/_segmented.html.twig', {
-                    name: 'msp-card-chart',
-                    id: 'msp-card-chart',
-                    label: 'msp_rating.card.day_by_day'|trans,
-                    options: {rating: 'msp_rating.card.rating'|trans, place: 'msp_rating.card.place'|trans},
-                    selected: 'rating',
-                }, with_context = false) }}
-                <span>{{ 'msp_rating.card.day_by_day'|trans }}</span>
-            {% else %}
-                <span>{{ 'msp_rating.card.rating_heading'|trans }}</span>
-            {% endif %}
-        </div>
-        <div class="msp-card-charts">
-            <div class="msp-card-chart" data-chart="rating" data-controller="comparison-chart leaderboard-chart">
-                {{ render_chart(story.ratingChart, {role: 'img', 'aria-label': 'msp_rating.card.rating_chart_label'|trans({'%count%': history.days|length})}) }}
-            </div>
-            {% if story.placeChart is not null %}
-                <div class="msp-card-chart" data-chart="place" data-controller="comparison-chart leaderboard-chart">
-                    {{ render_chart(story.placeChart, {role: 'img', 'aria-label': 'msp_rating.card.place_chart_label'|trans({'%count%': history.days|length})}) }}
-                </div>
-            {% endif %}
-        </div>
-        <div class="players-card-axis" aria-hidden="true">
-            <span>{{ (history.days|first).date|events_date('MMMd') }}</span>
-            <span>{{ story.isUpToDate ? 'msp_rating.card.today'|trans : (history.days|last).date|events_date('MMMd') }}</span>
-        </div>
-        <p class="msp-story-note">
-            {{ 'msp_rating.card.on_ladder_for'|trans({'%count%': history.daysOnLadder}) }}
-            {%- if story.showsFormulaChange %}
-                · {{ 'msp_rating.card.formula_note'|trans }}
-            {%- endif %}
-        </p>
-    </div>
-{% else %}
-    <p class="msp-story-note msp-card-history">{{ 'msp_rating.card.no_history'|trans }}</p>
-{% endif %}
+{{ include('msp_rating/_day_by_day.html.twig', {story: story, id: 'msp-card-chart', small: true}, with_context = false) }}
 
 {% if what_counts.entries is not empty %}
     <div class="players-card-lines">

@@ -1,9 +1,7 @@
 {#-
     A player's MSP Rating story (docs/features/msp-rating-history.md) - the profile's rating block (the card: _card_story.html.twig):
-    place, rating and best place with the movement the ladder shows, then the rating and the place day by day.
+    place, rating and best place with the movement the ladder shows, then the rating or the place day by day (_day_by_day.html.twig).
       {{ include('msp_rating/_story.html.twig', {story: RatingStory, chart_id: 'unique-prefix', what_counts: RatingWhatCounts|null, shows_difficulty: bool}) }}
-    The charts are Chart.js (RatingHistoryChartFactory): comparison-chart writes the server's tooltips and ticks,
-    leaderboard-chart draws the dashed day lines (none for now). Both controllers are eager.
 -#}
 {%- set history = story.history -%}
 {% set place %}#{{ story.rank|plain_number }} {{ include('leaderboards/_rating_move.html.twig', {move: story.move, part: 'places'}) }}{% endset %}
@@ -17,32 +15,7 @@
 ]}, with_context = false) }}
 
 <div class="msp-story-days">
-{% if story.ratingChart is not null %}
-    <div class="msp-story-charts">
-        <figure class="msp-story-chart">
-            <figcaption>{{ 'msp_rating.card.rating_heading'|trans }}</figcaption>
-            <div class="msp-story-canvas" data-controller="comparison-chart leaderboard-chart">
-                {{ render_chart(story.ratingChart, {id: chart_id ~ '-rating', role: 'img', 'aria-label': 'msp_rating.card.rating_chart_label'|trans({'%count%': history.days|length})}) }}
-            </div>
-        </figure>
-        {% if story.placeChart is not null %}
-            <figure class="msp-story-chart">
-                <figcaption>{{ 'msp_rating.card.place_heading'|trans }}</figcaption>
-                <div class="msp-story-canvas" data-controller="comparison-chart leaderboard-chart">
-                    {{ render_chart(story.placeChart, {id: chart_id ~ '-place', role: 'img', 'aria-label': 'msp_rating.card.place_chart_label'|trans({'%count%': history.days|length})}) }}
-                </div>
-            </figure>
-        {% endif %}
-    </div>
-    <p class="msp-story-note">
-        {{ 'msp_rating.card.on_ladder_for'|trans({'%count%': history.daysOnLadder}) }}
-        {%- if story.showsFormulaChange %}
-            · {{ 'msp_rating.card.formula_note'|trans }}
-        {%- endif %}
-    </p>
-{% else %}
-    <p class="msp-story-note">{{ 'msp_rating.card.no_history'|trans }}</p>
-{% endif %}
+{{ include('msp_rating/_day_by_day.html.twig', {story: story, id: chart_id}, with_context = false) }}
 
 {#- What counts: the strongest puzzles the rating averages, for everybody - how fast on each, against everybody's times
     of the same kind. The difficulty bonus only for members (difficulty is theirs everywhere); a secret puzzle counts

@@ -138,29 +138,6 @@ $msp-move-new: #6a5bd6;
     color: $gray-700;
 }
 
-// The profile block's story
-.msp-story-charts {
-    display: grid;
-    gap: .75rem;
-}
-
-.msp-story-chart {
-    margin: 0;
-
-    figcaption {
-        margin-bottom: .125rem;
-        font-size: .75rem;
-        font-weight: 600;
-        color: $gray-700;
-    }
-}
-
-// A fixed height: Chart.js does not keep an aspect ratio here, and the popover must not jump while the chart draws
-.msp-story-canvas {
-    position: relative;
-    height: 7.5rem;
-}
-
 .msp-story-note {
     margin: 0;
     font-size: .75rem;
@@ -203,39 +180,49 @@ $msp-move-new: #6a5bd6;
     vertical-align: baseline;
 }
 
-.msp-card-history {
-    margin-bottom: .625rem;
-}
-
-.msp-card-switch {
+// One chart and its switch Rating | Place (_day_by_day.html.twig), on the rating card and in the profile's block
+.msp-days-switch {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: .25rem .75rem;
-    margin-bottom: .5rem;
+    margin-bottom: .75rem;
     color: $text-soft;
     font-size: .8125rem;
 }
 
-.msp-card-charts {
+.msp-days-charts {
     display: grid;
+    // Never wider than the card, at 320 px a chart stuck out of it
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: .75rem;
 }
 
-.msp-card-chart {
+// A fixed height: Chart.js does not keep an aspect ratio here, and nothing may jump while the chart draws
+.msp-days-chart {
     position: relative;
     min-width: 0;
-    height: 84px;
+    height: 9rem;
+}
+
+// The card's: low, without axes, the first and the last day right under it
+.msp-days--small {
+    margin-bottom: .625rem;
+
+    .msp-days-switch { margin-bottom: .5rem; }
+    .msp-days-charts { margin-bottom: 0; }
+    .msp-days-chart { height: 84px; }
 }
 
 // One of the two at a time, on the same spot; a browser without :has() shows them under each other
 @supports selector(:has(*)) {
-    .msp-card-chart {
+    .msp-days-chart {
         grid-area: 1 / 1;
     }
 
-    .msp-card-history:has(#msp-card-chart-place:checked) .msp-card-chart[data-chart="rating"],
-    .msp-card-history:has(#msp-card-chart-rating:checked) .msp-card-chart[data-chart="place"] {
+    .msp-days:has([value="place"]:checked) .msp-days-chart[data-chart="rating"],
+    .msp-days:has([value="rating"]:checked) .msp-days-chart[data-chart="place"] {
         visibility: hidden;
     }
 }
@@ -243,19 +230,14 @@ $msp-move-new: #6a5bd6;
 // The profile's block
 .msp-profile-history {
     display: grid;
-    // Here and on the charts' own grid: never wider than the card, at 320 px the charts stuck out of it
     grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
     margin-bottom: 1rem;
 
     .part-head { margin-bottom: 0; }
-
-    .msp-story-charts { grid-template-columns: minmax(0, 1fr); }
-
-    .msp-story-canvas { height: 9rem; }
 }
 
-// The charts and what counts, under the numbers' own card
+// The chart and what counts, under the numbers' own card
 .msp-story-days {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -265,18 +247,13 @@ $msp-move-new: #6a5bd6;
 }
 
 .msp-profile-history-loading {
-    // The numbers, then two charts, under each other on a phone
-    grid-template-rows: auto 5.5rem minmax(0, 1fr) minmax(0, 1fr);
-    min-height: 32.375rem;
+    // The title, the numbers, then the chart's card
+    grid-template-rows: auto 5.5rem minmax(0, 1fr);
+    min-height: 27.875rem;
 
-    @media (min-width: 768px) {
-        grid-template-rows: auto 5.5rem minmax(0, 1fr);
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        min-height: 22rem;
-    }
+    @media (min-width: 768px) { min-height: 27.25rem; }
 
-    .ls-bar { grid-column: 1 / -1; width: 45%; margin: .25rem 0; }
-    .ls-bar + .ls-block { grid-column: 1 / -1; }
+    .ls-bar { width: 45%; margin: .25rem 0; }
 
     // In the chart's place, inside the card
     .ls-shapes:has(> &) ~ .ls-slow {
@@ -285,11 +262,5 @@ $msp-move-new: #6a5bd6;
         bottom: 1px;
         left: 1px;
         border-radius: 0 0 $card-border-radius $card-border-radius;
-    }
-}
-
-@media (min-width: 768px) {
-    .msp-profile-history .msp-story-charts {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

@@ -14134,7 +14134,6 @@ msp_rating:
         today: "今日"
         counting: "Rating対象の<strong>パズル%count%個</strong>"
         rating_heading: "日ごとのRating"
-        place_heading: "日ごとの順位"
         rating_chart_label: "日ごとのRating（%count%日分）"
         place_chart_label: "日ごとのランキング順位（%count%日分）"
         on_ladder_for: "ランキング掲載%count%日"

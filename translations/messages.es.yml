@@ -14143,7 +14143,6 @@ msp_rating:
         today: "Hoy"
         counting: "<strong>1 puzzle</strong> cuenta para este rating|<strong>%count% puzzles</strong> cuentan para este rating"
         rating_heading: "Rating día a día"
-        place_heading: "Puesto día a día"
         rating_chart_label: "Rating día a día, 1 día|Rating día a día, %count% días"
         place_chart_label: "Puesto en la clasificación día a día, 1 día|Puesto en la clasificación día a día, %count% días"
         on_ladder_for: "En la clasificación desde hace 1 día|En la clasificación desde hace %count% días"

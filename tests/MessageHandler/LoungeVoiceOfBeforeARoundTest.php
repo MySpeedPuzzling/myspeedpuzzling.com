@@ -79,7 +79,7 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         self::bootKernel();
         // Never the people or the board an earlier test of this worker left in the on-disk cache (SharedAnswersOnTheirOwnCache)
         self::giveSharedAnswersTheirOwnCache();
-        $this->connection =self::getContainer()->get(Connection::class);
+        $this->connection = self::getContainer()->get(Connection::class);
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         /** @var ClockInterface $clock */
         $clock = self::getContainer()->get(ClockInterface::class);

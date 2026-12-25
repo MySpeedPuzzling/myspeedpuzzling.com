@@ -77,7 +77,7 @@ final class LoungeCamerasTest extends KernelTestCase
         self::bootKernel();
         // Never the people or the board an earlier test of this worker left in the on-disk cache (SharedAnswersOnTheirOwnCache)
         self::giveSharedAnswersTheirOwnCache();
-        $this->bus =self::getContainer()->get(MessageBusInterface::class);
+        $this->bus = self::getContainer()->get(MessageBusInterface::class);
         $this->connection = self::getContainer()->get(Connection::class);
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->venue = self::getContainer()->get(LoungeVenue::class);

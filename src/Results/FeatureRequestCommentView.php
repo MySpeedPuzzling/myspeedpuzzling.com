@@ -12,6 +12,7 @@ namespace SpeedPuzzling\Web\Results;
  *     author_id: string,
  *     author_name: string,
  *     author_avatar: null|string,
+ *     author_country: null|string,
  * }
  */
 readonly final class FeatureRequestCommentView
@@ -23,6 +24,7 @@ readonly final class FeatureRequestCommentView
         public string $authorId,
         public string $authorName,
         public null|string $authorAvatar,
+        public null|string $authorCountry,
     ) {
     }
 
@@ -38,6 +40,7 @@ readonly final class FeatureRequestCommentView
             authorId: $row['author_id'],
             authorName: $row['author_name'],
             authorAvatar: $row['author_avatar'],
+            authorCountry: $row['author_country'],
         );
     }
 }

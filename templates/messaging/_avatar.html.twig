@@ -1,16 +1,24 @@
 {#
-    Parameters: avatar (string|null), size (int, default 48), class (string, default ''),
-    hidden (bool, default false): a private player the viewer may not see - the shared hat, no picture
-#}
-{% set size = size|default(48) %}
-{% set class = class|default('') %}
+    The player's picture at a size of its own in Messages, Blocked players, the people chosen for an album, collections
+    shared with the viewer and feature requests: the shared one (_player_avatar.html.twig) - photo with the country flag on
+    its corner, else the whole flag, else the first letter. So the name beside it needs no flag of its own.
 
-{% if hidden|default(false) %}
-    {{ include('_player_avatar.html.twig', {hidden: true, avatar_pixels: size, avatar_class: class}, with_context = false) }}
-{% elseif avatar %}
-    <img src="{{ avatar|thumbnail('puzzle_small') }}" alt="" class="rounded-circle flex-shrink-0 {{ class }}" style="width: {{ size }}px; height: {{ size }}px; min-width: {{ size }}px; min-height: {{ size }}px; object-fit: cover;">
-{% else %}
-    <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 {{ class }}" style="width: {{ size }}px; height: {{ size }}px; min-width: {{ size }}px; min-height: {{ size }}px;">
-        <i class="bi bi-person text-white"{% if size < 40 %} style="font-size: 0.8rem;"{% endif %}></i>
-    </div>
-{% endif %}
+    Parameters:
+      - player_id (string|null), name (string|null), avatar (string|null), country (string|null, the code)
+      - hidden (bool, default false): somebody the viewer may not see - the hat; pass none of the others then
+      - size (int, default 48), class (string, default '')
+#}
+{%- set size = size|default(48) -%}
+{%- if hidden|default(false) -%}
+    {{- include('_player_avatar.html.twig', {hidden: true, avatar_pixels: size, avatar_class: class|default('')}, with_context = false) -}}
+{%- else -%}
+    {{- include('_player_avatar.html.twig', {
+        player_id: player_id,
+        name: name ?? '',
+        avatar: avatar,
+        country_code: country,
+        size: size >= 34 ? 'lg' : (size > 20 ? '' : 'xs'),
+        avatar_pixels: size,
+        avatar_class: class|default(''),
+    }, with_context = false) -}}
+{%- endif -%}

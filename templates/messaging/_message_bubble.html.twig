@@ -10,7 +10,7 @@
      data-ts="{{ message.sentAt|date('U') }}"
      data-day="{{ message.sentAt|date('Y-m-d') }}">
     {% if not message.isOwnMessage %}
-        {{ include('messaging/_avatar.html.twig', {avatar: message.senderAvatar, size: 32, class: 'chat-avatar me-2 flex-shrink-0 align-self-end'}) }}
+        {{ include('messaging/_avatar.html.twig', {player_id: message.senderId, name: player_display_name(message.senderName, message.senderCode), avatar: message.senderAvatar, country: message.senderCountry, size: 32, class: 'chat-avatar me-2 align-self-end'}, with_context = false) }}
     {% endif %}
 
     <div class="d-flex flex-column {{ message.isOwnMessage ? 'align-items-end' : 'align-items-start' }}" style="max-width: 75%;">

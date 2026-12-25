@@ -115,7 +115,7 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 small text-muted mt-2 pt-2 border-top">
-                            {{ include('messaging/_avatar.html.twig', {avatar: fr.authorAvatar, size: 20}) }}
+                            {{ include('messaging/_avatar.html.twig', {player_id: fr.authorId, name: fr.authorName, avatar: fr.authorAvatar, country: fr.authorCountry, size: 20}, with_context = false) }}
                             <div class="facts-line facts-line--auto">
                                 <span>{{ fr.authorName }}</span>
                                 <span>{{ fr.createdAt|ago }}</span>

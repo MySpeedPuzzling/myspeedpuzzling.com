@@ -37,18 +37,9 @@
     }
   }
 
-  // The words beside a name ("What is it?", "+ name in another language") are quieter than a field that is wrong
+  // The words beside a name ("What is it?", "+ name in another language")
   .label-row__link {
-    color: $field-ink;
     font-size: $font-size-ms;
-    text-decoration: underline;
-    text-decoration-color: $field-edge;
-    text-underline-offset: 3px;
-
-    &:hover,
-    &:focus-visible {
-      text-decoration-color: currentColor;
-    }
   }
 
   // The script writes the words of "Time" and their class `required` (unfinished_result_controller.js), the star and

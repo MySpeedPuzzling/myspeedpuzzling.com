@@ -9819,7 +9819,7 @@ puzzle_names:
     move_to_other_names: "Move to other names"
     record_changed_meanwhile: "This puzzle was changed while you were editing it. Reload to see the current state."
     # The add form: quiet link on the puzzle's label line, then one row per name (name + language)
-    add_name_in_another_language: "+ name in another language"
+    add_name_in_another_language: "name in another language"
     name_on_the_box: "Name on the box"
     name_in_another_language: "Name in another language"
     # "Report duplicate": what the reporter says the two records' names are in, optional

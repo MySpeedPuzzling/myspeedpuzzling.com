@@ -9284,7 +9284,7 @@ puzzle_names:
     not_english_warning: "英語のタイトルではないようです。箱に英語のタイトルがある場合は、それを追加してメインタイトルにしてください。"
     move_to_other_names: "その他の名前に移動"
     record_changed_meanwhile: "編集中にこのパズルが変更されました。ページを再読み込みして最新の状態を確認してください。"
-    add_name_in_another_language: "+ 別の言語の名前"
+    add_name_in_another_language: "別の言語の名前"
     name_on_the_box: "箱に記載された名前"
     name_in_another_language: "別の言語の名前"
     report_languages_link: "異なる言語の箱ですか？"

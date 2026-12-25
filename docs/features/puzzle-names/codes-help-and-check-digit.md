@@ -89,7 +89,7 @@ is left alone.
 defined %}`, ~line 156 - never on edit-time, whose form has no `puzzlePiecesCount`):
 
 - Both labels move into the existing **`.label-row`** (`assets/styles/_optional-rows.scss`: flex, `space-between`,
-  wraps) next to a `btn btn-link label-row__link` - the same quiet link as "+ name in another language". The link sits
+  wraps) next to a `link-button link-button--quiet label-row__link` - the same quiet link as "+ name in another language". The link sits
   at the right end of the label line, right above the input's top-right corner, and on a narrow screen it wraps under
   the label instead of overlapping it (absolute positioning would overlap "Código de marca" + link at 375 px). No JS
   depends on the label: `eanInput` / `eanErrors` targets sit on the input and the errors div.

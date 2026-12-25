@@ -53,6 +53,11 @@ final class CoPuzzlerPickerThirdPersonScriptTest extends TestCase
         self::assertSame(['withSolo' => true, 'open' => true, 'withoutSolo' => false], $this->facts(['done'])['done']);
     }
 
+    public function testSomebodyElseIsAskedOnlyBelowSomebody(): void
+    {
+        self::assertSame(['nobody' => false, 'picked' => true, 'offered' => true], $this->facts(['searchLabel'])['searchLabel']);
+    }
+
     /**
      * @param list<string> $scenarios
      * @return array<string, array<string, mixed>>

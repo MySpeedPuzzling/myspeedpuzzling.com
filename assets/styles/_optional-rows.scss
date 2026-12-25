@@ -24,18 +24,12 @@
     border: 0;
     font-size: .8rem;
     font-weight: 400;
-    text-decoration: none;
 
     // A finger's room goes up, over the label's line: below it the field begins
     &.link-button::before {
       top: auto;
       bottom: -.5rem;
       transform: translateX(-50%);
-    }
-
-    &:hover,
-    &:focus-visible {
-      text-decoration: underline;
     }
   }
 }
@@ -77,13 +71,20 @@
     grid-area: lang;
   }
 
+  // Above the language link's larger tap area, which reaches down here when its words are long
+  &__name,
+  &__remove {
+    position: relative;
+    z-index: 1;
+  }
+
   &__remove {
     grid-area: rm;
     align-self: stretch;
-    width: 2.25rem;
+    width: 2.75rem;
     padding: 0;
     line-height: 1;
-    font-size: 1.15rem;
+    font-size: .875rem;
   }
 
   > .invalid-feedback {

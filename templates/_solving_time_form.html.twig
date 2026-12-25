@@ -312,11 +312,11 @@
                                 <div class="label-row">
                                     {{ form_label(solving_time_form.puzzle) }}
                                     <button type="button"
-                                            class="link-button label-row__link {{ hide_extra_names }}"
+                                            class="link-button link-button--quiet label-row__link {{ hide_extra_names }}"
                                             data-time-form-autocomplete-target="newPuzzleExtra"
                                             data-optional-rows-target="add"
                                             data-action="optional-rows#add">
-                                        {{- 'puzzle_names.add_name_in_another_language'|trans -}}
+                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'puzzle_names.add_name_in_another_language'|trans -}}
                                     </button>
                                 </div>
                                 {{ form_widget(solving_time_form.puzzle, {'attr': puzzle_attr|merge({'aria-describedby': solving_time_form.puzzle.vars.id ~ (puzzle_wrong ? '_error1' : '_help')})|merge(puzzle_wrong ? {'aria-invalid': 'true'} : {})}) }}
@@ -620,7 +620,7 @@
                         {# One-time events and series (MySpeedPuzzling finds the edition); editions by typing (competition-picker)
                            or from the preview's short list (series-edition-preview, fetched only once a series is chosen) -
                            docs/features/events-page/high-frequency-series.md "The form" #}
-                        <div class="card card-body shadow mb-3 {{ not competition_filled ? 'hidden' }}"
+                        <div class="card card-body mb-3 {{ not competition_filled ? 'hidden' }}"
                              data-toggle-target="competition"
                              data-controller="competition-picker series-edition-preview event-day-hint"
                              data-competition-picker-editions-url-value="{{ path('competition_picker_editions') }}"

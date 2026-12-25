@@ -1,5 +1,5 @@
 // The one floating message of the site (templates/_floating_message.html.twig, DESIGN.md "The Message Rule"): our dark
-// blue, bottom centre on every screen, over everything that can be open. toast_controller.js lifts it above a bar that
+// blue, bottom centre on every screen, over what was open when it came and under what opens later. toast_controller.js lifts it above a bar that
 // lies there (--floating-message-lift) and moves it into an open <dialog>.
 
 .toast-container {
@@ -18,6 +18,11 @@
 
     &.is-android-app {
         --floating-message-safe-bottom: 0px;
+    }
+
+    // Something opened after it: a menu, a window, a sheet (toast_controller.js)
+    &.is-under {
+        z-index: $zindex-dropdown - 5;
     }
 }
 

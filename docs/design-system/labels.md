@@ -9,7 +9,7 @@ you.
 | Look | Means | `kind` |
 |---|---|---|
 | a thin grey line on white | a fact about the thing | every other kind, or none |
-| a thin coral line, darker coral words | about **you** ("This phone") | `you` |
+| a thin coral line, darker coral words | about **you** ("This phone", "Last used" on the sign-in page) | `you` |
 | solid coral, white words | **new for you** | `new` |
 | a grey number | how many | `count` |
 | a white number on coral | how many wait for you | `unread` |
@@ -61,13 +61,13 @@ colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `ins
 ## Where a fact is no label
 
 A fact that belongs to a page's name stands on the quiet line under it (`_page_head.html.twig`, `facts`: "500 pieces · Last 24
-months"), a player's code on the line under the name, both without a pill. In a list of people a label says what they do (goes to
-events, swaps) or how they compare with you ("Similar to you" is coral, "Faster" and "Slower" are grey).
+months"; a guide's "Updated ..."), a player's code on the line under the name, both without a pill. In a list of people a label says what they do (goes to
+events, swaps - "Quiet in the last 30 days" beside them is plain grey words, it says the opposite) or how they compare with you ("Similar to you" is coral, "Faster" and "Slower" are grey).
 
 ## A label that leads somewhere
 
 `url` puts a link around the label: an arrow after the words, a line under them on hover, 44px high to hit ("On
-marketplace", "asked"). `attributes` and `class` are then the link's. Links under each other
+marketplace", "asked", "For sale here" on a puzzle people bring to an event). `attributes` and `class` are then the link's. Links under each other
 need enough distance for their 44px (`wishlist/_availability_chips.html.twig`).
 
 ## An event
@@ -123,7 +123,8 @@ size smaller, a whole one would cover the icon.
 - The mark of a members-only part: `members_only/_tag.html.twig`.
 - A colour that carries data: a round's colour picked by the organiser, a difficulty, a calendar's legend.
 - Achievement Points (amber, `ap-chip`) and the level (indigo, `xp-level-chip`): each has its colour so nobody mixes them up; the
-  facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals.
+  facts on a medal's own sheet (`medal-chip`, its rarity has a colour) belong to the medals. The highlight on the reveal card of the
+  last piece (`xpl-highlight`) is part of that celebration, in its indigo.
 - Brands, numbers of pieces and events that lead to a list of puzzles: not drawn yet, they keep their look.
 - "New" beside ▲ and ▼ (a place on the ladder, a popular puzzle): the third value of a movement, plain words in its place.
 - The admin pages, and the pages of an online event with the Results desk (`mng-pill`, `docs/TODO.md`): they keep their look for now.

@@ -54,7 +54,7 @@
         <div class="field">
             <div class="auth-label-row">
                 {{ include('form/_label.html.twig', {words: 'auth.login.email'|trans, for: 'login-email'}, with_context: false) }}
-                <span class="auth-last-used" data-last-sign-in-target="badge" data-last-sign-in-method="password" hidden>{{ 'auth.social.last_used'|trans }}</span>
+                {{ include('_label.html.twig', {kind: 'you', label: 'auth.social.last_used'|trans, class: 'auth-last-used', attributes: {'data-last-sign-in-target': 'badge', 'data-last-sign-in-method': 'password', hidden: 'hidden'}}, with_context = false) }}
             </div>
             {# No autofocus: on arrival it would pop the keyboard over the page
                and start screen readers mid-form #}

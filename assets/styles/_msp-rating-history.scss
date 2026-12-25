@@ -50,6 +50,11 @@ $msp-move-new: #6a5bd6;
     margin-bottom: 1rem;
 }
 
+.msp-head [data-next-quarter-countdown-target] {
+    // It counts down every second: the line must not move with it
+    font-variant-numeric: tabular-nums;
+}
+
 .msp-head-note {
     color: $gray-600;
 }

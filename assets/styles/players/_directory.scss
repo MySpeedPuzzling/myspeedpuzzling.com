@@ -115,7 +115,14 @@
 .players-directory-card-chips {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .3125rem;
+}
+
+// The opposite of what the labels beside it say: plain words, never the strongest thing on a card
+.players-directory-card-quiet {
+    color: $text-soft;
+    font-size: .75rem;
 }
 
 .players-directory-note {

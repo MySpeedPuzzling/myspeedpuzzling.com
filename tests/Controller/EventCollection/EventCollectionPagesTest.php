@@ -82,7 +82,7 @@ final class EventCollectionPagesTest extends WebTestCase
         $card = $crawler->filter('[data-event-puzzle="' . PuzzleFixture::PUZZLE_500_01 . '"]');
         self::assertStringContainsString('Sarah Williams', $card->text());
         self::assertStringContainsString('John Doe', $card->text());
-        self::assertSame('/en/marketplace/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '?event=' . self::EVENT, $card->filter('.ec-sale')->attr('href'));
+        self::assertSame('/en/marketplace/puzzle/' . PuzzleFixture::PUZZLE_500_01 . '?event=' . self::EVENT, $card->filter('.ec-offer')->attr('href'));
         self::assertCount(0, $crawler->filter('.ec-menu'));
         self::assertStringContainsString('noindex', (string) $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertCount(0, $crawler->filter('a[href*="seed="]'), 'A guest\'s draw needs no address of its own');

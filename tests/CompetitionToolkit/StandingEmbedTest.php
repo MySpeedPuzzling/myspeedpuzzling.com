@@ -197,6 +197,7 @@ final class StandingEmbedTest extends WebTestCase
                 'lb-line-colour' => '#dee2e6',
                 'lb-guest-ink' => '#6c727f',
                 'lb-secondary' => '#5b616d',
+                'lb-name-ink' => '#111',
             ],
             'league' => [
                 'lg-line' => '#dee2e6',

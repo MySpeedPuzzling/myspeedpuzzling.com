@@ -65,9 +65,9 @@
                 </p>
                 {% if show_details and solved_puzzle.roundCompetitionName is not null %}<p class="rp-meta" data-testid="result-event">{{ solved_puzzle.roundCompetitionName }}{% if solved_puzzle.roundName is not empty %}, {{ solved_puzzle.roundName }}{% endif %}</p>{% endif %}
                 {% if solved_puzzle.players is not null %}
-                    <div class="rp-people" data-testid="result-people">
+                    <div class="lb-people rp-people" data-testid="result-people">
                         {# `players` are the others: whoever saved the result comes first #}
-                        {% for puzzler in [{playerId: player.playerId, playerName: player.playerName, playerCode: player.code, playerCountry: player.country, playerAvatar: player.avatar, isPrivate: player.isPrivate}]|merge(solved_puzzle.players|filter(p => p.anonymousSlot is null)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false}) }}{% endfor %}
+                        {% for puzzler in [{playerId: player.playerId, playerName: player.playerName, playerCode: player.code, playerCountry: player.country, playerAvatar: player.avatar, isPrivate: player.isPrivate}]|merge(solved_puzzle.players|filter(p => p.anonymousSlot is null)) %}{{ include('_leaderboard_player.html.twig', {player: puzzler, small: true, show_tier: false, wraps: true}) }}{% endfor %}
                         {{ include('_anonymous_puzzlers.html.twig', {players: solved_puzzle.players}, with_context = false) }}
                     </div>
                 {% endif %}

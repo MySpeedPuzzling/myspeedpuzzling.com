@@ -17,6 +17,8 @@ request moves its item from here to the version's lines below when it merges; a 
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
+- **The next version that changes Android anyway:** the own widget's Czech label for two to four puzzles is "složená puzzle",
+  as on the iPhone (Android; `stats_solved`, quantity `few`, in `values-cs/widget_strings.xml` still says "složené puzzle")
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 

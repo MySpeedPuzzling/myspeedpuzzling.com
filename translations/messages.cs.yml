@@ -6661,7 +6661,7 @@ live_results:
     lineup_not_in_round: "Tato dvojice/tým nehraje v kole %round%."
   puzzles:
     pick_one: "Které puzzle?"
-    pick_k: "Kterých %count% puzzlí? Klepněte na ně v pořadí skládání."
+    pick_k: "Která puzzle (%count%)? Klepněte na ně v pořadí skládání."
     missing_note: "Výběr puzzlí není úplný - výsledek se uloží bez něj; doplňte ho později (Chybí puzzle)."
     save: "Uložit výběr puzzlí"
     save_order: "Uložit pořadí"
@@ -17157,7 +17157,7 @@ competition_toolkit:
         splits_missing: "Časy jednotlivých puzzlí nebyly zapsány, takže jedno puzzle nelze přidat do tvého profilu."
     desk_puzzles:
         format: "Každý soutěžící vybírá %count% z %total% puzzlí"
-        format_all: "Každý soutěžící skládá všech %total% puzzlí"
+        format_all: "Každý soutěžící skládá všechna puzzle (%total%)"
         row: "Puzzle %position% v pořadí skládání"
         row_status: "Puzzle %position%: dokončeno, nebo ne"
         row_at: "Puzzle %position%: dokončeno v"
@@ -17173,7 +17173,7 @@ competition_toolkit:
         total_only: "Jen celkem"
         no_record: "bez záznamu po puzzlích"
         record_label: "Puzzle v pořadí skládání"
-        error_choose_all: "Vyberte všech %count% puzzlí v pořadí, v jakém byla složena."
+        error_choose_all: "Vyberte všechna puzzle (%count%) v pořadí, v jakém byla složena."
         error_time_missing: "Napište čas, kdy bylo dokončeno poslední puzzle - to je výsledek."
         error_choose_one: "Vyberte alespoň puzzle, které soutěžící skládal."
         error_pieces_missing: "Napište položené dílky nedokončeného puzzle."

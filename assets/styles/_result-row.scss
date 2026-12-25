@@ -33,7 +33,8 @@ $result-row-ppm: 1200px;
 
 .result-row,
 .times-row,
-.puzzle-row-time {
+.puzzle-row-time,
+.my-data-side {
     // The pieces placed stand where the time would, in its look
     .unfinished-result-badge {
         display: inline;
@@ -44,7 +45,7 @@ $result-row-ppm: 1200px;
         font: inherit;
         vertical-align: baseline;
 
-        .bi {
+        .own-icon {
             display: none;
         }
     }

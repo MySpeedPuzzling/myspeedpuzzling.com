@@ -84,7 +84,7 @@
                                             {% endif %}
                                             {# Unfinished competition results: an active day without a solve - never a "0" pill #}
                                             {% if day.unfinishedCount > 0 %}
-                                                <span class="activity-calendar-pill activity-calendar-pill--unfinished" title="{{ 'unfinished_result.day_count'|trans({'%count%': day.unfinishedCount}) }}" data-testid="calendar-unfinished-pill"><i class="bi bi-hourglass-bottom" aria-hidden="true"></i>{% if day.unfinishedCount > 1 %} {{ day.unfinishedCount }}{% endif %}</span>
+                                                <span class="activity-calendar-pill activity-calendar-pill--unfinished" title="{{ 'unfinished_result.day_count'|trans({'%count%': day.unfinishedCount}) }}" data-testid="calendar-unfinished-pill">{{ own_icon('timeup', 'line', 'bi') }}{% if day.unfinishedCount > 1 %} {{ day.unfinishedCount }}{% endif %}</span>
                                             {% endif %}
                                             {% if day.firstAttemptCount > 0 %}
                                                 <span class="activity-calendar-pill activity-calendar-pill--first-attempt" title="{{ 'activity_calendar.first_attempt_marker'|trans }}">{{ own_icon('firstsmall', 'line', 'bi') }}{% if day.firstAttemptCount > 1 %} {{ day.firstAttemptCount }}{% endif %}</span>
@@ -156,6 +156,7 @@
                                             {% if solve.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification'}, with_context = false) }}{% endif %}
                                             {% if solve.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}
                                             {% if solve.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif %}
+                                            {% if solve.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: solve.timeLimitSeconds}, with_context = false) }}{% endif %}
                                         </div>
                                         <span class="puzzle-row-time">
                                             <a href="{{ path('puzzle_result_detail', {timeId: solve.timeId}) }}" rel="nofollow" data-row-link-target="link" data-turbo-frame="modal-frame">

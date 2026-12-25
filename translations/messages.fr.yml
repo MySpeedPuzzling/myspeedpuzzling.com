@@ -16764,6 +16764,7 @@ unfinished_result:
     ppm_title_kept_going: "Pièces par minute sur tout le temps passé, temps additionnel après la limite compris"
     estimate_title_kept_going: "Temps final estimé au rythme sur tout le temps passé, temps additionnel après la limite compris - les dernières pièces vont généralement plus vite"
     title: "Pas terminé dans le temps imparti"
+    limit: "Temps imparti"
     finished_later: "terminé en %time%"
     section: "Pas terminé dans le temps imparti"
     your_result: "Votre résultat"

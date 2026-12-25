@@ -835,6 +835,15 @@ $times-picture: 52px;
             padding: 0;
             overflow: visible;
 
+            // Nothing falls out here, so the short pace shares the line of the time limit and the estimate takes the next one
+            > .result-fact:has(> .unfinished-result-estimate) {
+                order: 1;
+            }
+
+            > .result-fact:has(> .unfinished-result-ppm) ~ * {
+                order: 2;
+            }
+
             &::before {
                 content: none;
             }

@@ -113,7 +113,7 @@
                             {% if attempt.time is not null %}
                                 <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
                             {% elseif attempt.isUnfinished %}
-                                {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds, stacked: true}, with_context = false) }}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds, stacked: true, time_limit: attempt.timeLimitSeconds}, with_context = false) }}
                                 {% if attempt.placedInSeconds is not null %}<small>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.placedInSeconds, finished_later: attempt.finishedLaterSeconds, kept_going: attempt.keptGoingSeconds is not null}) }}</small>{% endif %}
                             {% else %}
                                 {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}

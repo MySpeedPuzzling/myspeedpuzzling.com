@@ -100,7 +100,7 @@
                                 <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|plain_number }}</td>
                             {% elseif column == 'time' %}
                                 <td data-column="time" class="text-end text-nowrap fw-medium"{% if row.editableInPlace and row.seconds is not null %}{{ _self.edit('time', row.editValue('time')) }}{% endif %}>
-                                    {%- if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif -%}
+                                    {%- if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount, time_limit: row.timeLimitSeconds}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif -%}
                                     {%- if row.suspicious %} {{ include('_label.html.twig', {kind: 'waiting', label: 'my_data.cell.needs_verification'|trans}, with_context = false) }}{% endif -%}
                                 </td>
                             {% elseif column == 'date' %}
@@ -146,13 +146,14 @@
                         <time datetime="{{ result_date_machine(date, precision) }}">{{ result_date(date, precision) }}</time>
                         {% if row.solvingType != 'solo' %}<span>{{ ('my_data.type.' ~ row.solvingType)|trans }}{% if row.coPuzzlers is not empty %} {{ 'my_data.cell.with'|trans({'%names%': row.coPuzzlers|map(person => person.hidden ? hidden_name : person.name)|join(', ')}) }}{% endif %}</span>{% endif %}
                         {% if row.firstAttempt %}<span>{{ 'my_data.column.first_try'|trans }}</span>{% endif %}
+                        {% if row.piecesPlaced is not null %}{{ include('_unfinished_result_limit.html.twig', {time_limit: row.timeLimitSeconds}, with_context = false) }}{% endif %}
                         {% if row.source is not null and row.source.value == 'spreadsheet_import' %}<span>{{ 'my_data.source.spreadsheet_import'|trans }}</span>{% endif %}
                     </span>
                     {% if row.suspicious %}<span class="puzzle-row-facts">{{ include('_result_pill.html.twig', {kind: 'verification'}, with_context = false) }}</span>{% endif %}
                     {{ include('my_data/_row_own_fields.html.twig', {own_fields: own_fields, columns: columns, id: row.timeId}, with_context = false) }}
                     {% if row.waitingEventName is not null %}<span class="puzzle-row-meta" data-testid="my-data-waiting-link">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': row.waitingEventName}) }}</span>{% endif %}
                     <span class="my-data-side fw-medium">
-                        {% if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif %}
+                        {% if row.seconds is not null %}{{ row.seconds|puzzlingTime }}{% elseif row.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.puzzle.piecesCount, quiet_unit: true}) }}{% else %}<span class="text-muted fw-normal">{{ 'my_data.cell.no_time'|trans }}</span>{% endif %}
                     </span>
                 </span>
             </a>

@@ -54,6 +54,8 @@ readonly final class HiddenResultRow
         public null|string $revealTimezone = null,
         // The day it was solved, as typed (read only for the puzzle page's "My attempts" row)
         public null|DateTimeImmutable $finishedAt = null,
+        // The time limit of an unfinished result, as typed
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -93,6 +95,7 @@ readonly final class HiddenResultRow
             revealsAt: $reveal->revealsAt,
             revealTimezone: $reveal->timezone,
             finishedAt: $this->finishedAt,
+            timeLimitSeconds: $this->timeLimitSeconds,
         );
     }
 
@@ -121,11 +124,12 @@ readonly final class HiddenResultRow
             failure: $this->failure,
             secretPuzzle: true,
             finishedAt: $this->finishedAt,
+            timeLimitSeconds: $this->timeLimitSeconds,
         );
     }
 
     /**
-     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, finished_at?: null|string, ...} $row
+     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, time_limit_minutes: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, finished_at?: null|string, ...} $row
      */
     public static function fromDatabaseRow(array $row, string $viewerPlayerId): self
     {
@@ -154,6 +158,7 @@ readonly final class HiddenResultRow
             status: HiddenResultStatus::from($row['status']),
             failure: $row['failure'] !== null ? HiddenResultFailure::tryFrom($row['failure']) : null,
             finishedAt: self::dayOf($row['finished_at'] ?? null),
+            timeLimitSeconds: $row['time_limit_minutes'] !== null ? (int) $row['time_limit_minutes'] * 60 : null,
         );
     }
 

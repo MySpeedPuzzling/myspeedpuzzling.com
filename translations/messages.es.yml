@@ -16771,6 +16771,7 @@ unfinished_result:
     ppm_title_kept_going: "Piezas por minuto en todo el tiempo de montaje, también en el tiempo extra después del límite"
     estimate_title_kept_going: "Tiempo final estimado según el ritmo en todo el tiempo de montaje, también en el tiempo extra después del límite: las últimas piezas suelen ir más rápido"
     title: "No terminado dentro del límite de tiempo"
+    limit: "Límite de tiempo"
     finished_later: "terminado en %time%"
     section: "No terminaron dentro del límite de tiempo"
     your_result: "Tu resultado"

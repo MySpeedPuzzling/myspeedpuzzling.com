@@ -133,6 +133,7 @@ SELECT
         WHERE leg.relay_result_id = pst.relay_result_id
     ) AS relay_puzzle_names,
     pst.pieces_placed,
+    pst.time_limit_seconds,
     COALESCE(pst.finished_at, pst.tracked_at) AS solved_at,
     (pst.created_via = :source) AS imported_from_event,
     pst.first_attempt,
@@ -184,6 +185,7 @@ SQL;
          *     relay_total_seconds: null|int,
          *     relay_puzzle_names: null|string,
          *     pieces_placed: null|int,
+         *     time_limit_seconds: null|int,
          *     solved_at: string,
          *     imported_from_event: null|bool,
          *     first_attempt: bool,
@@ -235,6 +237,7 @@ SQL;
             isSolo: $row['is_solo'],
             relayTotalSeconds: $row['relay_total_seconds'],
             relayPuzzleNames: $relayPuzzleNames,
+            timeLimitSeconds: $row['time_limit_seconds'],
         );
     }
 

@@ -1416,7 +1416,8 @@ competition_referees:
     "all_countries": "Todos los países"
   "search":
     "submit": "Buscar"
-    "placeholder": "Busca por nombre o #código"
+    "placeholder": "Nombre o #código"
+    "label": "Busca por nombre o #código"
     "too_short": "Escribe al menos dos letras del nombre, o el #código."
     "no_match_hint": "Prueba con una parte del nombre o con el #código."
     "found": "%count% puzzlero encontrado|%count% puzzleros encontrados"

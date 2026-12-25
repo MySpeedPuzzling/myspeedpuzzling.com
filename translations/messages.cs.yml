@@ -1472,7 +1472,8 @@ competition_referees:
     "all_countries": "Všechny země"
   "search":
     "submit": "Hledat"
-    "placeholder": "Hledej podle jména nebo #kódu"
+    "placeholder": "Jméno nebo #kód"
+    "label": "Hledej podle jména nebo #kódu"
     "too_short": "Napiš aspoň dvě písmena jména, nebo #kód."
     "no_match_hint": "Zkus část jména nebo #kód."
     "found": "Nalezen %count% puzzler|Nalezeni %count% puzzleři|Nalezeno %count% puzzlerů"

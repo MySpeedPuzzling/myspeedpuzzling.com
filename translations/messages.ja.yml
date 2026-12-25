@@ -1791,7 +1791,8 @@ competition_referees:
     "all_countries": "すべての国"
   "search":
     "submit": "検索"
-    "placeholder": "名前または#コードで検索"
+    "placeholder": "名前または#コード"
+    "label": "名前または#コードで検索"
     "too_short": "名前を2文字以上、または#コードを入力してください。"
     "no_match_hint": "名前の一部か#コードで試してみてください。"
     "found": "%count%人のパズラーが見つかりました"

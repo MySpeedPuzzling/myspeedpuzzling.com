@@ -1414,7 +1414,8 @@ competition_referees:
     "all_countries": "Alle Länder"
   "search":
     "submit": "Suchen"
-    "placeholder": "Nach Name oder #Code suchen"
+    "placeholder": "Name oder #Code"
+    "label": "Nach Name oder #Code suchen"
     "too_short": "Gib mindestens zwei Buchstaben des Namens oder den #Code ein."
     "no_match_hint": "Versuche es mit einem Teil des Namens oder dem #Code."
     "found": "%count% Puzzler gefunden|%count% Puzzler gefunden"

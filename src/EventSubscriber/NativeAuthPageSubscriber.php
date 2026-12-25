@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,7 +27,10 @@ use Symfony\Component\Routing\RouterInterface;
  *  2. the `msp_locale` cookie.
  *  3. a same-origin Referer: the locale of the localized page the visitor came
  *     from, matched through the router (Czech URLs may carry no /cs prefix).
- *  4. Accept-Language, default English.
+ *  4. the page in `?return=` (LoginEntryPoint's redirect, a "Sign in" link): somebody
+ *     sent here from a German page reads German, whatever the browser prefers. Only
+ *     through ReturnUrl::tryFrom(); a form of these pages carries it as a field.
+ *  5. Accept-Language, default English.
  *
  * Because the same URL then answers in six languages, these responses must never
  * be shared-cached: `no-store` also keeps the AnonymousCacheHeadersSubscriber
@@ -84,6 +88,7 @@ final readonly class NativeAuthPageSubscriber implements EventSubscriberInterfac
         $locale = $queryLocale
             ?? $this->supportedLocale($request->cookies->get(self::LOCALE_COOKIE))
             ?? $this->refererLocale($request)
+            ?? $this->returnLocale($request)
             ?? $request->getPreferredLanguage(self::SUPPORTED_LOCALES)
             ?? self::SUPPORTED_LOCALES[0];
 
@@ -158,8 +163,23 @@ final readonly class NativeAuthPageSubscriber implements EventSubscriberInterfac
             $path = substr($path, strlen($baseUrl));
         }
 
-        // Match the referer as the GET page it was, whatever this request's method
-        // is, and hand the context back exactly as the RouterListener left it
+        return $this->pageLocale($path);
+    }
+
+    private function returnLocale(Request $request): null|string
+    {
+        $return = $request->query->all()['return'] ?? $request->request->all()['return'] ?? null;
+        $returnUrl = ReturnUrl::tryFrom(is_string($return) ? $return : null);
+
+        // Only the path tells the page; the router knows nothing of a query or a fragment
+        return $returnUrl === null ? null : $this->pageLocale(substr($returnUrl->path, 0, strcspn($returnUrl->path, '?#')));
+    }
+
+    /** The language of the page at this path of the site, null for an address without one or an unknown address */
+    private function pageLocale(string $path): null|string
+    {
+        // Match it as the GET page it is, whatever this request's method is, and
+        // hand the context back exactly as the RouterListener left it
         $context = $this->router->getContext();
         $originalMethod = $context->getMethod();
         $context->setMethod('GET');

@@ -90,6 +90,12 @@ are a closed set — no client-supplied URL beats validating one.
 non-safe methods and XHR (the same conditions Symfony's own `setTargetPath()` applies) and refuses
 to offer `/login` as a destination, which would loop.
 
+The sign-in pages have no language in their address, so the page in `?return=` also gives them its language
+(`NativeAuthPageSubscriber`, since 2026-12-25): after a language chosen earlier (`?_locale=`, the `msp_locale` cookie) and
+the page the visitor came from, before the browser's. An address without a language, unknown or refused by `ReturnUrl`
+says nothing. The browser's language still decides without a `return` (the password reset pages) and in the apps' sign-in
+sheet opened from "Sign in to continue", whose `return` is `/native/after-sign-in`.
+
 That alone is not enough: `ExceptionListener::startAuthentication()` writes the target path
 *before* the entry point runs. The plan was to subclass `ExceptionListener` and override the
 `protected setTargetPath()`, but **the built version does something simpler**: that class already

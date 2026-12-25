@@ -151,10 +151,12 @@
             </div>
         {% endif %}{% if is_own_profile or profile_galleries is not empty %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: is_own_profile}, with_context = false) }}{% endif %}
 
-        {# The same page shown in another way: Bootstrap's own tabs switch the panels, no controller of ours #}
+        {# The same page shown in another way: Bootstrap's own tabs switch the panels, kept_tab_controller.js keeps the open
+           one for Back #}
         {{ include('_seg_switch.html.twig', {
             role: 'tablist',
             class: 'mt-4',
+            attributes: {'data-controller': 'kept-tab', 'data-action': 'show.bs.tab->kept-tab#keep'},
             chosen: {class: ['active'], 'aria-selected': 'true'},
             other: {'aria-selected': 'false'},
             options: {'recent-activity': 'profile.recent_activity', info: 'profile.personal_info'}|map((label, pane) => {

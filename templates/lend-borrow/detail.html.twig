@@ -29,10 +29,11 @@
 
     <p class="small">{{ 'lend_borrow.description'|trans }}</p>
 
-    {# Tabs for Lent and Borrowed #}
+    {# Tabs for Lent and Borrowed; kept_tab_controller.js keeps the open one for Back #}
     {{ include('_seg_switch.html.twig', {
         role: 'tablist',
         class: 'mb-4',
+        attributes: {'data-controller': 'kept-tab', 'data-action': 'show.bs.tab->kept-tab#keep'},
         chosen: {class: ['active'], 'aria-selected': 'true'},
         other: {'aria-selected': 'false'},
         options: [

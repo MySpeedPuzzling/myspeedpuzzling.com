@@ -19,6 +19,8 @@ export default class extends Controller {
     static values = {
         url: String,
         noResultsLabel: String,
+        // A puzzle must be chosen: what is on the screen is needed - the search alone, else brand and puzzle
+        needed: Boolean,
     };
 
     connect() {
@@ -50,6 +52,8 @@ export default class extends Controller {
             },
             onChange: (value) => this.picked(value),
         });
+
+        this.markSearch();
 
         // Capture: before Tom Select and before the form's implicit submission
         this.tomSelect.control_input.addEventListener('keydown', this.onKeyDown, true);
@@ -134,6 +138,8 @@ export default class extends Controller {
         if (this.hasToggleTarget) {
             this.toggleTarget.hidden = true;
         }
+
+        this.markSearch();
     }
 
     hideBrandPath() {
@@ -141,6 +147,23 @@ export default class extends Controller {
 
         if (this.hasToggleTarget) {
             this.toggleTarget.hidden = false;
+        }
+
+        this.markSearch();
+    }
+
+    // For screen readers; the star itself is the style sheet's (_organizer-wizard.scss)
+    markSearch() {
+        const input = this.tomSelect?.control_input;
+
+        if (!this.neededValue || !input) {
+            return;
+        }
+
+        if (this.hasBrandPathTarget && this.brandPathTarget.hidden) {
+            input.setAttribute('aria-required', 'true');
+        } else {
+            input.removeAttribute('aria-required');
         }
     }
 

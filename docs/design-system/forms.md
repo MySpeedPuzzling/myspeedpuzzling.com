@@ -48,13 +48,14 @@ can leave anything empty". **Adding and editing look the same**: a needed field 
 **A mark that lies is worse than none, and a mark never changes what a form accepts**: `required` also decides what the browser
 stops and whether a list has an empty line, so it is never changed for the look. `FieldMarkTellsTheTruthTest` finds a field that says
 "optional" and is refused by `NotBlank`, `NotNull` or `IsTrue`. A refusal in a callback, a controller or an entity it cannot see.
-Two fields of which one is needed: no marks, a grey sentence above both.
+Two fields of which one is needed: no marks, a grey sentence above both. Two ways to one answer of which only one is on the screen:
+the star stands at what is visible (a round's puzzle in "An online evening": the search alone, else brand and puzzle).
 
 ## By hand
 
 | Partial | |
 |---|---|
-| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `script_words` (a script writes the words) |
+| `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `note` (a quiet word after the star: "· next day"), `script_words` (a script writes the words) |
 | `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
@@ -65,6 +66,9 @@ Two fields of which one is needed: no marks, a grey sentence above both.
 Three shared parts also stand on pages without our fields: `puzzle/_code_inputs.html.twig` (barcodes, brand codes) and
 `puzzle/_names_editor.html.twig` (moderators) look like the rest of the form when the page gives them a `mark`, and
 `event_wizard/_puzzle_search.html.twig` ("Find the puzzle", the league wizard) with `own: true`.
+
+Several short fields in one row (a round: who competes, start, limit, team size): their errors stand together right under the row,
+before any message, and each field points at its own with `aria-describedby`.
 
 A field stands in `<div class="field">`. What belongs to a switch: `<div class="field-inside">` right after it. A text to copy:
 `form-control field-readonly` and `readonly`. A page that uses these parts uses them for all its fields (`FormFieldMarkupTest`).

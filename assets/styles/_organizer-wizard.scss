@@ -1496,6 +1496,11 @@ html.platform-android .wz-main--form {
             border-top: 1px solid $mng-line;
         }
     }
+
+    // A puzzle must be chosen: the star stands at the search only while it is alone on the screen, else at brand and puzzle
+    &:not(:has([data-puzzle-search-picker-target='brandPath'][hidden])) [data-event-wizard-puzzle-search] .field-star {
+        display: none;
+    }
 }
 
 .wz-slot {

@@ -25,11 +25,9 @@
     {%- for name in ['category', 'startTime', 'minutesLimit', 'teamSize'] -%}
         {%- set wrong = wrong|merge({(name): round[name].vars.errors|length > 0 ? {'aria-invalid': 'true', 'aria-describedby': round[name].vars.id ~ '_error1'} : {}}) -%}
     {%- endfor -%}
-    {%- set start_words -%}
-        {{ 'event_wizard.basics.start_time'|trans }}<wbr><span class="ms-1 fw-normal text-muted" data-evening-next-day{% if later == 0 %} hidden{% endif %}>· {{ later > 1 ? 'event_wizard_evening.later_days'|trans({'%days%': later}) : 'event_wizard_evening.next_day'|trans }}</span>
-    {%- endset -%}
-    {#- Names as the series' round rows: the star at the start and the puzzle, the other two start with an answer -#}
-    {% embed 'form/_section.html.twig' with {class: 'wz-round', attributes: {'data-evening-round': ''}, round: round, hint: hint, team: team, wrong: wrong, start_words: start_words} only %}
+    {%- set later_days = '· ' ~ (later > 1 ? 'event_wizard_evening.later_days'|trans({'%days%': later}) : 'event_wizard_evening.next_day'|trans) -%}
+    {#- A star at the start and the puzzle; who competes, the limit and the team size start with an answer -#}
+    {% embed 'form/_section.html.twig' with {class: 'wz-round', attributes: {'data-evening-round': ''}, round: round, hint: hint, team: team, wrong: wrong, later: later, later_days: later_days} only %}
       {% block fields %}
         {%- import 'competition/_start_time_hint.html.twig' as start_time_hint -%}
         <div class="ev-round-row has-labels" {{ start_time_hint.controller(hint) }}>
@@ -38,11 +36,11 @@
                 {{ form_widget(round.category, {attr: wrong.category}) }}
             </div>
             <div class="field mb-0 ev-round-row-time" data-controller="datepicker">
-                {{ form_label(round.startTime, start_words, {label_html: true, translation_domain: false}) }}
+                {{ include('form/_label.html.twig', {words: 'event_wizard.basics.start_time'|trans, for: round.startTime.vars.id, mark: 'needed', note: {words: later_days, attributes: {'data-evening-next-day': '', hidden: later == 0}}}, with_context = false) }}
                 {{ form_widget(round.startTime, {attr: wrong.startTime}) }}
             </div>
             <div class="field mb-0 ev-round-row-limit">
-                {{ form_label(round.minutesLimit, 'event_wizard.review.time_limit', {field_mark: 'none'}) }}
+                {{ form_label(round.minutesLimit, 'event_wizard.review.time_limit') }}
                 <div class="input-group">
                     {{ form_widget(round.minutesLimit, {attr: wrong.minutesLimit}) }}
                     <span class="input-group-text">{{ 'event_wizard_series.dates.minutes_short'|trans }}</span>
@@ -58,8 +56,8 @@
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
-            {{ start_time_hint.alert(round.startTime.vars.value, hint.label, 'ev-round-row-alert', true) }}
             <div class="ev-round-row-errors">{{ form_errors(round.category) }}{{ form_errors(round.startTime) }}{{ form_errors(round.minutesLimit) }}{{ form_errors(round.teamSize) }}</div>
+            {{ start_time_hint.alert(round.startTime.vars.value, hint.label, 'ev-round-row-alert', true) }}
         </div>
         <div class="mt-3">
             {{ include('event_wizard/_puzzle_picker.html.twig', {slot: round.puzzle, own: true, needed: true}, with_context = false) }}

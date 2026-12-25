@@ -2,7 +2,7 @@
     One puzzle of a round: found by one search, or by its brand, or added as new (time_form_autocomplete,
     puzzle_search_picker_controller.js). `slot` (brand, puzzle, piecesCount), `search_label` (raw: false = the label is for
     screen readers only), `own` (the form has our fields, form/fields.html.twig), `needed` (with `own`: a puzzle must be
-    chosen, so the names have a star); embed it to fill `extras` (a label, "Unboxed") and `new_puzzle` (what stands under a new one)
+    chosen - the star stands at what is on the screen: the search alone, else brand and puzzle); embed it to fill `extras` (a label, "Unboxed") and `new_puzzle` (what stands under a new one)
 #}
 {%- set own = own|default(false) -%}
 {%- set needed = own and needed|default(false) ? {field_mark: 'needed'} : {} -%}
@@ -13,7 +13,7 @@
      data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
      data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
      data-action="puzzle-search-picker:picked->time-form-autocomplete#pickFound"{% if attr|default %} {{ attr|raw }}{% endif %}>
-    <div data-controller="puzzle-search-picker" data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
+    <div data-controller="puzzle-search-picker" {% if needed %}data-puzzle-search-picker-needed-value="true" {% endif %}data-puzzle-search-picker-url-value="{{ path('puzzle_search_autocomplete') }}" data-puzzle-search-picker-no-results-label-value="{{ 'event_wizard_more.puzzle_search.no_results'|trans }}">
         {{ include('event_wizard/_puzzle_search.html.twig', {search_id: slot.vars.id ~ '_search', own: own, mark: needed.field_mark ?? 'none'}, with_context = false) }}
         <div class="wz-fields{{ own ? ' pt-2' }}" data-puzzle-search-picker-target="brandPath">
             {{ form_row(slot.brand, {attr: {'data-time-form-autocomplete-target': 'brand'}|merge(needed_attr), help: false}|merge(needed)) }}

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\LentPuzzleOverview;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 
 readonly final class GetLentPuzzles
@@ -38,6 +39,7 @@ SELECT
     m.name as manufacturer_name,
     holder.id as current_holder_id,
     holder.name as current_holder_name,
+    holder.code as current_holder_code,
     holder.avatar as current_holder_avatar
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
@@ -66,6 +68,7 @@ SQL;
              *     manufacturer_name: string|null,
              *     current_holder_id: string|null,
              *     current_holder_name: string|null,
+             *     current_holder_code: string|null,
              *     current_holder_avatar: string|null,
              * } $row
              */
@@ -80,7 +83,7 @@ SQL;
                 image: $row['image'],
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 currentHolderId: $row['current_holder_id'],
-                currentHolderName: $row['current_holder_name'] ?? $row['holder_text_name'] ?? '',
+                currentHolderName: PlayerDisplayName::orNull($row['current_holder_name'], $row['current_holder_code']) ?? $row['holder_text_name'] ?? '',
                 currentHolderAvatar: $row['current_holder_avatar'],
                 notes: $row['notes'],
                 lentAt: new DateTimeImmutable($row['lent_at']),
@@ -135,6 +138,7 @@ SELECT
     m.name as manufacturer_name,
     holder.id as current_holder_id,
     holder.name as current_holder_name,
+    holder.code as current_holder_code,
     holder.avatar as current_holder_avatar
 FROM lent_puzzle lp
 JOIN puzzle p ON lp.puzzle_id = p.id
@@ -157,6 +161,7 @@ SQL;
          *     manufacturer_name: string|null,
          *     current_holder_id: string|null,
          *     current_holder_name: string|null,
+         *     current_holder_code: string|null,
          *     current_holder_avatar: string|null,
          * }|false $row
          */
@@ -178,7 +183,7 @@ SQL;
             image: $row['image'],
             imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
             currentHolderId: $row['current_holder_id'],
-            currentHolderName: $row['current_holder_name'] ?? $row['holder_text_name'] ?? '',
+            currentHolderName: PlayerDisplayName::orNull($row['current_holder_name'], $row['current_holder_code']) ?? $row['holder_text_name'] ?? '',
             currentHolderAvatar: $row['current_holder_avatar'],
             notes: $row['notes'],
             lentAt: new DateTimeImmutable($row['lent_at']),

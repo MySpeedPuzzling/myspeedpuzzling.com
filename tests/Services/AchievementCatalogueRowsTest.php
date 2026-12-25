@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\BadgeCatalogGroup;
 use SpeedPuzzling\Web\Results\BadgeProgress;
 use SpeedPuzzling\Web\Services\AchievementCatalogueRows;
 use SpeedPuzzling\Web\Value\AchievementCatalogueFilter;
+use SpeedPuzzling\Web\Value\AchievementOrder;
 use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
 use SpeedPuzzling\Web\Value\HeldAtLaunch;
@@ -54,6 +55,16 @@ final class AchievementCatalogueRowsTest extends TestCase
         self::assertSame(
             [BadgeType::TeamPlayer, BadgeType::PuzzlesSolved, BadgeType::Marathoner, BadgeType::FirstTry],
             self::types($lists->rows(AchievementCatalogueFilter::Earned)),
+        );
+
+        // The rarest first: another order of the same rows
+        self::assertSame(
+            [BadgeType::PuzzlesSolved, BadgeType::Marathoner, BadgeType::FirstTry, BadgeType::TeamPlayer],
+            self::types($lists->rows(AchievementCatalogueFilter::Earned, AchievementOrder::RarestFirst)),
+        );
+        self::assertEqualsCanonicalizing(
+            $lists->rows(AchievementCatalogueFilter::All),
+            $lists->rows(AchievementCatalogueFilter::All, AchievementOrder::RarestFirst),
         );
     }
 

@@ -2448,7 +2448,6 @@ badges:
             next: "Todavía no hay nada en curso. Registra un puzzle y tus próximas metas aparecerán aquí."
             earned: "Aún no tienes logros. El primero está más cerca de lo que crees."
             all: "Aún no hay logros."
-            rarest: "Aún no hay logros."
         rarity: "%percent% de los puzzleros"
         ap_leaderboard_link: "Clasificación de Puntos de Logro"
     shelf:

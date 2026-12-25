@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Services\Badges\LaunchStampWindow;
 use SpeedPuzzling\Web\Value\AchievementCatalogueFilter;
+use SpeedPuzzling\Web\Value\AchievementOrder;
 use SpeedPuzzling\Web\Value\BadgeType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -127,18 +128,18 @@ final class PlayerAchievementsController extends AbstractController
             }
         }
 
-        // The owner picks the order (All · Earned · Next up · Rarest first); a visitor gets one list, rarest first -
+        // The owner picks what is shown (All · Earned · Next up) and its order; a visitor gets one list, rarest first -
         // what the player holds, the rarest leading, the single-tier ones before everything (Jan 2026-10-11)
         if ($isOwn) {
             $filters = BadgesOverviewController::MEMBER_FILTERS;
-            $filter = AchievementCatalogueFilter::tryFrom($request->query->getString('show'));
-
-            if ($filter === null || in_array($filter, $filters, true) === false) {
-                $filter = AchievementCatalogueFilter::All;
-            }
+            $show = $request->query->getString('show');
+            $filter = AchievementCatalogueFilter::tryFrom($show) ?? AchievementCatalogueFilter::All;
+            // "Rarest first" was one of the filters: links to it keep working
+            $order = AchievementOrder::tryFrom($show === 'rarest' ? $show : $request->query->getString('order')) ?? AchievementOrder::Usual;
         } else {
             $filters = [];
-            $filter = AchievementCatalogueFilter::Rarest;
+            $filter = AchievementCatalogueFilter::All;
+            $order = AchievementOrder::RarestFirst;
         }
 
         return $this->render('player_achievements.html.twig', [
@@ -146,19 +147,19 @@ final class PlayerAchievementsController extends AbstractController
             'is_own' => $isOwn,
             'filter' => $filter,
             'filters' => $filters,
+            'order' => $order,
             'lists' => $lists,
-            'rows' => $lists?->rows($filter) ?? [],
+            'rows' => $lists?->rows($filter, $order) ?? [],
             'filter_counts' => [
                 AchievementCatalogueFilter::All->value => ($lists?->count(AchievementCatalogueFilter::All) ?? 0) + count($singleBadges),
                 AchievementCatalogueFilter::Earned->value => ($lists?->count(AchievementCatalogueFilter::Earned) ?? 0) + count($singleBadges),
                 AchievementCatalogueFilter::NextUp->value => $lists?->count(AchievementCatalogueFilter::NextUp) ?? 0,
-                AchievementCatalogueFilter::Rarest->value => $lists?->count(AchievementCatalogueFilter::Rarest) ?? 0,
             ],
             // The held single-tier ones sit with the earned ones (All, Earned) - they have no progress nor rarity
             'single_badges' => $singleBadges,
-            'singles_first' => $filter === AchievementCatalogueFilter::Rarest,
+            'singles_first' => $order === AchievementOrder::RarestFirst,
             'unrevealed_singles' => $unrevealedSingles,
-            'shown_singles' => in_array($filter, [AchievementCatalogueFilter::All, AchievementCatalogueFilter::Earned, AchievementCatalogueFilter::Rarest], true) ? $singleBadges : [],
+            'shown_singles' => $filter === AchievementCatalogueFilter::NextUp ? [] : $singleBadges,
         ]);
     }
 }

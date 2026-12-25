@@ -8,7 +8,8 @@
       - lists (null|AchievementCatalogueLists): null = nothing personal (the closest next steps are left out)
       - rows (list<AchievementCatalogueRow>): the shelf in the chosen filter's order
       - filter (AchievementCatalogueFilter), filters (list), filter_counts (array<string, int>)
-      - filter_route (string), filter_params (array): where a chip links (+ `show`)
+      - order (AchievementOrder): beside the chips, kept by them
+      - filter_route (string), filter_params (array): where a chip and an order link (+ `show`, `order`)
       - personal (bool): the rows carry a member's tiers
       - player_id (null|string): whose medal the sheet shows - the page's player; null on the catalogue
       - own (bool): the viewer looks at their own achievements - the closest next steps are shown to them only
@@ -65,16 +66,31 @@
 
     <div class="achievements-layout-main">
         {% if filters is not empty %}
-        {{ include('filters/_one_of_few.html.twig', {
+        {% set in_app = is_native_app() ? {'data-turbo-action': 'replace'} : {} %}
+        {% set kept_order = order.value == 'usual' ? {} : {order: order.value} %}
+        {% set bar = include('filters/_one_of_few.html.twig', {
             slides: true,
             attributes: {class: 'achievements-filter', 'aria-label': 'badges.catalogue.filter_label'|trans},
             pills: filters|map(option => {
                 words: option.translationKey()|trans,
                 count: filter_counts[option.value] is defined ? filter_counts[option.value]|plain_number : '',
-                url: path(filter_route, filter_params|merge({show: option.value})),
-                attributes: (option == filter ? {'aria-current': 'page'} : {})|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {}),
+                url: path(filter_route, filter_params|merge({show: option.value})|merge(kept_order)),
+                attributes: (option == filter ? {'aria-current': 'page'} : {})|merge(in_app),
             }),
-        }, with_context = false) }}
+        }, with_context = false) %}
+        {% set end = include('filters/_row_end.html.twig', {
+            after: include('filters/_sort.html.twig', {
+                id: 'achievements-sort',
+                chosen: order.translationKey()|trans,
+                choices: enum_cases('SpeedPuzzling\\Web\\Value\\AchievementOrder')|map(choice => {
+                    label: choice.translationKey()|trans,
+                    chosen: choice == order,
+                    url: path(filter_route, filter_params|merge({show: filter.value})|merge(choice.value == 'usual' ? {} : {order: choice.value})),
+                    attributes: in_app,
+                }),
+            }, with_context = false),
+        }, with_context = false) %}
+        {{ include('filters/_place.html.twig', {bar: bar, end: end, attributes: {'data-controller': null}}, with_context = false) }}
         {% endif %}
 
         {% if rows|length == 0 and shown_singles is empty %}

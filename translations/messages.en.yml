@@ -2713,7 +2713,6 @@ badges:
             next: "Nothing in progress yet. Log a puzzle and your next goals show up here."
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
-            rarest: "No achievements yet."
         rarity: "%percent% of puzzlers"
         ap_leaderboard_link: "Achievement Points leaderboard"
     shelf:

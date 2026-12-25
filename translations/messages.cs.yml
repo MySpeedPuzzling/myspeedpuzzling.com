@@ -2496,7 +2496,6 @@ badges:
             next: "Zatím nic rozpracovaného. Zaznamenej složení a tvoje další cíle se objeví tady."
             earned: "Zatím žádné úspěchy. Ten první je blíž, než si myslíš."
             all: "Zatím žádné úspěchy."
-            rarest: "Zatím žádné úspěchy."
         rarity: "%percent% puzzlerů"
         ap_leaderboard_link: "Žebříček bodů za úspěchy"
     shelf:

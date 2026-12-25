@@ -3705,10 +3705,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, $stranger);
         $browser->request('POST', $url, ['message' => 'Would you like to puzzle together?']);
         self::assertResponseRedirects();
+        // From now on "New message" leads to the conversation (testAnUnansweredRequestDoesNotNameHer)
+        $browser->followRedirects();
         $waiting = $this->get($browser, $url);
         self::assertStringContainsString('Would you like to puzzle together?', $waiting);
         $assertMasked($waiting, 'The page with an unanswered request');
-        $assertMasked($this->get($browser, $url, $window), 'The window with an unanswered request');
+        self::assertSame('<turbo-frame id="modal-frame"></turbo-frame>', $this->get($browser, $url, $window), 'The window goes on to the page');
 
         // She accepts: from now on it is a conversation
         $connection->executeStatement(
@@ -3728,6 +3730,82 @@ final class PrivateProfileCanaryTest extends WebTestCase
             ['stranger' => $stranger, 'her' => self::OWNER],
         );
         self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+    }
+
+    /**
+     * What one sent message opens: the conversation's page and its row in the list (page and live refresh) keep her hidden
+     * until she answers. Her friend, the one she accepted or wrote to, and a message about an offer are told her name.
+     */
+    public function testAnUnansweredRequestDoesNotNameHer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg', country = 'is' WHERE id = :id", ['id' => self::OWNER]);
+        $request = function (string $playerId) use ($browser): string {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $playerId);
+            $browser->request('POST', '/en/messages/new/' . self::OWNER, ['message' => 'Would you like to puzzle together?']);
+            self::assertResponseRedirects();
+
+            return (string) $browser->getResponse()->headers->get('Location');
+        };
+        $surfaces = fn (string $conversation): array => [
+            'page' => $this->get($browser, $conversation),
+            'row' => $this->row($this->get($browser, '/en/messages'), $conversation),
+            'live row' => $this->row($this->get($browser, '/en/messages/tab-content'), $conversation),
+        ];
+        $assertNamed = static function (array $surfaces, string $why): void {
+            foreach ($surfaces as $where => $html) {
+                self::assertIsString($html);
+                self::assertStringContainsString(self::OWNER_NAME, $html, "$why: the $where");
+                self::assertStringContainsString('jane-avatar', $html, "$why: the $where");
+                self::assertStringNotContainsString('Hidden Puzzler', $html, "$why: the $where");
+            }
+        };
+
+        $assertNamed($surfaces($request(self::FRIEND)), 'Her friend');
+
+        foreach (self::STRANGERS as $who => $strangerId) {
+            $conversation = $request($strangerId);
+            $id = basename($conversation);
+
+            foreach (['pending', 'ignored'] as $status) {
+                $connection->executeStatement('UPDATE conversation SET status = :status WHERE id = :id', ['status' => $status, 'id' => $id]);
+
+                foreach ($surfaces($conversation) as $where => $html) {
+                    self::assertStringContainsString('Waiting for Hidden Puzzler #PLAYER2 to accept', $html, "$who, $status, $where");
+                    self::assertCount(1, (new Crawler($html))->filter('.lb-avatar-private'), "$who, $status, $where: the hat");
+
+                    foreach ([self::OWNER_NAME, 'jane-avatar', 'fi-is'] as $canary) {
+                        self::assertStringNotContainsString($canary, $html, "The $where of a $who shows \"$canary\" ($status)");
+                    }
+                }
+            }
+
+            // The same request about an offer: a seller acts in public, also once the listing is gone and only the puzzle left
+            $connection->executeStatement('UPDATE conversation SET puzzle_id = :puzzle WHERE id = :id', ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'id' => $id]);
+            $assertNamed($surfaces($conversation), "$who, about an offer");
+            $connection->executeStatement('UPDATE conversation SET puzzle_id = NULL WHERE id = :id', ['id' => $id]);
+
+            // A message of her own, then an accepted conversation
+            $connection->executeStatement(
+                "INSERT INTO chat_message (id, conversation_id, sender_id, content, sent_at) VALUES (gen_uuid_v7(), :id, :her, 'Gladly!', " . TestClock::SQL_NOW . ')',
+                ['id' => $id, 'her' => self::OWNER],
+            );
+            $assertNamed($surfaces($conversation), "$who, she wrote");
+            $connection->executeStatement('DELETE FROM chat_message WHERE conversation_id = :id AND sender_id = :her', ['id' => $id, 'her' => self::OWNER]);
+            $connection->executeStatement("UPDATE conversation SET status = 'accepted' WHERE id = :id", ['id' => $id]);
+            $assertNamed($surfaces($conversation), "$who, she accepted");
+        }
+    }
+
+    private function row(string $html, string $conversation): string
+    {
+        $row = (new Crawler($html))->filter('#conversation-' . basename($conversation));
+        self::assertCount(1, $row);
+
+        return $row->html();
     }
 
     /**

@@ -78,6 +78,10 @@ tooling, own data export.
 player hidden from the writer as "Hidden Puzzler #CODE" without picture and flag (`MessageRecipients::ofNewMessage()`),
 until that player accepted a conversation with them or wrote a message of their own
 (`HasExistingConversation::withPartOf()`). A message about an offer names the seller as before.
+What the sent message opens keeps the same rule: the conversation's page (tab title, header, ⋯ list, labels, "Waiting for
+… to accept" - `MessageRecipients::ofConversation()`) and its row in the list (`GetConversations::forPlayer()`). A
+conversation about an offer (a listing, or the puzzle left of a sold one) names both sides. Live updates carry ids only,
+bell rows, pushes and e-mails about messages name the one who wrote.
 The "Marketplace at events" card on event pages (seller avatars, `GetEventOffers`) follows the marketplace
 seller rule - the same page already lists the participants (docs/features/marketplace/11-events.md).
 

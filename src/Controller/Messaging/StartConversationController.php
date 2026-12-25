@@ -7,18 +7,13 @@ namespace SpeedPuzzling\Web\Controller\Messaging;
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
 use SpeedPuzzling\Web\Exceptions\DirectMessagesDisabled;
-use SpeedPuzzling\Web\Message\MarkMessagesAsRead;
 use SpeedPuzzling\Web\Message\SendMessage;
 use SpeedPuzzling\Web\Message\StartConversation;
-use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\MercureTopicCollector;
 use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\ConversationStatus;
-use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,8 +34,6 @@ final class StartConversationController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
-        readonly private GetMessages $getMessages,
-        readonly private MercureTopicCollector $mercureTopicCollector,
     ) {
     }
 
@@ -64,58 +57,37 @@ final class StartConversationController extends AbstractController
 
         $existingConversation = $this->conversationRepository->findDirectBetween($loggedPlayerEntity, $recipientEntity);
 
+        // They already talk: the message belongs to that conversation, which has a page of its own. The window goes on
+        // to it too (ConversationDetailController answers it with an empty frame)
         if ($existingConversation !== null) {
-            $isRecipient = $existingConversation->recipient?->id->toString() === $loggedPlayer->playerId;
+            $conversationId = $existingConversation->id->toString();
+            $messageContent = $request->isMethod('POST') ? trim($request->request->getString('message')) : '';
 
-            // Handle sending message to existing conversation
-            if ($request->isMethod('POST')) {
-                $messageContent = trim($request->request->getString('message'));
+            // Their conversation began while this one wrote its first message
+            if ($messageContent !== '') {
+                try {
+                    $this->messageBus->dispatch(new SendMessage(
+                        conversationId: $conversationId,
+                        senderId: $loggedPlayer->playerId,
+                        content: $messageContent,
+                    ));
+                } catch (ConversationNotFound) {
+                    // Deleted between loading this page and sending.
+                    $this->addFlash('warning', $this->translator->trans('messaging.conversation_unavailable'));
 
-                if ($messageContent !== '') {
-                    try {
-                        $this->messageBus->dispatch(new SendMessage(
-                            conversationId: $existingConversation->id->toString(),
-                            senderId: $loggedPlayer->playerId,
-                            content: $messageContent,
-                        ));
-                    } catch (ConversationNotFound) {
-                        // Deleted between loading this page and sending.
-                        $this->addFlash('warning', $this->translator->trans('messaging.conversation_unavailable'));
-
-                        return $this->redirectToRoute('conversations_list');
-                    }
+                    return $this->redirectToRoute('conversations_list');
                 }
 
-                // The page goes on to the conversation; drawn again here, Turbo would throw it away
-                if (!$isModal) {
-                    return $this->redirectToRoute('conversation_detail', ['conversationId' => $existingConversation->id->toString()]);
+                if ($isModal && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+                    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                    return $this->render('messaging/_start_conversation_stream.html.twig', [
+                        'message' => $this->translator->trans('messaging.sent_status'),
+                    ]);
                 }
             }
 
-            $messages = $this->getMessages->forConversation($existingConversation->id->toString(), $loggedPlayer->playerId)->messages;
-
-            // Not on a prefetch: nobody has opened the conversation yet
-            if ($existingConversation->status === ConversationStatus::Accepted && !PrefetchRequest::is($request)) {
-                $this->messageBus->dispatch(new MarkMessagesAsRead(
-                    conversationId: $existingConversation->id->toString(),
-                    playerId: $loggedPlayer->playerId,
-                ));
-            }
-
-            $conversationIdStr = $existingConversation->id->toString();
-            $this->mercureTopicCollector->addTopic('/messages/' . $conversationIdStr . '/user/' . $loggedPlayer->playerId);
-            $this->mercureTopicCollector->addTopic('/conversation/' . $conversationIdStr . '/read/' . $loggedPlayer->playerId);
-            $this->mercureTopicCollector->addTopic('/conversation/' . $conversationIdStr . '/typing');
-
-            return $this->render(
-                $isModal ? 'messaging/start_conversation_modal.html.twig' : 'messaging/start_conversation.html.twig',
-                [
-                    'recipient' => $recipient,
-                    'conversation' => $existingConversation,
-                    'messages' => $messages,
-                    'is_recipient' => $isRecipient,
-                ],
-            );
+            return $this->redirectToRoute('conversation_detail', ['conversationId' => $conversationId]);
         }
 
         $templateParams = [

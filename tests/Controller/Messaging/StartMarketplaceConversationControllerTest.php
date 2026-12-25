@@ -35,7 +35,7 @@ final class StartMarketplaceConversationControllerTest extends WebTestCase
     }
 
     /**
-     * The page shows a conversation that already exists: opening it marks its messages read, a prefetch or an app's HTTP
+     * It leads to a conversation that already exists: opening it marks its messages read, a prefetch or an app's HTTP
      * client repeating an interrupted load does not
      */
     public function testOnlyOpeningThePageMarksTheMessagesRead(): void
@@ -58,6 +58,9 @@ final class StartMarketplaceConversationControllerTest extends WebTestCase
         };
         $before = $unread();
         self::assertGreaterThan(0, $before, 'The conversation needs a message to the reader');
+
+        // The redirect keeps the headers, like a browser's own
+        $browser->followRedirects();
 
         foreach (['HTTP_SEC_PURPOSE' => 'prefetch', 'HTTP_USER_AGENT' => 'okhttp/5.3.2'] as $header => $value) {
             $browser->request('GET', '/en/messages/new/offer/' . SellSwapListItemFixture::SELLSWAP_01, server: [$header => $value]);

@@ -5,26 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Messaging;
 
 use SpeedPuzzling\Web\Exceptions\ConversationNotFound;
-use SpeedPuzzling\Web\Entity\SellSwapListItem;
 use SpeedPuzzling\Web\Exceptions\ConversationRequestAlreadyPending;
-use SpeedPuzzling\Web\Message\MarkMessagesAsRead;
 use SpeedPuzzling\Web\Message\SendMessage;
 use SpeedPuzzling\Web\Message\StartConversation;
-use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
-use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
-use SpeedPuzzling\Web\Results\PlayerProfile;
-use SpeedPuzzling\Web\Results\PuzzleOverview;
-use SpeedPuzzling\Web\Services\EventDateFormatter;
-use SpeedPuzzling\Web\Services\MercureTopicCollector;
+use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\ConversationStatus;
-use SpeedPuzzling\Web\Value\PrefetchRequest;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,10 +38,7 @@ final class StartMarketplaceConversationController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private ConversationRepository $conversationRepository,
         readonly private PlayerRepository $playerRepository,
-        readonly private GetMessages $getMessages,
-        readonly private MercureTopicCollector $mercureTopicCollector,
-        readonly private GetMarketplaceEvents $getMarketplaceEvents,
-        readonly private EventDateFormatter $eventDateFormatter,
+        readonly private AskToBringMessage $askToBringMessage,
     ) {
     }
 
@@ -87,79 +75,54 @@ final class StartMarketplaceConversationController extends AbstractController
         $loggedPlayerEntity = $this->playerRepository->get($loggedPlayer->playerId);
         $recipientEntity = $this->playerRepository->get($recipientId);
 
-        // "Ask to bring it" (?event=): the request written for the buyer, who can still edit it
-        $prefillMessage = $request->isMethod('GET')
-            ? $this->askToBringMessage($request, $loggedPlayer, $sellSwapListItem, $puzzle)
-            : null;
-
         $existingConversation = $this->conversationRepository->findActiveByPlayersAndListing(
             $loggedPlayerEntity,
             $recipientEntity,
             $sellSwapListItem,
         );
 
+        // They already talk: the message belongs to that conversation, which has a page of its own. The window goes on
+        // to it too (ConversationDetailController answers it with an empty frame)
         if ($existingConversation !== null) {
-            $isRecipient = $existingConversation->recipient?->id->toString() === $loggedPlayer->playerId;
+            $conversationId = $existingConversation->id->toString();
+            $messageContent = $request->isMethod('POST') ? trim($request->request->getString('message')) : '';
 
-            // Handle sending message to existing conversation
-            if ($request->isMethod('POST')) {
-                $messageContent = trim($request->request->getString('message'));
+            // Their conversation began while this one wrote its first message
+            if ($messageContent !== '') {
+                try {
+                    $this->messageBus->dispatch(new SendMessage(
+                        conversationId: $conversationId,
+                        senderId: $loggedPlayer->playerId,
+                        content: $messageContent,
+                    ));
+                } catch (ConversationNotFound) {
+                    // Deleted between loading this page and sending.
+                    $this->addFlash('warning', $this->translator->trans('messaging.conversation_unavailable'));
 
-                if ($messageContent !== '') {
-                    try {
-                        $this->messageBus->dispatch(new SendMessage(
-                            conversationId: $existingConversation->id->toString(),
-                            senderId: $loggedPlayer->playerId,
-                            content: $messageContent,
-                        ));
-                    } catch (ConversationNotFound) {
-                        // Deleted between loading this page and sending.
-                        $this->addFlash('warning', $this->translator->trans('messaging.conversation_unavailable'));
-
-                        return $this->redirectToRoute('conversations_list');
-                    }
+                    return $this->redirectToRoute('conversations_list');
                 }
 
-                // The page goes on to the conversation; drawn again here, Turbo would throw it away
-                if (!$isModal) {
-                    return $this->redirectToRoute('conversation_detail', ['conversationId' => $existingConversation->id->toString()]);
+                if ($isModal && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+                    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                    return $this->render('messaging/_start_conversation_stream.html.twig', [
+                        'message' => $this->translator->trans('messaging.sent_status'),
+                    ]);
                 }
             }
 
-            $messages = $this->getMessages->forConversation($existingConversation->id->toString(), $loggedPlayer->playerId)->messages;
-
-            // Not on a prefetch: nobody has opened the conversation yet
-            if ($existingConversation->status === ConversationStatus::Accepted && !PrefetchRequest::is($request)) {
-                $this->messageBus->dispatch(new MarkMessagesAsRead(
-                    conversationId: $existingConversation->id->toString(),
-                    playerId: $loggedPlayer->playerId,
-                ));
-            }
-
-            $conversationIdStr = $existingConversation->id->toString();
-            $this->mercureTopicCollector->addTopic('/messages/' . $conversationIdStr . '/user/' . $loggedPlayer->playerId);
-            $this->mercureTopicCollector->addTopic('/conversation/' . $conversationIdStr . '/read/' . $loggedPlayer->playerId);
-            $this->mercureTopicCollector->addTopic('/conversation/' . $conversationIdStr . '/typing');
-
-            return $this->render(
-                $isModal ? 'messaging/start_marketplace_conversation_modal.html.twig' : 'messaging/start_conversation.html.twig',
-                [
-                    'recipient' => $recipient,
-                    'sell_swap_list_item' => $sellSwapListItem,
-                    'puzzle' => $puzzle,
-                    'conversation' => $existingConversation,
-                    'messages' => $messages,
-                    'is_recipient' => $isRecipient,
-                    'prefill_message' => $prefillMessage,
-                ],
-            );
+            return $this->redirectToRoute('conversation_detail', array_filter([
+                'conversationId' => $conversationId,
+                'event' => $request->isMethod('GET') ? $this->askToBringMessage->eventId($request) : null,
+            ]));
         }
 
         $templateParams = [
             'recipient' => $recipient,
             'sell_swap_list_item' => $sellSwapListItem,
             'puzzle' => $puzzle,
-            'prefill_message' => $prefillMessage,
+            // "Ask to bring it" (?event=): the request written for the buyer, who can still edit it
+            'prefill_message' => $request->isMethod('GET') ? $this->askToBringMessage->write($request, $loggedPlayer, $sellSwapListItem) : null,
         ];
 
         if ($request->isMethod('POST')) {
@@ -223,39 +186,5 @@ final class StartMarketplaceConversationController extends AbstractController
             $isModal ? 'messaging/start_marketplace_conversation_modal.html.twig' : 'messaging/start_conversation.html.twig',
             $templateParams,
         );
-    }
-
-    /**
-     * Marketplace at events (docs/features/marketplace/11-events.md): "Could you bring … to … (date)?" in the buyer's
-     * language - only when the event is a marketplace event the listing's seller is going to, otherwise nothing.
-     */
-    private function askToBringMessage(
-        Request $request,
-        PlayerProfile $buyer,
-        SellSwapListItem $sellSwapListItem,
-        PuzzleOverview $puzzle,
-    ): null|string {
-        $eventId = $request->query->get('event');
-        $sellerId = $sellSwapListItem->player->id->toString();
-
-        if (is_string($eventId) === false || $eventId === '' || $sellerId === $buyer->playerId) {
-            return null;
-        }
-
-        foreach ($this->getMarketplaceEvents->forPlayer($sellerId) as $event) {
-            if ($event->competitionId !== strtolower($eventId)) {
-                continue;
-            }
-
-            $locale = $buyer->locale ?? $request->getLocale();
-
-            return $this->translator->trans('marketplace_events.chat.prefill', [
-                '%puzzle%' => $puzzle->puzzleName,
-                '%event%' => $event->reference->displayName(),
-                '%date%' => $this->eventDateFormatter->format($event->dateFrom, $event->dateTo, $locale),
-            ], locale: $locale);
-        }
-
-        return null;
     }
 }

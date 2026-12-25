@@ -33,6 +33,8 @@ readonly final class ConversationOverview
         public null|string $listingCurrency = null,
         public bool $lastMessageSentByMe = false,
         public null|string $lastMessageSystemType = null,
+        /** Hidden from the viewer: the name is only "#CODE", without picture and country (GetConversations::forPlayer()) */
+        public bool $isOtherPlayerHidden = false,
     ) {
     }
 }

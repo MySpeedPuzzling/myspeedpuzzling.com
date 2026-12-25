@@ -1,114 +1,33 @@
 <turbo-frame id="modal-frame">
     <div class="modal-header">
         <h5 class="modal-title">
-            {% if conversation is defined and conversation is not null %}
-                {{ recipient.name }}
-            {% else %}
-                {{ 'messaging.new_message'|trans }}
-            {% endif %}
+            {{ 'messaging.new_message'|trans }}
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
 
-    {% if conversation is defined and conversation is not null %}
-        {# Existing conversation - show chat history #}
-        <div class="modal-body p-0" data-controller="messaging conversation-realtime"
-             data-messaging-today-value="{{ now()|date('Y-m-d') }}"
-             data-messaging-today-label-value="{{ 'messaging.day.today'|trans }}"
-             data-conversation-realtime-conversation-id-value="{{ conversation.id }}"
-             data-conversation-realtime-player-id-value="{{ logged_user.profile.playerId }}"
-             data-conversation-realtime-typing-url-value="{{ path('typing_indicator', {conversationId: conversation.id}) }}"
-             data-conversation-realtime-mercure-url-value="{{ mercure_public_url }}"
-        >
-            {# New messages as Turbo Streams (Mercure protocol 1.0: turbo_stream_from, private = sent with the subscriber cookie) #}
-            {{ turbo_stream_from('/messages/' ~ conversation.id ~ '/user/' ~ logged_user.profile.playerId, private: true) }}
-            <div style="max-height: 350px; overflow-y: auto;" id="messages-container"
-                 class="p-3"
-                 data-messaging-target="messages"
-                 data-conversation-realtime-target="messages">
-
-                {% if conversation.status.value in ['pending', 'ignored'] and is_recipient %}
-                    {{ include('messaging/_message_list.html.twig') }}
-
-                    <div class="text-center py-3">
-                        <p class="text-muted mb-2 small">{{ 'messaging.accept_disclaimer'|trans }}</p>
-                        <div class="d-flex justify-content-center gap-2">
-                            <form action="{{ path('accept_conversation', {conversationId: conversation.id}) }}" method="post">
-                                <button type="submit" class="btn btn-sm btn-primary btn-hit">
-                                    <i class="bi bi-check-lg me-1"></i> {{ 'messaging.accept'|trans }}
-                                </button>
-                            </form>
-                            {% if conversation.status.value == 'pending' %}
-                                <form action="{{ path('ignore_conversation', {conversationId: conversation.id}) }}" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary btn-hit">
-                                        {{ own_icon('hidden', 'line', 'bi me-1') }} {{ 'messaging.ignore'|trans }}
-                                    </button>
-                                </form>
-                            {% endif %}
-                        </div>
-                    </div>
-                {% elseif conversation.status.value in ['pending', 'ignored'] and not is_recipient %}
-                    {{ include('messaging/_message_list.html.twig') }}
-
-                    <div class="text-center py-2 text-muted">
-                        {{ own_icon('wait', 'line', 'bi d-block mb-1') }}
-                        <p class="small mb-0">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': recipient.name}) }}</p>
-                    </div>
-                {% elseif conversation.status.value == 'accepted' %}
-                    {% if messages is empty %}
-                        {{ include('_status_line.html.twig', {icon: 'chat', text: 'messaging.no_messages_yet'|trans, testid: 'conversation-empty', class: 'chat-empty'}, with_context = false) }}
-                    {% else %}
-                        {{ include('messaging/_message_list.html.twig') }}
-                    {% endif %}
+    <div class="modal-body">
+        <div class="d-flex align-items-center mb-3">
+            {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
+            <div>
+                <strong>{{ recipient.name }}</strong>
+                {% if recipient.country %}
+                    <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
                 {% endif %}
             </div>
-
-            {% if conversation.status.value == 'accepted' or (conversation.status.value in ['pending', 'ignored'] and not is_recipient) %}
-                <div class="border-top position-relative p-3" style="background-color: var(--cz-gray-200);">
-                    <div class="d-flex align-items-center text-muted small position-absolute d-none" style="top: -24px; left: 12px;"
-                         data-conversation-realtime-target="typingIndicator">
-                        <div class="typing-dots me-2"><span></span><span></span><span></span></div>
-                        <span>{{ 'messaging.typing'|trans }}</span>
-                    </div>
-                    <form method="post"
-                          action="{{ path('start_conversation', {recipientId: recipient.playerId}) }}"
-                          data-turbo="true"
-                          data-turbo-frame="modal-frame"
-                          class="d-flex gap-2">
-                        <textarea name="message" class="form-control" rows="1" placeholder="{{ 'messaging.type_message'|trans }}" maxlength="2000" required data-action="keydown->messaging#submitOnEnter input->conversation-realtime#handleInput"></textarea>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-send"></i>
-                        </button>
-                    </form>
-                    <div class="text-muted d-none d-md-block mt-1" style="font-size: 0.7rem;">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
-                </div>
-            {% endif %}
         </div>
-    {% else %}
-        {# New conversation form #}
-        <div class="modal-body">
-            <div class="d-flex align-items-center mb-3">
-                {{ include('messaging/_avatar.html.twig', {avatar: recipient.avatar, hidden: recipient.isHidden, size: 40, class: 'me-2'}) }}
-                <div>
-                    <strong>{{ recipient.name }}</strong>
-                    {% if recipient.country %}
-                        <span class="fi fi-{{ recipient.country }} shadow-custom ms-1"></span>
-                    {% endif %}
-                </div>
+
+        <form method="post"
+              action="{{ path('start_conversation', {recipientId: recipient.playerId}) }}"
+              data-turbo="true"
+              data-turbo-frame="modal-frame">
+            <div class="field">
+                {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
+                <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"></textarea>
+                {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
+                <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
             </div>
-
-            <form method="post"
-                  action="{{ path('start_conversation', {recipientId: recipient.playerId}) }}"
-                  data-turbo="true"
-                  data-turbo-frame="modal-frame">
-                <div class="field">
-                    {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
-                    <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="3" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}"></textarea>
-                    {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
-                    <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
-                </div>
-                {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
-            </form>
-        </div>
-    {% endif %}
+            {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}}, with_context: false) }}
+        </form>
+    </div>
 </turbo-frame>

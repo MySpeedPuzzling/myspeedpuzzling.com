@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Messaging;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\MarketplaceEventFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -13,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * "Ask to bring it" opens the contact form with the request written (docs/features/marketplace/11-events.md) -
+ * "Ask to bring it" opens the contact form, or the conversation they already have, with the request written (docs/features/marketplace/11-events.md) -
  * only for a marketplace event the listing's seller is going to.
  */
 final class AskToBringPrefillTest extends WebTestCase
@@ -51,15 +52,35 @@ final class AskToBringPrefillTest extends WebTestCase
         }
     }
 
-    public function testAnOpenConversationGetsTheMessageInItsBox(): void
+    public function testTheConversationTheyAlreadyHaveGetsTheMessageInItsField(): void
     {
         // PLAYER_WITH_FAVORITES already talks to A about SELLSWAP_01 (CONVERSATION_MARKETPLACE)
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_FAVORITES);
+        $conversation = '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE;
 
-        $crawler = $browser->request('GET', $this->url(SellSwapListItemFixture::SELLSWAP_01, MarketplaceEventFixture::COMPETITION_SWAP_FAIR));
+        foreach ([[], ['HTTP_TURBO_FRAME' => 'modal-frame']] as $headers) {
+            $browser->request('GET', $this->url(SellSwapListItemFixture::SELLSWAP_01, MarketplaceEventFixture::COMPETITION_SWAP_FAIR), server: $headers);
+            self::assertResponseRedirects($conversation . '?event=' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
+        }
 
+        $written = $this->field($browser, $conversation . '?event=' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
+        self::assertStringStartsWith('Hi! Could you bring Puzzle 1 to Puzzle Swap Fair (', $written);
+
+        self::assertSame('', $this->field($browser, $conversation), 'without an event');
+        self::assertSame('', $this->field($browser, $conversation . '?event=' . CompetitionSeriesFixture::EDITION_EJJ_69), 'an online event');
+        self::assertSame('', $this->field($browser, $conversation . '?event[]=x'), 'not a word');
+
+        // Sent: the same address opened again does not write it a second time
+        $browser->request('POST', $conversation . '/send', ['message' => $written]);
+        self::assertSame('', $this->field($browser, $conversation . '?event=' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR), 'after it was sent');
+    }
+
+    private function field(KernelBrowser $browser, string $url): string
+    {
+        $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertStringStartsWith('Hi! Could you bring Puzzle 1 to Puzzle Swap Fair (', $crawler->filter('textarea[name="message"]')->text());
+
+        return $crawler->filter('.conversation-composer textarea[name="message"]')->text();
     }
 
     private function url(string $listItemId, null|string $event): string

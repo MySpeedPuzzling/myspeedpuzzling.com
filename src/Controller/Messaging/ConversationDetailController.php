@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetTransactionRatings;
 use SpeedPuzzling\Web\Results\MessagesPage;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
+use SpeedPuzzling\Web\Services\AskToBringMessage;
 use SpeedPuzzling\Web\Services\MercureTopicCollector;
+use SpeedPuzzling\Web\Services\MessageRecipients;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\PrefetchRequest;
@@ -33,6 +35,8 @@ final class ConversationDetailController extends AbstractController
         readonly private GetTransactionRatings $getTransactionRatings,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private ClockInterface $clock,
+        readonly private MessageRecipients $messageRecipients,
+        readonly private AskToBringMessage $askToBringMessage,
     ) {
     }
 
@@ -58,7 +62,14 @@ final class ConversationDetailController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        // "New message" to somebody they already talk to, opened in the window (StartConversationController redirects here):
+        // an empty frame, dynamic_modal_controller.js goes on to this page. Nobody has seen the messages yet
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
+            return new Response('<turbo-frame id="modal-frame"></turbo-frame>');
+        }
+
         $otherPlayer = $isInitiator ? $conversation->recipient : $conversation->initiator;
+        assert($otherPlayer !== null);
 
         $messagesPage = new MessagesPage(messages: [], hasOlderMessages: false);
         if ($conversation->status === ConversationStatus::Accepted) {
@@ -121,7 +132,7 @@ final class ConversationDetailController extends AbstractController
             $bringToEvent = $this->getMarketplaceEvents->forListingSeller(
                 sellerId: $loggedPlayer->playerId,
                 listItemId: $conversation->sellSwapListItem->id->toString(),
-                otherPlayerId: $otherPlayer?->id->toString(),
+                otherPlayerId: $otherPlayer->id->toString(),
             );
         }
 
@@ -140,17 +151,29 @@ final class ConversationDetailController extends AbstractController
             }
         }
 
+        // "Ask to bring it" (?event=) on an offer they already talk about - once sent, a reload does not write it again
+        $prefillMessage = $conversation->sellSwapListItem !== null
+            ? $this->askToBringMessage->write($request, $loggedPlayer, $conversation->sellSwapListItem)
+            : null;
+
+        foreach ($messagesPage->messages as $message) {
+            if ($message->isOwnMessage && $message->content === $prefillMessage) {
+                $prefillMessage = null;
+            }
+        }
+
         return $this->render('messaging/conversation_detail.html.twig', [
             'conversation' => $conversation,
             'messages' => $messagesPage->messages,
             'has_older_messages' => $messagesPage->hasOlderMessages,
             'oldest_message_id' => $messagesPage->oldestMessageId(),
-            'other_player' => $otherPlayer,
+            'other_player' => $this->messageRecipients->ofConversation($conversation, $otherPlayer, $loggedPlayer->playerId),
             'is_recipient' => $isRecipient,
             'puzzle_context' => $puzzleContext,
             'is_seller' => $isSeller,
             'bring_to_event' => $bringToEvent,
             'rating_info' => $ratingInfo,
+            'prefill_message' => $prefillMessage,
         ]);
     }
 }

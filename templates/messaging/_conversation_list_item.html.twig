@@ -1,6 +1,7 @@
 {# One line of the messages list (_conversation-page.scss "The list"): the name with the time and the unread number at its
    end, under them what it is about and the last message over the whole width; the label or the rating on the right, on a
    phone below #}
+{%- set other_player_name = conversation.isOtherPlayerHidden ? 'secret_puzzler_name'|trans ~ ' ' ~ conversation.otherPlayerName : conversation.otherPlayerName -%}
 {%- set is_open = conversation.status.value not in ['pending', 'ignored'] -%}
 {%- set conv_rating = (conversation_ratings ?? {})[conversation.conversationId] ?? null -%}
 {%- set has_rating = conv_rating is not null and (conv_rating.myRatingStars is not null or conv_rating.canRate) -%}
@@ -8,12 +9,12 @@
     <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="stretched-link"{% if is_native_app() and conversation.status.value == 'accepted' %} data-action="conversation-list#readOnTap"{% endif %}></a>
 
     <div class="conversation-row-face">
-        {{ include('messaging/_avatar.html.twig', {avatar: conversation.otherPlayerAvatar, size: 48}) }}
+        {{ include('messaging/_avatar.html.twig', {avatar: conversation.otherPlayerAvatar, hidden: conversation.isOtherPlayerHidden, size: 48}) }}
     </div>
 
     <div class="conversation-row-head">
         <div class="conversation-row-name fw-bold {{ conversation.unreadCount > 0 ? 'text-dark' : '' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-dark"{% endif %}>
-            {{ conversation.otherPlayerName }}
+            {{ other_player_name }}
             {%- if conversation.otherPlayerCountry -%}
                 <span class="text-nowrap">&nbsp;<span class="fi fi-{{ conversation.otherPlayerCountry }} shadow-custom ms-1" style="font-size: 0.75rem;"></span></span>
             {%- endif %}
@@ -52,7 +53,7 @@
         {% endif %}
 
         {% if conversation.status.value in ['pending', 'ignored'] %}
-            <div class="text-muted small fst-italic">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': conversation.otherPlayerName}) }}</div>
+            <div class="text-muted small fst-italic">{{ 'messaging.waiting_for_acceptance'|trans({'%name%': other_player_name}) }}</div>
         {% endif %}
     </div>
 

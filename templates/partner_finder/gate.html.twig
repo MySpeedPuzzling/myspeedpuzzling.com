@@ -30,7 +30,7 @@
             <p class="pfg-lead">{{ 'partner_finder.gate.lead'|trans }}</p>
             <ul class="pfg-trust">
                 <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ 'partner_finder.gate.free'|trans }}</li>
-                <li>{{ own_icon('hidden', 'line', 'bi') }} {{ 'partner_finder.gate.private'|trans }}</li>
+                <li>{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'partner_finder.gate.private'|trans }}</li>
             </ul>
         </header>
 
@@ -125,7 +125,7 @@
                                 </p>
                             {% endif %}
                             <div class="pfg-card-foot">
-                                <span class="pfg-card-count">{{ own_icon('pplus', 'line', 'bi') }} {{ 'partner_finder.events_tag.looking'|trans({'%count%': row.listingCount}) }}</span>
+                                <span class="pfg-card-count">{{ own_icon('pplus', 'line', 'bi me-1') }}{{ 'partner_finder.events_tag.looking'|trans({'%count%': row.listingCount}) }}</span>
                                 {% if url %}
                                     <a class="btn btn-sm btn-outline-primary pfg-card-link" href="{{ url }}">{{ 'partner_finder.card.see_who'|trans }}<span class="visually-hidden"> - {{ event.reference.displayName }}</span></a>
                                 {% endif %}

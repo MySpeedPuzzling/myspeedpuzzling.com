@@ -50,7 +50,7 @@
         {%- endif -%}
         <a class="lb-name"{% if cut %} title="{{ name }}"{% endif %} href="{{ path('player_profile', {playerId: player.playerId}|merge(profile_params|default({}))) }}"{% if links_turbo_frame is defined %} data-turbo-frame="{{ links_turbo_frame }}"{% endif %}{{ with_card is not defined or with_card ? player_card(player.playerId, hidden: hidden) }}>
             {%- if logged_user.profile is not null and player.playerId in logged_user.profile.favoritePlayers -%}
-                {{ own_icon('fav', 'on', 'bi me-1') }}
+                {{ own_icon('fav', 'on', 'bi me-1') -}}
             {%- endif -%}
             {{- highlight_query is defined and highlight_query ? highlight(name, highlight_query) : name -}}
         </a>

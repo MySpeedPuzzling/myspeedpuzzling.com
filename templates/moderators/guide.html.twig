@@ -70,7 +70,7 @@
                 {% if invited %}
                     <p class="guide-hero-lead">You have been invited to become a community moderator - thank you for considering it! Have a look around first. At the end you can <a href="#accept"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>accept the invitation</a>.</p>
                 {% else %}
-                    <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the {{ own_icon('shield', 'line', 'bi') }} shield menu.</p>
+                    <p class="guide-hero-lead">How moderation works, what we ask of you, and what to do in each situation. Come back any time - it is always in the {{ own_icon('shield', 'line', 'bi me-1') }}shield menu.</p>
                 {% endif %}
                 <div class="mg-motto" style="max-width: 760px;">
                     <span class="mg-motto-icon"><i class="bi bi-stars" aria-hidden="true"></i></span>
@@ -179,7 +179,7 @@
 
                 <section id="tools" class="mg-section">
                     {{ include('_part_head.html.twig', {title: 'Your tools'}, with_context = false) }}
-                    <p>As a moderator you have a <strong>{{ own_icon('shield', 'line', 'bi') }} shield icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
+                    <p>As a moderator you have a <strong>{{ own_icon('shield', 'line', 'bi me-1') }}shield icon</strong> in the top bar. It lists every queue, with the number of items waiting in each. The review pages are in English.</p>
                     <table class="small-table small-table-tight small-table-words fs-sm mb-3">
                         <thead><tr><th>Where</th><th>What you do there</th></tr></thead>
                         <tbody>

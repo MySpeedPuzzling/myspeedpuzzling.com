@@ -44,7 +44,7 @@
                 </a>
             {%- endfor -%}
             {%- if group.items|length > 1 -%}
-                <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi') }} {{ group.items|length }}</span>
+                <span class="ep-team-count" aria-hidden="true">{{ own_icon('photo', 'line', 'bi me-1') }}{{ group.items|length }}</span>
             {%- endif -%}
             {%- if result.hiddenFromEvent -%}
                 {{ include('_label.html.twig', {kind: 'private', label: event_photos_labels.on_photo('event_photos.community.hidden_short'|trans, 'event_photos.community.hidden_badge'|trans), class: 'ep-team-mark'}, with_context = false) }}

@@ -64,6 +64,14 @@
     margin: -.125em;
 }
 
+// The one gap between an icon and the word after it, in text and in buttons: `me-1` on the icon and no blank behind it. The
+// drawing is an eighth wider than its box on this side, which would come off the gap of a wide one (the door, the eye with a
+// person). Not in a menu: there a glyph of the icon fonts may stand one line above, and the words keep one edge.
+// `:where`: a part with a `gap` of its own takes the margin away (`.page-head-buttons`, `.pr-buttons`)
+.own-icon.me-1:where(.bi):not(:where(.dropdown-item > *)) {
+    margin-right: calc(.25rem + .125em) !important;
+}
+
 // At the top of the page, beside the glyphs that are still there: the plus as large and as high as theirs
 .navbar-tool-icon.own-icon.bi {
     display: flex;

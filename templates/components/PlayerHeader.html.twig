@@ -62,7 +62,7 @@
                 <div class="player-head-meta facts-line">
                     <span>#{{ player.code|upper }}</span>
                     {%- if show_member %}
-                        <span><span class="facts-dot" aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}</span>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi me-1') }}{{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}</span>
                     {%- endif %}
                     {%- if role_badge is not null %}
                         <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span></span>
@@ -70,7 +70,7 @@
                     {#- The artist pages the player looks after (docs/features/artists/README.md "P6") - never on a profile hidden from the viewer #}
                     {%- if not this.isHidden and player.artistPages is not empty %}
                         {% set first_artist_page = player.artistPages|first %}
-                        <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') }}
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-artist{{ player.artistPages|length == 1 ? ' text-nowrap' }}" data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') -}}
                         {%- if player.artistPages|length == 1 -%}
                             <a class="text-reset" href="{{ path('artist_detail', {slug: first_artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': first_artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
                         {%- else -%}
@@ -82,11 +82,11 @@
                     {#- The organizations the viewer runs, on their OWN profile only: one click to each, as the organization's page leads back here (ViewerOrganizing) #}
                     {%- if this.isOwnProfile %}
                         {%- for organization in viewer_organizing.organizations %}
-                            <span><span class="facts-dot" aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization>{{ own_icon('organization', 'line', 'bi') }} {{ organization.name }}</a></span>
+                            <span><span class="facts-dot" aria-hidden="true">·</span> <a class="text-reset" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization>{{ own_icon('organization', 'line', 'bi me-1') }}{{ organization.name }}</a></span>
                         {%- endfor %}
                     {%- endif %}
                     {%- if show_private %}
-                        <span><span class="facts-dot" aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}">{{ own_icon('hidden', 'line', 'bi') }} {{ 'player_header.private_profile'|trans }}</a></span>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> <a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'player_header.private_profile'|trans }}</a></span>
                     {%- endif %}
                 </div>
 
@@ -152,24 +152,24 @@
                 {% if this.isOwnProfile %}
                     {{ include('player/_share_profile_button.html.twig', {class: 'btn ' ~ (this.hasQuietShare ? 'btn-outline-primary' : 'btn-primary'), label: 'player_header.share'|trans}) }}
                     <a class="btn btn-outline-primary" href="{{ path('edit_profile') }}">
-                        {{ own_icon('edit', 'line', 'bi me-1') }} {{ 'menu.edit_profile'|trans }}
+                        {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'menu.edit_profile'|trans }}
                     </a>
                 {% else %}
                     {# Filled while the player is in the viewer's favorites - a toggle that shows its state. Below 380 px,
                        next to Message, only its star: the label is in aria-label/title (_player-header.scss) #}
                     {% if this.isInViewersFavorites %}
                         <a class="btn btn-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="light"{% endif %} rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'profile.remove_from_favorites'|trans }}">
-                            {{ own_icon('fav', 'line', 'bi me-1 own-icon--solid') }} <span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
+                            {{ own_icon('fav', 'line', 'bi me-1 own-icon--solid') }}<span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
                         </a>
                     {% else %}
                         <a class="btn btn-outline-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
-                            {{ own_icon('fav', 'line', 'bi me-1') }} <span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
+                            {{ own_icon('fav', 'line', 'bi me-1') }}<span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
                         </a>
                     {% endif %}
 
                     {% if this.canMessage %}
                         <a class="btn btn-outline-primary player-head-message" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">
-                            {{ own_icon('chat', 'line', 'bi me-1') }} {{ 'player_header.message'|trans }}
+                            {{ own_icon('chat', 'line', 'bi me-1') }}{{ 'player_header.message'|trans }}
                         </a>
                     {% endif %}
 

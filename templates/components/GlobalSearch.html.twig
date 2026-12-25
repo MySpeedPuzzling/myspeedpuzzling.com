@@ -37,7 +37,7 @@
 
         {% if this.query %}
             <div class="global-search-results" data-skip-morph data-barcode-scanner-target="results">
-                <h3 class="h6 mb-2">{{ own_icon('team', 'line', 'bi') }} {{ 'menu.players'|trans }}</h3>
+                <h3 class="h6 mb-2">{{ own_icon('team', 'line', 'bi me-1') }}{{ 'menu.players'|trans }}</h3>
 
                 {% if computed.players|length == 0 %}
                     <p class="small text-muted mt-2 mb-0">{{ 'global_search.no_player_found'|trans }}</p>
@@ -63,7 +63,7 @@
 
                 {# Artists whose name matches (docs/features/artists/README.md "Search") - only when there are some #}
                 {% if computed.artists|length > 0 %}
-                    <h3 class="h6 mb-2">{{ own_icon('artist', 'line', 'bi') }} {{ 'artists.global_search.title'|trans }}</h3>
+                    <h3 class="h6 mb-2">{{ own_icon('artist', 'line', 'bi me-1') }}{{ 'artists.global_search.title'|trans }}</h3>
 
                     {% for artist in computed.artists %}
                         <span class="pb-1 pe-3 d-inline-block global-search-artist">

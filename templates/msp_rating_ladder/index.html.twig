@@ -28,7 +28,7 @@
 
         {% if ranking_opted_out %}
             <p class="msp-head-note fs-sm mb-0">
-                {{ own_icon('hidden', 'line', 'bi me-1') }}
+                {{ own_icon('hidden', 'line', 'bi me-1') -}}
                 {{ 'puzzle_intelligence.elo.ranking_opted_out'|trans }}
                 <a href="{{ path('settings_features') }}#feature-ranking">{{ 'statistics.change_in_settings'|trans }}</a>
             </p>

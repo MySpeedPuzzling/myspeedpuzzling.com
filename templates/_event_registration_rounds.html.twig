@@ -43,7 +43,7 @@
     {% endif %}
 {% else %}
     <p class="small text-muted mb-2" data-registration-unavailable="{{ registration.availability.value }}">
-        {{ own_icon('period', 'line', 'bi me-1') }}
+        {{ own_icon('period', 'line', 'bi me-1') -}}
         {%- if registration.availability.value == 'not_yet_open' and registration.opensAt -%}
             {{ 'competition_registration.card.opens_at'|trans({'%date%': zoned_datetime(registration.opensAt, registration.timezone)}) }}
         {%- else -%}

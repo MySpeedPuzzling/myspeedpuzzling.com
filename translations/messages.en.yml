@@ -26428,6 +26428,7 @@ online_stage:
             taken_out: "They were taken out of the lounge."
             solved_ahead: "Their camera stays off until the round they solved in advance has ended."
             camera_not_ready: "Their camera isn't set up on a phone that is here - nobody could see or hear them."
+            draft_team_only: "This event is a draft: only its team is on the stage. Publish it first, or ask somebody of your team."
             stage_full: "The stage is full - thank somebody first."
             already_invited: "They are already asked or on the stage."
             other: "That did not work. Try again."

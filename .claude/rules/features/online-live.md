@@ -318,7 +318,13 @@ changing behaviour; update both when behaviour changes.
     (`standsNow()`); `audience` = `StageAudience` (45 s); prompt = own `<dialog>` above the result's; call layout =
     `stage_call.js` (panel + hosts' preview); "Hear the stage" reads `…/stage?hear=1`, never the Lounge; hosts'
     "Listen to the Lounge" off (`msp:stage:listen-lounge`), stage voices always heard; "Watch the stage here" =
-    `watchStage()`.
+    `watchStage()`. A draft's Stage = its team's rehearsal only (`StageDraftTeam`: the link's proven player with
+    `COMPETITION_EDIT`; anybody else `stage: null` and refused `draft_team_only`; `forPublic()` never); hosts are not
+    counted in "N watching" (Jan, 2026-12-25).
+  - Control room's camera tiles never move under the host's pointer (§3 "As built: the control room's tiles stand
+    still"): `console_grid.js orderHeld()` / `heldOrder()` while the pointer is over the grid or the spotlight, touched
+    ≤ 3 s, the spotlight open or a stage act waiting; a click on a tile moved < 700 ms ago does nothing; a filter =
+    `releaseOrder()`.
   - Spectators (S): (stub - S)
   - Broadcast (B) (§3 "As built: B"): director `online_broadcast` (+ `/state`, `/act`; off = one notice, acts 409
     `broadcast_off`; `online_studio` = 302 to it while on, else the Stage; the Stage's tab "Broadcast" only while on). Its hosts/guests = the Stage's minus `overlays.hidden`

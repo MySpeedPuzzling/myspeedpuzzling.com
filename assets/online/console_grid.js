@@ -11,10 +11,20 @@
  *   simulcast layer (180p), the spotlight at the top one, nothing else: a camera nobody watches is not sent at all
  *   (the console subscribes to the page only; dynacast pauses the layers nobody receives on the phone);
  * - tileVideoState(): what a tile shows in place of the video, and why;
- * - stepSpotlight(): the camera before / after the spotlit one, in the console's order.
+ * - stepSpotlight(): the camera before / after the spotlit one, in the console's order;
+ * - orderHeld(), heldOrder(), movedOnPage(), isFreshTile(): a tile never moves under the host's pointer
+ *   (venue-parts.md §3 "As built: the control room's tiles stand still") - while the host is at the grid the tiles
+ *   keep their places and only change their state; the new order comes once they are away from it, and a click on a
+ *   tile that moved a moment ago does nothing (FreshControls of the venue page, online_venue_live.js).
  */
 
 export const PAGE_SIZE = 25;
+
+// The host was at the grid this recently (pointer, keys, wheel): the order is still held - the rows' HOLD_ORDER_MS
+// (online_control_controller.js) and the venue's HeldList QUIET_MS
+export const HOLD_ORDER_MS = 3000;
+// A tile that moved this recently: a click on it meant what stood there before (FreshControls' FRESH_MS)
+export const FRESH_TILE_MS = 700;
 
 // A tile asks for the small layer (realtimekit_session.js cameraLayers())
 export const TILE_DIMENSIONS = Object.freeze({ width: 320, height: 180 });
@@ -61,6 +71,71 @@ export function orderTiles(items) {
     finished.sort((a, b) => (b.moment === a.moment ? a.index - b.index : (b.moment > a.moment ? 1 : -1)));
 
     return [...finished.map((entry) => entry.item), ...rest];
+}
+
+/**
+ * Whether the grid keeps its order now: the pointer is over the grid or the spotlight, the host touched either within
+ * HOLD_ORDER_MS (a move, a press, a key, the wheel - leaving counts as a touch), the spotlight is open (← → walk the
+ * order the host sees), or a "Bring to the stage" / "Thank you" waits for its answer. Nothing drawn yet = nothing to hold.
+ *
+ * @param {{drawn?: boolean, pointerInside?: boolean, touchedAtMs?: number, nowMs?: number, spotlightOpen?: boolean, busy?: boolean}} state
+ */
+export function orderHeld({ drawn = false, pointerInside = false, touchedAtMs = -Infinity, nowMs = 0, spotlightOpen = false, busy = false } = {}) {
+    if (drawn !== true) {
+        return false;
+    }
+
+    return pointerInside === true || spotlightOpen === true || busy === true || nowMs - touchedAtMs < HOLD_ORDER_MS;
+}
+
+/**
+ * The ids in the order the grid shows while held: every id shown now keeps its place (a finisher stays where they are,
+ * somebody a filter would take away stays too while still in the round - `present`), new ones come at the end in the
+ * console's order. Nobody moves, so no page boundary moves either. `held` null = the console's order as it is.
+ *
+ * @param {string[]} orderedIds the console's order now (orderTiles() of the shown tiles)
+ * @param {string[]|null} held the ids as drawn last
+ * @param {Iterable<string>} present everybody who may still have a tile (the round's participants)
+ * @returns {string[]}
+ */
+export function heldOrder(orderedIds, held, present = orderedIds) {
+    const ordered = Array.isArray(orderedIds) ? orderedIds : [];
+
+    if (!Array.isArray(held)) {
+        return [...ordered];
+    }
+
+    const there = new Set(present);
+    ordered.forEach((id) => there.add(id));
+    const kept = held.filter((id) => there.has(id));
+    const keptSet = new Set(kept);
+
+    return [...kept, ...ordered.filter((id) => !keptSet.has(id))];
+}
+
+/**
+ * The tiles of a page that stand somewhere else than they stood on the same page before (moved, or new there) - empty
+ * when the page itself changed (the host turned it: nothing moved under them) or nothing was drawn before
+ *
+ * @param {{page: number, ids: string[]}|null} before
+ * @param {{page: number, ids: string[]}} after
+ * @returns {string[]}
+ */
+export function movedOnPage(before, after) {
+    if (!before || !after || before.page !== after.page || !Array.isArray(before.ids) || before.ids.length === 0) {
+        return [];
+    }
+
+    const ids = Array.isArray(after.ids) ? after.ids : [];
+
+    return ids.filter((id, index) => before.ids[index] !== id);
+}
+
+/**
+ * A click on this tile is the second half of something aimed at what stood there before (`movedAtMs` = when it moved)
+ */
+export function isFreshTile(movedAtMs, nowMs) {
+    return typeof movedAtMs === 'number' && nowMs - movedAtMs < FRESH_TILE_MS;
 }
 
 /**

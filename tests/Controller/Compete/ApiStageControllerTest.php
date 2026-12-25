@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
@@ -83,6 +84,65 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($this->read()['stage'], 'the Online Test Cup is a draft');
         $this->publish();
         self::assertSame('host', $this->stage()['scene'] ?? null);
+    }
+
+    /**
+     * An organiser's test run on a draft has the Stage, for the event's team only (venue-parts.md §3 "As built: A -
+     * Stage", Jan 2026-12-25 - StageDraftTeam): a team member's own link reads it, is asked onto it and hears it while
+     * solving; a stranger's link (a player not of the team, a guest without a player) and every public answer get nothing,
+     * and nobody but the team can be asked onto it
+     */
+    public function testADraftEventsTeamRehearsesOnItsStageAndNobodyElseSeesIt(): void
+    {
+        // The lounge opens with the day: the round began half an hour ago, its clock not running - nobody solves
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::cameraDeviceHere(self::getContainer(), OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        $acts = self::getContainer()->get(StageGuestActs::class);
+
+        // Olivia's player is nobody of the Online Test Cup's team (a draft): no stage, not to be asked onto it
+        self::assertNull($this->read()['stage'], 'a stranger\'s link');
+        self::assertSame('draft_team_only', $acts->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::assertNull(self::at($this->read(), 'me', 'invite'), 'nothing asked');
+
+        // Her player joins the team: her own link (proven - she opened it signed in) rehearses on the stage
+        $this->connection->executeStatement(
+            'INSERT INTO competition_maintainer (competition_id, player_id) VALUES (:competition, :player)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::getContainer()->get(GetCompetitionPermissions::class)->reset();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+
+        self::assertSame('host', $this->stage()['scene'] ?? null, 'the team\'s link has the draft\'s stage');
+        self::assertSame([self::HALL_ID], $this->read()['voices'] ?? null);
+        self::assertNull($this->read(OnlineRoundsFixture::TOKEN_ANONYMOUS)['stage'], 'a link without a player is never the team');
+        self::assertNull($acts->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST), 'the team is asked onto it');
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        self::assertIsString(self::at($this->read(), 'me', 'invite'));
+        self::assertSame('draft_team_only', $acts->ask($day, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, self::HOST), 'nobody else');
+        // Who watches: the team's reads only - the stranger's links read the stage all along and count for nobody
+        self::assertSame(0, self::at($this->read(), 'me', 'audience'), 'only this page of the team reads it');
+
+        // Never public: the spectators' answer of a draft stays empty
+        $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::assertNull(self::getContainer()->get(OnlineStageView::class)->forPublic($day, $competition));
+
+        // Solving: "Hear the stage" hears the hosts for the team, nothing for the others
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        $heard = function (string $token): array {
+            $read = $this->read($token, '?hear=1');
+
+            return [$read['refused'] ?? null, $read['live'] ?? null, $read['voices'] ?? null];
+        };
+        self::assertSame(['still_solving', true, [self::HALL_ID]], $heard(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::assertSame(['still_solving', false, []], $heard(OnlineRoundsFixture::TOKEN_ANONYMOUS));
     }
 
     /**

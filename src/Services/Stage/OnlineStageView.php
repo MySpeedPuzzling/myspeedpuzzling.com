@@ -49,7 +49,8 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  *   `cameraOff` (the phones draw their initials, never a frozen picture) and `away` (their page is coming back).
  *
  * Per viewer: a host the link's player blocked keeps the voice (the hall's `h:*`) but has neither name nor picture
- * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its hosts only: `null`.
+ * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its team only (StageDraftTeam - an
+ * organiser's test run, Jan 2026-12-25): `null` for any other link, and forPublic() never gives one.
  *
  * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
@@ -142,16 +143,17 @@ final readonly class OnlineStageView
     }
 
     /**
-     * The answer one personal link gets: nothing of a draft event; a host the link's player blocked without picture
+     * The answer one personal link gets: nothing of a draft event unless the link is its team's (`$draftTeam`,
+     * StageDraftTeam::mayHaveStage() - the test run before publishing); a host the link's player blocked without picture
      *
      * @param list<string> $blocked player ids the viewer blocked
      * @param null|\Closure(): list<string> $blockersOfViewer the players who blocked the viewer - asked only while
      *        somebody stands on the stage (one statement then, none otherwise)
      * @return null|StageAnswer
      */
-    public function forViewer(LoungeDay $day, Competition $competition, array $blocked, null|\Closure $blockersOfViewer = null): null|array
+    public function forViewer(LoungeDay $day, Competition $competition, array $blocked, null|\Closure $blockersOfViewer = null, bool $draftTeam = false): null|array
     {
-        if ($competition->isHiddenAsDraft()) {
+        if ($competition->isHiddenAsDraft() && $draftTeam === false) {
             return null;
         }
 
@@ -365,11 +367,11 @@ final readonly class OnlineStageView
 
     /**
      * Are the stage's hosts on air for this link? All that somebody still solving learns of the stage (§3: no picture; the
-     * sound with "Hear the talk", lounge_talk_panel.js)
+     * sound with "Hear the talk", lounge_talk_panel.js) - of a draft only for its team (`$draftTeam`, as forViewer())
      */
-    public function isLive(LoungeDay $day, Competition $competition): bool
+    public function isLive(LoungeDay $day, Competition $competition, bool $draftTeam = false): bool
     {
-        return $competition->isHiddenAsDraft() === false && ($this->of($day)['live'] ?? false);
+        return ($competition->isHiddenAsDraft() === false || $draftTeam) && ($this->of($day)['live'] ?? false);
     }
 
     public function forget(string $scope): void

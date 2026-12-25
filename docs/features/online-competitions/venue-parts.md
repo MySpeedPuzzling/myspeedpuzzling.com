@@ -1596,6 +1596,38 @@ nobody in the event saw them. Jan: the control room brings people to **the parti
   (the row ended, the tile back to Bring), on the stage, on the stage unseen and full from a rewritten state answer (a
   guest standing needs a phone in the hall), German at 390 px.
 
+### As built: the control room's tiles stand still (2026-12-25)
+
+In a sandbox walk (stage-and-broadcast design §12.6) a host's click landed on the wrong camera tile: the console orders
+the finished first, the newest tap on top, so every finish moved a tile to the top and shifted every other tile and
+page boundary - between the host aiming and pressing. **A tile never moves under the host's pointer now**, the way the
+venue page's lists hold (`HeldList`, `FreshControls`):
+
+- **The order is held while the host is at the grid** (`console_grid.js orderHeld()`): a mouse over the grid or the
+  spotlight (however long it rests there - asked of the page, `:hover`, so no lost enter / leave can stick; never on a
+  touch screen, whose `:hover` sticks after a tap), a touch of either within `HOLD_ORDER_MS` (3 s, the rows' and `HeldList`'s
+  quiet time - a move, a press, a key, the wheel, focus; leaving counts as a touch), the spotlight open (← → walk the
+  order the host sees), or a "Bring to the stage" / "Thank you" waiting for its answer. The first drawing takes the
+  order as it is.
+- **Held, a tile only changes its state** (`heldOrder()`): every id shown keeps its place - a finisher stays where they
+  stood with the finished chip, somebody a filter would take away ("Not ready", "Offline", "Finished") keeps the place
+  while still in the round (the controller hands `arrange(shown, everybody)`) - and somebody new comes at the end. So no
+  page boundary moves: the next page is the one the host saw coming. Somebody gone from the round goes at once.
+- **The new order comes once the host is away** (`HOLD_ORDER_MS` after the last touch, with the next drawing - the
+  controller draws the grid every second): the console's order as ever (`orderTiles()`: finished first, newest on top,
+  then by name), on the page the host is on.
+- **A click on a tile that moved a moment ago does nothing** (`movedOnPage()`, `isFreshTile()`: `FRESH_TILE_MS` 700 ms,
+  `FreshControls`' value; only tiles that moved on the page the host looks at - turning the page moves nothing under
+  them; a keyboard's click, `detail` 0, always goes through). It covers a tap on a touch screen, where no pointer
+  rests over the grid before it.
+- **Another filter is another list**: its own order at once (`releaseOrder()`, the host chose it), held again from then
+  on - as the rows (`shownOrder = null`).
+- Paging is unchanged: 25 tiles a page (`control_video_config.html.twig` `pageSize`); the spotlight's page follows the
+  shown order (`pageWith()`), its ← → too (`stepSpotlight()` over the held ids).
+- Tests: `OnlineConsoleScriptTest` (`tests/online-console-harness.mjs`, an injected clock, no waits: the pure rules, and
+  the real `ConsoleVideo.arrange()` + `clicked()` - a finish under the pointer, a page boundary, the order once away,
+  a swallowed click and the keyboard's, a filter's leaver, the host's own filter, the spotlight and a stage act holding).
+
 ### Stage (A) and Broadcast (B): the model from 2026-12-24
 
 The design of record for what follows is the Stage and Broadcast design (2026-12-24, builders' copy). (A) Stage = a
@@ -1717,7 +1749,9 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
 - **`audience`** (`StageAudience`): who read the Stage in the last 45 s (presence key `stage-audience:{event}:{day}`,
   every Stage read and every "Hear the stage" read, `?hear=1`, beats). The guest's `me.audience` (only invited or
   standing) counts the others - never their own page (`count(besides:)`); the hosts' counts line "… · 23 watching"
-  (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. Nobody else yet =
+  (`compete.stage.watching`, plural in 6 locales) counts everybody. Hosts are not in either number. **Decided (Jan,
+  2026-12-25): it stays so** - the hosts watching the preview are not counted in the guest's "N watching"; the number
+  says how many people of the event see the guest, and the hosts are the ones who asked them up (no code change). Nobody else yet =
   "Everyone watching sees and hears you." without a count (`compete.stage.truth_alone`), the guest line without one.
   A presence error counts 0, logged at info.
 - **The prompt tells the truth** (§4.1): the invitation is its own non-modal `<dialog class="compete-stage-prompt">`
@@ -1753,10 +1787,23 @@ Built 2026-12-24 (branch `online-stage-track`; the fixes of the sandbox walk §1
   screen for the Stage alone (`compete_video_page.js` `watchStage()`, no host videos, never the participants' strip
   even with "Participants see each other" on - `stageOnly`), never by itself; it leaves
   when the stage panel goes.
-- Not built here: the public line ("The stage is public…") waits for S's switch; the control room's stable tile
-  order (§12.6) is a follow-up of the control room.
-- **A draft event has no Stage**: `OnlineStageView` answers `stage: null` for a competition hidden as a draft (A0), so an
-  organiser's test run on a draft sees none - walked 2026-12-24, left as it is (docs/TODO.md).
+- Not built here: the public line ("The stage is public…") waits for S's switch. The control room's stable tile order
+  (§12.6): "As built: the control room's tiles stand still" below.
+- **A draft event's Stage is its team's** (Jan, 2026-12-25 - was `stage: null` for every link since A0): an organiser's
+  test run on a draft has the Stage, so the team rehearses before publishing; nobody else sees it, as every draft
+  (404 for anybody else, never in a list, a public watch page or a push to the public). The one rule is
+  `StageDraftTeam::mayHaveStage()`: a published event = yes; a draft = the personal link's own player, proven to be
+  theirs (`isProvenToBeThePlayers()`: an organiser's link of their own row, or opened signed in), may edit the event
+  (`COMPETITION_EDIT`'s set: creator, maintainers, the series' and organization's team; an admin). The link's API is
+  stateless, so the signed-in browser does not count - only whose link it is; a join-link guest without a player is
+  never the team. Readers: `ApiStageController` (the answer via `OnlineStageView::forViewer(…, draftTeam:)` and the
+  solver's `live` / `voices` for "Hear the stage"; a stranger's read of a draft counts in nobody's "N watching" -
+  `StageAudience` hears only the team's), `isLive()` (no caller today); `StageGuestRules::assertMayStand()` refuses anybody
+  else on a draft (`draft_team_only`, "This event is a draft: only its team is on the stage…", 6 locales), so a
+  stranger is never asked onto it nor stands there. Unchanged and closed: `forPublic()` (spectators, the program
+  page) and every public surface of a draft (`DraftCanaryTest` reads through a stranger's link and a guest's).
+  The hosts' own pages had the Stage of a draft before (the Stage page, its preview, the control room). Test:
+  `ApiStageControllerTest::testADraftEventsTeamRehearsesOnItsStageAndNobodyElseSeesIt`.
 - **Extra time on the Stage's results** (`stage_results.js`): a board row marked `inExtraTime` carries the shared
   "Extra time" tag (`extra_time.tag`), on the phones and in the hosts' preview, and the rows keep the official
   ranking's four groups (`official_results_ranking.js` `compareResults()`) - the board's places unchanged.

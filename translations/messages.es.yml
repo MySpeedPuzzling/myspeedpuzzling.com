@@ -26170,6 +26170,7 @@ online_stage:
             taken_out: "Esa persona fue retirada de la sala."
             solved_ahead: "Su cámara sigue apagada hasta que termine la ronda que resolvió por adelantado."
             camera_not_ready: "Su cámara no está preparada en ningún teléfono que esté aquí - nadie podría verla ni oírla."
+            draft_team_only: "Este evento es un borrador: solo su equipo puede subir al escenario. Publíquelo primero o invite a alguien de su equipo."
             stage_full: "El escenario está lleno - primero dé las gracias a alguien."
             already_invited: "Ya está invitada o en el escenario."
             other: "No ha funcionado. Inténtelo de nuevo."

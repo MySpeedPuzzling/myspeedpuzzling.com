@@ -92,12 +92,13 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Real iPhone / Android walk of the bar's ▾: the web views' real camera labels and facings (no camera is marked when a phone does not report its `facingMode`), a Bluetooth headset plugged in and out mid-call
 
 ## The Stage (A) (`docs/features/online-competitions/venue-parts.md` §3 "As built: A - Stage", 2026-12-24)
-- [ ] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile)
+- [x] Control room: the camera tiles keep their order when somebody finishes (sandbox walk §12.6 - a click landed on the wrong tile) - held while the host is at the grid, a click on a tile that just moved does nothing (2026-12-25, venue-parts.md §3 "As built: the control room's tiles stand still")
+- [ ] Control room's held tiles with phones' cameras going out and an iPad's taps - walked 2026-12-25 in headless Chrome on the dev RealtimeKit app without cameras (finishes put into the page's answers): a mouse resting on a tile held the order through a finish, leaving brought it 3.4 s later, a click on a tile that had just moved did nothing and the same click a second later opened the spotlight
 - [x] The Stage's results: the "Extra time" tag and the four groups' order
 - [ ] The guest's prompt: "The stage is public…" once Spectators (S) makes the switch work
 - [ ] Once Spectators (#1405) is on main: the guest lifecycle (Thank you, Leave, an undone Done, a guest live without a host) calls its service that takes a guest out of the public stage meeting
-- [ ] A draft event has no Stage (`OnlineStageView`, A0): decide whether an organiser's test run on a draft should have one
-- [ ] The guest's "N watching" leaves out the hosts who watch the preview: decide whether they count
+- [x] A draft event has no Stage (`OnlineStageView`, A0): decided (Jan, 2026-12-25) - an organiser's test run on a draft has the Stage, for the event's team only (`StageDraftTeam`; nobody else is asked onto it, `draft_team_only`); built 2026-12-25 (§3 "As built: A - Stage")
+- [x] The guest's "N watching" leaves out the hosts who watch the preview: decided (Jan, 2026-12-25) - it stays so, hosts are not counted (no code change, §3 "As built: A - Stage" `audience`)
 - [ ] Real iPhone / Android walk: the prompt over the result sheet (bottom sheet / centred dialog), "Watch the stage here" on a pair's second phone
 - [x] The Stage and the Lounge video for simple-timer rounds: "Hear the stage" while solving, a talking camera after Done by the person's tap, Bring to the stage (2026-12-24, §3 "As built: A4")
 - [ ] Simple-timer rounds (A4): Bring to the stage works only from the Lounge moderation ("Ask to the stage" on a person) - fine for now (coordinator, 2026-12-24); nobody can be brought while the Lounge is closed (no talking camera then), and the control room has no camera tiles for them - decide whether either needs a way
@@ -286,7 +287,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
 - [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
-  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+  the console's order (finished first, the newest on top, then by name - held while the host is at the grid since
+  2026-12-25; no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
 - [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
   `online_live`, not drawing only
 - [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters

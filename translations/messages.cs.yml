@@ -26167,6 +26167,7 @@ online_stage:
             taken_out: "Byl ze salonku vyveden."
             solved_ahead: "Jeho kamera zůstává vypnutá, dokud neskončí kolo, které skládal předem."
             camera_not_ready: "Na žádném telefonu, který je tu, nemá připravenou kameru - nikdo by ho neviděl ani neslyšel."
+            draft_team_only: "Tato událost je koncept: na scénu může jen její tým. Nejdřív ji zveřejněte, nebo pozvěte někoho z týmu."
             stage_full: "Scéna je plná - nejdřív někomu poděkujte."
             already_invited: "Už je pozvaný nebo na scéně."
             other: "To se nepovedlo. Zkuste to znovu."

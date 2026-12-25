@@ -13,10 +13,10 @@ use Symfony\Component\Finder\Finder;
  */
 final class FoldGuardTest extends TestCase
 {
-    /** Pages of leagues, the results desk, admins, competing, venue and stage: their folds come later (docs/TODO.md "Folds") */
+    /** Pages of the results desk, admins, competing, venue and stage: their folds come later (docs/TODO.md "Folds") */
     public const string OTHER_PAGES = '#^(
         (admin|analytics_studio|compete|event_wizard
-        |league_manage|league_ranking|league_roster|league_wizard|live_results|official_results|online_advance|online_giveaways
+        |live_results|official_results|online_advance|online_giveaways
         |online_moderation|online_rounds|online_venue
         |seating|unofficial_results)/
         |competition_toolkit/(_display_add_form|_stopwatch_reveal|display_control|display_editor|displays)\.html\.twig$
@@ -50,6 +50,13 @@ final class FoldGuardTest extends TestCase
         'home_feed/cards/puzzle_group.html.twig' => [1, self::FEED],
         'league/_phone_row.html.twig' => [1, self::ROW],
         'league/ranking/_table.html.twig' => [1, self::ROW],
+        'league_manage/_night.html.twig' => [1, self::MENU],
+        'league_manage/divisions.html.twig' => [1, self::FORM],
+        'league_manage/puzzles.html.twig' => [1, self::MENU],
+        'league_manage/settings.html.twig' => [2, self::FORM],
+        'league_manage/teams.html.twig' => [2, self::FORM],
+        'league_manage/weeks.html.twig' => [4, 'forms to add, a menu, and the head of a finished week, which folds the rows of its own card'],
+        'league_ranking/settings.html.twig' => [1, self::FORM],
         'listing_requests/ask_sheet_modal.html.twig' => [1, self::FORM],
         'manage_page_sections.html.twig' => [1, self::FORM],
         'membership/_benefits.html.twig' => [1, self::ROW],

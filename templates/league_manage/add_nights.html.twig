@@ -87,10 +87,9 @@
             </form>
         {% endif %}
 
-        <details class="mng-more mt-4" data-league-make-up-help>
-            <summary>{{ 'league_manage.weeks.make_up_title'|trans }}</summary>
+        {% embed '_fold.html.twig' with {fold: {title: 'league_manage.weeks.make_up_title'|trans, more: true, class: 'mt-4', attr: {'data-league-make-up-help': ''}}} %}{% block body %}
             <p class="mng-section-help mt-1">{{ 'league_manage.weeks.make_up_help'|league_trans }}</p>
             <a href="{{ path('add_competition_round', {competitionId: competition.id}) }}" class="btn btn-outline-secondary mt-2" data-league-make-up-add-night>{{ 'league_manage.weeks.make_up_add_night'|trans }}</a>
-        </details>
+        {% endblock %}{% endembed %}
     </div>
 {% endblock %}

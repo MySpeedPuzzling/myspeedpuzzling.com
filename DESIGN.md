@@ -406,6 +406,8 @@ under their title (`.fold-list--column`); beside a side column they fill their o
 A part of a page that folds is the same line (`fold-list` around it), how much is in it quiet before the arrow (`count`); rows and
 cards inside take the whole width (`wide`). Inside a card it is "tell me more". A whole card that folds (`card`) opens by its
 first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line.
+Labels stand before the count (block `state`), on a phone both on a line under the title. An open line gets the light grey head only
+in a list of folds that each hold rows of their own (weeks, teams), so it stands out from them.
 
 - "Tell me more" inside a text (`more`): the words with the arrow right behind them, 44px high, never coral. "More" becomes "Less"
   while it is open, a question keeps its words. It is as large as the text it belongs to (`fs-sm` on it in small text).

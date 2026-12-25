@@ -203,8 +203,15 @@
         {% endif %}
         {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
     </ul>
-    <details class="mng-line-fold mng-line-fold--more" id="rules-more"{{ rare_refused ? ' open' }}>
-        <summary><span class="mng-row-title">{{ 'league_manage.rules.more'|trans }}</span><span class="mng-card-sub">{{ rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|league_trans)|merge(['league_manage.rules.round_score'|trans])|join(', ') }}</span></summary>
+    {% embed '_fold.html.twig' with {fold: {
+        title: 'league_manage.rules.more'|trans,
+        note: rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|league_trans)|merge(['league_manage.rules.round_score'|trans])|join(', '),
+        wide: true,
+        class: 'mng-card-fold mng-card-fold--list',
+        id: 'rules-more',
+        open: rare_refused,
+    }} %}{% block body %}
+        {% import 'league_manage/_rules_form.html.twig' as macros %}
         <ul class="mng-list">
             {% embed 'organizer/_edit_row.html.twig' with {
                 id: 'rule-unfinished',
@@ -223,8 +230,8 @@
                     </fieldset>
                 {% endblock %}
             {% endembed %}
-            {% for family in rare %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
-            {% for family in list_families %}{{ _self.list(rules, family, now, season_word) }}{% endfor %}
+            {% for family in rare %}{{ macros.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
+            {% for family in list_families %}{{ macros.list(rules, family, now, season_word) }}{% endfor %}
         </ul>
-    </details>
+    {% endblock %}{% endembed %}
 </div>

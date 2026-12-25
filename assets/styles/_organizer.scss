@@ -2217,99 +2217,52 @@ html:has(.has-bar) {
     }
 }
 
-// A line that opens: a week of the season with its nights
-.mng-list > * + * > .mng-line-fold {
-    border-top: 1px solid $mng-line;
-}
-
-.mng-line-fold {
-    > summary {
-        position: relative;
-        display: flex;
-        flex-wrap: wrap;
-        gap: .125rem .75rem;
-        align-items: center;
-        min-height: 3.25rem;
-        padding: .5rem 2.75rem .5rem 1rem;
-        list-style: none;
-        cursor: pointer;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &:hover {
-            background: $mng-sunken;
-        }
-
-        &::after {
-            position: absolute;
-            top: 50%;
-            right: 1.25rem;
-            width: .5625rem;
-            height: .5625rem;
-            margin-top: -.4375rem;
-            border-right: 2px solid $mng-muted;
-            border-bottom: 2px solid $mng-muted;
-            transform: rotate(45deg);
-            content: '';
-        }
-
-        @include media-breakpoint-up(md) {
-            padding: .5rem 3.25rem .5rem 1.25rem;
-        }
-    }
-
-    &[open] > summary {
-        border-bottom: 1px solid $mng-line;
-        background: $mng-sunken;
-
-        &::after {
-            margin-top: -.1875rem;
-            transform: rotate(-135deg);
-        }
-    }
-}
-
-.mng-list > :first-child > .mng-line-fold > summary {
-    border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
-}
-
-.mng-list > :last-child > .mng-line-fold:not([open]) > summary {
-    border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
-}
-
-.mng-line-state {
-    display: inline-flex;
+// A fold with its state (_fold.html.twig, block `state`): labels or a bar before the count; on a phone both on a line of their own under the title
+.fold-state {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
     align-items: center;
-    margin-left: auto;
-}
+    min-height: 1.5rem;
+    font-weight: 400;
 
-// The same place in every line, as .mng-row-work's state
-.mng-line-state--column {
-    @include media-breakpoint-up(md) {
-        flex: 0 0 9.25rem;
-    }
-}
-
-.mng-line-count {
-    color: $mng-muted;
-    font-size: .875rem;
-
-    @include media-breakpoint-up(md) {
-        min-width: 5rem;
-        text-align: right;
-    }
-
-    @include media-breakpoint-down(md) {
+    &:not(:has(*)) {
         display: none;
     }
 }
 
-@include media-breakpoint-down(md) {
-    .mng-line-state {
-        flex: 1 0 100%;
-        margin-left: 0;
+.fold-line:has(> .fold-state) {
+    @include media-breakpoint-down(md) {
+        flex-wrap: wrap;
+        row-gap: .125rem;
+        padding-block: .5rem;
+
+        // A long name has the whole width beside the arrow, the labels and the count share the line under it
+        > .fold-title {
+            flex: 1 1 calc(100% - 3rem);
+        }
+
+        > .fold-state,
+        > .fold-count {
+            flex: 0 1 auto;
+            order: 1;
+        }
+    }
+}
+
+// A week and its first day, a set's puzzles that are not used: one short line on a phone too
+.fold-line:has(.mng-state-column) .fold-note,
+.lpp-set > .fold-more .fold-note {
+    display: inline;
+    margin-left: .375rem;
+}
+
+// The same place in every line, as .mng-row-work's state: how far a week of the season is
+.mng-state-column {
+    @include media-breakpoint-up(md) {
+        display: flex;
+        flex: 0 0 9.25rem;
     }
 }
 
@@ -2639,10 +2592,6 @@ html:has(.has-bar) {
     font-size: .875rem;
 }
 
-.mng-line-state > * + * {
-    margin-left: .75rem;
-}
-
 // What a line of a list opens
 .mng-line-panel {
     padding: 1rem;
@@ -2662,7 +2611,7 @@ html:has(.has-bar) {
     }
 }
 
-.mng-list > :last-child > .mng-line-fold[open] > .mng-line-panel {
+.mng-list > :last-child > .fold[open] > .fold-body > .mng-line-panel {
     border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
 }
 
@@ -2715,26 +2664,9 @@ html:has(.has-bar) {
 }
 
 // A folded list of people to decide about under a card's rows (league_manage/puzzle_plan/_names_to_confirm.html.twig)
-.mng-confirm-names {
-    padding: .25rem 1rem;
-    border-top: 1px solid $mng-line;
-
-    > summary {
-        flex-wrap: nowrap;
-        padding: .5rem 0;
-
-        &::before {
-            flex: none;
-        }
-    }
-
-    &[open] > summary .mng-more-now {
-        display: none;
-    }
-
-    @include media-breakpoint-up(md) {
-        padding: .25rem 1.25rem;
-    }
+.mng-confirm-names > .fold-body {
+    padding-bottom: .25rem;
+    color: inherit;
 
     // As wide as the card: a save lights it up
     > .mng-links {
@@ -2754,10 +2686,6 @@ html:has(.has-bar) {
     > form {
         padding: .75rem 0;
         border-top: 1px solid $mng-line;
-    }
-
-    > .mng-row-sub {
-        padding-bottom: .75rem;
     }
 }
 
@@ -2857,10 +2785,6 @@ html:has(.has-bar) {
         margin: .25rem 0 0;
         padding-left: 1.25rem;
     }
-}
-
-.mng-line-fold--more {
-    border-top: 1px solid $mng-line;
 }
 
 // ---- A list with one switch per column over its select (league_manage/puzzles.html.twig) -------------------------
@@ -3916,13 +3840,18 @@ html:has(.has-bar) {
 }
 
 // The card's own edge is room enough below its last fields
-.mng-form-card > .fold--ends-card > .fold-body {
+.mng-form-card > .fold--ends-card > .fold-body,
+.mng-card > .fold--ends-card > .fold-body {
     padding-bottom: 0;
 }
 
 // What is set now is said while it is closed: open, the field says it (and a refused answer is none)
 .mng-form-card .fold[open] > .fold-line .fold-note,
-.mng-form-fold[open] > .fold-line .fold-note {
+.mng-form-fold[open] > .fold-line .fold-note,
+.mng-card > .fold--ends-card[open] > .fold-line .fold-note,
+.mng-confirm-names[open] > .fold-line .fold-note,
+.mng-list + .mng-card-fold[open] > .fold-line .fold-note,
+.lpp-set > .fold-more[open] > .fold-line .fold-note {
     display: none;
 }
 
@@ -4446,6 +4375,21 @@ html:has(.has-bar) {
             padding-inline: 1.25rem;
         }
     }
+}
+
+// A row of a list that opens: the card's own edge stands above the first one
+.mng-list > :first-child > .mng-card-fold {
+    border-top: 0;
+}
+
+// Under a search or a card's title the first row is not the card's end
+.mng-card > .mng-list:first-child > :first-child > .mng-card-fold > .fold-line {
+    border-radius: calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px) 0 0;
+}
+
+// Open, it stands out from the rows it holds
+.mng-list > * > .mng-card-fold[open] > .fold-line {
+    background: $mng-sunken;
 }
 
 // What is over: its rows run to the edges of the card, the first one after a line

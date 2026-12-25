@@ -211,10 +211,9 @@
                             <div class="mng-row-main">
                                 <p class="mng-row-text">{{ problem.text }}</p>
                                 {% if problem.more|default([]) is not empty %}
-                                    <details class="mng-more">
-                                        <summary>{{ 'league_manage.overview.more_like_this'|trans({'%count%': problem.more|length}) }}</summary>
+                                    {% embed '_fold.html.twig' with {fold: {title: 'league_manage.overview.more_like_this'|trans({'%count%': problem.more|length}), more: true, class: 'fs-sm'}} %}{% block body %}
                                         <ul class="mng-plain-list">{% for text in problem.more %}<li>{{ text }}</li>{% endfor %}</ul>
-                                    </details>
+                                    {% endblock %}{% endembed %}
                                 {% endif %}
                             </div>
                             {% if problem.url|default %}<div class="mng-row-aside"><a href="{{ problem.url }}" class="btn btn-outline-secondary">{{ problem.link }}</a></div>{% endif %}
@@ -239,18 +238,23 @@
                         {% set done = week.rounds|filter(r => r.published)|map(r => r.roundId)|reduce((all, id) => all|merge({(id): true}), {})|length %}
                         {% set begun = week_nights|filter(n => not n.toCome) is not empty %}
                         <li>
-                            <details class="mng-line-fold" data-league-season-week="{{ week.id }}">
-                                <summary>
-                                    <span class="mng-row-title">{{ week_labels[week.id] }}</span>
-                                    {% if week.startsOn %}<span class="mng-card-sub">{{ 'league_manage.weeks.from'|trans({'%date%': week.startsOn|events_date('MMMEd')}) }}</span>{% endif %}
+                            {% embed '_fold.html.twig' with {fold: {
+                                title: week_labels[week.id],
+                                note: week.startsOn ? 'league_manage.weeks.from'|trans({'%date%': week.startsOn|events_date('MMMEd')}) : null,
+                                count: 'league_manage.weeks.nights_count'|trans({'%count%': total}),
+                                wide: true,
+                                class: 'mng-card-fold mng-card-fold--list',
+                                attr: {'data-league-season-week': week.id},
+                            }} %}
+                                {% block state %}<span class="fold-state">
                                     {% if not week.counts %}{{ include('_label.html.twig', {label: 'league_manage.weeks.does_not_count'|trans}, with_context = false) }}{% endif %}
-                                    <span class="mng-line-state mng-line-state--column">
+                                    <span class="mng-state-column">
                                         {% if done == total %}{{ include('_label.html.twig', {kind: 'done', label: 'league_manage.night.state.published'|trans}, with_context = false) }}
                                         {% elseif not begun %}{{ include('_label.html.twig', {label: 'league_manage.night.state.upcoming'|trans}, with_context = false) }}
                                         {% else %}{{ include('organizer/_progress.html.twig', {done: done, total: total, label: 'league_manage.overview.published_of'|trans({'%done%': done, '%total%': total})}, with_context: false) }}{% endif %}
                                     </span>
-                                    <span class="mng-line-count">{{ 'league_manage.weeks.nights_count'|trans({'%count%': total}) }}</span>
-                                </summary>
+                                </span>{% endblock %}
+                                {% block body %}
                                 <ul class="mng-list">
                                     {% for night in week_nights %}
                                         {% set info = night_info[night.roundId] %}
@@ -276,7 +280,8 @@
                                     {% endfor %}
                                 </ul>
                                 <div class="mng-card-foot"><a href="{{ weeks_url }}#week-{{ week.id }}" class="mng-quiet">{{ 'league_manage.overview.open_week'|league_trans({'%week%': week_labels[week.id]}) }}</a></div>
-                            </details>
+                                {% endblock %}
+                            {% endembed %}
                         </li>
                     {% endfor %}
                 </ul>

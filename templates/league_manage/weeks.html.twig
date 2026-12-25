@@ -265,12 +265,11 @@
                                             {% for competition_id, competition_name in events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-action="organizer-edit-form#carry" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
                                         </ul>
                                         {% if other_events is not empty %}
-                                            <details class="mng-more"{{ events is empty ? ' open' }}>
-                                                <summary>{{ 'league_manage.weeks.other_events'|trans }}</summary>
+                                            {% embed '_fold.html.twig' with {fold: {title: 'league_manage.weeks.other_events'|trans, more: true, open: events is empty}} %}{% block body %}
                                                 <ul>
                                                     {% for competition_id, competition_name in other_events %}<li><a href="{{ path('add_competition_round', {competitionId: competition_id}|merge(back)) }}" data-action="organizer-edit-form#carry" data-league-make-up-add-night>{{ 'league_manage.weeks.create_night'|trans({'%event%': competition_name}) }}</a></li>{% endfor %}
                                                 </ul>
-                                            </details>
+                                            {% endblock %}{% endembed %}
                                         {% endif %}
                                     </div>
                                 {% endif %}

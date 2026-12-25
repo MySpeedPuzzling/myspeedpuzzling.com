@@ -90,13 +90,18 @@
                             {% for puzzle in set.puzzles %}{{ _self.set_row(puzzle, field, max_copies) }}{% endfor %}
                         </div>
                         {% if set.others is not empty %}
+                            {% set other_rows %}{% for puzzle in set.others %}{{ _self.set_row(puzzle, field, max_copies) }}{% endfor %}{% endset %}
                             {# On the nights of another division, or taken out: a number above 0 takes it in #}
-                            <details class="mng-more"{% if set.puzzles is empty %} open{% endif %}>
-                                <summary>{{ 'league_manage.puzzle_plan.sets.not_used'|trans({'%count%': set.others|length}) }} <span class="mng-more-now">{{ set.others|map(puzzle => puzzle.secret ? puzzle.letter : puzzle.name)|slice(0, 3)|join(', ') }}{{ set.others|length > 3 ? ' …' }}</span></summary>
+                            {% embed '_fold.html.twig' with {fold: {
+                                title: 'league_manage.puzzle_plan.sets.not_used'|trans({'%count%': set.others|length}),
+                                note: set.others|map(puzzle => puzzle.secret ? puzzle.letter : puzzle.name)|slice(0, 3)|join(', ') ~ (set.others|length > 3 ? ' …'),
+                                more: true,
+                                open: set.puzzles is empty,
+                            }} %}{% block body %}
                                 <div class="lpp-set-rows">
-                                    {% for puzzle in set.others %}{{ _self.set_row(puzzle, field, max_copies) }}{% endfor %}
+                                    {{ other_rows }}
                                 </div>
-                            </details>
+                            {% endblock %}{% endembed %}
                         {% endif %}
                     </div>
                 {% endfor %}

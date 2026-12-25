@@ -46,14 +46,14 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `_edit_row.html.twig` (embed, block `panel`) | one setting of a card: its name, the choice in words (`value`, `text`), "Edit"; `open` after a refusal, `locked` = no Edit and `text` says why. Page: `league_manage/settings.html.twig` |
 | `mng-add` | "+ Add …" that opens its form where it stands |
 | `mng-adds` | several ways to add, side by side above a list (add one, upload a list); an opened one takes the whole width |
-| `mng-line-fold` in a `mng-list` | a row that is one line and opens whole: title, `mng-line-state` (`--column` = the state at the same place in every line), `mng-line-count`. For lists to look things up in (teams, the season's weeks) |
+| `_fold.html.twig` with `mng-card-fold mng-card-fold--list` in a `mng-list` (embed) | a row that is one line and opens whole: title, `note`, `count`, the block `state` for its labels (in `mng-state-column` they stand at the same place in every line). For lists to look things up in (teams, the season's weeks) |
 | `_label.html.twig`, several of them in `mng-pills` | a state or a kind, one or two words: grey, coral only for what waits for the organiser (`docs/design-system/labels.md`). `mng-pill` is left on the pages of an online event and the Results desk |
 | `_progress.html.twig` | "6 of 11 entered" with its bar |
 | `_notice.html.twig` (embed, blocks `body`, `actions`) | one thing to know: `info`, `attention`, `success`, `error` |
 | `_empty.html.twig` (embed, block `actions`) | nothing here yet: what will be here and the button that starts it |
 | `_option.html.twig` in `mng-options` | a choice of a few as cards with a title and one line (`more` = its own fields) |
 | `mng-ticks` > `mng-tick` | several of a few (divisions) |
-| `_fold.html.twig` with `fold--ends-card` (embed) | "More options" as the last thing in a card, with the choice made now in `note`; open by itself when one of its fields was refused. `mng-more` with `mng-more-now` is left on the pages of leagues, online events, seating and displays |
+| `_fold.html.twig` with `fold--ends-card` (embed) | "More options" as the last thing in a card, with the choice made now in `note`; open by itself when one of its fields was refused. `mng-more` with `mng-more-now` is left on the pages of online events, seating and displays |
 | `_menu.html.twig` (embed, block `items`) | the ⋯ menu; `mng-menu--button` with a button of words. The look of the shared list (DESIGN.md "The List Rule"), what deletes after a line; beside its button on a phone too. It opens upwards where there is no room under it |
 | `mng-pop` | a fact that opens over the page ("6 puzzles" with pictures) |
 | `_save_bar.html.twig` | the bar of a long form: a plain button at its end until something differs (rule 12; also without JavaScript), then in view as a floating bar of the same height (on a phone the words stand above the buttons where a language does not fit beside them: 20 px more); on a phone its words are short - "Not saved", "Save"; `on_change` = it comes when a panel's own Save is not enough |
@@ -62,7 +62,7 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
 | `mng-fold` in a card's head | everything below the head folded to one line (what is done) |
 | `mng-table` in `mng-table-scroll` | numbers in columns from 992 px (`is-rank`, `is-name`, `is-week` with `data-label`, `is-total`), below it a name with its numbers in an even grid; rows after the tenth `is-more`, `organizer-switch#all` shows them |
 | `mng-row--open` with `mng-row-link` and `mng-row-open` | a row that opens what it names and has a ⋯ menu: the whole row is the target, its "Manage" button stands only from 992 px (`mng-row-work--open` = nothing but that button there) |
-| `_fold.html.twig` with `mng-card-fold` (its line as far in as the card's rows), `mng-card-fold--list` (rows to the edges) | what is over: the last line of a list, or a card of its own (`card: true`), opened on demand. `mng-fold-card` is left on the results overview and an online season |
+| `_fold.html.twig` with `mng-card-fold` (its line as far in as the card's rows), `mng-card-fold--list` (rows to the edges) | what is over: the last line of a list, or a card of its own (`card: true`), opened on demand; a row of a list that opens (a week of a season, a team), with its labels in the block `state`. `mng-fold-card` is left on the results overview and an online season |
 | `mng-switch-line` in a form `mng-switched` | a switch first; `mng-switched-on` shows while it is on, `mng-switched-off` while it is off (`is-open` = after a refusal, always). Registration |
 | `mng-kind-cards` > `mng-kind-card` | kinds of something to add, each a link to its form (Page content) |
 | `mng-subcard`, `mng-icon-btn` | one of several things in a form's card (a question, a sponsor) and its ✕ |

@@ -988,7 +988,6 @@ loading_place:
     event_detail_description_past_official: "Résultats %name% : les résultats officiels manche par manche, ainsi que les puzzles de la compétition et les participants. Concours de speed puzzle organisé le %date% à %location%."
     event_detail_description_past_official_online: "Résultats %name% : les résultats officiels manche par manche, ainsi que les puzzles de la compétition et les participants. Concours de speed puzzle en ligne organisé le %date%."
     event_detail_description_past_official_no_location: "Résultats %name% : les résultats officiels manche par manche, ainsi que les puzzles de la compétition et les participants. Concours de speed puzzle organisé le %date%."
-  "website_link": "Info"
   "results_link": "Résultats officiels"
   "registration_link": "S'inscrire"
   "competition_puzzles": "Puzzles de compétition"

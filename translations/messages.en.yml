@@ -1016,7 +1016,6 @@ events:
         event_detail_description_past_official: "%name% results: the official results round by round, plus the competition puzzles and participants. Speed puzzling competition held on %date% in %location%."
         event_detail_description_past_official_online: "%name% results: the official results round by round, plus the competition puzzles and participants. Online speed puzzling competition held on %date%."
         event_detail_description_past_official_no_location: "%name% results: the official results round by round, plus the competition puzzles and participants. Speed puzzling competition held on %date%."
-    website_link: "Info"
     results_link: "Official results"
     registration_link: "Register"
     competition_puzzles: "Competition puzzles"

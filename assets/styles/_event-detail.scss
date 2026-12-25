@@ -85,6 +85,12 @@
         color: $ev-sky-ink;
         font-weight: 500;
     }
+
+    // A fact goes to the next line as a whole; only one wider than the line itself wraps (a long zone name on a phone)
+    .ev-detail-fact,
+    .ev-time {
+        white-space: normal;
+    }
 }
 
 .ev-detail-fact {
@@ -283,6 +289,8 @@
     dd {
         margin: 0;
         min-width: 0;
+        // A website's address is one long word
+        overflow-wrap: anywhere;
     }
 }
 

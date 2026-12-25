@@ -1117,7 +1117,6 @@ loading_place:
     event_detail_description_past_official: "%name%の結果：ラウンドごとの公式結果と、大会のパズル・参加者を掲載。%date%に%location%で開催されたスピードパズル大会。"
     event_detail_description_past_official_online: "%name%の結果：ラウンドごとの公式結果と、大会のパズル・参加者を掲載。%date%に開催されたオンラインスピードパズル大会。"
     event_detail_description_past_official_no_location: "%name%の結果：ラウンドごとの公式結果と、大会のパズル・参加者を掲載。%date%に開催されたスピードパズル大会。"
-  "website_link": "情報"
   "results_link": "公式結果"
   "registration_link": "登録"
   "competition_puzzles": "競技パズル"

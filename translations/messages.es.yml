@@ -1173,7 +1173,6 @@ loading_place:
     event_detail_description_past_official: "Resultados de %name%: los resultados oficiales ronda por ronda, además de los puzzles de la competición y los participantes. Concurso de speed puzzling celebrado el %date% en %location%."
     event_detail_description_past_official_online: "Resultados de %name%: los resultados oficiales ronda por ronda, además de los puzzles de la competición y los participantes. Concurso de speed puzzling online celebrado el %date%."
     event_detail_description_past_official_no_location: "Resultados de %name%: los resultados oficiales ronda por ronda, además de los puzzles de la competición y los participantes. Concurso de speed puzzling celebrado el %date%."
-  "website_link": "Info"
   "results_link": "Resultados oficiales"
   "registration_link": "Registrarse"
   "competition_puzzles": "Rompecabezas de competencia"

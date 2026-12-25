@@ -999,7 +999,6 @@ comparison:
     event_detail_description_past_official: "Výsledky %name%: oficiální výsledky kolo po kole, soutěžní puzzle a účastníci. Speed puzzling závod %date%, %location%."
     event_detail_description_past_official_online: "Výsledky %name%: oficiální výsledky kolo po kole, soutěžní puzzle a účastníci. Online speed puzzling závod %date%."
     event_detail_description_past_official_no_location: "Výsledky %name%: oficiální výsledky kolo po kole, soutěžní puzzle a účastníci. Speed puzzling závod %date%."
-  "website_link": "Info"
   "results_link": "Oficiální výsledky"
   "registration_link": "Registrace"
   "competition_puzzles": "Soutěžní puzzle"

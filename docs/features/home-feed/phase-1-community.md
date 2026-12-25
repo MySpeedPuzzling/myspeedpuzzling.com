@@ -51,8 +51,9 @@ no picker; `Players:Spotlight` is deleted. Its `<title>`, H1 and meta descriptio
 
 The page is one Twig template for all three; markup branches with `is_ios()` / `is_android()` / `is_web()`
 server-side (never the JS `html.native-app` class - it flashes). The guideline behind each choice is in brackets.
-Every new control has a **≥ 44 pt hit area on iOS and the web, 48 dp on Android** (padding or a pseudo-element; M3
-chips stay 32 dp visually): segments, chips, the scope button, See all, the Solo/All toggle, the sheet's rows.
+Every new control has a **≥ 44 pt hit area on iOS and the web, 48 dp on Android** (padding or a pseudo-element; the
+scope is the shared pill of `docs/design-system/filters.md`, 36 dp visually): segments, chips, the scope button, See all, the Solo/All toggle, the
+sheet's rows.
 
 ### iOS (Hotwire Native shell; in `top-bar` shells the page's `<h1>` is the large title)
 
@@ -86,7 +87,8 @@ chips stay 32 dp visually): segments, chips, the scope button, See all, the Solo
 ### Android (Material 3 shell, solid bars, system Back closes overlays first)
 
 - **Header**: the H1 "Community"; under it **a scope chip row**: "🌍 World", "🇨🇿 <your country>" (one tap each, as
-  today and in the mockup), "More ▾" (opens the `players_scope` modal); under that **a separate period chip row**
+  today and in the mockup), "More ▾" (opens the `players_scope` modal), each the shared filter pill; under that
+  **a separate period chip row**
   (4 single-select filter chips, check on the selected one). Two rows, each its own `role="group"` with an
   `aria-label`, so the selected period chip is never scrolled off-screen and the two groups never read as one
   [M3 chips; the proposal's Android mockup].

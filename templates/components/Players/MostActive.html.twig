@@ -8,9 +8,19 @@
 {% set people = this.people %}
 {% set country = scope.country %}
 <section {{ attributes.defaults({class: 'players-section community-most-active'}) }} aria-labelledby="community-most-active-title">
+    {# Follows the period switch, as the lists under it #}
+    {% set windows %}
+        {%- for option in this.periods %}
+            {%- set window = community_period_window(option, people.periodStart(option)) -%}
+            <span data-players-tabs-target="panel" data-tab-period="{{ option.value }}"{{ option == period ? '' : ' hidden' }}>
+                {{- window|slice(0, 1)|upper ~ window|slice(1) -}}
+            </span>
+        {%- endfor -%}
+    {% endset %}
     {{ include('_part_head.html.twig', {
         title: country is null ? 'players.most_active.title'|trans : 'players.most_active.title_country'|trans({'%country%': country.localizedName(app.request.locale)}),
         id: 'community-most-active-title',
+        note: windows,
     }, with_context = false) }}
 
     {% for option in this.periods %}
@@ -23,7 +33,6 @@
              {{- option != period ? ' hidden' }}
         >
             {% set window = community_period_window(option, people.periodStart(option)) %}
-            <p class="community-window">{{ window }}</p>
             {% if list is empty %}
                 {{ include('_status_line.html.twig', {icon: 'puzzle', text: ('players.most_active.empty.' ~ option.value)|trans, class: 'community-most-active-empty mb-0'}, with_context = false) }}
             {% else %}

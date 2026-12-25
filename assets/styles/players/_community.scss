@@ -1,7 +1,7 @@
 // The Community page (docs/features/home-feed/phase-1-community.md): the one-line header and its scope picker, search
 // per platform, the period switch, the fact cards, Most active, People, the apps' scope sheet and the full list's
 // controls. One breakpoint (lg, 992 px): below it the facts are a sideways strip, above it a wrapping grid. Light only.
-// Every control has a 44 pt hit area on iOS and the web, 48 dp on Android (M3 chips stay 32 dp visually).
+// Every control has a 44 pt hit area on iOS and the web, 48 dp on Android.
 
 // Small print on white needs 4.5:1 - $gray-600 has 3.6:1
 $community-muted: $text-soft;
@@ -37,6 +37,13 @@ $community-card-radius: .75rem;
     }
 }
 
+// The pill of filters.md with a country in it: a long name ends in dots
+.filter-pill.community-scope-pill {
+    min-width: 0;
+    max-width: 100%;
+}
+
+// iOS: a pull-down-style button next to the large title - borderless, tinted like a bar button
 .community-scope-button {
     display: inline-flex;
     align-items: center;
@@ -44,10 +51,9 @@ $community-card-radius: .75rem;
     min-width: 0;
     max-width: 100%;
     min-height: 44px;
-    padding: .375rem .875rem;
-    border: 1px solid $gray-300;
+    padding: .375rem .25rem .375rem .75rem;
     border-radius: 99px;
-    background: $white;
+    background: rgba(118, 118, 128, .12);
     color: $gray-900;
     font-size: .9375rem;
     font-weight: $font-weight-medium;
@@ -56,7 +62,6 @@ $community-card-radius: .75rem;
 
     &:hover {
         color: $gray-900;
-        border-color: $gray-400;
     }
 
     &:focus-visible {
@@ -82,13 +87,6 @@ $community-card-radius: .75rem;
     flex: none;
     font-size: .75rem;
     color: $community-muted;
-}
-
-// iOS: a pull-down-style button next to the large title - borderless, tinted like a bar button
-.community-header-ios .community-scope-button {
-    padding: .375rem .25rem .375rem .75rem;
-    border: 0;
-    background: rgba(118, 118, 128, .12);
 }
 
 // The country field is the last line of the list (_action-list.scss): beside the button its countries open over the page
@@ -118,57 +116,6 @@ $community-card-radius: .75rem;
 
 // Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet. The row wraps rather than
 // scrolls, so "More" and the selected chip are never off-screen (the 16 dp row gap keeps the 48 dp targets apart)
-.community-scope-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 8px;
-    padding: 8px 0;
-}
-
-.community-scope-chip {
-    position: relative;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 8px;
-    height: 32px;
-    padding: 0 16px;
-    // M3 outline: 3:1 on white
-    border: 1px solid $gray-600;
-    border-radius: 8px;
-    color: $gray-800;
-    font-size: .875rem;
-    font-weight: $font-weight-medium;
-    text-decoration: none;
-    white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
-
-    // 48 dp touch target around the 32 dp chip
-    &::after {
-        content: '';
-        position: absolute;
-        inset: -8px 0;
-    }
-
-    &[aria-current="page"] {
-        padding-left: 8px;
-        border-color: transparent;
-        background: mix($primary, $white, 18%);
-        color: mix($primary, $black, 35%);
-    }
-}
-
-.community-scope-chip-name {
-    max-width: 11rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.community-scope-chip-check {
-    font-size: 18px;
-    line-height: 1;
-}
-
 // ---- search --------------------------------------------------------------------------------------------------------
 
 // iOS (and Android shells without top-bar): a field-shaped row that opens the native search screen
@@ -387,7 +334,7 @@ $community-card-radius: .75rem;
     }
 }
 
-// The period's window in words above its cards and its Most active list ("In the last 30 days", "In November")
+// The period's window in words above its cards ("In the last 30 days", "In November")
 .community-window {
     margin: 0 0 .5rem;
     color: $community-muted;

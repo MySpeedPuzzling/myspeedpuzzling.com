@@ -461,7 +461,7 @@ final class DecideImportPuzzlesController extends AbstractController
 
                 break;
             case ImportPuzzlePile::QUEUED:
-                $notices[] = ['type' => 'success', 'text' => $this->translator->trans('data_import.puzzles.bulk.flash.queued', ['%number%' => $answer['waiting']])];
+                $notices[] = ['type' => 'success', 'text' => $this->translator->trans('data_import.puzzles.bulk.flash.queued', ['%count%' => $answer['waiting'], '%number%' => $answer['waiting']])];
 
                 break;
             case ImportPuzzlePile::BUSY:

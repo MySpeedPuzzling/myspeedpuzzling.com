@@ -1806,7 +1806,7 @@ puzzle_box:
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
-        meta_description: "%name%: %count% puzzles that come in one box. See each picture and the best times."
+        meta_description: "{1}%name%: 1 puzzle that comes in one box. See its picture and the best times.|[0,Inf[%name%: %count% puzzles that come in one box. See each picture and the best times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
         add: "Add the box to my collection"
@@ -7890,7 +7890,7 @@ activity_calendar:
 brand_hub:
     meta:
         title: "%brand% Puzzles – Solve Times & Difficulty"
-        description: "%brand% jigsaw puzzles on MySpeedPuzzling: %count% puzzles with real solve times from speed puzzlers — median times, difficulty and most-solved picks."
+        description: "{1}%brand% jigsaw puzzles on MySpeedPuzzling: 1 puzzle with real solve times from speed puzzlers — median times and difficulty.|[0,Inf[%brand% jigsaw puzzles on MySpeedPuzzling: %count% puzzles with real solve times from speed puzzlers — median times, difficulty and most-solved picks."
         paged_description: "All %count% %brand% jigsaw puzzles with real solve times from speed puzzlers, most solved first – page %page% of %pages%."
     title: "%brand% Puzzles – Solve Times & Difficulty"
     paged_title: "%brand% Puzzles – Page %page%"
@@ -7907,8 +7907,9 @@ brand_hub:
 pieces_hub:
     meta:
         title: "%pieces% Piece Puzzles – Real Solve Times"
-        description: "How long does a %pieces% piece jigsaw puzzle take? Median solo time %median% from %solves% recorded solves. Browse %count% puzzles with real times."
-        description_no_median: "%pieces% piece jigsaw puzzles on MySpeedPuzzling: %count% puzzles with real solve times from speed puzzlers worldwide."
+        description: "{1}How long does a %pieces% piece jigsaw puzzle take? Median solo time %median% from %solves%. See 1 puzzle with real times.|[0,Inf[How long does a %pieces% piece jigsaw puzzle take? Median solo time %median% from %solves%. Browse %count% puzzles with real times."
+        solves: "{1}1 recorded solve|[0,Inf[%number% recorded solves"
+        description_no_median: "{1}%pieces% piece jigsaw puzzles on MySpeedPuzzling: 1 puzzle with real solve times from speed puzzlers worldwide.|[0,Inf[%pieces% piece jigsaw puzzles on MySpeedPuzzling: %count% puzzles with real solve times from speed puzzlers worldwide."
         paged_description: "All %count% %pieces% piece jigsaw puzzles with real solve times from speed puzzlers, most solved first – page %page% of %pages%."
     title: "%pieces% Piece Puzzles – Real Solve Times"
     paged_title: "%pieces% Piece Puzzles – Page %page%"
@@ -7918,8 +7919,9 @@ pieces_hub:
 brand_pieces_hub:
     meta:
         title: "%brand% %pieces% Piece Puzzles – Solve Times"
-        description: "%brand% %pieces% piece jigsaw puzzles: %count% puzzles, %solves% recorded solves and a median solo time of %median%. Browse every one with real solve times from speed puzzlers."
-        description_no_median: "%brand% %pieces% piece jigsaw puzzles on MySpeedPuzzling: %count% puzzles with real solve times from speed puzzlers."
+        description: "{1}%brand% %pieces% piece jigsaw puzzles: 1 puzzle, %solves% and a median solo time of %median%. With real solve times from speed puzzlers.|[0,Inf[%brand% %pieces% piece jigsaw puzzles: %number% puzzles, %solves% and a median solo time of %median%. Browse every one with real solve times from speed puzzlers."
+        solves: "{1}1 recorded solve|[0,Inf[%number% recorded solves"
+        description_no_median: "{1}%brand% %pieces% piece jigsaw puzzles on MySpeedPuzzling: 1 puzzle with real solve times from speed puzzlers.|[0,Inf[%brand% %pieces% piece jigsaw puzzles on MySpeedPuzzling: %number% puzzles with real solve times from speed puzzlers."
         paged_description: "All %count% %brand% %pieces% piece jigsaw puzzles with real solve times, most solved first – page %page% of %pages%."
     title: "%brand% %pieces%-Piece Puzzles"
     paged_title: "%brand% %pieces%-Piece Puzzles – Page %page%"
@@ -9321,7 +9323,7 @@ multiscan:
         rechecked: "%count% unknown barcodes resolved."
         forbidden: "Multiscan is a members-only feature."
         connection_lost: "Connection lost - reload the page. Your scans are kept."
-        restored: "%count% scanned puzzles are back in the tray."
+        restored: "Your scanned puzzles are back in the tray: %count%."
         create_failed: "The puzzle could not be saved - your scans and the photo are kept. Tap \"Add puzzle\" to try again."
     resolve:
         title: "Puzzle not found"
@@ -11818,9 +11820,9 @@ my_activity:
     share: "Share"
     share_copied: "Link copied"
     share_title:
-        week: "My week on MySpeedPuzzling: %puzzles% puzzles, %pieces% pieces"
-        two_weeks: "My two weeks on MySpeedPuzzling: %puzzles% puzzles, %pieces% pieces"
-        month: "My month on MySpeedPuzzling: %puzzles% puzzles, %pieces% pieces"
+        week: "My week on MySpeedPuzzling: %puzzles%, %pieces%"
+        two_weeks: "My two weeks on MySpeedPuzzling: %puzzles%, %pieces%"
+        month: "My month on MySpeedPuzzling: %puzzles%, %pieces%"
     digest_on:
         weekly: "This comes to your inbox every Monday."
         every_two_weeks: "This comes to your inbox every other Monday."
@@ -15691,7 +15693,7 @@ data_import:
     puzzles:
         title: "Puzzles"
         open: "Match your puzzles"
-        we_found: "We matched %found% of your %puzzles% puzzles."
+        we_found: "{1}Your puzzle is not matched yet.|[0,Inf[We matched %found% of your %puzzles% puzzles."
         back_to_summary: "Back to the puzzles"
         need_look: "Rows we could not read: %number%"
         already_yours: "On your profile already: %number%"
@@ -15864,7 +15866,7 @@ data_import:
                 changed: "This changed in the meantime - here is how it stands now. Nothing was saved."
                 still_looking: "We are still looking for some of your puzzles. Nothing was saved - try again in a moment."
                 busy: "Your earlier answer is still being saved. Nothing was changed."
-                queued: "We are saving your answer for %number% puzzles. You can leave this page - it goes on without you."
+                queued: "{1}We are saving your answer for 1 puzzle. You can leave this page - it goes on without you.|[0,Inf[We are saving your answer for %number% puzzles. You can leave this page - it goes on without you."
                 closer_look: "One of these needs a closer look and can only be confirmed on its own. Nothing was changed."
     to_fix:
         continue_hint: "The rows you leave here are not added. You can come back to them."
@@ -18630,7 +18632,7 @@ event_wizard:
         override_manual: "Secret - revealed when I reveal it myself"
         change_secret: "Change for this round"
         automatic_at: "The automatic reveal of this round: %time%"
-        to_solve_too_many: "The round will have %count% puzzles - choose that many or fewer."
+        to_solve_too_many: "{1}The round will have 1 puzzle - choose 1.|[0,Inf[The round will have %count% puzzles - choose that many or fewer."
         reveal_changed: "A round's start changed meanwhile - check the reveal times below and save again."
         no_rounds: "This event has no rounds yet - add them first:"
         decide_later: "Not decided yet? Leave it empty - you can add it later."

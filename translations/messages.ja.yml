@@ -7411,7 +7411,8 @@ official_results:
 "pieces_hub":
   "meta":
     "title": "%pieces%ピースパズル – 実際の完成タイム"
-    "description": "%pieces%ピースのジグソーパズルはどのくらい時間がかかる？記録された%solves%件のソロタイム中央値は%median%。実際のタイム付き%count%個のパズルをチェック。"
+    "description": "%pieces%ピースのジグソーパズルはどのくらい時間がかかる？記録された%solves%のソロタイム中央値は%median%。実際のタイム付き%count%個のパズルをチェック。"
+    "solves": "%number%件"
     "description_no_median": "MySpeedPuzzlingの%pieces%ピースジグソーパズル：世界中のスピードパズラーの実際の完成タイム付き%count%個のパズル。"
     "paged_description": "%pieces%ピースのジグソーパズル全%count%個を、スピードパズラーの実際の完成タイム付きで完成数の多い順に掲載（%pages%ページ中%page%ページ目）。"
   "title": "%pieces%ピースパズル – 実際の完成タイム"
@@ -7421,8 +7422,9 @@ official_results:
 "brand_pieces_hub":
   "meta":
     "title": "%brand% %pieces%ピースパズル – 完成タイム"
-    "description": "%brand%の%pieces%ピースジグソーパズル：%count%個のパズル、%solves%件の記録、ソロタイム中央値は%median%。スピードパズラーの実際の完成タイム付きですべてチェック。"
-    "description_no_median": "MySpeedPuzzlingの%brand% %pieces%ピースジグソーパズル：スピードパズラーの実際の完成タイム付き%count%個のパズル。"
+    "description": "%brand%の%pieces%ピースジグソーパズル：%number%個のパズル、%solves%、ソロタイム中央値は%median%。スピードパズラーの実際の完成タイム付きですべてチェック。"
+    "solves": "%number%件の記録"
+    "description_no_median": "MySpeedPuzzlingの%brand% %pieces%ピースジグソーパズル：スピードパズラーの実際の完成タイム付き%number%個のパズル。"
     "paged_description": "%brand%の%pieces%ピースジグソーパズル全%count%個を、実際の完成タイム付きで完成数の多い順に掲載（%pages%ページ中%page%ページ目）。"
   "title": "%brand% %pieces%ピースパズル"
   "paged_title": "%brand% %pieces%ピースパズル – %page%ページ目"
@@ -11567,9 +11569,9 @@ my_activity:
     share: "シェア"
     share_copied: "リンクをコピーしました"
     share_title:
-        week: "MySpeedPuzzlingでの私の1週間：パズル%puzzles%個、%pieces%ピース"
-        two_weeks: "MySpeedPuzzlingでの私の2週間：パズル%puzzles%個、%pieces%ピース"
-        month: "MySpeedPuzzlingでの私の1か月：パズル%puzzles%個、%pieces%ピース"
+        week: "MySpeedPuzzlingでの私の1週間：%puzzles%、%pieces%"
+        two_weeks: "MySpeedPuzzlingでの私の2週間：%puzzles%、%pieces%"
+        month: "MySpeedPuzzlingでの私の1か月：%puzzles%、%pieces%"
     digest_on:
         weekly: "この内容は毎週月曜日にメールでお届けします。"
         every_two_weeks: "この内容は隔週の月曜日にメールでお届けします。"

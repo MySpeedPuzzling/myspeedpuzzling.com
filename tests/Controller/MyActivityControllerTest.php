@@ -131,6 +131,27 @@ final class MyActivityControllerTest extends WebTestCase
         self::assertCount(1, $line->filter('a[href="/en/my/achievement-reveals"]'));
     }
 
+    public function testTheSharedSentenceCountsPuzzlesAndPieces(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::OWNER);
+        // A week without results of the fixtures
+        $period = DigestPeriod::containing(DigestPeriodLength::Week, TestClock::now()->modify('-20 weeks'));
+        $moment = $period->start->modify('+2 days 10 hours');
+        $sharedTitle = static fn (string $path): null|string => $browser->request('GET', $path . $period->key)
+            ->filter('[data-controller="share-link"]')->attr('data-share-link-title-value');
+
+        $this->insertSolve($browser, self::OWNER, $moment);
+        self::assertSame('My week on MySpeedPuzzling: 1 puzzle, 500 pieces', $sharedTitle('/en/my/activity/'));
+
+        foreach (range(1, 4) as $hour) {
+            $this->insertSolve($browser, self::OWNER, $moment->modify("+{$hour} hours"));
+        }
+
+        self::assertSame('My week on MySpeedPuzzling: 5 puzzles, 2500 pieces', $sharedTitle('/en/my/activity/'));
+        self::assertSame('Můj týden na MySpeedPuzzling: 5 puzzlí, 2500 dílků', $sharedTitle('/moje/aktivita/'));
+    }
+
     public function testThePageCostsTheSameWhateverThePeriodHolds(): void
     {
         $browser = self::createClient();

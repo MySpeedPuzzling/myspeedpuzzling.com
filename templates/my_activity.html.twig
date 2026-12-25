@@ -297,7 +297,10 @@
                 <button type="button" class="btn btn-outline-secondary"
                     {{ stimulus_controller('share-link', {
                         url: profile_link_url(profile.playerId, profile.code),
-                        title: ('my_activity.share_title.' ~ length)|trans({'%puzzles%': activity.puzzlesCount, '%pieces%': activity.piecesCount|plain_number}),
+                        title: ('my_activity.share_title.' ~ length)|trans({
+                            '%puzzles%': 'statistics.page.puzzles_count'|trans({'%count%': activity.puzzlesCount, '%number%': activity.puzzlesCount|plain_number}),
+                            '%pieces%': 'result_picture.draw.pieces'|trans({'%count%': activity.piecesCount, '%number%': activity.piecesCount|plain_number}),
+                        }),
                         copiedLabel: 'my_activity.share_copied'|trans,
                     }) }}
                     {{ stimulus_action('share-link', 'share') }}

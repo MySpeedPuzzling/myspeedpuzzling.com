@@ -1308,7 +1308,7 @@ competition_referees:
   "page":
     "native_title": "Schachtel"
     "meta_title": "%name%: Puzzles in der Schachtel"
-    "meta_description": "%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
+    "meta_description": "{1}%name%: 1 Puzzle in einer Schachtel. Das Bild und die besten Zeiten ansehen.|[0,Inf[%name%: %count% Puzzles in einer Schachtel. Alle Bilder und die besten Zeiten ansehen."
     "pieces_each": "je %count% Teile"
     "progress": "%solved% von %count% gelöst"
     "add": "Schachtel zur Sammlung hinzufügen"
@@ -7405,7 +7405,7 @@ official_results:
 "brand_hub":
   "meta":
     "title": "%brand% Puzzles – Legezeiten & Schwierigkeit"
-    "description": "%brand% Puzzles auf MySpeedPuzzling: %count% Puzzles mit echten Legezeiten von Speed Puzzlern — mediane Zeiten, Schwierigkeit und meistgelegte Puzzles."
+    "description": "{1}%brand% Puzzles auf MySpeedPuzzling: 1 Puzzle mit echten Legezeiten von Speed Puzzlern — mediane Zeiten und Schwierigkeit.|[0,Inf[%brand% Puzzles auf MySpeedPuzzling: %count% Puzzles mit echten Legezeiten von Speed Puzzlern — mediane Zeiten, Schwierigkeit und meistgelegte Puzzles."
     "paged_description": "Alle %count% %brand% Puzzles mit echten Legezeiten von Speed Puzzlern, meistgelegte zuerst – Seite %page% von %pages%."
   "title": "%brand% Puzzles – Legezeiten & Schwierigkeit"
   "paged_title": "%brand% Puzzles – Seite %page%"
@@ -7421,8 +7421,9 @@ official_results:
 "pieces_hub":
   "meta":
     "title": "%pieces%-teilige Puzzles – Echte Legezeiten"
-    "description": "Wie lange dauert ein Puzzle mit %pieces% Teilen? Mediane Solo-Zeit %median% aus %solves% erfassten Ergebnissen. Entdecke %count% Puzzles mit echten Zeiten."
-    "description_no_median": "%pieces%-teilige Puzzles auf MySpeedPuzzling: %count% Puzzles mit echten Legezeiten von Speed Puzzlern aus aller Welt."
+    "description": "{1}Wie lange dauert ein Puzzle mit %pieces% Teilen? Mediane Solo-Zeit %median% aus %solves%. Entdecke 1 Puzzle mit echten Zeiten.|[0,Inf[Wie lange dauert ein Puzzle mit %pieces% Teilen? Mediane Solo-Zeit %median% aus %solves%. Entdecke %count% Puzzles mit echten Zeiten."
+    "solves": "{1}1 erfassten Ergebnis|[0,Inf[%number% erfassten Ergebnissen"
+    "description_no_median": "{1}%pieces%-teilige Puzzles auf MySpeedPuzzling: 1 Puzzle mit echten Legezeiten von Speed Puzzlern aus aller Welt.|[0,Inf[%pieces%-teilige Puzzles auf MySpeedPuzzling: %count% Puzzles mit echten Legezeiten von Speed Puzzlern aus aller Welt."
     "paged_description": "Alle %count% Puzzles mit %pieces% Teilen und echten Legezeiten von Speed Puzzlern, meistgelegte zuerst – Seite %page% von %pages%."
   "title": "%pieces%-teilige Puzzles – Echte Legezeiten"
   "paged_title": "%pieces%-teilige Puzzles – Seite %page%"
@@ -7431,8 +7432,9 @@ official_results:
 "brand_pieces_hub":
   "meta":
     "title": "%brand% Puzzle %pieces% Teile – Legezeiten"
-    "description": "%brand% Puzzles mit %pieces% Teilen: %count% Puzzles, %solves% erfasste Ergebnisse und eine mediane Solo-Zeit von %median%. Alle Puzzles mit echten Legezeiten von Speed Puzzlern."
-    "description_no_median": "%brand% Puzzles mit %pieces% Teilen auf MySpeedPuzzling: %count% Puzzles mit echten Legezeiten von Speed Puzzlern."
+    "description": "{1}%brand% Puzzles mit %pieces% Teilen: 1 Puzzle, %solves% und eine mediane Solo-Zeit von %median%. Mit echten Legezeiten von Speed Puzzlern.|[0,Inf[%brand% Puzzles mit %pieces% Teilen: %number% Puzzles, %solves% und eine mediane Solo-Zeit von %median%. Alle Puzzles mit echten Legezeiten von Speed Puzzlern."
+    "solves": "{1}1 erfasstes Ergebnis|[0,Inf[%number% erfasste Ergebnisse"
+    "description_no_median": "{1}%brand% Puzzles mit %pieces% Teilen auf MySpeedPuzzling: 1 Puzzle mit echten Legezeiten von Speed Puzzlern.|[0,Inf[%brand% Puzzles mit %pieces% Teilen auf MySpeedPuzzling: %number% Puzzles mit echten Legezeiten von Speed Puzzlern."
     "paged_description": "Alle %count% %brand% Puzzles mit %pieces% Teilen und echten Legezeiten, meistgelegte zuerst – Seite %page% von %pages%."
   "title": "%brand% Puzzles mit %pieces% Teilen"
   "paged_title": "%brand% Puzzles mit %pieces% Teilen – Seite %page%"
@@ -8816,7 +8818,7 @@ multiscan:
         rechecked: "%count% unbekannte Barcodes zugeordnet."
         forbidden: "Multiscan ist nur für Mitglieder verfügbar."
         connection_lost: "Verbindung verloren – lade die Seite neu. Deine Scans bleiben erhalten."
-        restored: "%count% gescannte Puzzles sind wieder in der Liste."
+        restored: "Deine gescannten Puzzles sind wieder in der Liste: %count%."
         create_failed: "Das Puzzle konnte nicht gespeichert werden – deine Scans und das Foto bleiben erhalten. Tippe erneut auf „Puzzle anlegen“."
     resolve:
         title: "Puzzle nicht gefunden"
@@ -11463,9 +11465,9 @@ my_activity:
     share: "Teilen"
     share_copied: "Link kopiert"
     share_title:
-        month: "Mein Monat auf MySpeedPuzzling: %puzzles% Puzzles, %pieces% Teile"
-        two_weeks: "Meine zwei Wochen auf MySpeedPuzzling: %puzzles% Puzzles, %pieces% Teile"
-        week: "Meine Woche auf MySpeedPuzzling: %puzzles% Puzzles, %pieces% Teile"
+        month: "Mein Monat auf MySpeedPuzzling: %puzzles%, %pieces%"
+        two_weeks: "Meine zwei Wochen auf MySpeedPuzzling: %puzzles%, %pieces%"
+        week: "Meine Woche auf MySpeedPuzzling: %puzzles%, %pieces%"
     skill_tier: "Neue Skill-Stufe bei %pieces% Teilen: %tier%"
     so_far: "bisher"
     title:
@@ -15448,7 +15450,7 @@ data_import:
     puzzles:
         title: "Puzzles"
         open: "Deine Puzzles zuordnen"
-        we_found: "Wir haben %found% deiner %puzzles% Puzzles zugeordnet."
+        we_found: "{1}Dein Puzzle ist noch nicht zugeordnet.|[0,Inf[Wir haben %found% deiner %puzzles% Puzzles zugeordnet."
         back_to_summary: "Zurück zu den Puzzles"
         need_look: "Zeilen, die wir nicht lesen konnten: %number%"
         already_yours: "Schon in deinem Profil: %number%"
@@ -15621,7 +15623,7 @@ data_import:
                 changed: "Das hat sich inzwischen geändert - so steht es jetzt. Nichts wurde gespeichert."
                 still_looking: "Wir suchen noch nach einigen deiner Puzzles. Nichts wurde gespeichert - versuche es gleich noch einmal."
                 busy: "Deine vorherige Antwort wird noch gespeichert. Nichts wurde geändert."
-                queued: "Wir speichern deine Antwort für %number% Puzzles. Du kannst diese Seite verlassen - es läuft ohne dich weiter."
+                queued: "{1}Wir speichern deine Antwort für 1 Puzzle. Du kannst diese Seite verlassen - es läuft ohne dich weiter.|[0,Inf[Wir speichern deine Antwort für %number% Puzzles. Du kannst diese Seite verlassen - es läuft ohne dich weiter."
                 closer_look: "Eines davon braucht einen genaueren Blick und kann nur einzeln bestätigt werden. Nichts wurde geändert."
     to_fix:
         continue_hint: "Die Zeilen, die du hier lässt, werden nicht hinzugefügt. Du kannst zu ihnen zurückkommen."
@@ -18385,7 +18387,7 @@ event_wizard:
         override_manual: "Geheim – enthüllt, wenn ich es selbst enthülle"
         change_secret: "Für diese Runde ändern"
         automatic_at: "Automatische Enthüllung dieser Runde: %time%"
-        to_solve_too_many: "Die Runde wird %count% Puzzles haben – wähle so viele oder weniger."
+        to_solve_too_many: "{1}Die Runde wird 1 Puzzle haben – wähle 1.|[0,Inf[Die Runde wird %count% Puzzles haben – wähle so viele oder weniger."
         reveal_changed: "Der Beginn einer Runde hat sich inzwischen geändert – prüfe unten die Enthüllungszeiten und speichere erneut."
         no_rounds: "Diese Veranstaltung hat noch keine Runden – füge sie zuerst hinzu:"
         decide_later: "Noch nicht entschieden? Leer lassen – du kannst es später hinzufügen."

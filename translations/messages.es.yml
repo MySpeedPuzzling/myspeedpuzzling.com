@@ -1024,7 +1024,7 @@ loading_place:
   "page":
     "native_title": "Caja"
     "meta_title": "%name%: puzzles de la caja"
-    "meta_description": "%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
+    "meta_description": "{1}%name%: 1 puzzle en una sola caja. Mira la imagen y los mejores tiempos.|[0,Inf[%name%: %count% puzzles en una sola caja. Mira cada imagen y los mejores tiempos."
     "pieces_each": "%count% piezas cada uno"
     "progress": "%solved% de %count% resueltos"
     "add": "Añadir la caja a la colección"
@@ -7406,7 +7406,7 @@ official_results:
 "brand_hub":
   "meta":
     "title": "Puzzles %brand% – Tiempos y dificultad"
-    "description": "Puzzles %brand% en MySpeedPuzzling: %count% puzzles con tiempos reales de speed puzzleros — tiempos medianos, dificultad y los más armados."
+    "description": "{1}Puzzles %brand% en MySpeedPuzzling: 1 puzzle con tiempos reales de speed puzzleros — tiempos medianos y dificultad.|[0,Inf[Puzzles %brand% en MySpeedPuzzling: %count% puzzles con tiempos reales de speed puzzleros — tiempos medianos, dificultad y los más armados."
     "paged_description": "Los %count% puzzles %brand% con tiempos reales de speed puzzleros, los más armados primero – página %page% de %pages%."
   "title": "Puzzles %brand% – Tiempos y dificultad"
   "paged_title": "Puzzles %brand% – Página %page%"
@@ -7422,8 +7422,9 @@ official_results:
 "pieces_hub":
   "meta":
     "title": "Puzzles de %pieces% piezas – Tiempos reales"
-    "description": "¿Cuánto se tarda en armar un puzzle de %pieces% piezas? Tiempo mediano en solo %median% de %solves% resoluciones registradas. Explora %count% puzzles con tiempos reales."
-    "description_no_median": "Puzzles de %pieces% piezas en MySpeedPuzzling: %count% puzzles con tiempos reales de speed puzzleros de todo el mundo."
+    "description": "{1}¿Cuánto se tarda en armar un puzzle de %pieces% piezas? Tiempo mediano en solo %median% de %solves%. Explora 1 puzzle con tiempos reales.|[0,Inf[¿Cuánto se tarda en armar un puzzle de %pieces% piezas? Tiempo mediano en solo %median% de %solves%. Explora %count% puzzles con tiempos reales."
+    "solves": "{1}1 resolución registrada|[0,Inf[%number% resoluciones registradas"
+    "description_no_median": "{1}Puzzles de %pieces% piezas en MySpeedPuzzling: 1 puzzle con tiempos reales de speed puzzleros de todo el mundo.|[0,Inf[Puzzles de %pieces% piezas en MySpeedPuzzling: %count% puzzles con tiempos reales de speed puzzleros de todo el mundo."
     "paged_description": "Los %count% puzzles de %pieces% piezas con tiempos reales de speed puzzleros, los más armados primero – página %page% de %pages%."
   "title": "Puzzles de %pieces% piezas – Tiempos reales"
   "paged_title": "Puzzles de %pieces% piezas – Página %page%"
@@ -7432,8 +7433,9 @@ official_results:
 "brand_pieces_hub":
   "meta":
     "title": "Puzzles %brand% de %pieces% piezas – Tiempos reales"
-    "description": "Puzzles %brand% de %pieces% piezas: %count% puzzles, %solves% resoluciones registradas y un tiempo mediano en solo de %median%. Todos con tiempos reales de speed puzzleros."
-    "description_no_median": "Puzzles %brand% de %pieces% piezas en MySpeedPuzzling: %count% puzzles con tiempos reales de speed puzzleros."
+    "description": "{1}Puzzles %brand% de %pieces% piezas: 1 puzzle, %solves% y un tiempo mediano en solo de %median%. Con tiempos reales de speed puzzleros.|[0,Inf[Puzzles %brand% de %pieces% piezas: %number% puzzles, %solves% y un tiempo mediano en solo de %median%. Todos con tiempos reales de speed puzzleros."
+    "solves": "{1}1 resolución registrada|[0,Inf[%number% resoluciones registradas"
+    "description_no_median": "{1}Puzzles %brand% de %pieces% piezas en MySpeedPuzzling: 1 puzzle con tiempos reales de speed puzzleros.|[0,Inf[Puzzles %brand% de %pieces% piezas en MySpeedPuzzling: %number% puzzles con tiempos reales de speed puzzleros."
     "paged_description": "Los %count% puzzles %brand% de %pieces% piezas con tiempos reales, los más armados primero – página %page% de %pages%."
   "title": "Puzzles %brand% de %pieces% piezas"
   "paged_title": "Puzzles %brand% de %pieces% piezas – Página %page%"
@@ -8817,7 +8819,7 @@ multiscan:
         rechecked: "%count% códigos de barras desconocidos identificados."
         forbidden: "Multiscan es una función exclusiva para miembros."
         connection_lost: "Conexión perdida: recarga la página. Tus escaneos se conservan."
-        restored: "%count% puzzles escaneados han vuelto a la lista."
+        restored: "Tus puzzles escaneados han vuelto a la lista: %count%."
         create_failed: "No se pudo guardar el puzzle; tus escaneos y la foto se conservan. Pulsa «Añadir puzzle» para intentarlo de nuevo."
     resolve:
         title: "Puzzle no encontrado"
@@ -11576,9 +11578,9 @@ my_activity:
     share: "Compartir"
     share_copied: "Enlace copiado"
     share_title:
-        week: "Mi semana en MySpeedPuzzling: %puzzles% puzzles, %pieces% piezas"
-        two_weeks: "Mis dos semanas en MySpeedPuzzling: %puzzles% puzzles, %pieces% piezas"
-        month: "Mi mes en MySpeedPuzzling: %puzzles% puzzles, %pieces% piezas"
+        week: "Mi semana en MySpeedPuzzling: %puzzles%, %pieces%"
+        two_weeks: "Mis dos semanas en MySpeedPuzzling: %puzzles%, %pieces%"
+        month: "Mi mes en MySpeedPuzzling: %puzzles%, %pieces%"
     digest_on:
         weekly: "Esto te llega al buzón cada lunes."
         every_two_weeks: "Esto te llega al buzón un lunes sí y otro no."
@@ -15448,7 +15450,7 @@ data_import:
     puzzles:
         title: "Puzzles"
         open: "Emparejar tus puzzles"
-        we_found: "Hemos emparejado %found% de tus %puzzles% puzzles."
+        we_found: "{1}Tu puzzle aún no está emparejado.|[0,Inf[Hemos emparejado %found% de tus %puzzles% puzzles."
         back_to_summary: "Volver a los puzzles"
         need_look: "Filas que no hemos podido leer: %number%"
         already_yours: "Ya está en tu perfil: %number%"
@@ -15621,7 +15623,7 @@ data_import:
                 changed: "Esto ha cambiado mientras tanto - así está ahora. No se ha guardado nada."
                 still_looking: "Todavía estamos buscando algunos de tus puzzles. No se ha guardado nada - inténtalo de nuevo en un momento."
                 busy: "Tu respuesta anterior todavía se está guardando. No se ha cambiado nada."
-                queued: "Estamos guardando tu respuesta para %number% puzzles. Puedes salir de esta página - sigue sin ti."
+                queued: "{1}Estamos guardando tu respuesta para 1 puzzle. Puedes salir de esta página - sigue sin ti.|[0,Inf[Estamos guardando tu respuesta para %number% puzzles. Puedes salir de esta página - sigue sin ti."
                 closer_look: "Uno de estos necesita que lo mires con más atención y solo se puede confirmar por separado. No se ha cambiado nada."
     to_fix:
         continue_hint: "Las filas que dejes aquí no se añaden. Puedes volver a ellas."
@@ -18388,7 +18390,7 @@ event_wizard:
         override_manual: "Secretos: se revelan cuando los revele yo"
         change_secret: "Cambiar para esta ronda"
         automatic_at: "Revelación automática de esta ronda: %time%"
-        to_solve_too_many: "La ronda tendrá %count% puzzles: elige ese número o menos."
+        to_solve_too_many: "{1}La ronda tendrá 1 puzzle: elige 1.|[0,Inf[La ronda tendrá %count% puzzles: elige ese número o menos."
         reveal_changed: "Mientras tanto ha cambiado el inicio de una ronda: revisa las horas de revelación abajo y vuelve a guardar."
         no_rounds: "Este evento aún no tiene rondas: añádelas primero:"
         decide_later: "¿Aún no lo has decidido? Déjalo vacío: puedes añadirlo más tarde."

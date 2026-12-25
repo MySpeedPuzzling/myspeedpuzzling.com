@@ -1355,7 +1355,7 @@ competition_referees:
   "page":
     "native_title": "Boîte"
     "meta_title": "%name% : les puzzles de la boîte"
-    "meta_description": "%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
+    "meta_description": "{1}%name% : 1 puzzle dans une seule boîte. Découvrez l'image et les meilleurs temps.|[0,Inf[%name% : %count% puzzles dans une seule boîte. Découvrez chaque image et les meilleurs temps."
     "pieces_each": "%count% pièces chacun"
     "progress": "%solved% sur %count% terminés"
     "add": "Ajouter la boîte à la collection"
@@ -7477,7 +7477,7 @@ edition:
 "brand_hub":
   "meta":
     "title": "Puzzles %brand% – Temps et difficulté"
-    "description": "Puzzles %brand% sur MySpeedPuzzling : %count% puzzles avec de vrais temps d'assemblage de speed puzzleurs — temps médians, difficulté et puzzles les plus assemblés."
+    "description": "{1}Puzzles %brand% sur MySpeedPuzzling : 1 puzzle avec de vrais temps d'assemblage de speed puzzleurs — temps médians et difficulté.|[0,Inf[Puzzles %brand% sur MySpeedPuzzling : %count% puzzles avec de vrais temps d'assemblage de speed puzzleurs — temps médians, difficulté et puzzles les plus assemblés."
     "paged_description": "Les %count% puzzles %brand% avec de vrais temps d'assemblage de speed puzzleurs, les plus assemblés d'abord – page %page% sur %pages%."
   "title": "Puzzles %brand% – Temps et difficulté"
   "paged_title": "Puzzles %brand% – Page %page%"
@@ -7493,8 +7493,9 @@ edition:
 "pieces_hub":
   "meta":
     "title": "Puzzles %pieces% pièces – Vrais temps d'assemblage"
-    "description": "Combien de temps faut-il pour un puzzle de %pieces% pièces ? Temps médian en solo %median% sur %solves% assemblages enregistrés. Parcourez %count% puzzles avec de vrais temps."
-    "description_no_median": "Puzzles de %pieces% pièces sur MySpeedPuzzling : %count% puzzles avec de vrais temps d'assemblage de speed puzzleurs du monde entier."
+    "description": "{1}Combien de temps faut-il pour un puzzle de %pieces% pièces ? Temps médian en solo %median% sur %solves%. Découvrez 1 puzzle avec de vrais temps.|[0,Inf[Combien de temps faut-il pour un puzzle de %pieces% pièces ? Temps médian en solo %median% sur %solves%. Parcourez %count% puzzles avec de vrais temps."
+    "solves": "{1}1 assemblage enregistré|[0,Inf[%number% assemblages enregistrés"
+    "description_no_median": "{1}Puzzles de %pieces% pièces sur MySpeedPuzzling : 1 puzzle avec de vrais temps d'assemblage de speed puzzleurs du monde entier.|[0,Inf[Puzzles de %pieces% pièces sur MySpeedPuzzling : %count% puzzles avec de vrais temps d'assemblage de speed puzzleurs du monde entier."
     "paged_description": "Les %count% puzzles de %pieces% pièces avec de vrais temps d'assemblage de speed puzzleurs, les plus assemblés d'abord – page %page% sur %pages%."
   "title": "Puzzles %pieces% pièces – Vrais temps d'assemblage"
   "paged_title": "Puzzles %pieces% pièces – Page %page%"
@@ -7503,8 +7504,9 @@ edition:
 "brand_pieces_hub":
   "meta":
     "title": "Puzzles %brand% %pieces% pièces – Temps d'assemblage"
-    "description": "Puzzles %brand% de %pieces% pièces : %count% puzzles, %solves% assemblages enregistrés et un temps médian en solo de %median%. Tous avec de vrais temps de speed puzzleurs."
-    "description_no_median": "Puzzles %brand% de %pieces% pièces sur MySpeedPuzzling : %count% puzzles avec de vrais temps d'assemblage de speed puzzleurs."
+    "description": "{1}Puzzles %brand% de %pieces% pièces : 1 puzzle, %solves% et un temps médian en solo de %median%. Avec de vrais temps de speed puzzleurs.|[0,Inf[Puzzles %brand% de %pieces% pièces : %number% puzzles, %solves% et un temps médian en solo de %median%. Tous avec de vrais temps de speed puzzleurs."
+    "solves": "{1}1 assemblage enregistré|[0,Inf[%number% assemblages enregistrés"
+    "description_no_median": "{1}Puzzles %brand% de %pieces% pièces sur MySpeedPuzzling : 1 puzzle avec de vrais temps d'assemblage de speed puzzleurs.|[0,Inf[Puzzles %brand% de %pieces% pièces sur MySpeedPuzzling : %number% puzzles avec de vrais temps d'assemblage de speed puzzleurs."
     "paged_description": "Les %count% puzzles %brand% de %pieces% pièces avec de vrais temps d'assemblage, les plus assemblés d'abord – page %page% sur %pages%."
   "title": "Puzzles %brand% %pieces% pièces"
   "paged_title": "Puzzles %brand% %pieces% pièces – Page %page%"
@@ -8888,7 +8890,7 @@ multiscan:
         rechecked: "%count% codes-barres inconnus identifiés."
         forbidden: "Multiscan est une fonctionnalité réservée aux membres."
         connection_lost: "Connexion perdue – rechargez la page. Vos scans sont conservés."
-        restored: "%count% puzzles scannés sont de retour dans la liste."
+        restored: "Vos puzzles scannés sont de retour dans la liste : %count%."
         create_failed: "Le puzzle n'a pas pu être enregistré – vos scans et la photo sont conservés. Appuyez à nouveau sur « Ajouter le puzzle »."
     resolve:
         title: "Puzzle introuvable"
@@ -11571,9 +11573,9 @@ my_activity:
     share: "Partager"
     share_copied: "Lien copié"
     share_title:
-        week: "Ma semaine sur MySpeedPuzzling : %puzzles% puzzles, %pieces% pièces"
-        two_weeks: "Mes deux semaines sur MySpeedPuzzling : %puzzles% puzzles, %pieces% pièces"
-        month: "Mon mois sur MySpeedPuzzling : %puzzles% puzzles, %pieces% pièces"
+        week: "Ma semaine sur MySpeedPuzzling : %puzzles%, %pieces%"
+        two_weeks: "Mes deux semaines sur MySpeedPuzzling : %puzzles%, %pieces%"
+        month: "Mon mois sur MySpeedPuzzling : %puzzles%, %pieces%"
     digest_on:
         weekly: "Vous recevez ce récapitulatif par e-mail chaque lundi."
         every_two_weeks: "Vous recevez ce récapitulatif par e-mail un lundi sur deux."
@@ -15443,7 +15445,7 @@ data_import:
     puzzles:
         title: "Puzzles"
         open: "Associer vos puzzles"
-        we_found: "Nous avons associé %found% de vos %puzzles% puzzles."
+        we_found: "{1}Votre puzzle n'est pas encore associé.|[0,Inf[Nous avons associé %found% de vos %puzzles% puzzles."
         back_to_summary: "Retour aux puzzles"
         need_look: "Lignes que nous n'avons pas pu lire : %number%"
         already_yours: "Déjà sur votre profil : %number%"
@@ -15616,7 +15618,7 @@ data_import:
                 changed: "Cela a changé entre-temps - voici où cela en est. Rien n'a été enregistré."
                 still_looking: "Nous cherchons encore certains de vos puzzles. Rien n'a été enregistré - réessayez dans un instant."
                 busy: "Votre réponse précédente est encore en cours d'enregistrement. Rien n'a été modifié."
-                queued: "Nous enregistrons votre réponse pour %number% puzzles. Vous pouvez quitter cette page - cela continue sans vous."
+                queued: "{1}Nous enregistrons votre réponse pour 1 puzzle. Vous pouvez quitter cette page - cela continue sans vous.|[0,Inf[Nous enregistrons votre réponse pour %number% puzzles. Vous pouvez quitter cette page - cela continue sans vous."
                 closer_look: "L'un d'eux demande un regard plus attentif et ne peut être confirmé que séparément. Rien n'a été modifié."
     to_fix:
         continue_hint: "Les lignes que vous laissez ici ne sont pas ajoutées. Vous pourrez y revenir."
@@ -18381,7 +18383,7 @@ event_wizard:
         override_manual: "Secrets - révélés quand je les révèle moi-même"
         change_secret: "Modifier pour cette manche"
         automatic_at: "Révélation automatique de cette manche : %time%"
-        to_solve_too_many: "La manche aura %count% puzzles - choisissez ce nombre ou moins."
+        to_solve_too_many: "{1}La manche aura 1 puzzle - choisissez 1.|[0,Inf[La manche aura %count% puzzles - choisissez ce nombre ou moins."
         reveal_changed: "Le début d'une manche a changé entre-temps - vérifiez les heures de révélation ci-dessous et enregistrez à nouveau."
         no_rounds: "Cet événement n'a pas encore de manches - ajoutez-les d'abord :"
         decide_later: "Pas encore décidé ? Laissez vide - vous pourrez l'ajouter plus tard."

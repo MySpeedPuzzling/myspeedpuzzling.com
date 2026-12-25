@@ -8879,7 +8879,7 @@ copuzzler_picker:
     hide_team: "Hide “%name%” from suggestions"
     team_hidden: "“%name%” is hidden from your suggestions (Pairs & teams → Archived)."
     hide_pair: "Stop offering %name% as your pair"
-    pair_hidden: "%name% is no longer offered as your pair, but stays in the list of people (Pairs & teams → Archived)."
+    pair_hidden: "%name% is no longer offered as your pair (Pairs & teams → Archived)."
     hide_failed: "That didn't work. Please try again."
     add_several: "Add %count% people"
     third:

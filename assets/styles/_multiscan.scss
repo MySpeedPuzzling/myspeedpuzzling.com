@@ -244,7 +244,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     }
 
     // The three selects of a date take the whole line of a small phone; "No date" in the first one says what they are
-    @media (max-width: 359.98px) {
+    @media (max-width: 374.98px) {
         label[for="multiscan-solved-year"] {
             @include visually-hidden;
         }

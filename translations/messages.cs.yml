@@ -8451,7 +8451,7 @@ favorite_puzzlers:
   "hide_team": "Skrýt „%name%“ z návrhů"
   "team_hidden": "„%name%“ už se v návrzích nezobrazí (Dvojice a týmy → Archivováno)."
   "hide_pair": "Přestat nabízet %name% jako dvojici"
-  "pair_hidden": "Dvojice s %name% se už v návrzích nezobrazí, v seznamu lidí ale %name% zůstává (Dvojice a týmy → Archivováno)."
+  "pair_hidden": "Dvojice s %name% se už v návrzích nezobrazí (Dvojice a týmy → Archivováno)."
   "hide_failed": "Nepovedlo se. Zkus to prosím znovu."
   "add_several": "Přidat všechny (%count%)"
   "third":

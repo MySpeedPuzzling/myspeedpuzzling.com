@@ -8443,7 +8443,7 @@ favorite_puzzlers:
   "hide_team": "Masquer « %name% » des suggestions"
   "team_hidden": "« %name% » n’apparaît plus dans vos suggestions (Duos et équipes → Archivés)."
   "hide_pair": "Ne plus proposer %name% en duo"
-  "pair_hidden": "Le duo avec %name% n’apparaît plus dans vos suggestions, mais %name% reste dans la liste des personnes (Duos et équipes → Archivés)."
+  "pair_hidden": "Le duo avec %name% n’apparaît plus dans vos suggestions (Duos et équipes → Archivés)."
   "hide_failed": "Cela n’a pas fonctionné. Veuillez réessayer."
   "add_several": "Ajouter les %count%"
   "third":

@@ -33,6 +33,7 @@ Bridge component `overlay`, Android only (iOS has no system Back on a tab root).
 (rendered at the end of `base.html.twig` for a shell that advertises it) sends `change {open}` whenever the search bar
 (`body.global-search-shown`), a Bootstrap modal / offcanvas or a `<dialog>` opens or closes, or a dropdown Bootstrap
 opened (`shown.bs.dropdown` / `hidden.bs.dropdown` - a menu a template renders with `show` is not an overlay).
+A `<dialog>` a script takes out of the page while closing it is heard too: `close` is listened for at each open dialog itself.
 `OverlayComponent.kt` (through `HeldBack.kt`) keeps an `OnBackPressedCallback` **enabled only while something is open on the page in front**;
 otherwise Hotwire's own callback (pop) and the system (leave the app, predictive back-to-home on Android 13+) are in
 charge, unchanged. On Back it replies to the last `change`; the page closes its topmost overlay (dropdown → dialog →

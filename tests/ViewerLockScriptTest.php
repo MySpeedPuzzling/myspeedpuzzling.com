@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -82,6 +83,14 @@ final class ViewerLockScriptTest extends TestCase
 
         self::assertSame(['locked' => false, 'modal' => true, 'open' => true], $facts['afterFirst']);
         self::assertSame(['modal' => false, 'open' => false], $facts['afterSecond']);
+    }
+
+    #[TestWith(['removed'])]
+    #[TestWith(['kept'])]
+    public function testAClosedDialogReleasesBackAlsoWhenItsScriptTakesItAwayAtOnce(string $dialog): void
+    {
+        // Opened and closed twice, each said once
+        self::assertSame([true, false, true, false], $this->scenario('overlayDialogClosed:' . $dialog)['changes']);
     }
 
     public function testNothingIsBuiltForAPageThatWentWhileTheViewerLoaded(): void

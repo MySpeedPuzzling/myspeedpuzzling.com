@@ -67,6 +67,11 @@ export default class extends BridgeComponent {
     }
 
     _report() {
+        // A script that takes its <dialog> out of the page in the moment it closes it: `close` is fired at the dialog all the
+        // same, never at the document any more - Back stayed held with nothing open, so the next one did nothing
+        // (2026-12-25). The same listener put on again is still one
+        document.querySelectorAll('dialog[open]').forEach(dialog => dialog.addEventListener('close', this.report));
+
         const open = this._overlayOpen();
 
         if (open === this.open) {

@@ -257,6 +257,32 @@ const scenarios = {
         return { afterFirst, afterSecond };
     },
 
+    // A <dialog> closes and a script takes it out of the page in the same moment, or leaves it there: Back is released
+    // either way, said once each time (jsdom has no modal dialogs: opened and closed as a browser does it, `toggle` and
+    // `close` fired at the dialog afterwards)
+    async overlayDialogClosed({ removed }) {
+        await puzzlePage(OVERLAY);
+        globalThis.sent = [];
+        const dialog = document.createElement('dialog');
+
+        for (const time of [1, 2]) {
+            document.body.append(dialog);
+            dialog.setAttribute('open', '');
+            await settle(0);
+            dialog.dispatchEvent(new Event('toggle'));
+            dialog.removeAttribute('open');
+
+            if (removed) {
+                dialog.remove();
+            }
+
+            await settle(0);
+            dialog.dispatchEvent(new Event('close'));
+        }
+
+        return { changes: globalThis.sent.map((message) => message.data.open) };
+    },
+
     // The page goes while the viewer's code still loads: nothing is built for the gone page
     async leftWhileLoading() {
         document.documentElement.className = '';
@@ -278,7 +304,8 @@ const answers = [];
 
 for (const name of names) {
     try {
-        answers.push(await scenarios[name]());
+        const [scenario, option] = name.split(':');
+        answers.push(await scenarios[scenario]({ removed: option === 'removed' }));
     } catch (error) {
         answers.push({ crashed: String(error && error.stack ? error.stack : error) });
     }

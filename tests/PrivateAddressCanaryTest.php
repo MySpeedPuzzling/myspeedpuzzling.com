@@ -86,7 +86,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         ],
         'callback' => ['NativeAuthStartController' => 'a kind of way back to the app', 'NativeAuthConfirmController' => 'a kind of way back to the app'],
         'secret' => ['AddPuzzleToRoundController' => 'how the last puzzle was hidden'],
-        'check' => ['ResultsImportEventController' => 'the id of a check, for the organiser only', 'ConfirmResultsImportController' => 'the id of a check, for the organiser only'],
+        'check' => ['ResultsImportEventController' => 'the id of a check, for the organiser only', 'ConfirmResultsImportController' => 'the id of a check, for the organiser only', 'ResultsImportController' => 'the id of a check, for the organiser only'],
         'e' => ['ResultImageController' => 'opens one picture - no page'],
         'url' => ['FeedbackController' => 'the page a message is about - never a private one (below)'],
         'email' => ['TestLoginController' => 'the test environment only'],

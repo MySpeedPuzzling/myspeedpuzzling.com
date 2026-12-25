@@ -295,7 +295,8 @@
     gap: 1.5rem 1rem;
 }
 
-.part-head:has(> .part-head-links) {
+// So does a switch beside a long name
+.part-head:has(> .part-head-links, > .seg-switch) {
     flex-wrap: wrap;
 }
 

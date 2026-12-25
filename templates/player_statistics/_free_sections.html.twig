@@ -3,9 +3,7 @@
    shape is the members-only locks' (members_only/_preview.html.twig): made up, no text, none of the player's data. #}
 <div class="pstats-columns">
     <section class="pstats-card" aria-labelledby="pstats-sizes-title">
-        <div class="pstats-card__head">
-            <h2 class="pstats-card__title" id="pstats-sizes-title">{{ 'statistics.page.sizes.title'|trans }}</h2>
-        </div>
+        {{ include('_part_head.html.twig', {title: 'statistics.page.sizes.title'|trans, id: 'pstats-sizes-title'}, with_context = false) }}
         <ul class="pstats-plain" role="list" data-testid="free-sizes">
             {% for row in report.sizes|slice(0, 3) %}
                 <li class="pstats-plain__row">
@@ -21,9 +19,7 @@
     </section>
 
     <section class="pstats-card" aria-labelledby="pstats-brands-title">
-        <div class="pstats-card__head">
-            <h2 class="pstats-card__title" id="pstats-brands-title">{{ 'statistics.page.brands.title'|trans }}</h2>
-        </div>
+        {{ include('_part_head.html.twig', {title: 'statistics.page.brands.title'|trans, id: 'pstats-brands-title'}, with_context = false) }}
         <ul class="pstats-plain" role="list" data-testid="free-brands">
             {% for brand in report.brands|slice(0, 3) %}
                 <li class="pstats-plain__row">
@@ -45,7 +41,7 @@
     <div class="members-glass members-glass--tall members-glass--bare pstats-upsell__preview">
         <span class="members-glass__shape" aria-hidden="true">{{ include('members_only/_preview.html.twig', {preview: 'histogram'}, with_context = false) }}</span>
     </div>
-    <h2 class="pstats-card__title" id="pstats-upsell-title">{{ own_icon('lock') }} {{ 'statistics.page.upsell.title'|trans }}</h2>
+    {{ include('_part_head.html.twig', {title: 'statistics.page.upsell.title'|trans, id: 'pstats-upsell-title'}, with_context = false) }}
     {% set buckets = report.activity|length %}
     <ul class="pstats-upsell__list" role="list">
         <li><strong>{{ 'statistics.page.upsell.activity'|trans }}</strong> · {{ ('statistics.page.upsell.activity_' ~ report.period.granularity)|trans({'%count%': buckets, '%number%': buckets|plain_number}) }}</li>

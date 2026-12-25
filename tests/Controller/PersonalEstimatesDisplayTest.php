@@ -96,10 +96,15 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         // The next time expected a quarter faster than the best one, then slower than it
         foreach ([[0.75, 'likely'], [1.1, 'bar_high']] as [$ratio, $outlook]) {
             $this->repeatsTake($ratio);
-            $card = $browser->request('GET', '/en/puzzle/' . $solved)->filter('[data-testid="estimate-card"]');
+            $page = $browser->request('GET', '/en/puzzle/' . $solved);
+            $card = $page->filter('[data-testid="estimate-card"]');
             $ownBest = $card->filter('[data-testid="estimate-card-own-best"]');
             self::assertSame($outlook, $ownBest->attr('data-outlook'));
-            self::assertStringStartsWith('01:40:00 Your best here', $ownBest->text());
+            // Expected faster: only the sentence, the time stands once on the page - in the player's own row below
+            self::assertSame($outlook === 'bar_high', str_starts_with($ownBest->text(), '01:40:00 Your best here'));
+            self::assertSame($outlook === 'bar_high', str_contains($ownBest->text(), '01:40:00'));
+            self::assertNotSame('', $ownBest->filter('strong')->text());
+            self::assertStringContainsString('01:40:00', $page->filter('[data-testid="puzzle-numbers"]')->text());
             self::assertCount(1, $card->filter('[data-testid="estimate-card-zones"]'));
             self::assertCount($outlook === 'bar_high' ? 0 : 1, $card->filter('[data-testid="estimate-card-title"]'));
             $html = $card->html();

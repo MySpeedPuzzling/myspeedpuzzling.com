@@ -34,14 +34,15 @@
         {%- else -%}
             {%- set window = estimate.window -%}
             {#- A prediction no better than the player's own best: that best time leads, our range stands under it
-                (docs/features/insights/prediction-feel.md, decision 13) -#}
+                (docs/features/insights/prediction-feel.md, decision 13). Otherwise only the sentence about it: the time
+                itself stands once on the page, in the player's own row of the numbers below, with their place -#}
             {%- set own_best = estimate.ownBest -%}
             {%- set own_best_leads = estimate.leadsWithOwnBest -%}
             {%- set own_best_box -%}
                 {%- if own_best is not null -%}
                     <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ own_best.value }}">
                         {{ own_icon('best') }}
-                        <span><b>{{ estimate.bestSeconds|shortTime }}</b> {{ 'insights.estimate.own_best.here'|trans }}<strong>{{ own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</strong></span>
+                        <span>{% if own_best_leads %}<b>{{ estimate.bestSeconds|shortTime }}</b> {{ 'insights.estimate.own_best.here'|trans }}{% endif %}<strong>{{ own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</strong></span>
                     </div>
                 {%- endif -%}
             {%- endset -%}

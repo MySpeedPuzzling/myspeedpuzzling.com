@@ -13550,12 +13550,12 @@ insights:
                 3: "Even our crystal ball is impressed."
             within_reach:
                 1: "A new best is within reach!"
-                2: "You’re close to a new one!"
+                2: "You’re close to a new best!"
                 3: "Ready for a new best?"
             likely:
-                1: "Our crystal ball sees a new one coming!"
+                1: "Our crystal ball sees a new best coming!"
                 2: "Time for a new best!"
-                3: "It’s ready to be beaten."
+                3: "Your best is ready to be beaten."
         state:
             picture: "No solves yet · from the picture"
             first_solves: "{1}1 solve so far · first solves|[0,Inf[%count% solves so far · first solves"

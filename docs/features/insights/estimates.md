@@ -112,10 +112,10 @@ picture's tier where its gate passed (both dashed + "?").
   It never contradicts the window next to it: when the step would put it outside the shown 50 % window, or move it by
   more than a quarter of that window (52:40 in "50–55 min" used to read "≈ 55min", its slow end), it rounds on the
   window's step ("≈ 53min"; "≈ 1h 5min" in a 1h 1min – 1h 9min window).
-- **The player's own best** (`Value\OwnBestOutlook`, prediction-feel.md decision 13): a puzzle solved before shows the
-  best time on it (`attempts.best_seconds`, unboxed ones included) and an encouraging sentence. Where the prediction, raw
-  or as shown, is no faster than it, the best time leads the card, the sheet and the list line, and our
-  range stands under it on the card.
+- **The player's own best** (`Value\OwnBestOutlook`, prediction-feel.md decision 13): a puzzle solved before shows an
+  encouraging sentence about the best time on it (`attempts.best_seconds`, unboxed ones included). Where the prediction,
+  raw or as shown, is no faster than it, the best time leads the card, the sheet and the list line, and our range stands
+  under it on the card. Otherwise the card has the sentence alone: the time stands in the player's own row of the numbers.
 - **Windows**: Phase 3c's `PredictionWindow` / `PredictionWindowFormatter` (nearest step, ties inward); the 80 % range
   only in the sheet and on the card. Shown together, both go through one formatting decision
   (`PredictionWindowFormatter::ranges()`, Twig `prediction_window_ranges()`): minutes only when both qualify, else both

@@ -13311,7 +13311,7 @@ insights:
             likely:
                 1: "Věštecká koule už vidí nový rekord!"
                 2: "Je čas na nový rekord!"
-                3: "Už si říká o překonání."
+                3: "Tvůj rekord si říká o překonání."
         state:
             picture: "Zatím nikdo nesložil · podle obrázku"
             first_solves: "{1}Zatím 1 složení · první složení|[0,Inf[Zatím %count% složení · první složení"

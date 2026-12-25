@@ -13307,12 +13307,12 @@ insights:
                 3: "Sogar unsere Kristallkugel ist beeindruckt."
             within_reach:
                 1: "Eine neue Bestzeit ist in Reichweite!"
-                2: "Eine neue ist ganz nah!"
+                2: "Eine neue Bestzeit ist ganz nah!"
                 3: "Bereit für eine neue Bestzeit?"
             likely:
-                1: "Unsere Kristallkugel sieht schon eine neue!"
+                1: "Die Kristallkugel sieht eine neue Bestzeit!"
                 2: "Zeit für eine neue Bestzeit!"
-                3: "Sie wartet nur darauf, geschlagen zu werden."
+                3: "Deine Bestzeit will geschlagen werden."
         state:
             picture: "Noch nicht gelöst · nach dem Bild"
             first_solves: "{1}Bisher 1 Lösung · erste Lösungen|[0,Inf[Bisher %count% Lösungen · erste Lösungen"

@@ -78,7 +78,9 @@ What keeps it short:
 Filters button (300 px from 768 px, a row of its own below), never inside the filters. It is not counted on the Filters button and
 "Reset filters" keeps it; the × in the field clears it and leaves the cursor there. Nothing found: "No puzzle found"
 with a button that clears the search, or resets the filters where only those are on; "No puzzles solved? …" is for a list with
-nothing in it. A list with another search gives the partial its own `model` and `placeholder`.
+nothing in it. A list with another search gives the partial its own `model` and `placeholder`. The brand and artist
+directories, "Add puzzles" of a shared or an event's collection, "What will you bring?", an event's competitors and "Same box" take
+the same field: `attributes` for their script or GET form, `scan_button` where the page around it has the barcode scanner.
 
 ## Where
 

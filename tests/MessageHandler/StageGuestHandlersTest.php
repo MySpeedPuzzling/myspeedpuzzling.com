@@ -95,6 +95,8 @@ final class StageGuestHandlersTest extends KernelTestCase
             "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
             ['id' => self::ROUND],
         );
+        // A published event: a draft's stage is its team's alone (StageDraftTeam - ApiStageControllerTest has that case)
+        $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::COMPETITION]);
         $this->entityManager->clear();
 
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
@@ -128,17 +130,17 @@ final class StageGuestHandlersTest extends KernelTestCase
         // id only - no participant or player id anywhere; nothing at all of a draft event
         $views = self::getContainer()->get(OnlineStageView::class);
         $competition = $this->entityManager->find(Competition::class, self::COMPETITION) ?? self::fail('no competition');
+        $competition->isDraft = true;
         $whileDraft = $views->forPublic($this->day, $competition);
         $competition->isDraft = false;
         $public = $views->forPublic($this->day, $competition, StageKind::Stage);
-        self::assertNull($whileDraft, 'the fixture\'s draft event: no public stage');
+        self::assertNull($whileDraft, 'a draft event: no public stage');
         self::assertNotNull($public);
         self::assertSame([], $public['guests']);
         self::assertCount(1, $public['spotlight']);
         $publicJson = json_encode($public, JSON_THROW_ON_ERROR);
         self::assertStringNotContainsString(self::OLIVIA, $publicJson);
         self::assertStringNotContainsString('_player', $publicJson);
-        $competition->isDraft = true;
 
         // A double tap answers the same
         $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);

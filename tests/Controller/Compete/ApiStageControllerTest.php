@@ -109,7 +109,7 @@ final class ApiStageControllerTest extends WebTestCase
         // Olivia's player is nobody of the Online Test Cup's team (a draft): no stage, not to be asked onto it
         self::assertNull($this->read()['stage'], 'a stranger\'s link');
         self::assertSame('draft_team_only', $acts->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
-        self::assertNull($this->read()['me']['invite'] ?? null, 'nothing asked');
+        self::assertNull(self::at($this->read(), 'me', 'invite'), 'nothing asked');
 
         // Her player joins the team: her own link (proven - she opened it signed in) rehearses on the stage
         $this->connection->executeStatement(
@@ -125,7 +125,7 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($this->read(OnlineRoundsFixture::TOKEN_ANONYMOUS)['stage'], 'a link without a player is never the team');
         self::assertNull($acts->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST), 'the team is asked onto it');
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
-        self::assertIsString($this->read()['me']['invite'] ?? null);
+        self::assertIsString(self::at($this->read(), 'me', 'invite'));
         self::assertSame('draft_team_only', $acts->ask($day, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, self::HOST), 'nobody else');
 
         // Never public: the spectators' answer of a draft stays empty

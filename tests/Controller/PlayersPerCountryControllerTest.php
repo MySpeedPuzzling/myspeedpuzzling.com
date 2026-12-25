@@ -53,7 +53,7 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/players-from-country/cz');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Speed Puzzlers from Czechia');
+        self::assertSelectorTextContains('h1', 'Speed Puzzlers: Czechia');
         self::assertSelectorExists('h1 .fi-cz');
         self::assertSelectorExists('.players-page .community-period-wrapper[data-controller="players-tabs"] .community-facts');
         self::assertSelectorExists('.community-period-wrapper .community-most-active');
@@ -78,7 +78,7 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Speed Puzzler: Schweiz');
         self::assertSelectorTextContains('title', 'Speed Puzzler: Schweiz');
-        self::assertStringContainsString('(Schweiz)', (string) $crawler->filter('meta[name="description"]')->attr('content'));
+        self::assertStringStartsWith('Schweiz: ', (string) $crawler->filter('meta[name="description"]')->attr('content'));
     }
 
     public function testAPlayersCountryIsInThePagesLanguage(): void

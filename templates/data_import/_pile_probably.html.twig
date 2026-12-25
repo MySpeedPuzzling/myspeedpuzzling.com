@@ -48,7 +48,8 @@
                 link: {url: path('data_import_puzzle_group', {importId: import.importId, group: 'probably', part: 'same'}), label: 'data_import.puzzles.bulk.grid.again'|trans, attributes: {rel: 'nofollow', 'data-testid': 'import-grid-again'}},
                 testid: 'import-grid-left-for-later',
             }, with_context = false) }}
-        {% else %}
+        {% elseif not step_done %}
+            {# Every pile done: the page says so above, once #}
             {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.nothing_left'|trans, testid: 'import-pile-nothing-left'}, with_context = false) }}
         {% endif %}
     </div>

@@ -1825,7 +1825,7 @@ competition_referees:
   "spotlight":
     "small":
       "title": "小さなコミュニティです。"
-      "active": "{0}ここに記録されるパズルのひとつひとつが、%country%を世界の地図に載せていきます。|]0,Inf[過去30日間に%count%人のパズラーがパズルを完成させました。"
+      "active": "{0}ここに記録されるパズルのひとつひとつが、この国を世界の地図に載せていきます。|]0,Inf[過去30日間に%count%人のパズラーがパズルを完成させました。"
     "full_list": "全リストを見る"
     "followed":
       "title": "最もフォローされている"
@@ -1896,7 +1896,7 @@ competition_referees:
     "empty_per_puzzler": "%month%は今のところ、アクティブパズラーが%minimum%人以上いる国はありません。"
     "empty_total": "%month%はまだピースの記録がありません。"
     "note_minimum": "アクティブパズラーが%minimum%人以上いる国が対象です。"
-    "note_your_country": "あなたが記録するパズルのピースは、すべて%country%に加算されます。"
+    "note_your_country": "あなたが記録するパズルのピースは、すべてあなたの国に加算されます。"
     "note_no_country": "国を追加すると、あなたのピースがその国に加算されます。"
     "note_guest": "サインインしてパズルを記録すると、あなたのピースが自分の国に加算されます。"
   "directory":
@@ -1941,7 +1941,7 @@ competition_referees:
     "unknown_country": "その国が見つかりませんでした。リストから選択してください。"
     "back": "パズラー一覧に戻る"
     "flash":
-      "saved": "保存しました。%country%のパズラーの一員になりました。"
+      "saved": "保存しました。あなたの国：%country%"
       "try_again": "うまくいきませんでした。もう一度お試しください。"
   "period":
     "label": "期間"
@@ -1995,18 +1995,18 @@ competition_referees:
       "sentence": "%window%で人気のピース数：%pieces%ピース（パズルの%share%%）"
     "country_rank":
       "caption": "%number%か国中"
-      "sentence": "%window%の完成パズル数で%country%は%number%か国中%rank%位"
+      "sentence": "%window%の完成パズル数で%number%か国中%rank%位"
     "world_share":
       "value": "%share%%"
       "caption": "世界のパズルに占める割合"
-      "sentence": "%window%に世界で完成したパズルの%share%%が%country%で完成"
+      "sentence": "%window%に世界で完成したパズルの%share%%がこの国で完成"
     "upcoming_events": "{0}今後のイベントはありません|]0,Inf[今後のイベント %number%件"
     "empty": "%window%に完成したパズルはまだありません。"
     "below_floor":
-      "week": "過去7日間にアクティブだった%country%のパズラーは5人未満です。"
-      "month": "過去30日間にアクティブだった%country%のパズラーは5人未満です。"
-      "last_month": "%month%にアクティブだった%country%のパズラーは5人未満です。"
-      "all_time": "これまでにパズルを完成させた%country%のパズラーは5人未満です。"
+      "week": "過去7日間にアクティブだったこの国のパズラーは5人未満です。"
+      "month": "過去30日間にアクティブだったこの国のパズラーは5人未満です。"
+      "last_month": "%month%にアクティブだったこの国のパズラーは5人未満です。"
+      "all_time": "これまでにパズルを完成させたこの国のパズラーは5人未満です。"
   "most_active":
     "title": "最もアクティブ"
     "title_country": "%country%で最もアクティブ"
@@ -2030,9 +2030,9 @@ competition_referees:
 "players_per_country":
   "meta":
     "title": "%country%のスピードパズラー – ランキングとタイム"
-    "description": "%country%のスピードパズラーを紹介：プレイヤープロフィール、最速タイム、国内ランキングをMySpeedPuzzlingで。"
+    "description": "%country%：スピードパズラーのプロフィール、最速タイム、国内ランキングをMySpeedPuzzlingで。"
   "title": "%country%のスピードパズラー"
-  "empty": "%country%のスピードパズラーで公開プロフィールを持つ人はまだいません。"
+  "empty": "この国には、公開プロフィールを持つスピードパズラーがまだいません。"
 "player_profile":
   "meta":
     "title": "%name% – スピードパズラープロフィール"
@@ -19051,10 +19051,38 @@ participant_linking:
         flash_linked: "完了しました。参加者リストのこの名前はあなたのプロフィールと連携しました。"
         flash_already_yours: "この名前はすでにあなたのプロフィールと連携しています。"
 participant_link_suggestions:
+    hub:
+        count: "{0}すでにプロフィールがありそうな人はいません|]0,Inf[%count%人にすでにプロフィールがあるかもしれません"
+    import_flash:
+        text: "{0}すでにMySpeedPuzzlingのプロフィールがありそうな人はいません。|]0,Inf[%count%人にすでにMySpeedPuzzlingのプロフィールがあるかもしれません。"
+        review: "候補を確認"
     sheet:
+        filter: "候補"
+        action: "候補のプロフィールを紐付ける"
+        failed: "候補を読み込めませんでした。接続を確認して、もう一度お試しください。"
+        title: "すでにプロフィールがあるかもしれない人"
+        help: "リストの人のものかもしれないプロフィールです。チェックを入れて確定するまで、何も紐付きません。まず#コード、国、日付を確認してください。"
+        empty: "今は候補がありません。プロフィールのない人の中に、登録済みのプレイヤーと一致する人はいません。"
+        submit: "チェックした人を紐付ける（%count%）"
+        cancel: "キャンセル"
+        several: "- 複数のプロフィールが当てはまります。1つ選んでください"
+        not_now: "今はしない"
+        follows: "このイベントをフォロー中"
+        joined_at: "%date%に本人が参加登録"
+        linked_at: "%event% %date%で紐付け済み"
+        merge_by_hand: "手動で統合"
+        tier_joined_themselves: "本人が参加登録"
+        tier_linked_before: "別の開催日で紐付け済み"
+        tier_name_country: "名前と国が同じ"
+        refusal_official_data: "本人の行に結果があります"
+        refusal_round_entries: "本人の行がラウンドに入っています"
+        refusal_paid: "本人の参加登録は支払い済みです"
+        refusal_waitlisted: "本人の参加登録はキャンセル待ちです"
+        refusal_registered: "本人の参加登録で枠が確保されています"
         refusal_profile_hidden: "このプロフィールは表示できません。まず誰なのか確認してください"
         reason:
             merge_by_hand: "%name% は本人が参加登録しており、登録またはラウンドの枠があります。2つの行は統合されませんでした。手動で統合してください。"
+        done: "{0}誰も紐付けられていません|]0,Inf[%count%人を紐付けました"
         editor_title: "すでにプロフィールがあるかもしれません。まず#コード、国、日付を確認してください:"
         editor_link: "紐付ける"
         card: "%player% かもしれません"

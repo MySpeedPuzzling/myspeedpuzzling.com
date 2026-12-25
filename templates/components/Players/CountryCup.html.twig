@@ -176,7 +176,7 @@
         <p class="players-cup-note">
             <span data-players-tabs-target="panel" data-tab-measure="per_puzzler">{{ 'players.cup.note_minimum'|trans({'%minimum%': minimum}) }}</span>
             {% if viewer_country is not null %}
-                {{ 'players.cup.note_your_country'|trans({'%country%': viewer_country.localizedName(app.request.locale)}) }}
+                {{ 'players.cup.note_your_country'|trans }}
             {% elseif this.signedIn %}
                 <a href="{{ path('edit_profile') }}">{{ 'players.cup.note_no_country'|trans }}</a>
             {% else %}

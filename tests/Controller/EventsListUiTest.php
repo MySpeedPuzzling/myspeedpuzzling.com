@@ -257,7 +257,7 @@ final class EventsListUiTest extends WebTestCase
         $callout = $crawler->filter('[data-ev-home-callout="gb"]');
         self::assertCount(1, $callout);
         self::assertNull($callout->attr('hidden'));
-        self::assertStringContainsString('Nothing planned in United Kingdom yet.', $callout->text());
+        self::assertStringContainsString('Nothing planned yet: United Kingdom.', $callout->text());
 
         // Its own view says it in the empty place alone
         $crawler = $this->page($browser, '/en/events?country=gb');

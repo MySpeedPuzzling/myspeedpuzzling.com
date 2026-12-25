@@ -25,7 +25,7 @@ final class SetMyCountryControllerTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-flash="success"]', "Saved: you're now among Czechia's puzzlers.");
+        self::assertSelectorTextContains('[data-flash="success"]', 'Saved. Your country: Czechia.');
         self::assertCount(0, $crawler->filter('[data-testid="add-country"]'), 'The nudge is gone once the country is there');
         self::assertSelectorExists('.community-scope-menu a[href="/en/puzzlers?scope=cz"]');
     }

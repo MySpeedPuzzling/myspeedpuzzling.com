@@ -1,9 +1,9 @@
 {#-
     INTERFACE (stable, shared by every leaderboard - docs/features/xp-levels/ux-polish/design-spec.md §4 + §8.4/§8.5):
-    The viewer's position line above a board: "#1,289 of 7,878 in Czechia · top 17% · 46 XP to the top 1,000 · Jump to me".
+    The viewer's position line above a board: "#1,289 of 7,878 (Czechia) · top 17% · 46 XP to the top 1,000 · Jump to me".
       {{ include('leaderboards/_position_line.html.twig', {
           position: LeaderboardPosition,        (rank, total, topFraction, targetRank, targetGap)
-          scope: 'in Czechia' | null,           already translated: leaderboards.position.in_country / in_favorites;
+          scope: '(Czechia)' | null,            already translated: leaderboards.position.in_country / in_favorites;
                                                 null = the whole list ("worldwide") - the line always says its scope
           gap_text: '46 XP' | null,             targetGap formatted the board's way (XP, AP, karma, rating points, a time)
           jump_href: '#board-row-…' | null,     only when the own row is below the first screen (LeaderboardWindow::ownRowBelowFirstScreen())

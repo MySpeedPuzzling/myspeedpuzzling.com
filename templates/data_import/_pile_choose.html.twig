@@ -25,7 +25,8 @@
                 <p class="fs-sm text-muted mb-0" data-testid="import-pile-round" data-rows="{{ round.rows }}">{{ 'data_import.puzzles.bulk.choose.next_rows'|trans({'%count%': round.puzzles, '%number%': round.puzzles|plain_number, '%rows%': round.rows|plain_number}) }}</p>
             {% endif %}
         </div>
-    {% else %}
+    {% elseif not step_done %}
+        {# Every pile done: the page says so above, once #}
         {{ include('_notice.html.twig', {kind: 'done', text: 'data_import.puzzles.bulk.nothing_left'|trans, testid: 'import-pile-nothing-left'}, with_context = false) }}
     {% endif %}
 </turbo-frame>

@@ -23,6 +23,8 @@ The one exception: predictions say "tu" to one player (`recap_prediction`, `insi
 **Spanish is one for Spain and Latin America**: one person is "tú" (hosts of an online competition "usted"), several are
 "ustedes", never "vosotros" ("pueden", "armaron", an imperative "Esperen"). Best without a person ("El tiempo juntos",
 "Solo tú y tu equipo pueden verlo"), because "su" can also mean his, her and their. `SpanishUstedesTest` finds the forms.
+**A country's name never stands inside a sentence** ("aus Niederlande", "in United States" want an article or a case): it
+comes last after a colon ("Noch keine Zeiten: Niederlande") or in brackets, else the sentence says "this country" / "your country".
 
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 

@@ -1,0 +1,30 @@
+// Japanese has no spaces, so a browser breaks a line between any two signs: "共有" (Share) stood on two lines of a
+// button. The words of buttons and headings break at a space or a "、" only - and inside a word when it is wider than
+// the line. Not in the shared switch (_seg-switch.scss): its options share one line and could not shrink any more.
+:lang(ja) {
+    // `break-word`: with `anywhere` a button in a row would still shrink to one sign
+    .btn,
+    .link-button,
+    .filter-pill,
+    .nav-link,
+    .rp-strip-title {
+        word-break: keep-all;
+        overflow-wrap: break-word;
+    }
+
+    // The title of a row of photos no longer gives way: the links beside it go to a line of their own when they must
+    .rp-strip-head {
+        flex-wrap: wrap;
+    }
+
+    // `anywhere`: some headings are a flex row around bare words, there a long one would run out at the right
+    h1,
+    h2,
+    h3,
+    h4,
+    .page-title,
+    .part-title {
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+}

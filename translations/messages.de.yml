@@ -20938,7 +20938,7 @@ league_roster:
     whitelist: "Wir lesen nur die Bestellnummer, den Titel des Tickets, Namen, die Teamfrage, eine Spalte für den Partner und die E-Mail aus dem Fragebogen. Telefonnummern, Adressen, Zahlungen und Check-ins werden nie gelesen oder gespeichert."
     captain_only: "Teams bisher nur mit ihrem Kapitän: %count%. Partner können später ergänzt werden - in der Teilnehmertabelle oder mit einer Partnerspalte beim nächsten Hochladen."
     event:
-        upload_label: "Teilnehmerliste oder deine Ticket-Exporte (bis zu 3 Dateien auf einmal)"
+        upload_label: "Teilnehmerliste oder Ihre Ticket-Exporte (bis zu 3 Dateien auf einmal)"
         all_tickets: "Alle Tickets"
         division: "Division"
         no_division: "Keine Division"

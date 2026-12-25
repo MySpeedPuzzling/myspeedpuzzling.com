@@ -2,30 +2,25 @@
    participant-import-preview.md) and the "How does import work?" help of the old participants page.
    Expects: competition (ParticipantsSheetCompetition), import_form #}
 <div class="modal fade" id="participants-sheet-import" tabindex="-1" aria-labelledby="participants-sheet-import-title" aria-hidden="true" data-participants-sheet-import>
-    <div class="modal-dialog modal-dialog-scrollable modal-lg">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <form action="{{ import_form.vars.action }}" method="post" enctype="multipart/form-data" class="modal-content" data-participants-sheet-import-form>
+            <input type="hidden" name="{{ import_form.vars.id ~ '[_token]' }}" value="{{ csrf_token(import_form.vars.id) }}">
             <div class="modal-header">
-                <h2 class="modal-title h5" id="participants-sheet-import-title">{{ 'competition.participants.import_title'|trans }}</h2>
+                <h2 class="modal-title" id="participants-sheet-import-title">{{ 'competition.participants.import_title'|trans }}</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
             </div>
             <div class="modal-body">
                 <p class="small text-body-secondary">{{ 'participants_sheet.import.intro'|trans }}</p>
 
-                <form action="{{ import_form.vars.action }}" method="post" enctype="multipart/form-data" class="mb-4" data-participants-sheet-import-form>
-                    <input type="hidden" name="{{ import_form.vars.id ~ '[_token]' }}" value="{{ csrf_token(import_form.vars.id) }}">
-                    <div class="mb-2">
-                        {{ form_label(import_form.file, null, {'label_attr': {'class': 'form-label small mb-1'}}) }}
-                        {{ form_widget(import_form.file, {'attr': {'class': 'form-control'}}) }}
-                    </div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm">
-                            <i class="bi bi-upload me-1" aria-hidden="true"></i>{{ 'competition.participants.import_button'|trans }}
-                        </button>
-                        <a href="{{ path('download_competition_participant_template') }}" class="btn btn-outline-secondary btn-sm" data-turbo="false" download>
-                            <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ 'competition.participants.download_template'|trans }}
-                        </a>
-                    </div>
-                </form>
+                <div class="mb-3">
+                    {{ form_label(import_form.file, null, {'label_attr': {'class': 'form-label small mb-1'}}) }}
+                    {{ form_widget(import_form.file, {'attr': {'class': 'form-control'}}) }}
+                </div>
+                <p class="mb-4">
+                    <a href="{{ path('download_competition_participant_template') }}" class="btn btn-outline-secondary btn-sm" data-turbo="false" download>
+                        <i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i>{{ 'competition.participants.download_template'|trans }}
+                    </a>
+                </p>
 
                 <details class="small text-muted">
                     <summary class="fw-semibold">{{ 'competition.participants.how_it_works'|trans }}</summary>
@@ -81,6 +76,12 @@
                     </ol>
                 </details>
             </div>
-        </div>
+            <div class="modal-footer">
+                {{ include('form/_end.html.twig', {
+                    main: 'competition.participants.import_button'|trans,
+                    cancel: {attributes: {'data-bs-dismiss': 'modal'}},
+                }, with_context: false) }}
+            </div>
+        </form>
     </div>
 </div>

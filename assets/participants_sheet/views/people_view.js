@@ -2617,6 +2617,7 @@ export class PeopleView {
         const dialog = this.context.preview({
             title: this.say(`make_${kind}_title`, { round: round.name }),
             intro: this.say('make_team_intro'),
+            long: false,
             counts: [{ text: this.sayCount('make_team_count_people', ids.length) }, ...(moves.length > 0 ? [{ text: this.sayCount('make_team_count_moves', moves.length), tone: 'warning' }] : [])],
             lines,
             loading: true,

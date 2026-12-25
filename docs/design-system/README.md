@@ -137,7 +137,8 @@ works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches 
 everything, so a sheet from the bottom is better no `<dialog>`. Where it has to be one (a window over a form or over another
 window: the add form's "My fields"), `<dialog class="modal">` with `.modal-dialog` > `.modal-content` inside is the same window as
 the others, and the strip stands in it: `{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}` as its
-last child. A script that builds one takes the title, the end and that strip from `assets/window_html.js`.
+last child. A script that builds one takes the title, the end and that strip from `assets/window_html.js`. `long: true`
+is for a long list or text: wide on a computer, almost the whole height of a phone, the whole screen in the Android app.
 
 ### Shadows, rings and bars
 

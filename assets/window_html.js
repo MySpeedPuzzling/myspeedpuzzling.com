@@ -40,19 +40,26 @@ export function windowEndHtml({ main = null, cancel }) {
  * What stands in the <dialog>. `title` and `closeLabel` are plain text; `body` and `end` are markup, escaped by the caller.
  *
  * @param {{titleId: string, title: string, closeLabel: string, closeAttributes: string, body: string, bodyAttributes?: string,
- *          end: string, form?: boolean}} content `form` = a <form method="dialog"> around it all
+ *          end?: string, form?: boolean, long?: boolean}} content without `end` = closed by its × alone; `form` = a
+ *        <form method="dialog"> around it all; `long` = a long list or text: wide on a computer, on a phone always the whole
+ *        height below a strip of the page, in the Android app the whole screen with × first (events/_country_sheet.html.twig)
  */
-export function windowHtml({ titleId, title, closeLabel, closeAttributes, body, bodyAttributes = '', end, form = false }) {
+export function windowHtml({ titleId, title, closeLabel, closeAttributes, body, bodyAttributes = '', end = '', form = false, long = false }) {
     const [open, close] = form ? ['form method="dialog" novalidate', 'form'] : ['div', 'div'];
+    const app = document.documentElement.classList;
+    const android = long && app.contains('platform-android');
+    const size = long ? ` modal-lg${android ? ' modal-fullscreen' : ''}${app.contains('native-app') ? '' : ' modal-sheet-sm-down'}` : '';
+    const cross = `<button type="button" class="btn-close" aria-label="${escape(closeLabel)}" ${closeAttributes}></button>`;
 
-    return `<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    return `<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable${size}">
         <${open} class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="${escape(titleId)}">${escape(title)}</h2>
-                <button type="button" class="btn-close" aria-label="${escape(closeLabel)}" ${closeAttributes}></button>
+            <div class="modal-header${android ? ' gap-2' : ''}">
+                ${android ? cross : ''}
+                <h2 class="modal-title${android ? ' me-auto' : ''}" id="${escape(titleId)}">${escape(title)}</h2>
+                ${android ? '' : cross}
             </div>
             <div class="modal-body" ${bodyAttributes}>${body}</div>
-            <div class="modal-footer">${end}</div>
+            ${end === '' ? '' : `<div class="modal-footer">${end}</div>`}
         </${close}>
     </div>${edgeHtml()}`;
 }

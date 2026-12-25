@@ -18208,6 +18208,7 @@ event_wizard:
         more_details_none: "popis, web, logo, spoluorganizátoři"
         more_details_set: "vyplněno: %fields%"
         belongs: "Kdo ji pořádá"
+        belongs_help: "Můžeš zvolit organizace, ve kterých jsi v týmu."
         past_day: "Tento den už byl. Událost už proběhla?"
     puzzle:
         title: "Puzzle a formát"

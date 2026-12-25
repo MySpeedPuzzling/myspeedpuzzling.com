@@ -18201,6 +18201,7 @@ event_wizard:
         more_details_none: "説明、ウェブサイト、ロゴ、共同主催者"
         more_details_set: "入力済み：%fields%"
         belongs: "主催"
+        belongs_help: "チームに所属している団体から選べます。"
         past_day: "この日はすでに過ぎています。もう開催されたイベントですか？"
     puzzle:
         title: "パズルと形式"

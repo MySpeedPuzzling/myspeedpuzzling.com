@@ -5,7 +5,7 @@
 {%- set organization = form.organizationId ?? null -%}
 {%- set series = form.partOfSeries ?? null -%}
 {% if organization is not null or series is not null %}
-    {% embed 'form/_section.html.twig' with {title: 'event_wizard.basics.belongs'|trans, note: series is null ? 'organizer_tools.form.organization_help'|trans, attributes: {'data-event-wizard-belongs': ''}} %}
+    {% embed 'form/_section.html.twig' with {title: 'event_wizard.basics.belongs'|trans, note: series is null ? 'event_wizard.basics.belongs_help'|trans, attributes: {'data-event-wizard-belongs': ''}} %}
         {% block fields %}
             {% if series is not null %}
                 <div class="field mng-field-narrow" data-event-wizard-series>
@@ -18,7 +18,7 @@
             {% endif %}
             {% if organization is not null %}
                 <div class="mng-field-narrow" data-event-wizard-organization-field{% if series is not null %} data-organizer-form-target="part" data-show-field="partOfSeries" data-show-values=""{{ series.vars.value is empty ? '' : ' hidden' }}{% endif %}>
-                    {{ form_row(organization, {help: series is null ? false : 'organizer_tools.form.organization_help'}) }}
+                    {{ form_row(organization, {help: series is null ? false : 'event_wizard.basics.belongs_help'}) }}
                 </div>
             {% endif %}
         {% endblock %}

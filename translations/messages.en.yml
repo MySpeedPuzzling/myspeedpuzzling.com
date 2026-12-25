@@ -18454,6 +18454,7 @@ event_wizard:
         more_details_none: "description, website, logo, co-organisers"
         more_details_set: "filled in: %fields%"
         belongs: "Who runs it"
+        belongs_help: "You can choose the organizations you are on the team of."
         past_day: "This day has passed. Did the event already happen?"
     puzzle:
         title: "Puzzle & format"

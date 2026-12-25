@@ -26163,6 +26163,7 @@ online_stage:
             taken_out: "Cette personne a été retirée du salon."
             solved_ahead: "Sa caméra reste éteinte jusqu'à la fin de la manche résolue à l'avance."
             camera_not_ready: "Sa caméra n'est prête sur aucun téléphone présent - personne ne pourrait la voir ni l'entendre."
+            draft_team_only: "Cet événement est un brouillon : seule son équipe peut monter sur la scène. Publiez-le d'abord, ou invitez quelqu'un de votre équipe."
             stage_full: "La scène est pleine - remerciez d'abord quelqu'un."
             already_invited: "Cette personne est déjà invitée ou sur la scène."
             other: "Cela n'a pas marché. Réessayez."

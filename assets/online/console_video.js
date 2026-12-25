@@ -10,6 +10,11 @@
  * - The grid is the control room's own (one tile per participant, its status chips): finished first, the newest tap on
  *   top, PAGE_SIZE tiles a page; each tile gets the camera, a badge saying why there is none, a spotlight button
  *   (click / Enter; ← → step through, Esc closes) and "Bring to the stage".
+ * - A tile never moves under the host's pointer (venue-parts.md §3 "As built: the control room's tiles stand still"):
+ *   while the pointer is over the grid or the spotlight, was there a moment ago, the spotlight is open or a stage act
+ *   waits (console_grid.js orderHeld()), every tile keeps its place and only its state changes (heldOrder()); the new
+ *   order comes once the host is away from it, and a click on a tile that moved less than FRESH_TILE_MS ago does
+ *   nothing. Another filter is another list: its own order at once (releaseOrder()).
  * - Push-to-talk into the hall: the microphone is turned on by a click and published muted, with every participant
  *   allowed to hear it (contract §8); it is open only while the button or the Space key is
  *   held, or while "Keep talking" is on (console_talk.js), with an on-air indicator.
@@ -29,7 +34,7 @@
  */
 
 import { SOURCE_MICROPHONE } from './live_session.js';
-import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
+import { dimensionsFor, heldOrder, isFreshTile, movedOnPage, orderHeld, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
 import { hostPerson, speakingHosts } from './host_voices.js';
 import { formatOnAir, INITIAL_TALK, isCallOpen, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { OnAirGuard } from './on_air_guard.js';
@@ -66,8 +71,9 @@ export class ConsoleVideo {
      * @param {function(string, object=): string} options.t
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.render  draws the grid again (the controller's renderGrid())
+     * @param {function(): number} [options.now] the page's clock for holding the order (performance.now())
      */
-    constructor({ element, grid, config, t, serverNow, render, roundView = () => null }) {
+    constructor({ element, grid, config, t, serverNow, render, roundView = () => null, now = () => performance.now() }) {
         this.element = element;
         this.grid = grid;
         this.config = config && typeof config === 'object' ? config : {};
@@ -101,6 +107,17 @@ export class ConsoleVideo {
         this.items = new Map();
         this.tiles = new Map();
         this.spotlightId = null;
+
+        // A tile never moves under the host's pointer (console_grid.js orderHeld()): the ids as drawn last (null = take
+        // the console's order as it is), whether the pointer is over the grid or the spotlight, the host's last touch,
+        // the page as drawn last and when each tile of it last moved
+        this.now = now;
+        this.heldIds = null;
+        this.orderIsHeld = false;
+        this.pointerInside = false;
+        this.touchedAtMs = -Infinity;
+        this.drawnPage = null;
+        this.movedAt = new Map();
 
         this.talk = INITIAL_TALK;
         this.mic = null;
@@ -150,6 +167,8 @@ export class ConsoleVideo {
         this.buildSpotlight();
         this.buildPager();
         this.bindTalk();
+        this.watchPointer(this.grid);
+        this.watchPointer(this.spot.section);
 
         // The call never drops by a click (on_air_guard.js): the tools open in a new tab on the web, the rest asks
         this.guard = new OnAirGuard({
@@ -271,6 +290,29 @@ export class ConsoleVideo {
         this.offs.push(() => target.removeEventListener(type, listener, options));
     }
 
+    /**
+     * The host at the grid or the spotlight: over it, or touched it a moment ago - the tiles keep their places
+     * (orderHeld()). Leaving counts as a touch: the order comes HOLD_ORDER_MS later, with the next drawing
+     */
+    watchPointer(target) {
+        const touch = () => {
+            this.touchedAtMs = this.now();
+        };
+
+        this.listen(target, 'pointerenter', () => {
+            this.pointerInside = true;
+            touch();
+        });
+        this.listen(target, 'pointerleave', () => {
+            this.pointerInside = false;
+            touch();
+        });
+
+        for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'focusin']) {
+            this.listen(target, type, touch, { passive: true });
+        }
+    }
+
     // ---------------------------------------------------------------- the hall
 
     joined(session) {
@@ -380,14 +422,36 @@ export class ConsoleVideo {
     // ---------------------------------------------------------------- the grid (hooks of the controller)
 
     /**
-     * The tiles to draw, in the console's order: one page of them
+     * The tiles to draw, in the console's order - held while the host is at the grid (orderHeld(): nobody moves, a tile
+     * only changes its state; somebody the filter would take away keeps the place until then): one page of them
      *
      * @param {Array<{participant: object, view: object}>} shown the filtered tiles, in online_live's order
+     * @param {Array<{participant: object, view: object}>} [everybody] every participant of the round (the filter's input)
      */
-    arrange(shown) {
-        const ordered = orderTiles(shown);
-        this.orderedIds = ordered.map((item) => item.participant.participantId);
-        this.items = new Map(ordered.map((item) => [item.participant.participantId, item]));
+    arrange(shown, everybody = shown) {
+        const idOf = (item) => item.participant.participantId;
+        const ideal = orderTiles(shown);
+        const nowMs = this.now();
+        this.orderIsHeld = orderHeld({
+            drawn: this.heldIds !== null,
+            pointerInside: this.pointerInside,
+            touchedAtMs: this.touchedAtMs,
+            nowMs,
+            spotlightOpen: this.spotlightId !== null,
+            busy: this.busyStage.size > 0,
+        });
+
+        let ordered = ideal;
+
+        if (this.orderIsHeld) {
+            const pool = new Map((Array.isArray(everybody) ? everybody : []).map((item) => [idOf(item), item]));
+            ideal.forEach((item) => pool.set(idOf(item), item));
+            ordered = heldOrder(ideal.map(idOf), this.heldIds, pool.keys()).map((id) => pool.get(id));
+        }
+
+        this.heldIds = ordered.map(idOf);
+        this.orderedIds = this.heldIds;
+        this.items = new Map(ordered.map((item) => [idOf(item), item]));
 
         if (this.spotlightId !== null && !this.items.has(this.spotlightId)) {
             // Filtered out or gone
@@ -398,7 +462,24 @@ export class ConsoleVideo {
         this.page = this.pageInfo.page;
         this.pageIds = this.pageInfo.items.map((item) => item.participant.participantId);
 
+        // Whatever moved on the page the host looks at: a click there within FRESH_TILE_MS meant what stood there before
+        const drawn = { page: this.page, ids: this.pageIds };
+
+        for (const id of movedOnPage(this.drawnPage, drawn)) {
+            this.movedAt.set(id, nowMs);
+        }
+
+        this.drawnPage = drawn;
+
         return this.pageInfo.items;
+    }
+
+    /**
+     * Another filter is another list: its own order at once (the host chose it), held again from then on
+     */
+    releaseOrder() {
+        this.heldIds = null;
+        this.drawnPage = null;
     }
 
     updateTile(tile, participant, view) {
@@ -801,6 +882,17 @@ export class ConsoleVideo {
         const button = event.target.closest?.('[data-console-action]');
 
         if (!button || !this.element.contains(button)) {
+            return;
+        }
+
+        // A tile that moved a moment ago: the click was aimed at what stood there before - nothing happens (a keyboard's
+        // or a script's click, `detail` 0, moved nothing under a finger)
+        const tileId = button.closest?.('.online-tile')?.dataset?.participantId ?? null;
+
+        if (tileId !== null && event.detail !== 0 && isFreshTile(this.movedAt.get(tileId), this.now())) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
             return;
         }
 

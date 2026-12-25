@@ -662,6 +662,7 @@ export default class extends Controller {
         this.filter = event.target.value;
         // Another filter is another list - its own order at once
         this.shownOrder = null;
+        this.video?.releaseOrder();
         this.renderGrid();
     }
 
@@ -882,8 +883,9 @@ export default class extends Controller {
 
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
         const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, phase) : matchesFilter(item.view, this.filter)));
-        // With live video: the console's order, one page of it; without it the rows' order
-        const drawn = this.video ? this.video.arrange(shown) : (this.rows ? this.ordered(shown, phase) : shown);
+        // With live video: the console's order, one page of it - held while the host is at the grid, so a tile never
+        // moves under the pointer (console_video.js arrange()); without it the rows' order
+        const drawn = this.video ? this.video.arrange(shown, views) : (this.rows ? this.ordered(shown, phase) : shown);
         const seen = new Set();
         const elements = [];
 

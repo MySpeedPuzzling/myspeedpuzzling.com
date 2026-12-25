@@ -25,6 +25,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * the guest's "Join" (AnswerStageInvite) alike, under the lounge's lock, with the board read fresh. **The lounge's own
  * rule, nothing of its own** (a camera's: ShowLoungeCameraHandler):
  *
+ * - `draft_team_only`: the event is a draft and the person's link is not its team's (StageDraftTeam - the Stage of a
+ *   draft is the team's rehearsal, nobody else sees it, Jan 2026-12-25);
  * - `closed` outside the stage's window only (StageGuests::isWithinWindow(): before the day's first start, after its
  *   end - a host's "Close the lounge" is no reason, 2026-12-24),
  *   `taken_out`, `still_solving` (LoungeAccess::refusalOf(), and the read rule's window: a scheduled start a
@@ -43,6 +45,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class StageGuestRules
 {
     public const string CAMERA_NOT_READY = 'camera_not_ready';
+    public const string DRAFT_TEAM_ONLY = 'draft_team_only';
 
     public function __construct(
         private LoungeDays $loungeDays,
@@ -55,6 +58,7 @@ final readonly class StageGuestRules
         private OnlinePresence $onlinePresence,
         private ClockInterface $clock,
         private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
+        private StageDraftTeam $stageDraftTeam,
     ) {
     }
 
@@ -73,6 +77,11 @@ final readonly class StageGuestRules
      */
     public function assertMayStand(LoungeDay $day, CompetitionParticipant $participant, CompetitionRound $round, null|string $identity): void
     {
+        // A draft's stage is its team's alone: nobody else is asked onto it, nor stands there
+        if ($this->stageDraftTeam->mayHaveStage($round->competition, $participant) === false) {
+            throw StudioInviteRefused::because(self::DRAFT_TEAM_ONLY);
+        }
+
         $participantId = $participant->id->toString();
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);

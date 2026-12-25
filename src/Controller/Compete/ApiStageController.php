@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageAccess;
 use SpeedPuzzling\Web\Services\Stage\StageAudience;
+use SpeedPuzzling\Web\Services\Stage\StageDraftTeam;
 use SpeedPuzzling\Web\Services\Stage\StageInviteSignal;
 use SpeedPuzzling\Web\Services\Stage\StageMutedGuests;
 use SpeedPuzzling\Web\Value\LoungeDay;
@@ -26,8 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The stage of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §3) -
  * `GET /api/compete/{token}/stage` → `{stage: null}` (no online round, no stage that day, a draft event - its stage is
- * for its hosts only), `{stage: null, refused}` (StageAccess, decided on every read: `taken_out`, `closed`,
- * `still_solving` - with `live` and `voices`, for "Hear the stage") or `{stage: OnlineStageView's answer, voices, me}`: the same for everybody of the day (ids only - names come
+ * for its team only: StageDraftTeam, an organiser's test run - Jan 2026-12-25), `{stage: null, refused}` (StageAccess,
+ * decided on every read: `taken_out`, `closed`, `still_solving` - with `live` and `voices`, for "Hear the stage") or `{stage: OnlineStageView's answer, voices, me}`: the same for everybody of the day (ids only - names come
  * from `people`), only the slide on air by a link of minutes, a host the link's player blocked without a picture.
  *
  * `voices` (venue-parts.md §3 "As built: A - Stage"): the hall ids of the hosts on the Stage and of the guests standing
@@ -60,6 +61,7 @@ final class ApiStageController extends AbstractController
         private readonly StudioGuestsLeftAlone $studioGuestsLeftAlone,
         private readonly StageAudience $stageAudience,
         private readonly StageMutedGuests $stageMutedGuests,
+        private readonly StageDraftTeam $stageDraftTeam,
     ) {
     }
 
@@ -91,6 +93,8 @@ final class ApiStageController extends AbstractController
         // Decided on every read: taken out, the day over, still solving = no stage (StageAccess)
         $refused = $this->stageAccess->refusal($access, $day);
         $participantId = $access->participant->id->toString();
+        // A draft's stage: its team's links only (the test run before publishing) - no statement for a published event
+        $mayHaveStage = $this->stageDraftTeam->mayHaveStage($access->competition, $access->participant);
 
         if ($refused !== null && $refused !== StageAccess::STILL_SOLVING) {
             return $this->api->json(['stage' => null, 'refused' => $refused]);
@@ -104,9 +108,9 @@ final class ApiStageController extends AbstractController
             }
 
             // The hosts alone from the shared answer - no statement; the viewer's blocks only while a guest stands there
-            $shared = $access->competition->isHiddenAsDraft() ? null : $this->onlineStageView->of($day);
+            $shared = $mayHaveStage ? $this->onlineStageView->of($day) : null;
             $guestStands = array_filter($shared['spotlight'] ?? [], static fn (array $ref): bool => $ref['kind'] === StageSourceKind::Participant->value) !== [];
-            $stage = $guestStands ? $this->viewersStage($access, $day) : $shared;
+            $stage = $guestStands ? $this->viewersStage($access, $day, $mayHaveStage) : $shared;
 
             return $this->api->json(['stage' => null, 'refused' => $refused, 'live' => ($stage['live'] ?? false) === true, 'voices' => $this->voicesOf($day, $stage, $this->mutedOf($day, $stage))]);
         }
@@ -121,7 +125,7 @@ final class ApiStageController extends AbstractController
             return $blockers ??= $this->getOnlinePeople->blockersOf(strtolower($player));
         };
         // A guest who blocked this person is not on their stage, as in the lounge - asked only while somebody stands there
-        $stage = $this->onlineStageView->forViewer($day, $access->competition, $blocked, $blockersOf);
+        $stage = $this->onlineStageView->forViewer($day, $access->competition, $blocked, $blockersOf, $mayHaveStage);
         $muted = $this->mutedOf($day, $stage);
         $voices = $this->voicesOf($day, $stage, $muted);
 
@@ -159,12 +163,12 @@ final class ApiStageController extends AbstractController
      *
      * @return null|array<string, mixed>
      */
-    private function viewersStage(OnlineAccessContext $access, LoungeDay $day): null|array
+    private function viewersStage(OnlineAccessContext $access, LoungeDay $day, bool $draftTeam): null|array
     {
         $player = $access->participant->player?->id->toString();
 
         if ($player === null) {
-            return $this->onlineStageView->forViewer($day, $access->competition, []);
+            return $this->onlineStageView->forViewer($day, $access->competition, [], draftTeam: $draftTeam);
         }
 
         return $this->onlineStageView->forViewer(
@@ -172,6 +176,7 @@ final class ApiStageController extends AbstractController
             $access->competition,
             $this->getOnlinePeople->relationsOf($player)['blocked'],
             fn (): array => $this->getOnlinePeople->blockersOf(strtolower($player)),
+            $draftTeam,
         );
     }
 
@@ -179,8 +184,8 @@ final class ApiStageController extends AbstractController
      * Whose microphones this viewer hears of the stage (§7): the hosts on it - from the shared answer, so a host the viewer
      * blocked keeps the voice (a host speaks for the event) - and the guests standing whom this viewer may see (a guest
      * blocked either way is not in their answer). Their ids in the day's hall, an explicit list - never a prefix like
-     * `h:*`, never a commentator seat. Nothing while the stage is not live, nothing of a draft (its answer is null). A guest
-     * who turned their own microphone off is not heard (`$muted`)
+     * `h:*`, never a commentator seat. Nothing while the stage is not live, nothing of a draft but to its team (any other
+     * link's answer is null). A guest who turned their own microphone off is not heard (`$muted`)
      *
      * @param null|array<string, mixed> $viewers the viewer's answer (OnlineStageView::forViewer())
      * @param array<string, true> $muted participant ids (mutedOf())

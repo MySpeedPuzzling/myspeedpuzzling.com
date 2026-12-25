@@ -8,8 +8,14 @@
 import assert from 'node:assert/strict';
 import {
     dimensionsFor,
+    FRESH_TILE_MS,
+    heldOrder,
+    HOLD_ORDER_MS,
+    isFreshTile,
     LAYER_HIGH,
     LAYER_LOW,
+    movedOnPage,
+    orderHeld,
     orderTiles,
     PAGE_SIZE,
     pageOf,
@@ -95,6 +101,157 @@ const scenarios = {
         const items = [item('anna'), item('bert', NOW - 60_000), detected, later];
 
         assert.deepEqual(orderTiles(items).map((entry) => entry.participant.participantId), ['hana', 'ivan', 'bert', 'anna']);
+    },
+
+    async 'tiles stand still: held while the host is at the grid, the spotlight is open or a stage act waits; nothing drawn = nothing held'() {
+        assert.equal(HOLD_ORDER_MS, 3000);
+        assert.equal(orderHeld({ drawn: false, pointerInside: true }), false, 'the first drawing takes the order as it is');
+        assert.equal(orderHeld({ drawn: true, pointerInside: true, nowMs: 60_000 }), true, 'the pointer rests over the grid: held however long');
+        assert.equal(orderHeld({ drawn: true, touchedAtMs: 10_000, nowMs: 10_000 + HOLD_ORDER_MS - 1 }), true, 'touched a moment ago');
+        assert.equal(orderHeld({ drawn: true, touchedAtMs: 10_000, nowMs: 10_000 + HOLD_ORDER_MS }), false, 'away long enough');
+        assert.equal(orderHeld({ drawn: true, spotlightOpen: true, nowMs: 60_000 }), true, '← → walk the order the host sees');
+        assert.equal(orderHeld({ drawn: true, busy: true, nowMs: 60_000 }), true, 'a Bring waits for its answer');
+        assert.equal(orderHeld({ drawn: true, nowMs: 60_000 }), false);
+        assert.equal(orderHeld(), false);
+    },
+
+    async 'tiles stand still: shown ids keep their places, new ones at the end, somebody filtered away stays while in the round'() {
+        // A finisher would go on top (the console's order): held, everybody stays where they stood
+        assert.deepEqual(heldOrder(['dora', 'anna', 'bert', 'cecil'], ['anna', 'bert', 'cecil', 'dora']), ['anna', 'bert', 'cecil', 'dora']);
+        // Somebody new comes at the end, in the console's order
+        assert.deepEqual(heldOrder(['emil', 'anna', 'fay', 'bert'], ['anna', 'bert']), ['anna', 'bert', 'emil', 'fay']);
+        // Filtered away but still in the round: keeps the place until the hold ends; gone from the round: gone
+        assert.deepEqual(heldOrder(['anna', 'cecil'], ['anna', 'bert', 'cecil', 'dora'], ['anna', 'bert', 'cecil']), ['anna', 'bert', 'cecil']);
+        // Not held: the console's order as it is - a new array
+        const ordered = ['b', 'a'];
+        assert.deepEqual(heldOrder(ordered, null), ['b', 'a']);
+        assert.notEqual(heldOrder(ordered, null), ordered);
+        assert.deepEqual(heldOrder(null, ['a']), []);
+    },
+
+    async 'tiles stand still: what moved on the page the host looks at, and a click on it a moment later'() {
+        assert.deepEqual(movedOnPage({ page: 0, ids: ['a', 'b', 'c'] }, { page: 0, ids: ['c', 'a', 'b'] }), ['c', 'a', 'b']);
+        assert.deepEqual(movedOnPage({ page: 0, ids: ['a', 'b', 'c'] }, { page: 0, ids: ['a', 'b', 'c', 'd'] }), ['d'], 'new at the end');
+        assert.deepEqual(movedOnPage({ page: 0, ids: ['a', 'b'] }, { page: 1, ids: ['c', 'd'] }), [], 'the host turned the page: nothing moved under them');
+        assert.deepEqual(movedOnPage(null, { page: 0, ids: ['a'] }), [], 'the first drawing');
+        assert.deepEqual(movedOnPage({ page: 0, ids: ['a', 'b'] }, { page: 0, ids: ['a', 'b'] }), []);
+
+        assert.equal(FRESH_TILE_MS, 700);
+        assert.equal(isFreshTile(1_000, 1_000 + FRESH_TILE_MS - 1), true);
+        assert.equal(isFreshTile(1_000, 1_000 + FRESH_TILE_MS), false);
+        assert.equal(isFreshTile(undefined, 1_000), false, 'never moved');
+    },
+
+    async 'tiles stand still in the console: a finish under the pointer changes the tile, not the order; pages stay; the order comes once away'() {
+        let now = 100_000;
+        const console_ = new ConsoleVideo({
+            element: { querySelector: () => null, contains: () => true },
+            grid: null,
+            config: { pageSize: 2 },
+            t: (key) => key,
+            serverNow: () => NOW,
+            render: () => {},
+            now: () => now,
+        });
+        const people = { anna: null, bert: null, cecil: null, dora: null, emil: null };
+        const shown = () => Object.entries(people).map(([id, finishMs]) => item(id, finishMs));
+        const ids = (drawn) => drawn.map((entry) => entry.participant.participantId);
+
+        assert.deepEqual(ids(console_.arrange(shown())), ['anna', 'bert'], 'the first drawing: by name');
+
+        // The host's pointer comes over the grid; Emil finishes - his tile changes, nobody moves
+        console_.pointerInside = true;
+        console_.touchedAtMs = now;
+        people.emil = NOW - 1_000;
+        now += 10_000;
+        assert.deepEqual(ids(console_.arrange(shown())), ['anna', 'bert']);
+        assert.deepEqual(console_.orderedIds, ['anna', 'bert', 'cecil', 'dora', 'emil'], 'the spotlight\'s ← → and the pages follow what is shown');
+        assert.equal(console_.items.get('emil').view.finished, true, 'his tile shows the finish');
+        console_.page = 1;
+        assert.deepEqual(ids(console_.arrange(shown())), ['cecil', 'dora'], 'the next page is the one the host saw coming');
+        assert.deepEqual([console_.pageInfo.from, console_.pageInfo.to, console_.pageInfo.total], [3, 4, 5]);
+
+        // Away from the grid: still held for HOLD_ORDER_MS, then the console's order - on the page the host is on
+        console_.pointerInside = false;
+        console_.touchedAtMs = now;
+        now += HOLD_ORDER_MS - 1;
+        assert.deepEqual(ids(console_.arrange(shown())), ['cecil', 'dora']);
+        now += 1;
+        assert.deepEqual(ids(console_.arrange(shown())), ['bert', 'cecil'], 'the finisher on top, the page shifted');
+        assert.deepEqual(console_.orderedIds, ['emil', 'anna', 'bert', 'cecil', 'dora']);
+
+        // A click on a tile that just moved does nothing; a moment later it goes through; the keyboard's always
+        const brought = [];
+        console_.bring = (id) => brought.push(id);
+        const click = (id, detail = 1) => {
+            const tile = { dataset: { participantId: id } };
+            const button = { dataset: { consoleAction: 'stage-bring', participantId: id }, closest: (selector) => (selector === '.online-tile' ? tile : null) };
+            let stopped = false;
+            console_.clicked({ target: { closest: () => button }, detail, preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+
+            return stopped;
+        };
+        assert.equal(click('bert'), true, 'swallowed');
+        assert.deepEqual(brought, []);
+        assert.equal(click('bert', 0), false, 'Enter on the button: nothing moved under a finger');
+        now += FRESH_TILE_MS;
+        assert.equal(click('cecil'), false);
+        assert.deepEqual(brought, ['bert', 'cecil']);
+    },
+
+    async 'tiles stand still in the console: a filter\'s leaver keeps the place while held, another filter takes its own order at once, the spotlight and a stage act hold'() {
+        let now = 100_000;
+        const console_ = new ConsoleVideo({
+            element: { querySelector: () => null, contains: () => true },
+            grid: null,
+            config: { pageSize: 3 },
+            t: (key) => key,
+            serverNow: () => NOW,
+            render: () => {},
+            now: () => now,
+        });
+        const everybody = [item('anna'), item('bert'), item('cecil'), item('dora')];
+        const ids = (drawn) => drawn.map((entry) => entry.participant.participantId);
+
+        assert.deepEqual(ids(console_.arrange(everybody, everybody)), ['anna', 'bert', 'cecil']);
+        // "Not ready" shows three; Bert gets ready while the pointer is there: his tile stays (with his new state)
+        console_.pointerInside = true;
+        const notReady = everybody.filter((entry) => entry.participant.participantId !== 'bert');
+        assert.deepEqual(ids(console_.arrange(notReady, everybody)), ['anna', 'bert', 'cecil']);
+        // Away: he goes, the others close up
+        console_.pointerInside = false;
+        console_.touchedAtMs = now;
+        now += HOLD_ORDER_MS;
+        assert.deepEqual(ids(console_.arrange(notReady, everybody)), ['anna', 'cecil', 'dora']);
+
+        // The host picks another filter: its own order at once, even with the pointer there
+        console_.pointerInside = true;
+        console_.releaseOrder();
+        const finished = [item('dora', NOW - 5_000), item('bert', NOW - 1_000)];
+        assert.deepEqual(ids(console_.arrange(finished, everybody)), ['bert', 'dora']);
+        assert.deepEqual([...console_.movedAt.keys()].sort(), ['cecil', 'dora'], 'the host\'s own filter moved nothing under them; the closing-up before did');
+
+        // The spotlight open: held without the pointer - ← → walk the order the host sees
+        console_.pointerInside = false;
+        now += HOLD_ORDER_MS;
+        const all = [item('anna'), item('bert'), item('cecil', NOW - 9_000), item('dora')];
+        console_.releaseOrder();
+        console_.arrange(all, all);
+        assert.deepEqual(console_.orderedIds, ['cecil', 'anna', 'bert', 'dora']);
+        console_.spotlightId = 'anna';
+        const later = [item('anna'), item('bert'), item('cecil', NOW - 9_000), item('dora', NOW - 100)];
+        console_.arrange(later, later);
+        assert.deepEqual(console_.orderedIds, ['cecil', 'anna', 'bert', 'dora']);
+        assert.equal(stepSpotlight(console_.orderedIds, 'anna', 1), 'bert');
+        console_.spotlightId = null;
+
+        // A Bring waits for its answer: held
+        console_.busyStage.add('bert');
+        console_.arrange(later, later);
+        assert.deepEqual(console_.orderedIds, ['cecil', 'anna', 'bert', 'dora']);
+        console_.busyStage.clear();
+        console_.arrange(later, later);
+        assert.deepEqual(console_.orderedIds, ['dora', 'cecil', 'anna', 'bert'], 'nothing holds it: the newest finish on top');
     },
 
     async 'paging: 25 tiles a page, a page out of range is the nearest one, 1-based range for the pager'() {

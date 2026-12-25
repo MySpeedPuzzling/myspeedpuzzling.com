@@ -26167,6 +26167,7 @@ online_stage:
             taken_out: "Diese Person wurde aus der Lounge genommen."
             solved_ahead: "Ihre Kamera bleibt aus, bis die vorab gelöste Runde vorbei ist."
             camera_not_ready: "Die Kamera dieser Person ist auf keinem Handy eingerichtet, das gerade da ist - niemand könnte sie sehen oder hören."
+            draft_team_only: "Diese Veranstaltung ist ein Entwurf: Auf die Bühne kann nur ihr Team. Veröffentlichen Sie sie zuerst oder bitten Sie jemanden aus Ihrem Team."
             stage_full: "Die Bühne ist voll - bedanken Sie sich zuerst bei jemandem."
             already_invited: "Diese Person ist schon gebeten oder auf der Bühne."
             other: "Das hat nicht geklappt. Versuche es noch einmal."

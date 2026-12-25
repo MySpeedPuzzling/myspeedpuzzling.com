@@ -1301,6 +1301,7 @@ event_rounds:
     past: "Past"
     minutes: "%count% min"
     not_announced: "Puzzles not announced yet"
+    youre_in_it: "You're in it"
     picture_hidden: "Picture revealed when the round starts"
     picture_after_results: "Picture shown once the results are published"
     official_results: "Official results"

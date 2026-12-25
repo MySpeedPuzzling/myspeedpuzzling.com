@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionSeries;
 use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetEventOffers;
+use SpeedPuzzling\Web\Query\GetOwnRoundsToday;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -53,6 +54,7 @@ final class EditionDetailController extends AbstractController
         readonly private GetEditionRounds $getEditionRounds,
         readonly private GetEventAttendance $getEventAttendance,
         readonly private GetEventOffers $getEventOffers,
+        readonly private GetOwnRoundsToday $getOwnRoundsToday,
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
         readonly private GetUserPuzzleStatuses $getUserPuzzleStatuses,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -215,6 +217,8 @@ final class EditionDetailController extends AbstractController
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList(EventPagePuzzles::difficultyIds($rounds, $puzzles)),
             'puzzle_statuses' => $puzzleStatuses,
             'can_add_time' => $canAddTime,
+            // "You're in it" on the viewer's own rounds of today, the running one as a card
+            'own_rounds_today' => $this->getOwnRoundsToday->onEventPage($competitionId, $loggedPlayer?->playerId, $attendance, $timeline),
             // A competitor's online round is open: "Open my competition page" is the header's first and the page's one solid button
             'own_round_open' => $isPubliclyVisible && $this->competitorsOpenRound->onEventPage($competitionId, $attendance, $rounds),
             'attendance' => $attendance,

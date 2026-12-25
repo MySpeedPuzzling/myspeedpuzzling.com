@@ -506,8 +506,7 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
 .ev-row-going,
 .ev-your-event,
 .ev-next,
-.ev-round-next,
-.ev-round-live {
+.ev-round-own-now {
     .ev-leaf {
         background: $white;
     }

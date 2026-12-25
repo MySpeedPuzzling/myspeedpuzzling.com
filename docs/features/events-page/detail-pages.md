@@ -191,7 +191,7 @@ Rounds · 6
   [WED 16 SEP] Sprint 4  ·Solo· 60 min · 18:45 New York Time (+ 00:45 next day, … (yours))
                [thumb] Puzzle name · 500 pieces · Brand
                Results · Add my time
-▶ [WED 21 OCT] Sprint 5  ·Solo· 60 min · 18:45 New York Time       In 13 days     (highlighted: the next round)
+▶ [WED 21 OCT] Sprint 5  ·Solo· 60 min · 18:45 New York Time       In 13 days     (the next round)
                Puzzles not announced yet
                Registration ↗
   [WED 18 NOV] Sprint 6 …
@@ -213,14 +213,19 @@ participants                          (the CompetitionParticipants component, un
   (Solo / Pair / Team, `data-round-category`), the time limit, and the **start time in the event's zone with the zone
   named** (`data-round-zone`); online events add the visitor's time in the browser (below).
 - **Status**: *past* (start + time limit before now), *live* (running: "Live" with the dot), *next* (the first round not
-  over: highlighted, with "Today", "Tomorrow", "This weekend" or "In 13 days"), *later*. A screen reader hears
-  "Next round:" before the next one.
+  over, with "Today", "Tomorrow", "This weekend" or "In 13 days"), *later*. A screen reader hears "Next round:" before
+  the next one.
+- **The viewer's own rounds of today** (`GetOwnRoundsToday`): every round of today they are entered in and that is not over
+  says "You're in it", not only the next one - a missing label would read as "you are not in it". The running one is also a
+  white card whose head (date, name, facts) is a pale coral band, as on their competitor page. Everybody else sees an
+  ordinary row with "Live now" or "Today". One statement, only for somebody who is going while such a round exists; none
+  where the event has a single round. Test: `EventPageOwnRoundTest`.
 - **Folding**: with a next round and two or more past rounds before it, the past rounds except the latest fold behind
   "Show N earlier rounds" (a native `<details>`). A link to `#round-<id>` of a folded round opens it. An event that is
   over, or not started, folds nothing.
 - **Rounds on separate dates read by date** (Jan, 2026-12-19; `RoundsTimeline::byDates()` = the rounds form more than
   one session by `OccurrenceDates::sessions()`, e.g. a monthly championship with 12 dates): **"Coming up"** first -
-  a running round, the next one (highlighted) and the later ones, soonest first (`comingUpRounds()`: running first,
+  a running round, the next one and the later ones, soonest first (`comingUpRounds()`: running first,
   since a round started early by its stopwatch may be scheduled after one still ahead) - then **"Past"** newest first
   (`pastShownRounds()`), the folded ones after the latest past round, newest first too (`pastFoldedRounds()`; the
   "Show N earlier rounds" button sits under that round). The fold keeps its rule, so a finished season simply starts

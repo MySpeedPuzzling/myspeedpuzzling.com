@@ -7,8 +7,12 @@
 
     Date leaf (the round's day in its own zone) · name in its badge colour · category, time limit, the start time in the
     event's zone named (online: the visitor's own after it) and the when label · its puzzles · its links (watch the
-    studio live, results, its analytics studio, add a time, registration). The next round
-    (or a running one) is highlighted; a screen reader hears "Next round:" and the date in words first.
+    studio live, results, its analytics studio, add a time, registration). A screen reader hears "Next round:" and the
+    date in words first.
+
+    Every round of today the viewer is in and that is not over (own_rounds_today, GetOwnRoundsToday) says "You're in it"; the
+    running one is also a card whose head is a pale coral band, as on their competitor page. Everybody else sees an ordinary
+    row with "Live now" or "Today".
 
     A round with results (item.resultsUrl) is a card that leads to them as a whole (detail-pages.md "Results on the
     event page"): its name is a link stretched over the row, the puzzles' thumbnails and names lead there too, and the
@@ -17,25 +21,30 @@
 {%- set round = item.round -%}
 {%- set round_heading = round_heading|default(3) -%}
 {%- set status = item.status.value -%}
-{%- set highlighted = status == 'next' or status == 'live' -%}
-{%- set same_day = previous is not null and not highlighted and previous.leaf.from|date('Y-m-d', false) == item.leaf.from|date('Y-m-d', false) -%}
-<li id="round-{{ round.id }}" class="ev-round ev-round-{{ status }}{{ same_day ? ' ev-round-same-day' }}{{ item.resultsUrl ? ' ev-round-has-results' }}" data-round-status="{{ status }}">
+{%- set dated = status == 'next' or status == 'live' -%}
+{%- set own = round.id in own_rounds_today|default([]) -%}
+{%- set same_day = previous is not null and not dated and previous.leaf.from|date('Y-m-d', false) == item.leaf.from|date('Y-m-d', false) -%}
+<li id="round-{{ round.id }}" class="ev-round ev-round-{{ status }}{{ same_day ? ' ev-round-same-day' }}{{ item.resultsUrl ? ' ev-round-has-results' }}{{ own and status == 'live' ? ' ev-round-own-now' }}" data-round-status="{{ status }}">
     {{ include('event_parts/_date_leaf.html.twig', {leaf: item.leaf}) }}
     <div class="ev-round-body">
-        <h{{ round_heading }} class="ev-round-title">
-            <span class="visually-hidden">
-                {%- if status == 'next' %}{{ 'event_rounds.next_round'|trans }} {% endif -%}
-                {{- round.dayKnown ? item.leaf.from|events_date('yMMMMEEEEd') : week_of(round.startsAt, round.timezone, 'yMMMMd') }}: </span>
-            {%- if item.resultsUrl %}<a class="ev-round-card-link" href="{{ item.resultsUrl }}" data-round-card-link>{% endif -%}
-            {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
-            {%- if item.resultsUrl %}</a>{% endif %}
-        </h{{ round_heading }}>
-        <p class="ev-round-meta">
-            {{ include('_label.html.twig', {label: ('competition.round.category.' ~ round.category.value)|trans, attributes: {'data-round-category': round.category.value}}, with_context = false) }}
-            {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
-            {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
-            {% if item.when %}{{ include('event_parts/_when.html.twig', {when: item.when}) }}{% endif %}
-        </p>
+        <div class="ev-round-head">
+            <h{{ round_heading }} class="ev-round-title">
+                <span class="visually-hidden">
+                    {%- if status == 'next' %}{{ 'event_rounds.next_round'|trans }} {% endif -%}
+                    {{- round.dayKnown ? item.leaf.from|events_date('yMMMMEEEEd') : week_of(round.startsAt, round.timezone, 'yMMMMd') }}: </span>
+                {%- if item.resultsUrl %}<a class="ev-round-card-link" href="{{ item.resultsUrl }}" data-round-card-link>{% endif -%}
+                {{ include('event_parts/_round_name.html.twig', {round: round}, with_context = false) }}
+                {%- if item.resultsUrl %}</a>{% endif %}
+            </h{{ round_heading }}>
+            <p class="ev-round-meta">
+                {{ include('_label.html.twig', {label: ('competition.round.category.' ~ round.category.value)|trans, attributes: {'data-round-category': round.category.value}}, with_context = false) }}
+                {%- if round.minutesLimit is not null %}<span class="ev-round-limit">{{ 'event_rounds.minutes'|trans({'%count%': round.minutesLimit}) }}</span>{% endif %}
+                {%- if item.time %}{{ include('event_parts/_event_time.html.twig', {time: item.time, online: online}) }}{% endif %}
+                {% if own and status != 'live' %}{{ include('_label.html.twig', {kind: 'you', label: 'event_rounds.youre_in_it'|trans, attributes: {'data-round-own': ''}}, with_context = false) }}{% endif %}
+                {% if item.when %}{{ include('event_parts/_when.html.twig', {when: item.when}) }}{% endif %}
+                {% if own and status == 'live' %}{{ include('_label.html.twig', {kind: 'you', label: 'event_rounds.youre_in_it'|trans, attributes: {'data-round-own': ''}}, with_context = false) }}{% endif %}
+            </p>
+        </div>
         {% if round.puzzles is not empty %}
             <ul class="ev-round-puzzles">
                 {% for puzzle in round.puzzles %}{{ include('event_parts/_round_puzzle.html.twig', {puzzle: puzzle, results_url: item.resultsUrl}) }}{% endfor %}

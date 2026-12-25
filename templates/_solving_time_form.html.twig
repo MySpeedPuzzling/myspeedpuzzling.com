@@ -722,41 +722,11 @@
 
             {# Barcode Scanner Modal - must be inside the time-form-autocomplete controller scope #}
             {% if any_puzzle %}
-                <div class="modal fade"
-                     tabindex="-1"
-                     role="dialog"
-                     data-time-form-autocomplete-target="scannerModal"
-                     data-controller="barcode-scanner"
-                     id="barcodeScannerModal"{% if is_native_app() %} data-native-scanner-sheet{% endif %}>
-                    {# The apps (R4-10): the whole screen, the picture at the top and the hint under it, nothing cut by the bars #}
-                    <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">{{ 'scan.title'|trans }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-                            </div>
-                            <div class="modal-body p-0">
-                                {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}) }}
-                                <div class="barcode-type-instead">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="type-instead"
-                                            data-action="click->time-form-autocomplete#typeInstead">
-                                        <i class="bi-keyboard me-2" aria-hidden="true"></i>{{ 'scan.typed.type_instead'|trans }}
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="modal-footer justify-content-center d-none">
-                                <button type="button"
-                                        class="btn btn-outline-secondary d-none"
-                                        data-barcode-scanner-target="toggleButton"
-                                        data-action="click->barcode-scanner#toggle">
-                                    {{ 'scan.title'|trans }}
-                                </button>
-                            </div>
-                            {# Hidden input for barcode scanner controller #}
-                            <input type="hidden" data-barcode-scanner-target="input">
-                        </div>
-                    </div>
-                </div>
+                {{ include('_barcode_scanner_window.html.twig', {
+                    id: 'barcodeScannerModal',
+                    attributes: {'data-time-form-autocomplete-target': 'scannerModal'},
+                    type_instead: 'click->time-form-autocomplete#typeInstead',
+                }, with_context: false) }}
             {% endif %}
         </div>
 

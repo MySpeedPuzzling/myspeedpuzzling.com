@@ -651,6 +651,10 @@ document, and Safari paints no camera stream into such an element. Now **every c
 `document.createElement`** (`_freshVideo()`: attributes copied, `muted` / `playsInline` / `autoplay` set as properties
 too), which also covers the reopening case above.
 
+**One window for the reader (2026-12-25):** where the camera has no place on the page (add form, "Puzzles needing
+improvement") the host includes `_barcode_scanner_window.html.twig` and says its id, its Stimulus target and what "Type the
+number instead" does.
+
 **One window on the stream (2026-10-19):** every scanner renders `_barcode_scanner_viewfinder.html.twig` and the
 same `.barcode-scanner-viewfinder`: the `<video>` is an 8:5 window (max 42vh) on the stream, `object-fit: cover`. The
 scanners had shown different crops of the same camera (the add form and global search up to half the screen,

@@ -86,7 +86,7 @@
                 {% endif %}
                 {% if add.resultsWithoutTime > 0 %}
                     {# Said before the Add: a sheet without a column for the time adds its results without one #}
-                    <li class="py-1 ps-4 fs-sm text-warning" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|plain_number}) }}</li>
+                    <li class="py-1 ps-4 fs-sm text-warning-ink" data-testid="import-add-no-time" data-rows="{{ add.resultsWithoutTime }}"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ 'data_import.add_review.line.no_time'|trans({'%count%': add.resultsWithoutTime, '%number%': add.resultsWithoutTime|plain_number}) }}</li>
                 {% endif %}
                 {% if add.owned > 0 %}
                     <li class="py-1 fw-medium" data-testid="import-add-line-owned">{{ own_icon('box', 'line', 'bi me-2') }}{{ 'data_import.add_review.line.owned'|trans({'%count%': add.owned, '%number%': add.owned|plain_number}) }}</li>

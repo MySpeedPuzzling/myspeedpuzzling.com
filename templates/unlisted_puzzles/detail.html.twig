@@ -89,7 +89,7 @@
                         <li class="py-1"><i class="bi bi-person-check text-muted me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_already_yours'|trans({'%number%': pairing.resultsAlreadyYours|plain_number}) }}</li>
                     {% endif %}
                     {% if pairing.resultsKept > 0 %}
-                        <li class="py-1"><i class="bi bi-eye text-warning me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_kept'|trans({'%number%': pairing.resultsKept|plain_number}) }}</li>
+                        <li class="py-1"><i class="bi bi-exclamation-triangle text-warning-ink me-2" aria-hidden="true"></i>{{ 'unlisted_puzzles.pairing.results_kept'|trans({'%number%': pairing.resultsKept|plain_number}) }}</li>
                     {% endif %}
                     {% if pairing.itemsAdded > 0 %}
                         <li class="py-1">{{ own_icon('box', 'line', 'bi text-success me-2') }}{{ 'unlisted_puzzles.pairing.items_added'|trans({'%number%': pairing.itemsAdded|plain_number}) }}</li>
@@ -143,7 +143,7 @@
                             <span class="d-block fs-sm text-success" data-testid="unlisted-result-real"><i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ 'unlisted_puzzles.detail.real_result'|trans }}</span>
                         {% endif %}
                         {% if result.keptReason is not null %}
-                            <span class="d-flex gap-2 fs-sm mt-1" data-testid="unlisted-result-reason"><i class="bi bi-eye text-warning flex-shrink-0" aria-hidden="true"></i><span>{{ _self.reason(result.keptReason) }}</span></span>
+                            <span class="d-block fs-sm mt-1 text-warning-ink" data-testid="unlisted-result-reason">{{ _self.reason(result.keptReason) }}</span>
                         {% endif %}
                     </li>
                 {% endfor %}

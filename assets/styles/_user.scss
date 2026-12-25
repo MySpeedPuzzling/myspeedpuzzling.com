@@ -158,6 +158,11 @@ $soft-teal: #5bc0de;
     color: $text-soft !important;
 }
 
+// Words that ask for a look (DESIGN.md "The One Notice Rule"); not in _utilities.scss, which the embedded league table loads too
+.text-warning-ink {
+    color: $warning-ink !important;
+}
+
 // Accessibility: Make links distinguishable in muted text sections
 .text-muted a:not(.btn) {
     text-decoration: underline;

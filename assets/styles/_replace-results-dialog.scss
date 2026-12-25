@@ -4,7 +4,7 @@
     margin-bottom: .75rem;
     padding: .625rem .75rem;
     border-radius: $border-radius;
-    background-color: tint-color($warning, 85%);
+    background-color: $warning-tint;
     overflow-wrap: anywhere;
 
     strong {

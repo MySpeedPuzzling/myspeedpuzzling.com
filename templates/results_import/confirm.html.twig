@@ -39,7 +39,7 @@
                             {%- if item.event.isRelay %}{{ 'relay_result.round_heading'|trans({'%count%': item.event.puzzleIds|length}) }} · {% endif -%}
                             {{ 'results_import_counts.results'|trans({'%count%': item.teamCount}) }}
                             {%- if item.status.value == 'changed' %} · {{ 'results_import_counts.changing'|trans({'%count%': item.changedTeamCount}) }}{% endif -%}
-                            {%- if item.warnings is not empty %} · <span class="text-warning-emphasis">{{ 'results_import.list.warnings'|trans({'%count%': item.warnings|length}) }}</span>{% endif -%}
+                            {%- if item.warnings is not empty %} · <span class="text-warning-ink">{{ 'results_import.list.warnings'|trans({'%count%': item.warnings|length}) }}</span>{% endif -%}
                         </div>
                         {% if item.previousSheetKey is not null %}
                             <div class="small" data-results-import-previous-sheet>{{ 'results_import.list.from_previous_sheet'|trans }}</div>

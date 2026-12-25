@@ -1112,7 +1112,7 @@ dialog.sheet-cell-menu {
     border: 1px solid rgba($warning, .6);
     border-radius: .25rem;
     background-color: rgba($warning, .18);
-    color: shade-color($warning, 60%);
+    color: $sheet-warning-text;
     font-size: .8125rem;
     line-height: 1.5;
     white-space: nowrap;

@@ -73,13 +73,13 @@
                 {% set sentence = ('data_import.reason.' ~ code)|trans %}
                 <div class="list-group-item" data-testid="import-not-added-row" data-row-id="{{ row.rowId }}" data-code="{{ code }}">
                     {{ include('data_import/_add_row.html.twig', {row: row}) }}
-                    <p class="fs-sm mt-2 mb-2" data-testid="import-not-added-why">
-                        <i class="bi bi-eye me-1 text-warning" aria-hidden="true"></i>{{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.error'|trans : sentence }}
+                    <p class="fs-sm mt-2 mb-2 text-warning-ink" data-testid="import-not-added-why">
+                        {{ sentence == 'data_import.reason.' ~ code ? 'data_import.reason.error'|trans : sentence }}
                     </p>
                     {% for other in row.alsoWaitsWith %}
                         {# Asked once: the other question the same "Add" found on the row - one answer covers both #}
                         <p class="fs-sm mb-2" data-testid="import-not-added-also" data-code="{{ other }}">
-                            <i class="bi bi-plus-circle me-1 text-warning" aria-hidden="true"></i>{{ 'data_import.once.row_also'|trans }} {{ ('data_import.reason.' ~ other)|trans }} {{ 'data_import.once.row_covers'|trans }}
+                            <i class="bi bi-plus-circle me-1 text-warning-ink" aria-hidden="true"></i>{{ 'data_import.once.row_also'|trans }} {{ ('data_import.reason.' ~ other)|trans }} {{ 'data_import.once.row_covers'|trans }}
                         </p>
                     {% endfor %}
                     {% if code in ['similar_result_exists', 'somebody_elses_result'] %}

@@ -13,7 +13,7 @@
         <span class="text-muted">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'data_import.sheets.recognising'|trans }}</span>
     {% elseif state == 'waiting' %}
         {% if check_first|default(null) is not null %}
-            {{ include('_label.html.twig', {icon: 'bi-eye', label: 'data_import.sheets.waiting_for_check'|trans, attributes: {'data-testid': 'sheet-state-check-first'}}, with_context = false) }}
+            {{ include('_label.html.twig', {label: 'data_import.sheets.waiting_for_check'|trans, attributes: {'data-testid': 'sheet-state-check-first'}}, with_context = false) }}
         {% else %}
             {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans}, with_context = false) }}
         {% endif %}
@@ -24,10 +24,10 @@
     {% else %}
         <span class="fw-medium">{{ 'data_import.columns.state.understood'|trans({'%number%': understood|plain_number}) }}</span>
         <span class="text-muted">·</span>
-        <span class="{{ look > 0 ? 'fw-medium text-warning' : 'text-muted' }}">{{ 'data_import.columns.state.need_look'|trans({'%number%': look|plain_number}) }}</span>
+        <span class="{{ look > 0 ? 'fw-medium text-warning-ink' : 'text-muted' }}">{{ 'data_import.columns.state.need_look'|trans({'%number%': look|plain_number}) }}</span>
         {% if waiting|default(0) > 0 %}
             <span class="text-muted">·</span>
-            <span class="fw-medium text-warning" data-testid="sheet-state-waiting">{{ 'data_import.columns.state.waiting_rows'|trans({'%number%': waiting|plain_number}) }}</span>
+            <span class="fw-medium text-warning-ink" data-testid="sheet-state-waiting">{{ 'data_import.columns.state.waiting_rows'|trans({'%number%': waiting|plain_number}) }}</span>
         {% endif %}
         {% if left_out > 0 %}
             <span class="text-muted">· {{ 'data_import.columns.state.rows_left_out'|trans({'%number%': left_out|plain_number}) }}</span>

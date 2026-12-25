@@ -21,7 +21,7 @@
         <div class="fs-sm fw-medium" style="line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;" data-testid="import-answer-said-text">
             {{ include('_icon_named.html.twig', {
                 name: said.type == 'success' ? 'bi-check-circle' : (said.type == 'warning' ? 'bi-exclamation-triangle' : 'info'),
-                class: (said.type == 'success' ? 'text-success' : (said.type == 'warning' ? 'text-warning' : 'text-primary')) ~ ' me-1',
+                class: (said.type == 'success' ? 'text-success' : (said.type == 'warning' ? 'text-warning-ink' : 'text-primary')) ~ ' me-1',
             }, with_context = false) }}{{ said.text }}
             {%- if said.kept|default(false) %}
                 {# Where a kept puzzle will be: its page, in a new tab - the round is not left #}

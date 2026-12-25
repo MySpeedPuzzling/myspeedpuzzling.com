@@ -54,9 +54,9 @@ the tick or the heart there (`_puzzle-row.scss`). Styles and tests find a status
 
 ## A state that needs somebody
 
-An import that could not be read, "check first", a sign-in that failed, "EAN missing": the same grey line, with the icon
-that says it (`icon: 'bi-exclamation-triangle'`, `bi-eye`, `bi-question-circle`, `bi-upc`). The word asks for help, not a
-colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `inside` (a result that needs verification).
+An import that could not be read, a sign-in that failed, "EAN missing": the same grey line, with the icon that says it
+(`icon: 'bi-exclamation-triangle'`, `bi-question-circle`, `bi-upc`); "Check first" needs none, and never an open eye, that means
+"everybody sees it". The word asks for help, not a colour. Inside a form it is a notice, not a label: `_notice.html.twig` with `inside` (a result that needs verification).
 
 ## Where a fact is no label
 

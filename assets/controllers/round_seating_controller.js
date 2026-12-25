@@ -1432,7 +1432,7 @@ export default class extends Controller {
         const parts = [];
 
         if (this.proposalNote !== null) {
-            parts.push(this.paragraph(this.proposalNote, 'text-warning-emphasis fw-semibold mb-2'));
+            parts.push(this.paragraph(this.proposalNote, 'text-warning-ink fw-semibold mb-2'));
             this.proposalNote = null;
         }
 
@@ -1648,7 +1648,7 @@ export default class extends Controller {
         }
 
         if (result.data.sourceSeated === 0 || [...this.byRef.values()].some((entry) => entry.tableNumber === null)) {
-            parts.push(this.paragraph(this.t('copyNotSeated'), 'text-warning-emphasis small mt-2 mb-0'));
+            parts.push(this.paragraph(this.t('copyNotSeated'), 'text-warning-ink small mt-2 mb-0'));
         }
 
         this.copyListTarget.replaceChildren(...parts);

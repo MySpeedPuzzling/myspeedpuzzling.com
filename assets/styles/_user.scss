@@ -194,18 +194,11 @@ $tier-very-hard: #8a1820;
   --diff-locked: #999;
 }
 
-// 3D badge style — only for the main difficulty badge, not inline metric badges
-.badge-tier-styled, .badge-skill-styled {
+// 3D badge style — only for the main skill badge, not inline metric badges
+.badge-skill-styled {
   border: 1px solid $white;
   box-shadow: 0 0 6px 0 rgba(0, 0, 0, 0.3);
 }
-
-.badge-tier-veryeasy { background-color: $tier-very-easy !important; color: $white !important; }
-.badge-tier-easy { background-color: $tier-easy !important; color: $white !important; }
-.badge-tier-average { background-color: $tier-average !important; color: $white !important; }
-.badge-tier-challenging { background-color: $tier-challenging !important; color: $white !important; }
-.badge-tier-hard { background-color: $tier-hard !important; color: $white !important; }
-.badge-tier-veryhard { background-color: $tier-very-hard !important; color: $white !important; }
 
 .text-tier-veryeasy { color: $tier-very-easy !important; }
 .text-tier-easy { color: $tier-easy !important; }
@@ -268,6 +261,18 @@ $skill-legend: #1a1a2e;
 .progress-bar-skill-master { background-color: $skill-master !important; }
 .progress-bar-skill-legend { background-color: $skill-legend !important; }
 
+// A level of difficulty in words (_difficulty_level.html.twig): a little bigger than the line beside it
+.difficulty-level {
+  --diff-average: #{$difficulty-average-icon};
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  color: $gray-900;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 // SVG icon sprites
 .diff-icon, .rank-icon, .stat-icon {
   display: inline-block;
@@ -322,11 +327,6 @@ $skill-legend: #1a1a2e;
 
 [aria-expanded="true"] .transition-transform {
   transform: rotate(180deg);
-}
-
-// Low-confidence badge fading
-.badge-tier-low-confidence {
-    opacity: 0.6;
 }
 
 // ============================================================================

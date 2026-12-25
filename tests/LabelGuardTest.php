@@ -34,10 +34,10 @@ final class LabelGuardTest extends TestCase
         'gallery/select.html.twig' => [1, self::COUNT],
         'messaging/_conversation_list_item.html.twig' => [1, 'the dot of an unread conversation'],
         'messaging/conversation_detail.html.twig' => [1, self::COUNT],
-        'methodology/index.html.twig' => [2, self::LEVEL],
+        'methodology/index.html.twig' => [1, self::LEVEL],
         'moderators/guide.html.twig' => [4, 'examples in the guide'],
         'puzzle/_photo_help.html.twig' => [3, self::EXAMPLE],
-        'puzzle_intelligence/_macros.html.twig' => [3, self::LEVEL],
+        'puzzle_intelligence/_macros.html.twig' => [2, self::LEVEL],
     ];
 
     /** @var array<string, string> class => what it is */

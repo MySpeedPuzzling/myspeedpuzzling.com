@@ -129,23 +129,12 @@ puzzle_difficulty = median(all qualifying indices)
             {% endembed %}
 
             <h3 class="part-title mt-3 mb-2">{{ 'puzzle_intelligence.methodology.section_difficulty_tiers_title'|trans }}</h3>
-            <div class="row g-2">
-                {% set tiers = [
-                    {score: '< 0.75', key: 'veryeasy', icon: 'diff-very-easy'},
-                    {score: '0.75 – 0.90', key: 'easy', icon: 'diff-easy'},
-                    {score: '0.90 – 1.10', key: 'average', icon: 'diff-average'},
-                    {score: '1.10 – 1.25', key: 'challenging', icon: 'diff-challenging'},
-                    {score: '1.25 – 1.45', key: 'hard', icon: 'diff-hard'},
-                    {score: '> 1.45', key: 'veryhard', icon: 'diff-very-hard'},
-                ] %}
-                {% for tier in tiers %}
+            <div class="row g-2 gy-3 methodology-levels">
+                {% for tier in enum('SpeedPuzzling\\Web\\Value\\DifficultyTier').cases() %}
                     <div class="col-6 col-md-3 col-lg">
                         <div class="text-center">
-                            <span class="badge badge-tier-{{ tier.key }} methodology-tier w-100 py-2 text-wrap">
-                                <svg class="diff-icon" width="24" height="24" style="color: var(--cz-white)"><use href="/difficulty-icons-sprite.svg#{{ tier.icon }}"/></svg>
-                                {{ ('puzzle_intelligence.difficulty.tiers.' ~ tier.key)|trans }}
-                            </span>
-                            <div class="fs-sm text-muted mt-1">{{ ('puzzle_intelligence.methodology.tier_meaning.' ~ tier.key)|trans }}</div>
+                            {{ include('_difficulty_level.html.twig', {tier: tier}, with_context = false) }}
+                            <div class="fs-sm text-muted mt-1">{{ ('puzzle_intelligence.methodology.tier_meaning.' ~ tier.name|lower)|trans }}</div>
                         </div>
                     </div>
                 {% endfor %}

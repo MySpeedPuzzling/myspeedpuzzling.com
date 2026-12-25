@@ -58,7 +58,7 @@ A class that no file contains as a whole word can still be in use: many names ar
 
 Beginnings that were joined on 2026-12-24 (search again, this list ages; the live screens' `online-…`, `msp-…`, `as-…` too):
 
-`alert-`, `badge-skill-`, `badge-tier-`, `bg-`, `bracket-round-`, `bracket-status-`, `btn-`,
+`alert-`, `badge-skill-`, `bg-`, `bracket-round-`, `bracket-status-`, `btn-`,
 `btn-outline-`, `cmp-avatar--`, `cmp-dot--`, `cmp-duel__side--`, `cmp-gap--`, `cmp-key-`, `cmp-matrix-r`, `cmp-ring-`,
 `cmp-swatch-`, `collection-tile-`, `community-fact-`, `community-header-`, `community-today--`, `compete-puzzle--`,
 `cover-wall--`, `dr-tier-`, `ev-cal-day-`, `ev-cal-grid-`, `ev-cal-name-`, `ev-cal-run-`, `ev-leaf-`, `ev-org-card-next-`,

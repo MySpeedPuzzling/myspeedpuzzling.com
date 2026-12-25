@@ -241,6 +241,16 @@ $progression-muted: $text-soft;
     scroll-margin-top: calc(var(--header-height, 101px) + .75rem);
 }
 
+// The levels of difficulty, two beside each other: on a small phone the icon stands above its word, so the longest one
+// ("Durchschnittlich") fits its half
+.methodology-levels .difficulty-level {
+    @media (max-width: 374.98px) {
+        flex-direction: column;
+        gap: .125rem;
+        font-size: .875rem;
+    }
+}
+
 // A tile of the scales: its longest word ("Durchschnittlich") stands whole in half a small phone
 .methodology-tier {
     padding-inline: .25rem;

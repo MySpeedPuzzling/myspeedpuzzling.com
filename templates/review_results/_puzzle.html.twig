@@ -5,7 +5,7 @@
     Inputs: puzzle (FirstTryPuzzle)
 #}
 {% set pieces %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
-<div class="puzzle-rows-compact mb-2">
+<div class="puzzle-rows-compact puzzle-rows-compact-alone">
     {{ include('puzzle/_row_compact.html.twig', {
         puzzle_id: puzzle.imageHidden ? null : puzzle.puzzleId,
         name: puzzle.name,

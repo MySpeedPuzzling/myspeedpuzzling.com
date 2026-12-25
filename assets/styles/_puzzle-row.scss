@@ -223,6 +223,24 @@ $puzzle-rows-compact-narrow: 312px;
     }
 }
 
+// The one puzzle a card is about ("Check your results"): its name is the card's title, never cut. The row's own room at the top
+// hangs out like the one at its sides
+.puzzle-rows-compact-alone {
+    margin: -.375rem -.375rem .125rem;
+
+    .puzzle-row.puzzle-row-compact {
+        .puzzle-row-name {
+            -webkit-line-clamp: none;
+            font-size: 1rem;
+            line-height: 1.25;
+        }
+
+        .puzzle-row-meta {
+            font-size: .875rem;
+        }
+    }
+}
+
 // A library card's picture with its select checkbox, the last row of a club's card (organization_collection/_card_loan)
 // The picture stands beside the name and facts, also when the row goes on below them
 .puzzle-row-cover {

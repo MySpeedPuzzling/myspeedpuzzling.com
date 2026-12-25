@@ -805,6 +805,8 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] Puzzle page "My attempts": say when the viewer also has results of the puzzle on another tab (e.g. on Solo:
   "Also 1× in a team, relax, 17 Jan 2025 → Team") - a player looked for her team result without a time under her
   solo time and did not find it (mail of 2026-12-10). The review page and the form now name and link it.
+- [ ] "Which one was your first try?" sends its answer to an address with the puzzle's id, also for a secret puzzle (only
+  somebody who solved it sees the form) - address the conflict by one of its results instead, if it ever matters
 
 ## Player statistics (`docs/features/player-statistics.md`, 2026-12-11)
 

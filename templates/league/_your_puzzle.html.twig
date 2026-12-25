@@ -5,33 +5,30 @@
 #}
 <section class="lg-yours" aria-labelledby="league-your-puzzle" data-league-your-puzzle>
     <h2 class="lg-yours-title" id="league-your-puzzle">{{ 'league_public.your_puzzle'|trans({'%count%': puzzles|length}) }}</h2>
-    <ul class="lg-yours-list">
-        {% for puzzle in puzzles %}
-            <li class="lg-yours-item">
-                <span class="lg-puzzle-image">
-                    {%- if puzzle.image -%}
-                        <img src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="">
-                    {%- elseif puzzle.imageHidden -%}
-                        {{ own_icon('hidden', 'line', 'bi') }}
-                    {%- else -%}
-                        {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
-                    {%- endif -%}
-                </span>
-                <div class="lg-yours-text">
-                    <p class="lg-yours-night">
-                        {{- puzzle.weekName ?? 'league_public.week'|league_trans({'%number%': puzzle.weekPosition}) }} · {{ puzzle.dayKnown ? puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) : week_of(puzzle.localStart, puzzle.localStart|date('e', false), 'MMMd') -}}
-                        {%- if puzzle.timeKnown %}, {{ puzzle.localStart|date('H:i', false) }}{% endif -%}
-                        {%- if puzzle.place %} · {{ puzzle.place }}{% endif -%}
-                    </p>
-                    {% if puzzle.imageHidden %}
-                        <span class="lg-puzzle-name" data-league-your-puzzle-name>{{ puzzle.puzzleName }}</span>
-                    {% else %}
-                        <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-your-puzzle-name>{{ puzzle.puzzleName }}</a>
-                    {% endif %}
-                    <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% if puzzle.brand %} · {{ puzzle.brand }}{% endif %}</span>
-                    {% if puzzle.teamName %}<span class="lg-yours-team" data-league-your-puzzle-team>{{ own_icon(category == 'duo' ? 'pair' : 'team', 'line', 'bi') }} {{ puzzle.teamName }}</span>{% endif %}
-                </div>
-            </li>
-        {% endfor %}
-    </ul>
+    {# One white card with the shared compact row for each of the player's teams #}
+    <div class="card card-body p-2 lpp-your-puzzle">
+        <ul class="puzzle-rows-compact puzzle-rows-compact-whole">
+            {% for puzzle in puzzles %}
+                {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.pieces})|raw }}{% endset %}
+                {% set night -%}
+                    {{ puzzle.dayKnown ? puzzle.localStart|format_date(pattern: 'league_public.date.night'|trans, timezone: false) : week_of(puzzle.localStart, puzzle.localStart|date('e', false), 'MMMd') }}
+                    {%- if puzzle.timeKnown %}, {{ puzzle.localStart|date('H:i', false) }}{% endif -%}
+                {%- endset %}
+                {% set team %}{% if puzzle.teamName %}<span data-league-your-puzzle-team>{{ own_icon(category == 'duo' ? 'pair' : 'team', 'line', 'bi') }} {{ puzzle.teamName }}</span>{% endif %}{% endset %}
+                <li>
+                    {# A picture kept back: a tile and no link to the puzzle #}
+                    {{ include('puzzle/_row_compact.html.twig', {
+                        puzzle_id: puzzle.imageHidden ? null : puzzle.puzzleId,
+                        secret: puzzle.imageHidden,
+                        name: puzzle.puzzleName,
+                        brand: puzzle.brand,
+                        image: puzzle.imageHidden ? null : puzzle.image,
+                        meta: [count, puzzle.brand],
+                        facts: [puzzle.weekName ?? 'league_public.week'|league_trans({'%number%': puzzle.weekPosition}), night, puzzle.place, puzzle.teamName ? team : null],
+                        position: loop.index,
+                    }, with_context = false) }}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
 </section>

@@ -55,7 +55,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
 
         // Wait for Turbo Stream to process and update the count
         $expectedCount = (string) ($initialCount - 1);
-        $client->waitForElementToContain('#unsolved-count', $expectedCount, timeoutInSecond: 2);
+        $client->waitForElementToContain('#unsolved-count', $expectedCount);
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -106,7 +106,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait a moment for Turbo Stream to process
-        usleep(500000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist (puzzle still in another collection)
         self::assertSelectorExists($puzzleCardSelector);
@@ -262,7 +262,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait a moment for turbo stream to process
-        usleep(2000000);  // 2 seconds
+        self::waitForDoneMessage($client);
 
         // The card should still exist (puzzle still in collection)
         self::assertSelectorExists($puzzleCardSelector);
@@ -319,7 +319,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -361,7 +361,6 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         self::openCardMenu($client, $puzzleCardSelector);
 
         // Wait for dropdown to appear
-        usleep(500000);
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu.show');
 
         // Debug: take screenshot
@@ -382,7 +381,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // Take screenshot after action
         $client->takeScreenshot(__DIR__ . '/../../../var/unsolved_removesellswap_after.png');
@@ -448,7 +447,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -511,7 +510,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist with .puzzle-lent class
         self::assertSelectorExists($puzzleCardSelector);
@@ -559,7 +558,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Verify the card is removed from the list (borrowed puzzle returned)
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -623,7 +622,7 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Verify the card is removed from the list (borrowed puzzle passed)
         self::assertSelectorNotExists($puzzleCardSelector);

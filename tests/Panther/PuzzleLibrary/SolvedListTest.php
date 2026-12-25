@@ -53,7 +53,7 @@ final class SolvedListTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // KEY DIFFERENCE: The card should STILL exist (solved puzzles stay in the list)
         self::assertSelectorExists($puzzleCardSelector);
@@ -186,7 +186,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -225,7 +225,6 @@ final class SolvedListTest extends AbstractPantherTestCase
 
         self::openCardMenu($client, $puzzleCardSelector);
 
-        usleep(500000);
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu.show');
 
         // Click "Remove from sell/swap" button using JavaScript
@@ -242,7 +241,7 @@ final class SolvedListTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist (puzzle still solved)
         self::assertSelectorExists($puzzleCardSelector);
@@ -297,7 +296,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // KEY: The card should STILL exist (puzzle still solved, even though removed from collection)
         self::assertSelectorExists($puzzleCardSelector);
@@ -361,7 +360,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist with lent status
         self::assertSelectorExists($puzzleCardSelector);
@@ -425,7 +424,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for turbo stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -476,7 +475,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // KEY: The card should STILL exist (puzzle was solved, so it stays in solved list)
         self::assertSelectorExists($puzzleCardSelector);
@@ -543,7 +542,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // KEY: The card should STILL exist (puzzle was solved, so it stays in solved list)
         self::assertSelectorExists($puzzleCardSelector);
@@ -595,7 +594,7 @@ final class SolvedListTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // The card should still exist
         self::assertSelectorExists($puzzleCardSelector);

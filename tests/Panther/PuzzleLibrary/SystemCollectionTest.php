@@ -49,7 +49,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
 
         // Wait for Turbo Stream to process and update the count
         $expectedCount = (string) ($initialCount - 1);
-        $client->waitForElementToContain('#collection-count', $expectedCount, timeoutInSecond: 2);
+        $client->waitForElementToContain('#collection-count', $expectedCount);
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -111,7 +111,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
 
         // Wait for Turbo Stream to process
         $expectedCount = (string) ($initialCount - 1);
-        $client->waitForElementToContain('#collection-count', $expectedCount, timeoutInSecond: 2);
+        $client->waitForElementToContain('#collection-count', $expectedCount);
 
         // Verify the card is removed from the list
         self::assertSelectorNotExists($puzzleCardSelector);
@@ -161,7 +161,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -305,7 +305,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for processing
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -359,7 +359,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream to process
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Take screenshot for debugging if test fails
         $client->takeScreenshot(__DIR__ . '/../../../var/systemcollection_marksold_after.png');
@@ -396,7 +396,6 @@ final class SystemCollectionTest extends AbstractPantherTestCase
 
         self::openCardMenu($client, $puzzleCardSelector);
 
-        usleep(500000);
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu.show');
 
         // Click "Remove from sell/swap" button using JavaScript
@@ -413,7 +412,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
         self::acceptQuestion($client);
 
         // Wait for Turbo Stream
-        usleep(1500000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -473,7 +472,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -533,7 +532,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist with puzzle-lent class
         self::assertSelectorExists($puzzleCardSelector);
@@ -577,7 +576,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);
@@ -637,7 +636,7 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->click();
 
         // Wait for Turbo Stream
-        usleep(2000000);
+        self::waitForDoneMessage($client);
 
         // Card should still exist
         self::assertSelectorExists($puzzleCardSelector);

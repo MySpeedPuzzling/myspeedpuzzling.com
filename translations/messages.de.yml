@@ -546,7 +546,6 @@ loading_place:
   "save": "Speichern"
   "cancel": "Abbrechen"
   "close": "Schließen"
-  "toggle_dropdown": "Menü aufklappen"
   "skip_to_content": "Zum Inhalt springen"
   "invalid_file_upload": "Ungültiger Datei-Upload."
   "max_characters": "Maximal 500 Zeichen"
@@ -2574,9 +2573,6 @@ badges:
   "meta":
     "title": "Puzzle verfolgt"
   "title": "Puzzle erfolgreich verfolgt!"
-  "add_another": "Weiteres Puzzle verfolgen"
-  "the_same_puzzle": "Gleiches Puzzle erneut verfolgen"
-  "puzzle_detail": "Puzzle-Details anzeigen"
   "manufacturer": "Hersteller"
   "pieces": "Teile"
   "group_puzzlers": "Gepuzzelt mit"

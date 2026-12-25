@@ -1,11 +1,17 @@
-{# What people do next, as a small grid (docs/features/result-page.md) #}
+{#
+    What people do next, as a small grid (docs/features/result-page.md): after a saved result and after a relax.
+
+    Inputs:
+      - result: the saved one (SolvedPuzzle)
+      - shows_all: false where the page has its own way to all results (the board)
+      - can_edit: true shows "Edit this result"
+#}
 <nav class="rp-next" aria-label="{{ 'result_page.next.label'|trans }}">
     <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'result_page.next.add'|trans }}</a>
-    <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: solved_puzzle.puzzleId}) }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'result_page.next.again'|trans }}</a>
-    {# The board has its own "All 381 results" #}
-    {% if not shows_board %}<a class="rp-next__item" href="{{ puzzle_path_from_result(solved_puzzle.puzzleId, solved_puzzle.players is null ? 1 : solved_puzzle.players|length) }}"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'result_page.next.all'|trans }}</a>{% endif %}
-    {% if can_edit and not solved_puzzle.importedFromEvent %}
-        <a class="rp-next__item" rel="nofollow" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}">{{ own_icon('edit', 'line', 'bi') }}{{ 'result_page.next.edit'|trans }}</a>
+    <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: result.puzzleId}) }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'result_page.next.again'|trans }}</a>
+    {% if shows_all %}<a class="rp-next__item" href="{{ puzzle_path_from_result(result.puzzleId, result.players is null ? 1 : result.players|length) }}"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'result_page.next.all'|trans }}</a>{% endif %}
+    {% if can_edit %}
+        <a class="rp-next__item" rel="nofollow" href="{{ path('edit_time', {timeId: result.timeId, context: 'time-recap'}) }}">{{ own_icon('edit', 'line', 'bi') }}{{ 'result_page.next.edit'|trans }}</a>
     {% endif %}
-    <twig:AddToCollectionCta puzzleId="{{ solved_puzzle.puzzleId }}" buttonClass="rp-next__item" />
+    <twig:AddToCollectionCta puzzleId="{{ result.puzzleId }}" buttonClass="rp-next__item" />
 </nav>

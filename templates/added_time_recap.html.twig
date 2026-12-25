@@ -62,7 +62,8 @@
         {% if box_asks_for_next %}{{ include('puzzle_box/_add_next.html.twig', {puzzle_id: solved_puzzle.puzzleId}, with_context = false) }}{% endif %}
 
         {# On a wide screen one row above both columns #}
-        {{ include('result_page/_next.html.twig') }}
+        {# The board has its own "All 381 results" #}
+        {{ include('result_page/_next.html.twig', {result: solved_puzzle, shows_all: not shows_board, can_edit: can_edit and not solved_puzzle.importedFromEvent}, with_context = false) }}
 
         <div class="rp-column">
             {% if shows_tries %}{{ board }}{% endif %}

@@ -1,0 +1,43 @@
+{#
+    The window with a QR code: the picture, what it leads to, Save and Share (qr_code_controller.js shows Share only where
+    the browser can share a file). In the apps Save is the native share sheet with the picture: a WebView cannot download.
+
+    Inputs:
+      - image_url: the PNG
+      - file_name: the saved and shared picture, without "-qr.png"
+      - name: what it leads to, in bold
+      - note: the small line under it
+#}
+{% set save %}<i class="bi bi-download" aria-hidden="true"></i>{{ 'qr_code.save'|trans }}{% endset %}
+{% set share %}<i class="bi {{ is_android() ? 'bi-share' : 'bi-box-arrow-up' }}" aria-hidden="true"></i>{{ 'qr_code.share'|trans }}{% endset %}
+{% set saves_natively = is_native_app() and native_bridge_component('share') %}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable data-controller="qr-code" data-qr-code-image-url-value="{{ image_url }}" data-qr-code-puzzle-name-value="{{ file_name }}">
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'qr_code.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body text-center">
+            <img src="{{ image_url }}" alt="{{ 'qr_code.title'|trans }}" class="qr-code-picture mb-3" width="280" height="280">
+            <p class="fw-medium mb-1 text-break">{{ name }}</p>
+            <p class="text-muted small mb-0">{{ note }}</p>
+        </div>
+        <div class="modal-footer">
+            {{ include('form/_end.html.twig', {
+                main: save,
+                second: {words: share, attributes: {
+                    type: 'button',
+                    style: 'display: none;',
+                    'data-qr-code-target': 'shareButton',
+                    'data-action': 'qr-code#share',
+                }},
+            }|merge(saves_natively ? {main_attributes: {
+                type: 'button',
+                'data-controller': 'share-image',
+                'data-share-image-image-url-value': image_url,
+                'data-share-image-title-value': file_name ~ '-qr',
+                'data-action': 'share-image#shareImageAsset',
+            }} : {main_href: image_url, main_attributes: {download: file_name ~ '-qr.png'}}), with_context = false) }}
+        </div>
+    </div>
+</turbo-frame>

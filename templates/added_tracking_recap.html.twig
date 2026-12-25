@@ -9,20 +9,8 @@
 
     {% if box_asks_for_next %}{{ include('puzzle_box/_add_next.html.twig', {puzzle_id: tracked_puzzle.puzzleId}, with_context = false) }}{% endif %}
 
-    <div class="recap-actions my-4">
-        <div class="btn-group btn-group">
-            <a rel="nofollow" href="{{ path('puzzle_add') }}" class="btn btn-primary pe-2"><i class="ci-add"></i> {{ 'added_tracking_recap.add_another'|trans }}</a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ 'forms.toggle_dropdown'|trans }}</span>
-            </button>
-            <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: tracked_puzzle.puzzleName, note: 'added_tracking_recap.add_another'|trans}, with_context = false) }}>
-                <li><a class="dropdown-item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: tracked_puzzle.puzzleId}) }}">{{ include('action_list/_line.html.twig', {icon: 'bi-arrow-repeat', label: 'added_tracking_recap.the_same_puzzle'|trans}, with_context = false) }}</a></li>
-            </ul>
-        </div>
-
-        <a href="{{ puzzle_path_from_result(tracked_puzzle.puzzleId, tracked_puzzle.players is null ? 1 : tracked_puzzle.players|length) }}" class="btn btn-outline-secondary">{{ 'added_tracking_recap.puzzle_detail'|trans }}</a>
-
-        <twig:AddToCollectionCta puzzleId="{{ tracked_puzzle.puzzleId }}" buttonClass="btn btn-outline-secondary" />
+    <div class="my-4">
+        {{ include('result_page/_next.html.twig', {result: tracked_puzzle, shows_all: true, can_edit: false}, with_context = false) }}
     </div>
 
     {# The same order as added_time_recap: actions, then the progress card (xp-system: launch ready or admin) #}

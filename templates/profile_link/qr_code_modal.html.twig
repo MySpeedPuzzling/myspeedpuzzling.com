@@ -1,29 +1,6 @@
-{% set image_url = path('profile_qr_code_image', {playerId: player.playerId}) %}
-{% set file_name = 'myspeedpuzzling-' ~ player.code|lower ~ '-qr' %}
-<turbo-frame id="modal-frame">
-    <div data-controller="qr-code" data-qr-code-image-url-value="{{ image_url }}" data-qr-code-puzzle-name-value="{{ player.code|lower }}">
-        <div class="modal-header border-0 pb-0">
-            <h5 class="modal-title">{{ 'qr_code.title'|trans }}</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-        </div>
-        <div class="modal-body text-center px-4 pb-4">
-            <img src="{{ image_url }}" alt="{{ 'qr_code.title'|trans }}" class="img-fluid mb-3" width="280" height="280">
-            <p class="fw-medium mb-1 text-break">{{ link|replace({'https://': '', 'http://': ''}) }}</p>
-            <p class="text-muted small mb-3">{{ 'profile_link.qr_hint'|trans }}</p>
-            <div class="d-flex gap-2 justify-content-center">
-                {% if is_native_app() and native_bridge_component('share') %}
-                    <button type="button" class="btn btn-primary btn-sm" data-controller="share-image" data-share-image-image-url-value="{{ image_url }}" data-share-image-title-value="{{ file_name }}" data-action="share-image#shareImageAsset">
-                        <i class="bi bi-download me-1" aria-hidden="true"></i> {{ 'qr_code.save'|trans }}
-                    </button>
-                {% else %}
-                    <a href="{{ image_url }}" download="{{ file_name }}.png" class="btn btn-primary btn-sm">
-                        <i class="bi bi-download me-1" aria-hidden="true"></i> {{ 'qr_code.save'|trans }}
-                    </a>
-                {% endif %}
-                <button type="button" class="btn btn-outline-primary btn-sm" style="display: none;" {{ stimulus_target('qr-code', 'shareButton') }} data-action="qr-code#share">
-                    <i class="bi bi-share me-1" aria-hidden="true"></i> {{ 'qr_code.share'|trans }}
-                </button>
-            </div>
-        </div>
-    </div>
-</turbo-frame>
+{{ include('_qr_code_window.html.twig', {
+    image_url: path('profile_qr_code_image', {playerId: player.playerId}),
+    file_name: 'myspeedpuzzling-' ~ player.code|lower,
+    name: link|replace({'https://': '', 'http://': ''}),
+    note: 'profile_link.qr_hint'|trans,
+}, with_context = false) }}

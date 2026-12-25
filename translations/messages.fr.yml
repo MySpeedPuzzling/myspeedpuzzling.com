@@ -595,7 +595,6 @@ loading_place:
   "required_field": "Ce champ est obligatoire !"
   "cancel": "Annuler"
   "close": "Fermer"
-  "toggle_dropdown": "Ouvrir le menu"
   "skip_to_content": "Aller au contenu"
   "invalid_file_upload": "Fichier invalide."
   "add": "Ajouter"
@@ -2622,9 +2621,6 @@ competition_referees:
   "meta":
     "title": "Puzzle suivi"
   "title": "Puzzle suivi avec succès !"
-  "add_another": "Suivre un autre puzzle"
-  "the_same_puzzle": "Suivre à nouveau le même puzzle"
-  "puzzle_detail": "Voir le détail du puzzle"
   "manufacturer": "Fabricant"
   "pieces": "Pièces"
   "group_puzzlers": "Puzzlé avec"

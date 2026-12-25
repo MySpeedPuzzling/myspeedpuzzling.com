@@ -7,5 +7,5 @@
 <form method="post" action="{{ path('previously_owned_delete', {entryId: entry.row.entryId}) }}" data-testid="previously-owned-delete" data-turbo-confirm="{{ 'previously_owned.delete.question'|trans }} {{ 'previously_owned.delete.confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'previously_owned.delete.submit'|trans }}"
       {% if in_modal %}data-turbo-frame="modal-frame"{% else %}data-turbo="false" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('my_data_edit') }}">
-    <button type="submit" class="btn btn-delete" data-testid="previously-owned-delete-submit">{{ 'previously_owned.delete.button'|trans }}</button>
+    <button type="submit" class="btn btn-delete" data-testid="previously-owned-delete-submit"><i class="bi bi-trash3{{ in_modal ? '' : ' me-1' }}" aria-hidden="true"></i>{{ 'previously_owned.delete.button'|trans }}</button>
 </form>

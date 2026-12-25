@@ -20,7 +20,7 @@ Jan, 2026-12-16: as short as possible, easy to say, and beautiful wherever it is
 | Words, card address | `ProfileLinkPreview` - the profile page uses the same description and card |
 | Card | `/profile-card/{id}-{locale}-{version}.jpg`, `GetProfileCard` (CardCache on disk 48 h, one request draws at a time; not kept when storage did not answer for the photo, kept with the initial when the photo is gone), `ProfileCardRenderer` |
 | Ready-made pictures | `assets/profile-card`: the background and 112 px flags (from flag-icons with `rsvg-convert`; ImageMagick draws some flags wrong). A new `CountryCode` needs its flag |
-| QR code | `profile_qr_code` (shared modal) + `profile_qr_code_image`, in the header's ⋯ menu |
+| QR code | `profile_qr_code` (its window is `templates/_qr_code_window.html.twig`, the same as a puzzle's) + `profile_qr_code_image`, in the header's ⋯ menu |
 | Address for sharing | `ProfileLinkUrl` / Twig `profile_link_url()`; a code from before the 3-8 rule keeps the long address |
 
 ## Rules

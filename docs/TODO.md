@@ -26,6 +26,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
+- [ ] The QR code window on a real iPhone and Android, of a puzzle and of a profile: Save, Share, the code read by another phone's camera - also with the phone on its side (the code is smaller there)
+- [ ] The QR code window and an entry of "Previously owned" (My data) with the phone's larger text: the buttons stay in view
 - [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)

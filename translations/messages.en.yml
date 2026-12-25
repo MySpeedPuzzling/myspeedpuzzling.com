@@ -609,7 +609,6 @@ forms:
     save: "Save"
     cancel: "Cancel"
     close: "Close"
-    toggle_dropdown: "Toggle dropdown"
     skip_to_content: "Skip to content"
     invalid_file_upload: "Invalid file upload."
     add: "Add"
@@ -3097,9 +3096,6 @@ added_tracking_recap:
     meta:
         title: "Puzzle Tracked"
     title: "Puzzle tracked successfully!"
-    add_another: "Track another puzzle"
-    the_same_puzzle: "Track the same puzzle again"
-    puzzle_detail: "View puzzle detail"
     manufacturer: "Manufacturer"
     pieces: "Pieces"
     group_puzzlers: "Puzzled with"

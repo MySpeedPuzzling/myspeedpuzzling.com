@@ -29,6 +29,7 @@
  */
 
 import { officialResultsRequest } from '../official_results_api.js';
+import { windowEndHtml, windowHtml } from '../window_html.js';
 import { buildAction } from './sheet_changes.js';
 
 export const JOINED_THEMSELVES = 'joined_themselves';
@@ -358,19 +359,25 @@ export function suggestionsHtml(entries, selection, labels) {
 export function openSuggestionsDialog(host, { entries, labels, onSubmit = () => {}, onClose = () => {} }) {
     const selection = initialSelection(entries);
     const dialog = host.ownerDocument.createElement('dialog');
-    dialog.className = 'link-suggestions-dialog';
-    dialog.setAttribute('aria-label', labels.title);
+    dialog.className = 'modal link-suggestions-dialog';
+    dialog.setAttribute('aria-labelledby', 'link-suggestions-title');
     dialog.dataset.linkSuggestionsDialog = '';
-    dialog.innerHTML = `
-        <form method="dialog" class="link-suggestions-dialog__body">
-            <h2 class="h5 mb-1">${escape(labels.title)}</h2>
+    dialog.innerHTML = windowHtml({
+        form: true,
+        titleId: 'link-suggestions-title',
+        title: labels.title,
+        closeLabel: labels.close,
+        closeAttributes: 'data-suggestions-cancel',
+        body: `
             <p class="small text-muted mb-2">${escape(entries.length > 0 ? labels.help : labels.empty)}</p>
-            <ul class="list-group mb-3" data-suggestions-list>${suggestionsHtml(entries, selection, labels)}</ul>
-            <div class="d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-quiet btn-sm" data-suggestions-cancel>${escape(labels.cancel)}</button>
-                <button type="button" class="btn btn-primary btn-sm" data-suggestions-submit></button>
-            </div>
-        </form>`;
+            <ul class="list-group" data-suggestions-list>${suggestionsHtml(entries, selection, labels)}</ul>`,
+        end: windowEndHtml({
+            main: { words: '', attributes: 'type="button" data-suggestions-submit' },
+            cancel: { words: labels.cancel, attributes: 'data-suggestions-cancel' },
+        }),
+    });
+    // The focus starts on the first answer, not on the ×
+    (dialog.querySelector('[data-suggestions-list] input:not([disabled])') ?? dialog.querySelector('.form-end-cancel')).setAttribute('autofocus', '');
     host.append(dialog);
 
     const submit = dialog.querySelector('[data-suggestions-submit]');
@@ -416,7 +423,7 @@ export function openSuggestionsDialog(host, { entries, labels, onSubmit = () => 
         close();
         onSubmit(chosen);
     });
-    dialog.querySelector('[data-suggestions-cancel]').addEventListener('click', close);
+    dialog.querySelectorAll('[data-suggestions-cancel]').forEach((button) => button.addEventListener('click', close));
     dialog.addEventListener('cancel', (event) => {
         event.preventDefault();
         close();

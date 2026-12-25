@@ -17,6 +17,7 @@
  */
 
 import { officialResultsRequest } from '../official_results_api.js';
+import { windowEndHtml, windowHtml } from '../window_html.js';
 
 export const COPY = 'claim_copy';
 export const QR = 'claim_qr';
@@ -106,21 +107,25 @@ function escape(text) {
  */
 export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabel, copiedLabel, closeLabel, clipboard = undefined, onClose = () => {} }) {
     const dialog = host.ownerDocument.createElement('dialog');
-    dialog.className = 'claim-link-dialog';
-    dialog.setAttribute('aria-label', title);
+    dialog.className = 'modal claim-link-dialog';
+    dialog.setAttribute('aria-labelledby', 'claim-link-title');
     dialog.dataset.claimLinkDialog = '';
-    dialog.innerHTML = `
-        <div class="claim-link-dialog__body">
-            <h2 class="h5 mb-1">${escape(title)}</h2>
+    dialog.innerHTML = windowHtml({
+        titleId: 'claim-link-title',
+        title,
+        closeLabel,
+        closeAttributes: 'data-claim-link-close',
+        // The focus starts on the link, which selects it
+        body: `
             <p class="fw-semibold mb-2" data-claim-link-name>${escape(name)}</p>
             <div class="claim-link-dialog__qr mx-auto mb-2" data-claim-link-qr>${qr}</div>
             <p class="small text-muted mb-2">${escape(help)}</p>
-            <div class="d-flex align-items-center gap-2 mb-3">
-                <input type="text" class="form-control form-control-sm field-readonly" readonly value="${escape(url)}" aria-label="${escape(title)}" data-claim-link-url>
+            <div class="d-flex align-items-center gap-2">
+                <input type="text" class="form-control form-control-sm field-readonly" readonly autofocus value="${escape(url)}" aria-label="${escape(title)}" data-claim-link-url>
                 <button type="button" class="btn btn-sm btn-outline-secondary btn-hit flex-shrink-0" data-claim-link-copy><i class="bi bi-copy me-1" aria-hidden="true"></i><span>${escape(copyLabel)}</span></button>
-            </div>
-            <div class="text-end"><button type="button" class="btn btn-outline-secondary btn-sm btn-hit" data-claim-link-close>${escape(closeLabel)}</button></div>
-        </div>`;
+            </div>`,
+        end: windowEndHtml({ cancel: { words: closeLabel, attributes: 'data-claim-link-close' } }),
+    });
     host.append(dialog);
 
     let copiedTimer;
@@ -153,7 +158,7 @@ export function openClaimLinkDialog(host, { name, url, qr, title, help, copyLabe
         }
     });
     field.addEventListener('focus', () => field.select());
-    dialog.querySelector('[data-claim-link-close]').addEventListener('click', close);
+    dialog.querySelectorAll('[data-claim-link-close]').forEach((button) => button.addEventListener('click', close));
     dialog.addEventListener('cancel', (event) => {
         event.preventDefault();
         close();

@@ -42,14 +42,6 @@ final class CardFrameGuardTest extends TestCase
         'membership/native_store.html.twig' => [1, self::TRIAL],
     ];
 
-    /** @var array<string, int> template => cards that still carry a shadow class: only more than that fails, fewer is welcome */
-    private const array SHADOWED = [
-        '_solving_time_form.html.twig' => 1,
-        'first_try/_conflicts.html.twig' => 1,
-        'organization_collection/attach.html.twig' => 1,
-        'organization_collection/manage.html.twig' => 3,
-    ];
-
     public function testAPlayersPageHasNoColouredCard(): void
     {
         $this->assertOnlyKnown(
@@ -78,13 +70,7 @@ final class CardFrameGuardTest extends TestCase
 
     public function testACardHasItsShadowWithoutAClass(): void
     {
-        $more = array_filter(
-            self::found(self::shadowedCards(...)),
-            static fn (int $count, string $template): bool => $count > (self::SHADOWED[$template] ?? 0),
-            ARRAY_FILTER_USE_BOTH,
-        );
-
-        self::assertSame([], $more, 'Every .card has the site\'s shadow already: leave out shadow, shadow-sm, shadow-lg and shadow-custom. A card inside a card lies flat.');
+        self::assertSame([], self::found(self::shadowedCards(...)), 'Every .card has the site\'s shadow already: leave out shadow, shadow-sm, shadow-lg and shadow-custom. A card inside a card lies flat.');
     }
 
     public function testItSeesAShadowClassOnACard(): void

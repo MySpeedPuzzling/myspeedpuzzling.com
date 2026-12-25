@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
+use SpeedPuzzling\Web\Value\FieldMark;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -170,7 +171,7 @@ final class CompetitionRoundFormType extends AbstractType
             'max' => CompetitionRound::TEAM_SIZE_MAX,
             'step' => 1,
             'inputmode' => 'numeric',
-            'class' => 'w-auto',
+            'class' => $teamSizeGuess !== null ? 'mng-field-narrow' : 'mng-input-short',
         ];
 
         if ($teamSizeGuess !== null) {
@@ -225,12 +226,13 @@ final class CompetitionRoundFormType extends AbstractType
                 'help' => 'competition_toolkit.round_format.name.to_solve_help',
                 'help_translation_parameters' => ['%count%' => $puzzlesCount],
                 'required' => false,
+                'field_mark' => FieldMark::Needed, // shown with "Pick some of them", which is refused without it
                 'attr' => [
                     'min' => 1,
                     'max' => max(1, $puzzlesCount),
                     'step' => 1,
                     'inputmode' => 'numeric',
-                    'class' => 'w-auto',
+                    'class' => 'mng-input-short',
                 ],
             ]);
         }
@@ -310,7 +312,7 @@ final class CompetitionRoundFormType extends AbstractType
                 'max' => RoundPuzzleReveal::MAX_DELAY_MINUTES,
                 'step' => 1,
                 'inputmode' => 'numeric',
-                'class' => 'w-auto',
+                'class' => 'mng-input-short',
             ],
         ]);
 

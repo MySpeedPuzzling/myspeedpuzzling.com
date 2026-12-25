@@ -6,6 +6,7 @@
 {% set round = round|default(null) %}
 {# Live badge preview (round_badge_preview_controller.js, competition/_round_badge_field.html.twig) #}
 {% set round_badge_preview = round_badge(form.badgeBackgroundColor.vars.value, schedule_position) %}
+{% form_theme form 'form/fields.html.twig' %}
 {{ form_start(form, {attr: {
     class: 'mng-form',
     'data-controller': 'round-badge-preview organizer-edit-form',
@@ -24,37 +25,36 @@
        (EditCompetitionRoundController) - before everything else: it is what the save waits for #}
     {% if form.confirmReveal is defined %}
         {% if revealed_earlier is not empty %}
-            <section class="mng-form-section">
-                <div class="mng-card mng-card--ask" id="round-confirm-reveal" data-confirm-reveal>
-                    <p class="mb-2">{{ 'competition.reveal.form.confirm_reveal_list'|trans }}</p>
-                    <ul class="mb-2">
-                        {% for item in revealed_earlier %}
-                            {{ include('competition/_revealed_puzzle.html.twig', {
-                                item: item,
-                                timezone: timezone,
-                                timezone_assumed: round.timezoneAssumed,
-                            }, with_context = false) }}
-                        {% endfor %}
-                    </ul>
-                    {# The yes counts only for exactly this list (SecretRevealPreview::hash()) - a tick given for
-                       another list is shown cleared #}
-                    <input type="hidden" name="confirm_reveal_hash" value="{{ reveal_confirmation_hash }}">
-                    {{ form_row(form.confirmReveal, {checked: reveal_confirmation_ticked}) }}
-                </div>
-            </section>
+            <div class="mng-form-aside mb-4" id="round-confirm-reveal" data-confirm-reveal>
+                {% embed '_notice.html.twig' with {kind: 'waiting', form: form, revealed_earlier: revealed_earlier, timezone: timezone, timezone_assumed: round.timezoneAssumed, reveal_confirmation_hash: reveal_confirmation_hash, reveal_confirmation_ticked: reveal_confirmation_ticked} only %}
+                    {% block body %}
+                        <p>{{ 'competition.reveal.form.confirm_reveal_list'|trans }}</p>
+                        <ul>
+                            {% for item in revealed_earlier %}
+                                {{ include('competition/_revealed_puzzle.html.twig', {item: item, timezone: timezone, timezone_assumed: timezone_assumed}, with_context = false) }}
+                            {% endfor %}
+                        </ul>
+                        {# The yes counts only for exactly this list (SecretRevealPreview::hash()) - a tick given for
+                           another list is shown cleared #}
+                        <input type="hidden" name="confirm_reveal_hash" value="{{ reveal_confirmation_hash }}">
+                        {{ form_row(form.confirmReveal, {checked: reveal_confirmation_ticked}) }}
+                    {% endblock %}
+                {% endembed %}
+            </div>
         {% else %}
             {% do form.confirmReveal.setRendered %}
         {% endif %}
     {% endif %}
 
+    <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
     <section class="mng-form-section">
         {{ include('organizer/_section_head.html.twig', {title: 'event_manage.details.basics'|trans}, with_context: false) }}
         <div class="mng-card mng-form-card" id="round-basics">
             {{ form_row(form.name) }}
-            {# "Members per team" only for team rounds - round_team_size_controller.js follows the category #}
+            {# The category always has an answer, so no star. "Members per team" only for team rounds - round_team_size_controller.js follows the category #}
             <div data-controller="round-team-size" data-action="change->round-team-size#toggle">
                 <fieldset>
-                    <legend class="form-label">{{ form.category.vars.label|trans }}</legend>
+                    {{ include('form/_label.html.twig', {words: form.category.vars.label|trans, tag: 'legend'}, with_context: false) }}
                     <div class="mng-options mng-options--three">
                         {% for choice in form.category %}
                             {{ include('organizer/_option.html.twig', {name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, title: choice.vars.label|trans, text: ('event_manage.round_form.category.' ~ choice.vars.value)|trans}, with_context: false) }}
@@ -64,17 +64,13 @@
                     {{ form_errors(form.category) }}
                     {% do form.category.setRendered %}
                 </fieldset>
-                {{ form_row(form.teamSize, {row_attr: {class: 'mt-3', 'data-round-team-size-target': 'field', hidden: form.category.vars.value != 'team'}}) }}
+                {{ form_row(form.teamSize, {row_attr: {class: 'field mt-3', 'data-round-team-size-target': 'field', hidden: form.category.vars.value != 'team'}}) }}
             </div>
             <div>
                 {{ form_row(form.minutesLimit, {attr: {class: 'mng-input-short'}}) }}
-                {% if round and round.minutesLimit is null and not form.minutesLimit.vars.required %}<p class="form-text mb-0" data-limit-unknown>{{ 'event_manage.round_form.limit_unknown'|trans }}</p>{% endif %}
+                {% if round and round.minutesLimit is null and not form.minutesLimit.vars.required %}{{ include('organizer/_form_fact.html.twig', {words: 'event_manage.round_form.limit_unknown'|trans, attributes: {'data-limit-unknown': ''}}, with_context: false) }}{% endif %}
                 {# A player typed this limit while recording an unfinished result (unfinished-results-plan.md "Typed time limit") - saving the round makes it the organiser's #}
-                {% if round and round.minutesLimitFilledFromResult %}
-                    <p class="form-text mb-0" data-testid="round-limit-from-result">
-                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'competition.round.form.limit_from_result'|trans }}
-                    </p>
-                {% endif %}
+                {% if round and round.minutesLimitFilledFromResult %}{{ include('organizer/_form_fact.html.twig', {words: 'competition.round.form.limit_from_result'|trans, attributes: {'data-testid': 'round-limit-from-result'}}, with_context: false) }}{% endif %}
             </div>
         </div>
     </section>
@@ -88,8 +84,8 @@
             {%- set start_hint = {label: start_zone_label, zone_select: '#' ~ form.timezone.vars.id} -%}
             {% if single_day is not null %}
                 <div>
-                    <span class="form-label d-block">{{ 'competition.round.form.date'|trans }}</span>
-                    <span class="mng-form-fact"><i class="bi bi-calendar-event" aria-hidden="true"></i>{{ single_day|events_date('yMMMEd') }}</span>
+                    {{ include('form/_label.html.twig', {words: 'competition.round.form.date'|trans, tag: 'span'}, with_context: false) }}
+                    {{ include('organizer/_form_fact.html.twig', {words: single_day|events_date('yMMMEd'), icon: 'bi-calendar-event'}, with_context: false) }}
                 </div>
             {% endif %}
             {#- A league night whose day is not known yet: while ticked the field is its week's ("Week starts on", "Week of 7 Oct,
@@ -110,22 +106,23 @@
                             {% set picker = '{"altInput": true, "dateFormat": "d.m.Y H:i", "enableTime": true, "time_24hr": true}' %}
                         {% endif %}
                         {% if week_field %}
-                            <label class="form-label" for="{{ start.vars.id }}" data-round-day-unknown-target="label">{{ (form.dayUnknown.vars.data ? 'competition.round.form.week_starts_on' : 'competition.round.form.starts_at')|trans }}</label>
+                            {# The script writes the words only, the star beside them stays #}
+                            {{ include('form/_label.html.twig', {words: (form.dayUnknown.vars.data ? 'competition.round.form.week_starts_on' : 'competition.round.form.starts_at')|trans, for: start.vars.id, mark: start.vars.field_mark, class: start.vars.field_mark == 'needed' ? 'required' : '', script_words: {'data-round-day-unknown-target': 'label'}}, with_context: false) }}
                         {% else %}
                             {{ form_label(start) }}
                         {% endif %}
                         {{ form_widget(start, {attr: {class: 'form-control date-picker', 'data-datepicker-options': picker, 'data-start-time-hint-target': 'field'}|merge(outside ? {'data-round-day-outside-target': 'field'} : {})|merge(week_field ? {'data-round-day-unknown-target': 'field'} : {})}) }}
                         {{ form_errors(start) }}
                         {{ start_time_hint.help(start_zone_label) }}
-                        {% if outside %}<p class="mng-form-said" data-round-day-outside-target="said" role="status" hidden>{{ 'event_manage.round_form.outside'|trans({'%dates%': events_date_range(competition.dateFrom, competition.dateTo, 'yMMMMd')}) }}</p>{% endif %}
+                        {% if outside %}{{ include('organizer/_form_fact.html.twig', {words: 'event_manage.round_form.outside'|trans({'%dates%': events_date_range(competition.dateFrom, competition.dateTo, 'yMMMMd')}), attributes: {'data-round-day-outside-target': 'said', role: 'status', hidden: true}}, with_context: false) }}{% endif %}
                         {# Only the round's day is known (CompetitionRound::$startTimeKnown) #}
-                        {% if round and not round.startTimeKnown %}<p class="form-text mb-0" data-start-unknown>{{ ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans }}</p>{% endif %}
+                        {% if round and not round.startTimeKnown %}{{ include('organizer/_form_fact.html.twig', {words: ('event_manage.round_form.start_unknown' ~ (single_day is null ? '_noon' : ''))|trans, attributes: {'data-start-unknown': ''}}, with_context: false) }}{% endif %}
                     </div>
                     {{ form_row(form.timezone) }}
                     {# A league night whose day is not known yet (RoundDay) #}
                     {% if form.dayUnknown is defined %}<div class="mng-field--wide" data-round-day-unknown>{{ form_row(form.dayUnknown, {attr: week_field ? {'data-round-day-unknown-target': 'checkbox'} : {}}) }}</div>{% endif %}
                 </div>
-                {{ start_time_hint.alert(start.vars.value, start_zone_label) }}
+                {{ start_time_hint.alert(start.vars.value, start_zone_label, 'mt-3', true) }}
             </div>
         </div>
     </section>

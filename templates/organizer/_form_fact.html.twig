@@ -1,0 +1,8 @@
+{#
+    A fact among the fields of a form: nothing to type there, and not the help of the field beside it (that one is the
+    small grey line).
+
+    `words` translated; `icon` ('info') one of our own (own_icon()) or bi-…; `attributes` of the line, `hidden` too
+#}
+{%- set fact_icon = icon ?? 'info' -%}
+<p {{ html_attr({class: ['mng-form-fact']}, attributes ?? {}) }}>{% if fact_icon starts with 'bi-' %}<i class="bi {{ fact_icon }}" aria-hidden="true"></i>{% else %}{{ own_icon(fact_icon, 'line') }}{% endif %}<span>{{ words }}</span></p>

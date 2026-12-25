@@ -120,6 +120,12 @@
 .notice-words {
     flex: 1 1 auto;
     min-width: 0;
+
+    // A tick of a form, the sentence under it too
+    > .field:last-child,
+    > .field:last-child > :last-child {
+        margin-bottom: 0;
+    }
 }
 
 .notice-title {

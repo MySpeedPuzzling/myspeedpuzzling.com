@@ -100,7 +100,7 @@ a.place-link {
     }
 }
 
-.place-link-name {
+.place-link-text {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -112,45 +112,33 @@ span.place-link {
     font-weight: 400;
 }
 
-// The narrowest phone has room for the name only, with a logo in front every phone
-.place-link-count {
-    flex: none;
+// How many puzzles: the number at the right. Beside a logo a narrow list has no room for it, there it stands under the name
+// in words ("4812 puzzles"); screen readers always read the words
+.place-link-count,
+.place-link-words {
     color: $text-soft;
     font-size: .8125rem;
     font-weight: 400;
+}
 
-    @container (max-width: 310px) {
+.place-link-count {
+    flex: none;
+
+    @container (max-width: 420px) {
         display: none;
-    }
-
-    .place-links--logo & {
-        @container (max-width: 420px) {
-            display: none;
-        }
     }
 }
 
-.place-links-more {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    min-height: 44px;
-    padding: .35rem 0;
-    color: $primary-ink;
-    font-weight: $font-weight-medium;
-    line-height: 1.35;
-    text-decoration: none;
-
-    :where(html.platform-android) & {
-        min-height: 48px;
+.place-link-words {
+    @container (max-width: 420px) {
+        display: block;
     }
 
-    &:hover {
-        color: $primary-ink;
-        text-decoration: underline;
+    @container (min-width: 420.02px) {
+        @include visually-hidden();
     }
+}
 
-    .bi {
-        font-size: .8125rem;
-    }
+.place-links > .show-all-link {
+    margin-block: 0;
 }

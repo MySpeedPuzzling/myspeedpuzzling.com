@@ -8,7 +8,8 @@
       items   list of {label or pieces, url, count, brand}
                 pieces a number of pieces instead of a label: "500 pieces"
                 url    left out: the place has no page yet, a line without a link
-                count  how many puzzles wait there; left out where that is not known or would not be true
+                count  how many puzzles wait there: the number at the right, in a narrow list "4812 puzzles" under the name;
+                       left out where that is not known or would not be true
                 brand  {brandName, logo} (e.g. BrandDirectoryEntry): its logo or its initial stands in front - every list of brands has it
       more    {url, label, hreflang}: the page with all of them, under the list
       six_on_phone  true: a phone shows the first six only (the page itself has all of them right under the list)
@@ -23,16 +24,16 @@
             <li>
                 <{{ url ? 'a' : 'span' }} class="place-link"{% if url %} href="{{ url }}"{% endif %}>
                     {% if item.brand is defined %}{{ include('puzzle/_brand_logo.html.twig', {brand: item.brand}, with_context = false) }}{% endif %}
-                    <span class="place-link-name">{{ item.pieces is defined ? 'pieces_count'|trans({'%count%': item.pieces})|raw : item.label }}</span>
-                    {% if item.count is defined %}
-                        <small class="place-link-count" aria-hidden="true">{{ item.count|plain_number }}</small>
-                        <span class="visually-hidden">{{ 'brand_directory.puzzles_count'|trans({'%count%': item.count, '%formatted_count%': item.count|plain_number}) }}</span>
-                    {% endif %}
+                    <span class="place-link-text">
+                        <span class="place-link-name">{{ item.pieces is defined ? 'pieces_count'|trans({'%count%': item.pieces})|raw : item.label }}</span>
+                        {% if item.count is defined %}<small class="place-link-words">{{ 'brand_directory.puzzles_count'|trans({'%count%': item.count, '%formatted_count%': item.count|plain_number}) }}</small>{% endif %}
+                    </span>
+                    {% if item.count is defined %}<small class="place-link-count" aria-hidden="true">{{ item.count|plain_number }}</small>{% endif %}
                 </{{ url ? 'a' : 'span' }}>
             </li>
         {% endfor %}
     </ul>
     {% if more|default %}
-        <a class="place-links-more" href="{{ more.url }}"{% if more.hreflang is defined %} hreflang="{{ more.hreflang }}"{% endif %}>{{ more.label }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        {{ include('_show_all.html.twig', {url: more.url, words: more.label, class: 'is-sentence', attr: more.hreflang is defined ? {hreflang: more.hreflang} : {}}, with_context = false) }}
     {% endif %}
 </div>

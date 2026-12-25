@@ -167,6 +167,7 @@ final class CatalogueCrossLinksTest extends WebTestCase
 
         // The number beside a brand is the number of puzzles its page lists
         $count = $browse->filter('a[href="/en/puzzle/brand/ravensburger"] .place-link-count')->text();
+        self::assertSame($count . ' puzzles', $browse->filter('a[href="/en/puzzle/brand/ravensburger"] .place-link-words')->text(), 'In words under the name on a phone, and for screen readers');
         $brandPage = $browser->request('GET', '/en/puzzle/brand/ravensburger')->filter('#main-content')->text();
         self::assertStringContainsString(sprintf('of %s, most solved first', $count), $brandPage);
     }

@@ -48,7 +48,7 @@
                     {% if not price_reserved %}{{ offer_price }}{% endif %}
                 </div>
                 {{ include('puzzle/_name.html.twig', {name: item.puzzleName, alternative_names: item.puzzleAlternativeNames}, with_context = false) }}
-                <div class="offer-meta"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} &middot; {{ item.manufacturerName }}{% endif %}</div>
+                <div class="offer-meta facts-line facts-line--auto"><b>{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</b>{% if item.manufacturerName %} <span>{{ item.manufacturerName }}</span>{% endif %}</div>
                 {{ include('marketplace/_offer_facts.html.twig', {
                     condition: ('sell_swap_list.condition.' ~ item.condition.value)|trans,
                     swap_too: item.listingType.value == 'both',

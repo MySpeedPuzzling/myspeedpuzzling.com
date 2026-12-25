@@ -115,7 +115,12 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
 
   // A brand that does not fit beside the price goes below it whole
   ~ .offer-meta {
+    display: block; // a flex line would stand beside the float as a box of its own, pushed to the right
     overflow-wrap: normal;
+
+    > * {
+      display: inline-block;
+    }
   }
 }
 

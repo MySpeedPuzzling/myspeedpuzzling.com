@@ -73,6 +73,17 @@
     font-weight: 400;
 }
 
+// Several facts under a fold's title (`fold.note` as a list), beside it on a computer. Here and not in _fold.scss: the embedded
+// table loads that file and has no such fold
+.fold-note.facts-line {
+    display: flex;
+
+    @include media-breakpoint-up(md) {
+        display: inline-flex;
+        margin-left: -.5rem; // its strip for the dots takes the place of the margin
+    }
+}
+
 // ---- The sentence or two under it --------------------------------------------------------------------------------------
 
 // Words like the page's own, never bigger than its name (not Bootstrap's thin .lead)

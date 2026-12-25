@@ -13,7 +13,8 @@
     fold.count: null|string - how much is in it ("12 rounds"), quiet, before the arrow; fold.count_attr: {name: value} for a script
     fold.wide: bool - a list or cards inside, not a text: as wide as the line
     fold.card: bool - a whole card that folds: its first line opens it
-    fold.note: null|string - quiet words under the title, on a computer beside it; fold.note_attr: {name: value} for a script
+    fold.note: null|string|list<string> - quiet words under the title, on a computer beside it; a list = several facts, the
+        dots between them are drawn (.facts-line--auto) and none stands at the end of a line; fold.note_attr: {name: value} for a script
     fold.id: null|string - its anchor, never renamed: it is linked from elsewhere
     fold.title_id: null|string - for a stream that brings a new title
     fold.open: bool, closed when left out
@@ -35,7 +36,7 @@
             {%- else -%}
                 {{ fold.title }}
             {%- endif -%}
-            {%- if fold.note|default(null) %} <span class="fold-note"{% for name, value in fold.note_attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ fold.note }}</span>{% endif -%}
+            {%- if fold.note|default(null) %} <span class="fold-note{{ fold.note is iterable ? ' facts-line facts-line--auto' }}"{% for name, value in fold.note_attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{% if fold.note is iterable %}{% for fact in fold.note %}<span>{{ fact }}</span> {% endfor %}{% else %}{{ fold.note }}{% endif %}</span>{% endif -%}
         </{{ fold_tag }}>
         {% block state %}{% endblock %}{% if fold.count|default(null) is not null %}<span class="fold-count"{% for name, value in fold.count_attr|default({}) %} {{ name }}="{{ value }}"{% endfor %}>{{ fold.count }}</span>{% endif %}
         <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>

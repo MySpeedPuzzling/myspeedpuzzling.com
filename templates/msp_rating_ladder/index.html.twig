@@ -59,10 +59,10 @@
         {% set ts_done = rating_progress.total_solves >= min_total_solves %}
         {% embed '_fold.html.twig' with {fold: {
             title: 'puzzle_intelligence.elo.qualification_title'|trans,
-            note: 'puzzle_intelligence.elo.progress_counts'|trans({
-                '%first%': min(rating_progress.first_attempts, min_first_attempts), '%first_needed%': min_first_attempts,
-                '%total%': min(rating_progress.total_solves, min_total_solves), '%total_needed%': min_total_solves,
-            }),
+            note: [
+                'puzzle_intelligence.elo.first_attempts_count'|trans({'%first%': min(rating_progress.first_attempts, min_first_attempts), '%first_needed%': min_first_attempts}),
+                'puzzle_intelligence.elo.total_solves_count'|trans({'%total%': min(rating_progress.total_solves, min_total_solves), '%total_needed%': min_total_solves}),
+            ],
             card: true,
             class: 'msp-qualify',
             test_id: 'rating-qualification',

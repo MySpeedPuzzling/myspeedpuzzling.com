@@ -19,7 +19,6 @@ use Symfony\Component\Finder\Finder;
 final class OwnIconMeaningsTest extends TestCase
 {
     private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
-    private const string ADD_FORM = 'the switch above the form changes with the form';
     private const string MENU = 'the menus change as a whole in a part of their own';
     private const string LATER = 'changes after 28 February';
     private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
@@ -55,11 +54,9 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/admin/suspicious_times/_puzzle_card.html.twig' => 1,
         'templates/base.html.twig' => 8,
         'templates/compete/_screens_round.html.twig' => 1,
-        'templates/competition_toolkit/_card_participant_links.html.twig' => 1,
         'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
         'templates/competition_toolkit/display_settings.html.twig' => 1,
         'templates/components/GlobalSearch.html.twig' => 2,
-        'templates/event_manage/more.html.twig' => 1,
         'templates/event_parts/_link_my_results.html.twig' => 1,
         'templates/league/_tables.html.twig' => 1,
         'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
@@ -116,8 +113,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'Unboxed is the crossed picture, not a crossed eye (hidden) and not a box (your copy)' => [
             'glyph' => '~\bbi-(?:eye-slash|box(?:-seam)?)(?![-\w])|\'(?:eye-slash|box-seam)\'~',
             'words' => '~unboxed~i',
-            'allowed' => [
-            ],
+            'allowed' => [],
             'instead' => "own_icon('unboxed')",
             'old' => '<i class="bi bi-eye-slash"></i> {{ \'unboxed\'|trans }}',
         ];
@@ -149,7 +145,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/messaging/_system_message_bubble.html.twig' => self::RATING,
                 'templates/notifications/_event.html.twig' => self::RATING,
                 'templates/my_fields/_inputs.html.twig' => self::RATING,
-                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
             ],
             'instead' => "own_icon('fav')",
             'old' => '<i class="ci-star-filled text-warning me-1"></i>',
@@ -158,8 +153,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'The lightning is a personal best and is drawn by our own set - never speed, power or XP' => [
             'glyph' => '~\b(?:bi|ci)-lightning~',
             'words' => null,
-            'allowed' => [
-            ],
+            'allowed' => [],
             'instead' => "own_icon('best'), nothing beside XP",
             'old' => '<i class="bi bi-lightning-charge-fill"></i> 120 XP',
         ];
@@ -188,20 +182,16 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => null,
             'allowed' => [
                 'templates/compete/' => self::ORGANISER,
-                'templates/event_parts/_round_results_inline.html.twig' => self::ORGANISER,
                 'templates/event_wizard/' => self::ORGANISER,
                 'templates/league/' => self::ORGANISER,
                 'templates/official_results/' => self::ORGANISER,
                 'templates/online_join/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
                 'templates/online_venue/' => self::ORGANISER,
-                'templates/round_results.html.twig' => self::ORGANISER,
-                'templates/round_results/' => self::ORGANISER,
                 'templates/admin/' => 'administration',
                 'templates/_account_menu_items.html.twig' => self::MENU,
                 'templates/base.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
-                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
                 'src/Value/XpLaunchRevealHighlight.php' => 'the top tier of an achievement: choices to be drawn',
             ],
             'instead' => "own_icon('event')",
@@ -243,7 +233,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'Helpful, karma and thanks are the thumb - no heart (wishlist)' => [
             'glyph' => '~\b(?:bi|ci)-(?:heart|hand-thumbs-up)~',
             'words' => '~karma|helpful|thanks~i',
-            'allowed' => ['assets/online/console_video.js' => self::ORGANISER],
+            'allowed' => [],
             'instead' => "own_icon('thumb')",
             'old' => "{{ hub_row(path('karma_explainer'), 'bi-heart', 'karma') }}",
         ];
@@ -259,11 +249,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'The steaming cup is Relax and is drawn by our own set' => [
             'glyph' => '~\bbi-cup-hot~',
             'words' => null,
-            'allowed' => [
-                'templates/edit-time.html.twig' => self::ADD_FORM,
-                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
-                'templates/puzzle_add.html.twig' => self::ADD_FORM,
-            ],
+            'allowed' => [],
             'instead' => "own_icon('relax')",
             'old' => '<i class="bi bi-cup-hot"></i> {{ \'badge.relax\'|trans }}',
         ];
@@ -272,18 +258,12 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-stopwatch~',
             'words' => null,
             'allowed' => [
-                'templates/edit-time.html.twig' => self::ADD_FORM,
-                'templates/edit-time_modal.html.twig' => self::ADD_FORM,
-                'templates/puzzle_add.html.twig' => self::ADD_FORM,
                 'templates/_admin_menu_items.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/compete/' => self::ORGANISER,
                 'templates/live_results/' => self::ORGANISER,
-                'templates/official_results/' => self::ORGANISER,
                 'templates/online_join/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
-                'templates/round_results.html.twig' => self::ORGANISER,
-                'templates/round_results/' => self::ORGANISER,
                 'assets/controllers/live_results_controller.js' => self::ORGANISER,
             ],
             'instead' => "own_icon('time')",
@@ -324,11 +304,6 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => '~\bis_?(?:team|group|pair)\b|line_?up|teamName|display\.(?:solo|pair|team)|item\.team\b|pairs_and_teams\.title~i',
             'allowed' => [
                 'templates/competition/' => self::ORGANISER,
-                'templates/league/' => self::ORGANISER,
-                'templates/event_parts/' => self::ORGANISER,
-                'templates/event_wizard/' => self::ORGANISER,
-                'templates/official_results/' => self::ORGANISER,
-                'templates/round_results/' => self::ORGANISER,
                 'templates/standing/' => self::ORGANISER,
             ],
             'instead' => "own_icon('one'), own_icon('pair') or own_icon('team')",
@@ -339,12 +314,9 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-(?:collection\b|bookmark-(?:plus|dash|check-fill))~',
             'words' => null,
             'allowed' => [
-                'templates/puzzle_add.html.twig' => self::ADD_FORM,
                 'templates/collections/_form_fields.html.twig' => 'the picture a player picks for a collection',
                 'templates/site_search/_results.html.twig' => 'a series: choices to be drawn',
                 'templates/_account_menu_items.html.twig' => self::MENU,
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
             ],
             'instead' => "own_icon('list')",
             'old' => '<i class="bi bi-bookmark-plus me-1"></i>',
@@ -354,14 +326,10 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\b(?:bi|ci)-(?:shop|tag|bag)\b(?!-)~',
             'words' => null,
             'allowed' => [
-                'templates/marketplace/_offer_facts.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/seating/' => self::ORGANISER,
-                'assets/participants_sheet/' => self::ORGANISER,
                 'templates/base.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/admin/' => 'administration',
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/marketplace/event_offers_picker.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
                 'templates/messaging/_conversation_bring_to_event.html.twig' => 'bringing a puzzle to an event: choices to be drawn',
                 'templates/result_picture/editor.html.twig' => 'the label under a picture',
@@ -374,10 +342,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'The bookmark is a reserved offer' => [
             'glyph' => '~\bbi-bookmark~',
             'words' => '~reserv~i',
-            'allowed' => [
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-            ],
+            'allowed' => [],
             'instead' => "own_icon('saved')",
             'old' => '<i class="bi bi-bookmark-check"></i> {{ \'sell_swap_list.mark_reserved.button\'|trans }}',
         ];
@@ -395,7 +360,6 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => null,
             'allowed' => [
                 'templates/result_photos/_form_row.html.twig' => 'taking a photo in the photo field, a control: the glyph stays',
-                'templates/sell-swap/_listing_photos_badge.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/compete/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
             ],
@@ -419,10 +383,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'A brand is the tag' => [
             'glyph' => '~\bci-view-grid\b~',
             'words' => null,
-            'allowed' => [
-                'templates/oauth2/consent.html.twig' => 'the rights an outside app asks for, one list of glyphs',
-                'templates/native/more.html.twig' => self::MENU,
-            ],
+            'allowed' => [],
             'instead' => "own_icon('brand')",
             'old' => '<i class="ci-view-grid"></i>',
         ];
@@ -434,7 +395,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'assets/displays/' => self::ORGANISER,
                 'assets/controllers/password_toggle_controller.js' => 'shows and hides a password, a control',
                 'assets/controllers/results_desk_controller.js' => self::ORGANISER,
-                'templates/unlisted_puzzles/' => 'a puzzle kept for its owner alone: choices to be drawn',
                 'templates/admin/' => 'administration',
                 'templates/competition_toolkit/' => self::ORGANISER,
                 'templates/manage_round_stopwatch.html.twig' => self::ORGANISER,
@@ -465,8 +425,6 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/base.html.twig' => self::MENU,
                 'templates/_account_menu_items.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
-                'templates/edit-time.html.twig' => self::ADD_FORM,
-                'assets/controllers/time_form_autocomplete_controller.js' => self::ADD_FORM,
                 'templates/_barcode_scanner_hud.html.twig' => 'the torch of the camera, a control',
                 'assets/controllers/barcode_scanner_controller.js' => 'the torch of the camera, a control',
                 'templates/admin/' => 'administration',
@@ -493,7 +451,6 @@ final class OwnIconMeaningsTest extends TestCase
             'allowed' => [
                 'templates/_account_menu_items.html.twig' => self::MENU,
                 'templates/native/more.html.twig' => self::MENU,
-                'templates/data_import/sheet.html.twig' => 'one sheet of the file',
                 'templates/admin/' => 'administration',
                 'templates/for-organizers.html.twig' => self::ORGANISER,
                 'templates/results_import/' => self::ORGANISER,
@@ -544,21 +501,7 @@ final class OwnIconMeaningsTest extends TestCase
                 'templates/_barcode_scanner_hud.html.twig' => 'the zoom of the camera, a control',
                 'templates/admin/puzzle_history.html.twig' => 'what a change added, beside its other signs',
                 'templates/data_import/not_added_rows.html.twig' => 'one more reason why a row is not in, nothing to add',
-                'templates/_series_editions_table.html.twig' => self::ORGANISER,
-                'templates/competition/' => self::ORGANISER,
                 'templates/competition_toolkit/' => self::ORGANISER,
-                'templates/event_wizard/' => self::ORGANISER,
-                'templates/events/_manage_items.html.twig' => self::ORGANISER,
-                'templates/events/organized.html.twig' => self::ORGANISER,
-                'templates/league_manage/' => self::ORGANISER,
-                'templates/league_roster/' => self::ORGANISER,
-                'templates/manage_competition_rounds.html.twig' => self::ORGANISER,
-                'templates/manage_competition_series.html.twig' => self::ORGANISER,
-                'templates/manage_page_sections.html.twig' => self::ORGANISER,
-                'templates/manage_round_puzzles.html.twig' => self::ORGANISER,
-                'templates/page_section_form.html.twig' => self::ORGANISER,
-                'templates/round_results/' => self::ORGANISER,
-                'assets/participants_sheet/' => self::ORGANISER,
                 'templates/league_wizard/' => self::LATER,
                 'templates/live_results/' => self::LATER,
                 'templates/official_results/' => self::LATER,
@@ -575,7 +518,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\bbi-(?:box-arrow-(?:right|up-right|in-down|in-down-left|in-left)|arrow-(?:up-right|down-left))(?![\w-])~',
             'words' => '~\blend(?!_borrow\.return)|\bborrow|\blent\b~i',
             'allowed' => [
-                'templates/lend-borrow/_dropdown_action.html.twig' => 'giving a puzzle back: the arrow stays',
                 'templates/organization_collection/_return_button.html.twig' => 'giving a puzzle back: the arrow stays',
                 'src/Value/MultiscanAction.php' => 'giving a puzzle back: the arrow stays',
             ],
@@ -603,7 +545,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'An organisation is a house with columns - not two people' => [
             'glyph' => '~\bbi-(?:building|people)(?![\w-])~',
             'words' => '~organi[sz]ation(?:\.name|Name|_collection|_name)~',
-            'allowed' => ['templates/event_wizard/' => self::ORGANISER],
+            'allowed' => [],
             'instead' => "own_icon('organization')",
             'old' => '<i class="bi bi-building"></i> {{ organization.name }}',
         ];
@@ -646,7 +588,6 @@ final class OwnIconMeaningsTest extends TestCase
             'glyph' => '~\b(?:bi|ci)-(?:chat|message)~',
             'words' => null,
             'allowed' => [
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/event_manage/' => self::ORGANISER,
                 'templates/online_rounds/' => self::ORGANISER,
             ],
@@ -657,11 +598,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'A message is no letter - the envelope is e-mail' => [
             'glyph' => '~\b(?:bi|ci)-(?:envelope|mail)~',
             'words' => '~messaging\.|player_header\.message|start_conversation~',
-            'allowed' => [
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-                'templates/sell-swap/_item_card.html.twig' => 'the offer card changes as a whole in a part of its own',
-                'templates/messaging/_unread_badge.html.twig' => self::MENU,
-            ],
+            'allowed' => [],
             'instead' => "own_icon('chat')",
             'old' => '<i class="bi bi-envelope me-1"></i> {{ \'messaging.send_message\'|trans }}',
         ];
@@ -669,10 +606,7 @@ final class OwnIconMeaningsTest extends TestCase
         yield 'Compare is the scales' => [
             'glyph' => '~\bbi-arrow-left-right\b~',
             'words' => '~compar|players\.card~i',
-            'allowed' => [
-                'templates/players/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-                'templates/msp_rating/_card.html.twig' => 'the player card changes as a whole in a part of its own',
-            ],
+            'allowed' => [],
             'instead' => "own_icon('compare')",
             'old' => '<i class="bi bi-arrow-left-right"></i> {{ \'comparison_entry.add\'|trans }}',
         ];
@@ -682,7 +616,6 @@ final class OwnIconMeaningsTest extends TestCase
             'words' => null,
             'allowed' => [
                 'templates/_account_menu_items.html.twig' => self::MENU,
-                'templates/marketplace/_listing_card.html.twig' => 'the offer card changes as a whole in a part of its own',
                 'templates/native/more.html.twig' => self::MENU,
                 'templates/native/you.html.twig' => self::MENU,
                 'assets/online/board_panel.js' => self::ORGANISER,

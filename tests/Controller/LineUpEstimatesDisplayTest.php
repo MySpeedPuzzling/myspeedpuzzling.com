@@ -730,6 +730,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         // (Turbo takes the frame out of it)
         $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA, 'HTTP_TURBO_FRAME' => 'line-up-chooser']);
         self::assertCount(1, $sheet->filter('turbo-frame#line-up-chooser [data-testid="line-up-people-pairs"]'));
+        self::assertCount(1, $sheet->filter('[data-testid="line-up-people-back"]:not(.web-back)'), 'a step inside the sheet: the only way back to the list');
         $tomRow = $sheet->filter('[data-testid="line-up-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Tom Lineup'));
         self::assertSame('_top', $tomRow->attr('data-turbo-frame'));
         self::assertSame('replace', $tomRow->attr('data-turbo-action'));
@@ -762,6 +763,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $sheet = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=team&people=1', server: ['HTTP_USER_AGENT' => self::IOS_UA]);
         $form = $sheet->filter('[data-testid="line-up-people-team"]');
         self::assertSame('_top', $form->attr('data-turbo-frame'));
+        self::assertCount(1, $sheet->filter('[data-testid="line-up-people-back"].web-back'), 'a page of its own: the apps have their own way back');
         self::assertCount(1, $form->filter('input[type="hidden"][name="estimates_with"]'));
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '?estimates=team&estimates_with=' . $annaCode . ',' . $tomCode, server: ['HTTP_USER_AGENT' => self::IOS_UA]);
         self::assertStringContainsString('with Anna Lineup, Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());

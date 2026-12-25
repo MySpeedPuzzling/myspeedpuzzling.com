@@ -28,7 +28,6 @@ final class NativeBackLinkTest extends KernelTestCase
         'league_wizard/' => 'steps of the wizard',
 
         // Inside a modal or a panel: the native Back closes it whole
-        'insights/line_up/_chooser_people.html.twig' => 'a step inside the chooser',
         'result_social/share_modal.html.twig' => 'a step inside the share modal',
 
         // Filters and modes of the page itself

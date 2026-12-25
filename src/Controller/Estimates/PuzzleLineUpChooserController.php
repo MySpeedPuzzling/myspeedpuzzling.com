@@ -112,6 +112,8 @@ final class PuzzleLineUpChooserController extends AbstractController
             // with= codes of an existing team carry on as that team (a stale or hand-made URL; the card sends team=)
             'shown_team' => $shown !== null ? $shown->teamId : ($teamId !== '' ? $teamId : null),
             'in_frame' => $inFrame,
+            // Reached from the list, which it took the place of - not a page opened on its own
+            'is_step' => $frameRequest,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

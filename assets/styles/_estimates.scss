@@ -439,7 +439,8 @@ $est-mint-text: $success-ink;
     padding: 0;
     list-style: none;
 
-    > li + li {
+    // Between two rows in sight: the search hides rows, and the first one left has none above it
+    > li:not([hidden]) ~ li:not([hidden]) {
         border-top: 1px solid $est-grid;
     }
 }

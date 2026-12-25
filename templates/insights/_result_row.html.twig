@@ -1,26 +1,16 @@
 {#
-    One result in an Insights list: the puzzle's picture and name (GetInsightsPuzzles), what it was, and a number.
+    One puzzle in an Insights list: the shared row in its compact size (puzzle/_row_compact.html.twig, its inputs number, note,
+    bar, meta, facts, lead, under_name, under_facts, href and position pass through). Goes into a <ul class="puzzle-rows-compact">.
     A puzzle the hydrate did not return (a secret one) is never listed.
 
-    Variables: puzzle (InsightsPuzzle), meta (string), number (string), number_note (null|string),
-               situations (list<InsightsSituation>, optional), day_ordinal (int, optional: which result of
-               its day - the "n-th puzzle that day" chip), position (int)
+    Variables: puzzle (InsightsPuzzle or InsightsPuzzleRef), and optional: situations (list<InsightsSituation>) - why it may
+               have gone so, after the other facts; day_ordinal (int): which result of its day, for "n-th puzzle that day"
 #}
-<li class="ins-row">
-    <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-        {{ lazy_puzzle_image(puzzle.image, 'puzzle_small', puzzle.name, position|default(999), 48, 'rounded-2 ins-row__image', 48, puzzle.imageRatio) }}
-        <span class="ins-row__main">
-            <span class="ins-row__name">{{ puzzle.name }}</span>
-            {{ include('puzzle/_name.html.twig', {name: puzzle.name, alternative_names: puzzle.alternativeNames, class: 'ins-row__local text-truncate'}) }}
-            <span class="ins-row__meta">{{ meta }}</span>
-            {% if situations|default([]) is not empty %}
-                <span class="ins-why">
-                    {% for situation in situations|slice(0, 4) %}
-                        <span>{{ ('insights.why.' ~ situation.value)|trans({'%count%': day_ordinal|default(2)}) }}</span>
-                    {% endfor %}
-                </span>
-            {% endif %}
-        </span>
-        <span class="ins-row__num">{{ number }}{% if number_note|default(null) %}<small>{{ number_note }}</small>{% endif %}</span>
-    </a>
-</li>
+{% set why = situations|default([])|slice(0, 4)|map(situation => ('insights.why.' ~ situation.value)|trans({'%count%': day_ordinal|default(2)})) %}
+<li>{{ include('puzzle/_row_compact.html.twig', {
+    puzzle_id: puzzle.puzzleId, name: puzzle.name, image: puzzle.image, ratio: puzzle.imageRatio ?? null,
+    brand: puzzle.manufacturerName ?? puzzle.brandName ?? null, names: puzzle.alternativeNames ?? null,
+    href: href|default(null), number: number, note: note|default(null), bar: bar|default(null),
+    meta: meta|default([]), facts: facts|default([])|merge(why), meta_testid: meta_testid|default(null),
+    lead: lead|default(null), under_name: under_name|default(null), under_facts: under_facts|default(null), position: position|default(999),
+}, with_context = false) }}</li>

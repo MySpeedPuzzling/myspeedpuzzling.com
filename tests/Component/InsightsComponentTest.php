@@ -94,7 +94,7 @@ final class InsightsComponentTest extends WebTestCase
         $component->call('toggleDrill', ['segment' => $segmentId]);
         $drill = $component->render()->crawler()->filter('[data-testid="insights-drill"]');
         self::assertCount(1, $drill);
-        self::assertGreaterThan(0, $drill->filter('.ins-row')->count());
+        self::assertGreaterThan(0, $drill->filter('.puzzle-row-compact')->count());
 
         // Tapping the open row closes it
         $component->call('toggleDrill', ['segment' => $segmentId]);

@@ -232,6 +232,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         $top = $this->frame($browser, '/en/insights/top-findings');
         self::assertResponseIsSuccessful();
         self::assertCount(2, $top->filter('.ins-finding.is-locked'));
+        self::assertCount(2, $top->filter('.ins-finding.is-locked .visually-hidden'), 'the padlock says "members only" to a screen reader too');
         self::assertMatchesRegularExpression('/\d/', $top->filter('[data-testid="insights-finding-try_next"]')->text());
         self::assertMatchesRegularExpression('/\d/', $top->filter('[data-testid="insights-finding-rating_moves"]')->text());
         self::assertStringNotContainsString('Insights Puzzle', (string) $top->html());
@@ -361,7 +362,7 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $metas = $rating->filter('[data-testid="insights-pending-meta"]')->each(static fn (Crawler $meta): string => $meta->text());
-        self::assertContains('15 of 20 solvers · 5 more needed', $metas);
+        self::assertContains('15 of 20 solvers 5 more needed', $metas, 'two facts, the dot between them is the style\'s');
     }
 
     public function testRatingOverTimeShowsNoPlaceAndNothingForAPrivateProfile(): void

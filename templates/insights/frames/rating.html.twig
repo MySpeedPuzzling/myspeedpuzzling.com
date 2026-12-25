@@ -96,34 +96,30 @@
                         {% for list in [{key: 'points', moves: o.moves}, {key: 'hour', moves: o.movesByGainPerHour}] %}
                             {% set shown = list.moves|slice(0, 8) %}
                             {% set max_value = max(shown|map(move => list.key == 'points' ? move.gain : move.gainPerHour)|merge([0.1])) %}
-                            <ul class="ins-list ins-moves__list ins-moves__list--{{ list.key }}">
+                            <ul class="puzzle-rows-compact ins-moves__list ins-moves__list--{{ list.key }}">
                                 {% for move in shown %}
                                     {% set value = list.key == 'points' ? move.gain : move.gainPerHour %}
                                     {% set likely = 'puzzle_intelligence.prediction.window.likely'|trans({'%range%': move.window|prediction_window_range}) %}
-                                    <li class="ins-row ins-row--move">
-                                        <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: move.puzzle.puzzleId}) }}">
-                                            {{ lazy_puzzle_image(move.puzzle.image, 'puzzle_small', move.puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                            <span class="ins-row__main">
-                                                <span class="ins-row__name">{{ include('_label.html.twig', {label: ('insights.rating.kind.' ~ move.kind.value)|trans, class: 'me-1'}, with_context = false) }}{{ move.puzzle.name }}</span>
-                                                <span class="ins-row__meta">
-                                                    {%- if move.kind.value == 'first_try' -%}
-                                                        {{ 'insights.rating.moves.meta.first_try'|trans({'%window%': likely, '%percent%': ((move.fasterThanShare ?? 0) * 100)|round, '%count%': move.solverCount}) }}
-                                                    {%- elseif move.kind.value == 'defend' -%}
-                                                        {{ 'insights.rating.moves.meta.defend'|trans({'%count%': move.daysUntilLeaving ?? 0, '%best%': (move.currentBestSeconds ?? 0)|puzzlingTime}) }}
-                                                    {%- else -%}
-                                                        {{ 'insights.rating.moves.meta.resolve'|trans({'%best%': (move.currentBestSeconds ?? 0)|puzzlingTime, '%window%': likely}) }}
-                                                    {%- endif -%}
-                                                    {%- if move.onShelf %} · {{ 'insights.rating.moves.on_shelf'|trans }}{% endif -%}
-                                                    {%- if move.makesPuzzleCount %} · {{ 'insights.rating.moves.makes_it_count'|trans }}{% endif -%}
-                                                </span>
-                                            </span>
-                                            <span class="ins-gainbar" aria-hidden="true"><span style="width: {{ max(4, (value / max_value * 100)|round) }}%"></span></span>
-                                            {# The likely window is in the meta line; the per-hour list says what it sorts by #}
-                                            <span class="ins-row__num">+{{ move.gain|format_number({fraction_digit: 1}) }}
-                                                {%- if list.key == 'hour' %}<small>{{ 'insights.rating.moves.per_hour'|trans({'%value%': move.gainPerHour|format_number({fraction_digit: 1})}) }}</small>{% endif -%}
-                                            </span>
-                                        </a>
-                                    </li>
+                                    {% set best = (move.currentBestSeconds ?? 0)|puzzlingTime %}
+                                    {% set how = move.kind.value == 'first_try'
+                                        ? 'insights.rating.moves.meta.first_try'|trans({'%window%': likely, '%percent%': ((move.fasterThanShare ?? 0) * 100)|round, '%count%': move.solverCount})
+                                        : (move.kind.value == 'defend'
+                                            ? 'insights.rating.moves.meta.defend'|trans({'%count%': move.daysUntilLeaving ?? 0, '%best%': best})
+                                            : 'insights.rating.moves.meta.resolve'|trans({'%best%': best, '%window%': likely})) %}
+                                    {# The likely window is among the facts; the per-hour list says what it sorts by #}
+                                    {{ include('insights/_result_row.html.twig', {
+                                        puzzle: move.puzzle,
+                                        lead: include('_label.html.twig', {label: ('insights.rating.kind.' ~ move.kind.value)|trans, class: 'me-1'}, with_context = false),
+                                        number: '+' ~ move.gain|format_number({fraction_digit: 1}),
+                                        note: list.key == 'hour' ? 'insights.rating.moves.per_hour'|trans({'%value%': move.gainPerHour|format_number({fraction_digit: 1})}) : null,
+                                        bar: max(4, (value / max_value * 100)|round),
+                                        meta: [
+                                            how|split(' · ')|first,
+                                            move.onShelf ? 'insights.rating.moves.on_shelf'|trans : null,
+                                            how|split(' · ')[1] ?? null,
+                                            move.makesPuzzleCount ? 'insights.rating.moves.makes_it_count'|trans : null,
+                                        ],
+                                    }, with_context = false) }}
                                 {% endfor %}
                             </ul>
                         {% endfor %}
@@ -137,22 +133,18 @@
                 <p class="ins-note">{{ 'insights.rating.strips.note'|trans }}</p>
 
                 <p class="ins-listh">{{ 'insights.rating.pending.title'|trans }}</p>
-                <ul class="ins-list" data-testid="insights-rating-pending">
+                <ul class="puzzle-rows-compact" data-testid="insights-rating-pending">
                     {% for pending in o.pending|slice(0, 5) %}
-                        <li class="ins-row">
-                            <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: pending.puzzle.puzzleId}) }}">
-                                {{ lazy_puzzle_image(pending.puzzle.image, 'puzzle_small', pending.puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                <span class="ins-row__main">
-                                    <span class="ins-row__name">{{ pending.puzzle.name }}</span>
-                                    {# solversNeeded = how many are still missing; the target is the rating's 20 solvers a puzzle #}
-                                    {% set target = constant('SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingFormula::MIN_SOLVERS_PER_PUZZLE') %}
-                                    <span class="ins-row__meta" data-testid="insights-pending-meta">{{ 'insights.rating.pending.meta'|trans({'%have%': pending.solverCount, '%needed%': target, '%count%': max(0, pending.solversNeeded)}) }}</span>
-                                    {# How many puzzlers the puzzle has: not about you #}
-                                    {{ include('_progress.html.twig', {percent: pending.solverCount / target * 100, small: true, class: 'ins-pending-progress'}, with_context = false) }}
-                                </span>
-                                <span class="ins-row__num">{{ pending.gainWhenItCounts >= 0.05 ? '+' ~ pending.gainWhenItCounts|format_number({fraction_digit: 1}) : '±0' }}<small>{{ 'insights.rating.pending.when'|trans }}</small></span>
-                            </a>
-                        </li>
+                        {# solversNeeded = how many are still missing; the target is the rating's 20 solvers a puzzle #}
+                        {% set target = constant('SpeedPuzzling\\Web\\Services\\PuzzleIntelligence\\MspRatingFormula::MIN_SOLVERS_PER_PUZZLE') %}
+                        {{ include('insights/_result_row.html.twig', {
+                            puzzle: pending.puzzle,
+                            number: pending.gainWhenItCounts >= 0.05 ? '+' ~ pending.gainWhenItCounts|format_number({fraction_digit: 1}) : '±0',
+                            note: 'insights.rating.pending.when'|trans,
+                            meta: 'insights.rating.pending.meta'|trans({'%have%': pending.solverCount, '%needed%': target, '%count%': max(0, pending.solversNeeded)})|split(' · '),
+                            meta_testid: 'insights-pending-meta',
+                            under_facts: include('_progress.html.twig', {percent: pending.solverCount / target * 100, small: true, class: 'ins-pending-progress'}, with_context = false),
+                        }, with_context = false) }}
                     {% else %}
                         <li class="ins-row ins-row--empty">{{ 'insights.rating.pending.none'|trans }}</li>
                     {% endfor %}

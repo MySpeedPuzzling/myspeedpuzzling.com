@@ -20,7 +20,7 @@
             <a class="ins-finding{{ locked ? ' is-locked' }}" href="#{{ anchors[finding.section.value] }}"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }} data-testid="insights-finding-{{ finding.code.value }}">
                 <span class="ins-finding__kicker">
                     {{- ('insights.finding.' ~ finding.code.value ~ '.kicker')|trans -}}
-                    {%- if locked %} {{ own_icon('lock', 'line', 'bi') }}{% endif -%}
+                    {%- if locked %} {{ own_icon('lock', 'line', 'bi') }}<span class="visually-hidden"> ({{ 'insights.ask.members_only'|trans }})</span>{% endif -%}
                 </span>
                 <span class="ins-finding__text">
                     {%- if locked -%}

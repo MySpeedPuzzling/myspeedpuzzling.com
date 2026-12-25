@@ -94,7 +94,7 @@ WHERE NOT {$secret}
 ORDER BY p.id
 SQL;
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string, difficulty_score: null|float|string, difficulty_tier: null|int|string, median_time_solo: null|int|string, solo_count: int|string}> $rows */
+        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string, difficulty_score: null|float|string, difficulty_tier: null|int|string, median_time_solo: null|int|string, solo_count: int|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),

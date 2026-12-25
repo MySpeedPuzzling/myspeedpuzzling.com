@@ -55,7 +55,7 @@ $ins-primary-ink: $primary-ink;
     display: inline-flex;
     align-items: center;
     gap: .375rem;
-    min-height: 36px;
+    min-height: 44px;
     padding: .25rem .875rem;
     border: 1px solid $ins-line;
     border-radius: 999px;
@@ -65,6 +65,22 @@ $ins-primary-ink: $primary-ink;
     font-size: .875rem;
     white-space: nowrap;
     text-decoration: none;
+
+    :where(html.platform-android) & {
+        min-height: 48px;
+    }
+
+    // Several lines of them: smaller to look at, 44px to hit - with the gap between the lines nothing overlaps
+    @include media-breakpoint-up(md) {
+        position: relative;
+        min-height: 36px;
+
+        &::before {
+            position: absolute;
+            inset: -5px 0;
+            content: '';
+        }
+    }
 
     &:hover {
         border-color: $primary;
@@ -293,6 +309,12 @@ $ins-primary-ink: $primary-ink;
     font-size: .8125rem;
     font-weight: 600;
     color: $ins-ink-2;
+
+    &__count {
+        color: $ins-muted;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 .ins-dot {
@@ -311,10 +333,11 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
+// Rows without a puzzle (people, piece counts) keep the edges and the lines of .puzzle-rows-compact
 .ins-list {
     display: grid;
     gap: 2px;
-    margin: 0;
+    margin: 0 -.375rem;
     padding: 0;
     list-style: none;
 }
@@ -322,8 +345,8 @@ $ins-primary-ink: $primary-ink;
 .ins-row {
     &__link {
         display: grid;
-        grid-template-columns: 48px minmax(0, 1fr) auto;
-        align-items: center;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
         gap: .625rem;
         padding: .375rem;
         border-radius: 6px;
@@ -336,24 +359,14 @@ $ins-primary-ink: $primary-ink;
         }
     }
 
-    &--move &__link {
-        grid-template-columns: 48px minmax(0, 1fr) auto;
-
-        @include media-breakpoint-up(sm) {
-            grid-template-columns: 48px minmax(0, 1fr) minmax(60px, 140px) auto;
-        }
-    }
-
     &--empty {
         padding: .375rem;
         font-size: .8125rem;
         color: $ins-muted;
     }
 
-    &__image {
-        width: 48px;
-        height: 48px;
-        object-fit: cover;
+    @at-root p#{&}--empty {
+        padding-inline: 0;
     }
 
     &__main {
@@ -367,12 +380,6 @@ $ins-primary-ink: $primary-ink;
         font-weight: 500;
         white-space: nowrap;
         text-overflow: ellipsis;
-    }
-
-    // The name in the viewer's language (puzzle/_name.html.twig), under the main title
-    &__local {
-        font-size: .75rem;
-        color: $ins-ink-2;
     }
 
     &__meta {
@@ -398,41 +405,14 @@ $ins-primary-ink: $primary-ink;
     }
 }
 
-.ins-why {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-
-    span {
-        padding: 0 5px;
-        border-radius: 4px;
-        background: $ins-surface-2;
-        color: $ins-ink-2;
-        font-size: .6875rem;
-    }
+// Straight under a sentence
+.ins-take + .puzzle-rows-compact {
+    margin-top: .5rem;
 }
 
-.ins-gainbar {
-    display: none;
-    position: relative;
-    height: 8px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: $ins-grid;
-
-    @include media-breakpoint-up(sm) {
-        display: block;
-    }
-
-    span {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        border-radius: 4px;
-        background: $ins-you;
-    }
+// The bar beside a number in a list keeps the colour of the charts
+.ins-sec .puzzle-row-bar > span {
+    background: $ins-you;
 }
 
 // --- Lock -------------------------------------------------------------------------------------------------------------

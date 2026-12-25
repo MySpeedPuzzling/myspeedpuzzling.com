@@ -41,16 +41,16 @@
             </div>
             <div>
                 <p class="ins-listh">{{ 'insights.learning.list'|trans }}</p>
-                <ul class="ins-list">
+                <ul class="puzzle-rows-compact">
                     {% for learned in learning.learnedMost %}
                         {% set puzzle = this.puzzle(learned.puzzleId) %}
                         {% if puzzle is not null %}
                             {{ include('insights/_result_row.html.twig', {
                                 puzzle: puzzle,
-                                meta: 'insights.learning.meta'|trans({'%pieces%': puzzle.piecesCount, '%brand%': (puzzle.manufacturerName ?? ''), '%count%': learned.attempts}),
+                                meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), puzzle.manufacturerName, 'insights.learning.attempts'|trans({'%count%': learned.attempts})],
                                 number: 'insights.percent'|trans({'%value%': '−' ~ (learned.gain * 100)|round}),
-                                number_note: learned.firstSeconds|puzzlingTime ~ ' → ' ~ learned.bestSeconds|puzzlingTime,
-                            }) }}
+                                facts: [learned.firstSeconds|puzzlingTime ~ ' → ' ~ learned.bestSeconds|puzzlingTime],
+                            }, with_context = false) }}
                         {% endif %}
                     {% else %}
                         <li class="ins-row ins-row--empty">{{ 'insights.none_in_selection'|trans }}</li>

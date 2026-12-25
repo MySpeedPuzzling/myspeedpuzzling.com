@@ -6,7 +6,8 @@
 {#
     A switch. on = the feature is on - never a "Hide …" switch.
     options: help, help_on / help_off (one of them shown, by the switch's position), more (the long explanation behind ⓘ),
-    row_id (what other pages link to), failed_on (said when switching ON could not be saved), described_by
+    row_id (what other pages link to), failed_on (said when switching ON could not be saved), described_by, input (attributes of the checkbox itself).
+    name = null: a switch that is not sent anywhere (Insights remembers its one on the device)
 #}
 {% macro switch(id, name, checked, label, options = {}) %}
     {%- set o = options -%}
@@ -26,7 +27,7 @@
             {% if o.more|default(null) %}<p class="ns-row-more" id="{{ id }}-more" hidden>{{ o.more }}</p>{% endif %}
         </div>
         <span class="form-check form-switch ns-switch">
-            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="{{ name }}" value="1"{{ checked ? ' checked' }}>
+            <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}"{% if name is not null %} name="{{ name }}"{% endif %} value="1"{{ checked ? ' checked' }}{% for attribute, value in o.input|default({}) %} {{ attribute }}="{{ value }}"{% endfor %}>
         </span>
     </div>
 {% endmacro %}

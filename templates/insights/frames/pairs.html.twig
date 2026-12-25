@@ -16,6 +16,7 @@
     Variables: context (InsightsFrameContext), frame (InsightsPairsFrame)
 #}
 {% import 'insights/_macros.html.twig' as ins %}
+{% import 'settings/_rows.html.twig' as rows %}
 {% set is_member = context.isMember %}
 {% set synergy = frame.synergy %}
 {% set together = frame.together %}
@@ -76,9 +77,12 @@
                     <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\Insights\\InsightsLineUpPeopleController::FRAME_ID') }}" src="{{ path('insights_line_up_people') }}" loading="lazy"></turbo-frame>
                 {% endblock %}
             {% endembed %}
-            <div class="ins-compare form-check form-switch">
-                <label class="form-check-label" for="insights-pairs-compare">{{ 'insights.pairs.compare.label'|trans }}<small>{{ 'insights.pairs.compare.help'|trans }}</small></label>
-                <input class="form-check-input" type="checkbox" role="switch" id="insights-pairs-compare" autocomplete="off" data-insights-pairs-target="compare" data-action="insights-pairs#compare">
+            {# The row of the Settings, with the platform's own switch: it works at once and this device remembers it #}
+            <div class="ins-compare ns-{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}">
+                {{ rows.switch('insights-pairs-compare', null, false, 'insights.pairs.compare.label'|trans, {
+                    help: 'insights.pairs.compare.help'|trans,
+                    input: {autocomplete: 'off', 'data-insights-pairs-target': 'compare', 'data-action': 'insights-pairs#compare'},
+                }) }}
             </div>
         {% endif %}
 
@@ -91,7 +95,7 @@
                     {% for list in [{key: 'pairs', items: together.pairs}, {key: 'teams', items: together.teams}] %}
                         {% if list.items is not empty %}
                             <div>
-                            <p class="ins-listh">{{ ('insights.pairs.list.' ~ list.key)|trans }} ({{ list.items|length }})</p>
+                            <p class="ins-listh">{{ ('insights.pairs.list.' ~ list.key)|trans }} <span class="ins-listh__count">{{ list.items|length }}</span></p>
                             <ul class="ins-list" data-testid="insights-together-{{ list.key }}">
                                 {% for line in list.items %}
                                     {% set verdict = line.verdict.value %}
@@ -100,13 +104,13 @@
                                             <span class="ins-row__main">
                                                 <span class="ins-row__name">
                                                     {{- include('insights/frames/_group_name.html.twig', {synergy: line}) -}}
-                                                    {%- if line.size > 2 and line.teamName is not empty %} <span class="ins-chip ins-chip--small">{{ 'insights.pairs.team_of'|trans({'%count%': line.size}) }}</span>{% endif -%}
+                                                    {%- if line.size > 2 and line.teamName is not empty %} {{ include('_label.html.twig', {label: 'insights.pairs.team_of'|trans({'%count%': line.size}), class: 'ms-1'}, with_context = false) }}{% endif -%}
                                                 </span>
                                                 {% if line.teamName is not empty %}
                                                     <span class="ins-row__meta" data-testid="insights-together-people">{{ include('insights/frames/_partner_names.html.twig', {synergy: line}) }}</span>
                                                 {% endif %}
-                                                <span class="ins-row__meta"><span data-testid="insights-together-count">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
-                                                    {%- if line.lastTogetherAt is not null %}<span data-compare> · {{ line.lastTogetherAt|ago }}</span>{% endif -%}
+                                                <span class="ins-row__meta facts-line facts-line--auto"><span data-testid="insights-together-count">{{ 'insights.pairs.synergy.results'|trans({'%count%': line.resultsTogether}) }}</span>
+                                                    {%- if line.lastTogetherAt is not null %} <span data-compare>{{ line.lastTogetherAt|ago }}</span>{% endif -%}
                                                 </span>
                                                 {% if context.predictionsAllowed and line.ruleSeconds is not null %}
                                                     <span class="ins-row__meta" data-compare data-testid="insights-together-paces">{{ 'insights.pairs.synergy.pace_short'|trans({'%time%': line.ruleSeconds|estimate_time, '%pieces%': line.piecesCount}) }}</span>
@@ -177,22 +181,17 @@
                     {% set shown = list.items|filter(score => score.result.puzzle is not null) %}
                     {% if shown is not empty %}
                         <p class="ins-listh">{{ ('insights.pairs.best.' ~ list.key)|trans }}</p>
-                        <ul class="ins-list" data-testid="insights-pairs-best-{{ list.key }}">
+                        <ul class="puzzle-rows-compact" data-testid="insights-pairs-best-{{ list.key }}">
                             {% for score in shown %}
                                 {% set puzzle = score.result.puzzle %}
-                                <li class="ins-row">
-                                    <a class="ins-row__link" href="{{ puzzle_path_from_result(puzzle.puzzleId, list.type) }}">
-                                        {{ lazy_puzzle_image(puzzle.image, 'puzzle_small', puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                        <span class="ins-row__main">
-                                            <span class="ins-row__name">{{ puzzle.name }}</span>
-                                            <span class="ins-row__meta">{{ 'insights.pairs.best.meta'|trans({'%name%': names[score.result.teamId] ?? '', '%pieces%': puzzle.piecesCount, '%date%': score.result.solvedAt|events_date('yMMMd')}) }}</span>
-                                        </span>
-                                        <span class="ins-row__num">{{ score.result.seconds|puzzlingTime }}<small>
-                                            {%- set percent = ((1 - score.ratio)|abs * 100)|round -%}
-                                            {{- (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}) -}}
-                                        </small></span>
-                                    </a>
-                                </li>
+                                {% set percent = ((1 - score.ratio)|abs * 100)|round %}
+                                {{ include('insights/_result_row.html.twig', {
+                                    puzzle: puzzle,
+                                    href: puzzle_path_from_result(puzzle.puzzleId, list.type),
+                                    number: score.result.seconds|puzzlingTime,
+                                    note: (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}),
+                                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), {text: puzzle.brandName, wide: true}, 'insights.pairs.best.with'|trans({'%name%': names[score.result.teamId] ?? ''}), {text: score.result.solvedAt|events_date('yMMMd'), wide: true}],
+                                }, with_context = false) }}
                             {% endfor %}
                         </ul>
                     {% endif %}

@@ -73,7 +73,7 @@ LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
 ORDER BY p.id
 SQL;
 
-        /** @var list<array{best_seconds: int|string, last_solved_at: string, attempts: int|string, on_shelf: bool|int|string, solo_count: int|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
+        /** @var list<array{best_seconds: int|string, last_solved_at: string, attempts: int|string, on_shelf: bool|int|string, solo_count: int|string, puzzle_id: string, puzzle_name: string, puzzle_image: null|string, image_ratio: null|float|string, brand_name: null|string, pieces_count: int|string, puzzle_secret: bool|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'playerId' => $playerId,
             'before' => $before->format('Y-m-d H:i:s'),

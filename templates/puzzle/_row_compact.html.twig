@@ -1,0 +1,49 @@
+{#
+    A puzzle in a list inside a card, the compact size of the shared row (.puzzle-row-compact in _puzzle-row.scss,
+    docs/features/puzzle-search-filters.md "A puzzle in a list"): the picture 48 px, the name with one number at the end of its
+    line, then the facts - pieces and brand first, the same on every list. Goes into an <li> of a .puzzle-rows-compact.
+
+    Inputs:
+      - puzzle_id, name; image (null|string), ratio (null|float), brand (null|string, for the picture's alt), names
+        (null|PuzzleNames: the name in the viewer's language stands below). Without puzzle_id: a row without a picture and a link
+      - href (optional): the puzzle's page is the default; the whole row opens it
+      - number (string), note (null|string): a few words under the number. A longer note is the first of `facts`
+      - bar (null|int): percent of a bar before the number where the list is wide, a picture of the same number
+      - meta, facts (lists): two lines of facts; a fact is its words, or {text, wide: true} for one that a phone leaves out
+      - lead (markup, optional): before the name, in its line
+      - under_name, under_facts (markup, optional): an estimate, a progress bar
+      - position (int): the first 4 pictures of a page load at once
+      - meta_testid (optional)
+#}
+{%- set linked = puzzle_id|default(null) is not null -%}
+<div class="puzzle-row puzzle-row-compact">
+    {% if linked %}
+        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: puzzle_id, name: name, brand: brand|default(null), image: image|default(null), ratio: ratio|default(null), statuses: null, with_difficulty: false, compact: true, position: position|default(999)}, with_context = false) }}
+    {% endif %}
+    <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
+        <div class="puzzle-row-head">
+            {% if linked -%}
+                <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}" title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
+            {%- else -%}
+                <span class="puzzle-row-name">{{ name }}</span>
+            {%- endif %}
+            {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names}, with_context = false) }}{% endif %}
+        </div>
+        <div class="puzzle-row-time">
+            {% if bar|default(null) is not null %}<span class="puzzle-row-bar" aria-hidden="true"><span style="width: {{ bar }}%"></span></span>{% endif %}
+            <span>{{ number }}{% if note|default(null) %}<small>{{ note }}</small>{% endif %}</span>
+        </div>
+        {{ under_name|default('') }}
+        {% for line in [meta|default([]), facts|default([])] %}
+            {% set line = line|filter(fact => (fact is iterable ? fact.text : fact) is not empty) %}
+            {% if line is not empty %}
+                <div class="{{ loop.first ? 'puzzle-row-meta' : 'puzzle-row-more-facts' }} facts-line facts-line--auto"{% if loop.first and meta_testid|default(null) %} data-testid="{{ meta_testid }}"{% endif %}>
+                    {%- for fact in line -%}
+                        <span{% if fact is iterable and fact.wide|default(false) %} class="d-none d-sm-block"{% endif %}>{{ fact is iterable ? fact.text : fact }}</span>{{ ' ' }}
+                    {%- endfor -%}
+                </div>
+            {% endif %}
+        {% endfor %}
+        {{ under_facts|default('') }}
+    </div>
+</div>

@@ -61,18 +61,18 @@
                 {% else %}
                     {% for list in [{key: 'slow', items: histogram.slowOutliers}, {key: 'fast', items: histogram.fastOutliers}] %}
                         <p class="ins-listh">{{ ('insights.median.list.' ~ list.key)|trans }}</p>
-                        <ul class="ins-list" data-testid="insights-outliers-{{ list.key }}">
+                        <ul class="puzzle-rows-compact" data-testid="insights-outliers-{{ list.key }}">
                             {% for item in list.items %}
                                 {% set puzzle = this.puzzle(item.puzzleId) %}
                                 {% if puzzle is not null %}
                                     {{ include('insights/_result_row.html.twig', {
                                         puzzle: puzzle,
-                                        meta: 'insights.meta.result'|trans({'%pieces%': item.piecesCount, '%brand%': (item.manufacturerName ?? ''), '%date%': item.solvedAt|format_date('medium')}),
+                                        meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: item.solvedAt|format_date('medium'), wide: true}],
                                         number: item.seconds|puzzlingTime,
-                                        number_note: ins.versus(item.residual, 'usual'),
+                                        facts: [ins.versus(item.residual, 'usual')],
                                         situations: item.situations,
                                         day_ordinal: item.dayOrdinal,
-                                    }) }}
+                                    }, with_context = false) }}
                                 {% endif %}
                             {% else %}
                                 <li class="ins-row ins-row--empty">{{ 'insights.none_in_selection'|trans }}</li>

@@ -68,6 +68,161 @@
     }
 }
 
+// A list inside a card (Insights): the smallest size, puzzle/_row_compact. The number stands at the end of the name's line and
+// its short note under it; only the name shares the width with them. No lines between the rows, the whole row opens the puzzle
+$puzzle-rows-compact-narrow: 312px;
+
+.puzzle-rows-compact {
+    display: grid;
+    gap: 2px;
+    margin: 0 -.375rem;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        min-width: 0;
+        container: puzzle-rows-compact / inline-size;
+    }
+}
+
+.puzzle-row.puzzle-row-compact {
+    --puzzle-row-picture: 48px;
+    column-gap: .625rem;
+    align-items: start;
+    padding: .375rem;
+    border-bottom: 0;
+    border-radius: 6px;
+
+    &:has(> .puzzle-row-picture):hover {
+        background: $gray-200;
+    }
+
+    > .puzzle-row-body:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .puzzle-row-image-box {
+        border-radius: 6px;
+    }
+
+    .puzzle-row-body {
+        column-gap: .75rem;
+        align-items: start;
+    }
+
+    .puzzle-row-name {
+        -webkit-line-clamp: 2;
+        font-size: .875rem;
+        line-height: 1.35;
+
+        .label-pill {
+            vertical-align: 1px;
+        }
+    }
+
+    a.puzzle-row-name {
+        text-decoration: none;
+
+        &::after {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            content: '';
+        }
+    }
+
+    .puzzle-name-local {
+        font-size: .75rem;
+    }
+
+    .puzzle-row-time {
+        display: flex;
+        grid-row: 1;
+        grid-column: 2;
+        gap: .75rem;
+        align-items: center;
+        color: $gray-900;
+        font-size: .875rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: right;
+        white-space: nowrap;
+
+        small {
+            display: block;
+            color: $text-soft;
+            font-size: .75rem;
+            font-weight: $font-weight-normal;
+            line-height: 1.5;
+        }
+    }
+
+    // The note stands beside the first line of facts; in a narrow list all facts have the full width under it
+    .puzzle-row-noted > .puzzle-row-time {
+        grid-row: 1 / span 2;
+
+        + * {
+            grid-column: 1;
+        }
+    }
+
+    @container puzzle-rows-compact (max-width: #{$puzzle-rows-compact-narrow}) {
+        // Room for a long word of the name: a long note takes two lines before a word is broken
+        .puzzle-row-noted {
+            grid-template-columns: minmax(6.5rem, 1fr) auto;
+
+            small {
+                white-space: normal;
+            }
+        }
+
+        .puzzle-row-noted > .puzzle-row-time {
+            grid-row: 1;
+
+            + * {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .puzzle-row-meta,
+    .puzzle-row-more-facts {
+        row-gap: 0;
+        margin-top: 0;
+        color: $text-soft;
+        font-size: .75rem;
+        line-height: 1.5;
+    }
+
+    // What is a button of its own stays above the link over the row
+    .est-line {
+        position: relative;
+        z-index: 2;
+    }
+}
+
+// A picture of the number beside it, where there is room
+.puzzle-row-bar {
+    display: none;
+    width: 140px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: $gray-300;
+
+    > span {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        background: $primary;
+    }
+
+    @container puzzle-rows-compact (min-width: 28rem) {
+        display: block;
+    }
+}
+
 // A library card's picture with its select checkbox, the last row of a club's card (organization_collection/_card_loan)
 // The picture stands beside the name and facts, also when the row goes on below them
 .puzzle-row-cover {

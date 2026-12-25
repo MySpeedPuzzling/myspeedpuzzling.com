@@ -80,30 +80,17 @@
             </div>
             <div>
                 <p class="ins-listh">{{ 'insights.improvement.jumps.title'|trans }}</p>
-                <ul class="ins-list" data-testid="insights-improvement-jumps">
+                <ul class="puzzle-rows-compact" data-testid="insights-improvement-jumps">
                     {% for jump in main.biggestJumps %}
-                        {% set meta = 'insights.improvement.jumps.meta'|trans({'%date%': jump.date|events_date('yMMMd'), '%time%': jump.solveSeconds|puzzlingTime}) %}
-                        {% set number = 'insights.percent'|trans({'%value%': '−' ~ (-jump.change * 100)|round}) %}
-                        {% set note = 'insights.improvement.jumps.pace'|trans({'%before%': jump.paceBeforeSeconds|puzzlingTime, '%after%': jump.paceAfterSeconds|puzzlingTime}) %}
+                        {% set row = {
+                            number: 'insights.percent'|trans({'%value%': '−' ~ (-jump.change * 100)|round}),
+                            meta: [jump.date|events_date('yMMMd'), 'insights.improvement.jumps.solved_in'|trans({'%time%': jump.solveSeconds|puzzlingTime})],
+                            facts: ['insights.improvement.jumps.pace'|trans({'%before%': jump.paceBeforeSeconds|puzzlingTime, '%after%': jump.paceAfterSeconds|puzzlingTime})],
+                        } %}
                         {% if jump.puzzle is not null %}
-                            <li class="ins-row">
-                                <a class="ins-row__link" href="{{ path('puzzle_detail', {puzzleId: jump.puzzle.puzzleId}) }}">
-                                    {{ lazy_puzzle_image(jump.puzzle.image, 'puzzle_small', jump.puzzle.name, 999, 48, 'rounded-2 ins-row__image', 48) }}
-                                    <span class="ins-row__main">
-                                        <span class="ins-row__name">{{ jump.puzzle.name }}</span>
-                                        <span class="ins-row__meta">{{ meta }}</span>
-                                    </span>
-                                    <span class="ins-row__num">{{ number }}<small>{{ note }}</small></span>
-                                </a>
-                            </li>
+                            {{ include('insights/_result_row.html.twig', row|merge({puzzle: jump.puzzle}), with_context = false) }}
                         {% else %}
-                            <li class="ins-row ins-row--plain">
-                                <span class="ins-row__main">
-                                    <span class="ins-row__name">{{ 'insights.improvement.jumps.secret'|trans }}</span>
-                                    <span class="ins-row__meta">{{ meta }}</span>
-                                </span>
-                                <span class="ins-row__num">{{ number }}<small>{{ note }}</small></span>
-                            </li>
+                            <li>{{ include('puzzle/_row_compact.html.twig', row|merge({name: 'insights.improvement.jumps.secret'|trans}), with_context = false) }}</li>
                         {% endif %}
                     {% else %}
                         <li class="ins-row ins-row--empty">{{ 'insights.improvement.jumps.none'|trans }}</li>

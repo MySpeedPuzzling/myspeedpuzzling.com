@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Players as the add sheet of the compare page draws them (comparison_add_controller.js): what its avatar needs - the
@@ -21,6 +22,7 @@ readonly final class ComparisonPersonOptions
     public function __construct(
         private GetComparisonPeople $getComparisonPeople,
         private ImageThumbnailTwigExtension $imageThumbnail,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -57,7 +59,7 @@ readonly final class ComparisonPersonOptions
                     'label' => PlayerDisplayName::of($player->playerName, $code),
                     'code' => $code,
                     'country' => $player->playerCountry?->name,
-                    'countryName' => $player->playerCountry?->value,
+                    'countryName' => $player->playerCountry?->localizedName($this->translator->getLocale()),
                     'avatar' => $player->playerAvatar !== null ? $this->imageThumbnail->thumbnailUrl($player->playerAvatar, 'puzzle_small') : null,
                     'favorite' => isset($favorites[strtolower($player->playerId)]),
                 ];

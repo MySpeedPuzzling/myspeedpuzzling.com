@@ -27,12 +27,12 @@
             <span class="players-card-face" aria-hidden="true">{{ name|trim('#')|first|upper }}</span>
         {%- endif -%}
         {%- if player.countryCode -%}
-            <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.value }}" aria-hidden="true"></span>
+            <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.localizedName(app.request.locale) }}" aria-hidden="true"></span>
         {%- endif -%}
     </span>
     <div class="players-card-who">
         <h2 class="players-card-title" id="players-card-name"><a href="{{ path('player_profile', {playerId: player.playerId}) }}" data-turbo-frame="_top">{{ name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>
-        {% if player.countryCode %}<span class="visually-hidden">{{ player.countryCode.value }}</span>{% endif %}
+        {% if player.countryCode %}<span class="visually-hidden">{{ player.countryCode.localizedName(app.request.locale) }}</span>{% endif %}
         {% if shows_level or tier is not null %}
             <div class="players-card-facts">
                 {% if shows_level %}

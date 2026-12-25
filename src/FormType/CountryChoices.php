@@ -8,11 +8,16 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The country choices of the event forms (the same groups as CompetitionFormType's): the most common countries first,
- * then every country - label => lower-case code, each option with its flag (`choiceAttr()`).
+ * The country choices of the event forms: the most common countries first, then every country by its name in the page's
+ * language - label => lower-case code, each option with its flag (`choiceAttr()`).
  */
 readonly final class CountryChoices
 {
+    /**
+     * The picker finds a country by its English name too (`data-alias` of choiceAttr()): "Germany" on a Czech page
+     */
+    public const array TOM_SELECT_OPTIONS = ['searchField' => ['text', 'alias']];
+
     private const array MOST_COMMON = ['cz', 'sk', 'pl', 'de', 'at', 'no', 'fi', 'us', 'ca', 'fr', 'nz', 'es', 'nl', 'pt', 'gb'];
 
     public function __construct(
@@ -25,25 +30,16 @@ readonly final class CountryChoices
      */
     public function choices(): array
     {
+        $names = CountryCode::choices($this->translator->getLocale());
         $common = [];
 
         foreach (self::MOST_COMMON as $code) {
-            $country = CountryCode::fromCode($code);
-
-            if ($country !== null) {
-                $common[$country->value] = $country->name;
-            }
-        }
-
-        $all = [];
-
-        foreach (CountryCode::cases() as $country) {
-            $all[$country->value] = $country->name;
+            $common[$names[$code]] = $code;
         }
 
         return [
             $this->translator->trans('forms.country_most_common') => $common,
-            $this->translator->trans('forms.country_all') => $all,
+            $this->translator->trans('forms.country_all') => array_flip($names),
         ];
     }
 
@@ -52,6 +48,9 @@ readonly final class CountryChoices
      */
     public static function choiceAttr(string $countryCode): array
     {
-        return ['data-icon' => 'fi fi-' . $countryCode];
+        return [
+            'data-icon' => 'fi fi-' . $countryCode,
+            'data-alias' => CountryCode::fromCode($countryCode)->value ?? '',
+        ];
     }
 }

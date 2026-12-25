@@ -51,6 +51,7 @@
                 </div>
             {% else %}
                 {% set name = player_display_name(candidate.playerName, candidate.playerCode) %}
+                {% set country = candidate.playerCountry ? candidate.playerCountry.localizedName(app.request.locale) : null %}
                 {% set viewer_top = this.viewerTopPercent(candidate) %}
 
                 <div class="cmp-similar-card" data-testid="comparison-similar-candidate">
@@ -59,12 +60,12 @@
                         name: name,
                         avatar: candidate.playerAvatar,
                         country_code: candidate.playerCountry ? candidate.playerCountry.name : null,
-                        country_name: candidate.playerCountry ? candidate.playerCountry.value : null,
+                        country_name: country,
                         size: 'xl',
                     }) }}
 
                     <h3 class="cmp-similar-name">{{ name }}</h3>
-                    <p class="cmp-similar-meta">#{{ candidate.playerCode }}{% if candidate.playerCountry %} · {{ candidate.playerCountry.value }}{% endif %}</p>
+                    <p class="cmp-similar-meta">#{{ candidate.playerCode }}{% if country %} · {{ country }}{% endif %}</p>
 
                     {% if candidate.skillTier %}
                         {% set tier = candidate.skillTier.name|lower %}

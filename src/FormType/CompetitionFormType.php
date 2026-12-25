@@ -40,6 +40,7 @@ final class CompetitionFormType extends AbstractType
         private readonly TranslatorInterface $translator,
         private readonly Connection $database,
         private readonly ImageThumbnailTwigExtension $imageThumbnail,
+        private readonly CountryChoices $countryChoices,
     ) {
     }
 
@@ -81,42 +82,15 @@ final class CompetitionFormType extends AbstractType
             'required' => false,
         ]);
 
-        $allCountries = [];
-        foreach (CountryCode::cases() as $country) {
-            $allCountries[$country->value] = $country->name;
-        }
-
-        $countries = [
-            $this->translator->trans('forms.country_most_common') => [
-                CountryCode::cz->value => CountryCode::cz->name,
-                CountryCode::sk->value => CountryCode::sk->name,
-                CountryCode::pl->value => CountryCode::pl->name,
-                CountryCode::de->value => CountryCode::de->name,
-                CountryCode::at->value => CountryCode::at->name,
-                CountryCode::no->value => CountryCode::no->name,
-                CountryCode::fi->value => CountryCode::fi->name,
-                CountryCode::us->value => CountryCode::us->name,
-                CountryCode::ca->value => CountryCode::ca->name,
-                CountryCode::fr->value => CountryCode::fr->name,
-                CountryCode::nz->value => CountryCode::nz->name,
-                CountryCode::es->value => CountryCode::es->name,
-                CountryCode::nl->value => CountryCode::nl->name,
-                CountryCode::pt->value => CountryCode::pt->name,
-                CountryCode::gb->value => CountryCode::gb->name,
-            ],
-            $this->translator->trans('forms.country_all') => $allCountries,
-        ];
-
         $builder->add('locationCountryCode', ChoiceType::class, [
             'label' => 'competition.form.country',
-            'choices' => $countries,
+            'choices' => $this->countryChoices->choices(),
             'required' => false,
             'placeholder' => 'competition.form.country_placeholder',
             'autocomplete' => true,
             'choice_translation_domain' => false,
-            'choice_attr' => static function (string $countryCode): array {
-                return ['data-icon' => 'fi fi-' . $countryCode];
-            },
+            'choice_attr' => CountryChoices::choiceAttr(...),
+            'tom_select_options' => CountryChoices::TOM_SELECT_OPTIONS,
         ]);
 
         $builder->add('dateFrom', DateType::class, [

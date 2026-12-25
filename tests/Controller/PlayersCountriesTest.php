@@ -47,7 +47,7 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertSame('Germany', trim($crawler->filter(self::MOST_ACTIVE . ' .players-tile-country')->first()->text()));
         self::assertSame('/en/puzzlers?scope=de', $crawler->filter(self::MOST_ACTIVE . ' .players-tile')->first()->attr('href'));
         self::assertStringContainsString('active of 400', $crawler->filter(self::MOST_ACTIVE . ' .players-tile')->first()->text());
-        self::assertSame('United States of America', trim($crawler->filter(self::MOST_PUZZLERS . ' .players-tile-country')->first()->text()));
+        self::assertSame('United States', trim($crawler->filter(self::MOST_PUZZLERS . ' .players-tile-country')->first()->text()));
 
         // Rising: Slovakia doubled its solves, but from 5 - Austria (+50 %) leads
         $rising = $crawler->filter(self::RISING . ' .players-tile');

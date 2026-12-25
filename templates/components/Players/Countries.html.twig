@@ -8,10 +8,10 @@
     {%- set change = statistics.solvesChangePercent -%}
     {%- set current = scope.country == country -%}
     <li id="country-tile-{{ order }}-{{ country.name }}">
-        <a class="players-tile{{ current ? ' is-current' }}" href="{{ path('players', {scope: country.name}) }}" title="{{ country.value }}"{% if current %} aria-current="true"{% endif %}>
+        <a class="players-tile{{ current ? ' is-current' }}" href="{{ path('players', {scope: country.name}) }}" title="{{ country.localizedName(app.request.locale) }}"{% if current %} aria-current="true"{% endif %}>
             <span class="players-tile-name">
                 <i class="fi fi-{{ country.name }}" aria-hidden="true"></i>
-                <span class="players-tile-country">{{ country.value }}</span>
+                <span class="players-tile-country">{{ country.localizedName(app.request.locale) }}</span>
             </span>
             {% if order == 'rising' %}
                 <span class="players-tile-value">{{ change > 0 ? '+' }}{{ change|plain_number }}%</span>
@@ -109,7 +109,7 @@
                             <th scope="row">
                                 <a href="{{ path('players', {scope: statistics.country.name}) }}"{% if current %} aria-current="true"{% endif %}>
                                     <i class="fi fi-{{ statistics.country.name }}" aria-hidden="true"></i>
-                                    <span>{{ statistics.country.value }}</span>
+                                    <span>{{ statistics.country.localizedName(app.request.locale) }}</span>
                                 </a>
                             </th>
                             <td>{{ statistics.registeredPlayers|plain_number }}</td>

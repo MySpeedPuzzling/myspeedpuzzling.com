@@ -62,6 +62,7 @@ final class LeagueWizardPlacesFormType extends AbstractType
             'autocomplete' => true,
             'choice_translation_domain' => false,
             'choice_attr' => CountryChoices::choiceAttr(...),
+            'tom_select_options' => CountryChoices::TOM_SELECT_OPTIONS,
         ]);
 
         $builder->add('firstNight', DateType::class, [

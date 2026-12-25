@@ -81,6 +81,18 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertStringContainsString('(Schweiz)', (string) $crawler->filter('meta[name="description"]')->attr('content'));
     }
 
+    public function testAPlayersCountryIsInThePagesLanguage(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/de/spieler-profil/' . PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        self::assertResponseIsSuccessful();
+        $page = $crawler->filter('main')->html();
+        self::assertStringContainsString('Deutschland', $page);
+        self::assertStringNotContainsString('Germany', $page);
+    }
+
     public function testFiltersNarrowTheCountryAndAreNotForTheIndex(): void
     {
         $browser = self::createClient();

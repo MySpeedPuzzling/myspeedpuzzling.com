@@ -447,7 +447,7 @@ final class MarketplaceListing
             'condition' => $this->condition === '' ? [] : $chosen('marketplace.condition.' . $this->condition),
             'offer' => $this->listingType === '' ? [] : $chosen('marketplace.listing_type.' . $this->listingType),
             'country' => $this->sellerCountry === '' ? [] : [
-                FilterPill::chosen($pill->key, $pill->icon, CountryCode::fromCode($this->sellerCountry)->value ?? $this->sellerCountry, isName: true, flag: $this->sellerCountry),
+                FilterPill::chosen($pill->key, $pill->icon, CountryCode::fromCode($this->sellerCountry)?->localizedName($this->translator->getLocale()) ?? $this->sellerCountry, isName: true, flag: $this->sellerCountry),
             ],
             'event' => $this->getChosenEvent() === null ? [] : $chosen($this->getChosenEvent()->shortName, true),
             'difficulty' => array_map(
@@ -967,28 +967,18 @@ final class MarketplaceListing
             $this->translator->trans('sell_swap_list.settings.region.north_america') => $northAmerica,
         ];
 
-        $usedCodes = [];
-        foreach ($groups as $countries) {
-            foreach ($countries as $country) {
-                $usedCodes[] = $country->name;
-            }
-        }
-
-        $restOfWorld = [];
-        foreach (CountryCode::cases() as $country) {
-            if (!in_array($country->name, $usedCodes, true)) {
-                $restOfWorld[] = $country;
-            }
-        }
-
-        $groups[$this->translator->trans('sell_swap_list.settings.region.rest_of_world')] = $restOfWorld;
-
+        $names = CountryCode::choices($this->translator->getLocale());
+        $restOfWorld = $names;
         $choices = [];
+
         foreach ($groups as $groupName => $countries) {
             foreach ($countries as $country) {
-                $choices[$groupName][$country->name] = $country->value;
+                $choices[$groupName][$country->name] = $names[$country->name];
+                unset($restOfWorld[$country->name]);
             }
         }
+
+        $choices[$this->translator->trans('sell_swap_list.settings.region.rest_of_world')] = $restOfWorld;
 
         return $choices;
     }

@@ -12,5 +12,5 @@
 {% endfor %}
 {% if candidate.linked %}{% set parts = parts|merge(['online_venue.attendance.has_account'|trans]) %}{% elseif candidate.invited %}{% set parts = parts|merge(['online_venue.attendance.account_asked'|trans]) %}{% endif %}
 {% if facts is not null and facts.replacedBy %}{% set parts = parts|merge(['online_venue.attendance.replaced_by'|trans({'%name%': facts.replacedBy})]) %}{% elseif candidate.used %}{% set parts = parts|merge([('online_venue.attendance.' ~ (candidate.arrived ? 'used' : (candidate.turnedAway ? 'turned_away' : 'opened_link')))|trans]) %}{% endif %}
-{% if facts is not null and facts.country %}<span class="shadow-custom fi fi-{{ facts.country.name }} me-1" aria-hidden="true"></span><span class="visually-hidden">{{ facts.country.value }}, </span>{% endif %}
+{% if facts is not null and facts.country %}<span class="shadow-custom fi fi-{{ facts.country.name }} me-1" aria-hidden="true"></span><span class="visually-hidden">{{ facts.country.localizedName(app.request.locale) }}, </span>{% endif %}
 {{- parts is empty ? ((without_list ?? false) ? 'online_venue.attendance.no_facts_open' : 'online_venue.attendance.no_facts')|trans : parts|join(' · ') -}}

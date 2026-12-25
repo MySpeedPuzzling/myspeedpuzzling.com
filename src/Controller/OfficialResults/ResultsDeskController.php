@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -70,7 +71,7 @@ final class ResultsDeskController extends AbstractController
         name: 'results_desk',
         requirements: ['roundId' => FirstTryConflictsController::ID_REQUIREMENT],
     )]
-    public function __invoke(string $roundId): Response
+    public function __invoke(Request $request, string $roundId): Response
     {
         $round = $this->roundRepository->get($roundId);
         $competitionId = $round->competition->id->toString();
@@ -99,11 +100,6 @@ final class ResultsDeskController extends AbstractController
         $planned = $this->plannedRoundPuzzles->ofRound($roundId, $overview->puzzleFormat, $overview->puzzlesToSolve);
 
         $notCountedIn = $overview->isLeagueNight && $overview->category !== 'solo' ? $this->substituteNightsNotCounted->ofRound($roundId) : [];
-
-        $countries = [];
-        foreach (CountryCode::cases() as $country) {
-            $countries[$country->name] = $country->value;
-        }
 
         // The declared advancement steps this round feeds (competition toolkit A8) - a banner with presets; none = the desk
         // as it always was
@@ -160,7 +156,7 @@ final class ResultsDeskController extends AbstractController
                 ...($notCountedIn !== [] ? ['substituteNotCountedIn' => $notCountedIn] : []),
                 'mercure' => $this->subscription->forRound($roundId),
             ],
-            'countries' => $countries,
+            'countries' => CountryCode::choices($request->getLocale()),
             'nothing_goes_on' => $nothingGoesOn,
             // Solved in advance and held until the round has ended (venue-parts.md §7), for the hosts only: how many, and that
             // the question before publishing does not call them missing

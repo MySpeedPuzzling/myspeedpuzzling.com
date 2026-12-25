@@ -87,7 +87,7 @@
         {% set parts %}
             {% if by_country %}
                 {% set field %}
-                    <select class="form-select" data-controller="country-select" data-partner-finder-target="country" data-action="change->partner-finder#filter" aria-label="{{ country_words }}">
+                    <select class="form-select" data-controller="country-select" data-search-hint="{{ 'forms.search'|trans }}" data-partner-finder-target="country" data-action="change->partner-finder#filter" aria-label="{{ country_words }}">
                         <option value="">{{ 'partner_finder.page.all_countries'|trans }}</option>
                         {% for country in countries %}
                             <option value="{{ country.code }}" data-icon="fi fi-{{ country.code }}">{{ country.name }} ({{ country.count|plain_number }})</option>

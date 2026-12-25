@@ -511,6 +511,13 @@ $dr-meter-track: #cde2fb;
     font-size: $font-size-xs;
   }
 
+  // "04.09.2026 12:00:00 by Anna Example": one line in the table, wider than a small phone
+  .dr-saved {
+    @include media-breakpoint-up(md) {
+      white-space: nowrap;
+    }
+  }
+
   @include media-breakpoint-down(md) {
     thead {
       @include visually-hidden();

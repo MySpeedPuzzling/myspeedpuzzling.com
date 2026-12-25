@@ -466,7 +466,7 @@
                             </td>
                             <td data-label="Saved">
                                 {% for copy in [{at: case.trackedAtA, tracker: case.trackerA}, {at: case.trackedAtB, tracker: case.trackerB}] %}
-                                    <div class="text-nowrap">
+                                    <div class="dr-saved">
                                         {{ copy.at|date('d.m.Y H:i:s') }}
                                         {% if copy.tracker.id != case.playerId %}<span class="dr-by">by {{ helpers.person(copy.tracker) }}</span>{% endif %}
                                     </div>

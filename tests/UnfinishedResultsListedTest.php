@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -86,7 +87,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
 
         self::assertSame(1, substr_count($html, 'data-testid="calendar-unfinished-pill"'));
         self::assertSame(1, substr_count($html, self::BADGE));
-        self::assertStringContainsString('479 / 500 pcs', $html);
+        self::assertStringStartsWith('479 / 500 pcs', new Crawler($html)->filter('[data-testid="calendar-day-results"] [' . self::BADGE . ']')->text());
     }
 
     public function testTheRecapShowsWhatWasPlacedAndLinksTheRoundResults(): void
@@ -138,7 +139,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::BADGE));
-        self::assertStringContainsString('321 / 500 pcs', $content);
+        self::assertStringStartsWith('321 / 500 pcs', $this->browser->getCrawler()->filter('.result-row [' . self::BADGE . ']')->text());
     }
 
     /**

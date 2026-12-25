@@ -1,32 +1,37 @@
 {#
     "Hidden for now" (docs/features/hidden-results.md §6) - the player's OWN profile only (PlayerProfileController loads
-    hidden_results only there). The tracker's rows carry the actions; a co-puzzler's rows are read-only.
+    hidden_results only there). The rows of the puzzle lists (docs/features/result-row.md); the tracker's carry the actions,
+    a co-puzzler's are read-only. Nothing is a link: neither the result nor, while it is secret, its puzzle has a page yet.
 #}
-<section id="hidden-results" class="card card-body mb-3" data-testid="hidden-results">
+<section id="hidden-results" class="mb-4" data-testid="hidden-results">
     {{ include('_part_head.html.twig', {title: 'hidden_results.block.title'|trans, note: 'hidden_results.block.intro'|trans}, with_context = false) }}
 
-    <ul class="list-unstyled mb-0">
+    <ul class="result-rows result-rows-small list-unstyled mb-0">
         {% for row in hidden_results %}
-            <li class="border-top pt-2 mt-2" data-testid="hidden-result-row" data-hidden-result-id="{{ row.id }}">
-                <div class="d-flex gap-2 align-items-start">
-                    {% if row.puzzleImage is not null %}
-                        <img src="{{ row.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="48" height="48" class="rounded flex-shrink-0" style="object-fit: cover;" loading="lazy">
+            {% set puzzle_name = row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName %}
+            <li data-testid="hidden-result-row" data-hidden-result-id="{{ row.id }}">
+                <div class="puzzle-row puzzle-row-small">
+                    {# A puzzle kept secret: no picture, and nothing here is told which puzzle it is #}
+                    {% if not row.secretPuzzle %}
+                        {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzleId, name: puzzle_name, brand: row.manufacturerName, image: row.puzzleImage, ratio: null, statuses: null, with_difficulty: false, small: true, position: loop.index}, with_context = false) }}
                     {% endif %}
-                    <div class="flex-grow-1 min-w-0">
-                        <div class="fw-semibold text-truncate">{{ row.secretPuzzle ? 'hidden_results.block.secret_puzzle'|trans : row.puzzleName }}</div>
-                        <div class="fs-sm text-muted">
-                            {% if row.manufacturerName is not null %}{{ row.manufacturerName }} · {% endif %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}
-                            {% if row.kind.value == 'relax' %}
-                                · {{ 'badge.relax'|trans }}
-                            {% elseif row.kind.value == 'unfinished' %}
-                                · {{ row.piecesPlaced ?? '?' }} / {{ row.piecesCount }}
-                            {% elseif row.time is not null %}
-                                · {{ row.time }}
-                            {% endif %}
-                            {% if row.firstAttempt %} · {{ 'first_attempt'|trans }}{% endif %}
+                    <div class="puzzle-row-body">
+                        <span class="puzzle-row-name" title="{{ puzzle_name }}">{{ puzzle_name }}</span>
+                        <div class="puzzle-row-meta facts-line facts-line--auto">
+                            <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</span>
+                            {% if row.manufacturerName is not null %}<span>{{ row.manufacturerName }}</span>{% endif %}
                         </div>
+                        <span class="puzzle-row-time">
+                            {%- if row.kind.value == 'relax' -%}
+                                {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
+                            {%- elseif row.kind.value == 'unfinished' and row.piecesPlaced is not null -%}
+                                {{ include('_unfinished_result_badge.html.twig', {placed: row.piecesPlaced, total: row.piecesCount, quiet_unit: true}, with_context = false) }}
+                            {%- else -%}
+                                {{ row.seconds is not null ? row.seconds|puzzlingTime : row.time }}
+                            {%- endif -%}
+                        </span>
                         {% if not row.isTracker %}
-                            <div class="fs-sm text-muted">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
+                            <div class="puzzle-row-meta">{{ 'hidden_results.block.added_by'|trans({'%player%': row.trackerName != '' ? row.trackerName : 'hidden_results.block.private_player'|trans}) }}</div>
                         {% endif %}
                         {% set until_words %}
                             {#- A secret round puzzle the viewer sees: shown no earlier than its reveal (docs/features/hidden-results.md §8) -#}
@@ -40,20 +45,23 @@
                                 {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
                             {%- endif -%}
                         {% endset %}
-                        {{ include('_label.html.twig', {kind: 'private', label: until_words, class: 'mt-1', attributes: {'data-testid': 'hidden-result-badge'}}, with_context = false) }}
-                        {% if row.needsAttention %}
-                            {{ include('_notice.html.twig', {
-                                kind: 'waiting',
-                                text: (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans,
-                                inside: true,
-                                testid: 'hidden-result-needs-attention',
-                            }, with_context = false) }}
-                        {% endif %}
+                        <div class="puzzle-row-facts">
+                            {% if row.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}
+                            {{ include('_label.html.twig', {kind: 'private', label: until_words, attributes: {'data-testid': 'hidden-result-badge'}}, with_context = false) }}
+                        </div>
                     </div>
                 </div>
 
+                {% if row.needsAttention %}
+                    {{ include('_notice.html.twig', {
+                        kind: 'waiting',
+                        text: (row.firstTryTaken ? 'hidden_results.block.first_try_taken' : 'hidden_results.block.refused')|trans,
+                        inside: true,
+                        testid: 'hidden-result-needs-attention',
+                    }, with_context = false) }}
+                {% endif %}
                 {% if row.isTracker %}
-                    <div class="d-flex flex-wrap gap-2 mt-2">
+                    <div class="result-rows-buttons">
                         {% if row.needsAttention and row.firstTryTaken %}
                             <form method="post" action="{{ path('hidden_result_not_first_try', {hiddenResultId: row.id}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('hidden_results') }}">

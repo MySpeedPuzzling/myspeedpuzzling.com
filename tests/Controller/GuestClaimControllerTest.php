@@ -67,6 +67,20 @@ final class GuestClaimControllerTest extends WebTestCase
         $this->assertSelectorTextContains('body', 'confirmed you are “Michael”');
     }
 
+    public function testAnUnfinishedResultIsNotCalledRelax(): void
+    {
+        $browser = self::createClient();
+        $timeId = $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['Michael'], '01:00:00');
+        self::getContainer()->get(Connection::class)->update('puzzle_solving_time', ['seconds_to_solve' => null, 'pieces_placed' => 412], ['id' => $timeId]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $row = $browser->request('GET', '/en/pairs-and-teams/find-me/' . PlayerFixture::PLAYER_WITH_STRIPE . '?guest=g:michael')->filter('[data-testid="guest-claim-results"] tbody tr');
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('412', $row->filter('[data-testid="unfinished-result"]')->text());
+        self::assertStringNotContainsString('Relax', $row->text());
+    }
+
     public function testThePlayerCannotAnswerTheirOwnClaimNorSeeAPrivatePersonsGuests(): void
     {
         $browser = self::createClient();

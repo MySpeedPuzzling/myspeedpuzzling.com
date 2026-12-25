@@ -129,6 +129,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Puzzle Tracker tags typed together (`#PairsSpeed#SpeedPuzzling`) are read as one tag - split them
 - [ ] Widening the teammates' duplicate detection to near copies (1-10 s apart)
 - [ ] Look at the entry card, the list and the preview on a phone and in both apps
+- [ ] The preview calls an unfinished relay "Relax": `GetGuestClaims` does not read that a result is a relay (unfinished
+      results without one are right since 2026-12-25)
 
 ## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back

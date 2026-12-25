@@ -411,3 +411,72 @@
         }
     }
 }
+
+// A few results in the rows of the puzzle lists at every width (the day of a calendar, "Hidden for now"): one white card, the
+// picture 56 px, the time at the end of the name's line, a button beside or buttons under the row
+.result-rows-small {
+    > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: .5rem;
+        padding-inline: 1rem;
+
+        + li {
+            border-top: 1px solid $gray-300;
+        }
+    }
+
+    @include list-edge-to-edge('> li');
+
+    > li > .notice {
+        flex: 1 0 100%;
+        margin: 0 0 .75rem;
+    }
+
+    .puzzle-row {
+        flex: 1 1 0;
+        min-width: 0;
+        border-bottom: 0;
+
+        // A row without a picture
+        > .puzzle-row-body:first-child {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .puzzle-row-time {
+        grid-row: 1;
+        grid-column: 2;
+        padding-left: .75rem;
+        color: $gray-900;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+        white-space: nowrap;
+
+        a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+
+        // "412 / 500": on the narrowest phones the name needs the room of "pcs"
+        .unfinished-result-unit {
+            @media (max-width: 359.98px) {
+                display: none;
+            }
+        }
+    }
+}
+
+.result-rows-buttons {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-bottom: .75rem;
+}

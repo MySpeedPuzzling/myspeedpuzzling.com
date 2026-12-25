@@ -124,66 +124,61 @@
                     </button>
                 {% endset %}
                 {{ include('_part_head.html.twig', {title: selectedDate|format_datetime('full', 'none'), level: 3, aside: clear_selection, class: 'mt-4'}, with_context = false) }}
-                <div class="card">
-                    <div class="card-body">
-                        {% if this.selectedDaySolvings is empty %}
-                            {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
-                        {% else %}
-                            <ul class="list-unstyled mb-0">
-                                {% for solve in this.selectedDaySolvings %}
-                                    <li class="d-flex align-items-start gap-3 py-2 border-bottom">
-                                        <a href="{{ puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) }}" class="flex-shrink-0 diff-corner-host">
-                                            {{ lazy_puzzle_image(
-                                                solve.puzzleImage,
-                                                'puzzle_small',
-                                                'puzzle_img_alt'|trans({'%puzzle%': solve.manufacturerName ~ ' ' ~ solve.puzzleName}),
-                                                loop.index,
-                                                56,
-                                                'rounded-2',
-                                                null,
-                                                solve.puzzleImageRatio
-                                            ) }}
-
-                                            {% if this.selectedDayDifficultyTiers is not null %}
-                                                {{ include('_difficulty_corner.html.twig', {tier: this.selectedDayDifficultyTiers[solve.puzzleId] ?? null}) }}
-                                            {% endif %}
-                                        </a>
-                                        <div class="flex-grow-1">
-                                            <div class="small fw-semibold">
-                                                <a href="{{ puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) }}" class="text-decoration-none">{{ solve.puzzleName }}</a>
-                                            </div>
-                                            <div class="small text-muted">
-                                                {{ solve.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': solve.piecesCount })|raw }}
-                                            </div>
-                                            <div class="small mt-1 d-flex flex-wrap gap-2 align-items-center">
-                                                {% if solve.players is null %}
-                                                    <span class="badge" style="background-color: {{ categoryColors.solo }};">{{ 'activity_calendar.legend_solo'|trans }}</span>
-                                                {% elseif solve.players|length + solve.anonymousCount == 2 %}
-                                                    <span class="badge" style="background-color: {{ categoryColors.duo }};">{{ 'activity_calendar.legend_duo'|trans }}</span>
-                                                {% else %}
-                                                    <span class="badge" style="background-color: {{ categoryColors.team }};">{{ 'activity_calendar.legend_team'|trans }}</span>
-                                                {% endif %}
-
-                                                {% if solve.firstAttempt %}
-                                                    <span class="activity-calendar-first-attempt" title="{{ 'activity_calendar.first_attempt_marker'|trans }}">★</span>
-                                                {% endif %}
-
-                                                {% if solve.time is not null %}
-                                                    <span class="text-muted">{{ own_icon('time', 'line', 'bi') }} {{ solve.time|puzzlingTime }}</span>
-                                                {% elseif solve.isUnfinished %}
-                                                    {{ include('_unfinished_result_badge.html.twig', {placed: solve.piecesPlaced, total: solve.piecesCount, finished_later: solve.finishedLaterSeconds}) }}
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                        {% if logged_user.profile is not null and solve.isEditableBy(logged_user.profile.playerId) %}
-                                            {% include '_edit_time_button.html.twig' with {timeId: solve.timeId, context: 'profile'} only %}
-                                        {% endif %}
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        {% endif %}
+                {% if this.selectedDaySolvings is empty %}
+                    <div class="card card-body">
+                        {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
                     </div>
-                </div>
+                {% else %}
+                    {# The rows of the puzzle lists at every width: the calendar's column is too narrow for the table of results #}
+                    <ul class="result-rows result-rows-small list-unstyled mb-0" data-testid="calendar-day-results">
+                        {% for solve in this.selectedDaySolvings %}
+                            {% set people_count = solve.players is null ? 1 : solve.players|length + solve.anonymousCount %}
+                            {% set category = people_count == 1 ? 'solo' : (people_count == 2 ? 'duo' : 'team') %}
+                            {% set puzzle_url = puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) %}
+                            <li data-controller="row-link" data-action="click->row-link#open">
+                                <div class="puzzle-row puzzle-row-small">
+                                    {{ include('puzzle/_row_picture.html.twig', {
+                                        puzzle_id: solve.puzzleId, name: solve.puzzleName, brand: solve.manufacturerName, image: solve.puzzleImage, ratio: solve.puzzleImageRatio,
+                                        statuses: null,
+                                        with_difficulty: this.selectedDayDifficultyTiers is not null,
+                                        tier: this.selectedDayDifficultyTiers[solve.puzzleId] ?? null,
+                                        small: true, position: loop.index, href: puzzle_url,
+                                    }, with_context = false) }}
+                                    <div class="puzzle-row-body">
+                                        <a class="puzzle-row-name" href="{{ puzzle_url }}" title="{{ solve.puzzleName }}">{{ solve.puzzleName }}</a>
+                                        <div class="puzzle-row-meta facts-line facts-line--auto">
+                                            <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': solve.piecesCount})|raw }}</span>
+                                            <span>{{ solve.manufacturerName }}</span>
+                                        </div>
+                                        <div class="puzzle-row-facts">
+                                            {# The dot of the legend under the month #}
+                                            <span><span class="activity-calendar-dot me-1" style="background-color: {{ categoryColors[category] }};" aria-hidden="true"></span>{{ ('activity_calendar.legend_' ~ category)|trans }}</span>
+                                            {% if solve.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification'}, with_context = false) }}{% endif %}
+                                            {% if solve.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif %}
+                                            {% if solve.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif %}
+                                        </div>
+                                        <span class="puzzle-row-time">
+                                            <a href="{{ path('puzzle_result_detail', {timeId: solve.timeId}) }}" rel="nofollow" data-row-link-target="link" data-turbo-frame="modal-frame">
+                                                {%- if solve.time is not null -%}
+                                                    {{ solve.time|puzzlingTime }}
+                                                {%- elseif solve.isUnfinished -%}
+                                                    {{ include('_unfinished_result_badge.html.twig', {placed: solve.piecesPlaced, total: solve.piecesCount, quiet_unit: true}) }}
+                                                {%- elseif solve.isRelay -%}
+                                                    {{ include('_result_pill.html.twig', {kind: 'relay'}, with_context = false) }}
+                                                {%- else -%}
+                                                    {{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}
+                                                {%- endif -%}
+                                            </a>
+                                        </span>
+                                    </div>
+                                </div>
+                                {% if logged_user.profile is not null and solve.isEditableBy(logged_user.profile.playerId) %}
+                                    {{ include('_edit_time_button.html.twig', {timeId: solve.timeId, context: 'profile'}, with_context = false) }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
             {% endif %}
         </div>
 

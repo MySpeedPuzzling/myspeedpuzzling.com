@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 final class ActivityCalendarControllerTest extends WebTestCase
@@ -79,6 +83,34 @@ final class ActivityCalendarControllerTest extends WebTestCase
         $browser->request('GET', '/en/activity-calendar/' . PlayerFixture::PLAYER_PRIVATE);
 
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * A result of the chosen day is a row like in every list of results (docs/features/result-row.md): the time opens the
+     * result, a time that waits for its check says so, a relax result has its pill in the place of the time
+     */
+    public function testTheResultsOfADayAreRowsOfAList(): void
+    {
+        $browser = self::createClient();
+        $insert = 'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)'
+            . " VALUES (:id, :player, :puzzle, :seconds, '2016-02-10 12:00', '2016-02-10 12:00', true, false, false, :suspicious, 1, 'solo')";
+        $database = self::getContainer()->get(Connection::class);
+        $waiting = Uuid::uuid7()->toString();
+        $relax = Uuid::uuid7()->toString();
+        $database->executeStatement($insert, ['id' => $waiting, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'seconds' => 3725, 'suspicious' => 'true']);
+        $database->executeStatement($insert, ['id' => $relax, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => null, 'suspicious' => 'false']);
+
+        $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'year' => 2016, 'month' => 2], $browser);
+        $calendar->call('selectDay', ['date' => '2016-02-10']);
+        $rows = $calendar->render()->crawler()->filter('[data-testid="calendar-day-results"] > li');
+
+        self::assertCount(2, $rows);
+        $of = static fn (string $timeId): Crawler => $rows->reduce(static fn (Crawler $row): bool => $row->filter('.puzzle-row-time a[data-row-link-target="link"][href$="' . $timeId . '"]')->count() === 1);
+        self::assertSame('01:02:05', $of($waiting)->filter('.puzzle-row-time')->text());
+        self::assertCount(1, $of($waiting)->filter('.result-pill-verification'));
+        self::assertSame('Relax', $of($relax)->filter('.puzzle-row-time')->text());
+        self::assertCount(0, $of($relax)->filter('.result-pill-verification'));
+        self::assertCount(0, $rows->filter('a[href*="edit"]'), 'Only whoever may edit a result has the pencil');
     }
 
     /**

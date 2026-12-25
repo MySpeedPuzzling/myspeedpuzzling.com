@@ -250,6 +250,7 @@ SQL,
         /**
          * @var list<array{
          *     time_id: string, seconds_to_solve: null|int, solved_at: string, finished_at_precision: null|string, first_attempt: bool, unboxed: bool, suspicious: bool,
+         *     pieces_placed: null|int, finished_later_seconds: null|int,
          *     puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: string,
          * }> $times
          */
@@ -263,6 +264,8 @@ SELECT
     time.first_attempt,
     time.unboxed,
     time.suspicious,
+    time.pieces_placed,
+    time.finished_later_seconds,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
     puzzle.pieces_count,
@@ -301,6 +304,8 @@ SQL,
             unboxed: $time['unboxed'],
             suspicious: $time['suspicious'],
             datePrecision: DatePrecision::ofStored($time['finished_at_precision']),
+            piecesPlaced: $time['pieces_placed'],
+            finishedLaterSeconds: $time['finished_later_seconds'],
         ), $times);
     }
 

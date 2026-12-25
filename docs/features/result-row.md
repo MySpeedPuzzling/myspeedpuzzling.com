@@ -84,5 +84,14 @@ nothing in it. A list with another search gives the partial its own `model` and 
 
 - The profile's results, solo, pairs and teams (`_player_solvings.html.twig`).
 - Recent activity: everybody's page and the one on a profile (`components/RecentActivity.html.twig`).
+- The results of a pair or team and the ones a guest link is about (`pairs_and_teams/_results.html.twig`): the same classes, its
+  own markup - the people are the same in every row, and that query knows no photos, place or applause.
+
+A few results in a narrow place are the row of the puzzle lists at every width, never the table: `.result-rows.result-rows-small`
+(`_puzzle-row.scss`) around `.puzzle-row.puzzle-row-small`, the time in `.puzzle-row-time` at the end of the name's line.
+
+- The chosen day of the calendar (`components/ActivityCalendar.html.twig`): Solo / Pair / Team with the dot of the month's legend,
+  the pills, the pencil beside the row. A tap opens the result.
+- "Hidden for now" (`hidden_results/_profile_block.html.twig`): its actions under the row, nothing is a link.
 
 Tests: `ResultRowTest`, `RecentActivityTest`, and the profile's own (`PlayerSolvedPuzzles*Test`, `ProfileSocialTest`, `PlayerProfileRenderCharacterizationTest`).

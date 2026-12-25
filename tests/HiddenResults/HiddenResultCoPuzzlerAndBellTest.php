@@ -71,6 +71,7 @@ final class HiddenResultCoPuzzlerAndBellTest extends WebTestCase
         self::assertStringContainsString('data-hidden-result-id="' . $id . '"', $block);
         self::assertStringContainsString('A puzzle kept secret for now', $block);
         self::assertStringNotContainsString($name, $block);
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1500_02, $block, 'Not even the id: it opens the puzzle once it is known');
         self::assertStringNotContainsString('<img', $block);
     }
 

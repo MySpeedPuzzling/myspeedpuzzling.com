@@ -49,4 +49,7 @@ money on the referral page) go without: all of a card have an icon, or none.
 
 ## Not this part
 
-The one big answer of the "How long does it take" guides (`guides/_scoreboard.html.twig`; the numbers under it are this part), the rows of facts on a result, the community fact cards, the numbers of an organiser's page.
+The one big answer of the "How long does it take" guides (`guides/_scoreboard.html.twig`; the numbers under it are this part), the rows of facts on a result, the numbers of an organiser's page.
+
+The Players page's facts (`components/Players/Facts`): up to nine numbers in a strip that slides on a phone, each on the shared
+grey tile, the first one larger. Their change is the one above (`.numbers-change`). No coral there: pale coral is your own number.

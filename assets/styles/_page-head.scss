@@ -300,9 +300,11 @@
     flex-wrap: wrap;
 }
 
+// What the owner does with the part (share, add): the colour of "Show all" beside it, without its ›
 .part-head-link {
     position: relative;
     flex: none;
+    color: $primary-ink;
     font-size: $font-size-sm;
     font-weight: $font-weight-medium;
     text-decoration: none;
@@ -315,6 +317,7 @@
     }
 
     &:hover {
+        color: $primary-ink;
         text-decoration: underline;
     }
 }

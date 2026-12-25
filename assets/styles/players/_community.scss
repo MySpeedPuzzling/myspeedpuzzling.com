@@ -203,40 +203,14 @@ $community-card-radius: .75rem;
     }
 }
 
-// The change against the previous window: the card's last line, an arrow and the amount - green up, warm down
+// The change against the previous window (.numbers-change): the card's last line
 .community-fact-delta {
-    display: inline-flex;
-    align-items: center;
     align-self: flex-start;
     margin-top: auto;
     padding-top: .375rem;
     font-size: .8125rem;
-    font-weight: $font-weight-semibold;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-
-    .bi {
-        margin: 0 .0625rem 0 -.25rem;
-        font-size: 1.125rem;
-        line-height: 1;
-    }
-
-    // >= 4.5:1 on the grey tile and on the headline's tint
-    &.is-up {
-        color: $success-ink;
-    }
-
-    &.is-down {
-        color: #9a4622;
-    }
-
-    &.is-same {
-        color: $gray-700;
-    }
-}
-
-.community-fact-delta-same {
-    margin-right: .125rem;
 }
 
 // "In the last 30 days · compared with the 30 days before" (.facts-line) - one line while it fits
@@ -264,10 +238,9 @@ $community-card-radius: .75rem;
         min-height: 5.75rem;
     }
 
+    // Numbers sit on grey, the white cards with a shadow hold lists of people
+    @include grey-tile;
     padding: .875rem .875rem .75rem;
-    border-radius: $community-card-radius;
-    // Grey stat tiles: numbers sit on grey, the white cards with a shadow hold lists of people
-    background: $gray-200;
     scroll-snap-align: start;
 
     @include media-breakpoint-up(lg) {
@@ -317,23 +290,13 @@ $community-card-radius: .75rem;
     line-height: 1.35;
 }
 
-// The first card, the period's headline
-.community-fact-puzzles {
-    background: mix($primary, $white, 13%);
-
-    .community-fact-value {
-        color: mix($primary, $black, 45%);
-    }
-}
-
 .community-facts-note {
+    @include grey-tile;
     display: flex;
     align-items: center;
     min-height: 6.75rem;
     margin: 0;
     padding: 1rem;
-    border-radius: $community-card-radius;
-    background: $gray-200;
     color: $gray-700;
     font-size: .9375rem;
 }

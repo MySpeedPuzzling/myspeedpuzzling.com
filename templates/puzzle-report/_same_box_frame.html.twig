@@ -1,4 +1,8 @@
 {# "Same box" loads when its tab is opened. picked: puzzles ticked from the start #}
-<turbo-frame id="same-box" loading="lazy" src="{{ path('puzzle_same_box', {puzzleId: puzzle_id, puzzles: picked|default([])}) }}">
-    <div class="same-box-loading" aria-busy="true"></div>
+<turbo-frame id="same-box" loading="lazy" data-controller="loading-place" src="{{ path('puzzle_same_box', {puzzleId: puzzle_id, puzzles: picked|default([])}) }}">
+    {# The question, a line under it, the search and the button #}
+    {%- set shapes -%}
+        <div class="same-box-shapes"><i class="ls-bar" style="width: 60%"></i><i class="ls-bar" style="width: 85%"></i><i class="ls-block"></i><i class="ls-block"></i></div>
+    {%- endset -%}
+    {{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
 </turbo-frame>

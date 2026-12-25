@@ -31,33 +31,25 @@
     @include players-content-card(.75rem 1.25rem);
 }
 
+// The tint of the chosen country reaches a little past the words, which stay in line with the title
 .players-cup-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .875rem;
-
-    th,
-    td {
-        padding: .1875rem .25rem;
-        vertical-align: middle;
-    }
-
-    .players-cup-position {
-        padding-right: .5rem;
-    }
+    --small-table-side: .5rem;
+    width: calc(100% + 1rem);
+    margin-inline: -.5rem;
 }
 
 .players-cup-position {
-    width: 1.75rem;
+    width: 1.25rem;
     color: $players-countries-muted;
     font-size: .75rem;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+
+    abbr {
+        text-decoration: none;
+    }
 }
 
 .players-cup-country {
     width: 1%;
-    font-weight: 400;
     white-space: nowrap;
 
     a {
@@ -65,7 +57,8 @@
         align-items: center;
         gap: .4375rem;
         max-width: 9.5rem;
-        color: $gray-800;
+        color: inherit;
+        font-weight: $font-weight-normal;
     }
 
     .fi {
@@ -94,16 +87,16 @@
     }
 }
 
-.players-cup-value {
-    width: 1%;
-    color: $gray-800;
-    font-weight: $font-weight-medium;
-    font-size: .75rem;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+.small-table .players-cup-value {
+    text-align: right;
 }
 
-// "per puzzler · 45 active" / "pieces" - only where there is room for it
+td.players-cup-value {
+    width: 1%;
+    white-space: nowrap;
+}
+
+// "45 active" - only where there is room for it
 .players-cup-detail {
     display: none;
     color: $players-countries-muted;
@@ -114,32 +107,24 @@
     }
 }
 
-.players-cup-row {
-    &.is-scope > * {
-        background: rgba($primary, .08);
-    }
-
-    &.is-viewer {
-        .players-cup-bar > span {
-            background: $primary;
-        }
-
-        .players-cup-detail {
-            color: $gray-700;
-        }
-
-        .players-cup-country a,
-        .players-cup-value {
-            color: $gray-800;
-            font-weight: 500;
-        }
+// The viewer's own country: a coral bar and a stronger name
+.players-cup-row.is-viewer {
+    .players-cup-bar > span {
+        background: $primary;
     }
 }
 
-// The viewer's / the scope's country below the leaders
-.players-cup-marked > tr:first-child > * {
-    padding-top: .5rem;
-    border-top: 1px dashed $gray-300;
+// The scope's country is the lit row (.small-table-lit), its name is as strong as its place
+.players-cup-row.is-viewer,
+.players-cup-row.is-scope {
+    .players-cup-country a {
+        font-weight: $font-weight-medium;
+    }
+}
+
+// The viewer's / the scope's country below the leaders: a dashed line, places are left out there
+.players-cup-table > tbody:not(:last-child) > tr:last-child > * {
+    border-bottom: 1px dashed $gray-500;
 }
 
 .players-cup-note {

@@ -1,6 +1,5 @@
 // Achievements shelf, closest next steps, holders page (docs/features/xp-levels/ux-polish/design-spec.md §1, §5).
-// Imported after _progression-pages.scss: its family tokens ($progression-achievements …), .ap-chip,
-// .achievements-filter is reused and extended here.
+// Imported after _progression-pages.scss: its family tokens ($progression-achievements …), .ap-chip.
 // Templates: _achievements_layout, _achievement_cell, _achievement_next_steps, badges_overview, player_achievements,
 // achievement_detail.
 
@@ -59,10 +58,6 @@ $shelf-press: scale(.97);
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     margin-top: 1rem;
-
-    .achievements-filter {
-        margin-top: -5px;
-    }
 }
 
 @include media-breakpoint-up(lg) {
@@ -82,15 +77,6 @@ $shelf-press: scale(.97);
             grid-column: 1;
             grid-row: 1;
         }
-    }
-}
-
-// The filters run to the screen's edge on phones, the next one peeking there (§8.6)
-@include media-breakpoint-down(md) {
-    .achievements-filter {
-        max-width: none;
-        margin-right: -.75rem;
-        padding-right: .75rem;
     }
 }
 

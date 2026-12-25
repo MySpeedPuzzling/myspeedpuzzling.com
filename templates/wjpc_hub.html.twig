@@ -128,38 +128,26 @@
                     {% for puzzle in edition_puzzles[edition.id] %}
                         <div class="col-12 col-sm-6 col-lg-4">
                             <div class="card card-body p-2 h-100">
-                                <div class="d-flex align-items-center">
-                                    <a class="flex-shrink-0" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
-                                        {{ lazy_puzzle_image(
-                                            puzzle.puzzleImage,
-                                            'puzzle_small',
-                                            'puzzle_img_alt'|trans({'%puzzle%': (puzzle.manufacturerName ?? '') ~ ' ' ~ puzzle.puzzleName}),
-                                            999,
-                                            60,
-                                            'rounded-2',
-                                            60,
-                                            puzzle.puzzleImageRatio
-                                        ) }}
-                                    </a>
-
-                                    <div class="ps-2 small lh-sm">
-                                        <a class="text-decoration-underline fw-medium" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
-                                        <div class="text-muted mt-1">
-                                            {% if puzzle.manufacturerName %}{{ puzzle.manufacturerName }} &middot; {% endif %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}
-                                        </div>
-                                        <div class="mt-1">
-                                            {% if puzzle.soloSolvesCount > 0 and puzzle.medianTimeSolo is not null and puzzle.fastestTimeSolo is not null %}
-                                                {{ 'median_time'|trans }} <span class="text-nowrap">{{ puzzle.medianTimeSolo|puzzlingTime }}</span>
-                                                &middot; {{ 'fastest_time'|trans }} <span class="text-nowrap">{{ puzzle.fastestTimeSolo|puzzlingTime }}</span>
-                                            {% elseif puzzle.fastestTimeDuo is not null %}
-                                                {{ 'wjpc_hub.puzzles.fastest_pair'|trans }} <span class="text-nowrap">{{ puzzle.fastestTimeDuo|puzzlingTime }}</span>
-                                            {% elseif puzzle.fastestTimeTeam is not null %}
-                                                {{ 'wjpc_hub.puzzles.fastest_team'|trans }} <span class="text-nowrap">{{ puzzle.fastestTimeTeam|puzzlingTime }}</span>
-                                            {% else %}
-                                                <span class="text-muted">{{ 'wjpc_hub.puzzles.no_times'|trans }}</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
+                                {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+                                {% if puzzle.soloSolvesCount > 0 and puzzle.medianTimeSolo is not null and puzzle.fastestTimeSolo is not null %}
+                                    {% set times = ['median_time'|trans ~ ' ' ~ puzzle.medianTimeSolo|puzzlingTime, 'fastest_time'|trans ~ ' ' ~ puzzle.fastestTimeSolo|puzzlingTime] %}
+                                {% elseif puzzle.fastestTimeDuo is not null %}
+                                    {% set times = ['wjpc_hub.puzzles.fastest_pair'|trans ~ ' ' ~ puzzle.fastestTimeDuo|puzzlingTime] %}
+                                {% elseif puzzle.fastestTimeTeam is not null %}
+                                    {% set times = ['wjpc_hub.puzzles.fastest_team'|trans ~ ' ' ~ puzzle.fastestTimeTeam|puzzlingTime] %}
+                                {% else %}
+                                    {% set times = ['wjpc_hub.puzzles.no_times'|trans] %}
+                                {% endif %}
+                                <div class="puzzle-rows-compact puzzle-rows-compact-whole mx-0">
+                                    {{ include('puzzle/_row_compact.html.twig', {
+                                        puzzle_id: puzzle.puzzleId,
+                                        name: puzzle.puzzleName,
+                                        image: puzzle.puzzleImage,
+                                        ratio: puzzle.puzzleImageRatio,
+                                        brand: puzzle.manufacturerName,
+                                        meta: [count, puzzle.manufacturerName],
+                                        facts: times,
+                                    }, with_context = false) }}
                                 </div>
                             </div>
                         </div>

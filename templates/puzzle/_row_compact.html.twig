@@ -18,6 +18,7 @@
       - lead (markup, optional): before the name, in its line
       - under_name, under_facts (markup, optional): an estimate, a progress bar
       - position (int): the first 4 pictures of a page load at once
+      - name_id (optional): the id of the name, for a field or a button beside the row that is about this puzzle
       - meta_testid (optional)
 #}
 {%- set linked = puzzle_id|default(null) is not null -%}
@@ -30,9 +31,9 @@
     <div class="puzzle-row-body{{ note|default(null) ? ' puzzle-row-noted' }}">
         <div class="puzzle-row-head">
             {% if linked and (link ?? true) -%}
-                <a class="puzzle-row-name" data-turbo-frame="_top" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}" title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
+                <a class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %} data-turbo-frame="_top" href="{{ href|default(path('puzzle_detail', {puzzleId: puzzle_id})) }}" title="{{ name }}">{{ lead|default('') }}{{ name }}</a>
             {%- else -%}
-                <span class="puzzle-row-name">{{ name }}</span>
+                <span class="puzzle-row-name"{% if name_id|default(null) %} id="{{ name_id }}"{% endif %}>{{ name }}</span>
             {%- endif %}
             {% if names|default(null) is not null %}{{ include('puzzle/_name.html.twig', {name: name, alternative_names: names}, with_context = false) }}{% endif %}
         </div>

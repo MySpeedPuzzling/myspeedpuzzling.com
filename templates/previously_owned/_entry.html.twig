@@ -7,15 +7,19 @@
 #}
 {% set row = entry.row %}
 <div class="previously-owned-sheet" data-testid="previously-owned-sheet">
-    <div class="d-flex gap-3 align-items-start mb-3">
-        <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" class="flex-shrink-0" data-turbo-frame="_top">
-            {{ lazy_puzzle_image(row.image, 'puzzle_small', row.puzzleName, 1, 72, 'rounded', 72, row.imageRatio) }}
-        </a>
-        <div style="min-width: 0;">
-            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" class="fw-semibold text-dark text-break" data-turbo-frame="_top">{{ row.puzzleName }}</a>
-            <div class="fs-sm text-muted">{{ row.manufacturerName ?? '' }}{{ row.manufacturerName ? ' · ' }}{{ 'pieces_count_short'|trans({'%count%': row.piecesCount})|raw }}</div>
-            <div class="fs-sm text-muted mt-1 previously-owned-facts">{{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}</div>
-        </div>
+    {% set count %}{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}{% endset %}
+    {% set left %}<div class="fs-sm text-muted mt-1 previously-owned-facts">{{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}</div>{% endset %}
+    <div class="puzzle-rows-compact puzzle-rows-compact-alone mb-3">
+        {{ include('puzzle/_row_compact.html.twig', {
+            puzzle_id: row.puzzleId,
+            name: row.puzzleName,
+            image: row.image,
+            ratio: row.imageRatio,
+            brand: row.manufacturerName,
+            meta: [count, row.manufacturerName],
+            under_facts: left,
+            position: 1,
+        }, with_context = false) }}
     </div>
 
     <dl class="previously-owned-details mb-3">

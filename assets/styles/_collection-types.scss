@@ -6,14 +6,14 @@
         line-height: 1.5rem;
     }
 
+    // The puzzle with its menu beside it
     .collection-done-row {
         display: flex;
         align-items: flex-start;
-        gap: .75rem;
-        padding: .625rem 0;
 
-        + .collection-done-row {
-            border-top: 1px solid var(--#{$prefix}border-color-translucent);
+        > .puzzle-row {
+            flex: 1 1 0;
+            min-width: 0;
         }
     }
 }

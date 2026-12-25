@@ -6,6 +6,7 @@
       - puzzle_id, name, pieces (null|int), brand, image, ratio (all but the first two optional)
       - link (bool, optional, default true): false over a message being written - a tap must not throw it away
       - secret (bool, optional): the picture is kept secret for now, nothing leads to the puzzle
+      - name_id (optional): the id of the name
       - asked (bool, optional): in a message request, the buttons stand right under it
       - listing_type (null|string), price (null|string, with its currency), condition (null|string)
 #}
@@ -29,6 +30,7 @@
         secret: secret,
         link: link ?? true,
         name: name,
+        name_id: name_id|default(null),
         image: image|default(null),
         ratio: ratio|default(null),
         brand: brand|default(null),

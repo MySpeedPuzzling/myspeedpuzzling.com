@@ -213,36 +213,31 @@
         {% if activity.results is not empty %}
             <section id="results" class="mb-4">
                 <h2 class="part-title mb-2">{{ 'my_activity.results_title'|trans }}</h2>
-                <ul class="list-unstyled mb-0 my-activity-results">
+                <ul class="puzzle-rows-compact">
                     {% for result in activity.results %}
-                        <li class="d-flex gap-3 py-2 border-bottom" data-testid="my-activity-result">
-                            <a href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}" class="flex-shrink-0 my-activity-thumb" tabindex="-1" aria-hidden="true">
-                                <img src="{{ result.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="56" height="56" loading="lazy" class="rounded-2">
-                            </a>
-                            <div class="flex-grow-1 min-w-0">
-                                <a class="link-dark fw-semibold d-block text-truncate" href="{{ puzzle_path_from_result(result.puzzleId, result.puzzlingType) }}">{{ result.puzzleName }}</a>
-                                <span class="facts-line fs-sm text-body-secondary"><span>{{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }}</span><span><span class="facts-dot">·</span>{{ result.brandName }}</span></span>
-                                {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
-                                <span class="result-pills mt-1">
-                                    {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
-                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', pair: result.puzzlersCount == 2, label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
-                                    {%- if result.awaitingVerification %}{{ include('_result_pill.html.twig', {kind: 'verification', label: 'my_activity.mark.awaiting_verification'|trans}, with_context = false) }}{% endif -%}
-                                    {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
-                                </span>
-                            </div>
-                            <div class="text-end flex-shrink-0">
-                                {% if result.secondsToSolve is not null %}
-                                    <span class="d-block fw-semibold">{{ result.secondsToSolve|puzzlingTime }}</span>
-                                {% elseif result.piecesPlaced is not null %}
-                                    {{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount}) }}
-                                {% endif %}
-                                {% if result.rank is not null %}
-                                    <span class="d-block fs-sm text-body-secondary">{{ 'my_activity.place'|trans({'%rank%': result.rank, '%total%': result.rankTotal}) }}</span>
-                                {% endif %}
-                                {% if activity.xpVisible and result.xp > 0 %}
-                                    <span class="d-block fs-sm text-success">+{{ result.xp }} XP</span>
-                                {% endif %}
-                            </div>
+                        {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
+                        {% set marks %}
+                            {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
+                            {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', pair: result.puzzlersCount == 2, label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
+                            {%- if result.awaitingVerification %}{{ include('_result_pill.html.twig', {kind: 'verification', label: 'my_activity.mark.awaiting_verification'|trans}, with_context = false) }}{% endif -%}
+                            {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
+                        {% endset %}
+                        {% set pills %}<div class="result-pills mt-1">{{ marks }}</div>{% endset %}
+                        {% set unfinished %}{% if result.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount}) }}{% endif %}{% endset %}
+                        <li data-testid="my-activity-result">
+                            {{ include('puzzle/_row_compact.html.twig', {
+                                puzzle_id: result.puzzleId,
+                                href: puzzle_path_from_result(result.puzzleId, result.puzzlingType),
+                                name: result.puzzleName,
+                                image: result.puzzleImage,
+                                brand: result.brandName,
+                                number: result.secondsToSolve is not null ? result.secondsToSolve|puzzlingTime : (result.piecesPlaced is not null ? unfinished : null),
+                                note: result.rank is not null ? 'my_activity.place'|trans({'%rank%': result.rank, '%total%': result.rankTotal}) : null,
+                                meta: ['my_activity.pieces'|trans({'%count%': result.piecesCount}), result.brandName],
+                                facts: [activity.xpVisible and result.xp > 0 ? '+' ~ result.xp ~ ' XP' : null],
+                                under_facts: marks|trim is not empty ? pills : null,
+                                position: loop.index,
+                            }, with_context = false) }}
                         </li>
                     {% endfor %}
                 </ul>
@@ -255,9 +250,9 @@
                 <ul class="list-unstyled mb-0">
                     {% for favorite in activity.favoritesActivity %}
                         <li>
-                            <a class="link-dark d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}"{{ player_card(favorite.playerId, hidden: false) }}>
+                            <a class="d-flex justify-content-between py-2 border-bottom my-activity-link" href="{{ path('player_profile', {playerId: favorite.playerId}) }}"{{ player_card(favorite.playerId, hidden: false) }}>
                                 <span>{{ favorite.name }}</span>
-                                <span class="text-body">{{ 'my_activity.favorite_solves'|trans({'%count%': favorite.solves}) }}</span>
+                                <span class="text-body-secondary">{{ 'my_activity.favorite_solves'|trans({'%count%': favorite.solves}) }}</span>
                             </a>
                         </li>
                     {% endfor %}
@@ -268,7 +263,7 @@
         {% if activity.mostSolved is not null %}
             <section id="community" class="mb-4">
                 <h2 class="part-title mb-2">{{ 'my_activity.community_title'|trans }}</h2>
-                <a class="link-button link-button--quiet d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
+                <a class="d-block my-activity-link" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">
                     {{ 'my_activity.most_solved'|trans({'%puzzle%': activity.mostSolved.name, '%count%': activity.mostSolved.solvers}) }}
                 </a>
             </section>

@@ -47,42 +47,43 @@
                 {% for item in request_overview.items %}
                     {% set asks = is_seller and item.status.value == 'waiting' %}
                     <div class="card card-body p-3" data-testid="listing-request-item">
-                        <div class="d-flex gap-2 align-items-center">
-                            <div class="flex-shrink-0">{{ lazy_puzzle_image(item.image, 'puzzle_small', item.puzzleName, 999, 56, 'rounded', 56) }}</div>
-                            <div class="flex-grow-1 min-width-0">
-                                <div class="fw-medium" id="request-puzzle-{{ item.itemId }}">{{ item.puzzleName }}</div>
-                                <div class="fs-sm">
-                                    <span class="text-muted">{{ item.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if item.manufacturerName %} · {{ item.manufacturerName }}{% endif %} ·</span>
-                                    {{ include('listing_requests/_listing_terms.html.twig', {listing_type: item.listingType, price: item.price, currency: item.currency, condition: item.condition}) }}
-                                    {% if item.status.isOpen and item.priceChanged and item.currentPrice is not null %}
-                                        {{ include('_label.html.twig', {label: 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency}), class: 'ms-1'}, with_context = false) }}
-                                    {% endif %}
-                                </div>
-
-                                {% if not asks %}
-                                    <div class="mt-1 d-flex flex-wrap align-items-center gap-2">
-                                        {{ include('listing_requests/_status_badge.html.twig', {status: item.status, buyer_name: is_seller ? name : null}) }}
-                                        {% if item.status.value == 'yes' and not item.reservedForBuyer and item.listingId is not null %}
-                                            <span class="fs-xs text-muted">{{ 'listing_request.detail.not_reserved_any_more'|trans }}</span>
-                                        {% endif %}
-                                        {% if is_seller and item.status.value == 'yes' and item.listingId is not null %}
-                                            <form method="post" action="{{ path('sellswap_mark_sold_to_player', {itemId: item.listingId, buyerPlayerId: request_overview.buyerId}) }}" data-turbo-confirm="{{ 'listing_request.detail.mark_sold_confirm'|trans({'%name%': name}) }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" class="d-inline">
-                                                <button type="submit" class="btn btn-sm btn-outline-primary py-0">
-                                                    <i class="bi bi-check-circle me-1"></i>{{ 'listing_request.detail.mark_sold'|trans({'%name%': name}) }}
-                                                </button>
-                                            </form>
-                                        {% endif %}
-                                        {% if not is_seller and item.status.isOpen %}
-                                            <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
-                                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-                                                <input type="hidden" name="itemId" value="{{ item.itemId }}">
-                                                <button type="submit" class="link-button link-button--quiet">{{ 'listing_request.detail.withdraw_one'|trans }}</button>
-                                            </form>
-                                        {% endif %}
-                                    </div>
+                        {{ include('messaging/_puzzle.html.twig', {
+                            puzzle_id: item.puzzleId,
+                            link: false,
+                            name: item.puzzleName,
+                            name_id: 'request-puzzle-' ~ item.itemId,
+                            pieces: item.piecesCount,
+                            brand: item.manufacturerName,
+                            image: item.image,
+                            listing_type: item.listingType.value,
+                            price: item.price is not null and item.price > 0 ? (item.price ~ ' ' ~ item.currency)|trim : null,
+                            condition: item.condition.value,
+                        }, with_context = false) }}
+                        {% if item.status.isOpen and item.priceChanged and item.currentPrice is not null %}
+                            <div class="mb-1">{{ include('_label.html.twig', {label: 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency})}, with_context = false) }}</div>
+                        {% endif %}
+                        {% if not asks %}
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                {{ include('listing_requests/_status_badge.html.twig', {status: item.status, buyer_name: is_seller ? name : null}) }}
+                                {% if item.status.value == 'yes' and not item.reservedForBuyer and item.listingId is not null %}
+                                    <span class="fs-xs text-muted">{{ 'listing_request.detail.not_reserved_any_more'|trans }}</span>
+                                {% endif %}
+                                {% if is_seller and item.status.value == 'yes' and item.listingId is not null %}
+                                    <form method="post" action="{{ path('sellswap_mark_sold_to_player', {itemId: item.listingId, buyerPlayerId: request_overview.buyerId}) }}" data-turbo-confirm="{{ 'listing_request.detail.mark_sold_confirm'|trans({'%name%': name}) }}" data-native-confirm-button="{{ 'listing_request.detail.mark_sold_confirm_button'|trans }}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary py-0">
+                                            <i class="bi bi-check-circle me-1"></i>{{ 'listing_request.detail.mark_sold'|trans({'%name%': name}) }}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                {% if not is_seller and item.status.isOpen %}
+                                    <form method="post" action="{{ path('listing_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                        <input type="hidden" name="itemId" value="{{ item.itemId }}">
+                                        <button type="submit" class="link-button link-button--quiet">{{ 'listing_request.detail.withdraw_one'|trans }}</button>
+                                    </form>
                                 {% endif %}
                             </div>
-                        </div>
+                        {% endif %}
                         {% if asks %}
                             {% if item.reservedForSomebodyElse %}
                                 <div class="mt-2">{{ include('_notice.html.twig', {kind: 'waiting', inside: true, text: 'listing_request.detail.reserved_for_somebody_else'|trans}, with_context = false) }}</div>
@@ -119,15 +120,18 @@
 
             {% if request_overview.offers is not empty %}
                 <h2 class="part-title mb-2">{{ (is_seller ? 'listing_request.detail.offers_seller' : 'listing_request.detail.offers_buyer')|trans({'%name%': name}) }}</h2>
-                <ul class="list-unstyled mb-3">
+                <ul class="puzzle-rows-compact puzzle-rows-compact-whole mb-3">
                     {% for offer in request_overview.offers %}
-                        <li class="d-flex align-items-center gap-2 py-1 border-top fs-sm">
-                            {{ lazy_puzzle_image(offer.image, 'puzzle_small', offer.puzzleName, 999, 40, 'rounded', 40) }}
-                            <div class="flex-grow-1 min-width-0">
-                                <a href="{{ path('puzzle_detail', {puzzleId: offer.puzzleId}) }}" class="fw-medium">{{ offer.puzzleName }}</a>
-                                <span class="text-muted">· {{ offer.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if offer.manufacturerName %} · {{ offer.manufacturerName }}{% endif %} · {{ ('sell_swap_list.condition.' ~ offer.condition.value)|trans }}</span>
-                                {% if offer.listingId is null %}<span class="text-muted">· {{ 'listing_request.detail.offer_gone'|trans }}</span>{% endif %}
-                            </div>
+                        {% set count %}{{ 'pieces_count'|trans({'%count%': offer.piecesCount})|raw }}{% endset %}
+                        <li>
+                            {{ include('puzzle/_row_compact.html.twig', {
+                                puzzle_id: offer.puzzleId,
+                                name: offer.puzzleName,
+                                image: offer.image,
+                                brand: offer.manufacturerName,
+                                meta: [count, offer.manufacturerName],
+                                facts: [('sell_swap_list.condition.' ~ offer.condition.value)|trans, offer.listingId is null ? 'listing_request.detail.offer_gone'|trans : null],
+                            }, with_context = false) }}
                         </li>
                     {% endfor %}
                 </ul>

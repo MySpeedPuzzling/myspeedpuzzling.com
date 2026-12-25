@@ -38,7 +38,6 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/puzzled/' => 'Puzzled, the year as a story',
         'assets/puzzled/' => 'Puzzled, the year as a story',
         // Left as they are on purpose
-        'assets/styles/_result-picture.scss' => 'the picture editor, not touched (colour-unification.md)',
         'assets/styles/standing_embed.scss' => 'shown on other sites, stays until decided',
         // Art and moments
         'assets/styles/_achievement-medal.scss' => 'the medal\'s metal and shine',
@@ -107,7 +106,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_league.scss' => 47,
         'assets/styles/_marketplace-events-listing.scss' => 1,
         'assets/styles/_members-only.scss' => 4, // its own: the preview of a prediction
-        'assets/styles/_month-recap.scss' => 3,
+        'assets/styles/_month-recap.scss' => 2,
         'assets/styles/_msp-rating-history.scss' => 4,
         'assets/styles/_multiscan.scss' => 9, // its own: found, twice or unknown
         'assets/styles/_notification-settings.scss' => 7, // its own: the lists and switches of iOS and Android
@@ -122,6 +121,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card
         'assets/styles/_range-bar.scss' => 2, // its own: the zones of a prediction
         'assets/styles/_recap-prediction.scss' => 1, // its own: the zones of a prediction
+        'assets/styles/_result-picture.scss' => 27, // its own: the greys of the picture editor, lines and shadows over the picture
         'assets/styles/_records.scss' => 1,
         'assets/styles/_registration-rounds.scss' => 2,
         'assets/styles/_seating.scss' => 1,

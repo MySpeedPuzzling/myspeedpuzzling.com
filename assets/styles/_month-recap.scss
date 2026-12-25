@@ -331,7 +331,7 @@
         position: relative;
 
         &[aria-pressed="true"] {
-            box-shadow: 0 0 0 3px #fe696a;
+            box-shadow: 0 0 0 3px $primary;
         }
     }
 
@@ -357,8 +357,8 @@
     }
 
     .mre-pick__add {
-        background: #ffecec;
-        color: var(--rpe-coral-text);
+        background: $primary-tint;
+        color: $primary-ink;
         font-size: 1.5rem;
     }
 }

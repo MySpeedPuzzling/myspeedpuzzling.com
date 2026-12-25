@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,10 +22,9 @@ use Symfony\Component\DomCrawler\Crawler;
 final class EventPageOwnRoundTest extends WebTestCase
 {
     private const string PAGE = '/en/events/results-cup';
-    private const string EVENT = '018d0020-0000-0000-0000-000000000001';
     // The player of PLAYER_REGULAR is in it, the one of PLAYER_WITH_STRIPE is not at the event
-    private const string PAIRS = '018d0020-0000-0000-0000-000000000104';
-    private const string FINAL = '018d0020-0000-0000-0000-000000000103';
+    private const string PAIRS = OfficialResultsFixture::ROUND_PAIRS;
+    private const string FINAL = OfficialResultsFixture::ROUND_FINAL;
 
     public function testARunningRoundIsMarkedOnlyForWhoeverIsInIt(): void
     {
@@ -83,7 +83,7 @@ final class EventPageOwnRoundTest extends WebTestCase
             "UPDATE competition_round SET starts_at = CASE id WHEN :pairs THEN '2026-06-20 12:00' WHEN :final THEN '2026-06-20 15:00' ELSE '2026-06-10 12:00' END::timestamp,
                 minutes_limit = 90, stopwatch_started_at = NULL, stopwatch_status = NULL, results_published_at = NULL
             WHERE competition_id = :event",
-            ['pairs' => self::PAIRS, 'final' => self::FINAL, 'event' => self::EVENT],
+            ['pairs' => self::PAIRS, 'final' => self::FINAL, 'event' => OfficialResultsFixture::COMPETITION_RESULTS_CUP],
         );
     }
 }

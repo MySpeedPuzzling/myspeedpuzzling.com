@@ -246,10 +246,10 @@ live_refresh:
     "subline": "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
     "create_account": "Vytvořit účet zdarma"
     "sign_in": "Přihlásit se"
-    "browse": "Procházet %count% puzzle bez účtu"
+    "browse": "Procházet %count% puzzlí bez účtu"
     "add_puzzle": "Přidat puzzle"
     "hub": "Přejít do Hubu"
-    "numbers_puzzles": "%puzzles% puzzle"
+    "numbers_puzzles": "%puzzles% puzzlí"
     "numbers_puzzlers": "%puzzlers% puzzlerů"
   "counters":
     "pieces": "složených dílků"
@@ -1243,7 +1243,7 @@ competition_referees:
   "personal_info": "Osobní info"
   "private_profile_info_1": "Rozhodl se nesdílet své časy. My však tvrdíme, že neexistují pomalé ani rychlé časy - jen dílky, které je třeba složit."
   "private_profile_info_2": "Chceš vědět víc? Potkej ho osobně a zkus ho přesvědčit, aby se podělil. Tady ti nic dalšího prozradit nemůžeme."
-  "placing_summary": "Medián umístění: %share% (%count% puzzle)"
+  "placing_summary": "Medián umístění: %share% (%count% puzzle)|Medián umístění: %share% (%count% puzzle)|Medián umístění: %share% (%count% puzzlí)"
   "latest_attempt_prediction":
     faster: "Naposledy: o %percent% % rychleji než předpověď"
     slower: "Naposledy: o %percent% % pomaleji než předpověď"
@@ -1366,11 +1366,11 @@ competition_referees:
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
-    "meta_description": "%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
+    "meta_description": "%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|%name%: %count% puzzle v jedné krabici. Podívej se na každý obrázek a nejlepší časy.|%name%: %count% puzzlí v jedné krabici. Podívej se na každý obrázek a nejlepší časy."
     "pieces_each": "každé má %count% dílků"
     "progress": "%solved% z %count% složeno"
     "add": "Přidat krabici do sbírky"
-    "missing": "Ze %total% puzzle v téhle krabici jich známe %known%."
+    "missing": "Z celkových %total% puzzlí v téhle krabici známe %known%."
     "add_missing": "Přidat chybějící puzzle"
     "picture": "Fotka krabice %name%"
   "add_form":
@@ -1948,8 +1948,8 @@ competition_referees:
     "about_you": "O tobě"
     "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
   "fold":
-    "puzzles": "%count% puzzle"
-    "show": "%player%: zobrazit všech %count% puzzle"
+    "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
+    "show": "%player%: zobrazit puzzle|%player%: zobrazit všechna %count% puzzle|%player%: zobrazit všech %count% puzzlí"
   "unfinished": "Nedokončeno: %pieces%"
   "mark_all_as_read": "Označit vše jako přečtené"
   "mark_as_read": "Označit jako přečtené"
@@ -4722,9 +4722,9 @@ recap_progress:
   "warning_issued": "Varování bylo vydáno."
 
 catalogue_numbers:
-    puzzles: "puzzle"
+    puzzles: "puzzle|puzzle|puzzlí"
     brands: "značka|značky|značek"
-    puzzles_with_ean: "puzzle s EAN kódem"
+    puzzles_with_ean: "puzzle s EAN kódem|puzzle s EAN kódem|puzzlí s EAN kódem"
     solve_times: "zaznamenaný čas|zaznamenané časy|zaznamenaných časů"
 
 puzzle_tracker_app:
@@ -7485,7 +7485,7 @@ official_results:
 "brand_hub":
   "meta":
     "title": "Puzzle %brand% – Časy skládání a obtížnost"
-    "description": "Puzzle %brand% na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky."
+    "description": "Puzzle %brand% na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky.|Puzzle %brand% na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky.|Puzzle %brand% na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů — mediány časů, obtížnost a nejskládanější kousky."
     "paged_description": "Všech %count% puzzlí %brand% se skutečnými časy skládání od speed puzzlerů, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %brand% – Časy skládání a obtížnost"
   "paged_title": "Puzzle %brand% – strana %page%"
@@ -7501,8 +7501,8 @@ official_results:
 "pieces_hub":
   "meta":
     "title": "Puzzle %pieces% dílků – Skutečné časy skládání"
-    "description": "Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzlí se skutečnými časy."
-    "description_no_median": "Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů z celého světa."
+    "description": "Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzle se skutečnými časy.|Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzle se skutečnými časy.|Jak dlouho trvá poskládat puzzle o %pieces% dílcích? Medián sólo času %median% z %solves% zaznamenaných složení. Prohlédni si %count% puzzlí se skutečnými časy."
+    "description_no_median": "Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů z celého světa.|Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzle se skutečnými časy skládání od speed puzzlerů z celého světa.|Puzzle %pieces% dílků na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů z celého světa."
     "paged_description": "Všech %count% puzzlí o %pieces% dílcích se skutečnými časy skládání od speed puzzlerů, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %pieces% dílků – Skutečné časy skládání"
   "paged_title": "Puzzle %pieces% dílků – strana %page%"
@@ -7511,8 +7511,8 @@ official_results:
 "brand_pieces_hub":
   "meta":
     "title": "Puzzle %brand% %pieces% dílků – Časy skládání"
-    "description": "Puzzle %brand% o %pieces% dílcích: %count% puzzlí, %solves% zaznamenaných složení a medián sólo času %median%. Prohlédni si všechna se skutečnými časy skládání od speed puzzlerů."
-    "description_no_median": "Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling: %count% puzzlí se skutečnými časy skládání od speed puzzlerů."
+    "description": "Puzzle %brand% o %pieces% dílcích – počet puzzlí: %count%, zaznamenaná složení: %solves%, medián sólo času: %median%. Prohlédni si všechna se skutečnými časy skládání od speed puzzlerů."
+    "description_no_median": "Puzzle %brand% o %pieces% dílcích na MySpeedPuzzling se skutečnými časy skládání od speed puzzlerů. Počet puzzlí: %count%."
     "paged_description": "Všech %count% puzzlí %brand% o %pieces% dílcích se skutečnými časy skládání, nejskládanější jako první – strana %page% z %pages%."
   "title": "Puzzle %brand% %pieces% dílků"
   "paged_title": "Puzzle %brand% %pieces% dílků – strana %page%"
@@ -8792,7 +8792,7 @@ multiscan:
         not_this: "Není to ono?"
         none_of_these: "Žádné z nich – najít správné puzzle"
         remove: "Odebrat"
-        ambiguous: "Kód %ean% má %count% puzzlí - které to je?"
+        ambiguous: "Kód %ean% má %count% puzzle - které to je?|Kód %ean% má %count% puzzle - které to je?|Kód %ean% má %count% puzzlí - které to je?"
         which_one: "Které máš?"
         all_in_my_box: "Mám je v krabici všechny"
         unknown: "Neznámé puzzle"
@@ -8896,7 +8896,7 @@ multiscan:
         rechecked: "Rozpoznáno %count% neznámých čárových kódů."
         forbidden: "Multiscan je funkce jen pro členy."
         connection_lost: "Spojení se ztratilo – obnov stránku. Naskenované puzzle ti zůstanou."
-        restored: "%count% naskenovaných puzzlí je zpátky v seznamu."
+        restored: "Naskenovaná puzzle jsou zpátky v seznamu: %count%."
         create_failed: "Puzzle se nepodařilo uložit – naskenované puzzle i fotka zůstaly. Zkus znovu „Přidat puzzle“."
     resolve:
         title: "Puzzle nenalezeno"
@@ -10853,7 +10853,7 @@ collection_tools:
     set_field:
         action: "Vyplnit pole…"
         already_had_value: "1 už mělo hodnotu|%count% už měla hodnotu|%count% už mělo hodnotu"
-        done: "Vyplněno u 1 puzzle|Vyplněno u %count% puzzle|Vyplněno u %count% puzzle"
+        done: "Vyplněno u 1 puzzle|Vyplněno u %count% puzzle|Vyplněno u %count% puzzlí"
         empty: "Napiš hodnotu, kterou chceš vyplnit - nikdy tím žádné hodnoty nesmažeš."
         make_field: "Vytvořit pole"
         mode_empty: "Jen tam, kde je prázdné"
@@ -10863,8 +10863,8 @@ collection_tools:
         other_field: "Jiné pole"
         pick: "Které pole?"
         skipped: "1 už tu nebylo|%count% už tu nebyla|%count% už tu nebylo"
-        submit: "Vyplnit u 1 puzzle|Vyplnit u %count% puzzle|Vyplnit u %count% puzzle"
-        title: "Vyplnit pole u 1 puzzle|Vyplnit pole u %count% puzzle|Vyplnit pole u %count% puzzle"
+        submit: "Vyplnit u 1 puzzle|Vyplnit u %count% puzzle|Vyplnit u %count% puzzlí"
+        title: "Vyplnit pole u 1 puzzle|Vyplnit pole u %count% puzzle|Vyplnit pole u %count% puzzlí"
     sort:
         brand: "Značka A–Z"
         ean: "EAN"
@@ -10883,7 +10883,7 @@ collection_tools:
         copies: "1 kus|%formatted% kusy|%formatted% kusů"
         missing: "1 s chybějícími dílky|%formatted% s chybějícími dílky|%formatted% s chybějícími dílky"
         pieces_label: "Dílky"
-        pile: "Co čeká na složení (1 puzzle)|Co čeká na složení (%formatted% puzzle)|Co čeká na složení (%formatted% puzzle)"
+        pile: "Co čeká na složení (1 puzzle)|Co čeká na složení (%formatted% puzzle)|Co čeká na složení (%formatted% puzzlí)"
         pile_brands: "Značky"
         pile_pieces: "Dílky"
         price_label: "Zaplacená cena"
@@ -10895,9 +10895,9 @@ collection_tools:
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Půjčit…"
-    lend_title: "Půjčit 1 puzzle|Půjčit %count% puzzle|Půjčit %count% puzzle"
-    lend_submit: "Půjčit 1 puzzle|Půjčit %count% puzzle|Půjčit %count% puzzle"
-    lend_already_lent: "1 z vybraných puzzle už je půjčené a zůstane, jak je.|%count% z vybraných puzzle už jsou půjčená a zůstanou, jak jsou.|%count% z vybraných puzzle už je půjčeno a zůstanou, jak jsou."
+    lend_title: "Půjčit 1 puzzle|Půjčit %count% puzzle|Půjčit %count% puzzlí"
+    lend_submit: "Půjčit 1 puzzle|Půjčit %count% puzzle|Půjčit %count% puzzlí"
+    lend_already_lent: "1 z vybraných puzzlí už je půjčené a zůstane, jak je.|%count% z vybraných puzzlí už jsou půjčená a zůstanou, jak jsou.|%count% z vybraných puzzlí už je půjčeno a zůstanou, jak jsou."
     nothing_to_lend: "Všechna vybraná puzzle už jsou půjčená."
     select_puzzle: "Vybrat %name%"
     bar_label: "Vybrané puzzle"
@@ -10909,23 +10909,23 @@ collection_selection:
     copy: "Zkopírovat do…"
     remove: "Odebrat"
     more_actions: "Další akce"
-    move_title: "Přesunout 1 puzzle|Přesunout %count% puzzle|Přesunout %count% puzzle"
-    copy_title: "Zkopírovat 1 puzzle|Zkopírovat %count% puzzle|Zkopírovat %count% puzzle"
+    move_title: "Přesunout 1 puzzle|Přesunout %count% puzzle|Přesunout %count% puzzlí"
+    copy_title: "Zkopírovat 1 puzzle|Zkopírovat %count% puzzle|Zkopírovat %count% puzzlí"
     move_from: "Ze sbírky %collection%"
     copy_from: "Ze sbírky %collection%"
     copy_help: "Ve sbírce %collection% zůstanou také."
-    move_submit: "Přesunout 1 puzzle|Přesunout %count% puzzle|Přesunout %count% puzzle"
-    copy_submit: "Zkopírovat 1 puzzle|Zkopírovat %count% puzzle|Zkopírovat %count% puzzle"
-    remove_title: "Odebrat 1 puzzle?|Odebrat %count% puzzle?|Odebrat %count% puzzle?"
+    move_submit: "Přesunout 1 puzzle|Přesunout %count% puzzle|Přesunout %count% puzzlí"
+    copy_submit: "Zkopírovat 1 puzzle|Zkopírovat %count% puzzle|Zkopírovat %count% puzzlí"
+    remove_title: "Odebrat 1 puzzle?|Odebrat %count% puzzle?|Odebrat %count% puzzlí?"
     remove_message: "Zmizí jen ze sbírky %collection% - ve tvých ostatních sbírkách zůstanou."
-    remove_submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzle"
+    remove_submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzlí"
     nothing_selected: "Není vybráno žádné puzzle - zaškrtni aspoň jedno."
     done:
-        lent: "1 puzzle půjčeno: %name%.|%count% puzzle půjčena: %name%.|%count% puzzle půjčeno: %name%."
+        lent: "1 puzzle půjčeno: %name%.|%count% puzzle půjčena: %name%.|%count% puzzlí půjčeno: %name%."
         already_lent: "1 už bylo půjčené.|%count% už byla půjčená.|%count% už bylo půjčeno."
-        moved: "1 puzzle přesunuto do %collection%.|%count% puzzle přesunuta do %collection%.|%count% puzzle přesunuto do %collection%."
-        copied: "1 puzzle zkopírováno do %collection%.|%count% puzzle zkopírována do %collection%.|%count% puzzle zkopírováno do %collection%."
-        removed: "1 puzzle odebráno z %collection%.|%count% puzzle odebrána z %collection%.|%count% puzzle odebráno z %collection%."
+        moved: "1 puzzle přesunuto do %collection%.|%count% puzzle přesunuta do %collection%.|%count% puzzlí přesunuto do %collection%."
+        copied: "1 puzzle zkopírováno do %collection%.|%count% puzzle zkopírována do %collection%.|%count% puzzlí zkopírováno do %collection%."
+        removed: "1 puzzle odebráno z %collection%.|%count% puzzle odebrána z %collection%.|%count% puzzlí odebráno z %collection%."
         already_there: "1 už tam bylo.|%count% už tam byla.|%count% už tam bylo."
         skipped: "1 už tu nebylo.|%count% už tu nebyla.|%count% už tu nebylo."
         open: "Otevřít"
@@ -10995,22 +10995,22 @@ shared_collection:
 puzzle_selection:
     add_to_collection: "Přidat do sbírky…"
     add_to_collection_short: "Přidat do…"
-    add_to_collection_title: "Přidat 1 puzzle do sbírky|Přidat %count% puzzle do sbírky|Přidat %count% puzzle do sbírky"
-    add_to_collection_submit: "Přidat 1 puzzle|Přidat %count% puzzle|Přidat %count% puzzle"
+    add_to_collection_title: "Přidat 1 puzzle do sbírky|Přidat %count% puzzle do sbírky|Přidat %count% puzzlí do sbírky"
+    add_to_collection_submit: "Přidat 1 puzzle|Přidat %count% puzzle|Přidat %count% puzzlí"
     add_to_collection_wishlist_help: "Na seznamu přání zůstanou. Odejdou z něj jen při přidání do sbírky puzzle, které máš, pokud to tak mají nastavené."
     remove_from_collections: "Odebrat ze sbírek"
-    lend_borrowed: "1 z vybraných puzzle je vypůjčené a zůstane, jak je.|%count% z vybraných puzzle jsou vypůjčená a zůstanou, jak jsou.|%count% z vybraných puzzle je vypůjčeno a zůstanou, jak jsou."
+    lend_borrowed: "1 z vybraných puzzlí je vypůjčené a zůstane, jak je.|%count% z vybraných puzzlí jsou vypůjčená a zůstanou, jak jsou.|%count% z vybraných puzzlí je vypůjčeno a zůstanou, jak jsou."
     done:
-        added_to_collection: "1 puzzle přidáno do %collection%.|%count% puzzle přidána do %collection%.|%count% puzzle přidáno do %collection%."
+        added_to_collection: "1 puzzle přidáno do %collection%.|%count% puzzle přidána do %collection%.|%count% puzzlí přidáno do %collection%."
         already: "1 nepotřebovalo změnu.|%count% nepotřebovala změnu.|%count% nepotřebovalo změnu."
         skipped: "1 zůstalo, jak bylo.|%count% zůstala, jak byla.|%count% zůstalo, jak bylo."
-        borrowed_left_out: "1 vypůjčené puzzle bylo vynecháno.|%count% vypůjčená puzzle byla vynechána.|%count% vypůjčených puzzle bylo vynecháno."
+        borrowed_left_out: "1 vypůjčené puzzle bylo vynecháno.|%count% vypůjčená puzzle byla vynechána.|%count% vypůjčených puzzlí bylo vynecháno."
     wishlist:
         remove:
-            title: "Odebrat 1 puzzle ze seznamu přání?|Odebrat %count% puzzle ze seznamu přání?|Odebrat %count% puzzle ze seznamu přání?"
+            title: "Odebrat 1 puzzle ze seznamu přání?|Odebrat %count% puzzle ze seznamu přání?|Odebrat %count% puzzlí ze seznamu přání?"
             message: "Odejde jen ze seznamu přání.|Odejdou jen ze seznamu přání.|Odejdou jen ze seznamu přání."
-            submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzle"
-            done: "1 puzzle odebráno ze seznamu přání.|%count% puzzle odebrána ze seznamu přání.|%count% puzzle odebráno ze seznamu přání."
+            submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzlí"
+            done: "1 puzzle odebráno ze seznamu přání.|%count% puzzle odebrána ze seznamu přání.|%count% puzzlí odebráno ze seznamu přání."
     sell_swap:
         sold:
             short: "Prodáno"
@@ -11038,17 +11038,17 @@ puzzle_selection:
             done: "1 nabídka odebrána.|%count% nabídky odebrány.|%count% nabídek odebráno."
     unsolved:
         remove:
-            title: "Odebrat 1 puzzle ze sbírek?|Odebrat %count% puzzle ze sbírek?|Odebrat %count% puzzle ze sbírek?"
+            title: "Odebrat 1 puzzle ze sbírek?|Odebrat %count% puzzle ze sbírek?|Odebrat %count% puzzlí ze sbírek?"
             message: "Odejdou ze všech tvých sbírek. Vypůjčená puzzle zůstanou, jak jsou."
-            submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzle"
-            done: "1 puzzle odebráno ze sbírek.|%count% puzzle odebrána ze sbírek.|%count% puzzle odebráno ze sbírek."
+            submit: "Odebrat 1 puzzle|Odebrat %count% puzzle|Odebrat %count% puzzlí"
+            done: "1 puzzle odebráno ze sbírek.|%count% puzzle odebrána ze sbírek.|%count% puzzlí odebráno ze sbírek."
     lend_borrow:
         return:
             button: "Vrátit"
-            title: "Označit 1 puzzle jako vrácené?|Označit %count% puzzle jako vrácená?|Označit %count% puzzle jako vrácená?"
+            title: "Označit 1 puzzle jako vrácené?|Označit %count% puzzle jako vrácená?|Označit jako vrácené: %count% puzzlí?"
             message: "Půjčená puzzle jsou zpět u tebe, vypůjčená se vracejí majitelům."
             submit: "Označit 1 jako vrácené|Označit %count% jako vrácená|Označit %count% jako vrácená"
-            done: "1 puzzle vráceno.|%count% puzzle vrácena.|%count% puzzle vráceno."
+            done: "1 puzzle vráceno.|%count% puzzle vrácena.|%count% puzzlí vráceno."
 organization:
     kind:
         association: "Asociace nebo federace"
@@ -13515,7 +13515,7 @@ insights:
             text: "%puzzle% šlo %versus%."
         surprises:
             kicker: "Překvapení"
-            text: "{1}<b>1 puzzle</b> šlo o víc než 10 % lépe, než se u tebe čekalo.|[2,4]<b>%count% puzzle</b> šla o víc než 10 % lépe, než se u tebe čekalo.|[0,Inf[<b>%count% puzzle</b> šlo o víc než 10 % lépe, než se u tebe čekalo."
+            text: "{1}<b>1 puzzle</b> šlo o víc než 10 % lépe, než se u tebe čekalo.|[2,4]<b>%count% puzzle</b> šla o víc než 10 % lépe, než se u tebe čekalo.|[0,Inf[<b>%count% puzzlí</b> šlo o víc než 10 % lépe, než se u tebe čekalo."
             locked: "{0}Překvapení se počítají, jakmile máš výsledky s predikcí. Členové uvidí která.|{1}1 překvapení v tomto období. Členové uvidí které.|[2,4]%count% překvapení v tomto období. Členové uvidí která.|[5,Inf[%count% překvapení v tomto období. Členové uvidí která."
     tiles:
         not_enough: "Zatím málo výsledků"
@@ -13662,7 +13662,7 @@ insights:
             hits: "Ve tvém pravděpodobném rozmezí: %hits% z %count% (%percent% %) - rozmezí slibuje polovinu."
             hits80: "V rozmezí 80 %: %hits% z %count% (%percent% %) - slibuje 4 z 5."
         lock:
-            title: "{0}Tvoje překvapení|{1}1 puzzle šlo lépe, než se čekalo|[2,4]%count% puzzle šla lépe, než se čekalo|[5,Inf[%count% puzzle šlo lépe, než se čekalo"
+            title: "{0}Tvoje překvapení|{1}1 puzzle šlo lépe, než se čekalo|[2,4]%count% puzzle šla lépe, než se čekalo|[5,Inf[%count% puzzlí šlo lépe, než se čekalo"
             text: "Každý výsledek proti tomu, co se u tebe čekalo, a puzzle, která šla mnohem lépe nebo pomaleji."
     median:
         question: "Kde jsem daleko od mediánu?"
@@ -13684,7 +13684,7 @@ insights:
         question: "Kde mám blízko k lepšímu místu?"
         title: "Těsně vedle v žebříčcích"
         none: "V tomto výběru nemáš nic těsně vedle."
-        takeaway: "{0}Žádné tvoje puzzle není do 3 % tvého času od dalšího milníku. Nejblíž: %gap% do %target% na %puzzle%.|{1}U <b>1</b> puzzle ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%.|[2,Inf[U <b>%count%</b> puzzle ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%."
+        takeaway: "{0}Žádné tvoje puzzle není do 3 % tvého času od dalšího milníku. Nejblíž: %gap% do %target% na %puzzle%.|{1}U <b>1</b> puzzle ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%.|[2,Inf[U <b>%count%</b> puzzlí ti do dalšího milníku chybí méně než 3 % tvého času. Nejblíž: %gap% do %target% na %puzzle%."
         top: "top %rank%"
         first_place: "prvního místa"
         totals:
@@ -13700,7 +13700,7 @@ insights:
         takeaway:
             second: "Tvůj druhý pokus je <b>o %percent% % rychlejší</b> než první (všichni puzzleři: %community% %)."
             fourth: "Čtvrtý je <b>o %percent% % rychlejší</b>."
-            selection: "{1}V tomto výběru je 1 puzzle složené víckrát.|[2,4]V tomto výběru jsou %count% puzzle složená víckrát.|[0,Inf[V tomto výběru je %count% puzzle složených víckrát."
+            selection: "{1}V tomto výběru je 1 puzzle složené víckrát.|[2,4]V tomto výběru jsou %count% puzzle složená víckrát.|[0,Inf[V tomto výběru je %count% puzzlí složených víckrát."
         chart_label: "Tvůj čas v každém pokusu proti prvnímu, ty a všichni puzzleři"
         legend:
             you: "Ty"
@@ -13708,7 +13708,7 @@ insights:
         list: "Puzzle, na kterých je tvoje zlepšení největší"
         attempts: "{1}1 pokus|[2,4]%count% pokusy|[0,Inf[%count% pokusů"
         lock:
-            title: "{0}Tvoje křivka učení|{1}Tvoje křivka učení na 1 opakovaném puzzle|[2,Inf[Tvoje křivka učení na %count% opakovaných puzzle"
+            title: "{0}Tvoje křivka učení|{1}Tvoje křivka učení na 1 opakovaném puzzle|[2,Inf[Tvoje křivka učení na %count% opakovaných puzzlích"
             text: "O kolik rychlejší je u tebe každé opakování, proti všem ostatním."
     habits:
         question: "Kdy skládám nejlépe?"
@@ -13778,7 +13778,7 @@ insights:
             title: "Dej nám vědět, když skládáš bez obrázku"
             text: "Skládání bez obrázku je mnohem těžší. Bez označení nikdo nepozná, jak dobrý takový výsledek doopravdy je."
         unrated_puzzles:
-            title: "{1}1 tvoje puzzle zatím nemá obtížnost|[2,4]%count% tvoje puzzle zatím nemají obtížnost|[0,Inf[%count% tvých puzzle zatím nemá obtížnost"
+            title: "{1}1 tvoje puzzle zatím nemá obtížnost|[2,4]%count% tvoje puzzle zatím nemají obtížnost|[0,Inf[%count% tvých puzzlí zatím nemá obtížnost"
             text: "Puzzle ji dostane, jakmile ho složí dost lidí. Jeho výsledky se přitom počítají do grafu formy i mediánu."
         predictions_off:
             title: "Predikce časů máš vypnuté"
@@ -13931,10 +13931,10 @@ insights:
         title: "Radar opakování"
         predictions_off: "Predikce časů máš v nastavení vypnuté. Radar opakování je z nich složený, takže zůstává prázdný."
         lock:
-            title: "{0}Puzzle složená před 12+ měsíci, která by ti teď šla rychleji|{1}1 staré puzzle, které by ti teď pravděpodobně šlo rychleji|[2,4]%count% stará puzzle, která by ti teď pravděpodobně šla rychleji|[5,Inf[%count% starých puzzle, která by ti teď pravděpodobně šla rychleji"
+            title: "{0}Puzzle složená před 12+ měsíci, která by ti teď šla rychleji|{1}1 staré puzzle, které by ti teď pravděpodobně šlo rychleji|[2,4]%count% stará puzzle, která by ti teď pravděpodobně šla rychleji|[5,Inf[%count% starých puzzlí, která by ti teď pravděpodobně šla rychleji"
             text: "Puzzle z doby, kdy bylo tvoje tempo pomalejší, seřazená podle toho, kolik času by teď pravděpodobně ubylo."
         none: "Žádné z puzzle, která máš naposledy složená před %months% a více měsíci, by teď pravděpodobně nešlo aspoň o 5 % rychleji."
-        takeaway: "{0}Žádné z puzzle, která máš naposledy složená před rokem a víc, by teď pravděpodobně nešlo aspoň o 5 % rychleji.|{1}<b>1</b> puzzle, které máš naposledy složené před rokem a víc, by teď pravděpodobně šlo aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>.|[2,4]<b>%count%</b> puzzle, která máš naposledy složená před rokem a víc, by teď pravděpodobně šla aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>.|[5,Inf[<b>%count%</b> puzzle, která máš naposledy složená před rokem a víc, by teď pravděpodobně šlo aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>."
+        takeaway: "{0}Žádné z puzzle, která máš naposledy složená před rokem a víc, by teď pravděpodobně nešlo aspoň o 5 % rychleji.|{1}<b>1</b> puzzle, které máš naposledy složené před rokem a víc, by teď pravděpodobně šlo aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>.|[2,4]<b>%count%</b> puzzle, která máš naposledy složená před rokem a víc, by teď pravděpodobně šla aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>.|[5,Inf[<b>%count%</b> puzzlí, která máš naposledy složená před rokem a víc, by teď pravděpodobně šlo aspoň o 5 % rychleji. Na poličce: <b>%shelf%</b>."
         chart_label: "Puzzle složená naposledy před rokem a víc: měsíce od posledního složení proti pravděpodobné úspoře času"
         legend:
             shelf: "Na tvojí poličce"
@@ -13963,7 +13963,7 @@ insights:
             help: "Jste spolu rychlejší než každý sám?"
         takeaway:
             often: "{0}Nejčastěji skládáš v této sestavě: %name%.|{1}Nejčastěji skládáš v této sestavě: %name% – 1 společný výsledek.|[2,4]Nejčastěji skládáš v této sestavě: %name% – %count% společné výsledky.|[5,Inf[Nejčastěji skládáš v této sestavě: %name% – %count% společných výsledků."
-            free: "{0}V tomto výběru nemáš žádné puzzle složené ve dvojici ani v týmu.|{1}V tomto výběru máš ve dvojici nebo týmu složené <b>1</b> puzzle. Členové uvidí, s kým jim to jde nejlépe.|[2,Inf[V tomto výběru máš ve dvojici nebo týmu složených puzzle: <b>%count%</b>. Členové uvidí, s kým jim to jde nejlépe."
+            free: "{0}V tomto výběru nemáš žádné puzzle složené ve dvojici ani v týmu.|{1}V tomto výběru máš ve dvojici nebo týmu složené <b>1</b> puzzle. Členové uvidí, s kým jim to jde nejlépe.|[2,Inf[V tomto výběru máš ve dvojici nebo týmu složených puzzlí: <b>%count%</b>. Členové uvidí, s kým jim to jde nejlépe."
             best: "Nejlépe vám to jde v této sestavě: %name% – společně jste o <b>%percent% % rychlejší</b>, než odpovídá predikci ze sólo temp."
             alone: "To je %times%× rychleji než sólo."
             none_stands_out_yet: "Zatím žádná dvojice ani tým nevyčnívá."
@@ -14067,10 +14067,10 @@ insights:
         predictions_off: "Predikce časů máš v nastavení vypnuté. Výběr z poličky je z nich složený, takže zůstává prázdný."
         empty: "V tomto výběru nemáš na poličce nic nesloženého."
         lock:
-            title: "{0}Puzzle z tvojí poličky vybraná pro tebe|{1}1 nesložené puzzle na poličce – podívej se, jestli ti sedne|[2,4]%count% nesložená puzzle na poličce – podívej se, která ti sednou|[5,Inf[%count% nesložených puzzle na poličce – podívej se, která ti sednou"
+            title: "{0}Puzzle z tvojí poličky vybraná pro tebe|{1}1 nesložené puzzle na poličce – podívej se, jestli ti sedne|[2,4]%count% nesložená puzzle na poličce – podívej se, která ti sednou|[5,Inf[%count% nesložených puzzlí na poličce – podívej se, která ti sednou"
             text: "Ta, která ti sednou nejlépe, s tvým pravděpodobným časem a s tím, kolik jejich puzzlerů bude nejspíš pomalejších."
-        no_estimates: "{0}Tvoje nesložená puzzle z poličky zatím nemají očekávaný čas: nejdřív potřebují obtížnost.|{1}Tvoje 1 nesložené puzzle z poličky zatím nemá očekávaný čas: nejdřív potřebuje obtížnost.|[2,Inf[Žádné z tvých %count% nesložených puzzle z poličky zatím nemá očekávaný čas: nejdřív potřebují obtížnost."
-        takeaway: "{0}Žádné z tvých %total% nesložených puzzle z poličky zatím nemá očekávaný čas.|{1}<b>1</b> z tvých %total% nesložených puzzle z poličky má pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů.|[2,4]<b>%count%</b> z tvých %total% nesložených puzzle z poličky mají pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů.|[5,Inf[<b>%count%</b> z tvých %total% nesložených puzzle z poličky má pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů."
+        no_estimates: "{0}Tvoje nesložená puzzle z poličky zatím nemají očekávaný čas: nejdřív potřebují obtížnost.|{1}Tvoje 1 nesložené puzzle z poličky zatím nemá očekávaný čas: nejdřív potřebuje obtížnost.|[2,Inf[Žádné z tvých %count% nesložených puzzlí z poličky zatím nemá očekávaný čas: nejdřív potřebují obtížnost."
+        takeaway: "{0}Žádné z tvých %total% nesložených puzzlí z poličky zatím nemá očekávaný čas.|{1}<b>1</b> z tvých %total% nesložených puzzlí z poličky má pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů.|[2,4]<b>%count%</b> z tvých %total% nesložených puzzlí z poličky mají pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů.|[5,Inf[<b>%count%</b> z tvých %total% nesložených puzzlí z poličky má pro tebe očekávaný čas. Na těch nahoře nejspíš porazíš nejvíc puzzlerů."
         beaten: "{0}poraženo|{1}z 1 poraženo|[2,Inf[z %count% poraženo"
         few_solvers: "zatím málo puzzlerů"
         picker: "Všechna nesložená puzzle v „Co skládat dál?“"
@@ -14080,7 +14080,7 @@ insights:
             kicker: "Zkus příště"
             text: "Z tvojí poličky ti sedne %puzzle%. %window%, rychleji než zhruba %percent% % jeho puzzlerů."
             text_no_share: "Z tvojí poličky ti sedne %puzzle%. %window%."
-            locked: "{0}Puzzle z tvojí poličky vybrané pro tebe. Členové uvidí které.|{1}Výběr z 1 nesloženého puzzle na poličce. Členové uvidí které.|[2,Inf[Výběr z %count% nesložených puzzle na poličce. Členové uvidí které."
+            locked: "{0}Puzzle z tvojí poličky vybrané pro tebe. Členové uvidí které.|{1}Výběr z 1 nesloženého puzzle na poličce. Členové uvidí které.|[2,Inf[Výběr z %count% nesložených puzzlí na poličce. Členové uvidí které."
         rating:
             kicker: "MSP Rating"
             text: "5 tvých nejlepších tahů by mohlo přidat zhruba %gain% bodu."
@@ -14201,10 +14201,10 @@ puzzles_needing_improvement:
         wrong_picture: "Obrázek ke kontrole"
     in_my_collection: "V mé sbírce"
     count:
-        all: "%total% puzzle k vylepšení"
-        ean: "%total% puzzle bez EAN"
-        image: "%total% puzzle s horším obrázkem"
-        wrong_picture: "%total% puzzle s obrázkem ke kontrole"
+        all: "%total% puzzle k vylepšení|%total% puzzle k vylepšení|%total% puzzlí k vylepšení"
+        ean: "%total% puzzle bez EAN|%total% puzzle bez EAN|%total% puzzlí bez EAN"
+        image: "%total% puzzle s horším obrázkem|%total% puzzle s horším obrázkem|%total% puzzlí s horším obrázkem"
+        wrong_picture: "%total% puzzle s obrázkem ke kontrole|%total% puzzle s obrázkem ke kontrole|%total% puzzlí s obrázkem ke kontrole"
     empty: "Tady není co vylepšovat - děkujeme!"
     badge:
         ean_missing: "Chybí EAN"
@@ -14498,7 +14498,7 @@ borrow_request:
         intro: "Každý dostane jednu žádost se svými puzzle. Puzzle můžeš přesunout k někomu jinému nebo vynechat."
         nothing_to_ask: "Vybraná puzzle ti teď nemůže půjčit nikdo z tvých oblíbených."
         note_label: "Vzkaz pro %name%"
-        truncated: "Najednou můžeš požádat nejvýš o %count% puzzle - tady je jen prvních %count%."
+        truncated: "Najednou můžeš požádat nejvýš o %count% puzzlí - tady je jen prvních %count%."
         what_happens: "Dostanou upozornění a e-mail a odpoví u každého puzzle zvlášť. Dáme ti vědět, až odpoví."
         send: "{0}Odeslat žádosti|{1}Odeslat 1 žádost|[2,4]Odeslat %count% žádosti|[5,Inf[Odeslat %count% žádostí"
         not_askable: "Tady chybí:"
@@ -14578,7 +14578,7 @@ listing_request:
     bar:
         label: "Vybrané puzzle"
         ask: "Požádat o tyto"
-        count: "{1}1 puzzle|[0,Inf[%count% puzzle"
+        count: "{1}1 puzzle|[2,4]%count% puzzle|[0,Inf[%count% puzzlí"
         sellers: "{1}od 1 prodejce|[0,Inf[od %count% prodejců"
         full: "Najednou můžeš vybrat nejvýše %count% puzzle."
     settings:
@@ -14589,9 +14589,9 @@ listing_request:
             text: "Žádosti uvidíš dál v oznámeních."
             done: "Žádné další e-maily o prodeji a výměně"
     notification:
-        requested: "{1}%player% si říká o puzzle z tvého seznamu na prodej/výměnu.|[0,Inf[%player% si říká o %count% puzzle z tvého seznamu na prodej/výměnu."
+        requested: "{1}%player% si říká o puzzle z tvého seznamu na prodej/výměnu.|[2,4]%player% si říká o %count% puzzle z tvého seznamu na prodej/výměnu.|[0,Inf[%player% si říká o %count% puzzlí z tvého seznamu na prodej/výměnu."
         answered: "{0}%player% odpověděl(a) na tvou žádost - tentokrát ne.|]0,Inf[%player% odpověděl(a) na tvou žádost: ano u %count% z %total%."
-        unavailable: "{1}Puzzle, o které sis řekl(a) u %player%, už není k dispozici.|[0,Inf[%count% puzzle, o které sis řekl(a) u %player%, už nejsou k dispozici."
+        unavailable: "{1}Puzzle, o které sis řekl(a) u %player%, už není k dispozici.|[2,4]%count% puzzle, o která sis řekl(a) u %player%, už nejsou k dispozici.|[0,Inf[%count% puzzlí, o která sis řekl(a) u %player%, už není k dispozici."
         expired: "Tvé žádosti u %player% vypršela platnost bez odpovědi."
         answer: "Odpovědět"
         open: "Otevřít"
@@ -14612,11 +14612,11 @@ listing_request:
         offer_hint: "Nejvýše %count% puzzle. Na tvém seznamu se nic nerezervuje - prodejce jen uvidí, co nabízíš."
         note_label: "Poznámka pro %name%"
         note_placeholder: "Třeba dotaz na poštovné"
-        truncated: "Najednou můžeš požádat nejvýše o %count% puzzle - na tomto přehledu je jen prvních %count%."
+        truncated: "Najednou můžeš požádat nejvýše o %count% puzzlí - na tomto přehledu je jen prvních %count%."
         what_happens: "Prodejci dostanou upozornění a e-mail a odpoví u každého puzzle. Ano puzzle zarezervuje pro tebe a otevře chat."
         send: "{0}Odeslat žádosti|{1}Odeslat 1 žádost|[2,4]Odeslat %count% žádosti|[5,Inf[Odeslat %count% žádostí"
         not_askable: "Není v přehledu:"
-        unavailable_count: "{1}1 puzzle už není k dispozici|[0,Inf[%count% puzzle už nejsou k dispozici"
+        unavailable_count: "{1}1 puzzle už není k dispozici|[2,4]%count% puzzle už nejsou k dispozici|[0,Inf[%count% puzzlí už není k dispozici"
     skip:
         unavailable: "už není k dispozici"
         already_asked: "už sis o něj řekl(a)"
@@ -14624,7 +14624,7 @@ listing_request:
         own: "tvá vlastní nabídka"
     flash:
         sent: "{0}Nic se neodeslalo.|{1}Tvoje žádost je na cestě.|[2,4]%count% žádosti jsou na cestě.|[5,Inf[%count% žádostí je na cestě."
-        skipped: "{1}1 puzzle bylo vynecháno.|[0,Inf[Vynecháno puzzle: %count%."
+        skipped: "{1}1 puzzle bylo vynecháno.|[2,4]%count% puzzle byla vynechána.|[0,Inf[%count% puzzlí bylo vynecháno."
         open: "Moje žádosti"
         limit_reached: "Za poslední hodinu jsi poslal(a) hodně žádostí. Zkus to prosím později."
         too_large: "To je najednou moc - požádej nejvýše %sellers% prodejců o nejvýše %listings% puzzle."
@@ -14633,7 +14633,7 @@ listing_request:
         chat_muted: "Tvé zprávy jsou pozastavené, chat nejde otevřít."
         answered: "Díky - odpovědi jsou odeslané."
         answered_chat: "Díky - odpovědi jsou odeslané. Domluvte se tady na platbě a doručení."
-        reserved_for_somebody_else: "{1}1 puzzle je rezervované pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci.|[0,Inf[%count% puzzle jsou rezervovaná pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace."
+        reserved_for_somebody_else: "{1}1 puzzle je rezervované pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci.|[2,4]%count% puzzle jsou rezervovaná pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace.|[0,Inf[%count% puzzlí je rezervovaných pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace."
         withdrawn: "Žádost stažena."
     status:
         waiting: "Čeká"
@@ -14956,7 +14956,7 @@ data_import:
             tell_us: "{1}Řekni nám, kdo je 1 člověk|[2,4]Řekni nám, kdo jsou %number% lidé|[0,Inf[Řekni nám, kdo je %number% lidí"
             named: "Lidé ve tvém souboru: %number% - hráči: %players%, hosté: %guests%"
         puzzles:
-            all_matched: "{1}Tvoje 1 puzzle je přiřazené.|[2,4]Všechna %number% puzzle jsou přiřazená.|[0,Inf[Všech %number% puzzle je přiřazených."
+            all_matched: "{1}Tvoje 1 puzzle je přiřazené.|[2,4]Všechna %number% puzzle jsou přiřazená.|[0,Inf[Všech %number% puzzlí je přiřazených."
             matched: "Přiřazeno %found% z %puzzles%."
             rows_wait: "{1}1 řádek čeká, až přiřadíš jeho puzzle.|[2,4]%number% řádky čekají, až přiřadíš jejich puzzle.|[0,Inf[%number% řádků čeká, až přiřadíš jejich puzzle."
             searching: "{1}1 ještě hledáme…|[2,4]%number% ještě hledáme…|[0,Inf[%number% ještě hledáme…"
@@ -15142,8 +15142,8 @@ data_import:
             team: "{1}1 týmový výsledek|[2,4]%number% týmové výsledky|[0,Inf[%number% týmových výsledků"
             results_each: "{1}1 výsledek - sólo, dvojice nebo tým podle řádku|[2,4]%number% výsledky - sólo, dvojice nebo tým podle každého řádku|[0,Inf[%number% výsledků - sólo, dvojice nebo tým podle každého řádku"
             both: "{1}1 výsledek a puzzle půjde do tvé sbírky|[2,4]%number% výsledky a puzzle půjdou do tvé sbírky|[0,Inf[%number% výsledků a puzzle půjdou do tvé sbírky"
-            owned: "{1}1 puzzle, které vlastníš|[0,Inf[%number% puzzle, která vlastníš"
-            wish: "{1}1 puzzle na tvůj seznam přání|[0,Inf[%number% puzzle na tvůj seznam přání"
+            owned: "{1}1 puzzle, které vlastníš|[2,4]%number% puzzle, která vlastníš|[0,Inf[%number% puzzlí, která vlastníš"
+            wish: "{1}1 puzzle na tvůj seznam přání|[2,4]%number% puzzle na tvůj seznam přání|[0,Inf[%number% puzzlí na tvůj seznam přání"
             by_column: "{1}1 řádek - sloupec říká, zda je to výsledek, nebo puzzle, které vlastníš|[2,4]%number% řádky - sloupec říká, které jsou výsledky a která puzzle vlastníš|[0,Inf[%number% řádků - sloupec říká, které jsou výsledky a která puzzle vlastníš"
             puzzle_list: "Seznam, ve kterém ostatní listy hledají puzzle - sám se neimportuje"
     # Slice 5 of the guided flow: Imports home, the done page of an Add, "What this import added"
@@ -15158,15 +15158,15 @@ data_import:
             ready: "{1}1 řádek připravený k přidání|[2,4]%number% řádky připravené k přidání|[0,Inf[%number% řádků připravených k přidání"
             on_profile: "{1}1 řádek už na svém profilu máš - není co přidat|[2,4]%number% řádky už na svém profilu máš - není co přidat|[0,Inf[%number% řádků už na svém profilu máš - není co přidat"
             repeats: "{1}Není co přidat - 1 řádek opakuje jiný řádek|[2,4]Není co přidat - %number% řádky opakují jiné řádky|[0,Inf[Není co přidat - %number% řádků opakuje jiné řádky"
-            to_match: "{1}Zbývá přiřadit 1 puzzle|[0,Inf[Zbývá přiřadit %number% puzzle"
+            to_match: "{1}Zbývá přiřadit 1 puzzle|[2,4]Zbývá přiřadit %number% puzzle|[0,Inf[Zbývá přiřadit %number% puzzlí"
             added_today: "Dnes přidáno: %number%"
             tomorrow: "{1}Zítra lze přidat 1 další|[2,4]Zítra lze přidat další %number%|[0,Inf[Zítra lze přidat dalších %number%"
             kept_until: "Soubor uchováme do %date%."
             kept_just_for_you: "{1}1 řádek je ponechaný jen pro tebe.|[2,4]%number% řádky jsou ponechané jen pro tebe.|[0,Inf[%number% řádků je ponechaných jen pro tebe."
         done:
             made:
-                collection: "{1}1 puzzle ve tvé sbírce|[0,Inf[%number% puzzle ve tvé sbírce"
-                wish_list: "{1}1 puzzle na tvém seznamu přání|[0,Inf[%number% puzzle na tvém seznamu přání"
+                collection: "{1}1 puzzle ve tvé sbírce|[2,4]%number% puzzle ve tvé sbírce|[0,Inf[%number% puzzlí ve tvé sbírce"
+                wish_list: "{1}1 puzzle na tvém seznamu přání|[2,4]%number% puzzle na tvém seznamu přání|[0,Inf[%number% puzzlí na tvém seznamu přání"
             nothing_new: "Tentokrát se nepřidalo nic nového."
             only_kept: "{1}1 řádek je ponechaný jen pro tebe - na tvůj veřejný profil se nic nepřidalo.|[2,4]%number% řádky jsou ponechané jen pro tebe - na tvůj veřejný profil se nic nepřidalo.|[0,Inf[%number% řádků je ponechaných jen pro tebe - na tvůj veřejný profil se nic nepřidalo."
             card:
@@ -15446,7 +15446,7 @@ data_import:
     puzzles:
         title: "Puzzle"
         open: "Přiřadit puzzle"
-        we_found: "Přiřadili jsme %found% z tvých %puzzles% puzzle."
+        we_found: "Přiřazená puzzle: %found% z %puzzles%."
         back_to_summary: "Zpět na puzzle"
         need_look: "Řádky, které se nám nepodařilo přečíst: %number%"
         already_yours: "Už je na tvém profilu: %number%"
@@ -15458,7 +15458,7 @@ data_import:
         brand_differs: "Jiná značka: %brand%"
         live:
             pairing: "Přiřazujeme tvoje puzzle…"
-            searching: "Hledáme podobné názvy… Zbývá puzzle: %left%"
+            searching: "Hledáme podobné názvy… Zbývající puzzle: %left%"
         group:
             found:
                 title: "Přiřazeno"
@@ -15558,10 +15558,10 @@ data_import:
             rejected: "Toto přiřazení je zrušené."
             nothing_left: "Tady už nic nezbývá."
             see_all: "Zobrazit celou hromádku (%number%)"
-            working: "Ukládáme tvoji odpověď… Zbývá puzzle: %number%"
+            working: "Ukládáme tvoji odpověď… Zbývající puzzle: %number%"
             working_leave: "Stránku můžeš opustit - pokračuje to i bez tebe."
             overview:
-                wait: "{1}1 puzzle čeká na tebe.|[2,4]%number% puzzle čekají na tebe. Projdi jich, kolik chceš.|[0,Inf[%number% puzzle čeká na tebe. Projdi jich, kolik chceš."
+                wait: "{1}1 puzzle čeká na tebe.|[2,4]%number% puzzle čekají na tebe. Projdi jich, kolik chceš.|[0,Inf[%number% puzzlí čeká na tebe. Projdi jich, kolik chceš."
                 see_matched: "Přiřazeno (%number%) - zobrazit"
                 see_remembered: "Přiřazeno jako minule (%number%)"
                 kept: "Ponecháno jen pro tebe (%number%) - změnit"
@@ -15578,7 +15578,7 @@ data_import:
                     title: "Přiřazení, která jsou zrušená"
                     cost: "Tato byla podle tebe špatné puzzle. Vyber ke každému to správné."
             not_found:
-                title: "{1}1 puzzle není v naší databázi|[2,4]%number% puzzle nejsou v naší databázi|[0,Inf[%number% puzzle není v naší databázi"
+                title: "{1}1 puzzle není v naší databázi|[2,4]%number% puzzle nejsou v naší databázi|[0,Inf[%number% puzzlí není v naší databázi"
                 question: "Co se s nimi má stát?"
                 keep: "Ponechat je jen pro mě"
                 keep_text: "Jejich výsledky a to, zda je vlastníš, zůstanou na stránce, kterou vidíš jen ty. Do statistik ani žebříčků se nepočítají, dokud nejsou přiřazena - dáme ti vědět, až se některé objeví v databázi."
@@ -15595,15 +15595,15 @@ data_import:
                 none_ticked: "Nic není zaškrtnuto"
                 next: "Nevím jistě - ukázat další (%number%)"
                 later: "Nevím jistě - nechat je na později"
-                left_for_later: "{1}1 puzzle odložené na později stále čeká.|[2,4]%number% puzzle odložená na později stále čekají.|[0,Inf[%number% puzzle odložených na později stále čeká."
+                left_for_later: "{1}1 puzzle odložené na později stále čeká.|[2,4]%number% puzzle odložená na později stále čekají.|[0,Inf[%number% puzzlí odložených na později stále čeká."
                 again: "Podívat se na ně znovu"
                 closer_title: "Na tato se podívej pozorněji - něco se liší"
                 closer_intro: "Každé z nich se potvrzuje zvlášť."
                 closer_button: "{1}Podívat se pozorněji na 1 další|[2,4]Podívat se pozorněji na %number% další|[0,Inf[Podívat se pozorněji na %number% dalších"
             choose:
-                done: "{1}1 puzzle hotovo.|[2,4]%number% puzzle hotova.|[0,Inf[%number% puzzle hotovo."
-                left: "{1}V této hromádce zbývá 1 puzzle.|[2,4]V této hromádce zbývají %number% puzzle.|[0,Inf[V této hromádce zbývá %number% puzzle."
-                next_rows: "{1}Řádků tvého souboru s dalším puzzle: %rows%|[0,Inf[Řádků tvého souboru s dalšími %number% puzzle: %rows%"
+                done: "{1}1 puzzle hotovo.|[2,4]%number% puzzle hotova.|[0,Inf[%number% puzzlí hotovo."
+                left: "{1}V této hromádce zbývá 1 puzzle.|[2,4]V této hromádce zbývají %number% puzzle.|[0,Inf[V této hromádce zbývá %number% puzzlí."
+                next_rows: "{1}Řádků tvého souboru s dalším puzzle: %rows%|[0,Inf[Řádků tvého souboru s dalšími %number% puzzlemi: %rows%"
                 more: "Projít dalších %number%"
                 stop: "Tady skončit - vrátím se později"
                 keep_rest: "{1}Ponechat to zbývající jen pro mě|[2,4]Ponechat zbývající %number% jen pro mě|[0,Inf[Ponechat zbývajících %number% jen pro mě"
@@ -15612,14 +15612,14 @@ data_import:
                 undo_last: "Vrátit zpět to poslední"
                 back_to_last: "Zpět na předchozí puzzle"
             flash:
-                matched: "{1}1 puzzle přiřazeno.|[2,4]%number% puzzle přiřazena.|[0,Inf[%number% puzzle přiřazeno."
-                kept: "{1}1 puzzle ponecháno jen pro tebe.|[2,4]%number% puzzle ponechána jen pro tebe.|[0,Inf[%number% puzzle ponecháno jen pro tebe."
-                left_out: "{1}1 puzzle se nebude importovat.|[2,4]%number% puzzle se nebudou importovat.|[0,Inf[%number% puzzle se nebude importovat."
+                matched: "{1}1 puzzle přiřazeno.|[2,4]%number% puzzle přiřazena.|[0,Inf[%number% puzzlí přiřazeno."
+                kept: "{1}1 puzzle ponecháno jen pro tebe.|[2,4]%number% puzzle ponechána jen pro tebe.|[0,Inf[%number% puzzlí ponecháno jen pro tebe."
+                left_out: "{1}1 puzzle se nebude importovat.|[2,4]%number% puzzle se nebudou importovat.|[0,Inf[%number% puzzlí se nebude importovat."
                 skipped: "{1}O 1 už je mezitím rozhodnuto jinak a zůstává tak, jak je.|[0,Inf[O %number% už je mezitím rozhodnuto jinak a zůstávají tak, jak jsou."
                 changed: "Mezitím se to změnilo - takhle to vypadá teď. Nic se neuložilo."
                 still_looking: "Některá tvoje puzzle ještě hledáme. Nic se neuložilo - zkus to za chvíli znovu."
                 busy: "Tvoje předchozí odpověď se ještě ukládá. Nic se nezměnilo."
-                queued: "Ukládáme tvoji odpověď pro tento počet puzzle: %number%. Stránku můžeš opustit - pokračuje to i bez tebe."
+                queued: "Ukládáme tvoji odpověď pro tento počet puzzlí: %number%. Stránku můžeš opustit - pokračuje to i bez tebe."
                 closer_look: "Na jedno z nich je potřeba se podívat pozorněji a lze ho potvrdit jen zvlášť. Nic se nezměnilo."
     to_fix:
         continue_hint: "Řádky, které tu necháš, se nepřidají. Můžeš se k nim vrátit."
@@ -16151,8 +16151,8 @@ data_import:
         line:
             results: "{1}1 výsledek|[2,4]%number% výsledky|[0,Inf[%number% výsledků"
             no_time: "{1}1 výsledek nemá čas - přidá se bez něj.|[2,4]%number% výsledky nemají čas - přidají se bez něj.|[0,Inf[%number% výsledků nemá čas - přidají se bez něj."
-            owned: "{1}1 puzzle do tvé sbírky|[0,Inf[%number% puzzle do tvé sbírky"
-            wish_list: "{1}1 puzzle na tvůj seznam přání|[0,Inf[%number% puzzle na tvůj seznam přání"
+            owned: "{1}1 puzzle do tvé sbírky|[2,4]%number% puzzle do tvé sbírky|[0,Inf[%number% puzzlí do tvé sbírky"
+            wish_list: "{1}1 puzzle na tvůj seznam přání|[2,4]%number% puzzle na tvůj seznam přání|[0,Inf[%number% puzzlí na tvůj seznam přání"
             unlisted: "{1}1 řádek ponechaný jen pro tebe|[2,4]%number% řádky ponechané jen pro tebe|[0,Inf[%number% řádků ponechaných jen pro tebe"
             already_yours: "{1}1 řádek už je na tvém profilu - nepřidá se podruhé.|[2,4]%number% řádky už jsou na tvém profilu - nepřidají se podruhé.|[0,Inf[%number% řádků už je na tvém profilu - nepřidají se podruhé."
             equal_rows: "{1}1 řádek opakuje jiný řádek - počítá se jednou.|[2,4]%number% řádky opakují jiný řádek - počítají se jednou.|[0,Inf[%number% řádků opakuje jiný řádek - počítají se jednou."
@@ -16166,7 +16166,7 @@ data_import:
             duo: "{1}1 výsledek ve dvojici|[2,4]%number% výsledky ve dvojici|[0,Inf[%number% výsledků ve dvojici"
             team: "{1}1 týmový výsledek|[2,4]%number% týmové výsledky|[0,Inf[%number% týmových výsledků"
             also_owned: "{1}Jeho puzzle se přidá také do tvé sbírky.|[0,Inf[Jejich puzzle se přidají také do tvé sbírky (%number%)."
-            owned: "{1}1 puzzle, které vlastníš|[0,Inf[%number% puzzle, která vlastníš"
+            owned: "{1}1 puzzle, které vlastníš|[2,4]%number% puzzle, která vlastníš|[0,Inf[%number% puzzlí, která vlastníš"
             collection: "Puzzle, která vlastníš, se přidají do tvé sbírky."
             who:
                 guest: "%name% (host)"
@@ -16566,7 +16566,7 @@ previously_owned:
         message: "Odejdou ze seznamu k prodeji/výměně a přesunou se do historie prodaných/vyměněných. Kde máš víc kusů, zůstane ti ve sbírce o kus méně; poslední kus odejde z tvých sbírek i ze seznamu přání a jeho komentář, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Lidé, kteří ti o nich psali, dostanou zprávu. Kupující se nezaznamená - pokud ho chceš uvést, označ nabídku samostatně."
         how: "Ty nabízené jako „Prodej i výměna“ byly:"
     copies: "1 kus|%count% kusy|%count% kusů"
-    count: "1 puzzle|%count% puzzle|%count% puzzle"
+    count: "1 puzzle|%count% puzzle|%count% puzzlí"
     counterparty:
         given_away: "pro %name%"
         sold: "pro %name%"
@@ -17285,7 +17285,7 @@ competitor_page:
         nobody: "U tohoto stolu v tomto kole nikdo není."
         unpaired: "Zatím bez dvojice nebo týmu."
         pick: "Vyber %count% z %total% puzzlí"
-        pick_all: "Slož všech %total% puzzlí"
+        pick_all: "Slož všechna puzzle (%total%)"
         puzzle_hidden: "Puzzle se odhalí při startu"
     result:
         official: "Oficiální výsledek"
@@ -17321,7 +17321,7 @@ competitor_page:
             wrong_entry: "Patřil jinému soutěžícímu nebo stolu."
             other: "Zeptej se rozhodčího proč."
         puzzles_question: "Které puzzle máš hotové?"
-        puzzles_question_k: "Klepni na %count% puzzle, která máš hotová, v pořadí, v jakém byla dokončená"
+        puzzles_question_k: "Klepni na puzzle, která máš hotová (%count%), v pořadí, v jakém byla dokončená"
         puzzles_optional: "Rozhodčímu to můžeš říct i později."
         puzzles_shown: "Puzzle: %labels%"
         puzzles_change: "Změnit puzzle"
@@ -18383,7 +18383,7 @@ event_wizard:
         override_manual: "Tajné – odhalí se, až ho ručně odhalím"
         change_secret: "Změnit pro toto kolo"
         automatic_at: "Automatické odhalení v tomto kole: %time%"
-        to_solve_too_many: "Kolo bude mít %count% puzzlí – zvolte tolik nebo méně."
+        to_solve_too_many: "Kolo bude mít %count% puzzle – zvolte tolik nebo méně.|Kolo bude mít %count% puzzle – zvolte tolik nebo méně.|Kolo bude mít %count% puzzlí – zvolte tolik nebo méně."
         reveal_changed: "Začátek některého kola se mezitím změnil – zkontroluj časy odhalení níže a ulož znovu."
         no_rounds: "Tato událost zatím nemá žádná kola – nejdřív je přidej:"
         decide_later: "Ještě nemáš vybráno? Nech prázdné – přidat ho můžeš později."
@@ -18828,10 +18828,10 @@ event_result_solo:
 
 relay_result:
     badge: "Štafeta"
-    round_heading: "Štafeta · počet puzzle: %count%"
+    round_heading: "Štafeta · počet puzzlí: %count%"
     round_hint: "Každý tým skládal všechna puzzle současně - pořadí podle celkového času."
-    profile_total: "počet puzzle: %count% · celkem %time%"
-    claim_total: "Štafeta · počet puzzle: %count% · celkem %time%"
+    profile_total: "počet puzzlí: %count% · celkem %time%"
+    claim_total: "Štafeta · počet puzzlí: %count% · celkem %time%"
     import_hint: "Štafeta: každý tým skládal obě puzzle současně - jeho Time je celkový čas."
     format_guide: "Štafeta (každý tým skládá dvě puzzle současně): zkopírujte libovolnou záložku, ponechte sloupce a na řádek 2 přidejte do nového sloupce Link to MySpeedPuzzling 2 odkaz na druhé puzzle na MySpeedPuzzling. Do Time napište celkový čas týmu. Celkový čas se zobrazí u události, nikdy na stránkách puzzle."
     template_tabs: "Záložka, jejíž název začíná na Template (Template, Template Relay, Template Solo…), je vaše prázdná šablona - nikdy se neimportuje."
@@ -19419,7 +19419,7 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers_puzzles: "%puzzles% puzzle"
+        numbers_puzzles: "%puzzles% puzzlí"
         numbers_puzzlers: "%puzzlers% puzzlerů"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
@@ -19983,7 +19983,7 @@ league_manage:
         link_partners: "Propojit"
         no_division: "%count% tým nemá divizi - není v žádné tabulce.|%count% týmy nemají divizi - nejsou v žádné tabulce.|%count% týmů nemá divizi - nejsou v žádné tabulce."
         choose_division: "Vybrat divizi"
-        puzzles_not_assigned: "{1}Puzzle ze společného večera zatím není v žádné divizi.|[2,4]%count% puzzle ze společných večerů zatím nejsou v žádné divizi.|[0,Inf[%count% puzzle ze společných večerů zatím není v žádné divizi."
+        puzzles_not_assigned: "{1}Puzzle ze společného večera zatím není v žádné divizi.|[2,4]%count% puzzle ze společných večerů zatím nejsou v žádné divizi.|[0,Inf[%count% puzzlí ze společných večerů zatím není v žádné divizi."
         warnings: "Potřebuje kontrolu"
         unlinked: "%count% výsledek ještě není v lize.|%count% výsledky ještě nejsou v lize.|%count% výsledků ještě není v lize."
         no_weeks: "Rozděl večery do týdnů a tady začne vznikat tabulka."
@@ -20465,7 +20465,7 @@ league_manage:
                 league: "Jedna sada pro celou ligu"
                 divisions: "Každá divize má vlastní"
             first_title: "Nejdřív: kolik kusů máš?"
-            not_used: "%count% puzzle se nepoužívá|%count% puzzle se nepoužívají|%count% puzzle se nepoužívá"
+            not_used: "%count% puzzle se nepoužívá|%count% puzzle se nepoužívají|%count% puzzlí se nepoužívá"
             one_set: "Použít jednu sadu pro ligu"
             add_to_nights: "Přidat puzzle k večerům"
         nights:
@@ -21842,7 +21842,7 @@ gallery:
         photo_wall_title: "Fotky puzzle"
         by: "od %player%"
         photos: "1 fotka|%count% fotky|%count% fotek"
-        puzzles: "1 puzzle|%count% puzzle|%count% puzzle"
+        puzzles: "1 puzzle|%count% puzzle|%count% puzzlí"
         pieces: "1 dílek|%pieces% dílky|%pieces% dílků"
     # Galleries G2: albums (docs/features/galleries.md §6) - keep appended here
     visibility:
@@ -22073,7 +22073,7 @@ result_photos:
 # "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
 community_today:
     title: "Dnes v komunitě"
-    solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzle"
+    solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzlí"
     puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
     more: "Podívej se, co se právě skládá"
     empty: "Dnes tu zatím nic není. Nejnovější složená puzzle se ukážou tady."
@@ -22493,7 +22493,7 @@ home_feed:
         last_visit: "Poslední návštěva %time%"
         followed_finishes: "{1}1 složení od lidí, které sleduješ|[0,Inf[%count% složení od lidí, které sleduješ"
         pbs: "{1}1 osobní rekord|[2,4]%count% osobní rekordy|[0,Inf[%count% osobních rekordů"
-        wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|[0,Inf[%count% puzzle z tvého seznamu přání na prodej"
+        wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|[2,4]%count% puzzle z tvého seznamu přání na prodej|[0,Inf[%count% puzzlí z tvého seznamu přání na prodej"
     caught_up:
         title: "Máš všechno přečteno"
         since_seen: "Všechno pod tímto už jsi viděl/a"
@@ -22527,22 +22527,22 @@ home_feed:
         your_time: "Ty %time%"
     heading:
         today: "Dnes"
-        puzzles: "%n% puzzle"
+        puzzles: "%n% puzzle|%n% puzzle|%n% puzzlí"
         puzzlers: "{1}od %m% puzzlera|[0,Inf[od %m% puzzlerů"
     card:
         no_picture: "Bez obrázku"
-        milestone: "%n% složených puzzle"
+        milestone: "%n% složených puzzlí"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"
         puzzle_group_finishes: "{1}%count% složení: %puzzle%|[2,4]%count% složení: %puzzle%|[0,Inf[%count% složení: %puzzle%"
         fastest: "nejrychleji %time%"
-        show_all_puzzles: "{1}Zobrazit 1 puzzle|[2,4]Zobrazit všechna %n% puzzle|[0,Inf[Zobrazit všech %n% puzzle"
+        show_all_puzzles: "{1}Zobrazit 1 puzzle|[2,4]Zobrazit všechna %n% puzzle|[0,Inf[Zobrazit všech %n% puzzlí"
         show_all_finishes: "{1}Zobrazit 1 složení|[2,4]Zobrazit všechna %n% složení|[0,Inf[Zobrazit všech %n% složení"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
-        busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzle"
+        busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzlí"
         new_tag: "Nový"
         puzzlers: "{1}1 puzzler|[2,4]%count% puzzleři|[0,Inf[%count% puzzlerů"
-        puzzles_count: "{1}1 puzzle|[0,Inf[%count% puzzle"
+        puzzles_count: "{1}1 puzzle|[2,4]%count% puzzle|[0,Inf[%count% puzzlí"
         listing:
             sell: "Na prodej"
             swap: "Na výměnu"
@@ -23938,8 +23938,8 @@ month_recap:
         stat:
             puzzles:
                 name: "Puzzle"
-                label: "hotové puzzle|hotová puzzle|hotových puzzle"
-                line: "%number% puzzle"
+                label: "hotové puzzle|hotová puzzle|hotových puzzlí"
+                line: "%number% puzzle|%number% puzzle|%number% puzzlí"
             pieces:
                 name: "Dílky"
                 label: "položený dílek|položené dílky|položených dílků"
@@ -23966,20 +23966,20 @@ month_recap:
                 label: "dílek, moje největší|dílky, moje největší|dílků, moje největší"
             busiest:
                 name: "Nejnabitější den"
-                label: "puzzle za jeden den"
+                label: "puzzle za jeden den|puzzle za jeden den|puzzlí za jeden den"
             brands:
                 name: "Značky"
                 label: "značka|různé značky|různých značek"
             people:
                 name: "S přáteli"
-                label: "puzzle s přáteli"
+                label: "puzzle s přáteli|puzzle s přáteli|puzzlí s přáteli"
             relax:
                 name: "Bez stopek"
                 label: "bez stopek"
 
 # docs/features/profile-link.md
 profile_link:
-    puzzles: "puzzle|puzzle|puzzle"
+    puzzles: "puzzle|puzzle|puzzlí"
     pieces: "dílek|dílky|dílků"
     median: "medián 500 dílků"
     newcomer: "Právě začíná s puzzlením"

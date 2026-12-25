@@ -70,9 +70,11 @@ final class EditOrganizationController extends AbstractController
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
+        // Before isValid(): an address that cannot be used is said together with everything else that is wrong
+        $slug = $form->isSubmitted() ? $this->urlField->organizationSlug($form->get('slug'), $organization->slug, $organizationId) : null;
+
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
-            $slug = $this->urlField->organizationSlug($form->get('slug'), $organization->slug, $organizationId);
 
             // The URL field holds an error when the typed URL cannot be used
             if ($form->get('slug')->getErrors()->count() === 0) {

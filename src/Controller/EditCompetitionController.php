@@ -140,6 +140,9 @@ final class EditCompetitionController extends AbstractController
         $form->handleRequest($request);
         $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
+        // Before isValid(): an address that cannot be used is said together with everything else that is wrong
+        $slug = $form->isSubmitted() ? $this->urlField->competitionSlug($form->get('slug'), $competition->slug, $seriesId, $competitionId) : null;
+
         if ($form->isSubmitted() && $form->isValid()) {
             $data = $form->getData();
 
@@ -150,7 +153,6 @@ final class EditCompetitionController extends AbstractController
                 && $data->dateFrom->format('Y-m-d') !== $originalDateFrom->format('Y-m-d')
                 ? $this->dayInName->moved($originalName, $originalDateFrom, $data->dateFrom)
                 : null;
-            $slug = $this->urlField->competitionSlug($form->get('slug'), $competition->slug, $seriesId, $competitionId);
 
             // Into an organization the player is no longer on the team of (left it since the form was opened): refused
             // before anything is saved

@@ -156,8 +156,8 @@ final class EditCompetitionControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE);
         $this->assertResponseIsSuccessful();
-        // Optional for an online event - said right under the date fields
-        $this->assertSelectorTextContains('[data-competition-form-target="onlineDatesHelp"]', 'Optional for an online event');
+        // When it may stay empty - said right under the date fields
+        $this->assertSelectorTextContains('[data-competition-form-target="onlineDatesHelp"]', 'Leave them empty if the event is ongoing');
 
         $browser->submitForm('Save changes', [
             'competition_form[description]' => 'Still monthly',
@@ -408,6 +408,14 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('body', 'Use lower-case letters, digits and hyphens');
         self::assertSame('euro-jigsaw-jam', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['slug']);
+
+        // Said in the same round as everything else that is wrong
+        $browser->submitForm('Save changes', [
+            'competition_form[name]' => '',
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorTextContains('#event-address[open]', 'Use lower-case letters, digits and hyphens');
 
         // A refused field is never behind a closed fold, also when the page lands at another one
         $browser->submitForm('Save changes', [

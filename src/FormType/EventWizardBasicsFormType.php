@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\EventType;
+use SpeedPuzzling\Web\Value\FieldMark;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\ChoiceList\ChoiceListInterface;
 use Symfony\Component\Form\ChoiceList\View\ChoiceGroupView;
@@ -101,6 +102,7 @@ final class EventWizardBasicsFormType extends AbstractType
             $builder->add('eventTypes', EventTypesType::class, [
                 'choices' => array_values(array_filter(EventType::cases(), static fn (EventType $type): bool => $type !== EventType::Competition)),
                 'help' => 'event_wizard.calendar.types_help',
+                'field_mark' => FieldMark::Needed,
             ]);
         }
 
@@ -131,6 +133,7 @@ final class EventWizardBasicsFormType extends AbstractType
                 'mapped' => false,
                 'required' => false,
                 'placeholder' => 'event_wizard.review.series_none',
+                'field_mark' => FieldMark::None,
                 'choices' => array_keys($names),
                 'choice_label' => static fn (string $id): string => $names[$id] ?? $id,
                 'choice_translation_domain' => false,
@@ -232,6 +235,18 @@ final class EventWizardBasicsFormType extends AbstractType
      */
     public function finishView(FormView $view, FormInterface $form, array $options): void
     {
+        // The event form's fields say `required: false`: what they need depends on the other answers. Its own pages show no
+        // marks (docs/design-system/forms.md)
+        foreach (['location', 'dateFrom', 'dateTo'] as $needed) {
+            $view[$needed]->vars['field_mark'] = FieldMark::Needed->value;
+            $view[$needed]->vars['attr'] = ['aria-required' => 'true'] + (array) $view[$needed]->vars['attr'];
+        }
+
+        // Starts with "None"
+        if (isset($view['organizationId'])) {
+            $view['organizationId']->vars['field_mark'] = FieldMark::None->value;
+        }
+
         $values = [];
         $zones = [];
         $collect = static function (array $choices) use (&$collect, &$values, &$zones): void {

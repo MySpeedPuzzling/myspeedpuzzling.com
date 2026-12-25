@@ -1,0 +1,15 @@
+{#
+    "What kind of event" on Basics: the ticks of EventTypesType in our look, the help before them. `field`
+#}
+<fieldset class="field"{% if field.vars.help is not empty %} aria-describedby="{{ field.vars.id }}_help"{% endif %}>
+    {{ form_label(field) }}
+    {% if field.vars.help is not empty %}<p class="form-text mt-0 mb-1" id="{{ field.vars.id }}_help">{{ field.vars.help|trans(field.vars.help_translation_parameters) }}</p>{% endif %}
+    <div class="wz-types">
+        {% for type in field %}
+            {{ include('form/_choice.html.twig', {id: type.vars.id, name: type.vars.full_name, value: type.vars.value, checked: type.vars.checked, words: type.vars.label|trans}, with_context = false) }}
+            {% do type.setRendered %}
+        {% endfor %}
+    </div>
+    {% do field.setRendered %}
+    {{ form_errors(field) }}
+</fieldset>

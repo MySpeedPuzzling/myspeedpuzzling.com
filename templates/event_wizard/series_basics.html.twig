@@ -13,7 +13,10 @@
     {% if organization_name is not null %}<span data-event-wizard-organization><i class="bi bi-building me-1" aria-hidden="true"></i>{{ 'event_wizard.basics.under'|trans({'%organization%': organization_name}) }}</span>{% endif %}
 {% endblock %}
 
+{% block wizard_main_class %} wz-main--form{% endblock %}
+
 {% block wizard_content %}
+    {% form_theme form 'form/fields.html.twig' %}
     {{ form_start(form, {attr: {
         'data-controller': 'organizer-form wizard-step',
         'data-action': 'change->organizer-form#update',
@@ -25,32 +28,23 @@
         <button type="submit" class="d-none" tabindex="-1" aria-hidden="true"></button>
         {{ form_errors(form) }}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title">{{ form_label(form.name, null, {label_attr: {class: 'wz-q-label'}}) }}</h2></div>
-            <div class="wz-q-body">
-                {{ form_widget(form.name) }}
-                {{ form_errors(form.name) }}
-                {{ form_help(form.name) }}
-            </div>
-        </section>
+        {{ include('form/_fill_in.html.twig', {form: form}, with_context = false) }}
+        {% embed 'form/_section.html.twig' %}
+            {% block fields %}{{ form_row(form.name) }}{% endblock %}
+        {% endembed %}
 
         {{ include('event_wizard/_belongs.html.twig', {form: form}, with_context = false) }}
 
-        <section class="mng-card wz-q">
-            <div class="wz-q-head"><h2 class="wz-q-title" id="event-wizard-where">{{ 'event_wizard.basics.where'|trans }}</h2></div>
-            <div class="wz-q-body">
-                {{ include('event_wizard/_choices.html.twig', {field: form.isOnline, labelledby: 'event-wizard-where', icons: {'0': 'bi-geo-alt', '1': 'bi-globe2'}}, with_context = false) }}
-                <div class="wz-fields">
+        {% embed 'form/_section.html.twig' with {title: 'event_wizard.basics.where'|trans, title_id: 'event-wizard-where'} %}
+            {% block fields %}
+                {{ include('event_wizard/_choices.html.twig', {field: form.isOnline, labelledby: 'event-wizard-where', icons: {'0': 'pin', '1': 'online'}}, with_context = false) }}
+                <div class="wz-part wz-fields">
                     {# The place - of a series in person only, optional: every date gets it (its own can differ) #}
-                    <div data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0"{{ form.isOnline.vars.value == '1' ? ' hidden' }}>
-                        {{ form_row(form.location, {help: 'event_wizard_series.basics.location_help', row_attr: {class: 'mb-0'}}) }}
-                    </div>
-                    <div data-controller="country-autocomplete">
-                        {{ form_row(form.locationCountryCode, {help: 'event_wizard_series.basics.country_help', row_attr: {class: 'mb-0'}}) }}
-                    </div>
+                    <div data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0"{{ form.isOnline.vars.value == '1' ? ' hidden' }}>{{ form_row(form.location, {help: 'event_wizard_series.basics.location_help'}) }}</div>
+                    <div data-controller="country-autocomplete">{{ form_row(form.locationCountryCode, {help: 'event_wizard_series.basics.country_help'}) }}</div>
                 </div>
-            </div>
-        </section>
+            {% endblock %}
+        {% endembed %}
 
         {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, inherited_logo: inherited_logo|default(null), kept_photos: kept_photos|default({}), types: true}, with_context = false) }}
 

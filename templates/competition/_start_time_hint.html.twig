@@ -14,6 +14,7 @@
 
     options of controller(): label (start_time_zone_label()), zone_select (a selector of the zone question, when the
     page asks it), country_select + country_zones + fallback_zone (Basics: the country chosen on the page decides).
+    alert(…, own: true): the shared notice (_notice.html.twig), on a page with our fields.
 -#}
 
 {% macro controller(options) -%}
@@ -33,16 +34,25 @@
     <div class="{{ classes }}" data-start-time-hint-help><span class="start-time-hint-desk">{{ (typed ? 'start_time_hint.help_typed' : 'start_time_hint.help')|trans({'%zone%': zone})|raw }}</span><span class="start-time-hint-touch">{{ 'start_time_hint.help_touch'|trans({'%zone%': zone})|raw }}</span></div>
 {%- endmacro %}
 
-{% macro alert(value, label, classes = 'mt-2') -%}
+{% macro alert(value, label, classes = 'mt-2', own = false) -%}
     {%- set night = value is iterable ? null : night_start_time(value is null ? null : value ~ '') -%}
     {#- The target only toggles `hidden` (its classes may place it in a grid - never d-flex, display: flex !important
         would beat `hidden`) -#}
     <div class="{{ classes }}" data-start-time-hint-target="alert"{% if night is null %} hidden{% endif %}>
+{% if own %}
+            {%- set parameters = night is null ? {} : {'%time%': night.time, '%hour12%': night.hour12, '%afternoon%': night.afternoon, '%zone%': label} %}
+            <div role="status">
+                {% embed '_notice.html.twig' with {kind: 'info', inside: true, night: night, parameters: parameters} only %}
+                    {% block body %}<p><span class="start-time-hint-desk" data-start-time-hint-target="alertText">{% if night is not null %}{{ 'start_time_hint.night'|trans(parameters) }}{% endif %}</span><span class="start-time-hint-touch" data-start-time-hint-target="alertTouchText">{% if night is not null %}{{ 'start_time_hint.night_touch'|trans(parameters) }}{% endif %}</span></p>{% endblock %}
+                {% endembed %}
+            </div>
+{% else %}
         <div class="alert alert-info small py-2 px-3 mb-0 d-flex gap-2" role="status">
             <i class="bi bi-info-circle" aria-hidden="true"></i>
             {%- set parameters = night is null ? {} : {'%time%': night.time, '%hour12%': night.hour12, '%afternoon%': night.afternoon, '%zone%': label} %}
             <span class="start-time-hint-desk" data-start-time-hint-target="alertText">{% if night is not null %}{{ 'start_time_hint.night'|trans(parameters) }}{% endif %}</span>
             <span class="start-time-hint-touch" data-start-time-hint-target="alertTouchText">{% if night is not null %}{{ 'start_time_hint.night_touch'|trans(parameters) }}{% endif %}</span>
         </div>
+{% endif %}
     </div>
 {%- endmacro %}

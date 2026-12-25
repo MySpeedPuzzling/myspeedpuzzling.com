@@ -58,8 +58,50 @@
     // The space between them is the grid's, below the last one the group's
     .mng-field-narrow > .field,
     .wz-fields > .field,
-    .wz-fields > * > .field {
+    .wz-fields > * > .field,
+    .wz-more-days,
+    .field-inside {
         margin-bottom: 0;
+    }
+}
+
+// "More details" after the groups of fields is one more of them that folds: a line on a phone, a card on a computer
+.wz-more-details {
+    margin-top: 1.5rem;
+
+    > .fold-line > .fold-title {
+        font-size: $font-size-lg;
+        font-weight: $headings-font-weight;
+        line-height: 1.5rem;
+    }
+
+    > .fold-body {
+        padding-top: .5rem;
+        color: inherit;
+    }
+
+    @include media-breakpoint-down(md) {
+        border: 0;
+        border-top: 1px solid $input-disabled-border-color;
+        border-radius: 0;
+        box-shadow: none;
+
+        > .fold-line {
+            padding: 1.25rem 0;
+        }
+
+        > .fold-body {
+            padding-inline: 0;
+        }
+    }
+
+    @include media-breakpoint-up(md) {
+        margin-top: 0;
+
+        > .fold-line,
+        > .fold-body {
+            padding-inline: 1.5rem;
+        }
     }
 }
 
@@ -229,6 +271,13 @@ a.wz-step-line {
     > .form-control {
         max-width: 42rem;
     }
+}
+
+// "What kind of event": its ticks, beside each other where two fit
+.wz-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0 1rem;
 }
 
 // Fields one under another, or beside each other as far as they fit
@@ -1751,22 +1800,6 @@ html:has(.wz-bar) {
     }
 }
 
-// "This day has passed" under the date
-.wz-past-day {
-    display: flex;
-    gap: .5rem;
-    margin-top: .75rem;
-    padding: .625rem .875rem;
-    border-radius: .75rem;
-    background: $mng-warn-soft;
-    color: $mng-ink;
-    font-size: .9375rem;
-
-    > i {
-        color: $mng-warn;
-    }
-}
-
 .wz-stale {
     margin: 0 0 .5rem;
     font-weight: 600;
@@ -1779,15 +1812,10 @@ html:has(.wz-bar) {
 }
 
 .wz-day-icon {
-    position: absolute;
-    top: 50%;
-    right: 1rem;
     z-index: 5;
     color: $mng-muted;
     font-size: 1.125rem;
     line-height: 1;
-    transform: translateY(-50%);
-    pointer-events: none;
 }
 
 // "Find the puzzle": the other way to it is a quiet one

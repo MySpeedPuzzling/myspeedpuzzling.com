@@ -4,7 +4,6 @@
         {{ include('_part_head.html.twig', {
             title: 'msp_rating.profile.heading'|trans,
             id: 'msp-profile-history-heading',
-            link: {url: path('msp_rating_ladder'), label: 'msp_rating.profile.ladder_link'|trans, attr: {'data-turbo-frame': '_top'}},
         }, with_context = false) }}
         {{ include('msp_rating/_story.html.twig', {story: story, chart_id: 'msp-profile-' ~ player.playerId, what_counts: what_counts, shows_difficulty: shows_difficulty}) }}
     </section>

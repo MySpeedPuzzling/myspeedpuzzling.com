@@ -14,10 +14,9 @@
         result and says what it does (docs/features/result-photos.md "Hide from my profile")
 #}
 <section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
-    <div class="rp-strip-head">
-        <h2 class="rp-strip-title" id="result-photos-strip-title">{{ title }} <span class="rp-strip-count">{{ strip.count }}</span></h2>
-        {% if share_url|default(null) %}<a class="rp-strip-all rp-strip-share" href="{{ share_url }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a>{% endif %}<a class="rp-strip-all" href="{{ see_all_url }}">{{ 'result_photos.strip.see_all'|trans }}</a>
-    </div>
+    {% set title_and_count %}{{ title }} <span class="part-count">{{ strip.count }}</span>{% endset %}
+    {% set links %}<span class="part-head-links">{% if share_url|default(null) %}<a class="part-head-link" href="{{ share_url }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a>{% endif %}<a class="part-head-link" href="{{ see_all_url }}" data-testid="result-photos-all">{{ 'result_photos.strip.see_all'|trans }}</a></span>{% endset %}
+    {{ include('_part_head.html.twig', {title: title_and_count, id: 'result-photos-strip-title', aside: links}, with_context = false) }}
     <div class="rp-strip-row" data-testid="result-photos-strip">
         {{- include('result_photos/_tiles.html.twig', {
             groups: strip.groups(),

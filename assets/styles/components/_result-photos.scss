@@ -12,37 +12,6 @@ $rp-tile-ground: $gray-200;
     margin-bottom: 1rem;
 }
 
-.rp-strip-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .75rem;
-    margin-bottom: .5rem;
-}
-
-.rp-strip-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
-}
-
-.rp-strip-count {
-    margin-left: .25rem;
-    color: $gray-600;
-    font-weight: 400;
-}
-
-.rp-strip-all {
-    flex-shrink: 0;
-    font-size: .875rem;
-    text-decoration: none;
-}
-
-// The owner's "Share my photos" (docs/features/galleries.md §6.3): next to "See all", the title keeps the left
-.rp-strip-share {
-    margin-left: auto;
-}
-
 // One result's tiles with its viewer: the tiles are the row's / grid's own items
 .rp-group {
     display: contents;

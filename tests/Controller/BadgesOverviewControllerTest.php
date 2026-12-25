@@ -68,7 +68,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.achievements-showcase .achievements-showcase-item'));
-        self::assertCount(1, $crawler->filter('.achievements-showcase a.achievements-showcase-summary[href^="/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return="]'));
+        self::assertCount(1, $crawler->filter('.achievements-showcase a.part-head-link[href^="/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return="]'));
     }
 
     public function testAMembersShelfStartsWithTheRevealThenTheBestTiersThenTheProgress(): void

@@ -365,9 +365,9 @@
     }
 }
 
-// In a card (`p-2`) the row slides to the card's edges, not past them to the phone's
+// In a card (`p-3`) the row slides to the card's edges, not past them to the phone's
 .filter-place--card {
-    --#{$prefix}gutter-x: 1rem;
+    --#{$prefix}gutter-x: 2rem;
 }
 
 // The count, "Clear all" on a phone, and at the end the order

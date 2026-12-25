@@ -9,14 +9,10 @@
     Variables: player (PlayerProfile), galleries (list<SharedGalleryOverview>), is_own_profile (bool)
 #}
 <section class="rp-strip gallery-row mb-4" aria-labelledby="profile-galleries-title" data-testid="profile-galleries">
-    <div class="rp-strip-head">
-        <h2 class="rp-strip-title" id="profile-galleries-title">{{ 'gallery.profile.title'|trans }}{% if galleries is not empty %} <span class="rp-strip-count">{{ galleries|length }}</span>{% endif %}</h2>
-        {% if is_own_profile %}
-            <a class="rp-strip-all rp-strip-share" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="profile-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a><a class="rp-strip-all" href="{{ path('my_galleries') }}" data-testid="profile-galleries-mine">{{ 'gallery.my.title'|trans }}</a>
-        {% elseif galleries|length > 0 %}
-            <a class="rp-strip-all" href="{{ path('player_galleries', {playerId: player.playerId}) }}" data-testid="profile-galleries-all">{{ 'result_photos.strip.see_all'|trans }}</a>
-        {% endif %}
-    </div>
+    {% set title_and_count %}{{ 'gallery.profile.title'|trans }}{% if galleries is not empty %} <span class="part-count">{{ galleries|length }}</span>{% endif %}{% endset %}
+    {% set links %}{% if is_own_profile %}<span class="part-head-links"><a class="part-head-link" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="profile-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a><a class="part-head-link" href="{{ path('my_galleries') }}" data-testid="profile-galleries-mine">{{ 'gallery.my.title'|trans }}</a></span>
+        {%- elseif galleries|length > 0 %}<a class="part-head-link" href="{{ path('player_galleries', {playerId: player.playerId}) }}" data-testid="profile-galleries-all">{{ 'result_photos.strip.see_all'|trans }}</a>{% endif %}{% endset %}
+    {{ include('_part_head.html.twig', {title: title_and_count, id: 'profile-galleries-title', aside: links}, with_context = false) }}
     {% if galleries is empty %}
         {{ include('_status_line.html.twig', {icon: 'gallery', text: 'gallery.profile.owner_empty'|trans, testid: 'profile-galleries-empty', class: 'mb-0'}, with_context = false) }}
     {% else %}

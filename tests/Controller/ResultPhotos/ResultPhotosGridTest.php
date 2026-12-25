@@ -180,7 +180,7 @@ final class ResultPhotosGridTest extends WebTestCase
         $strip = $crawler->filter('[data-testid="result-photos"]');
         self::assertCount(1, $strip);
         self::assertSame('Photos 1', preg_replace('~\s+~', ' ', trim($strip->filter('h2')->text())));
-        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('.rp-strip-all')->attr('href'));
+        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('[data-testid="result-photos-all"]')->attr('href'));
         self::assertSame(['michael-cover'], $this->tiles($strip));
         self::assertCount(0, $strip->filter('.rp-tile-player, .rp-tile-more, .rp-tile-all, figcaption'), 'One photo: no "+N", no end tile, no captions');
         self::assertCount(1, $strip->filter('[data-controller="photo-viewer"]'));

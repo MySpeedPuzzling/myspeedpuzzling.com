@@ -107,6 +107,8 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
      the sign-in note, as on the events page.
   3. **Registration ↗** (external link, registration not managed), **Website ↗**, **Results ↗** (external results link,
      past only) - `utm_source=myspeedpuzzling` like every external link.
+     "Website ↗" stays a button here on purpose: without a registration link it may be the only way to sign up. On an
+     organization's page it is only one of its places on the web, so there it is a quiet link.
   4. **⋯** - only for viewers the voters allow (`COMPETITION_EDIT` on the event/edition, `COMPETITION_SERIES_EDIT` on
      the series): the events page's menu (Edit, Rounds & puzzles, Participants, Results, Page content, Delete; series:
      Manage series, Add edition, Page content, Delete series; admins: Approve/Reject while pending). It returns to this
@@ -155,7 +157,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), next (date, or "live now"), how often - **about every week /
   about twice a month / about once a month** from the median gap of the last 8 session starts (at least 3 sessions;
   otherwise nothing is said).
-- **Side column** (from 992 px): "About" (editions, how often, since, next, website, place or Online) and, for a
+- **Side column** (from 992 px): "About" (editions, how often, since, next, website by its host, place or Online) and, for a
   follower, "You get the next date of this series under “Your events” on the events page."
 - **Page sections** (organiser-written) stay, below the upcoming agenda and above the past.
 - **Rounds on rows and lines** (every series page): the category pills of a session's rounds when the series has two
@@ -264,7 +266,7 @@ participants                          (the CompetitionParticipants component, un
 - **Page sections**: unchanged content and rules (public pages only; an edition shows its own, then its series'), now
   after the marketplace card.
 - **Participants** (`<twig:CompetitionParticipants>`): unchanged, last.
-- **Side column** (from 992 px): edition - "Part of {series}"; both - the dates, the place or Online, the website, and
+- **Side column** (from 992 px): edition - "Part of {series}"; both - the dates, the place or Online, the website by its host (`link_host`), and
   for online events with rounds "Times are in New York Time. Your own time is shown next to each round."; in-person
   events with rounds "Times are in Czechia Time, where the event takes place."
 

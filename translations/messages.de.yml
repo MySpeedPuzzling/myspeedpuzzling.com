@@ -941,7 +941,6 @@ loading_place:
     event_detail_description_past_official: "%name% Ergebnisse: die offiziellen Ergebnisse Runde für Runde, dazu die Wettbewerbs-Puzzles und Teilnehmer. Speed Puzzle Wettbewerb am %date% in %location%."
     event_detail_description_past_official_online: "%name% Ergebnisse: die offiziellen Ergebnisse Runde für Runde, dazu die Wettbewerbs-Puzzles und Teilnehmer. Online Speed Puzzle Wettbewerb am %date%."
     event_detail_description_past_official_no_location: "%name% Ergebnisse: die offiziellen Ergebnisse Runde für Runde, dazu die Wettbewerbs-Puzzles und Teilnehmer. Speed Puzzle Wettbewerb am %date%."
-  "website_link": "Info"
   "results_link": "Offizielle Ergebnisse"
   "registration_link": "Registrieren"
   "competition_puzzles": "Wettbewerbs-Puzzles"

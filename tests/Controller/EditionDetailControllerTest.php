@@ -385,7 +385,8 @@ final class EditionDetailControllerTest extends WebTestCase
         // The same utm handling as every other external link of an event
         $info = $crawler->filter('.ev-detail-actions a[href="https://eurojj.com/68?utm_source=myspeedpuzzling"]');
         self::assertCount(1, $info);
-        self::assertStringStartsWith('Info', trim($info->text()));
+        self::assertStringStartsWith('Website', trim($info->text()));
+        self::assertStringStartsWith('eurojj.com', trim($crawler->filter('.ev-detail-side a[href^="https://eurojj.com/68"]')->text()), 'the card at the side says where it leads');
 
         $description = $crawler->filter('[data-event-description]');
         self::assertCount(1, $description);

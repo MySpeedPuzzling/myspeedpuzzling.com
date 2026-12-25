@@ -23,7 +23,7 @@
             {% endif %}
             {% if event.link %}
                 <dt>{{ 'event_detail.side.website'|trans }}</dt>
-                <dd><a href="{{ event.link }}" target="_blank" rel="noopener noreferrer">{{ 'events.website_link'|trans }}<span aria-hidden="true"> ↗</span></a></dd>
+                <dd><a href="{{ event.link }}" target="_blank" rel="noopener noreferrer">{{ event.link|link_host }}<span aria-hidden="true">&nbsp;↗</span></a></dd>
             {% endif %}
         </dl>
         {#- Rounds in different zones each name their own: no single note then -#}

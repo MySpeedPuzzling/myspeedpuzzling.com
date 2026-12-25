@@ -27,7 +27,7 @@
     <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ event.registrationLink }}">{{ 'events.registration_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
 {% endif %}
 {% if event.link %}
-    <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ event.link }}">{{ 'events.website_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
+    <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ event.link }}">{{ 'event_detail.side.website'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
 {% endif %}
 {% if event.resultsLink and (not event_title.isUpcoming or timeline.roundsWithResults > 0) %}
     <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ event.resultsLink }}">{{ 'events.results_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>

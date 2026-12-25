@@ -61,7 +61,7 @@
                 {{ include('event_parts/_follow_action.html.twig', {follow_target: page.followTarget, following: page.following, kind: 'series', follow_name: series.name}) }}
                 {{ include('event_parts/_share_action.html.twig', {is_public: series_publicly_visible, title: series.name}) }}
                 {% if series.link %}
-                    <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ series.link }}">{{ 'events.website_link'|trans }}<span aria-hidden="true"> ↗</span></a>
+                    <a class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer" href="{{ series.link }}">{{ 'event_detail.side.website'|trans }}<span aria-hidden="true"> ↗</span></a>
                 {% endif %}
                 {% if is_granted('IS_AUTHENTICATED_REMEMBERED') and is_granted('COMPETITION_SERIES_EDIT', series.id) %}
                     {{ include('event_parts/_manage_button.html.twig', {class: 'btn btn-outline-secondary btn-icon', manage: manage, return_title: series.name, delete_return: path('events')}) }}

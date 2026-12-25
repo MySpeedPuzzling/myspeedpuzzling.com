@@ -17,7 +17,7 @@
             {% endif %}
             {% set place = include('event_parts/_place.html.twig', {place: facts.place})|trim %}
             {% if place %}<dt>{{ 'event_detail.side.place'|trans }}</dt><dd>{{ place|raw }}</dd>{% endif %}
-            {% if facts.website %}<dt>{{ 'event_detail.side.website'|trans }}</dt><dd><a href="{{ facts.website }}" target="_blank" rel="noopener noreferrer">{{ 'events.website_link'|trans }}<span aria-hidden="true"> ↗</span></a></dd>{% endif %}
+            {% if facts.website %}<dt>{{ 'event_detail.side.website'|trans }}</dt><dd><a href="{{ facts.website }}" target="_blank" rel="noopener noreferrer">{{ facts.website|link_host }}<span aria-hidden="true">&nbsp;↗</span></a></dd>{% endif %}
         </dl>
     </div>
     {% if page.following %}

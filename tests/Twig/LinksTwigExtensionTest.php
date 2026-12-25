@@ -59,4 +59,11 @@ final class LinksTwigExtensionTest extends TestCase
     {
         self::assertSame('Jan Mikeš', $this->extension->generateFacebookLink('Jan Mikeš'));
     }
+
+    public function testALinkIsNamedByItsHost(): void
+    {
+        self::assertSame('valley-cup.example', $this->extension->linkHost('https://www.Valley-Cup.example/2027?utm_source=myspeedpuzzling'));
+        self::assertSame('tickets.valley-cup.example', $this->extension->linkHost('https://tickets.valley-cup.example'));
+        self::assertSame('valley-cup.example', $this->extension->linkHost('valley-cup.example'), 'no host in it: as it is');
+    }
 }

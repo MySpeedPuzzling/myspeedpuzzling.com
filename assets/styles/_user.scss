@@ -110,7 +110,22 @@ $soft-teal: #5bc0de;
     }
 }
 
-// What the site itself says in a conversation (reserved, sold): grey and in the middle, like the day
+// What the site itself says in a conversation (reserved, sold): a white card with the puzzle, lifted from the white of the
+// conversation although it stands in its card (messaging/_system_message_bubble.html.twig)
+.card.chat-site-card {
+    container-type: inline-size;
+    border-color: transparent;
+    box-shadow: $shadow-card;
+
+    // Room for the buttons beside the picture; on a phone they start under it
+    .puzzle-row {
+        @container (min-width: 430px) {
+            --chat-site-after: 2;
+        }
+    }
+}
+
+// Without a puzzle to show: grey and in the middle, like the day
 .chat-system {
     display: inline-flex;
     gap: .375rem;

@@ -19,7 +19,10 @@ readonly final class MessageView
         public bool $isOwnMessage,
         public bool $isSystemMessage = false,
         public null|string $systemTranslationKey = null,
+        // Of a line from the site; null while the puzzle itself is a secret (its page answers 404 then)
         public null|string $puzzleId = null,
+        // To show: null while only the picture is a secret, too
+        public null|ChatPuzzle $puzzle = null,
     ) {
     }
 }

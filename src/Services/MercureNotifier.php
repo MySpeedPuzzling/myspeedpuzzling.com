@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Value\BellCount;
 use SpeedPuzzling\Web\Entity\ChatMessage;
 use SpeedPuzzling\Web\Entity\Conversation;
+use SpeedPuzzling\Web\Results\ChatPuzzle;
 use SpeedPuzzling\Web\Results\MessageView;
+use SpeedPuzzling\Web\Services\Listmonk\ListmonkNewsletterLists;
 use SpeedPuzzling\Web\Value\SystemMessageType;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\Contracts\Service\ResetInterface;
 use Twig\Environment;
 
@@ -21,6 +25,8 @@ final class MercureNotifier implements ResetInterface
         private readonly HubInterface $hub,
         private readonly Environment $twig,
         private readonly LoggerInterface $logger,
+        private readonly LocaleSwitcher $localeSwitcher,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -119,12 +125,18 @@ final class MercureNotifier implements ResetInterface
             return;
         }
 
-        $initiatorId = $conversation->initiator->id->toString();
-        $recipientId = $conversation->recipient->id->toString();
+        $initiator = $conversation->initiator;
+        $recipient = $conversation->recipient;
         $targetPlayerId = $chatMessage->systemMessageTargetPlayerId?->toString();
+        $now = $this->clock->now();
+        // A listing that is sold or removed leaves right after this: no price, as on the page from then on
+        $leaving = in_array($chatMessage->systemMessageType, [SystemMessageType::ListingSold, SystemMessageType::ListingRemoved], true);
+        $puzzle = ChatPuzzle::fromPuzzle($conversation->puzzle, $leaving ? null : $conversation->sellSwapListItem, $now);
+        $puzzleId = $conversation->puzzle?->isHiddenAt($now) === false ? $conversation->puzzle->id->toString() : null;
 
-        foreach ([$initiatorId, $recipientId] as $viewerId) {
-            $otherParticipantId = $viewerId === $initiatorId ? $recipientId : $initiatorId;
+        foreach ([[$initiator, $recipient], [$recipient, $initiator]] as [$viewer, $otherParticipant]) {
+            $viewerId = $viewer->id->toString();
+            $otherParticipantId = $otherParticipant->id->toString();
             $translationKey = SystemMessageType::resolveTranslationKey(
                 $chatMessage->systemMessageType,
                 $targetPlayerId,
@@ -143,12 +155,17 @@ final class MercureNotifier implements ResetInterface
                 isOwnMessage: false,
                 isSystemMessage: true,
                 systemTranslationKey: $translationKey,
-                puzzleId: $conversation->puzzle?->id->toString(),
+                puzzleId: $puzzleId,
+                puzzle: $puzzle,
             );
 
-            $html = $this->twig->render('messaging/_new_message_stream.html.twig', [
-                'message' => $messageView,
-            ]);
+            // One player's action tells both: the words and the links are in the language of the one who reads them
+            $html = $this->localeSwitcher->runWithLocale(
+                ListmonkNewsletterLists::normalizeLocale($viewer->locale),
+                fn (): string => $this->twig->render('messaging/_new_message_stream.html.twig', [
+                    'message' => $messageView,
+                ]),
+            );
 
             $this->publish(new Update(
                 '/messages/' . $conversation->id->toString() . '/user/' . $viewerId,

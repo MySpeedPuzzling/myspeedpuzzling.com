@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\ChatPuzzle;
 use SpeedPuzzling\Web\Results\MessagesPage;
 use SpeedPuzzling\Web\Results\MessageView;
 use SpeedPuzzling\Web\Value\SystemMessageType;
@@ -14,6 +16,7 @@ readonly final class GetMessages
 {
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -34,6 +37,7 @@ readonly final class GetMessages
             'viewerId' => $viewerId,
             // One extra row to detect whether older messages exist
             'limitPlusOne' => $limit + 1,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
 
         if ($beforeMessageId !== null) {
@@ -59,11 +63,26 @@ SELECT * FROM (
         cm.read_at,
         cm.system_message_type,
         cm.system_message_target_player_id,
-        c.puzzle_id,
+        puzzle.id AS puzzle_id,
+        (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
+        puzzle.name AS puzzle_name,
+        puzzle.pieces_count AS puzzle_pieces_count,
+        puzzle.image AS puzzle_image,
+        puzzle.image_ratio AS puzzle_image_ratio,
+        manufacturer.name AS puzzle_brand,
+        listing.listing_type,
+        listing.price AS listing_price,
+        COALESCE(seller.sell_swap_list_settings->>'custom_currency', NULLIF(seller.sell_swap_list_settings->>'currency', 'custom')) AS listing_currency,
         CASE WHEN c.initiator_id = :viewerId THEN c.recipient_id ELSE c.initiator_id END AS other_participant_id
     FROM chat_message cm
     LEFT JOIN player p ON cm.sender_id = p.id
     JOIN conversation c ON cm.conversation_id = c.id
+    -- Only a line from the site is about the puzzle; a secret one (Puzzle::isHiddenAt()) is not named to anybody
+    LEFT JOIN puzzle ON puzzle.id = c.puzzle_id AND cm.system_message_type IS NOT NULL
+        AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
+    LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
+    LEFT JOIN sell_swap_list_item listing ON listing.id = c.sell_swap_list_item_id AND puzzle.id IS NOT NULL
+    LEFT JOIN player seller ON seller.id = listing.player_id
     WHERE cm.conversation_id = :conversationId
     {$cursorFilter}
     ORDER BY cm.sent_at DESC, cm.id DESC
@@ -95,6 +114,15 @@ SQL;
              *     system_message_type: null|string,
              *     system_message_target_player_id: null|string,
              *     puzzle_id: null|string,
+             *     puzzle_image_hidden: null|bool,
+             *     puzzle_name: null|string,
+             *     puzzle_pieces_count: null|int,
+             *     puzzle_image: null|string,
+             *     puzzle_image_ratio: null|float|string,
+             *     puzzle_brand: null|string,
+             *     listing_type: null|string,
+             *     listing_price: null|float|string,
+             *     listing_currency: null|string,
              *     other_participant_id: null|string,
              * } $row
              */
@@ -123,7 +151,20 @@ SQL;
                 isOwnMessage: $row['sender_id'] === $viewerId,
                 isSystemMessage: $isSystemMessage,
                 systemTranslationKey: $systemTranslationKey,
-                puzzleId: $isSystemMessage ? $row['puzzle_id'] : null,
+                puzzleId: $row['puzzle_id'],
+                puzzle: $row['puzzle_id'] !== null && $row['puzzle_name'] !== null && $row['puzzle_image_hidden'] !== true ? new ChatPuzzle(
+                    puzzleId: $row['puzzle_id'],
+                    name: $row['puzzle_name'],
+                    piecesCount: $row['puzzle_pieces_count'],
+                    brand: $row['puzzle_brand'],
+                    image: $row['puzzle_image'],
+                    imageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                    price: ChatPuzzle::price(
+                        $row['listing_type'],
+                        $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
+                        $row['listing_currency'],
+                    ),
+                ) : null,
             );
         }, $data);
 

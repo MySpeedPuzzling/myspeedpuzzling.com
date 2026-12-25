@@ -239,18 +239,17 @@
 
                 {% if plan.canBeApplied %}
                     {% if plan.removesAnything %}
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" name="confirm_removal" value="1" id="participant-import-confirm-removal" required>
-                            <label class="form-check-label" for="participant-import-confirm-removal">
-                                {{ 'competition.participants.import.confirm.removal_checkbox'|trans({'%people%': preview.removedPeople, '%entries%': plan.removals.roundEntries|length, '%teams%': plan.removals.teams|length}) }}
-                            </label>
-                        </div>
+                        {{ include('form/_choice.html.twig', {
+                            id: 'participant-import-confirm-removal',
+                            name: 'confirm_removal',
+                            required: true,
+                            words: 'competition.participants.import.confirm.removal_checkbox'|trans({'%people%': preview.removedPeople, '%entries%': plan.removals.roundEntries|length, '%teams%': plan.removals.teams|length}),
+                            class: 'mb-2',
+                        }, with_context = false) }}
                         {% if plan.isLargeRemoval %}
-                            <div class="mb-3" style="max-width: 32rem;">
-                                <label class="form-label small" for="participant-import-removed-count">
-                                    {{ 'competition.participants.import.confirm.removed_count_label'|trans({'%count%': preview.removedPeople}) }}
-                                </label>
-                                <input class="form-control" type="number" inputmode="numeric" min="0" name="removed_count" id="participant-import-removed-count" required autocomplete="off" style="max-width: 8rem;">
+                            <div class="field">
+                                {{ include('form/_label.html.twig', {words: 'competition.participants.import.confirm.removed_count_label'|trans({'%count%': preview.removedPeople}), for: 'participant-import-removed-count'}, with_context = false) }}
+                                <input class="form-control mng-input-short" type="number" inputmode="numeric" min="0" name="removed_count" id="participant-import-removed-count" required autocomplete="off">
                             </div>
                         {% endif %}
                     {% endif %}

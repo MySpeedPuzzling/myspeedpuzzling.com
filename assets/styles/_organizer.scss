@@ -4927,7 +4927,6 @@ html:has(.has-bar) {
 // The file's sheet, where it has several
 .import-choice {
     max-width: 36rem;
-    margin-bottom: 1rem;
 }
 
 // Another sheet or mode was chosen and its plan is on the way: the plan still shown is not confirmed any more
@@ -4939,6 +4938,27 @@ turbo-frame[busy] .import-confirm {
 // Rows in a fold are as narrow as rows in a card of their own
 .import-rows {
     container: small-table / inline-size;
+}
+
+// An event of the results import: the shared tick with its words, "Preview" beside it or, on a phone, below the words
+.import-event-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 .75rem;
+
+    > .field-choice {
+        flex: 1 1 20rem;
+        min-width: 0;
+    }
+
+    > .btn {
+        margin: .25rem 0 .625rem 2.25rem;
+    }
+
+    .label-pill {
+        margin-right: .125rem;
+    }
 }
 
 .import-rows-table {
@@ -5007,17 +5027,17 @@ turbo-frame[busy] .import-confirm {
     }
 }
 
-.import-mode {
-    display: block;
-    height: 100%;
-    padding: 1rem;
-    border: 1px solid $mng-line;
-    border-radius: .5rem;
-    cursor: pointer;
+// The rounds one ticket type means: as many as the event has, so they scroll in a box with a field's edge
+.import-ticket-rounds {
+    // Five and a half rows (.field-choice): the cut row shows that there are more
+    max-height: calc(5.5 * (24px + 1.25rem));
+    padding: 0 .875rem;
+    overflow-y: auto;
+    border: 1px solid $field-edge;
+    border-radius: $input-border-radius;
 
-    &.is-chosen {
-        border-color: $primary;
-        box-shadow: 0 0 0 1px $primary;
+    &:has(> .field-choice--android) {
+        max-height: calc(5.5 * (24px + 1.5rem));
     }
 }
 

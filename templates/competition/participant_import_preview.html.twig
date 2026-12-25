@@ -56,8 +56,8 @@
                 <form method="get" action="{{ preview_url }}" id="participant-import-form" autocomplete="off">
                     {% if preview.sheets|length > 1 %}
                         {# The columns chosen below belong to one sheet: `headers` lets go of them when the other sheet has different ones #}
-                        <div class="import-choice">
-                            <label for="participant-import-sheet" class="form-label">{{ (prefix ~ 'sheet')|trans }}</label>
+                        <div class="field import-choice">
+                            {{ include('form/_label.html.twig', {words: (prefix ~ 'sheet')|trans, for: 'participant-import-sheet'}, with_context = false) }}
                             <select id="participant-import-sheet" name="sheet" class="form-select" onchange="this.form.requestSubmit()">
                                 {% for sheet_info in preview.sheets %}
                                     <option value="{{ sheet_info.index }}" {{ sheet_info.index == preview.sheetIndex ? 'selected' }}>
@@ -76,9 +76,9 @@
 
                     {% if preview.isCsv %}
                         {% set detected = stashed.detectedOptions %}
-                        <div class="row g-2 mb-3" style="max-width: 36rem;">
-                            <div class="col-sm-6">
-                                <label for="participant-import-encoding" class="form-label mb-1">{{ (prefix ~ 'encoding')|trans }}</label>
+                        <div class="row gx-3 import-choice">
+                            <div class="field col-sm-6">
+                                {{ include('form/_label.html.twig', {words: (prefix ~ 'encoding')|trans, for: 'participant-import-encoding'}, with_context = false) }}
                                 <select id="participant-import-encoding" name="encoding" class="form-select" onchange="this.form.requestSubmit()">
                                     {% for encoding in encodings %}
                                         <option value="{{ encoding }}" {{ encoding == preview.options.encoding ? 'selected' }}>
@@ -91,8 +91,8 @@
                                     {% endfor %}
                                 </select>
                             </div>
-                            <div class="col-sm-6">
-                                <label for="participant-import-separator" class="form-label mb-1">{{ (prefix ~ 'separator')|trans }}</label>
+                            <div class="field col-sm-6">
+                                {{ include('form/_label.html.twig', {words: (prefix ~ 'separator')|trans, for: 'participant-import-separator'}, with_context = false) }}
                                 <select id="participant-import-separator" name="separator" class="form-select" onchange="this.form.requestSubmit()">
                                     <option value="auto" {{ preview.options.separator == 'auto' ? 'selected' }}>
                                         {{- detected is not null and detected.separator != 'auto' ? (prefix ~ 'automatic_detected')|trans({'%value%': (prefix ~ 'separator_' ~ detected.separator)|trans}) : (prefix ~ 'automatic')|trans -}}
@@ -178,7 +178,7 @@
                                             </td>
                                             <td>
                                                 <label class="visually-hidden" for="participant-import-map-{{ index }}">{{ (prefix ~ 'imported_as')|trans }}: {{ header }}</label>
-                                                <select id="participant-import-map-{{ index }}" name="map[{{ index }}]" class="form-select {{ index in duplicate_columns ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                <select id="participant-import-map-{{ index }}" name="map[{{ index }}]" class="form-select{{ index in duplicate_columns ? ' is-invalid' }}"{{ index in duplicate_columns ? ' aria-invalid="true"'|raw }} onchange="this.form.requestSubmit()">
                                                     <option value="ignore" {{ value == 'ignore' ? 'selected' }}>{{ 'competition.participants.import.mapping.ignore'|trans }}</option>
                                                     {% for field in fields %}
                                                         <option value="{{ field.value }}" {{ value == field.value ? 'selected' }}>{{ ('competition.participants.import.field.' ~ field.value)|trans }}</option>
@@ -230,25 +230,38 @@
                                                 <td class="text-break">
                                                     <strong>{{ ticket.value }}</strong>
                                                     <span class="d-block small text-muted">{{ 'team_tickets.preview.ticket_rows'|trans({'%count%': ticket.rows}) }}</span>
+                                                    {# The ticks have no empty answer to say it, a select does #}
+                                                    {% if preview.roster is not null and ticket.choice is null %}
+                                                        <span class="d-block small fw-medium" id="participant-import-ticket-{{ ticket.key }}-open" data-ticket-open>{{ 'team_tickets.preview.choose_round'|trans }}</span>
+                                                    {% endif %}
                                                 </td>
                                                 <td>
                                                     {% if preview.roster is not null %}
                                                         {# A roster's ticket may mean every night of a season: several rounds, and a division #}
-                                                        <fieldset class="border rounded px-2 py-1 overflow-auto {{ ticket.choice is null ? 'border-danger' }}" style="max-height: 12rem;" data-roster-ticket-rounds>
+                                                        <fieldset class="import-ticket-rounds" data-roster-ticket-rounds{% if ticket.choice is null %} aria-describedby="participant-import-ticket-{{ ticket.key }}-open"{% endif %}>
                                                             <legend class="visually-hidden">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</legend>
                                                             {% for round in preview.rounds %}
-                                                                <div class="form-check small mb-0">
-                                                                    <input class="form-check-input" type="checkbox" id="participant-import-ticket-{{ ticket.key }}-{{ round.id }}" name="tickets[{{ ticket.key }}][]" value="{{ round.id }}" {{ round.id in ticket.rounds ? 'checked' }} onchange="this.form.requestSubmit()">
-                                                                    <label class="form-check-label" for="participant-import-ticket-{{ ticket.key }}-{{ round.id }}">{{ round.name }}</label>
-                                                                </div>
+                                                                {{ include('form/_choice.html.twig', {
+                                                                    id: 'participant-import-ticket-' ~ ticket.key ~ '-' ~ round.id,
+                                                                    name: 'tickets[' ~ ticket.key ~ '][]',
+                                                                    value: round.id,
+                                                                    checked: round.id in ticket.rounds,
+                                                                    words: round.name,
+                                                                    input_attributes: {onchange: 'this.form.requestSubmit()'},
+                                                                }, with_context = false) }}
                                                             {% endfor %}
-                                                            <div class="form-check small mb-0">
-                                                                <input class="form-check-input" type="checkbox" id="participant-import-ticket-{{ ticket.key }}-skip" name="tickets[{{ ticket.key }}][]" value="{{ constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') }}" {{ ticket.choice == constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') ? 'checked' }} onchange="this.form.requestSubmit()">
-                                                                <label class="form-check-label" for="participant-import-ticket-{{ ticket.key }}-skip">{{ 'team_tickets.preview.skip'|trans }}</label>
-                                                            </div>
+                                                            {% set ticket_skip = constant('SpeedPuzzling\\Web\\Value\\ColumnMapping::TICKET_SKIP') %}
+                                                            {{ include('form/_choice.html.twig', {
+                                                                id: 'participant-import-ticket-' ~ ticket.key ~ '-skip',
+                                                                name: 'tickets[' ~ ticket.key ~ '][]',
+                                                                value: ticket_skip,
+                                                                checked: ticket.choice == ticket_skip,
+                                                                words: 'team_tickets.preview.skip'|trans,
+                                                                input_attributes: {onchange: 'this.form.requestSubmit()'},
+                                                            }, with_context = false) }}
                                                         </fieldset>
                                                         {% if preview.divisions is not empty %}
-                                                            <label class="small mt-1 mb-0" for="participant-import-ticket-division-{{ ticket.key }}">{{ 'league_roster.event.division'|trans }}</label>
+                                                            {{ include('form/_label.html.twig', {words: 'league_roster.event.division'|trans, for: 'participant-import-ticket-division-' ~ ticket.key, class: 'mt-3'}, with_context = false) }}
                                                             <select id="participant-import-ticket-division-{{ ticket.key }}" name="ticketDivisions[{{ ticket.key }}]" class="form-select" onchange="this.form.requestSubmit()">
                                                                 <option value="">{{ 'league_roster.event.no_division'|trans }}</option>
                                                                 {% for division in preview.divisions %}
@@ -258,7 +271,7 @@
                                                         {% endif %}
                                                     {% else %}
                                                     <label class="visually-hidden" for="participant-import-ticket-{{ ticket.key }}">{{ 'team_tickets.preview.imported_into'|trans }}: {{ ticket.value }}</label>
-                                                    <select id="participant-import-ticket-{{ ticket.key }}" name="tickets[{{ ticket.key }}]" class="form-select {{ ticket.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                    <select id="participant-import-ticket-{{ ticket.key }}" name="tickets[{{ ticket.key }}]" class="form-select" onchange="this.form.requestSubmit()">
                                                         <option value="" {{ ticket.choice is null ? 'selected' }}>{{ 'team_tickets.preview.choose_round'|trans }}</option>
                                                         {% for round in preview.rounds %}
                                                             <option value="{{ round.id }}" {{ ticket.choice == round.id ? 'selected' }}>{{ round.name }}</option>
@@ -301,7 +314,7 @@
                                                 </td>
                                                 <td>
                                                     <label class="visually-hidden" for="participant-import-round-name-{{ unknown.key }}">{{ (prefix ~ 'round_names_round')|trans }}: {{ unknown.name }}</label>
-                                                    <select id="participant-import-round-name-{{ unknown.key }}" name="roundNames[{{ unknown.key }}]" class="form-select {{ unknown.choice is null ? 'is-invalid' }}" onchange="this.form.requestSubmit()">
+                                                    <select id="participant-import-round-name-{{ unknown.key }}" name="roundNames[{{ unknown.key }}]" class="form-select" onchange="this.form.requestSubmit()">
                                                         <option value="" {{ unknown.choice is null ? 'selected' }} disabled>{{ (prefix ~ 'round_names_choose')|trans }}</option>
                                                         {% for round in preview.rounds %}
                                                             <option value="{{ round.id }}" {{ unknown.choice == round.id ? 'selected' }}>{{ round.name }}</option>
@@ -324,46 +337,45 @@
                         <section class="mng-card import-part">
                         <h3 class="part-title mb-2">{{ (prefix ~ 'mode_title')|trans }}</h3>
                         {% set sync_blockers = plan is not null ? plan.syncBlockers : [] %}
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-6">
-                                <label class="import-mode{{ preview.mode.value == 'update' ? ' is-chosen' }}" for="participant-import-mode-update">
-                                    <span>
-                                        <span class="form-check mb-1">
-                                            <input class="form-check-input" type="radio" name="mode" value="update" id="participant-import-mode-update" {{ preview.mode.value == 'update' ? 'checked' }} onchange="this.form.requestSubmit()">
-                                            <span class="form-check-label fw-semibold">{{ (prefix ~ 'mode_update')|trans }}</span>
+                        <div class="mng-options mng-options--cards">
+                            {{ include('organizer/_option.html.twig', {
+                                name: 'mode',
+                                value: 'update',
+                                checked: preview.mode.value == 'update',
+                                title: (prefix ~ 'mode_update')|trans,
+                                text: (prefix ~ 'mode_update_help')|trans,
+                                attr: 'id="participant-import-mode-update" onchange="this.form.requestSubmit()"',
+                            }, with_context = false) }}
+                            {% embed 'organizer/_option.html.twig' with {
+                                name: 'mode',
+                                value: 'sync',
+                                checked: preview.mode.value == 'sync',
+                                title: (prefix ~ 'mode_sync')|trans,
+                                text: (prefix ~ 'mode_sync_help')|trans,
+                                attr: 'id="participant-import-mode-sync" onchange="this.form.requestSubmit()"' ~ (sync_blockers is not empty ? ' disabled'),
+                                sync_blockers: sync_blockers,
+                                removals: plan is not null ? plan.removals : null,
+                                removed_people: preview.removedPeople,
+                                prefix: prefix,
+                            } only %}
+                                {% block more %}
+                                    {% if removals is not null and sync_blockers is empty %}
+                                        <span class="d-block small">
+                                            {% if removals.isEmpty %}
+                                                {{ (prefix ~ 'mode_sync_nothing')|trans }}
+                                            {% else %}
+                                                {{ (prefix ~ 'mode_sync_would_remove')|trans({'%people%': removed_people, '%entries%': removals.roundEntries|length, '%teams%': removals.teams|length}) }}
+                                            {% endif %}
                                         </span>
-                                        <span class="d-block small text-muted">{{ (prefix ~ 'mode_update_help')|trans }}</span>
-                                    </span>
-                                </label>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="import-mode{{ preview.mode.value == 'sync' ? ' is-chosen import-mode--sync' }}" for="participant-import-mode-sync">
-                                    <span>
-                                        <span class="form-check mb-1">
-                                            <input class="form-check-input" type="radio" name="mode" value="sync" id="participant-import-mode-sync" {{ preview.mode.value == 'sync' ? 'checked' }} {{ sync_blockers is not empty ? 'disabled' }} onchange="this.form.requestSubmit()">
-                                            <span class="form-check-label fw-semibold">{{ (prefix ~ 'mode_sync')|trans }}</span>
-                                        </span>
-                                        <span class="d-block small text-muted">{{ (prefix ~ 'mode_sync_help')|trans }}</span>
-                                        {% if plan is not null and sync_blockers is empty %}
-                                            <span class="d-block small mt-1">
-                                                {% if plan.removals.isEmpty %}
-                                                    {{ (prefix ~ 'mode_sync_nothing')|trans }}
-                                                {% else %}
-                                                    {{ (prefix ~ 'mode_sync_would_remove')|trans({'%people%': preview.removedPeople, '%entries%': plan.removals.roundEntries|length, '%teams%': plan.removals.teams|length}) }}
-                                                {% endif %}
-                                            </span>
-                                        {% endif %}
-                                        {% if sync_blockers is not empty %}
-                                            <span class="d-block small text-danger-emphasis mt-1">{{ (prefix ~ 'mode_sync_blocked')|trans }}</span>
-                                            <span class="d-block small text-danger-emphasis">
-                                                {% for blocker in sync_blockers %}
-                                                    <span class="d-block">– {{ blocker|trans }}</span>
-                                                {% endfor %}
-                                            </span>
-                                        {% endif %}
-                                    </span>
-                                </label>
-                            </div>
+                                    {% endif %}
+                                    {% if sync_blockers is not empty %}
+                                        <span class="d-block small text-danger-emphasis">{{ (prefix ~ 'mode_sync_blocked')|trans }}</span>
+                                        {% for blocker in sync_blockers %}
+                                            <span class="d-block small text-danger-emphasis">– {{ blocker|trans }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
                         </div>
                         </section>
                     {% endif %}

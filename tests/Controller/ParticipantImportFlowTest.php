@@ -524,7 +524,8 @@ final class ParticipantImportFlowTest extends WebTestCase
 
         // "VIP" names no round: the plan says so and cannot be confirmed
         $vip = 'tickets[' . ColumnMapping::ticketKey('VIP') . ']';
-        self::assertCount(1, $crawler->filter('select[name="' . $vip . '"].is-invalid'));
+        self::assertSame('', $this->selected($crawler, $vip));
+        self::assertCount(0, $crawler->filter('select[name="' . $vip . '"].is-invalid'), 'Not answered yet is no mistake');
         self::assertStringContainsString('Choose a round for the ticket type “VIP”', $crawler->filter('#participant-import-errors')->text());
         self::assertNotNull($crawler->filter('#participant-import-confirm button[type="submit"]')->attr('disabled'));
 
@@ -581,7 +582,8 @@ final class ParticipantImportFlowTest extends WebTestCase
 
         // "Final Round 1" differs from "Final Round" only by its number: preselected. "Semifinal": the organiser chooses
         self::assertSame(CompetitionRoundFixture::ROUND_WJPC_FINAL, $this->selected($crawler, $finalRound));
-        self::assertCount(1, $crawler->filter('select[name="' . $semifinal . '"].is-invalid'));
+        self::assertSame('', $this->selected($crawler, $semifinal));
+        self::assertCount(0, $crawler->filter('select[name="' . $semifinal . '"].is-invalid'), 'Not answered yet is no mistake');
         self::assertStringContainsString('Choose which round "Semifinal" (row 2) means', $crawler->filter('#participant-import-errors')->text());
         self::assertNotNull($crawler->filter('#participant-import-confirm button[type="submit"]')->attr('disabled'));
 

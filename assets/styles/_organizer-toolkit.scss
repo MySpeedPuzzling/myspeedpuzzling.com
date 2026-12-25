@@ -637,7 +637,7 @@
 }
 
 .mng-option:has(> .mng-option-label > input:disabled) {
-    background: $mng-sunken;
+    background: $gray-200;
 
     .mng-option-label {
         cursor: default;

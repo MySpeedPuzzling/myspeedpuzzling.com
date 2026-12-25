@@ -830,7 +830,6 @@ comparison:
         lead: "Biggest lead: %a% vs %b%"
         lag: "Biggest lag: %a% vs %b%"
     tabs:
-        label: "Comparison"
         puzzles: "Puzzles"
         charts: "Charts"
     filters:
@@ -851,7 +850,7 @@ comparison:
         pieces: "Pieces"
         difficulty: "Difficulty"
     view:
-        label: "List view"
+        label: "View"
         cards: "Cards"
         table: "Table"
     list:

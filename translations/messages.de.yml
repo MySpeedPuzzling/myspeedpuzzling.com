@@ -767,7 +767,6 @@ loading_place:
     "lead": "Größter Vorsprung: %a% vs. %b%"
     "lag": "Größter Rückstand: %a% vs. %b%"
   "tabs":
-    "label": "Vergleich"
     "puzzles": "Puzzles"
     "charts": "Diagramme"
   "filters":
@@ -788,7 +787,7 @@ loading_place:
     "pieces": "Teile"
     "difficulty": "Schwierigkeit"
   "view":
-    "label": "Listenansicht"
+    "label": "Ansicht"
     "cards": "Karten"
     "table": "Tabelle"
   "list":

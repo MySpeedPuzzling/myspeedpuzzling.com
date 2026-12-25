@@ -818,7 +818,6 @@ comparison:
         lead: "Největší náskok: %a% vs. %b%"
         lag: "Největší ztráta: %a% vs. %b%"
     tabs:
-        label: "Porovnání"
         puzzles: "Puzzle"
         charts: "Grafy"
     filters:
@@ -839,7 +838,7 @@ comparison:
         pieces: "Počet dílků"
         difficulty: "Obtížnost"
     view:
-        label: "Zobrazení seznamu"
+        label: "Zobrazení"
         cards: "Karty"
         table: "Tabulka"
     list:

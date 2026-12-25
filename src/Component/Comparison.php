@@ -97,7 +97,7 @@ final class Comparison
     #[LiveProp(url: true)]
     public null|string $kind = null;
 
-    /** Null = the puzzles list, 'charts' = the members' charts */
+    /** Null = the puzzles, in the remembered view; 'charts' = the members' charts */
     #[LiveProp(url: true)]
     public null|string $tab = null;
 
@@ -149,7 +149,7 @@ final class Comparison
 
     /**
      * The highlighted pair (ComparisonSubjectRef strings) - set for 3+ subjects, where the pair picker shows it (top of
-     * the Charts tab, next to a lead/lag sort)
+     * the charts, next to a lead/lag sort)
      */
     #[LiveProp(writable: true, url: new UrlMapping(as: 'a'))]
     public null|string $highlightA = null;
@@ -367,7 +367,7 @@ final class Comparison
     }
 
     /**
-     * The view switch of 3+ subjects - remembered on the player for every comparison
+     * Table or Cards of 3+ subjects (from the charts too) - remembered on the player for every comparison
      */
     #[LiveAction]
     public function changeView(#[LiveArg] string $view): void
@@ -379,6 +379,7 @@ final class Comparison
         }
 
         // The same puzzles either way - the "Show more" pages stay
+        $this->tab = null;
         $this->view = $value->value;
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 

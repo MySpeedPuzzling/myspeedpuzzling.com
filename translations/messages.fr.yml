@@ -814,7 +814,6 @@ loading_place:
     "lead": "Plus grande avance : %a% vs %b%"
     "lag": "Plus grand retard : %a% vs %b%"
   "tabs":
-    "label": "Comparaison"
     "puzzles": "Puzzles"
     "charts": "Graphiques"
   "filters":
@@ -835,7 +834,7 @@ loading_place:
     "pieces": "Pièces"
     "difficulty": "Difficulté"
   "view":
-    "label": "Affichage de la liste"
+    "label": "Affichage"
     "cards": "Cartes"
     "table": "Tableau"
   "list":

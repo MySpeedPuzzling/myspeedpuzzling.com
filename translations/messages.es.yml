@@ -769,7 +769,6 @@ loading_place:
     "lead": "Mayor ventaja: %a% vs. %b%"
     "lag": "Mayor desventaja: %a% vs. %b%"
   "tabs":
-    "label": "Comparación"
     "puzzles": "Puzzles"
     "charts": "Gráficos"
   "filters":
@@ -790,7 +789,7 @@ loading_place:
     "pieces": "Piezas"
     "difficulty": "Dificultad"
   "view":
-    "label": "Vista de la lista"
+    "label": "Vista"
     "cards": "Tarjetas"
     "table": "Tabla"
   "list":

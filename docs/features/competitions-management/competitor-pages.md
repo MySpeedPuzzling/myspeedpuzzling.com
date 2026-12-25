@@ -258,6 +258,12 @@ is the DOM adapter of the pure module `assets/competitor_page_live.js` (`Competi
   into the running clock locally at the moment. Drawn at each whole second (`nextChangeMs()`), not every frame.
   Each card gets `data-competitor-round-phase` + `is-phase-*`, its badge (`[data-competitor-round-badge]`) and the
   clock (`[data-competitor-clock]`) updated in place.
+- **The round of the moment** (`is-marked`, `_round.html.twig`): its label is "Next" until its schedule or its clock begins,
+  then "Now". Both labels are in the card and `_competitor-page.scss` shows the right one from the phase the script writes,
+  so nothing is redrawn. While it is "Now", the head of the card (name, labels, clock) is a pale coral band. The running
+  clock is dark green and says enough on its own: "In progress" stays for screen readers only. "Time's up" is large and
+  dark red under the clock; on an online event (`is-online`) it stays small and grey, people may be in their extra time. A current round that began more than 12 hours ago is not marked
+  (`CompetitorPageRound::isOfTheMoment()`); a clock nobody stopped counts from its time limit, so extra time stays "Now".
 - **Server time:** `createServerClock()` - hint from `serverNowMs`, two samples at start (0 s, 1.5 s), then every state
   fetch; the shortest round trip wins. On the monotonic clock (`monotonicNow()`, F1 D2): a change of the phone's clock
   while the page is open moves neither the card's clock nor `tapNowMs()`; a sleep / clock change seen (wall and

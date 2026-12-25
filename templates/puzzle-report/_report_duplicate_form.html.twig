@@ -46,9 +46,9 @@
         <div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error.message}, with_context = false) }}</div>
     {% endfor %}
 
-    {# Current puzzle info #}
-    <div class="card mb-3">
-        <div class="card-body p-2 d-flex align-items-center">
+    {# Which puzzle it is about: the window says it nowhere else, the page has it at the top #}
+    {% if in_modal %}
+        <div class="d-flex align-items-center mb-3">
             {% if puzzle.puzzleImage is not null %}
                 <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}"
                      alt="{{ puzzle.puzzleName }}"
@@ -62,7 +62,7 @@
                 <small class="text-muted">{{ puzzle.manufacturerName }} - {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</small>
             </div>
         </div>
-    </div>
+    {% endif %}
 
     {# Scanning the other box's barcode picks its brand and puzzle below #}
     <div data-controller="barcode-scanner"
@@ -76,7 +76,12 @@
         {{ include('_barcode_scanner_panel.html.twig') }}
     </div>
 
-    <div data-report-duplicate-form-target="scanMessage" class="alert alert-warning d-none small mb-3" role="status"></div>
+    {# The script writes the words and shows or hides them (`d-none`), the notice around them follows (_notice.scss) #}
+    <div class="notice-by-script is-above">
+        {% embed '_notice.html.twig' with {kind: 'waiting', icon: 'bi-upc-scan', inside: true} only %}
+            {% block body %}<p class="d-none" role="status" data-report-duplicate-form-target="scanMessage"></p>{% endblock %}
+        {% endembed %}
+    </div>
 
     {# Two ways to say the same: one of them is needed, so none has a mark #}
     <p class="field-legend">{{ 'puzzle_report.form.one_is_enough'|trans }}</p>

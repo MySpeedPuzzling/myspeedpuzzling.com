@@ -158,7 +158,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
         self::assertStringNotContainsString('Reserved', $this->row($crawler, SellSwapListItemFixture::SELLSWAP_01)->text());
 
         // Normal mode: Cancel back to the event, no "just joined" confirmation
-        self::assertCount(0, $crawler->filter('.event-offers-picker-joined'));
+        self::assertCount(0, $crawler->filter('[data-testid="event-offers-picker-joined"]'));
         self::assertSame('Cancel', trim($crawler->filter('.form-end a')->text()));
         self::assertSame(self::FAIR_PAGE, $crawler->filter('.form-end a')->attr('href'));
         self::assertSame(self::FAIR_PICKER, $crawler->filter('form[method="post"]')->attr('action'));
@@ -186,7 +186,7 @@ final class EventOffersPickerControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::FAIR_PICKER . '?joined=1');
 
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString("You're going to Puzzle Swap Fair!", $crawler->filter('.event-offers-picker-joined')->text());
+        self::assertStringContainsString("You're going to Puzzle Swap Fair!", $crawler->filter('[data-testid="event-offers-picker-joined"]')->text());
         self::assertSame('Optional', trim($crawler->filter('.event-offers-picker-eyebrow')->text()));
         self::assertSame('Bringing any puzzles to sell or swap?', trim($crawler->filter('h1')->text()));
         self::assertSame('Skip for now', trim($crawler->filter('.form-end a')->text()));

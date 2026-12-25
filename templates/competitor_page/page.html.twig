@@ -134,7 +134,7 @@
                                 <summary class="btn btn-sm btn-outline-primary">
                                     {{- (view.claimable|length > 1 ? 'participant_linking.find.this_is_me_named' : 'participant_linking.find.this_is_me')|trans({'%name%': candidate.name}) -}}
                                 </summary>
-                                <div class="border rounded p-2 mt-2 small">
+                                <div class="mt-2 small">
                                     <p class="mb-2">{{ 'participant_linking.find.confirm'|trans({'%name%': '<strong>' ~ candidate.name|e ~ '</strong>'})|raw }}</p>
                                     <form method="post" action="{{ path('claim_participant', {competitionId: view.competitionId, participantId: candidate.participantId}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ParticipantLinking\\ClaimParticipantController::CSRF_PREFIX') ~ view.competitionId) }}">

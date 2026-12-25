@@ -1684,6 +1684,10 @@ From A1 (reveal at the stopwatch start):
 - [x] `PublishRoundResults` on a round with such hidden rows: "reveal them now?" checkbox after the publish (A §4.4, R §2.1.5) - **done in G3 (`RevealPuzzlesTheStopwatchMissed`, all rows or none under the round's locks, confirmed hash)**
 
 v2 leftovers (`toolkit/STATUS.md` "v2", 2026-11-18):
+- [ ] Tell Stop from Pause: a round paused overnight should stay "Now" on the competitor's page. In person "Stop" is always
+  stored as a pause (`CompetitionRound::stopStopwatch()`), so a round that ended early looks the same. More than 12 hours after
+  its start such a round is not even the current one: `LiveResultsCurrentRound` picks another, which live results and the
+  displays follow too (2026-12-25)
 - [ ] Real phones: continuous scanning on iPhone Safari + Android Chrome (camera stays warm, 90 s idle release, Low Power Mode, lock/unlock - `judge-device-checklist.md` 6a-6d); proposal puzzle chips on a phone (C3)
 - [ ] OBS walk: standings, bracket, message + spotlight elements over a colour source (transparent); browser walk of C3 + S6
 - [ ] Load: 500 viewers on one live standings page (`tools/competition-load/`, goal fragment p95 < 50 ms); a 300-entrant studio warm on production

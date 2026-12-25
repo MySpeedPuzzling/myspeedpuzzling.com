@@ -199,6 +199,7 @@ readonly final class GetCompetitorPage
                 $now,
                 $timeProposals,
                 $proposals,
+                $competition['is_online'],
             );
         }
 
@@ -256,6 +257,7 @@ readonly final class GetCompetitorPage
         DateTimeImmutable $now,
         bool $timeProposals,
         array $proposals,
+        bool $online,
     ): CompetitorPageRound {
         $isPick = $round['puzzle_format'] === 'pick';
         $entry = $masked ? null : $this->entry($round, $row, $puzzles, $official, $liveResults, $viewerPlayerId);
@@ -297,6 +299,7 @@ readonly final class GetCompetitorPage
             puzzles: $puzzles->puzzles,
             nextRevealAtMs: $puzzles->nextRevealAtMs,
             entry: $entry,
+            online: $online,
             masked: $masked,
             canPropose: $canPropose,
             proposal: $canPropose ? ($proposals[$entry->ref->toString()] ?? null)?->forCompetitor() : null,
@@ -402,12 +405,13 @@ readonly final class GetCompetitorPage
     /**
      * The competition with its competitor page settings and its rounds in schedule order - one statement.
      *
-     * @return null|array{name: string, slug: null|string, series_name: null|string, series_slug: null|string, is_hidden: bool, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, participant_names: null|string, rounds: array<string, RoundRow>}
+     * @return null|array{name: string, slug: null|string, series_name: null|string, series_slug: null|string, is_hidden: bool, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, is_online: bool, participant_names: null|string, rounds: array<string, RoundRow>}
      */
     private function competition(string $competitionId): null|array
     {
         $publiclyVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $namesShown = GetPublicParticipantNames::sqlColumn('c');
+        $isOnline = EventIsOnline::sql('c', 'cs');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -417,6 +421,7 @@ SELECT
     c.competitor_pages,
     c.competitor_pages_live_results,
     (c.competitor_pages AND c.time_proposals AND NOT c.is_online) AS time_proposals,
+    {$isOnline} AS is_online,
     {$namesShown} AS participant_names,
     (NOT COALESCE({$publiclyVisible}, false)) AS is_hidden,
     cs.name AS series_name,
@@ -451,7 +456,7 @@ SQL,
             return null;
         }
 
-        /** @var array{name: string, slug: null|string, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, participant_names: null|string, is_hidden: bool, series_name: null|string, series_slug: null|string, location_country_code: null|string, series_country_code: null|string} $first */
+        /** @var array{name: string, slug: null|string, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, is_online: bool, participant_names: null|string, is_hidden: bool, series_name: null|string, series_slug: null|string, location_country_code: null|string, series_country_code: null|string} $first */
         $first = $rows[0];
         $rounds = [];
 
@@ -491,6 +496,7 @@ SQL,
             'competitor_pages' => $first['competitor_pages'],
             'competitor_pages_live_results' => $first['competitor_pages_live_results'],
             'time_proposals' => $first['time_proposals'],
+            'is_online' => $first['is_online'],
             'participant_names' => $first['participant_names'],
             'rounds' => $rounds,
         ];

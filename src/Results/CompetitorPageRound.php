@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Services\LiveResultsCurrentRound;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 
 /**
  * One round on a competitor page (GetCompetitorPage): when it starts in the event's zone, its table, its stopwatch,
@@ -41,6 +43,8 @@ readonly final class CompetitorPageRound implements \JsonSerializable
         public null|int $nextRevealAtMs,
         // Null = nobody (an empty table in this round)
         public null|CompetitorPageEntry $entry,
+        // A round of an online event: after its limit people may still puzzle in the extra time (extra-time.md)
+        public bool $online,
         // The entry is there but hidden from the viewer (the blocklist): the table page shows "—", nothing of it
         public bool $masked = false,
         // Time proposals (B8): the signed-in competitor's own entry with proposals on - the Stop button may show
@@ -55,6 +59,26 @@ readonly final class CompetitorPageRound implements \JsonSerializable
         // while null
         public null|string $tableLabel = null,
     ) {
+    }
+
+    /**
+     * The current round is on now or next - not just the last one of an event long over: it began in the past 12 hours
+     * (a round without a day: in its week). A clock nobody stopped counts from its time limit on, so a long round and the
+     * extra time after the limit stay, and a clock left running after an event does not stay for ever.
+     */
+    public function isOfTheMoment(): bool
+    {
+        if ($this->current === false) {
+            return false;
+        }
+
+        $clock = $this->stopwatch->clock;
+        $sinceMs = $this->stopwatch->status() === RoundStopwatchStatus::RUNNING && $clock->endsAtMs !== null
+            ? $clock->endsAtMs
+            : max(RoundClock::milliseconds($this->startsAt->instant), $clock->startedAtMs ?? 0);
+        $from = $this->stopwatch->asOf->modify($this->dayKnown ? LiveResultsCurrentRound::RECENTLY_STARTED : '-7 days');
+
+        return $sinceMs > RoundClock::milliseconds($from);
     }
 
     public function topic(): string

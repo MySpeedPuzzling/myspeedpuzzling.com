@@ -48,6 +48,11 @@ final class CoPuzzlerPickerThirdPersonScriptTest extends TestCase
         self::assertSame(['offered' => ['first', 'second', 'third', 'fourth']], $this->facts(['teamsOffered'])['teamsOffered']);
     }
 
+    public function testDoneIsOnlyWhereTheCardFoldsUp(): void
+    {
+        self::assertSame(['withSolo' => true, 'open' => true, 'withoutSolo' => false], $this->facts(['done'])['done']);
+    }
+
     /**
      * @param list<string> $scenarios
      * @return array<string, array<string, mixed>>

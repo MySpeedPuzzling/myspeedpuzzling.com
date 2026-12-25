@@ -91,11 +91,11 @@
 
     <div class="form-text text-warning-emphasis mt-2" data-copuzzler-picker-target="notice" hidden></div>
 
-    <div class="card card-body shadow mt-2 copuzzler-card" data-copuzzler-picker-target="card" {{ picker_mode == 'solo' ? 'hidden' }}>
+    <div class="card card-body copuzzler-card" data-copuzzler-picker-target="card" {{ picker_mode == 'solo' ? 'hidden' }}>
         {# Collapsed: one quiet line, so the form stays short once the choice is made #}
         <div class="copuzzler-summary" data-copuzzler-picker-target="summary" hidden>
             <span class="copuzzler-summary__text" data-copuzzler-picker-target="summaryText"></span>
-            <button type="button" class="btn btn-link btn-sm p-0 ms-2 flex-shrink-0" data-action="copuzzler-picker#expand">{{ 'copuzzler_picker.change'|trans }}</button>
+            <button type="button" class="link-button small ms-2 flex-shrink-0" data-action="copuzzler-picker#expand">{{ 'copuzzler_picker.change'|trans }}</button>
         </div>
 
         <div data-copuzzler-picker-target="body">
@@ -130,7 +130,7 @@
             </div>
 
             <div class="copuzzler-name mt-3" data-copuzzler-picker-target="nameRow" hidden>
-                <button type="button" class="btn btn-link btn-sm p-0" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
+                <button type="button" class="link-button small" data-copuzzler-picker-target="nameToggle" data-action="copuzzler-picker#showNameInput">
                     {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'copuzzler_picker.name_it'|trans }}
                 </button>
                 <div data-copuzzler-picker-target="nameField" hidden>

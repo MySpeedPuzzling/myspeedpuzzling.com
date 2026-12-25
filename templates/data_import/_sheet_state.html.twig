@@ -15,7 +15,7 @@
         {% if check_first|default(null) is not null %}
             {{ include('_label.html.twig', {label: 'data_import.sheets.waiting_for_check'|trans, attributes: {'data-testid': 'sheet-state-check-first'}}, with_context = false) }}
         {% else %}
-            {{ include('_label.html.twig', {icon: 'bi-question-circle', label: 'data_import.sheets.waiting_for_answer'|trans}, with_context = false) }}
+            {{ include('_label.html.twig', {icon: 'help', label: 'data_import.sheets.waiting_for_answer'|trans}, with_context = false) }}
         {% endif %}
     {% elseif state == 'left_out' %}
         {{ include('_label.html.twig', {icon: 'bi-dash-circle', label: 'data_import.columns.state.left_out'|trans}, with_context = false) }}

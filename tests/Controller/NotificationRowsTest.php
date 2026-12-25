@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleTransferFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bridge\Doctrine\DataCollector\DoctrineDataCollector;
@@ -94,6 +95,36 @@ final class NotificationRowsTest extends WebTestCase
         self::assertCount(0, $row->filter('.ntf-who a'));
     }
 
+    /** Somebody without an account has no picture: the icon says that a puzzle goes out or comes in, the plain arrows the rest */
+    public function testALoanWithSomebodyWithoutAnAccountShowsWhichWayThePuzzleGoes(): void
+    {
+        $this->db()->executeStatement(
+            "UPDATE lent_puzzle_transfer SET from_player_id = NULL, from_player_name = 'Aunt Vera', to_player_id = NULL, to_player_name = 'Aunt Vera', owner_player_id = NULL WHERE id = :id",
+            ['id' => LentPuzzleTransferFixture::TRANSFER_01],
+        );
+        $this->db()->executeStatement('UPDATE lent_puzzle SET owner_player_id = NULL, owner_name = :name', ['name' => 'Aunt Vera']);
+        $icons = [
+            'PuzzleBorrowedFromYou' => 'lent',
+            'PuzzleLentToYou' => 'borrowed',
+            'PuzzlePassedToYou' => 'borrowed',
+            'PuzzleReturnedToYou' => null,
+            'PuzzleTakenBack' => null,
+            'PuzzlePassedFromYou' => null,
+            'YourPuzzleWasPassed' => null,
+        ];
+        foreach (array_keys($icons) as $minute => $type) {
+            $this->addTransferNotification($type, $minute);
+        }
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $rows = $this->open()->filter('.ntf-row');
+        self::assertCount(count($icons), $rows);
+
+        foreach (array_values($icons) as $i => $icon) {
+            $who = $rows->eq($i)->filter('.ntf-who');
+            self::assertCount(1, $icon === null ? $who->filter('.bi-arrow-left-right') : OwnIconFinder::find($who, $icon), array_keys($icons)[$i]);
+        }
+    }
+
     public function testAPrivatePuzzlerOnTheOtherSideOfALoanIsOnlyNamed(): void
     {
         $other = PlayerFixture::PLAYER_PRIVATE;
@@ -163,15 +194,20 @@ final class NotificationRowsTest extends WebTestCase
 
     private function transferRow(string $type): Crawler
     {
-        $this->db()->executeStatement(
-            'INSERT INTO notification (id, player_id, type, notified_at, target_transfer_id) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . ', :transfer)',
-            ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'type' => $type, 'transfer' => LentPuzzleTransferFixture::TRANSFER_01],
-        );
+        $this->addTransferNotification($type);
         TestingLogin::asPlayer($this->browser, self::READER);
         $rows = $this->open()->filter('.ntf-row');
         self::assertCount(1, $rows);
 
         return $rows;
+    }
+
+    private function addTransferNotification(string $type, int $minutesAgo = 0): void
+    {
+        $this->db()->executeStatement(
+            'INSERT INTO notification (id, player_id, type, notified_at, target_transfer_id) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . " - make_interval(mins => :minutes), :transfer)",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'type' => $type, 'minutes' => $minutesAgo, 'transfer' => LentPuzzleTransferFixture::TRANSFER_01],
+        );
     }
 
     private function open(): Crawler

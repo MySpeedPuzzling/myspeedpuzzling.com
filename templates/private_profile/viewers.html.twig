@@ -15,7 +15,7 @@
     <p class="text-muted">{{ 'private_profile_viewers.intro'|trans }}</p>
 {% else %}
     {{ include('_status_line.html.twig', {
-        icon: 'bi-eye',
+        icon: 'public',
         text: 'private_profile_viewers.profile_is_public'|trans,
         link: {url: path('settings_privacy'), label: 'private_profile_viewers.back_to_settings'|trans},
         testid: 'private-profile-viewers-public',

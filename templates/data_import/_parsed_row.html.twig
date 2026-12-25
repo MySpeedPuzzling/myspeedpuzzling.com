@@ -38,7 +38,7 @@
     </div>
     {% for problem in row.problems %}
         <div class="fs-sm mt-2 d-flex gap-2" data-testid="parsed-row-problem" data-code="{{ problem.code }}"{% if problem.waiting %} data-waiting="true"{% endif %}>
-            {% if problem.waiting %}<i class="bi bi-question-circle text-warning-ink flex-shrink-0" aria-hidden="true"></i>{% endif %}
+            {% if problem.waiting %}{{ own_icon('help', 'line', 'bi text-warning-ink flex-shrink-0') }}{% endif %}
             {# One mark a row: the yellow value, or - without one - the sentence itself in orange #}
             <span class="text-break{{ problem.waiting or problem.value != '' ? '' : ' text-warning-ink' }}">
                 {% if problem.value != '' %}<mark class="px-1 rounded" data-testid="parsed-row-problem-value">{{ problem.value }}</mark>{% endif %}

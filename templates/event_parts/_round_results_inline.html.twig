@@ -28,7 +28,7 @@
         </p>
 
         {% for puzzle in round.puzzles %}
-            <div class="ev-results-puzzle" data-round-puzzle="{{ puzzle.puzzleId }}">
+            <div class="ev-results-puzzle" data-round-puzzle="{{ puzzle.imageHidden ? '' : puzzle.puzzleId }}">
                 <span class="ev-results-puzzle-image diff-corner-host">
                     {#- A picture still hidden comes as null - the helper renders its placeholder, and nothing links the puzzle -#}
                     {{ include('_puzzle_row_image.html.twig', {image: puzzle.imageHidden ? null : puzzle.puzzleImage, alt: '', position: loop.index, ratio: puzzle.puzzleImageRatio}) }}

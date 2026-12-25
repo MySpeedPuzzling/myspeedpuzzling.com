@@ -43,7 +43,7 @@ final class EventPageResultsTest extends WebTestCase
         $crawler = $this->get($browser, $eventUrl);
         self::assertCount(0, $crawler->filter('[data-event-results-inline]'));
         self::assertCount(1, $crawler->filter('li.ev-round'));
-        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01, $crawler->filter('a.ev-round-puzzle-name')->attr('href'));
+        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01, $crawler->filter('[data-round-puzzle] a.puzzle-row-name')->attr('href'));
 
         $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Puzzle Pals', 3600);
         $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Corner Crew', 3000);
@@ -67,6 +67,13 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame($rows($roundPage), $rows($inline));
         // ... and the round results page itself has no puzzle card left out
         self::assertCount(1, $roundPage->filter('.card.card-body'));
+
+        // A picture kept secret again: the card names the puzzle, neither a link nor its id leads to it
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_1000_01]);
+        $card = $this->get($browser, $eventUrl)->filter('[data-event-results-inline] .ev-results-puzzle');
+        self::assertCount(1, $card);
+        self::assertSame('', $card->attr('data-round-puzzle'));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1000_01, $card->outerHtml());
     }
 
     public function testASecretRoundPuzzleShowsNoResultsAndNoLinksBeforeItsReveal(): void

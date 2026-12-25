@@ -93,7 +93,7 @@ $puzzle-rows-compact-narrow: 312px;
     border-bottom: 0;
     border-radius: 6px;
 
-    &:has(> .puzzle-row-picture):hover {
+    &:has(a.puzzle-row-name):hover {
         background: $gray-200;
     }
 
@@ -103,6 +103,13 @@ $puzzle-rows-compact-narrow: 312px;
 
     .puzzle-row-image-box {
         border-radius: 6px;
+    }
+
+    // Both discs on the 48 px picture without touching each other
+    .puzzle-row-disc {
+        width: 20px;
+        height: 20px;
+        font-size: .6875rem;
     }
 
     .puzzle-row-body {
@@ -200,6 +207,26 @@ $puzzle-rows-compact-narrow: 312px;
         position: relative;
         z-index: 2;
     }
+
+    // A link among the facts too; a tap beside it still opens the row
+    .facts-line:has(a) {
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+
+        a {
+            pointer-events: auto;
+        }
+    }
+}
+
+// In place of a picture kept secret for now, and of a puzzle nobody has announced yet
+.puzzle-row-secret {
+    height: 48px;
+    border-radius: 6px;
+    background: $gray-200;
+    color: $text-soft;
+    font-size: 1.125rem;
 }
 
 // A picture of the number beside it, where there is room
@@ -221,6 +248,11 @@ $puzzle-rows-compact-narrow: 312px;
     @container puzzle-rows-compact (min-width: 28rem) {
         display: block;
     }
+}
+
+// One or a few puzzles people came to read about (a round's): the whole name
+.puzzle-rows-compact-whole .puzzle-row.puzzle-row-compact .puzzle-row-name {
+    -webkit-line-clamp: none;
 }
 
 // The one puzzle a card is about ("Check your results"): its name is the card's title, never cut. The row's own room at the top

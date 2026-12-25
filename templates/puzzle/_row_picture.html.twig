@@ -45,5 +45,5 @@
     {%- elseif statuses.isSolved(puzzle_id) -%}
         <span class="puzzle-row-mark">{{ include('puzzle/_row_mark.html.twig', {puzzle_id: puzzle_id, puzzle_statuses: statuses}, with_context = false) }}</span>
     {%- endif -%}
-    {%- if with_difficulty -%}{{ include('_difficulty_corner.html.twig', {tier: tier}, with_context = false) }}{%- endif -%}
+    {%- if with_difficulty -%}{{ include('_difficulty_corner.html.twig', {tier: tier, size: size == 48 ? 'sm' : null}, with_context = false) }}{%- endif -%}
 </{{ link is not null ? 'a' : 'span' }}>

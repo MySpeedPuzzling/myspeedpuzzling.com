@@ -46,14 +46,14 @@
             </p>
         </div>
         {% if round.puzzles is not empty %}
-            <ul class="ev-round-puzzles">
+            <ul class="puzzle-rows-compact puzzle-rows-compact-whole ev-round-puzzles">
                 {% for puzzle in round.puzzles %}{{ include('event_parts/_round_puzzle.html.twig', {puzzle: puzzle, results_url: item.resultsUrl}) }}{% endfor %}
             </ul>
         {% elseif not item.isPast %}
             {#- Never how many are secret: the read model drops a puzzle hidden entirely -#}
-            <p class="ev-round-puzzle ev-round-puzzle-tba">
-                <span class="ev-round-puzzle-tile ev-round-puzzle-tile-tba" aria-hidden="true"><i class="bi bi-question-lg"></i></span>
-                <span class="ev-round-puzzle-text">{{ 'event_rounds.not_announced'|trans }}</span>
+            <p class="ev-round-puzzle-tba">
+                <span class="ev-round-puzzle-tile-tba" aria-hidden="true"><i class="bi bi-question-lg"></i></span>
+                <span>{{ 'event_rounds.not_announced'|trans }}</span>
             </p>
         {% endif %}
         {%- set show_registration = status == 'next' and event.registrationLink -%}

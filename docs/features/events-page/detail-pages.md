@@ -237,11 +237,12 @@ participants                          (the CompetitionParticipants component, un
   with the native `<details>` and nothing moves after load. `#round-<id>` anchors work as before
   (`fold_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
   shapes, finished season, early start), `EventPagesUiTest` (Season One by date, Hilltop weekend unchanged).
-- **Puzzles inside their round** as compact items: a 44 px thumbnail, the name (linking the puzzle), pieces · brand,
-  the difficulty icon for members, the viewer's own badges (solved, in collection…). **Secret puzzles keep every rule**:
+- **Puzzles inside their round** in the shared compact row (`puzzle/_row_compact.html.twig`): the picture with the
+  difficulty on its corner for members and the viewer's tick or heart, the name (linking the puzzle), pieces · brand, the
+  viewer's other badges (in collection, lent…). **Secret puzzles keep every rule**:
   the read model already drops a puzzle hidden entirely and nulls a hidden picture (`GetEditionRounds`,
   `RoundPuzzleReveal`, `hide_until` / `hide_image_until`). A hidden picture shows a neutral tile "Picture revealed when
-  the round starts" and no link; an upcoming round without a visible puzzle says "Puzzles not announced yet" (never
+  the round starts", no link and no puzzle id in the page's code; an upcoming round without a visible puzzle says "Puzzles not announced yet" (never
   how many are secret).
 - **Links per round**:
   - **Results** (or **Official results** when the organiser published them) - the round results page, only on a

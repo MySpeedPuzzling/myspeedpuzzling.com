@@ -52,13 +52,13 @@ $ins-primary-ink: $primary-ink;
     }
 
     li {
+        margin: 0;
         break-inside: avoid;
     }
 
     a {
         display: flex;
         align-items: center;
-        gap: .375rem;
         min-height: 44px;
         padding: .25rem 0;
         color: $ins-ink;
@@ -74,7 +74,6 @@ $ins-primary-ink: $primary-ink;
     }
 
     .own-icon {
-        flex: none;
         color: $ins-muted;
     }
 }

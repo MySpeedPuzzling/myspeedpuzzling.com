@@ -8,8 +8,12 @@
                 {% for question in this.questions %}
                     <li>
                         <a href="#{{ question.anchor }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#{{ is_web() ? 'glide' : 'jump' }}">
-                            {{- question.key|trans -}}
-                            {%- if not question.free and not this.isMember %} {{ own_icon('lock', 'line') }}<span class="visually-hidden"> ({{ 'insights.ask.members_only'|trans }})</span>{% endif -%}
+                            <span>
+                                {{- question.key|trans -}}
+                                {%- if not question.free and not this.isMember -%}
+                                    &nbsp;{{ own_icon('lock', 'line') }}<span class="visually-hidden"> ({{ 'insights.ask.members_only'|trans }})</span>
+                                {%- endif -%}
+                            </span>
                         </a>
                     </li>
                 {% endfor %}

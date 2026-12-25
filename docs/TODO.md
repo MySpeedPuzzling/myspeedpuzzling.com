@@ -709,6 +709,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 - [ ] iOS, add form: the puzzle picker's list ends under the keyboard once iOS has panned the page, its last rows cannot be reached (`fit()`, keyboard.md "Seen on the add form"; likely the same `offsetTop` cause as the Post fix of 2026-12-19, keyboard.md "After Post") - the add form: browser and simulator walk before and after
 - [ ] iOS, add form: check on a real iPhone that tapping the puzzle field right after picking a brand brings the keyboard (often not in the simulator, also before 2026-12-15)
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
+- [ ] Device walk, both apps: a refused organiser form comes back with the focus in its first wrong field - does the keyboard open by itself, and are the field and the message then still seen (`assets/first_wrong_field.js`)
 
 ## Pair/team predictions - frozen prediction on add + recap card (`docs/features/pair-team-predictions/README.md` "As built (step 3)", 2026-12-12)
 

@@ -264,7 +264,7 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
   (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
 - **Gate** = `GetReactableResult` extended (`commentable`, `closedForVerification`); owners comment on their own
-  result too. Muted players refused (a calm `.rc-notice` under the field, no toast - also for the rate limits); rate limits
+  result too. Muted players refused (the calm shared notice under the field, no toast - also for the rate limits); rate limits
   `comment_per_player` (10/10 min), `_day` (100), `comment_per_result_player` (20/day, owners 60).
 - **Thread rules 2-4 = `ResultCommentRules`** (one predicate for thread, counts and bell): not deleted, author not
   hidden for the viewer, not shadowed - a comment whose author any owner blocks is shown to its author only and notifies

@@ -377,24 +377,3 @@ $rc-indent: 36px;
     color: $danger;
     font-size: .8125rem;
 }
-
-// "Wait a little" (rate limit, a mute): calm and in place under the field - no red, nothing covering the composer
-.rc-notice {
-    display: flex;
-    align-items: flex-start;
-    gap: .5rem;
-    margin: .5rem 0 0;
-    padding: .5rem .75rem;
-    border-radius: .5rem;
-    background: rgba($primary, .08);
-    color: $gray-900;
-    font-size: .8125rem;
-    line-height: 1.4;
-
-    > .bi {
-        flex: none;
-        margin-top: .0625rem;
-        color: $primary;
-    }
-}
-

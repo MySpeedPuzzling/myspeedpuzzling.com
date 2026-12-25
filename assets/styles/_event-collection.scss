@@ -177,22 +177,6 @@ a.ec-card-name:hover {
     color: $ev-muted;
 }
 
-.ec-note {
-    display: flex;
-    gap: .5rem;
-    margin: 0 0 1rem;
-    padding: .625rem .875rem;
-    border-radius: .625rem;
-    background: $ev-sky-soft;
-    color: $ev-ink;
-    font-size: $font-size-sm;
-
-    > .bi {
-        flex: none;
-        color: $ev-sky-ink;
-    }
-}
-
 .ec-panel {
     padding: 1.25rem;
     @include white-card;

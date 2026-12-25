@@ -11090,6 +11090,7 @@ drafts:
         own: "Koncept: tuto stránku vidíte jen vy a váš tým."
         series: "Tato série je koncept: tuto stránku vidíte jen vy a váš tým."
         publish: "Zveřejnit"
+        publish_date: "Zveřejnit tento termín"
         publish_series: "Zveřejnit sérii"
     hint:
         page_sections: "Toto je koncept – vidíš ho jen ty a tvůj tým. Návštěvníci uvidí tyto sekce, až ho zveřejníš; do té doby je tu můžeš připravit."

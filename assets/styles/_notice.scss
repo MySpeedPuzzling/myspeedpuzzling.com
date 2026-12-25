@@ -153,6 +153,11 @@
         display: none;
     }
 
+    // Two real buttons under each other (a draft date of a draft series)
+    &:has(> form + form) {
+        row-gap: .5rem;
+    }
+
     // A long button takes a second line on the narrowest phones instead of leaving the card
     .btn {
         max-width: 100%;

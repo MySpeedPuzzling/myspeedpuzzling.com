@@ -1,2 +1,2 @@
 {# A private profile, before its puzzle is added: how their name stands there (decided by the list of participants). Variables: collection (null = several to choose from) #}
-<p class="ec-note" data-event-collection-private>{{ own_icon('hidden', 'line', 'bi') }}<span>{{ (collection|default(null) is null ? 'event_collection.private.any' : (collection.isListed ? 'event_collection.private.listed' : 'event_collection.private.masked'))|trans }}</span></p>
+<div data-event-collection-private>{{ include('_status_line.html.twig', {icon: 'hidden', text: (collection|default(null) is null ? 'event_collection.private.any' : (collection.isListed ? 'event_collection.private.listed' : 'event_collection.private.masked'))|trans}, with_context = false) }}</div>

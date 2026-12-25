@@ -185,6 +185,9 @@ On Home and on the own profile: one notice, and in its season one card under it 
   stays with the first lines, however tall the card gets.
 - In a window what does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
   A hint about one field or choice stays at that field.
+- A page only its team can open yet (a draft, a preview) says so in this notice, `waiting` with the crossed-out eye. It stands
+  above the trail, not under the title: everything under it is what visitors will see. Publish is its
+  coral button, the way on or back the underlined link.
 - One that is a part of the page with a name of its own (Marketplace and partners on an event's page) gives its title a level
   (`heading`) and has more words, never a colour or a frame of its own.
 - Only a tip or an offer can be closed (×). The others go away when it is done. One exception (`close`): what the page said about

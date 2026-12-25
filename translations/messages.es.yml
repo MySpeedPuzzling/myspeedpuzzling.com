@@ -10999,6 +10999,7 @@ drafts:
         own: "Borrador: solo tú y tu equipo pueden ver esta página."
         series: "Esta serie es un borrador: solo tú y tu equipo pueden ver esta página."
         publish: "Publicar"
+        publish_date: "Publicar esta fecha"
         publish_series: "Publicar serie"
     hint:
         page_sections: "Esto es un borrador: solo tú y tu equipo pueden verlo. Los visitantes verán estas secciones cuando lo publiques; hasta entonces puedes prepararlas aquí."

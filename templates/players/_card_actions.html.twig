@@ -8,16 +8,20 @@
 {# Read only by a visitor with a session - reading starts one otherwise #}
 {% if app.request.hasPreviousSession %}
     {% set comparison_added_flash = constant('SpeedPuzzling\\Web\\Controller\\AddComparisonSubjectController::ADDED_FLASH') %}
-    {% for label in ['success', 'info', 'warning', 'danger'] %}
+    {% for label, kind in {success: 'done', info: 'info', warning: 'waiting', danger: 'problem'} %}
         {% for message in app.flashes(label) %}
-            <p class="players-card-notice players-card-notice-{{ label }}" role="status">{{ message }}</p>
+            <div class="players-card-notice" role="status">{{ include('_notice.html.twig', {kind: kind, inside: true, text: message}, with_context = false) }}</div>
         {% endfor %}
     {% endfor %}
     {% for added in app.flashes(comparison_added_flash) %}
-        <p class="players-card-notice players-card-notice-success" role="status">
-            {{ added.message }}
-            <a href="{{ path('comparison', added.kind ? {kind: added.kind} : {}) }}" data-turbo-frame="_top">{{ 'comparison_entry.open'|trans }}</a>
-        </p>
+        <div class="players-card-notice" role="status">
+            {{ include('_notice.html.twig', {
+                kind: 'done',
+                inside: true,
+                text: added.message,
+                link: {url: path('comparison', added.kind ? {kind: added.kind} : {}), label: 'comparison_entry.open'|trans, attributes: {'data-turbo-frame': '_top'}},
+            }, with_context = false) }}
+        </div>
     {% endfor %}
 {% endif %}
 

@@ -393,7 +393,7 @@ final class EventWizardSeriesTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/en/series/' . self::string($this->database()->fetchOne('SELECT slug FROM competition_series WHERE id = :id', ['id' => $seriesId])));
         self::assertResponseIsSuccessful();
-        self::assertSame($continue, $crawler->filter('[data-draft-banner-own] [data-event-wizard-continue]')->attr('href'));
+        self::assertSame($continue, $crawler->filter('[data-draft-banner] [data-event-wizard-continue]')->attr('href'));
 
         $this->addMonthlyDates($seriesId);
         $crawler = $this->browser->request('GET', '/en/you-organize');

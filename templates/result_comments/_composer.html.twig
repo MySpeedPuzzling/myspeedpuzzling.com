@@ -37,10 +37,7 @@
         <button type="submit" class="btn btn-primary rc-post" data-result-comments-target="submit" aria-label="{{ 'result_comments.post'|trans }}" title="{{ 'result_comments.post'|trans }}"{% if text|default('')|trim == '' %} disabled{% endif %}><i class="bi bi-send" aria-hidden="true"></i></button>
     </div>
     {% if is_notice %}
-        <p class="rc-notice" id="rc-error-{{ tid }}" role="status">
-            {{ own_icon('wait', 'line', 'bi') }}
-            <span>{{ error|trans }}</span>
-        </p>
+        <div id="rc-error-{{ tid }}" role="status">{{ include('_notice.html.twig', {kind: 'info', icon: 'wait', inside: true, text: error|trans, testid: 'comment-wait'}, with_context = false) }}</div>
     {% elseif error is not null %}
         <p class="rc-error" id="rc-error-{{ tid }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
     {% endif %}

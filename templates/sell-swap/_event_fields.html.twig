@@ -45,12 +45,8 @@
             <a href="{{ path('events') }}" data-turbo-frame="_top">{{ 'marketplace_events.form.upcoming_events'|trans }}</a>
         </p>
     {% else %}
-        <div class="marketplace-events-form-note">
-            {{ own_icon('pin', 'line', 'bi') }}
-            <span>
-                {{ 'marketplace_events.form.reminder'|trans }}
-                <a href="{{ path('events') }}" data-turbo-frame="_top">{{ 'marketplace_events.form.upcoming_events'|trans }}</a>
-            </span>
-        </div>
+        {% embed '_status_line.html.twig' with {icon: 'pin', text: 'marketplace_events.form.reminder'|trans, testid: 'offer-events-reminder', class: 'mb-0'} only %}
+            {% block action %}<a class="status-line-link" href="{{ path('events') }}" data-turbo-frame="_top">{{ 'marketplace_events.form.upcoming_events'|trans }}</a>{% endblock %}
+        {% endembed %}
     {% endif %}
 </div>

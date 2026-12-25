@@ -15,39 +15,42 @@
         series: {route: 'publish_competition_series', param: 'seriesId', attribute: 'COMPETITION_SERIES_EDIT'},
         competition: {route: 'publish_competition', param: 'competitionId', attribute: 'COMPETITION_EDIT'},
     } -%}
-    <div class="ev-draft-banner" role="status" data-draft-banner>
-        {% if draft_state.isDraft %}
-            {%- set publish = publish_routes[draft_state.kind] -%}
-            <div class="ev-draft-banner-line" data-draft-banner-own>
-                <p class="ev-draft-banner-text">
-                    {{ own_icon('hidden', 'line', 'bi') }}
-                    <span>{{ 'drafts.banner.own'|trans }}</span>
-                </p>
-                {# "Continue setting up" in the event creation wizard (W2, EventWizardResume) - on the Publish line, so a page
-                   without it is byte-identical -#}
-                {% if draft_state.kind == 'competition' and event_wizard_resumable_event(draft_state.id) %}{{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: draft_state.id, layout: 'banner'}) }}{% endif %}{% if draft_state.kind == 'series' and event_wizard_resumable_series_id(draft_state.id) %}{{ include('event_wizard/_continue_setting_up.html.twig', {series_id: draft_state.id, layout: 'banner'}) }}{% endif %}{% if is_granted(publish.attribute, draft_state.id) %}
-                    <form method="post" action="{{ path(publish.route, {(publish.param): draft_state.id}) }}" class="ev-draft-banner-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token(publish.route ~ '_' ~ draft_state.id) }}">
+    {%- set publish = publish_routes[draft_state.kind] -%}
+    <div role="status" data-draft-banner>
+        {% embed '_notice.html.twig' with {
+            kind: 'waiting',
+            icon: 'hidden',
+            draft: draft_state,
+            publish: publish,
+            may_publish: draft_state.isDraft and is_granted(publish.attribute, draft_state.id),
+            may_publish_series: draft_state.seriesId is not null and is_granted('COMPETITION_SERIES_EDIT', draft_state.seriesId),
+        } only %}
+            {% block body %}
+                {% if draft.isDraft %}<p class="notice-title" data-draft-banner-own>{{ 'drafts.banner.own'|trans }}</p>{% endif %}
+                {% if draft.seriesId is not null %}<p{{ draft.isDraft ? '' : ' class="notice-title"' }} data-draft-banner-series>{{ 'drafts.banner.series'|trans }}</p>{% endif %}
+            {% endblock %}
+            {% block actions %}
+                {% if may_publish %}
+                    <form method="post" action="{{ path(publish.route, {(publish.param): draft.id}) }}" data-draft-publish="own">
+                        <input type="hidden" name="_token" value="{{ csrf_token(publish.route ~ '_' ~ draft.id) }}">
                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                        <button type="submit" class="btn btn-primary ev-draft-banner-button">{{ 'drafts.banner.publish'|trans }}</button>
+                        <button type="submit" class="btn btn-primary">{{ (may_publish_series ? 'drafts.banner.publish_date' : 'drafts.banner.publish')|trans }}</button>
                     </form>
                 {% endif %}
-            </div>
-        {% endif %}
-        {% if draft_state.seriesId is not null %}
-            <div class="ev-draft-banner-line" data-draft-banner-series>
-                <p class="ev-draft-banner-text">
-                    {{ own_icon('hidden', 'line', 'bi') }}
-                    <span>{{ 'drafts.banner.series'|trans }}</span>
-                </p>
-                {% if is_granted('COMPETITION_SERIES_EDIT', draft_state.seriesId) %}
-                    <form method="post" action="{{ path('publish_competition_series', {seriesId: draft_state.seriesId}) }}" class="ev-draft-banner-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_series_' ~ draft_state.seriesId) }}">
+                {% if may_publish_series %}
+                    <form method="post" action="{{ path('publish_competition_series', {seriesId: draft.seriesId}) }}" data-draft-publish="series">
+                        <input type="hidden" name="_token" value="{{ csrf_token('publish_competition_series_' ~ draft.seriesId) }}">
                         <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-                        <button type="submit" class="btn btn-primary ev-draft-banner-button">{{ 'drafts.banner.publish_series'|trans }}</button>
+                        <button type="submit" class="btn {{ may_publish ? 'btn-outline-secondary' : 'btn-primary' }}">{{ 'drafts.banner.publish_series'|trans }}</button>
                     </form>
                 {% endif %}
-            </div>
-        {% endif %}
+                {# "Continue setting up" in the event creation wizard (W2, EventWizardResume) #}
+                {% if draft.isDraft and draft.kind == 'competition' and event_wizard_resumable_event(draft.id) %}
+                    {{ include('event_wizard/_continue_setting_up.html.twig', {competition_id: draft.id, layout: 'banner'}, with_context = false) }}
+                {% elseif draft.isDraft and draft.kind == 'series' and event_wizard_resumable_series_id(draft.id) %}
+                    {{ include('event_wizard/_continue_setting_up.html.twig', {series_id: draft.id, layout: 'banner'}, with_context = false) }}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
     </div>
 {% endif %}

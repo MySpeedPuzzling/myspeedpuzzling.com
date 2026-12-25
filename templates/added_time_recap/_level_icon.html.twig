@@ -13,7 +13,7 @@
                 player_id: viewer.playerId,
                 name: player_display_name(viewer.playerName, viewer.code),
                 avatar: viewer.avatar,
-                country_code: null,
+                country_code: viewer.avatar is null and viewer.countryCode ? viewer.countryCode.name : null,
             }) -}}
         </twig:XpRing>
     {%- endif -%}

@@ -180,6 +180,7 @@ final class RecapBoardBuilder
             name: $solver->playerName,
             code: $solver->playerCode,
             avatar: $solver->playerAvatar,
+            country: $solver->playerCountry,
             seconds: $solver->time,
             isPlayer: $solver->playerId === $playerId,
         ), $people);

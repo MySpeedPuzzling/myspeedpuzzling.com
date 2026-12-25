@@ -214,7 +214,7 @@
                 {% endif %}
 
                 {% if affiliate_supporters.total_count > 0 %}
-                    <div class="d-flex flex-wrap gap-3">
+                    <div class="d-flex flex-wrap gap-3" data-testid="referral-supporters">
                         {% for supporter in affiliate_supporters.public_supporters %}
                             <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
                                class="d-flex align-items-center gap-2 text-decoration-none">
@@ -222,7 +222,7 @@
                                     player_id: supporter.player_id,
                                     name: player_display_name(supporter.player_name, supporter.player_code),
                                     avatar: supporter.player_avatar,
-                                    country_code: null,
+                                    country_code: supporter.player_avatar is null ? supporter.player_country : null,
                                     size: 'sm',
                                 }, with_context = false) }}
                                 <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>

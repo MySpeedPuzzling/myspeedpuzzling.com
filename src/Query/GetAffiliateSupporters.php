@@ -18,7 +18,7 @@ readonly final class GetAffiliateSupporters
     /**
      * @return array{
      *     total_count: int,
-     *     public_supporters: list<array{player_id: string, player_name: null|string, player_code: string, player_avatar: null|string, created_at: string}>,
+     *     public_supporters: list<array{player_id: string, player_name: null|string, player_code: string, player_avatar: null|string, player_country: null|string, created_at: string}>,
      *     payouts_by_currency: list<array{currency: string, total_earned_cents: int, pending_payout_cents: int}>,
      * }
      */
@@ -42,6 +42,7 @@ SELECT
     p.name AS player_name,
     p.code AS player_code,
     p.avatar AS player_avatar,
+    p.country AS player_country,
     r.created_at
 FROM referral r
 JOIN player p ON p.id = r.subscriber_id
@@ -55,7 +56,7 @@ SQL;
             'playerId' => $affiliatePlayerId,
         ]);
 
-        /** @var list<array{player_id: string, player_name: null|string, player_code: string, player_avatar: null|string, created_at: string}> $publicSupporters */
+        /** @var list<array{player_id: string, player_name: null|string, player_code: string, player_avatar: null|string, player_country: null|string, created_at: string}> $publicSupporters */
         $publicSupporters = $rows;
 
         $payoutQuery = <<<SQL

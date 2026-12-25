@@ -90,7 +90,7 @@ SQL,
         $sameSolve = $this->sameSolveExists('own', 'time', ':playerId');
 
         /**
-         * @var list<array{partner_id: string, partner_name: null|string, partner_code: string, partner_avatar: null|string, guest_key: string, guest_name: string, results_count: int, first_solved_at: string, last_solved_at: string, saved_too_count: int, pending: bool}> $rows
+         * @var list<array{partner_id: string, partner_name: null|string, partner_code: string, partner_avatar: null|string, partner_country: null|string, guest_key: string, guest_name: string, results_count: int, first_solved_at: string, last_solved_at: string, saved_too_count: int, pending: bool}> $rows
          */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -119,6 +119,7 @@ SELECT
     partner.name AS partner_name,
     partner.code AS partner_code,
     partner.avatar AS partner_avatar,
+    partner.country AS partner_country,
     guest.member_key AS guest_key,
     MIN(guest.guest_name) AS guest_name,
     COUNT(DISTINCT time.id) AS results_count,
@@ -147,7 +148,7 @@ WHERE {$fits}
     )
     {$partnerVisible}
     {$this->hiddenPlayers->sqlExcludeTeam('time.team')}
-GROUP BY partner.id, partner.name, partner.code, partner.avatar, guest.member_key
+GROUP BY partner.id, partner.name, partner.code, partner.avatar, partner.country, guest.member_key
 ORDER BY saved_too_count DESC, results_count DESC, guest.member_key
 LIMIT :limit
 SQL,
@@ -164,6 +165,7 @@ SQL,
             partnerId: $row['partner_id'],
             partnerLabel: PlayerDisplayName::of($row['partner_name'], $row['partner_code']),
             partnerAvatar: $row['partner_avatar'],
+            partnerCountry: $row['partner_country'],
             guestKey: $row['guest_key'],
             guestName: $row['guest_name'],
             resultsCount: (int) $row['results_count'],

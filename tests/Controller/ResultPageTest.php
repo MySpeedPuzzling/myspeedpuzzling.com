@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UnfinishedResultSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The page after a saved result (docs/features/result-page.md): complete in the first answer, the board and the month in
@@ -213,6 +214,7 @@ final class ResultPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.rp-field[role="img"] path, .rp-seats[role="img"]'));
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $crawler->filter('.rp-people-list')->text());
         self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_FAVORITES, $crawler->filter('.rp-people-list a')->attr('data-player-card'));
+        self::assertSame(['', ''], $crawler->filter('.rp-people-list .lb-avatar-flag')->each(static fn (Crawler $flag): string => $flag->text()), 'nobody has a photo: whole flags');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $html, 'a private player is never named, not even by an id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $html, 'nobody the viewer does not follow');
     }

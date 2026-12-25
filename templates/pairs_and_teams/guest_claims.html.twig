@@ -47,7 +47,7 @@
         <div class="card card-body mb-2">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    {{ include('_player_avatar.html.twig', {player_id: candidate.partnerId, name: candidate.partnerLabel, avatar: candidate.partnerAvatar, country_code: null}) }}
+                    {{ include('_player_avatar.html.twig', {player_id: candidate.partnerId, name: candidate.partnerLabel, avatar: candidate.partnerAvatar, country_code: candidate.partnerAvatar is null ? candidate.partnerCountry : null}) }}
                     <div>
                         <strong>{{ 'pairs_and_teams.guest_claims.candidate'|trans({'%player%': candidate.partnerLabel, '%guest%': candidate.guestName}) }}</strong><br>
                         <span class="text-muted fs-sm">

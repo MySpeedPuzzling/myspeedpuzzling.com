@@ -100,6 +100,7 @@ final class BorrowRequestControllersTest extends WebTestCase
         ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-borrow-ask-sheet-target="chips"] input[name="assignments[' . $this->owner . '][]"][value="' . $this->lighthouse . '"]'));
+        self::assertSame('A', $crawler->filter('[data-borrow-ask-sheet-target="group"] .lb-avatar')->text(), 'Anna has neither a photo nor a country');
 
         $this->browser->request('POST', '/en/borrow-requests/send', [
             '_token' => 'csrf-token',

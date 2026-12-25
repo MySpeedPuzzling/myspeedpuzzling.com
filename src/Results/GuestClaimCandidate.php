@@ -15,6 +15,7 @@ readonly final class GuestClaimCandidate
         public string $partnerId,
         public string $partnerLabel,
         public null|string $partnerAvatar,
+        public null|string $partnerCountry,
         public string $guestKey,
         public string $guestName,
         public int $resultsCount,

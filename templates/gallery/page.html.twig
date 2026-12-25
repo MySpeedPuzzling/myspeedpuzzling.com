@@ -55,7 +55,7 @@
                 player_id: owner_masked ? null : gallery.ownerId,
                 name: owner_name,
                 avatar: gallery.ownerAvatar,
-                country_code: null,
+                country_code: gallery.ownerAvatar is null ? gallery.ownerCountry : null,
                 size: 'sm',
             }, with_context = false) -%}
             <span class="d-inline-flex align-items-center gap-1">{{ avatar }}<span>

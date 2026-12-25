@@ -134,6 +134,7 @@ SELECT
     owner.name AS owner_name,
     owner.code AS owner_code,
     owner.avatar AS owner_avatar,
+    owner.country AS owner_country,
     owner.is_private AS owner_is_private,
     owner.locale AS owner_locale,
     EXISTS (
@@ -173,6 +174,7 @@ SQL;
          *     owner_name: null|string,
          *     owner_code: string,
          *     owner_avatar: null|string,
+         *     owner_country: null|string,
          *     owner_is_private: bool,
          *     owner_locale: null|string,
          *     blocked_either_way: bool,
@@ -188,6 +190,9 @@ SQL;
         if ($row === false) {
             return null;
         }
+
+        // A private owner's confirmed link shows their name and photo; their country only to who sees their profile
+        $seesOwner = $row['owner_is_private'] === false || $row['viewer_on_allow_list'] || $row['owner_id'] === $viewerId;
 
         return new GalleryView(
             galleryId: $row['id'],
@@ -211,6 +216,7 @@ SQL;
             viewerOnAllowList: $row['viewer_on_allow_list'],
             viewerChosen: $row['viewer_chosen'],
             ownerLocale: $row['owner_locale'],
+            ownerCountry: $seesOwner ? $row['owner_country'] : null,
         );
     }
 }

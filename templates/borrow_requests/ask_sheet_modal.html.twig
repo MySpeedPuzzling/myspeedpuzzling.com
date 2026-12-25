@@ -28,11 +28,12 @@
                     <div class="border-top pt-3 mb-2{{ loop.first ? '' : ' mt-4' }} {{ puzzle_ids is empty ? 'd-none' }}"
                          data-borrow-ask-sheet-target="group" data-owner-id="{{ owner_id }}">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            {% if owner.ownerAvatar is not null %}
-                                <img class="rounded-circle" width="28" height="28" alt="" src="{{ owner.ownerAvatar|thumbnail('puzzle_small') }}">
-                            {% else %}
-                                <span class="avatar-name rounded-circle" style="width: 28px; height: 28px; line-height: 28px;">{{ owner.ownerDisplayName|trim('#')|slice(0, 1)|upper }}</span>
-                            {% endif %}
+                            {{ include('_player_avatar.html.twig', {
+                                player_id: owner.ownerId,
+                                name: owner.ownerDisplayName,
+                                avatar: owner.ownerAvatar,
+                                country_code: owner.ownerAvatar is null ? owner.ownerCountry : null,
+                            }, with_context = false) }}
                             <strong>{{ owner.ownerDisplayName }}</strong>
                             <span class="fs-sm text-muted" data-borrow-ask-sheet-target="groupCount"></span>
                         </div>

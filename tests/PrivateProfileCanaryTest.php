@@ -3300,6 +3300,74 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * A player without a photo is their country's flag: hers tells a stranger nothing - not her gallery's page (her
+     * confirmed link names her), the board after a result, "Ask to borrow", "Find results with you" - until she lets
+     * them see her. The people who came through somebody's referral are public players only, for everybody.
+     */
+    public function testHerFlagStandsForHerOnlyWhereSheIsSeen(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $viewer = PlayerFixture::PLAYER_REGULAR;
+        // The fixtures have the viewer block her: that alone would hide her everywhere
+        $connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer', ['viewer' => $viewer]);
+        $connection->executeStatement("UPDATE player SET country = 'is', puzzle_collection_visibility = 'public' WHERE id = :id", ['id' => self::OWNER]);
+        $connection->executeStatement('UPDATE player SET favorite_players = :people WHERE id = :id', ['people' => json_encode([self::OWNER]), 'id' => $viewer]);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane', self::OWNER);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::OWNER, privateOwnerConfirmed: true));
+        $token = $connection->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => self::OWNER]);
+        self::assertIsString($token);
+        // Her pair with somebody called John, who may be the viewer
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AddPuzzleSolvingTime(
+            timeId: Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_PRIVATE_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_1500_01,
+            competitionId: null,
+            time: '01:30:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['John'],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        $puzzles = $connection->fetchFirstColumn('SELECT DISTINCT puzzle_id FROM collection_item WHERE player_id = :id', ['id' => self::OWNER]);
+        TestingLogin::asPlayer($browser, $viewer);
+
+        /** @return array<string, int> how many times her flag is the picture on each page */
+        $flags = static function () use ($browser, $token, $viewer, $puzzles): array {
+            $pages = [
+                'gallery' => ['/en/gallery/' . $token, '.gallery-page'],
+                'board' => ['/en/result/' . PuzzleSolvingTimeFixture::TIME_01 . '/board', '#result-board'],
+                'guest claims' => ['/en/pairs-and-teams/find-me', '[data-testid="guest-claims-candidates"]'],
+                'referrals' => ['/en/player-profile/' . $viewer, '[data-testid="referral-supporters"]'],
+            ];
+            $count = [];
+
+            foreach ($pages as $page => [$url, $where]) {
+                $count[$page] = $browser->request('GET', $url)->filter($where . ' .lb-avatar-flag.fi-is')->count();
+                self::assertResponseIsSuccessful($page);
+            }
+
+            $count['ask to borrow'] = $browser->request('POST', '/en/borrow-requests/ask', ['_token' => 'csrf-token', 'puzzleIds' => $puzzles], server: ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_TURBO_FRAME' => 'modal-frame'])
+                ->filter('.lb-avatar-flag.fi-is')->count();
+
+            return $count;
+        };
+
+        self::assertSame(['gallery' => 0, 'board' => 0, 'guest claims' => 0, 'referrals' => 0, 'ask to borrow' => 0], $flags(), 'Her country is told to a stranger.');
+
+        $connection->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+        );
+        self::assertSame(['gallery' => 1, 'board' => 1, 'guest claims' => 1, 'referrals' => 0, 'ask to borrow' => 1], $flags(), 'No canary: whoever may see her is not shown her flag.');
+
+        $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        self::assertSame(1, $flags()['referrals'] ?? 0, 'No canary: she is not among the people who came through the referral.');
+    }
+
+    /**
      * A public player's photo wall (galleries G1): their pair with her is masked for strangers inside it, as on every
      * grid - only who sees her sees it
      */

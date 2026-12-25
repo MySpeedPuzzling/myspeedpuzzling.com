@@ -11,7 +11,7 @@
       - country_code (null|string), country_name (null|string, optional)
       - hidden (bool, optional): private player the viewer may not see
       - size (string, optional): '' (28 px), 'sm' (22 px), 'xs' (20 px), 'lg' (34 px), 'xl' (64 - 96 px, player header)
-      - avatar_pixels (int, optional), avatar_class (string, optional): the hat at a size of its own (messaging/_avatar.html.twig)
+      - avatar_pixels (int, optional), avatar_class (string, optional): a size of its own (messaging/_avatar.html.twig, players/_card_head.html.twig)
 #}
 {%- set hidden = hidden|default(false) -%}
 <span class="lb-avatar{{ size|default('') ? ' lb-avatar-' ~ size }}{{ avatar_class|default('') ? ' ' ~ avatar_class }}"{% if avatar_pixels|default(null) %} style="display: block; width: {{ avatar_pixels }}px; height: {{ avatar_pixels }}px;"{% endif %}>

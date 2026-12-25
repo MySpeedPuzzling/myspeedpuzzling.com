@@ -330,7 +330,8 @@ sight -, then the pills "Country" (only the countries present, with counts) and 
 count of what is shown now (`role="status"`, said politely) and the order. A filter that cannot take anybody away is not there, and up
 to three listings have nothing above them (the own one does not count).
 - **"Clear all" sets the switch back to "All" too**, an exception among the switches above a list: the kind takes people away like
-  the pills do, and "Nobody fits both filters" can be because of it. The order stays.
+  the pills do, and nobody may be left because of it. The order stays. It is still no filter to count: "Filters (1)" and "Nobody fits
+  this filter" count the pills alone.
 - "Closest to my speed" has the padlock for non-members and opens the members-only window. A member without a typical time of 500
   pieces does not see the line: there is no speed to be close to, and a grey line did not say why.
 - The filters are not in the address (`docs/TODO.md`).

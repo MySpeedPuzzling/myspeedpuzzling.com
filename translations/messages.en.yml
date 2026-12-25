@@ -332,7 +332,7 @@ ladder:
 
 filters:
     button: "Filters"
-    show_players: "{0}No players to show|{1}Show 1 player|]1,Inf[Show %count% players"
+    show_players: "{0}No puzzlers to show|{1}Show 1 puzzler|]1,Inf[Show %count% puzzlers"
     show_results: "{0}No results to show|{1}Show 1 result|]1,Inf[Show %count% results"
     filter_by: "Filter by"
     pieces_placeholder: "- Pieces -"
@@ -1344,7 +1344,7 @@ for_developers:
     sandbox_accounts: "Sign in as one of the made-up players (<code>test-user+1@myspeedpuzzling.com</code> to <code>test-user+200@myspeedpuzzling.com</code>, password <code>sandbox</code>) or create your own account. Mail to the made-up players is never sent."
     sandbox_button: "Open the sandbox"
     auth_title: "Authentication"
-    auth_subtitle: "Two ways to authenticate with the API, depending on your use case."
+    auth_subtitle: "Three ways to authenticate with the API, depending on your use case."
     auth_pat_title: "Personal Access Token"
     auth_pat_description: "Generate a token to access <strong>your own data</strong> programmatically. Great for Home Assistant, personal scripts, and automations."
     auth_code_title: "OAuth2 — User Auth"
@@ -5404,9 +5404,9 @@ feature_requests:
     create_title: "Suggest a Feature"
     create_help: "Tell us what you'd love to see and why it matters to you. Focus on the need or problem rather than a specific technical solution — Jan loves figuring out the technical 'how'! Even a brief description helps, but the more context you share, the better we can understand your idea."
     membership_required: "Suggesting and voting on features is an exclusive member benefit. Join to participate!"
-    votes_remaining: "You have %count% vote(s) remaining this month."
+    votes_remaining: "{1}You have 1 vote remaining this month.|[0,Inf[You have %count% votes remaining this month."
     no_votes_remaining: "You've used all your votes this month. They reset on the 1st of next month."
-    requests_remaining: "(%count% suggestion(s) remaining this month)"
+    requests_remaining: "{1}(1 suggestion remaining this month)|[0,Inf[(%count% suggestions remaining this month)"
     limit_reached: "You've reached the limit of 3 feature suggestions this month. Come back next month!"
     vote_button: "Vote"
     voted_button: "Voted"
@@ -5444,7 +5444,7 @@ feature_requests:
         declined: "Declined"
     filter:
         all_statuses: "All"
-        my_requests: "My Requests"
+        my_requests: "My requests"
     sort:
         most_votes: "Most Votes"
         least_votes: "Least Votes"
@@ -5577,7 +5577,7 @@ puzzle_intelligence:
         not_ranked_yet: "Not ranked yet"
         progress_first_attempts: "First attempts"
         progress_total_solves: "Total solves"
-        progress_counts: "%first%/%first_needed% first attempts · %total%/%total_needed% total solves"
+        progress_counts: "%first% / %first_needed% first attempts · %total% / %total_needed% total solves"
         view_full_ladder: "View full ladder"
         progress_not_counted_yet: "{1}+1 first attempt on a puzzle that doesn't count yet|[0,Inf[+%count% first attempts on puzzles that don't count yet"
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
@@ -9443,7 +9443,7 @@ first_try:
         question: "%count% of your results are marked as your first try. Which one really was?"
         oldest_hint: "The oldest one – most likely the real first try."
         none: "None of these was my first try"
-        earlier_unmarked: "You also solved this puzzle on %date% without the tag. If that was your first time, choose “None of these”."
+        earlier_unmarked: "You also solved this puzzle on %date%, and that result is not marked as a first try. If that was your first time, choose “None of these”."
         group_note: "Taking the first try off a pair or team result changes it for everybody in it, and they get a notification."
         save: "Save choice"
         solo: "solo"
@@ -15693,7 +15693,7 @@ data_import:
     pairing:
         searching: "Still looking for similar names: %number%"
     puzzles:
-        title: "Puzzles"
+        title: "Match your puzzles"
         open: "Match your puzzles"
         we_found: "{1}Your puzzle is not matched yet.|[0,Inf[We matched %found% of your %puzzles% puzzles."
         back_to_summary: "Back to the puzzles"
@@ -16878,6 +16878,8 @@ my_data:
     dir:
         asc: "Ascending"
         desc: "Descending"
+        newest: "Newest first"
+        oldest: "Oldest first"
     sort:
         date: "Date"
         time: "Time"
@@ -20674,7 +20676,7 @@ league_manage:
         make: "Make the plan"
         fill: "Fill 1 empty place|Fill %count% empty places"
         shuffle: "Shuffle"
-        shuffle_title: "Plan the nights to come again?"
+        shuffle_title: "Shuffle the nights to come?"
         shuffle_help: "Every team gets new puzzles for the nights that have not started. Nights already played, missed ones and places you picked yourself stay."
         shuffle_by_hand: "Also the places I picked myself"
         print: "Print"

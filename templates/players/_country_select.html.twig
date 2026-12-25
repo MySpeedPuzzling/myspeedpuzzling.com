@@ -10,6 +10,8 @@
       - countries (list<CommunityScopeStatistics>): most puzzlers first (GetCommunityScopeStats::countries())
       - selected (null|CountryCode): null = World
       - world_value (string): what World submits - 'world' on the Players page, '' in the directory
+      - world_words (string, optional): the first line's words. The Players page chooses a place, "World"; in the directory the
+        country is a filter, and no filter reads "All countries" as everywhere
       - action (string, optional): data-action of the select
       - placeholder (string, optional): what it reads while nothing is picked - the Players page's "Another country…",
         whose chips show the scope on screen; nothing is selected then (World neither). The blank line after its endif
@@ -25,7 +27,7 @@
     <option value="" selected>{{ placeholder }}</option>
     {%- endif %}
 
-    <option value="{{ world_value }}" data-icon="bi bi-globe2"{% if selected is null and placeholder is null %} selected{% endif %}>{{ 'players.scope.world'|trans }}</option>
+    <option value="{{ world_value }}" data-icon="bi bi-globe2"{% if selected is null and placeholder is null %} selected{% endif %}>{{ world_words ?? 'players.scope.world'|trans }}</option>
     {% for statistics in countries %}
         {% set country = statistics.country %}
         <option value="{{ country.name }}" data-icon="fi fi-{{ country.name }}" data-count="{{ statistics.registeredPlayers|plain_number }}" data-search="{{ country.value }} {{ country.name }}"{% if selected == country and placeholder is null %} selected{% endif %}>{{ country.localizedName(app.request.locale) }}</option>

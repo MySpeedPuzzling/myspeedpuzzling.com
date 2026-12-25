@@ -620,10 +620,18 @@ final class MyDataControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="my-data-list"] table'));
         // The newest first by default, the order's list turns it round
         self::assertSame('/en/my-data?dir=asc', $crawler->filter('[data-testid="my-data-asc"]')->attr('href'));
-        self::assertSame('Date', $crawler->filter('.filter-sort-words')->text());
-        self::assertSame(['Date', 'Descending'], $crawler->filter('.filter-sort [aria-current]')->each(static fn (Crawler $line): string => trim($line->text())));
+        self::assertSame('Newest first', $crawler->filter('.filter-sort-words')->text());
+        self::assertSame(['Date', 'Newest first'], $crawler->filter('.filter-sort [aria-current]')->each(static fn (Crawler $line): string => trim($line->text())));
         // A row opens its row sheet (MyDataEditRowTest)
         self::assertStringStartsWith('/en/my-data/result/', (string) $crawler->filter('[data-testid="my-data-item"]')->first()->attr('href'));
+
+        $crawler = $browser->request('GET', '/en/my-data?dir=asc');
+        self::assertSame('Oldest first', $crawler->filter('.filter-sort-words')->text());
+
+        // Only a date is new or old
+        $crawler = $browser->request('GET', '/en/my-data?sort=pieces');
+        self::assertSame('Pieces', $crawler->filter('.filter-sort-words')->text());
+        self::assertSame(['Pieces', 'Ascending'], $crawler->filter('.filter-sort [aria-current]')->each(static fn (Crawler $line): string => trim($line->text())));
     }
 
     public function testTheExportPageLinksToIt(): void

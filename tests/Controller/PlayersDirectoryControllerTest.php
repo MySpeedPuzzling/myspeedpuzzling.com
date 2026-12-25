@@ -119,6 +119,8 @@ final class PlayersDirectoryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->names($crawler));
+        // No country chosen: a filter's words, not the Players page's place "World"
+        self::assertSame('All countries', $crawler->filter('#players-directory-scope option[value=""]')->text());
         self::assertSelectorTextSame('.nothing-here-title', 'Nobody fits both filters');
         self::assertSame(
             '/en/puzzlers/all?sort=recent#players-directory',

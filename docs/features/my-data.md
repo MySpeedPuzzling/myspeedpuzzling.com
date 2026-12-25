@@ -139,7 +139,7 @@ Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no J
   words (the sign alone means everybody's on other lists), or "Not solved yet". When the row has own
   fields filled, one more line names up to three of them ("Shelf: top", `_row_own_fields.html.twig`). A tap opens the row sheet as a page (a wish: the puzzle's
   page). The order's name stands beside the count, its list also turns it round
-  ("Ascending" / "Descending") - the wide table's headers do both too.
+  ("Ascending" / "Descending"; a date says "Newest first" / "Oldest first", on the closed button too) - the wide table's headers do both too.
 - **From 992 px - a real `<table>`** in the look of the small table (`_small-table.scss`), with one exception: a table of one's own
   data with many columns may scroll inside its card. In `.my-data-scroll` it scrolls both ways inside its own box
   (`max-height: calc(100vh - 140px)`), so the header row stays in sight (`position: sticky`) and **the page body never

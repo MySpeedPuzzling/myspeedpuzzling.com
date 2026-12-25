@@ -41,10 +41,10 @@ final class MspRatingLadderControllerTest extends WebTestCase
         $missing = $crawler->filter('[data-testid="rating-qualification"]');
         self::assertCount(1, $missing);
         self::assertNotNull($missing->attr('open'));
-        self::assertMatchesRegularExpression('~^\d+/\d+ first attempts · \d+/\d+ total solves$~', $missing->filter('summary .fold-note')->text());
+        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}first\x{A0}attempts\x{A0}· \d+\x{A0}/\x{A0}\d+\x{A0}total\x{A0}solves$~u', $missing->filter('summary .fold-note')->text());
         // A German noun keeps its capital
         $german = $browser->request('GET', '/de/msp-rating')->filter('[data-testid="rating-qualification"] .fold-note')->text();
-        self::assertMatchesRegularExpression('~^\d+/\d+ Erstversuche · \d+/\d+ Gesamtlösungen$~u', $german);
+        self::assertMatchesRegularExpression('~^\d+\x{A0}/\x{A0}\d+\x{A0}Erstversuche\x{A0}· \d+\x{A0}/\x{A0}\d+\x{A0}Gesamtlösungen$~u', $german);
         self::assertSame('toggle->collapsible-hint#toggled', $missing->attr('data-action'));
         self::assertSame('msp_rating_qualification', $missing->attr('data-collapsible-hint-type-value'));
         self::assertSame('true', $missing->attr('data-collapsible-hint-signed-in-value'));

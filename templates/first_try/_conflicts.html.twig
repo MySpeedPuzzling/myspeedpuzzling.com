@@ -60,7 +60,7 @@
 
             {% if conflict.earlierUnmarkedSolvedAt is not null %}
                 <p class="fs-sm text-muted mb-2" data-testid="first-try-earlier-unmarked">
-                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'first_try.page.earlier_unmarked'|trans({'%date%': conflict.earlierUnmarkedSolvedAt|format_date('medium')}) }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'first_try.page.earlier_unmarked'|trans({'%date%': result_date(conflict.earlierUnmarkedSolvedAt)}) }}
                 </p>
             {% endif %}
 
@@ -68,7 +68,7 @@
                 <p class="fs-sm text-muted mb-2">{{ 'first_try.page.group_note'|trans }}</p>
             {% endif %}
 
-            <button type="submit" class="btn btn-primary btn-sm">{{ 'first_try.page.save'|trans }}</button>
+            {{ include('form/_end.html.twig', {main: 'first_try.page.save'|trans}, with_context = false) }}
         </form>
     </div>
 {% endfor %}

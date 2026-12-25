@@ -50,19 +50,24 @@
             {{ include('filters/_clear.html.twig', {url: clear_in_row, class: 'd-lg-none'}, with_context = false) }}
         {% endif %}
         {# The player's own number, date and rating fields sort too (docs/features/own-field-filters.md F4). A line starts in its
-           order's own direction; the last two turn it round #}
+           order's own direction; the last two turn it round. A date says "Newest first", and the closed button says it for the
+           tab's one date, which needs no name then #}
         {% set orders = [] %}
         {% for sort in criteria.tab.sorts %}
-            {% set orders = orders|merge([{value: sort.value, label: ('my_data.sort.' ~ sort.value)|trans}]) %}
+            {% set orders = orders|merge([{value: sort.value, label: ('my_data.sort.' ~ sort.value)|trans, by_date: sort.value in ['date', 'added'], own: false}]) %}
         {% endfor %}
         {% for filter in own_filters.sortable %}
-            {% set orders = orders|merge([{value: filter.id, label: filter.label, line_above: loop.first}]) %}
+            {% set orders = orders|merge([{value: filter.id, label: filter.label, by_date: filter.field.type.value == 'date', own: true, line_above: loop.first}]) %}
         {% endfor %}
         {% set order_words = '' %}
+        {% set directions = {asc: 'my_data.dir.asc'|trans, desc: 'my_data.dir.desc'|trans} %}
         {% set choices = [] %}
         {% for order in orders %}
             {% set is_chosen = criteria.isSortedBy(order.value) %}
-            {% if is_chosen %}{% set order_words = order.label %}{% endif %}
+            {% if is_chosen %}
+                {% if order.by_date %}{% set directions = {asc: 'my_data.dir.oldest'|trans, desc: 'my_data.dir.newest'|trans} %}{% endif %}
+                {% set order_words = order.by_date and not order.own ? directions[criteria.descending ? 'desc' : 'asc'] : order.label %}
+            {% endif %}
             {% set choices = choices|merge([{
                 label: order.label,
                 chosen: is_chosen,
@@ -76,7 +81,7 @@
         {% for direction in ['asc', 'desc'] %}
             {% set is_chosen = criteria.descending == (direction == 'desc') %}
             {% set choices = choices|merge([{
-                label: ('my_data.dir.' ~ direction)|trans,
+                label: directions[direction],
                 chosen: is_chosen,
                 url: is_chosen ? path('my_data', criteria.query({page: null})) : turned_round,
                 rel: 'nofollow',

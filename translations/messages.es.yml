@@ -8385,7 +8385,8 @@ favorite_puzzlers:
     "nobody": "Añade con quién hiciste el puzzle o cambia a Solo."
 
 "pairs_and_teams":
-  "who_solved_entry": "¿Guardaste algo como solo, pero alguien lo hizo contigo? Cambia muchos a la vez."
+  "who_solved_question": "¿Guardaste algo como solo, pero alguien lo hizo contigo?"
+  "who_solved_entry": "Cambia muchos a la vez."
   "title": "Parejas y equipos"
   "intro": "Todas las personas con las que has armado puzzles, como las parejas y equipos que formaste. Una pareja o equipo es el grupo exacto de personas - las mismas personas son siempre el mismo equipo."
   "tab_pairs": "Parejas"
@@ -14305,6 +14306,7 @@ partner_finder:
         speed_similar: "A tu ritmo"
         speed_faster: "Más rápido"
         speed_slower: "Más lento"
+        goal: "Objetivo: %goal%"
         status_going: "Va"
         status_registered: "Inscripción hecha"
         status_not_registered: "Aún sin inscripción"

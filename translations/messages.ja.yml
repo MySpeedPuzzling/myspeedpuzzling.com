@@ -8374,7 +8374,8 @@ favorite_puzzlers:
     "nobody": "一緒に組んだ人を追加するか、ソロに切り替えてください。"
 
 "pairs_and_teams":
-  "who_solved_entry": "ソロで保存した結果の中に、誰かと一緒に解いたものがありますか？まとめて変更できます。"
+  "who_solved_question": "ソロで保存した結果の中に、誰かと一緒に解いたものがありますか？"
+  "who_solved_entry": "まとめて変更できます。"
   "title": "ペアとチーム"
   "intro": "一緒にパズルを解いた人たちを、組んだペアやチームごとにまとめています。ペアやチームはメンバーの顔ぶれそのもので、同じ顔ぶれなら常に同じチームです。"
   "tab_pairs": "ペア"
@@ -14296,6 +14297,7 @@ partner_finder:
         speed_similar: "あなたと同じくらい"
         speed_faster: "あなたより速い"
         speed_slower: "あなたよりゆっくり"
+        goal: "目標：%goal%"
         status_going: "参加予定"
         status_registered: "登録済み"
         status_not_registered: "まだ未登録"

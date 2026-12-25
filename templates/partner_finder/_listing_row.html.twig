@@ -119,7 +119,7 @@
                     <li>{{ include('_label.html.twig', {label: language|upper, attributes: {title: language|language_name(app.request.locale)}}, with_context = false) }}</li>
                 {% endfor %}
                 {% if row.goal %}
-                    <li>{{ include('_label.html.twig', {label: row.goal.translationKey|trans}, with_context = false) }}</li>
+                    <li>{{ include('_label.html.twig', {label: 'partner_finder.listing.goal'|trans({'%goal%': row.goal.translationKey|trans})}, with_context = false) }}</li>
                 {% endif %}
             </ul>
         {% endif %}

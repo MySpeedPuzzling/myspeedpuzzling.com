@@ -36,7 +36,7 @@
                     <tr role="row">
                         <th role="columnheader" scope="col">Pieces</th>
                         <th role="columnheader" scope="col">Solo median</th>
-                        <th role="columnheader" scope="col">Solo middle 50%</th>
+                        <th role="columnheader" scope="col">Solo, half of all solves</th>
                         <th role="columnheader" scope="col">Pair median</th>
                         <th role="columnheader" scope="col">Team median</th>
                         <th role="columnheader" scope="col">Solo solves</th>
@@ -53,7 +53,7 @@
                                 {% endif %}
                             </th>
                             <td role="cell">{{ row.solo.medianSeconds|compactTime }}</td>
-                            <td role="cell" data-label="Middle 50%">{{ row.solo.p25Seconds|compactTime }} – {{ row.solo.p75Seconds|compactTime }}</td>
+                            <td role="cell" data-label="Half of all solves">{{ row.solo.p25Seconds|compactTime }} – {{ row.solo.p75Seconds|compactTime }}</td>
                             <td role="cell" data-label="{{ row.duo ? 'Pair' }}">{{ row.duo ? row.duo.medianSeconds|compactTime : '–' }}</td>
                             <td role="cell" data-label="{{ row.team ? 'Team' }}">{{ row.team ? row.team.medianSeconds|compactTime : '–' }}</td>
                             <td role="cell" data-label="Solves">{{ row.solo.solvesCount|plain_number }}</td>
@@ -106,7 +106,8 @@
         This page answers "what is the average puzzle time", but the numbers are medians: the time half of all solves
         beat. Solve times are lopsided: most solves cluster together, and a long tail of much slower ones — a relaxed
         pace, a hard image — pulls the arithmetic mean upwards. The median ignores how far that tail reaches, so it
-        stays a fair "typical" time. The middle 50% column shows how wide the typical range is.
+        stays a fair "typical" time. The column "half of all solves" shows how wide the
+        typical range is.
     </p>
 
     <h2>Solo, in a pair, or as a team</h2>

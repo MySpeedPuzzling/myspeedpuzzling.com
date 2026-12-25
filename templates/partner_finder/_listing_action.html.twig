@@ -73,7 +73,7 @@
             <p class="pf-sent" role="status"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'partner_finder.listing.sent'|trans }}</p>
         {% else %}
             <details class="pf-contact">
-                <summary class="btn btn-primary btn-sm pf-contact-toggle">{{ 'partner_finder.listing.contact'|trans }}</summary>
+                <summary class="btn btn-outline-secondary btn-sm pf-contact-toggle">{{ 'partner_finder.listing.contact'|trans }}</summary>
                 <form class="pf-contact-panel" method="post" action="{{ path('partner_request_send', {listingId: row.listingId}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('partner_request') }}">
                     <input type="hidden" name="return" value="{{ finder_url }}">

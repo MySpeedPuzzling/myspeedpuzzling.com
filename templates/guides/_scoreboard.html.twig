@@ -20,7 +20,7 @@
     {%- endset %}
     {{ include('_numbers.html.twig', {
         items: [
-            {label: 'Typical range', value: range, sub: 'middle 50%'},
+            {label: 'Typical range', value: range, sub: 'half of all solves'},
             {label: '90% finish within', value: distribution.p90Seconds|compactTime},
             {label: 'Fastest recorded', value: distribution.fastestSeconds|compactTime},
             {label: solves|default('Recorded solves'), value: distribution.solvesCount|plain_number, sub: 'by ' ~ distribution.playersCount|plain_number ~ ' ' ~ people|default('puzzlers')},

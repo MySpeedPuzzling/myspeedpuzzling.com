@@ -87,6 +87,7 @@ const facts = () => {
         greys: document.querySelectorAll('.modal-backdrop').length,
         pageHeld: document.body.style.overflow === 'hidden' && document.body.classList.contains('modal-open'),
         focusInside: shared().contains(document.activeElement),
+        scrolled: shared().querySelector('.modal-content').scrollTop,
     };
 };
 const escape = (on) => on.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
@@ -147,6 +148,21 @@ const scenarios = {
         await until(hidden);
 
         return { after: facts(), closed: await leave() };
+    },
+    // On a phone on its side the whole window scrolls: other content comes into it while it is at its end
+    async contentAtTheEnd(end) {
+        const upper = await open('question');
+        const hidden = happens(upper, 'hidden.bs.modal');
+        press(upper.querySelector('button'));
+        await until(hidden);
+        shared().querySelector('.modal-content').scrollTop = 200;
+        const frame = document.getElementById('modal-frame');
+        frame.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { detail: { url: '/en/edit-time/1' } }));
+        frame.innerHTML = `<div data-modal-size=""><form><input id="minutes" value="2"><div class="${end}"></div></form></div>`;
+        frame.dispatchEvent(new Event('turbo:frame-load'));
+        await until(() => shared().querySelector('.modal-content').scrollTop === 0, 300);
+
+        return { after: facts() };
     },
 };
 

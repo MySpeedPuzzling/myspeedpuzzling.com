@@ -292,7 +292,7 @@
         {% if deciding %}
                 <div class="tv-decide">
                     <details class="tv-note">
-                        <summary><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a note for the player</summary>
+                        <summary>{{ own_icon('plus', 'line', 'bi me-1') }}Add a note for the player</summary>
                         <label class="form-label small mb-1" for="note-{{ case.caseId }}">Note for the player (optional) - shown with Needs verification, exactly as you type it</label>
                         <textarea class="form-control form-control-sm mb-2" name="note" id="note-{{ case.caseId }}" rows="2" maxlength="{{ note_max_length }}"></textarea>
                     </details>
@@ -347,7 +347,7 @@
                                 <textarea class="form-control form-control-sm mb-2" name="note" id="trust-note-{{ case.caseId }}" rows="2" maxlength="{{ note_max_length }}"></textarea>
                             {% else %}
                                 <details class="tv-note">
-                                    <summary><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a note</summary>
+                                    <summary>{{ own_icon('plus', 'line', 'bi me-1') }}Add a note</summary>
                                     <label class="form-label small mb-1" for="trust-note-{{ case.caseId }}">{{ trust_note_label }}</label>
                                     <textarea class="form-control form-control-sm mb-2" name="note" id="trust-note-{{ case.caseId }}" rows="2" maxlength="{{ note_max_length }}"></textarea>
                                 </details>

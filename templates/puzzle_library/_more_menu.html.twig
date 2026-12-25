@@ -1,9 +1,9 @@
 {# Behind the ⋯ of the own library (_page_head.html.twig): everything that is not done every day #}
 <li>
     {% if logged_user.profile.activeMembership %}
-        <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame">{{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'collections.create.button'|trans}, with_context = false) }}</a>
+        <a class="dropdown-item" href="{{ path('create_collection') }}" data-turbo="true" data-turbo-frame="modal-frame">{{ include('action_list/_line.html.twig', {icon: 'plus', label: 'collections.create.button'|trans}, with_context = false) }}</a>
     {% else %}
-        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ include('action_list/_line.html.twig', {icon: 'bi-plus-lg', label: 'collections.create.button'|trans, members: true}, with_context = false) }}</button>
+        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ include('action_list/_line.html.twig', {icon: 'plus', label: 'collections.create.button'|trans, members: true}, with_context = false) }}</button>
     {% endif %}
 </li>
 <li><hr class="dropdown-divider"></li>

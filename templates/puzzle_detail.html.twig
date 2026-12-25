@@ -441,7 +441,7 @@
             {% set add_label = 'add_solving'|trans %}
             <div class="puzzle-head-actions{{ is_android() ? ' puzzle-head-actions-android' }}{{ add_label|length > 16 ? ' puzzle-head-actions-long' }}" data-nosnippet data-compact-bar-target="head">
                 <a class="btn btn-primary puzzle-head-add" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
-                    {% if add_label|length <= 20 %}<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% endif %}
+                    {% if add_label|length <= 20 %}{{ own_icon('plus', 'line', 'bi me-1') }}{% endif %}
                     {{ add_label }}
                 </a>
                 <a class="btn btn-outline-primary puzzle-head-stopwatch" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}" aria-label="{{ 'stopwatch.title'|trans }}" title="{{ 'stopwatch.title'|trans }}">

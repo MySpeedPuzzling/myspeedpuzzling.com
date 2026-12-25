@@ -316,7 +316,7 @@
                                             data-time-form-autocomplete-target="newPuzzleExtra"
                                             data-optional-rows-target="add"
                                             data-action="optional-rows#add">
-                                        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'puzzle_names.add_name_in_another_language'|trans -}}
+                                        {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_names.add_name_in_another_language'|trans -}}
                                     </button>
                                 </div>
                                 {{ form_widget(solving_time_form.puzzle, {'attr': puzzle_attr|merge({'aria-describedby': solving_time_form.puzzle.vars.id ~ (puzzle_wrong ? '_error1' : '_help')})|merge(puzzle_wrong ? {'aria-invalid': 'true'} : {})}) }}
@@ -590,7 +590,7 @@
                         {% set has_group_players = filled_group_players is defined and filled_group_players|length > 0 %}
                         <div data-controller="toggle">
                             <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ has_group_players ? 'hidden' }}" data-action="click->toggle#toggle click->add-copuzzler#addPuzzler" data-toggle-target-param="group">
-                                <i class="ci-add-user me-1"></i> {{ 'puzzle_add.group_puzzling'|trans }}
+                                {{ own_icon('plus', 'line', 'bi me-1') }} {{ 'puzzle_add.group_puzzling'|trans }}
                             </button>
 
                             <div class="card card-body result-form-box mb-3 {{ not has_group_players ? 'hidden' }}" data-toggle-target="group">
@@ -603,7 +603,7 @@
                                     {% endfor %}
                                 </div>
 
-                                <button id="add-puzzler" data-action="click->add-copuzzler#addPuzzler" data-add-copuzzler-target="addPuzzlerBtn" type="button" class="btn btn-sm btn-outline-primary"><i class="ci-add-user"></i> {{ 'puzzle_add.add_puzzler'|trans }}</button>
+                                <button id="add-puzzler" data-action="click->add-copuzzler#addPuzzler" data-add-copuzzler-target="addPuzzlerBtn" type="button" class="btn btn-sm btn-outline-primary">{{ own_icon('plus', 'line', 'bi') }} {{ 'puzzle_add.add_puzzler'|trans }}</button>
                             </div>
                         </div>
                     {% endif %}

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { renderCreateOption } from '../tom_select_create_option.js';
+import { ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
 
@@ -835,7 +836,7 @@ export default class extends Controller {
             more.className = 'copuzzler-option copuzzler-option--ghost';
             more.dataset.action = 'copuzzler-picker#addAnother';
             more.dataset.testid = 'copuzzler-add-another';
-            more.innerHTML = '<i class="ci-add-user me-1" aria-hidden="true"></i>';
+            more.innerHTML = ownIconHtml('plus', 'me-1');
             more.append(this.textsValue.completeTeam);
             chips.push(more);
         }

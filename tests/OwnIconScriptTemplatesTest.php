@@ -69,6 +69,24 @@ final class OwnIconScriptTemplatesTest extends TestCase
     }
 
     /**
+     * An icon many scripts need is printed once for all pages, assets/own_icon.js clones it.
+     */
+    public function testEveryPageHasTheIconsThatScriptsTakeFromIt(): void
+    {
+        $root = dirname(__DIR__);
+        preg_match_all("~<template data-own-icon=\"([a-z]+)\">\\{\\{ own_icon\\('\\1', 'line', 'bi'\\) }}</template>~", (string) file_get_contents($root . '/templates/base.html.twig'), $printed);
+        $asked = [];
+
+        foreach (new Finder()->files()->in($root . '/assets')->name('*.js')->contains('own_icon.js') as $script) {
+            preg_match_all("~(?:ownIcon(?:Html)?\\(|menuLink\\('[a-z]+', )'([a-z]+)'~", $script->getContents(), $names);
+            self::assertNotSame([], $names[1], $script->getRelativePathname());
+            $asked = [...$asked, ...$names[1]];
+        }
+
+        self::assertSame($printed[1], array_values(array_unique($asked)));
+    }
+
+    /**
      * The participants sheet builds its whole page in scripts: sheet_icon.js clones each icon from the list the page prints.
      */
     public function testTheParticipantsSheetPrintsEveryIconItsScriptsAskFor(): void

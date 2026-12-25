@@ -39,7 +39,7 @@
             {% endif %}
             {% if team.whole %}
             <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzle_add', {team: team.teamId}) }}">
-                <i class="ci-add me-1"></i>{{ 'pairs_and_teams.add_time'|trans }}
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'pairs_and_teams.add_time'|trans }}
             </a>
             {% endif %}
 

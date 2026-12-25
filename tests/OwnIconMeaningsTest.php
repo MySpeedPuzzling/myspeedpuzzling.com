@@ -21,6 +21,7 @@ final class OwnIconMeaningsTest extends TestCase
     private const string ORGANISER = 'organiser page, moves with the organiser and compete pages';
     private const string ADD_FORM = 'the switch above the form changes with the form';
     private const string MENU = 'the menus change as a whole in a part of their own';
+    private const string LATER = 'changes after 28 February';
     private const string RATING = 'a rating of a trade or a value of an own field, yellow with a number';
 
     /**
@@ -31,20 +32,10 @@ final class OwnIconMeaningsTest extends TestCase
     private const string OLD_GLYPH = '~(?<![\w.-])(?:ci-[a-z][\w-]*|bi-(?:pencil(?:-square)?|search|info-circle|incognito|lock)(?![\w-]))~';
 
     /**
-     * An old glyph that stays where our set has no drawing of its meaning, with the reason: not counted below, so the
-     * count can reach zero. Only for a meaning somebody decided on, never to get a new page through.
-     */
-    private const array GLYPHS_THAT_STAY = [
-        'templates/pairs_and_teams/_team_card.html.twig' => ['ci-add' => 'the plus of "add a time": the plus is the drawing'],
-        'templates/result_photos/_form_row.html.twig' => ['ci-add' => 'the plus of "add photos": the plus is the drawing'],
-    ];
-
-    /**
      * File => how many old glyphs it may have at most. Never raise a number and never add a line. Fewer than the number is
      * fine and never fails; whoever moves the icons of a page lowers its number.
      */
     private const array OLD_GLYPHS_AT_MOST = [
-        'assets/controllers/copuzzler_picker_controller.js' => 1,
         'assets/controllers/live_results_controller.js' => 3,
         'assets/controllers/results_desk_controller.js' => 1,
         'assets/displays/editor_panel.js' => 1,
@@ -52,8 +43,6 @@ final class OwnIconMeaningsTest extends TestCase
         'src/FormType/CompetitionFormType.php' => 1,
         'src/FormType/OrganizationFormType.php' => 1,
         'templates/_admin_menu_items.html.twig' => 1,
-        'templates/_player_avatar.html.twig' => 1,
-        'templates/_solving_time_form.html.twig' => 2,
         'templates/admin/_puzzle_change_request_outcome.html.twig' => 1,
         'templates/admin/apps.html.twig' => 1,
         'templates/admin/box_text_mismatches.html.twig' => 1,
@@ -64,19 +53,15 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/admin/suspicious_times/_case_status.html.twig' => 1,
         'templates/admin/suspicious_times/_decision_log.html.twig' => 2,
         'templates/admin/suspicious_times/_puzzle_card.html.twig' => 1,
-        'templates/base.html.twig' => 11,
-        'templates/collection_sharing/page.html.twig' => 1,
+        'templates/base.html.twig' => 10,
         'templates/compete/_screens_round.html.twig' => 1,
         'templates/competition_toolkit/_card_participant_links.html.twig' => 1,
         'templates/competition_toolkit/_display_spotlight_picker.html.twig' => 1,
         'templates/competition_toolkit/display_settings.html.twig' => 1,
         'templates/components/GlobalSearch.html.twig' => 2,
-        'templates/components/PlayerHeader.html.twig' => 1,
         'templates/event_manage/more.html.twig' => 1,
         'templates/event_parts/_link_my_results.html.twig' => 1,
         'templates/feature_request/detail.html.twig' => 1,
-        'templates/gallery_sharing/page.html.twig' => 1,
-        'templates/insights/frames/_partner_names.html.twig' => 1,
         'templates/league/_tables.html.twig' => 1,
         'templates/league_manage/puzzle_plan/_thumb.html.twig' => 1,
         'templates/league_wizard/teams.html.twig' => 1,
@@ -89,14 +74,11 @@ final class OwnIconMeaningsTest extends TestCase
         'templates/native/_menu_items.html.twig' => 2,
         'templates/native/more.html.twig' => 1,
         'templates/native/you.html.twig' => 1,
-        'templates/notifications/_who.html.twig' => 1,
         'templates/official_results/results_desk.html.twig' => 1,
         'templates/online_rounds/_setting_extra_time.html.twig' => 1,
         'templates/online_rounds/_settings_form.html.twig' => 2,
         'templates/online_rounds/links.html.twig' => 1,
         'templates/online_venue/_solved_ahead.html.twig' => 1,
-        'templates/pairs_and_teams/_members.html.twig' => 1,
-        'templates/result_social/_reactors.html.twig' => 1,
         'templates/site_search/_panel.html.twig' => 6,
         'templates/site_search/_results.html.twig' => 5,
         'templates/site_search/_show_all.html.twig' => 1,
@@ -574,6 +556,41 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-people-fill"></i> {{ \'partner_finder.page.found_here\'|trans }}',
         ];
 
+        yield 'Add is the plain plus of our own set' => [
+            'glyph' => '~(?<![\w-])(?:bi-plus(?:-(?:lg|circle|square))?|ci-add(?:-(?:circle|user))?)(?![\w-])~',
+            'words' => null,
+            'allowed' => [
+                'templates/base.html.twig' => 'create an account at the top of the page',
+                'templates/_barcode_scanner_hud.html.twig' => 'the zoom of the camera, a control',
+                'templates/admin/puzzle_history.html.twig' => 'what a change added, beside its other signs',
+                'templates/data_import/not_added_rows.html.twig' => 'one more reason why a row is not in, nothing to add',
+                'templates/_series_editions_table.html.twig' => self::ORGANISER,
+                'templates/competition/' => self::ORGANISER,
+                'templates/competition_toolkit/' => self::ORGANISER,
+                'templates/event_wizard/' => self::ORGANISER,
+                'templates/events/_manage_items.html.twig' => self::ORGANISER,
+                'templates/events/organized.html.twig' => self::ORGANISER,
+                'templates/league_manage/' => self::ORGANISER,
+                'templates/league_roster/' => self::ORGANISER,
+                'templates/manage_competition_rounds.html.twig' => self::ORGANISER,
+                'templates/manage_competition_series.html.twig' => self::ORGANISER,
+                'templates/manage_page_sections.html.twig' => self::ORGANISER,
+                'templates/manage_round_puzzles.html.twig' => self::ORGANISER,
+                'templates/page_section_form.html.twig' => self::ORGANISER,
+                'templates/round_results/' => self::ORGANISER,
+                'assets/participants_sheet/' => self::ORGANISER,
+                'templates/league_wizard/' => self::LATER,
+                'templates/live_results/' => self::LATER,
+                'templates/official_results/' => self::LATER,
+                'templates/online_join/' => self::LATER,
+                'templates/online_rounds/' => self::LATER,
+                'templates/stopwatch.html.twig' => self::LATER,
+                'assets/controllers/live_results_controller.js' => self::LATER,
+            ],
+            'instead' => "own_icon('plus')",
+            'old' => '<i class="bi bi-plus-lg me-1"></i>',
+        ];
+
         yield 'Developers have the icon of our own set' => [
             'glyph' => '~\bbi-code-slash\b~',
             'words' => null,
@@ -653,12 +670,6 @@ final class OwnIconMeaningsTest extends TestCase
     {
         self::assertSame(2, self::oldGlyphs('page.html.twig', '<i class="ci-edit"></i> {# ci-trash #} <i class="bi bi-search"></i> <i class="bi bi-lock-fill"></i>'));
 
-        foreach (self::GLYPHS_THAT_STAY as $file => $reasons) {
-            foreach (array_keys($reasons) as $glyph) {
-                self::assertStringContainsString($glyph, self::sources()[$file] ?? '', $file . ' has no ' . $glyph . ' any more: take it out of GLYPHS_THAT_STAY');
-            }
-        }
-
         $tooMany = [];
 
         foreach (self::sources() as $file => $contents) {
@@ -679,9 +690,7 @@ final class OwnIconMeaningsTest extends TestCase
             $contents = (string) preg_replace('~\{#.*?#\}~s', '', $contents);
         }
 
-        preg_match_all(self::OLD_GLYPH, $contents, $glyphs);
-
-        return count(array_filter($glyphs[0], static fn (string $glyph): bool => isset(self::GLYPHS_THAT_STAY[$file][$glyph]) === false));
+        return (int) preg_match_all(self::OLD_GLYPH, $contents);
     }
 
     /**

@@ -23,7 +23,7 @@
             <div class="text-center py-2" data-testid="set-field-no-fields">
                 <p class="mb-3">{{ 'collection_tools.set_field.no_fields'|trans }}</p>
                 <a href="{{ path('my_fields') }}" class="btn btn-primary" data-turbo-frame="_top" style="min-height: 44px;">
-                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'collection_tools.set_field.make_field'|trans }}
+                    {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'collection_tools.set_field.make_field'|trans }}
                 </a>
             </div>
         {% elseif field is null %}

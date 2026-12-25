@@ -29,7 +29,7 @@ One markup for every host (`mode` = overlay | page | native):
   often (the decaying score breaks ties), counted over the same pairs and teams (a team with a hidden member counts for
   nobody). Favourites never puzzled with follow, the latest active first (`community_player_stats.last_solved_at` -
   the Players page's precomputed activity), then by name. Blocked players never; a private one the viewer may not see
-  by code with the incognito avatar, and their own activity is not read (it would hint at it) - they follow by code.
+  by code with the hat-and-glasses avatar, and their own activity is not read (it would hint at it) - they follow by code.
   "See all" → the favourites page (`player_favorite_puzzlers`). One statement (budget unchanged).
 - **Results** while typing: `site_search_results` (`/{locale}/search/results?q=`), an HTML fragment, asked after a
   200 ms pause (`DEBOUNCE_MS`), one request at a time (the older one aborted). `private, no-store`, `noindex`. Nothing

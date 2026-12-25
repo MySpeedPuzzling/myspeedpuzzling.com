@@ -6,7 +6,7 @@
 {%- for member in synergy.partners -%}
     {%- if not loop.first %}, {% endif -%}
     {%- if member.hidden -%}
-        <span class="text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted" aria-hidden="true"></i>
+        <span class="text-muted">{{ 'secret_puzzler_name'|trans }}</span> {{ own_icon('privatesmall', 'line', 'bi text-muted') }}
     {%- elseif member.playerId is not null -%}
         {{ player_display_name(member.name, member.code) }}
     {%- else -%}

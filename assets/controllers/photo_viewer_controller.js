@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { moreIcon } from '../more_icon.js';
+import { ownIconHtml } from '../own_icon.js';
 
 /*
  * The photo viewer of a result's photos (docs/features/result-photos.md §1 "Viewer", templates/result_photos/_viewer.html.twig):
@@ -197,7 +198,7 @@ export default class extends Controller {
         }
 
         if (offers('add')) {
-            menu.append(this.menuLink('add', 'bi-plus-square', this.addLabelValue || texts.add || '', () => this.currentUrl('add')));
+            menu.append(this.menuLink('add', 'plus', this.addLabelValue || texts.add || '', () => this.currentUrl('add')));
         }
 
         if (offers('report')) {
@@ -242,7 +243,7 @@ export default class extends Controller {
         link.rel = 'nofollow';
         // The result and the report open in the shared modal, like everywhere else
         link.dataset.turboFrame = 'modal-frame';
-        link.innerHTML = '<i class="bi ' + icon + ' me-2" aria-hidden="true"></i>';
+        link.innerHTML = icon.startsWith('bi-') ? '<i class="bi ' + icon + ' me-2" aria-hidden="true"></i>' : ownIconHtml(icon, 'me-2');
         link.append(document.createTextNode(label));
         link.addEventListener('click', () => {
             link.href = hrefOf();

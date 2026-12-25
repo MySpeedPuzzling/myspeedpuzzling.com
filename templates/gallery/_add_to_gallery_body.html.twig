@@ -37,7 +37,7 @@
                             {% for result_id in result_ids %}<input type="hidden" name="results[]" value="{{ result_id }}">{% endfor %}
                             <button type="submit" class="gallery-add-line d-flex align-items-center gap-3 px-3 py-2" data-testid="gallery-add-to-{{ gallery.galleryId }}">
                                 {{ gallery_line }}
-                                <i class="bi bi-plus-lg text-primary flex-shrink-0" aria-hidden="true"></i>
+                                {{ own_icon('plus', 'line', 'bi text-primary flex-shrink-0') }}
                             </button>
                         </form>
                     {% endif %}
@@ -50,7 +50,7 @@
         {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
     {% else %}
         <a class="btn btn-outline-primary btn-sm" href="{{ path('gallery_new', {results: results_param}) }}"{% if in_modal %} data-turbo-frame="modal-frame"{% endif %} data-testid="gallery-add-new">
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}
+            {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'gallery.my.new'|trans }}
         </a>
     {% endif %}
 {% endif %}

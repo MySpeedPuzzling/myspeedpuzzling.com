@@ -3,7 +3,7 @@
     {%- if not loop.first %}, {% endif -%}
     {%- set hidden = member.isPrivate and (logged_user.profile is null or member.playerId != logged_user.profile.playerId) -%}
     {%- if hidden -%}
-        <span class="text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted"></i>
+        <span class="text-muted">{{ 'secret_puzzler_name'|trans }}</span> {{ own_icon('privatesmall', 'line', 'bi text-muted') }}
     {%- elseif member.playerId is not null -%}
         {#- `linked|default(true)` would turn an explicit false into true -#}
         {%- if linked is not defined or linked -%}

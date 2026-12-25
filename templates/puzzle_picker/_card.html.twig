@@ -168,7 +168,7 @@
                 {{ own_icon('time', 'line', 'bi me-1') }}{{ 'start_solving'|trans }}
             </a>
             <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: suggestion.puzzleId}) }}">
-                <i class="bi bi-plus-lg me-1"></i>{{ 'add_solving'|trans }}
+                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'add_solving'|trans }}
             </a>
         {% else %}
             <a class="btn {{ position == 1 ? 'btn-primary' : 'btn-outline-primary' }} btn-sm" rel="nofollow" href="{{ path('login', {return: event_collection|default(null) ? app.request.requestUri : path('puzzle_picker')}) }}">

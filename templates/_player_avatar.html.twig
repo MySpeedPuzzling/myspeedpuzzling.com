@@ -1,7 +1,8 @@
 {#
     A player's avatar: the photo with the country flag on its corner; without a photo the round country flag itself;
     without either the initial on a tint picked by the last hex digit of the player id (a player keeps their colour on
-    every page); incognito for a hidden private player.
+    every page); hat and glasses for a hidden private player - a simpler drawing in a face under 32 px, where the thin
+    lines would run together.
     Used by _leaderboard_player.html.twig and wherever a name stands next to an avatar (marketplace cards).
 
     Inputs:
@@ -16,7 +17,7 @@
 {%- set hidden = hidden|default(false) -%}
 <span class="lb-avatar{{ size|default('') ? ' lb-avatar-' ~ size }}{{ avatar_class|default('') ? ' ' ~ avatar_class }}"{% if avatar_pixels|default(null) %} style="display: block; width: {{ avatar_pixels }}px; height: {{ avatar_pixels }}px;"{% endif %}>
     {%- if hidden -%}
-        <span class="lb-avatar-img lb-avatar-private"{% if avatar_pixels|default(null) %} style="font-size: {{ (avatar_pixels * 0.45)|round }}px;"{% endif %}><i class="bi bi-incognito"></i></span>
+        <span class="lb-avatar-img lb-avatar-private"{% if avatar_pixels|default(null) %} style="font-size: {{ (avatar_pixels * 0.45)|round }}px;"{% endif %}>{{ own_icon((avatar_pixels ?? ({'': 28, sm: 22, xs: 20}[size|default('')] ?? 34)) < 32 ? 'privatesmall' : 'private', 'line', 'bi') }}</span>
     {%- elseif avatar -%}
         <img class="lb-avatar-img" src="{{ avatar|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">
     {%- elseif country_code -%}

@@ -541,7 +541,7 @@
                     {% endif %}
 
                     <button type="button" class="btn btn-outline-secondary w-100 mb-2" data-action="live#action" data-live-action-param="toggleQuickAdd">
-                        <i class="bi-plus-circle me-1"></i>{{ 'multiscan.resolve.add_new'|trans }}
+                        {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'multiscan.resolve.add_new'|trans }}
                     </button>
                 {% else %}
                     <div class="multiscan-quick-add">

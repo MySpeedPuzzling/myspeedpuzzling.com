@@ -77,7 +77,7 @@
             <div class="gallery-select-bar" data-testid="gallery-select-bar">
                 <span class="me-auto"><span class="badge bg-primary rounded-pill me-1" data-photo-gallery-select-target="count">0</span>{{ 'gallery.select.selected'|trans }}</span>
                 <button type="submit" class="btn btn-primary btn-sm" data-photo-gallery-select-target="submit" data-testid="gallery-select-submit">
-                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ gallery is null ? 'gallery.select.add'|trans : 'gallery.pick.add'|trans }}
+                    {{ own_icon('plus', 'line', 'bi me-1') }}{{ gallery is null ? 'gallery.select.add'|trans : 'gallery.pick.add'|trans }}
                 </button>
             </div>
         </form>

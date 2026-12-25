@@ -12,7 +12,7 @@
     title: 'events_page.title'|trans,
     facts: [summary, page.summary.series > 0 ? 'events_page.summary.series'|trans({'%count%': page.summary.series}) : null],
     buttons: [
-        {label: 'events_page.add_event'|trans, icon: ['plusc'], url: path('event_wizard')},
+        {label: 'events_page.add_event'|trans, icon: ['plus'], url: path('event_wizard')},
         page.organizedCount > 0 ? {label: 'events_organizer.organize.button'|trans, icon: ['event'], url: path('organized_events'), class: 'ev-organize-button', count: page.organizedCount} : null,
         organizes ? null : guide,
     ],

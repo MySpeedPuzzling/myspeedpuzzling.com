@@ -135,7 +135,7 @@
                     <input type="hidden" name="_token" value="{{ token }}">
                     {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
                     <label class="copy-photo-add-tile" for="copy-photo-add-{{ item_id }}">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        {{ own_icon('plus', 'line', 'bi') }}
                         <span>{{ 'copy_photos.add'|trans }}</span>
                     </label>
                     <input type="file" name="photo" id="copy-photo-add-{{ item_id }}" class="copy-photo-add-input" accept="image/*" required

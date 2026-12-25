@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { getComponent } from '@symfony/ux-live-component';
 import { chooseTranslation } from '../translation_choice.js';
+import { ownIconHtml } from '../own_icon.js';
 
 // "Your favorites" shows this many rows, then "Show all (N)"; with more favorites than that it gets a filter too
 const FAVORITES_PREVIEW = 8;
@@ -396,7 +397,7 @@ export default class extends Controller {
         if (added) {
             trailing = `<span class="cmp-option__added"><i class="bi bi-check-lg" aria-hidden="true"></i>${escapeHtml(this.textsValue.added)}</span>`;
         } else if (plus) {
-            trailing = '<i class="bi bi-plus-lg cmp-option__plus" aria-hidden="true"></i>';
+            trailing = ownIconHtml('plus', 'cmp-option__plus');
         }
 
         return `${this.avatarHtml(item)}<span class="cmp-option__text"><span class="cmp-option__name">${tier}${favorite}<span class="cmp-option__label">${escapeHtml(item.label)}</span></span>${sub}</span>${tag}${trailing}`;

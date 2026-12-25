@@ -10,7 +10,7 @@
 #}
 <section class="rp-strip gallery-row mb-4" aria-labelledby="profile-galleries-title" data-testid="profile-galleries">
     {% set title_and_count %}{{ 'gallery.profile.title'|trans }}{% if galleries is not empty %} <span class="part-count">{{ galleries|length }}</span>{% endif %}{% endset %}
-    {% set links %}{% if is_own_profile %}<span class="part-head-links"><a class="part-head-link" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="profile-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a>{{ include('_show_all.html.twig', {url: path('my_galleries'), words: 'gallery.my.title'|trans, class: 'is-in-head', attr: {'data-testid': 'profile-galleries-mine'}}, with_context = false) }}</span>
+    {% set links %}{% if is_own_profile %}<span class="part-head-links"><a class="part-head-link" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="profile-galleries-new">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'gallery.my.new'|trans }}</a>{{ include('_show_all.html.twig', {url: path('my_galleries'), words: 'gallery.my.title'|trans, class: 'is-in-head', attr: {'data-testid': 'profile-galleries-mine'}}, with_context = false) }}</span>
         {%- elseif galleries|length > 0 %}{{ include('_show_all.html.twig', {url: path('player_galleries', {playerId: player.playerId}), of: 'gallery.profile.title'|trans, class: 'is-in-head', attr: {'data-testid': 'profile-galleries-all'}}, with_context = false) }}{% endif %}{% endset %}
     {{ include('_part_head.html.twig', {title: title_and_count, id: 'profile-galleries-title', aside: links}, with_context = false) }}
     {% if galleries is empty %}

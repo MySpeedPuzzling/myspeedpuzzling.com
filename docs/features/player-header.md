@@ -47,7 +47,7 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 ```
 
 - Avatar = `_player_avatar.html.twig` size `xl` (64 px phones, 72 px tablets, 96 px desktop): photo with the flag on
-  its corner, the round flag without a photo, the initial without either, incognito for a hidden profile.
+  its corner, the round flag without a photo, the initial without either, hat and glasses for a hidden profile.
 - From 768 px the actions sit right of the name, unstretched; from 992 px avatar 96 and name 28 px.
 - Buttons are 44 px; a label too long for 320 px (German) moves the next button to its own line instead of being cut.
 - Tabs are the shared `_tabs.html.twig` (`DESIGN.md` "The Tabs Rule"). They fill the row when they fit and scroll sideways otherwise, the hidden side fading; the current tab is scrolled

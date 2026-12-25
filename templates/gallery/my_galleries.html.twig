@@ -47,7 +47,7 @@
         <h2 class="part-title mb-0 me-auto">{{ 'gallery.my.galleries_title'|trans }}</h2>
         <a class="btn btn-outline-primary btn-sm" href="{{ path('photos_select') }}" data-testid="my-galleries-select"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'gallery.my.select'|trans }}</a>
         {% if not lock.isLocked() %}
-            <a class="btn btn-primary btn-sm" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="my-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a>
+            <a class="btn btn-primary btn-sm" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="my-galleries-new">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'gallery.my.new'|trans }}</a>
         {% endif %}
     </div>
 

@@ -92,7 +92,7 @@
         <li class="result-photos-add-tile d-none" data-result-photos-target="addTile">
             <button type="button" class="result-photos-add" data-action="result-photos#choose">
                 {# A camera where the picker offers one (iOS: Take Photo); elsewhere the camera has its own tile #}
-                <i class="{{ is_ios() ? 'bi bi-camera' : 'ci-add' }}" aria-hidden="true"></i>
+                {% if is_ios() %}<i class="bi bi-camera" aria-hidden="true"></i>{% else %}{{ own_icon('plus', 'line', 'bi') }}{% endif %}
                 <span>{{ 'result_photos.add'|trans }}</span>
             </button>
         </li>

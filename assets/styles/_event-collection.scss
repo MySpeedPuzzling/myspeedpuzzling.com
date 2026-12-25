@@ -110,6 +110,10 @@
     display: flex;
     width: fit-content;
     margin-block: .875rem .25rem;
+
+    html.platform-android &::after {
+        height: 48px;
+    }
 }
 
 .ec-menu {

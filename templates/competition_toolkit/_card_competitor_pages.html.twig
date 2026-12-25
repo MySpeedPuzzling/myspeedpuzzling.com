@@ -55,7 +55,7 @@
                             {% do form[field].setRendered %}
                         {% endfor %}
                     </div>
-                    {{ include('competition_toolkit/_tool_save.html.twig', {label: 'competitor_page.settings.save'|trans, attr: 'data-competitor-pages-save'}, with_context: false) }}
+                    {{ include('organizer/_panel_end.html.twig', {main: 'competitor_page.settings.save'|trans, main_attributes: {'data-competitor-pages-save': ''}}, with_context: false) }}
                 {{ form_end(form) }}
 
                 {# B3: the print page of tags, one link per kind - the saved QR mode's kind first #}

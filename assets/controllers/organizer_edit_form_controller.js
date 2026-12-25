@@ -15,7 +15,7 @@ const MAX_NAMES = 4;
  * - `cancel` puts the fields of its <details> panel back and closes it - as Escape does in a panel nothing was changed in
  * - `move` (param `step` -1 / 1) moves a [data-organizer-edit-form-item] among its siblings and rewrites their order fields
  *   ([data-organizer-edit-form-position]), numbers ([data-organizer-edit-form-number]) and the placeholders that hold one
- *   ([data-organizer-edit-form-numbered])
+ *   ([data-organizer-edit-form-numbered]: the text with %n%, or %letter% for A, B, C …)
  * - `undo` puts everything back; after a refused save (`refused`: the typed values came with the page) it loads what is saved
  * - `carry` on a link of a panel whose `return` address leads back to it: what was typed in the panel's fields with
  *   `data-organizer-edit-form-carry="name"` goes along as that query parameter of the way back (the page fills them in), and
@@ -189,7 +189,9 @@ export default class extends Controller {
     renumber(write) {
         this.items().forEach((item, index) => {
             item.querySelectorAll('[data-organizer-edit-form-number]').forEach(number => { number.textContent = index + 1; });
-            item.querySelectorAll('[data-organizer-edit-form-numbered]').forEach(field => { field.placeholder = field.dataset.organizerEditFormNumbered.replace('%n%', index + 1); });
+            // The letter of a place as RoundPuzzleLabel::default() gives it: A to Z, then the number
+            const letter = index < 26 ? String.fromCharCode(65 + index) : index + 1;
+            item.querySelectorAll('[data-organizer-edit-form-numbered]').forEach(field => { field.placeholder = field.dataset.organizerEditFormNumbered.replace('%n%', index + 1).replace('%letter%', letter); });
 
             if (write) {
                 item.querySelectorAll('[data-organizer-edit-form-position]').forEach(field => { field.value = index + 1; });

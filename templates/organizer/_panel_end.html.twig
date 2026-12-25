@@ -7,7 +7,9 @@
       - main, main_attributes: the main button, "Save" by default; `main: false` = none (nothing to save yet)
       - cancel (bool, true): puts the panel's fields back and closes it (organizer_edit_form_controller.js)
       - move (bool): the item can be moved among its siblings; move_up, move_down: the words when "Move up" says too little
-      - remove: {words, attributes}: a button that sends this form with its own name and asks first (data-mng-confirm)
+      - remove: {words, attributes}: a button that sends this form with its own name, or the small one its `form` names, and asks
+        first (data-mng-confirm)
+      - second: another answer than Save, as in form/_end ("Reveal now")
 #}
 {%- set end_move = move ?? false -%}
 {%- set end_remove = remove ?? null -%}
@@ -28,6 +30,7 @@
     class: 'mng-panel-end',
     main: (main ?? null) is same as(false) ? null : (main ?? 'organizer.save'|trans),
     main_attributes: main_attributes ?? {},
+    second: second ?? null,
     cancel: cancel ?? true ? {words: 'organizer.cancel'|trans, attributes: {'data-action': 'organizer-edit-form#cancel'}} : null,
     delete: end_move or end_remove ? {markup: more} : null,
 }, with_context: false) }}

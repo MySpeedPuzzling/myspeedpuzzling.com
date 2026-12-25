@@ -213,6 +213,10 @@ final class RoundPuzzleFormatPagesTest extends WebTestCase
             [self::PUBLIC => ['position' => 1, 'label' => 'Blue box'], self::SECRET => ['position' => 2, 'label' => null]],
             array_intersect_key($this->database->fetchAllAssociativeIndexed('SELECT id, position, label FROM competition_round_puzzle WHERE round_id = :id', ['id' => self::ROUND]), [self::PUBLIC => true, self::SECRET => true]),
         );
+
+        // An empty label is the letter of its place: the field says so also where another label is saved now
+        $label = $this->browser->followRedirect()->filter('[data-arrange-round-puzzles] input[name="label[' . self::PUBLIC . ']"]');
+        self::assertSame(['Blue box', 'A'], [$label->attr('value'), $label->attr('placeholder')]);
     }
 
     /**

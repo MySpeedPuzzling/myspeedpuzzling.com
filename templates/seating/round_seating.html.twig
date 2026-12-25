@@ -271,13 +271,13 @@
 
                         <div class="mt-3" data-round-seating-target="proposal" aria-live="polite"></div>
 
-                        <div class="mng-edit-actions mt-3">
-                            <button type="button" class="btn btn-primary" data-action="round-seating#applyProposal" data-round-seating-target="applyButton" disabled>{{ 'seating.auto.apply'|trans }}</button>
-                            <button type="button" class="btn btn-outline-secondary" data-action="round-seating#drawAgain" data-round-seating-target="drawAgainButton" hidden>
-                                <i class="bi bi-shuffle me-1" aria-hidden="true"></i>{{ 'seating.auto.draw_again'|trans }}
-                            </button>
-                            <button type="button" class="btn btn-outline-secondary" data-action="round-seating#toggleAuto">{{ 'seating.auto.cancel'|trans }}</button>
-                        </div>
+                        {% set draw_again %}<i class="bi bi-shuffle" aria-hidden="true"></i>{{ 'seating.auto.draw_again'|trans }}{% endset %}
+                        {{ include('form/_end.html.twig', {
+                            main: 'seating.auto.apply'|trans,
+                            main_attributes: {type: 'button', 'data-action': 'round-seating#applyProposal', 'data-round-seating-target': 'applyButton', disabled: true},
+                            second: {words: draw_again, attributes: {type: 'button', 'data-action': 'round-seating#drawAgain', 'data-round-seating-target': 'drawAgainButton', hidden: true}},
+                            cancel: {words: 'seating.auto.cancel'|trans, attributes: {'data-action': 'round-seating#toggleAuto'}},
+                        }, with_context: false) }}
                     </section>
 
                     {% if has_later_rounds %}
@@ -286,10 +286,11 @@
                             <h2 class="mng-card-title" id="seating-copy-title-{{ round.id }}">{{ 'seating.copy.title'|trans }}</h2>
                             <p class="mng-card-sub mb-3">{{ 'seating.copy.intro'|trans }}</p>
                             <div data-round-seating-target="copyList" aria-live="polite"></div>
-                            <div class="mng-edit-actions mt-3">
-                                <button type="button" class="btn btn-primary" data-action="round-seating#applyCopy" data-round-seating-target="copyApply" disabled>{{ 'seating.copy.copy'|trans }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-action="round-seating#toggleCopy">{{ 'seating.copy.cancel'|trans }}</button>
-                            </div>
+                            {{ include('form/_end.html.twig', {
+                                main: 'seating.copy.copy'|trans,
+                                main_attributes: {type: 'button', 'data-action': 'round-seating#applyCopy', 'data-round-seating-target': 'copyApply', disabled: true},
+                                cancel: {words: 'seating.copy.cancel'|trans, attributes: {'data-action': 'round-seating#toggleCopy'}},
+                            }, with_context: false) }}
                         </section>
                     {% endif %}
 

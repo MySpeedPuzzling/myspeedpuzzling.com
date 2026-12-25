@@ -23,10 +23,7 @@
                 {{ form_row(form.tablesPerRow) }}
                 {{ form_row(form.spotsPerTable) }}
             </div>
-            <div class="mng-edit-actions">
-                <button type="submit" class="btn btn-primary">{{ 'competition.tables.generate'|trans }}</button>
-                <a href="{{ tables_url }}" class="mng-quiet">{{ 'forms.cancel'|trans }}</a>
-            </div>
+            {{ include('form/_end.html.twig', {main: 'competition.tables.generate'|trans, cancel: {href: tables_url}}, with_context: false) }}
         {{ form_end(form) }}
     </section>
 {% endblock %}

@@ -14142,7 +14142,6 @@ msp_rating:
         today: "Dnes"
         counting: "<strong>1 puzzle</strong> se počítá do ratingu|<strong>%count% puzzle</strong> se počítají do ratingu|<strong>%count% puzzlí</strong> se počítá do ratingu"
         rating_heading: "Rating den po dni"
-        place_heading: "Místo den po dni"
         rating_chart_label: "Rating den po dni, 1 den|Rating den po dni, %count% dny|Rating den po dni, %count% dní"
         place_chart_label: "Místo v žebříčku den po dni, 1 den|Místo v žebříčku den po dni, %count% dny|Místo v žebříčku den po dni, %count% dní"
         on_ladder_for: "V žebříčku 1 den|V žebříčku %count% dny|V žebříčku %count% dní"

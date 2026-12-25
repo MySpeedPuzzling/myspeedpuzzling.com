@@ -14386,7 +14386,6 @@ msp_rating:
         today: "Today"
         counting: "<strong>1 puzzle</strong> counts in this rating|<strong>%count% puzzles</strong> count in this rating"
         rating_heading: "Rating day by day"
-        place_heading: "Place day by day"
         rating_chart_label: "Rating day by day, 1 day|Rating day by day, %count% days"
         place_chart_label: "Place on the ladder day by day, 1 day|Place on the ladder day by day, %count% days"
         on_ladder_for: "On the ladder for 1 day|On the ladder for %count% days"

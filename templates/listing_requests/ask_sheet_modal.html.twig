@@ -41,26 +41,33 @@
                             }) }}
                             <strong class="text-truncate">{{ seller.sellerDisplayName }}</strong>
                         </div>
-                        <div class="fs-xs text-muted mb-2">
-                            {% if ships is same as(true) %}
-                                <span class="text-success">{{ own_icon('ship', 'line', 'bi me-1') }}{{ 'listing_request.sheet.ships_to_you'|trans }}</span>
-                            {% elseif ships is same as(false) %}
-                                <span class="text-warning">{{ own_icon('ship', 'line', 'bi me-1') }}{{ 'listing_request.sheet.not_shipped_to_you'|trans }}</span>
+                        <div class="fs-sm text-muted mb-2 facts-line facts-line--auto">
+                            {% if ships is not null %}
+                                <span class="text-body">{{ own_icon('ship', 'line', 'bi me-1') }}{{ (ships ? 'listing_request.sheet.ships_to_you' : 'listing_request.sheet.not_shipped_to_you')|trans }}</span>
                             {% endif %}
                             {% if seller.shippingCost is not null and seller.shippingCost != '' %}
-                                {% if ships is not null %} · {% endif %}{{ 'listing_request.sheet.shipping_cost'|trans({'%cost%': seller.shippingCost}) }}
+                                <span>{{ 'listing_request.sheet.shipping_cost'|trans({'%cost%': seller.shippingCost}) }}</span>
                             {% endif %}
                         </div>
 
                         <ul class="list-unstyled mb-2">
                             {% for listing in listings %}
-                                <li class="d-flex align-items-center gap-2 py-1 border-top" data-listing-ask-sheet-target="row"
+                                <li class="d-flex align-items-start gap-3 py-1" data-listing-ask-sheet-target="row"
                                     data-price="{{ listing.hasPrice ? listing.price : '' }}" data-swap="{{ listing.acceptsSwap ? '1' : '0' }}">
                                     <input type="hidden" name="listings[{{ seller_id }}][]" value="{{ listing.listingId }}">
-                                    {{ lazy_puzzle_image(listing.image, 'puzzle_small', listing.puzzleName, 999, 40, 'rounded', 40) }}
-                                    <div class="flex-grow-1 min-width-0 fs-sm">
-                                        <div class="fw-medium text-truncate">{{ listing.puzzleName }} <span class="text-muted fw-normal">· {{ listing.piecesCount }} {{ 'marketplace.pcs'|trans }}</span></div>
-                                        {{ include('listing_requests/_listing_terms.html.twig', {listing_type: listing.listingType, price: listing.price, currency: listing.currency, condition: listing.condition}) }}
+                                    <div class="flex-grow-1 min-width-0">
+                                        {# No link: a tap on a puzzle must not throw the notes away #}
+                                        {{ include('messaging/_puzzle.html.twig', {
+                                            puzzle_id: listing.puzzleId,
+                                            link: false,
+                                            name: listing.puzzleName,
+                                            pieces: listing.piecesCount,
+                                            brand: listing.manufacturerName,
+                                            image: listing.image,
+                                            listing_type: listing.listingType.value,
+                                            price: listing.hasPrice ? (listing.price ~ ' ' ~ listing.currency)|trim : null,
+                                            condition: listing.condition.value,
+                                        }, with_context = false) }}
                                     </div>
                                     <button type="button" class="btn btn-xs btn-icon btn-outline-secondary btn-hit" data-action="listing-ask-sheet#remove"
                                             title="{{ 'listing_request.sheet.leave_out'|trans }}" aria-label="{{ 'listing_request.sheet.leave_out'|trans }}">
@@ -82,19 +89,20 @@
                         {% endif %}
 
                         {% if sheet.acceptsSwap(listings) and sheet.ownListings is not empty %}
-                            <details class="mb-2" data-listing-ask-sheet-target="offers">
+                            <details class="mb-3" data-listing-ask-sheet-target="offers">
                                 <summary class="fs-sm">{{ 'listing_request.sheet.offer_in_exchange'|trans }}</summary>
                                 <p class="fs-xs text-muted mt-1 mb-1">{{ 'listing_request.sheet.offer_hint'|trans({'%count%': constant('SpeedPuzzling\\Web\\Message\\AskForListings::MAX_OFFERS_PER_SELLER')}) }}</p>
-                                <div class="d-flex flex-column gap-1" style="max-height: 12rem; overflow-y: auto;">
+                                <div style="max-height: 12rem; overflow-y: auto;">
                                     {% for own in sheet.ownListings %}
-                                        <div class="form-check fs-sm mb-0">
-                                            <input type="checkbox" class="form-check-input" id="offer-{{ seller_id }}-{{ own.sellSwapListItemId }}"
-                                                   name="offers[{{ seller_id }}][]" value="{{ own.sellSwapListItemId }}"
-                                                   data-action="listing-ask-sheet#offerChanged">
-                                            <label class="form-check-label" for="offer-{{ seller_id }}-{{ own.sellSwapListItemId }}">
-                                                {{ own.puzzleName }} <span class="text-muted">· {{ own.piecesCount }} {{ 'marketplace.pcs'|trans }}</span>
-                                            </label>
-                                        </div>
+                                        {% embed 'form/_choice.html.twig' with {
+                                            id: 'offer-' ~ seller_id ~ '-' ~ own.sellSwapListItemId,
+                                            name: 'offers[' ~ seller_id ~ '][]',
+                                            value: own.sellSwapListItemId,
+                                            input_attributes: {'data-action': 'listing-ask-sheet#offerChanged'},
+                                            puzzle: own,
+                                        } only %}
+                                            {% block words %}{{ puzzle.puzzleName }} <span class="text-muted">· {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% endblock %}
+                                        {% endembed %}
                                     {% endfor %}
                                 </div>
                             </details>

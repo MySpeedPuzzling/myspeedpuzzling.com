@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
@@ -173,6 +174,34 @@ final class NativeKeyboardKeepScriptTest extends TestCase
 
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['margins']);
         self::assertSame('292px', $facts['listHeight']);
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testATapIntoAFieldWhoseListIsOpenLeavesItOpen(bool $ios): void
+    {
+        $facts = $this->scenario('open-tap', keep: $ios);
+
+        self::assertSame('open, focus', $facts['openedByTheForm'], 'the puzzle field once a brand is chosen');
+        self::assertSame('open, focus', $facts['tapped'], 'the keyboard stays');
+        self::assertSame('open, focus', $facts['tappedAgain']);
+        self::assertSame('open, focus', $facts['clickAlone'], 'VoiceOver');
+        self::assertSame('open, focus, b', $facts['fieldTappedWithAnEntry']);
+
+        self::assertSame('closed, no focus', $facts['besideTheField'], 'the arrow and the edge still close');
+        self::assertSame('open, focus', $facts['tappedClosed'], 'a closed one opens with the first tap');
+        self::assertSame('closed, no focus', $facts['elsewhere']);
+        self::assertSame('closed, focus, b', $facts['rowChosen']);
+        self::assertSame('open, focus, b', $facts['entryTapped'], 'a chosen value: the tap opens the list');
+        self::assertSame('open, focus', $facts['cross'], 'the × takes the value out');
+
+        self::assertSame($facts['emptyTapped'], $facts['emptyTappedAgain'], 'nothing in the list');
+        self::assertSame('open, focus', $facts['loadingTapped']);
+
+        self::assertSame(1, $facts['marked']);
+        self::assertSame(0, $facts['markedAfterTheFieldsTap'], 'a marked entry loses its mark');
+        self::assertTrue($facts['plainOpen']);
+        self::assertFalse($facts['plainTappedAgain'], 'a picker without a text field closes like a select');
     }
 
     public function testACopyKeptForBackHasNoSpacer(): void

@@ -336,6 +336,92 @@ if (input.scenario === 'composer') {
     window.document.getElementById('page-picker-input').dispatchEvent(new window.Event('input', { bubbles: true }));
     await wait(500);
     facts.marginsOfAHighField = margins;
+} else if (input.scenario === 'open-tap') {
+    // The real Tom Select, as the forms' pickers have it: × in the entry, a row for a new name
+    for (const name of ['navigator', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
+        Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
+    }
+    // jsdom: false as soon as no field has the focus; in a browser the page still has it
+    window.document.hasFocus = () => true;
+    const TomSelect = require('tom-select');
+    // It opens and takes the focus in timers of 0 ms, one after another
+    const settled = async () => {
+        for (let step = 0; step < 3; step++) await wait(0);
+    };
+    const picker = (settings) => {
+        const field = window.document.createElement('input');
+        field.type = 'text';
+        window.document.querySelector('main').append(field);
+
+        return new TomSelect(field, {
+            plugins: { remove_button: {} }, valueField: 'id', labelField: 'name', searchField: ['name'], create: true,
+            options: [{ id: 'a', name: 'Harbour' }, { id: 'b', name: 'Lighthouse' }], ...settings,
+        });
+    };
+    // What a finger does, in the browser's order: pressed, focused unless the page prevents it, clicked
+    const tap = async (element) => {
+        const pressed = element.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true }));
+        if (pressed && element.matches('input')) element.focus();
+        element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+        await settled();
+    };
+    const state = (tom) => `${tom.isOpen ? 'open' : 'closed'}, ${window.document.activeElement === tom.control_input ? 'focus' : 'no focus'}${tom.items.length ? `, ${tom.items.join('+')}` : ''}`;
+    const step = async (name, tom, element) => {
+        await tap(element);
+        facts[name] = state(tom);
+    };
+    const row = (tom, index) => tom.dropdown_content.querySelectorAll('[data-selectable]')[index];
+
+    const one = picker({ maxItems: 1 });
+    // As the add form does it once a brand is chosen
+    one.refreshOptions(true);
+    await settled();
+    facts.openedByTheForm = state(one);
+    await step('tapped', one, one.control_input);
+    await step('tappedAgain', one, one.control_input);
+    await step('besideTheField', one, one.control);
+    await step('tappedClosed', one, one.control_input);
+    await step('elsewhere', one, window.document.getElementById('other-field'));
+    await tap(one.control_input);
+    await step('rowChosen', one, row(one, 1));
+    one.blur();
+    await step('entryTapped', one, one.control.querySelector('.item'));
+    await step('fieldTappedWithAnEntry', one, one.control_input);
+    await step('cross', one, one.control.querySelector('.remove'));
+    // What VoiceOver's double tap or a script sends: a click alone
+    one.blur();
+    one.control_input.focus();
+    await settled();
+    one.control_input.click();
+    await settled();
+    facts.clickAlone = state(one);
+    one.blur();
+
+    const empty = picker({ maxItems: 1, options: [], create: false, load: () => {}, shouldLoad: () => true });
+    await tap(empty.control_input);
+    facts.emptyTapped = state(empty);
+    await step('emptyTappedAgain', empty, empty.control_input);
+    empty.wrapper.classList.add('loading');
+    empty.open();
+    await settled();
+    await step('loadingTapped', empty, empty.control_input);
+    empty.blur();
+
+    const several = picker({ maxItems: 5, items: ['a'] });
+    await tap(several.control_input);
+    await tap(several.control.querySelector('.item'));
+    facts.marked = several.control.querySelectorAll('.item.active').length;
+    await tap(several.control_input);
+    facts.markedAfterTheFieldsTap = several.control.querySelectorAll('.item.active').length;
+    facts.severalOpen = state(several);
+    several.blur();
+
+    // Without a text field: like a plain select, the second tap closes
+    const plain = picker({ maxItems: 1, controlInput: null, create: false });
+    await tap(plain.control);
+    facts.plainOpen = plain.isOpen;
+    await tap(plain.control);
+    facts.plainTappedAgain = plain.isOpen;
 } else if (input.scenario === 'sheet-posted') {
     // The result detail as a web modal in the iOS app: the keyboard up, the field kept focused on Post, the streamed
     // comment pushes the composer under the sheet's end - nothing but the stream tells about it

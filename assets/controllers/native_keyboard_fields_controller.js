@@ -10,7 +10,8 @@ import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, shee
  *
  * While a picker has the focus and its list does not fit above the keyboard, the picker is scrolled to the top of what
  * is left, and the list is given the room down to the keyboard. It only scrolls and sizes; it never opens, closes,
- * selects or types - the pickers' own controllers keep all of that.
+ * selects or types - the pickers' own controllers keep all of that. One tap it keeps from them: into the field of a list
+ * that is open already, which would close it.
  *
  * It also publishes what is left above the keyboard as `--native-viewport-height` / `--native-viewport-top` on <html>:
  * the global search sizes its results by it and stays at the top of what is visible (_native-flows.scss, R4-8).
@@ -79,6 +80,14 @@ export default class extends Controller {
             };
         };
 
+        // A tap into a field whose list is open already: Tom Select closes the list, and the keyboard goes with it. The puzzle
+        // field opens by itself once a brand is chosen - who tapped it as well had to tap twice (keyboard.md). In the capture
+        // phase, before Tom Select hears of it, and only for the text field: ×, the arrow and the entries are not it
+        this.onClick = (event) => {
+            if (this.isOpenPickersField(event.target)) event.stopPropagation();
+        };
+
+        document.addEventListener('click', this.onClick, true);
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
@@ -90,6 +99,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        document.removeEventListener('click', this.onClick, true);
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
@@ -260,6 +270,14 @@ export default class extends Controller {
         if (!(element instanceof Element)) return null;
 
         return element.closest('.ts-wrapper');
+    }
+
+    isOpenPickersField(element) {
+        const wrapper = this.pickerOf(element);
+
+        // A marked entry (several can be chosen): the tap takes the mark off, Tom Select does that
+        return wrapper !== null && element.matches('input') && element === document.activeElement && wrapper.classList.contains('dropdown-active')
+            && wrapper.querySelector('.ts-control .active') === null;
     }
 
     // The keyboard animates in and the list fills after a fetch: look now, once the page has its new size and once more

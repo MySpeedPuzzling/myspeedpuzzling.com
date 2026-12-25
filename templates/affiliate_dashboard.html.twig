@@ -81,17 +81,14 @@
                             </p>
                         {% else %}
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                <a href="{{ path('affiliate_dashboard') }}#clicks" class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'referral.dashboard.clicks.all_days'|trans }}
-                                </a>
-                                <div class="btn-group btn-group-sm ms-auto" role="group">
+                                <a href="{{ path('affiliate_dashboard') }}#clicks" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'referral.dashboard.clicks.all_days'|trans }}</a>
+                                <div class="d-flex align-items-center gap-2 ms-auto">
                                     {% if clicksPreviousDay %}
-                                        <a href="{{ path('affiliate_dashboard', {day: clicksPreviousDay}) }}#clicks" class="btn btn-outline-secondary" aria-label="{{ 'referral.dashboard.clicks.previous_day'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                                        <a href="{{ path('affiliate_dashboard', {day: clicksPreviousDay}) }}#clicks" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" aria-label="{{ 'referral.dashboard.clicks.previous_day'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
                                     {% endif %}
-                                    <span class="btn btn-outline-secondary disabled fw-semibold">{{ clicksDay|format_date('medium', timezone: clicksTimezone) }}</span>
-                                    {% if clicksNextDay %}
-                                        <a href="{{ path('affiliate_dashboard', {day: clicksNextDay}) }}#clicks" class="btn btn-outline-secondary" aria-label="{{ 'referral.dashboard.clicks.next_day'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                                    {% endif %}
+                                    <span class="fw-semibold text-nowrap">{{ clicksDay|format_date('medium', timezone: clicksTimezone) }}</span>
+                                    {# On today the arrow keeps its place: the date and the other arrow do not move #}
+                                    <a class="btn btn-sm btn-icon btn-outline-secondary btn-hit{{ clicksNextDay ? '' : ' invisible' }}"{% if clicksNextDay %} href="{{ path('affiliate_dashboard', {day: clicksNextDay}) }}#clicks" aria-label="{{ 'referral.dashboard.clicks.next_day'|trans }}"{% endif %}><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                                 </div>
                             </div>
                             <p class="text-muted small mb-3">

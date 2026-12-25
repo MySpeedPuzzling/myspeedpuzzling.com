@@ -773,6 +773,14 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
     object-fit: contain;
 }
 
+// On a phone the rows go from edge to edge: so does the month's name while it stands over them
+@media (max-width: 575.98px) {
+    .ev-month-header {
+        box-shadow: 0 0 0 1rem $white;
+        clip-path: inset(0 -1rem);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .ev-month-header {
         transition: none;

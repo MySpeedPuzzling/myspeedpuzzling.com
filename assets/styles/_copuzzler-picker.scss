@@ -144,7 +144,7 @@
 
   &__meta {
     margin-left: .35rem;
-    color: $gray-600;
+    color: $text-soft;
     white-space: nowrap;
   }
 
@@ -155,7 +155,7 @@
   // "(20)" - times together, next to the name
   &__count {
     margin-left: .35rem;
-    color: $gray-600;
+    color: $text-soft;
     font-size: .875em;
     white-space: nowrap;
   }
@@ -285,7 +285,7 @@
     cursor: text;
 
     &::placeholder {
-      color: $gray-600;
+      color: $text-soft;
       opacity: 1;
     }
   }

@@ -7214,7 +7214,7 @@ seating:
     loading: "Consultation des manches suivantes…"
     none: "Aucune manche suivante de cette catégorie n'utilise de numéros de table."
     not_seated: "Donnez d'abord une table à chaque concurrent de cette manche."
-    target: "%round% : %matched% sur %entries% reçoivent leur table d'ici, %changes% tables changent"
+    target: "%round% – tables reprises d'ici : %matched% sur %entries%, tables modifiées : %changes%"
     copy: "Copier les tables"
     cancel: "Annuler"
     nothing_chosen: "Choisissez au moins une manche."

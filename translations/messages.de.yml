@@ -7143,7 +7143,7 @@ seating:
     loading: "Spätere Runden werden geprüft …"
     none: "Es gibt keine spätere Runde dieser Kategorie, die Tischnummern verwendet."
     not_seated: "Weisen Sie zuerst jedem Eintrag dieser Runde einen Tisch zu."
-    target: "%round%: %matched% von %entries% erhalten von hier ihren Tisch, %changes% Tische ändern sich"
+    target: "%round% – Tische von hier: %matched% von %entries%, geänderte Tische: %changes%"
     copy: "Tische kopieren"
     cancel: "Abbrechen"
     nothing_chosen: "Wählen Sie mindestens eine Runde."

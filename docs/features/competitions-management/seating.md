@@ -158,7 +158,7 @@ rounds using that number.
 - For many rounds at once: on the seating page of a round whose every entry has a table, **Use these tables in later
   rounds** (shown only when a later round of the same kind uses table numbers - decided from the round list the page
   has anyway, 0 statements). The confirm (`official_results_copy_table_numbers_targets`, read on opening it) lists every
-  later round of the kind with "N of M get their table from here, K tables change", each ticked. **Copy the tables**
+  later round of the kind with "tables taken from here: N of M, tables that change: K", each ticked. **Copy the tables**
   sends `{targets: [{round, hash}]}` → `CopyRoundTableNumbers` (one handler under `CompetitionParticipantsLock`):
   `SameTablesCopy::plan()` read again under the lock, the same rule as source 5 per target, **all or nothing over
   every target**; refused (`TableNumbersCopyRefused`, 422 `copy_refused` with `problems` {round, reason, message}) when

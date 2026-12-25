@@ -7223,7 +7223,7 @@ seating:
     loading: "Prohlížím další kola…"
     none: "Tato kategorie nemá žádné další kolo, které používá čísla stolů."
     not_seated: "Nejdřív přidělte stůl každému záznamu tohoto kola."
-    target: "%round%: %matched% z %entries% dostane stůl odsud, mění se %changes% stolů"
+    target: "%round% – stoly převzaté odsud: %matched% z %entries%, změněné stoly: %changes%"
     copy: "Zkopírovat stoly"
     cancel: "Zrušit"
     nothing_chosen: "Vyberte alespoň jedno kolo."

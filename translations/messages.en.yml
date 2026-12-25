@@ -7739,7 +7739,7 @@ seating:
         loading: "Looking at the later rounds…"
         none: "There is no later round of this category that uses table numbers."
         not_seated: "Give every entry of this round a table first."
-        target: "%round%: %matched% of %entries% get their table from here, %changes% tables change"
+        target: "%round% – tables taken from here: %matched% of %entries%, tables that change: %changes%"
         copy: "Copy the tables"
         cancel: "Cancel"
         nothing_chosen: "Choose at least one round."

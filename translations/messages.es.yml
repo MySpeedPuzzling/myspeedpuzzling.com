@@ -7144,7 +7144,7 @@ seating:
     loading: "Revisando las rondas posteriores…"
     none: "No hay ninguna ronda posterior de esta categoría que use números de mesa."
     not_seated: "Primero asigna una mesa a cada inscripción de esta ronda."
-    target: "%round%: %matched% de %entries% reciben aquí su mesa, cambian %changes% mesas"
+    target: "%round% – mesas tomadas de aquí: %matched% de %entries%, mesas que cambian: %changes%"
     copy: "Copiar las mesas"
     cancel: "Cancelar"
     nothing_chosen: "Elige al menos una ronda."

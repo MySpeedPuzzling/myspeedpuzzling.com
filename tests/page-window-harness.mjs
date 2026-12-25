@@ -1,5 +1,5 @@
 // The page's window while its content is on the way (assets/controllers/dynamic_modal_controller.js, the real Stimulus and
-// Bootstrap in jsdom) for tests/PageWindowScriptTest.php. The 300 ms go by when the script says so. Prints the facts as JSON.
+// Bootstrap in jsdom) for tests/PageWindowScriptTest.php. No time goes by: the timers run by hand. Prints the facts as JSON.
 
 import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
@@ -34,29 +34,52 @@ for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Elem
     Object.defineProperty(globalThis, name, { value: typeof value === 'function' && name[0] === name[0].toLowerCase() ? value.bind(window) : value, configurable: true, writable: true });
 }
 
-// The wait before the shapes is the only timer of 300 ms; everything else runs at once
-const realSetTimeout = globalThis.setTimeout;
-const realClearTimeout = globalThis.clearTimeout;
-let shapesDue = null;
-globalThis.setTimeout = (run, wait, ...rest) => {
-    if (wait !== 300) return realSetTimeout(run, wait, ...rest);
-    shapesDue = run;
+// Every timer - Bootstrap's animations, jsdom's way to popstate - runs by hand, one after the other in its order: a slow
+// machine sees the same as a quick one. The wait before the shapes is the only one of 300 ms, it is over when the script says so
+const timers = new Map();
+let now = 0;
+let lastTimer = 0;
+globalThis.setTimeout = (run, wait = 0, ...rest) => {
+    timers.set(++lastTimer, { run: () => run(...rest), at: now + wait, shapes: wait === 300 });
 
-    return 'shapes';
+    return lastTimer;
 };
-globalThis.clearTimeout = (id) => {
-    if (id === 'shapes') shapesDue = null;
-    else realClearTimeout(id);
+globalThis.clearTimeout = (id) => { timers.delete(id); };
+const microtasks = () => new Promise((resolve) => { setImmediate(resolve); });
+const runTimer = async ([id, timer]) => {
+    timers.delete(id);
+    now = Math.max(now, timer.at);
+    timer.run();
+    await microtasks();
+};
+const nextTimer = () => [...timers].filter(([, timer]) => !timer.shapes).sort(([, a], [, b]) => a.at - b.at)[0];
+// Until nothing is on its way any more
+const settle = async () => {
+    await microtasks();
+    for (let ran = 0; nextTimer() !== undefined; ran++) {
+        if (ran === 1000) throw new Error('The timers never come to an end');
+        await runTimer(nextTimer());
+    }
+};
+// Until this event, and no further
+const until = async (type, target) => {
+    let came = false;
+    target.addEventListener(type, () => { came = true; }, { once: true });
+    while (!came) {
+        if (nextTimer() === undefined) throw new Error(`${type} never comes`);
+        await runTimer(nextTimer());
+    }
 };
 // Turbo's own history, which the window pauses while it has an entry of its own
 let turboListens = true;
 window.Turbo = { session: { history: { stop: () => { turboListens = false; }, start: () => { turboListens = true; } } } };
-const settle = () => new Promise((resolve) => { realSetTimeout(resolve, 20); });
 const $ = (id) => document.getElementById(id);
 
 const { Application } = await import(modules['@hotwired/stimulus']);
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
-Application.start(document.documentElement).register('dynamic-modal', DynamicModalController);
+const application = new Application(document.documentElement);
+application.register('dynamic-modal', DynamicModalController);
+await application.start();
 await settle();
 
 const frame = $('modal-frame');
@@ -75,7 +98,8 @@ const tap = async (id) => {
     await settle();
 };
 const wait300 = async () => {
-    shapesDue?.();
+    const shapes = [...timers].find(([, timer]) => timer.shapes);
+    if (shapes !== undefined) await runTimer(shapes);
     await settle();
 };
 const answer = async (content = 'Content') => {
@@ -161,14 +185,23 @@ history.back();
 await settle();
 out.back = entry();
 
-// The request fails before the window is closed
-await tap('link');
-await answer(RESULT);
-escape();
-start('link');
-await fail();
-out.failedWhileClosing = entry();
-await close();
+// The request fails while the window closes, when it is closed and its entry still on the way out, and after both
+const failedAt = async (moment) => {
+    await tap('link');
+    await answer(RESULT);
+    escape();
+    start('link');
+    await moment();
+    const before = entry();
+    await fail();
+    const after = entry();
+    await close();
+
+    return { before, after, closed: entry() };
+};
+out.failedWhileClosing = await failedAt(async () => {});
+out.failedBeforePopstate = await failedAt(() => until('hidden.bs.modal', $('dynamic-modal-container')));
+out.failedAfterPopstate = await failedAt(settle);
 
 // A slow window takes its entry when its content is there
 await tap('link');

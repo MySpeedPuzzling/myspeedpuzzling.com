@@ -54,12 +54,21 @@
                     {% for puzzle in puzzles %}
                         {% set puzzle_id = puzzle.puzzleId|lower %}
                         {% set state = search ? (on_list[puzzle_id] ?? null) : puzzle %}
-                        <li class="ec-row">
-                            <span class="ec-row-image">{{ lazy_puzzle_image(search ? puzzle.puzzleImage : puzzle.image, 'puzzle_small', '', loop.index, 56, 'rounded', 56, search ? puzzle.puzzleImageRatio : puzzle.imageRatio) }}</span>
-                            <span class="ec-row-text">
-                                <span class="ec-card-name" id="shared-puzzle-name-{{ collection_id }}-{{ puzzle_id }}">{{ puzzle.puzzleName }}</span>
-                                <span class="ec-card-facts facts-line facts-line--auto"><span><span class="lb-pcs-long">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span><span class="lb-pcs-short">{{ 'pieces_count_short'|trans({'%count%': puzzle.piecesCount})|raw }}</span></span>{% if puzzle.manufacturerName %} <span>{{ puzzle.manufacturerName }}</span>{% endif %}</span>
-                            </span>
+                        <li class="ec-row ec-row-puzzle">
+                            {% set count %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% endset %}
+                            <div class="puzzle-rows-compact ec-puzzle">
+                                {{ include('puzzle/_row_compact.html.twig', {
+                                    puzzle_id: puzzle_id,
+                                    link: false,
+                                    name: puzzle.puzzleName,
+                                    name_id: 'shared-puzzle-name-' ~ collection_id ~ '-' ~ puzzle_id,
+                                    image: search ? puzzle.puzzleImage : puzzle.image,
+                                    ratio: search ? puzzle.puzzleImageRatio : puzzle.imageRatio,
+                                    brand: puzzle.manufacturerName,
+                                    meta: [count, puzzle.manufacturerName],
+                                    position: loop.index,
+                                }, with_context = false) }}
+                            </div>
                             {{ include('shared_collection/_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id, on_list: state is not null, mine: state is not null and state.addedByViewer, search: search}, with_context: false) }}
                         </li>
                     {% endfor %}

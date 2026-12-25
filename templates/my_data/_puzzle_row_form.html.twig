@@ -20,18 +20,18 @@
 {% set private_notes = my_fields.fields|filter(field => field.standard is not null and field.standard.value == 'private_notes')|first %}
 
 <div class="your-copy" data-testid="your-copy">
-    <div class="your-copy-head" data-testid="my-data-row-context">
-        <a href="{{ path('puzzle_detail', {puzzleId: copy.puzzleId}) }}" data-turbo-frame="_top" class="your-copy-picture" tabindex="-1" aria-hidden="true">
-            {{ lazy_puzzle_image(copy.image, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (copy.brandName ?? '') ~ ' ' ~ copy.puzzleName}), 1, 64, 'rounded-2', null, copy.imageRatio) }}
-        </a>
-        <div class="your-copy-name">
-            <a href="{{ path('puzzle_detail', {puzzleId: copy.puzzleId}) }}" data-turbo-frame="_top" class="fw-semibold text-reset text-break d-block">{{ copy.puzzleName }}</a>
-            {{ include('puzzle/_name.html.twig', {name: copy.puzzleName, alternative_names: copy.puzzleAlternativeNames, class: 'd-block fs-xs'}, with_context = false) }}
-            <span class="d-block fs-sm text-muted">
-                {%- if copy.brandName is not null %}{{ copy.brandName }} · {% endif -%}
-                {{ 'pieces_count'|trans({'%count%': copy.piecesCount|plain_number})|raw }}
-            </span>
-        </div>
+    {% set count %}{{ 'pieces_count'|trans({'%count%': copy.piecesCount|plain_number})|raw }}{% endset %}
+    <div class="puzzle-rows-compact puzzle-rows-compact-alone" data-testid="my-data-row-context">
+        {{ include('puzzle/_row_compact.html.twig', {
+            puzzle_id: copy.puzzleId,
+            name: copy.puzzleName,
+            names: copy.puzzleAlternativeNames,
+            image: copy.image,
+            ratio: copy.imageRatio,
+            brand: copy.brandName,
+            meta: [count, copy.brandName],
+            position: 1,
+        }, with_context = false) }}
     </div>
 
     {# The facts line: what the player did with it, where it is, who has it #}

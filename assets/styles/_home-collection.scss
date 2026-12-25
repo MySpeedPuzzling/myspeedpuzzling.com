@@ -6,21 +6,6 @@
 // S1 "Your copy" (templates/my_data/_puzzle_row_form.html.twig, _copy_extras.html.twig): calm sections with subtle
 // dividers, a compact stepper for the copies
 .your-copy {
-    .your-copy-head {
-        display: flex;
-        gap: .75rem;
-        align-items: center;
-        min-width: 0;
-    }
-
-    .your-copy-picture {
-        flex-shrink: 0;
-    }
-
-    .your-copy-name {
-        min-width: 0;
-    }
-
     .your-copy-facts {
         display: flex;
         flex-wrap: wrap;
@@ -690,61 +675,12 @@
     }
 }
 
-// My data's tab "Previously owned": a calm list, each row one tap into its sheet
-.previously-owned-list {
-    border-top: 1px solid var(--#{$prefix}border-color-translucent);
-}
-
-.previously-owned-row {
-    border-bottom: 1px solid var(--#{$prefix}border-color-translucent);
-}
-
-.previously-owned-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-height: 72px;
-    padding: 0.5rem 0.25rem;
-    color: inherit;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-        background: $gray-100;
-    }
-}
-
-.previously-owned-picture {
-    flex: 0 0 56px;
-    width: 56px;
-    display: flex;
-    justify-content: center;
-}
-
-.previously-owned-text {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.previously-owned-name {
-    display: block;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.previously-owned-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.25rem;
-}
-
+// The window of one "Previously owned" puzzle
 .previously-owned-sheet {
     .previously-owned-details {
         display: grid;
-        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        // A date never breaks: the words before it wrap instead
+        grid-template-columns: minmax(0, auto) minmax(min-content, 1fr);
         column-gap: 1rem;
         row-gap: 0.25rem;
         font-size: 0.875rem;
@@ -756,6 +692,7 @@
 
         dd {
             margin: 0;
+            overflow-wrap: anywhere;
         }
     }
 

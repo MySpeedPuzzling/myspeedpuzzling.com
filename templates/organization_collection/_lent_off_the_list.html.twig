@@ -13,19 +13,16 @@
                 {% set puzzle_name = off.puzzleName ?? 'organization_collection.lend.secret_puzzle'|trans %}
                 <div class="col-12 col-lg-6">
                     <div class="card card-body p-2">
-                        <div class="d-flex align-items-start">
-                            {% if off.puzzleName is null %}
-                            <span class="flex-shrink-0" style="width: 60px" aria-hidden="true">{{ lazy_puzzle_image(null, 'puzzle_small', puzzle_name, 999, 60, 'rounded') }}</span>
-                            <div class="flex-grow-1 ms-2 min-w-0">{{ puzzle_name }}</div>
-                            {% else %}
-                            <a href="{{ path('puzzle_detail', {puzzleId: off.loan.puzzleId}) }}" class="flex-shrink-0" style="width: 60px" tabindex="-1" aria-hidden="true">
-                                {{ lazy_puzzle_image(off.image, 'puzzle_small', off.puzzleName, 999, 60, 'rounded') }}
-                            </a>
-                            <div class="flex-grow-1 ms-2 min-w-0">
-                                <a href="{{ path('puzzle_detail', {puzzleId: off.loan.puzzleId}) }}">{{ off.puzzleName }}</a>
-                                <div class="fs-sm text-muted">{{ 'pieces_count'|trans({'%count%': off.piecesCount})|raw }}{% if off.manufacturerName is not null %} · {{ off.manufacturerName }}{% endif %}</div>
-                            </div>
-                            {% endif %}
+                        {% set count %}{{ 'pieces_count'|trans({'%count%': off.piecesCount})|raw }}{% endset %}
+                        <div class="puzzle-rows-compact puzzle-rows-compact-whole">
+                            {{ include('puzzle/_row_compact.html.twig', {
+                                puzzle_id: off.puzzleName is null ? null : off.loan.puzzleId,
+                                secret: off.puzzleName is null,
+                                name: puzzle_name,
+                                image: off.image,
+                                brand: off.manufacturerName,
+                                meta: off.puzzleName is null ? [] : [count, off.manufacturerName],
+                            }, with_context = false) }}
                         </div>
                         <div class="org-loan">
                             {{ include('organization_collection/_loan_who.html.twig', {loan: off.loan}, with_context = false) }}

@@ -60,50 +60,32 @@
     @include white-card;
 }
 
-.ec-card-image {
-    display: flex;
-    flex: 0 0 72px;
-    align-items: flex-start;
-    justify-content: center;
-}
-
-.ec-card-body {
-    flex: 1 1 auto;
+// The puzzle of a card and of a line to add, the shared compact row. Who brings it and its offer stay above the link over the row
+.ec-puzzle {
+    flex: 1 1 0;
     min-width: 0;
-}
 
-.ec-card-name {
-    display: block;
-    color: $ev-ink;
-    font-size: .9375rem;
-    font-weight: 600;
-    line-height: 1.3;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
+    // The row's own room hangs out at the top and the bottom like at its sides
+    .ec-card > & {
+        margin-block: -.375rem;
 
-a.ec-card-name:hover {
-    color: $primary;
-}
-
-.ec-card-facts:not(.facts-line) {
-    display: block;
-}
-
-.ec-card-facts,
-.ec-bringers {
-    margin-block: .125rem 0;
-    color: $ev-muted;
-    font-size: .8125rem;
-    line-height: 1.4;
+        > .puzzle-row.puzzle-row-compact {
+            --puzzle-row-picture: 56px;
+        }
+    }
 }
 
 .ec-bringers {
+    position: relative;
+    z-index: 2;
     display: flex;
     gap: .375rem;
-    margin-top: .25rem;
+    margin-block: .25rem 0;
     color: $ev-ink-2;
+    font-size: .8125rem;
+    line-height: 1.4;
     overflow-wrap: anywhere;
+    pointer-events: none;
 
     > .bi {
         flex: none;
@@ -115,19 +97,29 @@ a.ec-card-name:hover {
         text-decoration: underline;
         text-decoration-color: $ev-line;
         text-underline-offset: .15em;
+        // The whole card opens the puzzle: more to hit around a name, nothing moves
+        padding-block: .25rem;
+        pointer-events: auto;
     }
 }
 
 // "For sale here", a label that leads to the offer: far enough from the name above it for the 44px both are tapped in
 .ec-offer {
+    position: relative;
+    z-index: 2;
     display: flex;
     width: fit-content;
     margin-block: .875rem .25rem;
+
+    html.platform-android &::after {
+        height: 48px;
+    }
 }
 
 .ec-menu {
     flex: none;
-    margin: -.5rem -.5rem 0 0;
+    // Its middle (22px of the button) on the middle of the name's first line
+    margin: calc(.5625rem - 22px) -.5rem 0 0;
 }
 
 .ec-menu-button {
@@ -244,12 +236,6 @@ a.ec-card-name:hover {
     }
 }
 
-.ec-row-image {
-    display: flex;
-    flex: 0 0 56px;
-    justify-content: center;
-}
-
 .ec-row-text {
     flex: 1 1 auto;
     min-width: 0;
@@ -271,6 +257,41 @@ a.ec-card-name:hover {
 
         @media (max-width: 359.98px) {
             padding-inline: .75rem;
+        }
+    }
+}
+
+// A puzzle to add: its button stands beside it, and under it where the name would have too little room (a long button on a
+// narrow phone). The row's room at the left ends where the name begins and the puzzle hangs out into it, so the button
+// under it starts at the name
+.ec-row-puzzle {
+    flex-wrap: wrap;
+    row-gap: .25rem;
+    padding-left: calc(.75rem + 48px + .625rem);
+
+    @media (max-width: 359.98px) {
+        padding-left: calc(.5rem + 48px + .625rem);
+    }
+
+    // Beside the button the puzzle takes all the room (9999 to 1), the button under it has the whole line
+    > .ec-puzzle {
+        flex: 9999 1 12rem;
+        margin-left: calc(-.375rem - 48px - .625rem);
+    }
+
+    // "Added" with "Remove" below it at the right, both in one line where there is room
+    > .ec-row-action {
+        flex: 1 0 auto;
+        width: min-content;
+        white-space: nowrap;
+
+        form {
+            flex-flow: row wrap;
+            align-items: center;
+        }
+
+        .ec-quiet {
+            margin-left: auto;
         }
     }
 }

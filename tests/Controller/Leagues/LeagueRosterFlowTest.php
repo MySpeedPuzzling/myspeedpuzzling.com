@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ColumnMapping;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -157,6 +158,32 @@ final class LeagueRosterFlowTest extends WebTestCase
 
         self::assertStringContainsString('Choose a file first.', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString('upload.choose_file', (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testFilesItCannotTakeAreToldInWords(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $folder = sys_get_temp_dir();
+        [$big, $empty, $picture] = [(string) tempnam($folder, 'roster-flow-'), (string) tempnam($folder, 'roster-flow-'), (string) tempnam($folder, 'roster-flow-')];
+        file_put_contents($big, str_repeat("Avery Example,CZ\n", 350_000));
+        file_put_contents($picture, (string) base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true));
+
+        $this->upload([
+            new UploadedFile($big, 'big.csv', 'text/csv', null, true),
+            new UploadedFile($empty, 'empty.csv', 'text/csv', null, true),
+            new UploadedFile($picture, 'picture.csv', 'text/csv', null, true),
+            $this->copy('questionnaire.csv'),
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        $words = $this->browser->getCrawler()->filter('form.mng-card .invalid-feedback')->each(static fn (Crawler $error): string => $error->text());
+        sort($words);
+        self::assertSame([
+            'Please upload an .xlsx workbook or a .csv, .tsv or .txt file.',
+            'The file has no values.',
+            'The file is too large – at most 5 MB.',
+            'Upload at most 3 files at once.',
+        ], $words);
     }
 
     public function testAFileNobodyRecognisesIsAnsweredOnThePage(): void

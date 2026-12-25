@@ -25,6 +25,8 @@ admin:
         choose_player: "Wählen Sie mindestens einen Spieler aus."
 private_profile_viewers:
     choose_player: "Wähle mindestens einen Spieler."
+collection_sharing:
+    choose_player: "Wähle mindestens einen Spieler."
 organization_fields:
     social_links_too_many: "Fügen Sie höchstens {{ limit }} Links hinzu."
     social_link_invalid: "{{ value }} ist keine Webadresse (http:// oder https://)."
@@ -63,6 +65,24 @@ competition:
         import:
             upload:
                 choose_file: "Wähle zuerst eine Datei."
+                too_large: "Die Datei ist zu groß – höchstens {{ limit }} {{ suffix }}."
+                invalid_type: "Lade bitte eine .xlsx-Arbeitsmappe oder eine .csv-, .tsv- oder .txt-Datei hoch."
+                failed: "Die Datei konnte nicht hochgeladen werden. Versuche es bitte noch einmal."
+            file:
+                empty: "Die Datei enthält keine Werte."
+league_roster:
+    join:
+        too_many_files: "Lade höchstens {{ limit }} Dateien auf einmal hoch."
+league_ranking:
+    form:
+        rounds_changed: "Die Liste der Runden hat sich gerade geändert - schau sie an und speichere noch einmal."
+    import:
+        file_required: "Wähle zuerst eine Datei."
+league_manage:
+    rules:
+        errors:
+            int_list: "Gib ganze Zahlen von %min% bis %max% durch Kommas getrennt ein, höchstens %items%."
+            int_list_gap: "Platz %place% hat keine Punkte - trag sie ein oder entferne den leeren Platz."
 # The forms of the organiser pages: what to do, in plain words
 organizer_form:
     name_required: "Gib einen Namen ein."

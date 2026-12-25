@@ -56,7 +56,7 @@ the star stands at what is visible (a round's puzzle in "An online evening": the
 | Partial | |
 |---|---|
 | `form/_label.html.twig` | the name: `words`, `for`, `mark`, `aside` (a link at the end of the line, outside the label), `note` (a quiet word after the star: "· next day"), `script_words` (a script writes the words) |
-| `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby` |
+| `form/_help.html.twig`, `form/_error.html.twig` | the sentence below; the field points at its id with `aria-describedby`. What a refused field says stands in `validators.*.yml` (`FormErrorWordsGuardTest`) |
 | `form/_choice.html.twig` | a switch (`kind: 'switch'`), a tick or a circle (`kind: 'circle'`: one answer of several, together in a `<fieldset>` named by its question, a `<legend>` as a rule), the control left, the whole line is the target. The apps get their own switch. Its knob slides, the middle of the first line of words is its middle |
 | `form/_fill_in.html.twig` | "* Please fill in": `show: 'mixed'` |
 | `form/_section.html.twig` | fields that belong together (`{% embed %}`; `title_id` for aria-labelledby): a thin line between groups on a phone and in a window, the white card on a computer |

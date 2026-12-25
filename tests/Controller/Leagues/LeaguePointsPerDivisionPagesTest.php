@@ -119,6 +119,16 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertCount(0, $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::COMPETITIVE)));
         self::assertSame([29, 27, 25], self::at($this->rules(), 'divisionScoring.' . self::RELAXED . '.table'));
 
+        // An empty place in the middle and something that is no number: each field says what to do, in words
+        $form = $refused->filter('[data-league-settings-save]')->form();
+        $form[$field(sprintf('[divisions][%s][points_table][table]', self::RELAXED))] = '29, , 25';
+        $form[$field(sprintf('[divisions][%s][points_table][table]', self::COMPETITIVE))] = '50, x';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        $refused = $this->browser->getCrawler();
+        self::assertSame('Place 2 has no points - fill it in, or remove the empty place.', $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::RELAXED))->text());
+        self::assertMatchesRegularExpression('/^Enter whole numbers from \d+ to \d+ separated by commas, at most \d+\.$/', $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::COMPETITIVE))->text());
+
         // Another scoring mode: the table's points of each division go - a mode without params stores none while "own"
         // stays ticked (the switch is hidden for it); a mode with params stores none either while its division fields
         // show the league's values (nothing changed for a division)

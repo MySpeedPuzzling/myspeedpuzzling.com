@@ -25,6 +25,7 @@
     '%pieces%': pieces ?? '',
     '%brand%': brand is not null ? brand.brandName : '',
 } %}
+{% set body_parameters = trans_parameters|merge({'%total%': ranking.ratedPuzzlesCount|plain_number}) %}
 {% set heading = ('difficulty_ranking.' ~ variant ~ '.heading')|trans(trans_parameters) %}
 {% set hub_label = brand is not null ? brand.brandName : 'difficulty_ranking.breadcrumb_pieces'|trans(trans_parameters) %}
 {% set hub_route = brand is not null ? 'brand_puzzles' : 'pieces_puzzles' %}
@@ -82,7 +83,7 @@
 {% endblock %}
 
 {% block content %}
-    {% from 'puzzle_intelligence/_macros.html.twig' import difficulty_badge, human_difficulty %}
+    {% from 'puzzle_intelligence/_macros.html.twig' import human_difficulty %}
 
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
@@ -107,49 +108,42 @@
 
     <div class="row">
         <div class="col-lg-8">
-            <ol class="list-unstyled mb-3" id="difficulty-ranking">
+            {# The shared row of a puzzle in a list with its place (puzzle/_row_picture, _row_facts), as the popular ones #}
+            <ol class="row puzzle-rows list-unstyled mb-3" id="difficulty-ranking">
                 {% for entry in ranking.entries %}
                     {% set puzzle_url = path('puzzle_detail', {puzzleId: entry.puzzleId}) %}
-                    <li class="card card-body p-2 mb-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="difficulty-rank fw-bold fs-5 text-center text-nowrap flex-shrink-0" style="width: 2.25rem; font-variant-numeric: tabular-nums;">{{ loop.index }}</span>
+                    <li class="col-12 col-lg-6">
+                        {# puzzle-list-item, puzzle-name: in the apps the whole row opens the puzzle (_native-flows.scss) #}
+                        <div class="puzzle-row puzzle-list-item">
+                            {{ include('puzzle/_row_picture.html.twig', {
+                                puzzle_id: entry.puzzleId,
+                                name: entry.puzzleName,
+                                brand: entry.manufacturerName,
+                                image: entry.puzzleImage,
+                                ratio: entry.puzzleImageRatio,
+                                statuses: null,
+                                with_difficulty: ranking.withDifficulty,
+                                tier: entry.difficultyTier,
+                                place: loop.index,
+                                href: puzzle_url,
+                                position: loop.index,
+                                first: loop.first,
+                            }, with_context = false) }}
 
-                            <a href="{{ puzzle_url }}" class="flex-shrink-0">
-                                {{ include('_puzzle_row_image.html.twig', {image: entry.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': entry.manufacturerName ~ ' ' ~ entry.puzzleName}), position: loop.index, ratio: entry.puzzleImageRatio}) }}
-                            </a>
-
-                            <div class="flex-grow-1 lh-sm" style="min-width: 0;">
-                                <a class="fw-medium text-decoration-underline" href="{{ puzzle_url }}">{{ entry.puzzleName }}</a>
-                                {# Only what differs between the rows: the brand on a piece-count list,
-                                   the piece count on a brand list (the heading names the other one) #}
-                                <div class="fs-sm text-muted mt-1">
-                                    <span class="text-nowrap">
-                                        {%- if brand is null -%}
-                                            {{ entry.manufacturerName }}
-                                        {%- else -%}
-                                            {{ 'pieces_count'|trans({'%count%': entry.piecesCount})|raw }}
-                                        {%- endif -%}
-                                    </span> · <span class="text-nowrap">{{ 'difficulty_ranking.solo_solves'|trans({'%count%': entry.soloSolvesCount}) }}</span>
+                            <div class="puzzle-row-body">
+                                <div class="puzzle-row-head puzzle-name"><a class="puzzle-row-name" href="{{ puzzle_url }}" title="{{ entry.puzzleName }}">{{ entry.puzzleName }}</a></div>
+                                <div class="puzzle-row-meta"><span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': entry.piecesCount})|raw }}</span> · {{ entry.manufacturerName }}</div>
+                                <div class="puzzle-row-facts">
+                                    {{- include('puzzle/_row_facts.html.twig', {
+                                        my_time: null,
+                                        usual_time: entry.medianTimeSolo,
+                                        solved_times: entry.soloSolvesCount,
+                                        solved_words: 'difficulty_ranking.solo_solves'|trans({'%count%': entry.soloSolvesCount}),
+                                    }, with_context = false) -}}
                                 </div>
-                                {# The median next to the difficulty (members only - nobody else is told of it row by row) #}
-                                {% set shows_difficulty = ranking.withDifficulty and entry.difficultyTier is not null and entry.difficultyScore is not null %}
-                                {% if entry.medianTimeSolo is not null or shows_difficulty %}
-                                    <div class="d-flex flex-wrap align-items-center mt-1" style="column-gap: .5rem;">
-                                        {% if entry.medianTimeSolo is not null %}
-                                            <span class="fs-sm text-muted text-nowrap">
-                                                {#- %time% is our own formatted duration, never user input -#}
-                                                {{ 'difficulty_ranking.median_solo'|trans({'%time%': '<strong class="text-body">' ~ entry.medianTimeSolo|compactTime ~ '</strong>'})|raw }}
-                                            </span>
-                                        {% endif %}
-
-                                        {% if shows_difficulty %}
-                                            {{ difficulty_badge(entry.difficultyTier.name|lower, 'my-1') }}
-                                        {% endif %}
-                                    </div>
-                                {% endif %}
-
-                                {% if ranking.withDifficulty and entry.difficultyScore is not null %}
-                                    <div class="fs-sm text-muted">{{ human_difficulty(entry.difficultyScore) }}</div>
+                                {# Members only - nobody else is told of a difficulty row by row #}
+                                {% if ranking.withDifficulty and entry.difficultyTier is not null and entry.difficultyScore is not null %}
+                                    <div class="puzzle-row-facts"><span>{{ entry.difficultyTier.translationKey|trans }} · {{ human_difficulty(entry.difficultyScore) }}</span></div>
                                 {% endif %}
                             </div>
                         </div>
@@ -159,7 +153,7 @@
 
             {% if ranking.withDifficulty %}
                 <p class="small text-muted mb-4">
-                    {{ (ranking.entries|length < ranking.ratedPuzzlesCount ? 'difficulty_ranking.members_scope' : 'difficulty_ranking.members_scope_all')|trans(trans_parameters) }}
+                    {{ (ranking.entries|length < ranking.ratedPuzzlesCount ? 'difficulty_ranking.members_scope' : 'difficulty_ranking.members_scope_all')|trans(body_parameters) }}
                 </p>
             {% endif %}
         </div>
@@ -173,7 +167,7 @@
 
             <h2 class="part-title mb-1" id="how-the-ranking-works">{{ 'difficulty_ranking.how_measured.title'|trans }}</h2>
             <p class="small text-muted mb-2">
-                {{ ('difficulty_ranking.how_measured.' ~ scope)|trans(trans_parameters) }}
+                {{ ('difficulty_ranking.how_measured.' ~ scope)|trans(body_parameters) }}
                 <a href="{{ path('methodology') }}">{{ 'difficulty_ranking.methodology_link'|trans }}</a>
             </p>
             <p class="mb-4">

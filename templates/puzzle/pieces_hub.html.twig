@@ -89,7 +89,7 @@
             {label: 'brand_hub.stats.median_time'|trans, value: stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–'},
         ]}, with_context = false) }}
 
-        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
+        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount|plain_number}) }}</p>
 
         {% if stats.topBrands|length > 0 %}
             <h2 class="part-title mb-2">{{ 'pieces_hub.top_brands'|trans({'%pieces%': stats.piecesCount}) }}</h2>

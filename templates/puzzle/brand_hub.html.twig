@@ -108,7 +108,7 @@
             {label: 'brand_hub.stats.median_time'|trans, value: stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–'},
         ]}, with_context = false) }}
 
-        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
+        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount|plain_number}) }}</p>
 
         {% if stats.piecesMedians|length > 0 %}
             <h2 class="part-title mb-2">{{ 'brand_hub.median_by_pieces'|trans }}</h2>
@@ -123,7 +123,13 @@
                             {{ 'brand_hub.pieces_link'|trans({'%pieces%': bucket.piecesCount}) }}:
                         {% endif %}
                         <strong>{{ bucket.medianSeconds|compactTime }}</strong>
-                        <small class="text-muted">({{ 'brand_hub.stats.provenance'|trans({'%solves%': bucket.solvesCount}) }})</small>
+                        {# The median's own solves, solo ones #}
+                        <small class="ms-2">{{ include('puzzle/_row_facts.html.twig', {
+                            my_time: null,
+                            usual_time: null,
+                            solved_times: bucket.solvesCount,
+                            solved_words: 'difficulty_ranking.solo_solves'|trans({'%count%': bucket.solvesCount}),
+                        }, with_context = false) }}</small>
                     </li>
                 {% endfor %}
             </ul>

@@ -128,7 +128,7 @@
             {label: 'brand_hub.stats.median_time'|trans, value: stats.medianSeconds is not null ? stats.medianSeconds|compactTime : '–'},
         ]}, with_context = false) }}
 
-        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount}) }}</p>
+        <p class="text-muted small mb-3">{{ 'brand_hub.stats.provenance'|trans({'%solves%': stats.solvesCount|plain_number}) }}</p>
 
         <p class="mb-3">
             <a href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ 'brand_pieces_hub.links.brand_hub'|trans({'%brand%': brand.brandName}) }}</a>

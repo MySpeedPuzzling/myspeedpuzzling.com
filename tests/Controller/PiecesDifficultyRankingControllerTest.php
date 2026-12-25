@@ -70,11 +70,11 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertSame(self::expectedNames(1, 25), $this->rankedNames($crawler));
         self::assertStringNotContainsString('Rated 026', (string) $browser->getResponse()->getContent());
 
-        // Public data per row: rank, brand (a piece-count list does not repeat the piece count)
+        // Public data per row: its place, the pieces and brand of every puzzle row
         $firstRow = $crawler->filter('#difficulty-ranking > li')->first();
-        self::assertSame('1', $firstRow->filter('.difficulty-rank')->text());
-        self::assertStringContainsString('Ravensburger', $firstRow->text());
-        self::assertSame('25', $crawler->filter('#difficulty-ranking > li')->last()->filter('.difficulty-rank')->text());
+        self::assertSame('1', $firstRow->filter('.puzzle-row-place')->text());
+        self::assertSame("750\u{a0}pieces · Ravensburger", $firstRow->filter('.puzzle-row-meta')->text());
+        self::assertSame('25', $crawler->filter('#difficulty-ranking > li')->last()->filter('.puzzle-row-place')->text());
 
         // Hardest / easiest toggle: this list is the current one, the other one a link
         $toggle = $crawler->filter('main nav.seg-switch');
@@ -90,7 +90,7 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('main a[href="/en/puzzle/750-pieces/hardest"]'));
 
         // The rows say nothing of a difficulty the visitor may not see - one members call to action beside the list does
-        self::assertCount(0, $crawler->filter('#difficulty-ranking button, #difficulty-ranking svg.diff-icon'));
+        self::assertCount(0, $crawler->filter('#difficulty-ranking button, #difficulty-ranking .diff-corner'));
         self::assertCount(1, $crawler->filter('main aside button[data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(1, $crawler->filter('[data-members-glass="difficulty_ranking"]'));
     }
@@ -133,10 +133,13 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzle/750-pieces/hardest');
 
         $this->assertResponseIsSuccessful();
-        $firstRow = $crawler->filter('#difficulty-ranking > li')->first()->text();
-        self::assertStringContainsString('With statistics', $firstRow);
-        self::assertStringContainsString('Median 1h 2min', $firstRow);
-        self::assertStringContainsString('57 solo solves', $firstRow);
+        $rows = $crawler->filter('#difficulty-ranking > li');
+        $facts = $rows->first()->filter('.puzzle-row-fact');
+        self::assertSame('With statistics', $rows->first()->filter('.puzzle-row-name')->text());
+        self::assertSame(['Usual solo time: 1 h 2', '57 solo solves'], $facts->each(static fn (Crawler $fact): string => (string) preg_replace('/\s/u', ' ', (string) $fact->attr('title'))));
+        self::assertStringContainsString('57×', $facts->last()->text());
+        // Nobody has solved the others yet - no "0×"
+        self::assertCount(0, $rows->eq(1)->filter('.puzzle-row-fact'));
     }
 
     public function testEasiestListStartsWithTheLowestScore(): void
@@ -226,8 +229,9 @@ final class PiecesDifficultyRankingControllerTest extends WebTestCase
         $main = $crawler->filter('main')->text();
 
         // #1 = 1.9137 -> Very Hard, 91% harder; #99 = 0.8063 -> Easy, 19% easier
-        self::assertStringContainsString('badge-tier-veryhard', $html);
-        self::assertStringContainsString('badge-tier-easy', $html);
+        self::assertCount(100, $crawler->filter('#difficulty-ranking [data-testid="difficulty-corner"]'));
+        self::assertStringContainsString('#' . DifficultyTier::VeryHard->icon(), $html);
+        self::assertStringContainsString('#' . DifficultyTier::Easy->icon(), $html);
         self::assertStringContainsString($this->translateTo(DifficultyTier::VeryHard->translationKey()), $main);
         self::assertStringContainsString($this->translateTo(DifficultyTier::Easy->translationKey()), $main);
         self::assertStringContainsString('91% harder than average', $main);

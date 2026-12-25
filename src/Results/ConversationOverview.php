@@ -25,6 +25,8 @@ readonly final class ConversationOverview
         public null|string $sellSwapListItemId = null,
         public null|string $puzzleImage = null,
         public null|float $puzzleImageRatio = null,
+        /** A competition keeps the picture secret: the puzzle is named, nothing shows it or leads to it */
+        public bool $puzzleImageHidden = false,
         public null|string $listingType = null,
         public null|float $listingPrice = null,
         public bool $lastMessageSentByMe = false,

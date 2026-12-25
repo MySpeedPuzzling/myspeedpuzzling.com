@@ -89,6 +89,7 @@ SELECT
     p.name AS puzzle_name,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
     sli.price AS listing_price
 FROM conversation c
@@ -129,6 +130,7 @@ SQL;
              *     puzzle_name: null|string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
+             *     puzzle_image_hidden: bool,
              *     listing_type: null|string,
              *     listing_price: null|string,
              * } $row
@@ -150,6 +152,7 @@ SQL;
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
                 puzzleImage: $row['puzzle_image'],
                 puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $row['puzzle_image_hidden'],
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),
@@ -179,6 +182,7 @@ SELECT
     p.name AS puzzle_name,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
     sli.price AS listing_price
 FROM conversation c
@@ -219,6 +223,7 @@ SQL;
              *     puzzle_name: null|string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
+             *     puzzle_image_hidden: bool,
              *     listing_type: null|string,
              *     listing_price: null|string,
              * } $row
@@ -240,6 +245,7 @@ SQL;
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
                 puzzleImage: $row['puzzle_image'],
                 puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $row['puzzle_image_hidden'],
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
             );
@@ -288,6 +294,7 @@ SELECT
     p.name AS puzzle_name,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS puzzle_image_ratio,
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS puzzle_image_hidden,
     sli.listing_type AS listing_type,
     sli.price AS listing_price
 FROM conversation c
@@ -331,6 +338,7 @@ SQL;
              *     puzzle_name: null|string,
              *     puzzle_image: null|string,
              *     puzzle_image_ratio: null|string,
+             *     puzzle_image_hidden: bool,
              *     listing_type: null|string,
              *     listing_price: null|string,
              * } $row
@@ -352,6 +360,7 @@ SQL;
                 sellSwapListItemId: $row['sell_swap_list_item_id'],
                 puzzleImage: $row['puzzle_image'],
                 puzzleImageRatio: $row['puzzle_image_ratio'] !== null ? (float) $row['puzzle_image_ratio'] : null,
+                puzzleImageHidden: $row['puzzle_image_hidden'],
                 listingType: $row['listing_type'],
                 listingPrice: $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
                 lastMessageSentByMe: (bool) ($row['last_message_sent_by_me'] ?? false),

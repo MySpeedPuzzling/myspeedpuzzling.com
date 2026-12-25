@@ -42,9 +42,13 @@
                                 <img src="{{ puzzle.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 40) }} style="max-width: 40px; max-height: 40px; object-fit: contain;">
                             {% endif %}
                             <div>
-                                <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="fw-bold text-decoration-none small">
-                                    {{ puzzle.puzzleName }}
-                                </a>
+                                {% if puzzle_image_hidden ?? false %}
+                                    <span class="fw-bold text-dark small">{{ puzzle.puzzleName }}</span>
+                                {% else %}
+                                    <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" class="fw-bold text-decoration-none small">
+                                        {{ puzzle.puzzleName }}
+                                    </a>
+                                {% endif %}
                                 {% if sell_swap_list_item is defined and sell_swap_list_item is not null %}
                                     <div class="text-muted" style="font-size: 0.75rem;">
                                         {{ puzzle.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if puzzle.manufacturerName %} &middot; {{ puzzle.manufacturerName }}{% endif %}

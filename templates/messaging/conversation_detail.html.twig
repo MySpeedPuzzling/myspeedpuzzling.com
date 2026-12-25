@@ -63,11 +63,17 @@
                 <div class="d-flex align-items-center min-width-0">
                     {% if puzzle_context.image %}
                         <img src="{{ puzzle_context.image|puzzle_image('puzzle_small') }}" alt="" class="rounded me-2 flex-shrink-0" {{ puzzle_image_dimensions(puzzle_context.imageRatio ?? null, 40) }} style="max-width: 40px; max-height: 40px; object-fit: contain;">
+                    {% elseif puzzle_context.imageHidden %}
+                        <span class="rounded me-2 flex-shrink-0 bg-secondary d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" aria-hidden="true">{{ own_icon('hidden', 'line', 'bi') }}</span>
                     {% endif %}
                     <div class="min-width-0">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle_context.id}) }}" class="fw-bold text-dark text-decoration-none small">
-                            {{ puzzle_context.name }}
-                        </a>
+                        {% if puzzle_context.imageHidden %}
+                            <span class="fw-bold text-dark small">{{ puzzle_context.name }}</span>
+                        {% else %}
+                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle_context.id}) }}" class="fw-bold text-dark text-decoration-none small">
+                                {{ puzzle_context.name }}
+                            </a>
+                        {% endif %}
                         <div class="text-muted" style="font-size: 0.75rem;">
                             {{ puzzle_context.piecesCount }} {{ 'marketplace.pcs'|trans }}{% if puzzle_context.manufacturerName is defined and puzzle_context.manufacturerName is not null %} &middot; {{ puzzle_context.manufacturerName }}{% endif %}
                         </div>

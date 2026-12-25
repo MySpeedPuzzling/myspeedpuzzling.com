@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\RemoveListingReservation;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetMarketplaceListings;
@@ -35,6 +36,7 @@ final class RemoveReservationController extends AbstractController
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetMarketplaceListings $getMarketplaceListings,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -120,7 +122,7 @@ final class RemoveReservationController extends AbstractController
                         'puzzle_context' => [
                             'itemId' => $itemId,
                             'name' => $sellSwapListItem->puzzle->name,
-                            'image' => $sellSwapListItem->puzzle->image,
+                            'image' => $sellSwapListItem->puzzle->isImageHiddenAt($this->clock->now()) ? null : $sellSwapListItem->puzzle->image,
                             'reserved' => false,
                         ],
                         'other_player' => [

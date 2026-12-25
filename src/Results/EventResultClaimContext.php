@@ -65,17 +65,6 @@ readonly final class EventResultClaimContext
         return $playerId !== null && Puzzler::listContainsPlayer($this->claimers, $playerId);
     }
 
-    public function claimer(string $playerId): null|Puzzler
-    {
-        foreach ($this->claimers as $claimer) {
-            if ($claimer->playerId === $playerId) {
-                return $claimer;
-            }
-        }
-
-        return null;
-    }
-
     /**
      * The first-try question is asked of the first claimer, and of a later one only while the result carries the tag:
      * a pair's/team's result is a first try only if it is everybody's (PuzzleSolvingTime::slotClaimedBy()).

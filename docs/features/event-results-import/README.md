@@ -184,13 +184,14 @@ a refusal is answered 422 in the modal with the reason, a success closes the mod
   rest of the deletion never sees the player in an imported result: it is never deleted, never handed to another
   member, never gets a named guest.
 - **Wrong claims:** one spot per person per round; claims ≤ team size; claimers shown publicly; **"Not on our team"**
-  (`RemoveEventResultClaimController`, `/{_locale}/event-result/{timeId}/not-on-our-team/{playerId}`, links next to
+  (`RemoveEventResultClaimController`, `/{_locale}/event-result/{timeId}/not-on-our-team/{claimMark}`, links next to
   every other claimer on the result detail, and for the event's team and admins a ⋯ menu on every result row with a
   claimer on the round's results - `round_results/_organizer_claims_menu.html.twig`, which asks for the viewer's
   permissions only on such a row) = `RemoveEventResultClaim`, allowed for another claimer of the result, the
   organizer's team of its event (`GetCompetitionPermissions::canEditCompetition()` - the creator, maintainers, the
-  organization's team) and admins; never for the player themselves (that is the release). The removed player is told
-  without who did it ("Your spot in Puzzle Pals at <event> was removed", `NotificationType::EventResultClaimRemoved`).
+  organization's team) and admins; never for the player themselves (that is the release); 404 to anybody else, for GET and
+  POST. The address names the claim by its mark (`EventResultClaimMark`, Twig `event_result_claim_mark()`). The removed
+  player is told without who did it ("Your spot in Puzzle Pals at <event> was removed", `NotificationType::EventResultClaimRemoved`).
   A player removed twice (`RemoveEventResultClaimHandler::REMOVALS_UNTIL_BLOCKED`) can no longer claim
   (`player.event_claims_blocked_at`). Admins see every blocked player with their newest removals (when, by whom, the
   note, a link to the result) on **Claim blocks** (`/admin/event-claim-blocks`, admin menu, English only) and lift a

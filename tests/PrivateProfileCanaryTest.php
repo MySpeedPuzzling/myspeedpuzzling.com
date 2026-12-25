@@ -548,6 +548,65 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Not on our team" on an imported result she claimed (docs/features/event-results-import/README.md "Gates"): on the
+     * result's page, in the round page's menu and in the question itself - her name for the friend only, for anybody else
+     * nothing of her
+     */
+    public function testRemovingHerClaimOfAnImportedResultNamesHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1500_01);
+        $timeId = $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1500_01, 'Puzzle Pals', 3600)->id->toString();
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+
+        foreach ([self::OWNER, self::STRANGERS['member'], self::FRIEND] as $claimer) {
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\ClaimEventResultSlot($timeId, $claimer));
+        }
+
+        // The stranger is the event's team too, so the round page has the menu for them
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE competition SET added_by_player_id = :player WHERE id = :id',
+            ['player' => self::STRANGERS['member'], 'id' => $round->competition->id->toString()],
+        );
+        $code = self::getContainer()->get(Connection::class)->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $links = [
+            'the result page' => ['/en/result/' . $timeId, '[data-testid="event-result-remove-link"]'],
+            'the round page' => ['/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/results/' . self::TRACKERLESS_ROUND_SLUG, '[data-testid="round-result-organizer-menu"] [data-testid="event-result-remove-link"]'],
+        ];
+
+        foreach (self::STRANGERS as $who => $stranger) {
+            TestingLogin::asPlayer($browser, $stranger);
+
+            foreach ($links as $place => [$url, $selector]) {
+                $html = $this->get($browser, $url);
+                $hers = $browser->getCrawler()->filter($selector)->reduce(static fn (Crawler $link): bool => str_contains($link->text(), 'Hidden Puzzler'));
+                self::assertCount(1, $hers, "{$who}, {$place}: her claim is not offered - no canary.");
+                self::assertStringNotContainsString(self::OWNER, $html, "{$who}, {$place}");
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, "{$who}, {$place}");
+
+                foreach ([[], ['HTTP_TURBO_FRAME' => 'modal-frame']] as $server) {
+                    $question = $this->get($browser, (string) $hers->attr('href'), $server);
+                    self::assertSelectorTextContains('[data-testid="event-result-claimers"]', 'Hidden Puzzler');
+                    self::assertSelectorExists('[data-testid="event-result-remove-form"]');
+
+                    foreach ([self::OWNER, self::OWNER_NAME, '#' . strtoupper($code)] as $needle) {
+                        self::assertStringNotContainsString($needle, $question, "{$who}, the question from {$place}");
+                    }
+                }
+            }
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $links['the result page'][0]));
+        $hers = $browser->getCrawler()->filter($links['the result page'][1])->reduce(static fn (Crawler $link): bool => str_contains($link->text(), self::OWNER_NAME));
+        self::assertCount(1, $hers);
+        self::assertStringNotContainsString(self::OWNER, (string) $hers->attr('href'), 'The address names the claim, for everybody');
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, (string) $hers->attr('href')));
+    }
+
+    /**
      * The event page shows a single round's results inline, and an event of several rounds the latest one's top 3
      * (docs/features/events-page/detail-pages.md "Results on the event page") - from the round page's own statement and
      * partials: her name for the friend only, on both

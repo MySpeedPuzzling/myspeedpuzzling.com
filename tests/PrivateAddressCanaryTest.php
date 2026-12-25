@@ -68,6 +68,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
             'MonthRecapPictureController' => 'a picture, for its signed-in owner only',
             'ResultPictureSourceController' => 'a picture, for its signed-in owner only',
         ],
+        'claimMark' => ['RemoveEventResultClaimController' => 'names a claim of a result - who may open it is asked of the signed-in player'],
         'eventKey' => ['ResultsImportEventController' => 'an event in the organiser\'s own list'],
         'tagKey' => ['PutPuzzleTagCorrectionController' => 'a tag', 'DeletePuzzleTagCorrectionController' => 'a tag'],
         'signature' => ['SharedPictureController' => 'signs one picture - no page', 'ResultStoryCardController' => 'signs one picture - no page'],

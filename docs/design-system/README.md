@@ -238,6 +238,18 @@ Facts and numbers stand in the **small table** (`assets/styles/_small-table.scss
 - The other exception is My data on a computer: one's own data in many columns slides sideways inside its card. The row of column
   names stays at the top; the first column slides away with the others.
 
+- **Rows for what happened, without a picture** (a sign-in, a decision): `happened-rows` in a `small-table-card` where the table has
+  no room - what and when on the first line, the rest in quiet lines under it (`assets/styles/_happened-rows.scss`, Recent
+  account activity). The table takes over from the width at which its columns fit.
+- **Tables that keep a look of their own, on purpose:**
+  - What stands on other people's sites: the embeds of a standing and of a league. The same templates take `calm: true` from our own
+    pages (`standing/_public_table`, `league/_tables`, `assets/styles/_league-calm.scss`); without it nothing changes there.
+  - Tables one works in: the results desk's entry table, the league's puzzle plan. They are forms with fixed heads and keys.
+  - Compare: its own matrix with a pinned column, the same person in the same colour everywhere.
+  - Online timing's accuracy page: it belongs to the pages of the online studio.
+  - Print pages: paper has no hover and no phone.
+  - A chart's table for screen readers: nobody sees it.
+
 Who solved it and how fast is the list of times (`docs/features/list-of-times.md`).
 
 ### Tabs

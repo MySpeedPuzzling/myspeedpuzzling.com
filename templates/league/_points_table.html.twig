@@ -1,12 +1,14 @@
 {#
     The points by place of each division (moving-divisions.md Part 2) in "How scoring works" - only when the divisions
     have points of their own. Wide screens: a row per division, a column per place; phones: places down, divisions
-    across. Variables: points_table (LeaguePointsTable), current (the division id of the table it stands under, or null).
+    across. Variables: points_table (LeaguePointsTable), current (the division id of the table it stands under, or null),
+    calm (true on our own page: the small table; the embed keeps its look, _tables.html.twig).
 #}
 {% set places = points_table.places %}
+{% set look = (calm ?? false) ? 'small-table small-table-tight' : 'table table-sm' %}
 <div class="lg-points" data-league-points-table>
     <p class="mb-1 fw-semibold">{{ 'league_public.how.points_table.title'|trans }}</p>
-    <table class="table table-sm lg-points-across">
+    <table class="{{ look }} lg-points-across">
         <thead>
             <tr>
                 <th scope="col" class="text-start">{{ 'league_public.how.points_table.division'|trans }}</th>
@@ -24,7 +26,7 @@
             {% endfor %}
         </tbody>
     </table>
-    <table class="table table-sm lg-points-down">
+    <table class="{{ look }} lg-points-down">
         <thead>
             <tr>
                 <th scope="col" class="text-start">{{ 'league_public.how.points_table.place'|trans }}</th>

@@ -1,0 +1,56 @@
+// What happened, on a phone: a row says what and when, quieter lines say the rest (a sign-in, a decision of a moderator).
+// On a computer the same is a table (_small-table.scss) - docs/design-system/README.md "Tables".
+//
+//   <div class="small-table-card d-lg-none">
+//     <ul class="happened-rows">
+//       <li><div class="happened-head"><span class="happened-what">…</span><span class="happened-when">…</span></div>
+//           <div class="happened-more">…</div></li>
+
+.happened-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        padding: .625rem 1rem;
+        border-bottom: 1px solid $border-color;
+
+        @media (max-width: 575.98px) {
+            padding-inline: max(var(--list-edge-room), env(safe-area-inset-left), env(safe-area-inset-right));
+        }
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+}
+
+// A long what gives the when a line of its own, at the right there too
+.happened-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .75rem;
+    align-items: baseline;
+}
+
+.happened-what {
+    min-width: 0;
+    color: $headings-color;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    overflow-wrap: break-word;
+}
+
+.happened-when {
+    margin-left: auto;
+    color: $text-soft;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.happened-more {
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}

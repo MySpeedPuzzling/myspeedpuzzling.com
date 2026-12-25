@@ -1,16 +1,19 @@
 {#
     The people of a team under its name (league/_team.html.twig) and in an unfolded phone row - masked by the reader (a
     private profile has no link and no id). Variables: people (list<LeagueViewPerson>), with_card (bool: a name
-    opens the player card - false in the embed, a page without the card's script).
+    opens the player card - false in the embed, a page without the card's script), calm (our own page, _tables.html.twig:
+    a flag, its name and the comma stay on one line; the embed keeps its markup).
 #}
 <span class="lg-people d-block small" data-league-people>
     {%- for person in people -%}
+        {%- if calm ?? false %}<span class="lg-person">{% endif -%}
         {%- if person.country %}<span class="shadow-custom fi fi-{{ person.country }} me-1" aria-hidden="true"></span>{% endif -%}
         {%- if person.linkProfile and person.playerId is not null -%}
             <a href="{{ path('player_profile', {playerId: person.playerId}) }}"{{ player_card(person.playerId, hidden: not person.linkProfile or not with_card) }} data-league-person-link>{{ person.name }}</a>
         {%- else -%}
             <span data-league-person>{{ person.name }}</span>
         {%- endif -%}
-        {{- not loop.last ? ', ' -}}
+        {{- not loop.last ? ((calm ?? false) ? ',' : ', ') -}}
+        {%- if calm ?? false %}</span>{{ not loop.last ? ' ' }}{% endif -%}
     {%- endfor -%}
 </span>

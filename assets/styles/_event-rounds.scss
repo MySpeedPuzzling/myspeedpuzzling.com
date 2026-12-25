@@ -200,6 +200,41 @@
     margin-top: .375rem;
 }
 
+// The puzzle on the round's own page (round_results/_puzzle_card.html.twig): picture, name, "Add my time" at the end of the line.
+// On a phone the button stands under the name, or a word of the name breaks beside it
+.round-puzzle {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) auto;
+    column-gap: .75rem;
+    align-items: center;
+
+    @media (max-width: 575.98px) {
+        grid-template-columns: 90px minmax(0, 1fr);
+        row-gap: .5rem;
+
+        > .btn {
+            grid-column: 2;
+            justify-self: start;
+            align-self: start;
+        }
+
+        &:has(> .btn) > .round-puzzle-picture {
+            grid-row: 1 / span 2;
+        }
+    }
+
+    // A long "Meine Zeit hinzufügen" keeps its one line on the smallest phones: under the picture
+    @media (max-width: 359.98px) {
+        > .btn {
+            grid-column: 1 / -1;
+        }
+
+        &:has(> .btn) > .round-puzzle-picture {
+            grid-row: auto;
+        }
+    }
+}
+
 // Not announced yet: a tile where the pictures of the other rounds stand
 .ev-round-puzzle-tba {
     display: grid;

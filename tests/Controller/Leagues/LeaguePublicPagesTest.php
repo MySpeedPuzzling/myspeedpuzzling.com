@@ -105,6 +105,15 @@ final class LeaguePublicPagesTest extends WebTestCase
         $embed = $browser->request('GET', self::EMBED);
         self::assertResponseIsSuccessful();
         self::assertSame($expected, $rows($embed));
+
+        // The calm tables are our own page's (and its live updates'): on other sites the league keeps its look
+        foreach ([$page, $fragment] as $own) {
+            self::assertCount(1, $own->filter('.lg-board--calm'));
+            self::assertGreaterThan(0, $own->filter('[data-league-sides] .small-table')->count());
+        }
+
+        self::assertCount(0, $embed->filter('.lg-board--calm, .small-table, .small-table-card, .lg-person'));
+        self::assertGreaterThan(0, $embed->filter('[data-league-sides] > .table')->count());
         self::assertResponseHeaderSame('Content-Security-Policy', 'frame-ancestors *');
         self::assertFalse($browser->getResponse()->headers->has('X-Frame-Options'));
 
@@ -404,6 +413,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         $row = $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->reduce(static fn (Crawler $node): bool => $node->filter('[data-league-team]')->text() === 'Fresh Starters');
         self::assertCount(1, $row);
         self::assertSame('Cleo Captain, Pia Linked', $row->filter('[data-league-people]')->text());
+        self::assertSame(['Cleo Captain,', 'Pia Linked'], $row->filter('[data-league-people] > .lg-person')->each(static fn (Crawler $person): string => $person->text()), 'a flag, its name and the comma stay on one line');
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, $row->filter('[data-league-person-link]')->attr('href'));
         self::assertSame('/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_FAVORITES, $row->filter('[data-league-person-link]')->attr('data-player-card'));
 

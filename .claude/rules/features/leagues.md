@@ -148,7 +148,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left; phones get one line per team, its
-  season a list on a tap (`league/_phone_row.html.twig`, `_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
+  season a list on a tap (`league/_phone_row.html.twig`, `_league.scss`, also imported by `standing_embed.scss`).
+  Calm tables (`calm: true`, `_league-calm.scss`) on our page only, never in the embed. Words: pair/team/player
   by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
   2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
   "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);

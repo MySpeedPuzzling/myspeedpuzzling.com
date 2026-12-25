@@ -5,7 +5,7 @@
     "Emanuela Haller" + "🇷🇴 Emanuela H." said the same twice). Long names are clamped to two lines, the whole name in
     `title`. Variables: team (null|LeagueViewTeam), side_names (side id => name), solo (bool, optional), usual_mark
     (the overall table: {name, mark} of the division the team plays in most - a small pill after the name; optional),
-    with_card (league/_people.html.twig).
+    with_card, calm (league/_people.html.twig).
 #}
 {%- set solo_person = solo|default(false) and team is not null and team.people|length == 1 ? team.people|first : null -%}
 <span class="lg-who">
@@ -23,5 +23,5 @@
 {%- endif %}
 </span>
 {% if team is not null and team.people is not empty and solo_person is null %}
-    {{ include('league/_people.html.twig', {people: team.people, with_card: with_card}, with_context = false) }}
+    {{ include('league/_people.html.twig', {people: team.people, with_card: with_card, calm: calm ?? false}, with_context = false) }}
 {% endif %}

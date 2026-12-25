@@ -113,9 +113,12 @@ h4 { font-size: 18px; color: var(--dark); margin: 22px 0 8px; }
 /* ---------------------------------------------------------------- tables */
 .table-wrap { overflow-x: auto; margin: 14px 0 20px; }
 table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
-th { text-align: left; color: var(--dark); font-weight: 600; background: var(--bg); border-bottom: 2px solid var(--line); padding: 9px 12px; }
-td { border-bottom: 1px solid var(--line); padding: 9px 12px; vertical-align: top; }
-th.k { font-weight: 600; color: var(--dark); background: none; border-bottom: 1px solid var(--line); vertical-align: top; }
+/* The look of the site's small table (assets/styles/_small-table.scss): a quiet line of column names, thin lines, no grounds */
+th, td { border-bottom: 1px solid var(--line); padding: 9px 0 9px 16px; vertical-align: top; }
+th:first-child, td:first-child { padding-left: 0; }
+th { text-align: left; color: var(--text); font-size: 13px; font-weight: 400; vertical-align: bottom; }
+th.k { color: var(--dark); font-size: inherit; font-weight: 500; vertical-align: top; }
+tr:last-child > * { border-bottom: 0; }
 
 .checklist { list-style: none; padding: 0; }
 .checklist li { padding-left: 32px; position: relative; margin-bottom: 9px; }

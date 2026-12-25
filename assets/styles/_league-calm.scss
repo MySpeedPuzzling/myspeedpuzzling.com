@@ -1,0 +1,124 @@
+// The tables of a public league on our own page (templates/league/_tables.html.twig with `calm`): the look of the small table
+// (_small-table.scss, DESIGN.md "Tables") on the season's grid, which keeps its pinned columns, its box and its widths from
+// _league.scss. Not in standing_embed.scss: on other sites the league keeps its look.
+
+.lg-board--calm .lg-grid-wrap.custom-table-wrapper {
+    @include white-card;
+}
+
+// As specific as it takes to win over the site's coloured head and border of a wrapped table
+.lg-board--calm .custom-table-wrapper > .lg-grid {
+    border: 0;
+
+    // No lines down the table: more weeks under a pinned column show by the soft edge
+    .lg-col-team,
+    .lg-col-behind,
+    .lg-col-total {
+        box-shadow: none;
+    }
+
+    > :not(caption) > tr > * {
+        border-bottom: 1px solid $border-color;
+    }
+
+    > tbody > tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    // Between 500 and 576 px the site's padding at the screen's edge would push the place under the name
+    > :not(caption) > tr > .lg-col-rank {
+        padding-inline: 0;
+    }
+
+    // Over the names, whose cells the site sets narrower
+    > thead > tr > .lg-col-team {
+        padding-left: 10px;
+    }
+
+    > thead > tr > th {
+        background: $white !important;
+        color: $text-soft !important;
+        font-size: .75rem;
+        font-weight: $font-weight-normal;
+        vertical-align: bottom;
+    }
+
+    > tbody > tr:nth-of-type(even) > *,
+    > tbody > tr:hover > *,
+    > tbody > tr > .lg-col-total,
+    > tbody > tr:hover > .lg-col-total {
+        background-color: $white;
+    }
+
+    > tbody > .lg-podium-end > * {
+        border-bottom: 1px solid $gray-400;
+    }
+
+    > tbody > .lg-first-unplaced > * {
+        border-top: 1px solid $gray-400;
+    }
+}
+
+// A flag never stands at the end of a line without its name (templates/league/_people.html.twig)
+.lg-person {
+    display: inline-block;
+    max-width: 100%;
+}
+
+// One date by place: place and name on the left, time and points on the right
+.small-table.lg-week-ranking {
+    --small-table-line: .5rem;
+
+    > * > tr > .lg-col-rank {
+        width: 3rem;
+        padding-right: 0;
+        text-align: center;
+    }
+
+    > thead > tr > th {
+        background: none !important;
+        color: $text-soft !important;
+        font-size: .75rem;
+        font-weight: $font-weight-normal;
+    }
+
+    > tbody > tr:nth-of-type(even) > * {
+        background: none;
+    }
+
+    // As dark as the season's total
+    > tbody > tr > .lg-week-ranking-value {
+        color: $gray-900;
+    }
+
+    // Quiet as in the season's table
+    .lg-people a {
+        color: inherit !important;
+    }
+}
+
+// The sides' scores: three short columns, no wider than they need on a computer
+.lg-sides {
+    @media (min-width: 576px) {
+        max-width: 26rem;
+    }
+
+    td:first-child {
+        width: 2.5rem;
+    }
+}
+
+// "How scoring works": the points by place, a number under its place
+.lg-points > .small-table {
+    --small-table-side: .5rem;
+
+    th,
+    td {
+        padding-block: .25rem;
+        border-bottom-color: $border-color;
+    }
+
+    > thead th {
+        font-size: .75rem;
+    }
+}

@@ -59,7 +59,7 @@
             {% set unpaid %}
                 {% if affiliate.unpaid_total_cents > 0 %}
                     {% for payout in affiliate.payouts|filter(payout => payout.unpaid_cents > 0) %}
-                        <span class="d-lg-block text-warning fw-bold">{{ _self.money(payout.unpaid_cents, payout.currency) }}</span>
+                        <span class="d-lg-block text-warning-ink fw-bold">{{ _self.money(payout.unpaid_cents, payout.currency) }}</span>
                     {% endfor %}
                 {% endif %}
             {% endset %}

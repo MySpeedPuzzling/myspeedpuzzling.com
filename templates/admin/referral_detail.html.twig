@@ -123,7 +123,7 @@
                 {% for payment in referral.payments %}
                     <span class="d-lg-block">
                         {{- _self.money(payment.commission_cents, payment.currency) }}
-                        {% if payment.unpaid_cents > 0 %}<small class="text-warning">({{ _self.money(payment.unpaid_cents, payment.currency) }} unpaid)</small>{% endif -%}
+                        {% if payment.unpaid_cents > 0 %}<small class="text-warning-ink">({{ _self.money(payment.unpaid_cents, payment.currency) }} unpaid)</small>{% endif -%}
                     </span>
                 {% endfor %}
             {% endset %}

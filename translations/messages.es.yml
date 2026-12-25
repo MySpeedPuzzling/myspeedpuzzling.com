@@ -12284,7 +12284,7 @@ online_rounds:
             text: "Mensaje"
         preset:
             restart: "Reinicio en 2 minutos"
-            wait: "Esperad un momento - estamos comprobando algo"
+            wait: "Esperen un momento - estamos comprobando algo"
             go_on: "Seguimos en 1 minuto"
         flash:
             sent: "Enviado a todos en la ronda."
@@ -23270,7 +23270,7 @@ online_join:
         accept: "Aceptar"
         decline: "Rechazar"
         open:
-            title: "¿Armáis juntos?"
+            title: "¿Arman juntos?"
         accepted:
             title: "¡Ya estás dentro!"
             line: "La plaza está vinculada a tu perfil."
@@ -26251,7 +26251,7 @@ online_advance:
         rule_camera: "La cámara lo graba todo desde arriba, con todas las piezas a la vista."
         rule_secret: "Los organizadores revisan la grabación. Guarda el secreto del puzzle hasta que acabe el evento."
         limit: "{1}El límite de tiempo es de %count% minuto.|[0,Inf[El límite de tiempo es de %count% minutos."
-        team: "Lo hacéis juntos y esta única grabación cuenta para todo el equipo: %team%"
+        team: "Lo hacen juntos y esta única grabación cuenta para todo el equipo: %team%"
         charger: "Conecta este dispositivo al cargador y deja esta página abierta. La pantalla se queda encendida."
         another_try: "Los organizadores te han dado otro intento."
         another_try_open: "Durante un rato no llegó nada de esta página, así que los organizadores te han dado otro intento. Este todavía puede contar si lo terminas y lo envías."

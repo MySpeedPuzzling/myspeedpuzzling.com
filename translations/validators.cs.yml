@@ -1,5 +1,5 @@
-image_invalid_mime_type: "Prosím vložte soubor s obrázkem ve správném formátu. Podporované jsou: jpg, jpeg, gif, png, webp, heic, heif, avif"
-puzzling_time_format: "Prosím zadejte čas ve formátu HH:MM:SS nebo MM:SS"
+image_invalid_mime_type: "Prosím vlož soubor s obrázkem ve správném formátu. Podporované jsou: jpg, jpeg, gif, png, webp, heic, heif, avif"
+puzzling_time_format: "Prosím zadej čas ve formátu HH:MM:SS nebo MM:SS"
 player_code: "Kód hráče musí obsahovat pouze písmena a číslice bez speciálních znaků nebo mezer"
 competition_referees_choose_player: "Vyberte alespoň jednoho hráče."
 
@@ -11,8 +11,8 @@ competition_round_badge_color_invalid: "Zadej barvu ve tvaru #1e88e5, nebo pole 
 competition_round_reveal_delay_range: "Zadej celé minuty od {{ min }} do {{ max }}."
 finished_at_required_for_speed: "Datum doskládání je povinné pro speed puzzling."
 duplicate_puzzle_or_url_required: "Vyber duplicitní puzzle, nebo vlož odkaz na puzzle."
-ean_invalid: "„%code%“ není platný kód EAN ani UPC. Opište číslice pod čárovým kódem na krabici - jeden kód do každého pole."
-ean_missing_zeros: "„%code%“ vypadá jako %suggestion% bez dvou nul. Použijte prosím celý kód zpod čárového kódu."
+ean_invalid: "„%code%“ není platný kód EAN ani UPC. Opiš číslice pod čárovým kódem na krabici - jeden kód do každého pole."
+ean_missing_zeros: "„%code%“ vypadá jako %suggestion% bez dvou nul. Použij prosím celý kód zpod čárového kódu."
 puzzle_names:
     main_title_required: "Puzzle musí mít hlavní název."
     name_too_long: "Název může mít nejvýše {{ limit }} znaků."
@@ -24,7 +24,7 @@ admin:
     moderators:
         choose_player: "Vyberte alespoň jednoho hráče."
 private_profile_viewers:
-    choose_player: "Vyberte alespoň jednoho hráče."
+    choose_player: "Vyber alespoň jednoho hráče."
 organization_fields:
     social_links_too_many: "Přidejte nejvýše {{ limit }} odkazů."
     social_link_invalid: "{{ value }} není webová adresa (http:// nebo https://)."
@@ -39,16 +39,16 @@ add_editions:
     starting_missing: "Vyber den, od kterého termíny začínají."
     count_range: "Vyber 1 až %max% termínů."
     none_selected: "Zaškrtni alespoň jeden termín."
-registration_terms_required: "Pro vytvoření účtu prosím souhlaste s obchodními podmínkami a zásadami ochrany osobních údajů."
+registration_terms_required: "Pro vytvoření účtu prosím souhlas s obchodními podmínkami a zásadami ochrany osobních údajů."
 auth:
-    email_required: "Zadejte svou e-mailovou adresu."
-    email_invalid: "Zadejte platnou e-mailovou adresu, např. jmeno@example.com."
-    email_mistyped: "Nemysleli jste {{ suggestion }}? Zadaná adresa má překlep v doméně, takže by naše e-maily nikdy nedorazily."
-    email_domain_no_mail: "Doména {{ domain }} nepřijímá e-maily, takže by naše e-maily na tuto adresu nikdy nedorazily. Zkontrolujte ji prosím."
-    password_required: "Zadejte heslo."
-    password_too_short: "Použijte alespoň {{ limit }} znaků."
-    password_too_common: "Tohle heslo se dá snadno uhodnout. Zvolte prosím jiné."
-    current_password_required: "Zadejte své současné heslo."
+    email_required: "Zadej svou e-mailovou adresu."
+    email_invalid: "Zadej platnou e-mailovou adresu, např. jmeno@example.com."
+    email_mistyped: "Neměla to být adresa {{ suggestion }}? Zadaná adresa má překlep v doméně, takže by naše e-maily nikdy nedorazily."
+    email_domain_no_mail: "Doména {{ domain }} nepřijímá e-maily, takže by naše e-maily na tuto adresu nikdy nedorazily. Zkontroluj ji prosím."
+    password_required: "Zadej heslo."
+    password_too_short: "Použij alespoň {{ limit }} znaků."
+    password_too_common: "Tohle heslo se dá snadno uhodnout. Zvol prosím jiné."
+    current_password_required: "Zadej své současné heslo."
 # The logo upload of events, series and organizations (Value\LogoUpload)
 logo_upload:
     wrong_type: "Tenhle soubor jako obrázek použít nejde. Vyber prosím obrázek JPG, PNG, GIF nebo WebP."

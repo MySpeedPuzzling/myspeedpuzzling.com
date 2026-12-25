@@ -1012,6 +1012,7 @@ html:has(.wz-bar) {
 // 48 dp to touch in the Android app; the bar at the end keeps its own height
 html.platform-android .wz-main--form {
     .btn:not(.wz-bar > .btn, .btn-sm),
+    .mng-quiet,
     .mng-option-label {
         min-height: 48px;
     }

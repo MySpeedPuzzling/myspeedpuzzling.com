@@ -29,7 +29,7 @@
                     {% set challenge = round.challengeSlots|find(slot => slot.puzzle is not null and slot.puzzle.puzzleId == puzzle.puzzleId) %}
                     <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{% if challenge is not null %}<b data-puzzle-challenge>{{ challenge.label }}</b> {% endif %}{{ puzzle.puzzleName }}</a>
                     <div class="puzzle-row-meta">
-                        {% if puzzle.manufacturerName %}{{ puzzle.manufacturerName }} &middot; {% endif %}{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}
+                        {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} &middot; {% endif %}{{ puzzle.manufacturerName }}
                     </div>
                 </div>
 

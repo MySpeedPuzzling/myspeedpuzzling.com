@@ -270,7 +270,7 @@ time's end, then "Time's up".
   unchanged.
 - `render.js`: `stopwatchExtra()` beside `stopwatchView()` in `context()`, the phase stays `times_up`; timer `auto` /
   `elapsed` = the total time (frozen at the extra time's end), `remaining` = 0:00; the extra line beats an own times_up
-  text while it runs; a tick every second meanwhile.
+  text while it runs and always shrinks to fit its frame (the lower third's narrow status); a tick every second meanwhile.
 - `runtime.js`: `stillGoingUrl` asked at once, then every 5 s while the extra time runs (one slot, not while hidden,
   rate limited or invalid); no reload during it.
 

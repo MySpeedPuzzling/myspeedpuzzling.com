@@ -387,6 +387,21 @@ check('extra time: the line wins over an own times_up text during it, which come
     equal(statusText({}, view, { timesUp: "Time's up" }, 4), "Time's up", 'no texts');
 });
 
+check('extra time: the line shrinks to fit a narrow status (an overlay\'s), and gets its own size back after', () => {
+    const elements = [element('ex000031', 'status', {}, { style: { fontSize: 32 } })];
+    const state = extraState(0, { stillGoing: 2 });
+    const { renderer, node } = render(elements, state);
+    const body = node('ex000031').querySelector('.msp-el__body');
+    // jsdom has no layout: a frame of 300 px holding a line 600 px wide
+    Object.defineProperty(body, 'clientWidth', { configurable: true, get: () => 300 });
+    Object.defineProperty(body, 'scrollWidth', { configurable: true, get: () => 600 });
+    renderer.render(state, START + 1_000);
+    equal(body.style.fontSize, '16px', 'shrunk to fit');
+    renderer.render(state, START + 9 * 60_000);
+    equal(text(node('ex000031')), "Time's up", 'over');
+    equal(body.style.fontSize, '32px', 'its own size again');
+});
+
 check('extra time: a round without it keeps "Time\'s up" at the limit and a clock that stands still', () => {
     const elements = [element('ex000021', 'timer', { mode: 'auto', format: 'auto' }), element('ex000022', 'status')];
     const state = extraState(0, { extra: false, texts: {} });

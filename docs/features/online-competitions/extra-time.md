@@ -303,15 +303,17 @@ past the limit like the Stopwatch screen, with the same parts, never a copy of t
   stays `times_up` (every `when.phases` and phase colour keeps its meaning). A timer in `auto` / `elapsed` shows the total
   time, counting on, and stays at the extra time's end once it is over; `remaining` stays at 0:00. The status element says
   "Extra time 1:48 · 3 still going" (`extraTimeText()`; the number only once an answer said it) - also over an organiser's
-  own times_up text, which was written for the end and comes back after it. `nextChangeMs()` ticks every second while
-  the extra time runs. Same element, same style, no new colour.
+  own times_up text, which was written for the end and comes back after it. The line always shrinks to fit its frame
+  (`fitText()`, as `fit: shrink` does - the OBS lower third's narrow status cut "Nachspielzeit 1:46 · 1 macht weiter" off)
+  and gets the element's own size back after. `nextChangeMs()` ticks every second while the extra time runs. Same
+  element, same style, no new colour.
 - **`runtime.js`** asks `stillGoingUrl` at once and then every 5 s (`STILL_GOING_POLL_MS`, one timer slot) while the
   extra time runs - never per tick, never while the page is hidden, rate limited (429) or the link invalid; an answer after
   the end or for another round is dropped, a failed one keeps the last number. The number rides into the picture as the
   drawn state's `stillGoing` (the state itself stays the server's). The endpoint reads the live board's cache (2 s), so a
   hall of screens costs cache hits. No reload after a deploy while the extra time runs (it is `times_up`, yet still going).
 - **Tests.** `display-render-harness` (counting on, the line with and without the number, plurals in Czech and Japanese,
-  the end, an own times_up text, a round without extra time, a stop inside it), `display-runtime-harness` (the 5 s
+  the end, an own times_up text, shrinking to fit, a round without extra time, a stop inside it), `display-runtime-harness` (the 5 s
   cadence, hidden, a failed ask, the end, a late answer, another round, no ask without extra time, no reload during it).
 
 ## Left for later PRs

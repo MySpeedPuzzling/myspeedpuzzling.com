@@ -1799,15 +1799,25 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
         view.body.appendChild(svg);
     }
 
-    // "shrink": a name too long for its frame gets a smaller font (layout engines only - jsdom has no layout)
-    function fitText(view) {
-        if (!view.fitDirty || view.element.style.fit !== 'shrink') {
+    // "shrink": a name too long for its frame gets a smaller font (layout engines only - jsdom has no layout). The extra
+    // time's line ("Extra time 1:48 · 3 still going", much longer than "Time's up") always shrinks to fit its frame - a
+    // narrow status of an overlay would cut it off - and gets the element's own size back when it ends.
+    function fitText(view, forExtraTime = false) {
+        const shrink = forExtraTime || view.element.style.fit === 'shrink';
+
+        if (!view.fitDirty || !shrink) {
             view.fitDirty = false;
+
+            if (view.shrunkForExtraTime === true && !shrink) {
+                view.shrunkForExtraTime = false;
+                view.body.style.fontSize = `${fontSize(view.element)}px`;
+            }
 
             return;
         }
 
         view.fitDirty = false;
+        view.shrunkForExtraTime = forExtraTime && view.element.style.fit !== 'shrink';
         const body = view.body;
         const base = fontSize(view.element);
         body.style.fontSize = `${base}px`;
@@ -1908,7 +1918,7 @@ export function createRenderer({ document, root, design, competitionId, kind }) 
                     break;
             }
 
-            fitText(view);
+            fitText(view, element.type === 'status' && ctx.clock.inExtraTime === true);
         }
     }
 

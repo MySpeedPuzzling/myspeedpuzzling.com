@@ -61,7 +61,7 @@
                         <a href="{{ path('my_profile') }}" class="btn btn-primary px-3 py-2 px-md-4 py-md-3">
                             {{ 'puzzle_tracker_app.hero.cta_start'|trans }}
                         </a>
-                        <a href="#features" class="btn btn-outline-primary px-3 py-2 px-md-4 py-md-3">
+                        <a href="#features" class="btn btn-outline-primary px-3 py-2 px-md-4 py-md-3"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
                             {{ 'puzzle_tracker_app.hero.cta_features'|trans }}
                         </a>
                     </div>
@@ -170,7 +170,7 @@
     </section>
 
     {# Feature Grid Section #}
-    <section class="py-5" id="features">
+    <section class="py-5" id="features" style="scroll-margin-top: var(--header-height);">
         <div class="container px-3">
             <div class="text-center mb-5">
                 <h2 class="mb-3">{{ 'puzzle_tracker_app.features.title'|trans }}</h2>

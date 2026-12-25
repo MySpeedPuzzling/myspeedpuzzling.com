@@ -341,8 +341,11 @@ body {
     }
 }
 
+// Jumps within a page glide. Not while Turbo shows another page (`aria-busy` on <html> from the tapped link until the new
+// page stands): that one starts at its top at once, it used to slide up there from the old page's place. `:where()` adds
+// no weight, so the apps' and the reduced-motion rules still win.
 @media (prefers-reduced-motion: no-preference) {
-    html {
+    html:where(:not([aria-busy])) {
         scroll-behavior: smooth;
     }
 }

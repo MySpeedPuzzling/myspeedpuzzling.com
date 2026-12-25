@@ -1,7 +1,7 @@
 {# The question chips: each jumps to the section that answers it; a members-only answer carries a lock for free players #}
 <nav class="ins-asks" aria-label="{{ 'insights.ask.label'|trans }}">
     {% for question in this.questions %}
-        <a class="ins-ask" href="#{{ question.anchor }}">
+        <a class="ins-ask" href="#{{ question.anchor }}"{{ is_web() ? ' data-controller="jump-link" data-action="jump-link#glide"'|raw }}>
             <span class="ins-ask__q" aria-hidden="true">?</span>{{ question.key|trans }}
             {%- if not question.free and not this.isMember %} {{ own_icon('lock', 'line', 'bi ins-ask__lock') }}<span class="visually-hidden"> ({{ 'insights.ask.members_only'|trans }})</span>{% endif %}
         </a>

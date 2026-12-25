@@ -176,6 +176,61 @@ facts.dialog.push(shown());
 facts.afterDialog = await stays();
 dialog.dispatchEvent(new window.Event('close'));
 
+// What opens after it lies over it: its time stands still, and then it is there for 4 s at least
+const container = document.getElementById('toast-container');
+const open = (html) => { document.body.insertAdjacentHTML('beforeend', html); return document.body.lastElementChild; };
+const bootstrapSays = async (element, name) => { element.dispatchEvent(new CustomEvent(name, { bubbles: true })); await settle(); };
+const isUnder = () => container.classList.contains('is-under');
+await append('Off wishlist', undo);
+const said = document.querySelector('.floating-message');
+await pass(9000);
+const menu = open('<ul class="dropdown-menu"></ul>');
+facts.under = [isUnder()];
+menu.classList.add('show');
+await bootstrapSays(menu, 'shown.bs.dropdown');
+facts.under.push(isUnder());
+await pass(60000);
+facts.under.push(shown().length, isUnder());
+menu.classList.remove('show');
+await bootstrapSays(menu, 'hidden.bs.dropdown');
+// The same element all the time: a screen reader hears it once
+facts.under.push(isUnder(), document.querySelector('.floating-message') === said);
+facts.afterMenu = await stays();
+
+// Most of its time left: it keeps that
+await append('Off wishlist', undo);
+await pass(1000);
+const sheet = open('<div class="filter-sheet show"></div>');
+await pass(30000);
+facts.underSheet = isUnder();
+// Gone without closing: the row, the part or the page it stood in was drawn anew
+sheet.remove();
+facts.afterSheet = await stays();
+
+// Said while the window is open: over it. A menu opened in that window lies over it again
+const modal = open('<div class="modal show"></div>');
+await tell('Saved');
+facts.intoWindow = [isUnder()];
+menu.classList.add('show');
+await pass(250);
+facts.intoWindow.push(isUnder());
+// A newer one is the answer to what was just done there
+await append('Off wishlist', undo);
+facts.intoWindow.push(isUnder(), shown());
+menu.remove();
+modal.remove();
+await stays();
+
+// A question opened later: the message does not move into it
+await tell('Saved');
+dialog.setAttribute('open', '');
+await pass(250);
+facts.question = [place(), isUnder()];
+dialog.removeAttribute('open');
+await pass(250);
+facts.question.push(place(), isUnder());
+await stays();
+
 await tell('Saved');
 window.dispatchEvent(new window.Event('pagehide'));
 await settle();

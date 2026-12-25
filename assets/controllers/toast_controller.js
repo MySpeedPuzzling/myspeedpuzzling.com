@@ -14,11 +14,24 @@ const LEAVES_MS = 200;
 const LOOKS_AGAIN_MS = 250;
 const SWIPED_PX = 40;
 const GAP_PX = 8;
+// Back from under a menu or a window: long enough to see it again and to tap Undo
+const STAYS_AFTER_MS = 4000;
+// What opens over the page: menus, pickers' lists, windows, sheets, the picture viewer
+const LAYERS = [
+    '.dropdown-menu.show', '.ts-wrapper.dropdown-active .ts-dropdown', '.flatpickr-calendar.open',
+    '.modal.show', '.modal-backdrop', 'dialog[open]', '.offcanvas.show', '.filter-sheet.show', '.filter-sheet.is-panel-open',
+    '.players-card-layer:not([hidden])', '.ev-menu-layer:not([hidden])', '.ss-overlay:not([hidden])', '.rx-popover:not([hidden])',
+    '.multiscan-sheet:not(.d-none)', '.lg-container.lg-show',
+].join(', ');
+const BOOTSTRAP_OPENS_OR_CLOSES = ['shown.bs.dropdown', 'hidden.bs.dropdown', 'show.bs.modal', 'hidden.bs.modal'];
 // A bar at the bottom is lower than this share of the screen; what is taller is a window, a sheet or a backdrop
 const BAR_MAX_SHARE = .4;
 
 const widthOf = (message) => [...message.querySelector('[data-floating-message-text]').textContent.trim()]
     .reduce((width, letter) => width + (letter >= '\u3000' ? 2 : 1), 0);
+
+// What is not drawn (a list in a part that is closed) lies over nothing
+const openLayers = () => [...document.querySelectorAll(LAYERS)].filter((layer) => layer.checkVisibility?.() ?? true);
 
 /**
  * The one floating message of the page (DESIGN.md "The Message Rule", templates/_floating_message.html.twig): on <body>,
@@ -31,6 +44,10 @@ const widthOf = (message) => [...message.querySelector('[data-floating-message-t
  *   animation, so it also leaves with reduced motion.
  * - It stands above whatever bar lies at the bottom (comparison launcher, live event pill, selection and save bars, the
  *   keyboard) and never moves back down under a finger.
+ * - What opens after the message lies over it (LAYERS): the message waits underneath, its time stands still, and it stays at
+ *   least STAYS_AFTER_MS once nothing lies over it any more. It never steps aside: an Undo that moves is missed by the
+ *   finger. It looks for itself what is open, so a menu that went with its row or its page never holds it. A message that
+ *   comes while something is open is the answer to what was done there and stands above it.
  * - An open <dialog> makes everything outside it untouchable, so the message moves into it for that time - and out again as
  *   soon as it closes, or it would be gone with the dialog until the next look.
  */
@@ -47,6 +64,9 @@ export default class extends Controller {
         // On the window: a mouse pressed on the message can be let go beside it
         this.onSwipeEnd = (event) => this.swipeEnd(event);
         this.onDialogClosed = () => this.current !== null && this.place();
+        // At once, not at the next look
+        this.onLayer = () => window.queueMicrotask(() => this.current !== null && this.look());
+        this.openThen = new Set();
     }
 
     connect() {
@@ -56,12 +76,14 @@ export default class extends Controller {
         window.addEventListener('pagehide', this.onLeave);
         // `close` does not bubble: caught on its way down
         document.addEventListener('close', this.onDialogClosed, true);
+        BOOTSTRAP_OPENS_OR_CLOSES.forEach((name) => document.addEventListener(name, this.onLayer));
     }
 
     disconnect() {
         document.removeEventListener('toast:show', this.onShow);
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('close', this.onDialogClosed, true);
+        BOOTSTRAP_OPENS_OR_CLOSES.forEach((name) => document.removeEventListener(name, this.onLayer));
         this.stopSwipe();
         this.clear();
     }
@@ -145,8 +167,10 @@ export default class extends Controller {
         this.touched = false;
         this.lifted = 0;
         this.arrived = false;
+        this.openThen = new Set(openLayers());
         before?.remove();
         this.place();
+        this.goUnder(false);
         this.lift();
         this.arrived = true;
         window.clearInterval(this.timer);
@@ -154,6 +178,19 @@ export default class extends Controller {
     }
 
     look() {
+        const under = openLayers().some((layer) => this.openThen.has(layer) === false);
+
+        if (under !== this.under) {
+            // Its time stands still while it is under something
+            this.left = under ? this.until - performance.now() : this.left;
+            this.until = under ? Infinity : performance.now() + Math.max(this.left, STAYS_AFTER_MS);
+            this.goUnder(under);
+        }
+
+        if (under) {
+            return;
+        }
+
         this.place();
         this.lift();
 
@@ -162,6 +199,11 @@ export default class extends Controller {
         } else if (performance.now() >= this.until) {
             this.leave();
         }
+    }
+
+    goUnder(under) {
+        this.under = under;
+        [this.containerTarget, this.current.parentElement].forEach((place) => place.classList.toggle('is-under', under));
     }
 
     isHeld() {
@@ -185,6 +227,7 @@ export default class extends Controller {
     next() {
         window.clearInterval(this.timer);
         this.current = null;
+        this.openThen = new Set();
         const message = this.waiting.shift();
 
         if (message !== undefined) {
@@ -200,11 +243,13 @@ export default class extends Controller {
         this.waiting = [];
         this.broughtByPage = [];
         this.current = null;
+        this.openThen = new Set();
         message?.remove();
     }
 
     place() {
-        const dialog = [...document.querySelectorAll('dialog[open]')].filter((open) => open.matches(':modal')).pop();
+        // Only one it came into: a dialog opened later lies over it
+        const dialog = [...document.querySelectorAll('dialog[open]')].filter((open) => this.openThen.has(open) && open.matches(':modal')).pop();
         let host = this.containerTarget;
 
         if (dialog) {

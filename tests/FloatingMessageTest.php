@@ -104,8 +104,34 @@ final class FloatingMessageTest extends KernelTestCase
             'undoes' => [['done: Off wishlist'], [], ['done: On wishlist']],
             'dialog' => ['dialog, fades in', 'page, still', ['done: Saved']],
             'afterDialog' => 6250,
+            // Before the menu, opened, a minute later (still there), closed (the same element)
+            'under' => [false, true, 1, true, false, true],
+            'afterMenu' => 4250,
+            'underSheet' => true,
+            'afterSheet' => 9250,
+            'intoWindow' => [false, true, false, ['done: Off wishlist']],
+            'question' => ['page, fades in', true, 'page, fades in', false],
             'left' => [],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Whatever opens after the message lies over it - which every kind of sheet has to say to the script. The styles name
+     * them already (the mixin sheet-behind-the-menu, BottomSheetEdgeTest).
+     */
+    public function testTheMessageKnowsEverySheet(): void
+    {
+        $script = (string) file_get_contents(__DIR__ . '/../assets/controllers/toast_controller.js');
+        self::assertSame(1, preg_match('~const LAYERS = \[(.*?)\]\.join~s', $script, $layers));
+        $known = $layers[1] . ' .action-list'; // a .dropdown-menu of its own look
+        $unknown = [];
+
+        foreach (Finder::create()->files()->in(__DIR__ . '/../assets/styles')->name('*.scss') as $file) {
+            preg_match_all("~@include sheet-behind-the-menu\('(\.[a-z-]+)~", $file->getContents(), $sheets);
+            $unknown = [...$unknown, ...array_filter($sheets[1], static fn (string $sheet): bool => str_contains($known, $sheet) === false)];
+        }
+
+        self::assertSame([], $unknown);
     }
 
     /**

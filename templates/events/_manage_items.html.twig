@@ -135,10 +135,10 @@
                 <form class="ev-confirm-body" method="post" action="{{ approval.reject_url }}" data-turbo-frame="_top">
                     <input type="hidden" name="return" value="{{ return_url }}">
                     {% if approval.reject_token is defined %}<input type="hidden" name="_token" value="{{ approval.reject_token }}">{% endif %}
-                    <label class="ev-confirm-label">
-                        {{ 'events_organizer.menu.reject_reason'|trans }}
-                        <textarea class="form-control" name="reason" rows="3" required data-inline-confirm-target="focus"></textarea>
-                    </label>
+                    <div class="field mb-0">
+                        {{ include('form/_label.html.twig', {words: 'events_organizer.menu.reject_reason'|trans, for: 'reject-reason-' ~ item.id}, with_context: false) }}
+                        <textarea class="form-control" id="reject-reason-{{ item.id }}" name="reason" rows="3" required data-inline-confirm-target="focus"></textarea>
+                    </div>
                     <div class="ev-confirm-buttons">
                         <button type="button" class="btn btn-outline-secondary" data-action="inline-confirm#cancel" data-inline-confirm-target="cancel" hidden>{{ 'organizer.cancel'|trans }}</button>
                         <button type="submit" class="btn btn-delete">{{ 'events_organizer.menu.reject_submit'|trans }}</button>

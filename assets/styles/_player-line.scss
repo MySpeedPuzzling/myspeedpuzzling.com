@@ -29,8 +29,16 @@
     }
 }
 
-a.player-line:hover,
-a.player-line:focus-visible {
+// A line that picks the person
+button.player-line {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+:is(a, button).player-line:hover,
+:is(a, button).player-line:focus-visible {
     background: $gray-100;
     color: $gray-900;
 

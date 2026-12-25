@@ -43,50 +43,12 @@ $community-card-radius: .75rem;
     max-width: 100%;
 }
 
-// iOS: a pull-down-style button next to the large title - borderless, tinted like a bar button
-.community-scope-button {
-    display: inline-flex;
-    align-items: center;
-    gap: .4375rem;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 44px;
-    padding: .375rem .25rem .375rem .75rem;
-    border-radius: 99px;
-    background: rgba(118, 118, 128, .12);
-    color: $gray-900;
-    font-size: .9375rem;
-    font-weight: $font-weight-medium;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-
-    &:hover {
-        color: $gray-900;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: 2px;
-    }
-
-    .fi,
-    .own-icon {
-        flex: none;
-    }
-}
-
 .community-scope-button-name {
     min-width: 0;
     max-width: 14rem;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-.community-scope-button-chevron {
-    flex: none;
-    font-size: .75rem;
-    color: $community-muted;
 }
 
 // The country field is the last line of the list (_action-list.scss): beside the button its countries open over the page

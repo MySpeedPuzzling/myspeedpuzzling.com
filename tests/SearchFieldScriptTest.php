@@ -19,14 +19,17 @@ final class SearchFieldScriptTest extends WebTestCase
         $browser = self::createClient();
         $community = $browser->request('GET', '/en/puzzlers?search=Sarah')->filter('.players-search-form')->outerHtml();
 
-        [$live, $address] = $this->press([
+        [$live, $address, $added] = $this->press([
             $community,
             // The same field without the component: only the form can bring the list back
             str_replace('data-model=', 'data-was-model=', $community),
+            // A field that a Live Component adds to the page to be typed into at once
+            str_replace('data-model=', 'autofocus data-model=', $community),
         ]);
 
-        self::assertSame(['before' => 'Sarah', 'value' => '', 'heard' => [''], 'sent' => 0, 'inField' => true], $live);
-        self::assertSame(['before' => 'Sarah', 'value' => '', 'heard' => [''], 'sent' => 1, 'inField' => false], $address);
+        self::assertSame(['before' => 'Sarah', 'startsInField' => false, 'value' => '', 'heard' => [''], 'sent' => 0, 'inField' => true], $live);
+        self::assertSame(['before' => 'Sarah', 'startsInField' => false, 'value' => '', 'heard' => [''], 'sent' => 1, 'inField' => false], $address);
+        self::assertTrue($added['startsInField']);
     }
 
     /**

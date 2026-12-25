@@ -49,7 +49,7 @@
                 {% do form.order.setRendered %}
             </fieldset>
             <div class="participant-names-shortened">
-                <h3 class="form-label">{{ 'participant_names.preview.title'|trans }}</h3>
+                {{ include('form/_label.html.twig', {words: 'participant_names.preview.title'|trans, tag: 'h3'}, with_context: false) }}
                 {% if preview.sample %}<p class="form-text mt-0">{{ 'participant_names.preview.sample'|trans }}</p>{% endif %}
                 <table class="small-table small-table-words" data-participant-names-preview>
                     <thead>

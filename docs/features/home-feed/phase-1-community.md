@@ -57,7 +57,7 @@ sheet's rows.
 
 ### iOS (Hotwire Native shell; in `top-bar` shells the page's `<h1>` is the large title)
 
-- **Header line**: large title "Community" left, the scope picker as a trailing pull-down-style button "🌍 World ⌄"
+- **Header line**: large title "Community" left, the scope picker as a trailing filter pill "🌍 World ⌄", as on the web,
   on the same line [HIG: a title with a trailing control; the proposal's mockup]. Overflow rule: the title never
   shrinks or truncates; the button has a max-width and ellipsizes the country name (flag and chevron always visible);
   when the two don't fit (fr "Communauté" + "🇬🇧 Royaume-Uni"), the button wraps under the title instead of squeezing

@@ -34,18 +34,6 @@ $evo-coral-ink: $primary-ink;
     }
 }
 
-.ev-confirm-label {
-    display: grid;
-    gap: 4px;
-    font-size: .875rem;
-    color: $evo-ink;
-
-    // 16 px: no zoom on iOS
-    textarea {
-        font-size: 1rem;
-    }
-}
-
 .ev-confirm-buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;

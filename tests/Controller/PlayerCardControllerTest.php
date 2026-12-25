@@ -76,8 +76,8 @@ final class PlayerCardControllerTest extends WebTestCase
 
         $this->database()->update('player', ['country' => 'cz', 'avatar' => 'players/somebody.jpg'], ['id' => PlayerFixture::PLAYER_REGULAR]);
         $photo = $picture();
-        self::assertCount(1, $photo->filter('img.players-card-face'));
-        self::assertCount(1, $photo->filter('.players-card-flag.fi-cz'));
+        self::assertCount(1, $photo->filter('img.lb-avatar-img'));
+        self::assertCount(1, $photo->filter('.lb-flag.fi-cz'));
         self::assertCount(0, $photo->filter('.lb-avatar-flag'));
     }
 

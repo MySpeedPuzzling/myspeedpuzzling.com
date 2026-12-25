@@ -40,6 +40,8 @@ readonly final class GalleryView
         public bool $viewerChosen,
         /** The owner's language (`player.locale`) - the card is drawn in it (§5.3); null = English */
         public null|string $ownerLocale = null,
+        /** Null also for a private owner whose profile the viewer may not see */
+        public null|string $ownerCountry = null,
     ) {
     }
 

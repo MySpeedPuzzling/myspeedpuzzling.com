@@ -21,22 +21,14 @@
 {%- set shows_level = xp_system_visible() and not player.experienceSystemOptedOut -%}
 <div class="players-card-head">
     <span class="players-card-avatar">
-        {%- if player.avatar -%}
-            <img class="players-card-face" src="{{ player.avatar|thumbnail('puzzle_small') }}" alt="" decoding="async">
-            {%- if player.countryCode -%}
-                <span class="players-card-flag fi fis fi-{{ player.countryCode.name|lower }}" title="{{ player.countryCode.localizedName(app.request.locale) }}" aria-hidden="true"></span>
-            {%- endif -%}
-        {%- else -%}
-            {# No photo: the whole flag, as in lists #}
-            {{- include('_player_avatar.html.twig', {
-                player_id: player.playerId,
-                name: name,
-                avatar: null,
-                country_code: player.countryCode ? player.countryCode.name : null,
-                country_name: player.countryCode ? player.countryCode.localizedName(app.request.locale) : null,
-                avatar_pixels: 52,
-            }, with_context = false) -}}
-        {%- endif -%}
+        {{- include('_player_avatar.html.twig', {
+            player_id: player.playerId,
+            name: name,
+            avatar: player.avatar,
+            country_code: player.countryCode ? player.countryCode.name : null,
+            country_name: player.countryCode ? player.countryCode.localizedName(app.request.locale) : null,
+            avatar_pixels: 52,
+        }, with_context = false) -}}
     </span>
     <div class="players-card-who">
         <h2 class="players-card-title" id="players-card-name"><a href="{{ path('player_profile', {playerId: player.playerId}) }}" data-turbo-frame="_top">{{ name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>

@@ -863,7 +863,7 @@ comparison:
         fastest: "nejlepší"
     table:
         puzzle: "Puzzle"
-        behind_fastest: "ztráta na nejrychlejšího"
+        behind_fastest: "ztráta na nejlepšího"
     charts_locked:
         inside: "Uvnitř: kdo vede puzzle po puzzle · tvůj čas vs. jejich · tempo podle počtu dílků · podle obtížnosti · forma v čase · tabulka vzájemné bilance"
     add:

@@ -65,7 +65,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 4. Summary: 2 subjects → **head-to-head card** (wins split bar in coral `$primary` / indigo `$accent` with ties in grey; under it a fact per line: "N puzzles solved by both", "3 ties", "X is N % faster on the median puzzle" - the ties are stated so wins + wins + ties visibly make N); 3+ → **league table** (# · subject · Wins · Solved · Gap = median % behind the fastest; the calm `small-table`, the wins its strongest number, a long name ends in "…", your row tinted; "N puzzles had a shared fastest time - nobody won them" under it when there are any). Free for everyone.
 5. One switch: Table · Cards · Charts, with 2 subjects Puzzles · Charts (D1). A tap on Table or Cards leaves the charts and keeps the "Show more" pages; only the charts are in the address (`tab=charts`, any other `tab` = the list). Charts: members, with a padlock behind the word for everybody else; free users see the members-only lock with one button, membership-page.md "How a lock looks").
 6. Filters (`comparison/_filters.html.twig`, [filters.md](../design-system/filters.md)): period ▾, then every filter as a pill, the count and the order ▾ (not above the charts, none of them follows it); under it the pair picker while a lead/lag sort is on (3+, D16); then which puzzles are shown and the line saying what every time is (D3).
-7. Results (50 per "Show more"). Tapping a time opens the existing `puzzle_result_detail` modal (all attempts). Every time shows the day it was solved and "1st try", in the cards and rows also "fastest of N tries" (the table: "The table" below). The gap to the fastest carries the crown, as in every list of times (`comparison/_gap.html.twig`: the words for a screen reader).
+7. Results (50 per "Show more"). Tapping a time opens the existing `puzzle_result_detail` modal (all attempts). Every time shows the day it was solved (`result_date(…, 'compact')`: this year without its year) and "1st try", in the cards and rows also "fastest of N tries" (the table: "The table" below). The gap to the fastest carries the crown, as in every list of times (`comparison/_gap.html.twig`: the words for a screen reader).
 8. Charts: the pair picker at its top ("Compare [You ▾] with [Kateřina ▾]", any two when you're not in the line-up) - the 2-series charts follow it.
 
 ### The table (3+, 2026-12-26)
@@ -75,7 +75,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 1. the time, bold when it is the fastest of the row;
 2. the target of a 1st try, then the gap behind the crown, or for the fastest the solid crown and "fastest" (German
    "Bestzeit": "am schnellsten" makes every column a third wider);
-3. the day (`result_date(…, 'compact')`: this year without its year).
+3. the day, written as in the cards and rows.
 
 - The fastest stands on a pale green field, your column (head and cells) on pale pink; both can meet. Equal fastest times
   are both marked; a puzzle only one of them solved has no fastest, there the first try is said in words.

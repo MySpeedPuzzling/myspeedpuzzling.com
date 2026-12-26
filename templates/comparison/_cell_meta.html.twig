@@ -6,7 +6,7 @@
 {% set show_tries = this.criteria.times.value != 'first' and cell.attempts > 1 %}
 <span class="cmp-meta facts-line facts-line--auto{{ end|default(false) ? ' cmp-meta--end' }}">
     <span>
-        <span class="cmp-meta__token">{{ result_date(cell.day, cell.dayPrecision, 'medium') }}</span>
+        <span class="cmp-meta__token">{{ result_date(cell.day, cell.dayPrecision, 'compact') }}</span>
         {%- if cell.isFirstTry %} <span class="cmp-meta__token">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span>{% endif -%}
     </span>
     {%- if show_tries %} <span class="cmp-meta__tries">{{ 'comparison.cell.fastest_of'|trans({'%count%': cell.attempts}) }}</span>{% endif -%}

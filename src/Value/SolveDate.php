@@ -94,10 +94,8 @@ readonly final class SolveDate
      */
     public static function todayOf(DateTimeImmutable $now, null|string $timezone): DateTimeImmutable
     {
-        if ($timezone !== null && in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
-            return $now->setTimezone(new DateTimeZone($timezone));
-        }
+        $zone = TimezoneIdentifier::normalize($timezone);
 
-        return $now;
+        return $zone !== null ? $now->setTimezone(new DateTimeZone($zone)) : $now;
     }
 }

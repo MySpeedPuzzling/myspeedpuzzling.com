@@ -36,6 +36,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
@@ -412,8 +413,10 @@ final class EventWizardSeriesDatesController extends AbstractController
     {
         foreach (array_reverse($editions) as $edition) {
             foreach ($edition->rounds as $round) {
-                if ($round->timezone !== null && RoundTimezone::isValid($round->timezone)) {
-                    return $round->timezone;
+                $zone = TimezoneIdentifier::known($round->timezone);
+
+                if ($zone !== null) {
+                    return $zone;
                 }
             }
         }

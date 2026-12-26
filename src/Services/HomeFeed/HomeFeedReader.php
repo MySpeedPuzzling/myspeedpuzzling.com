@@ -871,18 +871,8 @@ readonly final class HomeFeedReader
      */
     public static function zoneOf(null|PlayerProfile $viewer): DateTimeZone
     {
-        if ($viewer?->timezone !== null && TimezoneIdentifier::isListed($viewer->timezone)) {
-            return new DateTimeZone($viewer->timezone);
-        }
-
-        if ($viewer?->country !== null && strlen($viewer->country) === 2) {
-            $zones = DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, strtoupper($viewer->country));
-
-            if ($zones !== []) {
-                return new DateTimeZone($zones[0]);
-            }
-        }
-
-        return new DateTimeZone('UTC');
+        return new DateTimeZone(TimezoneIdentifier::normalize($viewer?->timezone)
+            ?? TimezoneIdentifier::ofCountry($viewer?->country)[0]
+            ?? 'UTC');
     }
 }

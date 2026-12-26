@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
@@ -12,6 +13,7 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -94,6 +96,35 @@ final class EditProfileControllerTest extends WebTestCase
 
         $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
         self::assertNull($player->birthYear);
+    }
+
+    /**
+     * A stored time zone the list does not have (any more), or not yet: the page opens with it chosen, saving another
+     * field keeps it, and only choosing none takes it away (docs/features/player-timezone.md)
+     */
+    public function testAStoredTimeZoneTheListDoesNotHaveSurvivesSavingAnotherField(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $database = $browser->getContainer()->get(Connection::class);
+        $stored = static fn (): mixed => $database->fetchOne('SELECT timezone FROM player WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        foreach (['Nowhere/Gone' => 'Nowhere/Gone', 'America/Coyhaique' => TimezoneIdentifier::known('America/Coyhaique')] as $zone => $shown) {
+            $database->executeStatement('UPDATE player SET timezone = :zone WHERE id = :id', ['zone' => $zone, 'id' => PlayerFixture::PLAYER_REGULAR]);
+
+            $crawler = $browser->request('GET', '/en/edit-profile');
+            self::assertResponseIsSuccessful();
+            self::assertSame($shown, $crawler->filter('select[name="edit_profile_form[timezone]"] option[selected]')->attr('value'));
+
+            $browser->submit($crawler->filter('form[name="edit_profile_form"]')->form(), ['edit_profile_form[city]' => 'Another city']);
+            self::assertResponseRedirects();
+            self::assertSame($zone, $stored());
+        }
+
+        $crawler = $browser->request('GET', '/en/edit-profile');
+        $browser->submit($crawler->filter('form[name="edit_profile_form"]')->form(), ['edit_profile_form[timezone]' => '']);
+        self::assertResponseRedirects();
+        self::assertNull($stored());
     }
 
     /**

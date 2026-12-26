@@ -66,6 +66,8 @@ readonly final class InsightsPageLoader
 
     public static function zone(null|string $timezone): null|DateTimeZone
     {
-        return $timezone !== null && TimezoneIdentifier::isListed($timezone) ? new DateTimeZone($timezone) : null;
+        $listed = TimezoneIdentifier::normalize($timezone);
+
+        return $listed !== null ? new DateTimeZone($listed) : null;
     }
 }

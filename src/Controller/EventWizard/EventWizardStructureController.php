@@ -763,7 +763,7 @@ final class EventWizardStructureController extends AbstractController
             return null;
         }
 
-        $roundZone = isset($rounds[0]) ? ($rounds[0]->timezone ?? $rounds[0]->displayTimezone()) : null;
+        $roundZone = isset($rounds[0]) ? $rounds[0]->displayTimezone() : null;
 
         return $roundZone !== null && in_array($roundZone, LeagueWizardTimezones::ofCountry($country), true)
             ? $roundZone

@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Value\RegistrationDivisionQuestion;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -50,9 +51,7 @@ final class CompetitionRegistrationFormData
      */
     public static function fromCompetition(CompetitionEvent $competition, string $defaultTimezone, bool $byRound = false, bool $withoutAccount = false): self
     {
-        $timezone = $competition->registrationTimezone !== null && RoundTimezone::isValid($competition->registrationTimezone)
-            ? $competition->registrationTimezone
-            : $defaultTimezone;
+        $timezone = TimezoneIdentifier::known($competition->registrationTimezone) ?? $defaultTimezone;
 
         $data = new self();
         $data->registrationManaged = $competition->registrationManaged;

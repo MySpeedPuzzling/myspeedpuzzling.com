@@ -29,9 +29,8 @@ readonly final class MonthRecapCalendar
      */
     public static function at(DateTimeImmutable $now, null|string $timezone, null|CountryCode $country): self
     {
-        $zones = $timezone !== null && TimezoneIdentifier::isListed($timezone)
-            ? [$timezone]
-            : ($country !== null ? DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, strtoupper($country->name)) : []);
+        $own = TimezoneIdentifier::normalize($timezone);
+        $zones = $own !== null ? [$own] : TimezoneIdentifier::ofCountry($country?->name);
 
         $latest = null;
 

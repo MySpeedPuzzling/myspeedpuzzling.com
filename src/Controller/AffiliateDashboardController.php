@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetReferralClicks;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -90,7 +91,7 @@ final class AffiliateDashboardController extends AbstractController
             return [];
         }
 
-        $timezone = new DateTimeZone($profile->timezone ?? 'UTC');
+        $timezone = new DateTimeZone(TimezoneIdentifier::normalize($profile->timezone) ?? 'UTC');
         $today = $this->clock->now()->setTimezone($timezone)->setTime(0, 0);
         $firstDay = $today->modify('-' . (self::CLICK_DAYS - 1) . ' days');
         $locale = $request->getLocale();

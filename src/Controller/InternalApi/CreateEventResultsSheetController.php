@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
-use DateTimeZone;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Message\AddEventResultsSheet;
@@ -12,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetEventResultsSheets;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Services\EventResultsImport\Format\ResultsFormats;
 use SpeedPuzzling\Web\Services\EventResultsImport\Format\SarahDoesPuzzlesFormat;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,8 +62,12 @@ final class CreateEventResultsSheetController extends AbstractController
 
         $timezone = $input->string('timezone', required: true);
 
-        if ($timezone !== null && in_array($timezone, DateTimeZone::listIdentifiers(), true) === false) {
-            $input->addError('timezone', 'must be a time zone like "America/Chicago".');
+        if ($timezone !== null) {
+            $timezone = TimezoneIdentifier::known($timezone);
+
+            if ($timezone === null) {
+                $input->addError('timezone', 'must be a time zone like "America/Chicago".');
+            }
         }
 
         $countryCode = $input->string('countryCode');

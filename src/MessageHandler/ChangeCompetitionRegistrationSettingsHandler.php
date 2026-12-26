@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Services\RoundRegistrations;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
-use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -137,7 +137,7 @@ readonly final class ChangeCompetitionRegistrationSettingsHandler
             throw new InvalidRegistrationSettings('Registration closes before it opens');
         }
 
-        if (RoundTimezone::isValid($message->timezone) === false) {
+        if (TimezoneIdentifier::known($message->timezone) === null) {
             throw new InvalidRegistrationSettings('Unknown time zone');
         }
 

@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\Ean;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -155,7 +156,7 @@ final class AddCataloguePuzzleController extends AbstractController
     {
         $data = new AddCataloguePuzzleFormData();
         $data->puzzleId = Uuid::uuid7()->toString();
-        $data->hideTimezone = $timezone ?? 'UTC';
+        $data->hideTimezone = TimezoneIdentifier::normalize($timezone) ?? 'UTC';
 
         $ean = Ean::tryFrom($request->query->getString('ean'));
         $data->eans = $ean !== null ? EanList::fromInputs([$ean->digits])->display() : [];

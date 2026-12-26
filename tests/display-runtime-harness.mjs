@@ -1,13 +1,13 @@
 // Runs assets/displays/runtime.js with a fake clock, timers, fetch and Mercure stream (competition toolkit D4,
 // D-displays-overlays.md §11.2): signal throttling, one fetch in flight, polling while the stream is down, stopwatch
 // pushes, refreshAtMs, the fetches around a scheduled start, the invalid link, the reload policy, design swaps, clock
-// resync, wake lock - and a leak check (thousands of updates and design swaps keep the timers and DOM nodes constant).
+// resync, wake lock, the extra time's "N still going" asks - and a leak check (thousands of updates and design swaps keep the timers and DOM nodes constant).
 // Prints {"<scenario>": "ok" | "<what failed>"} as JSON (DisplayRuntimeScriptTest).
 
 import { createRequire } from 'node:module';
 import { createRenderer } from '../assets/displays/render.js';
 import {
-    BUSY_DEFAULT_MS, BUSY_JITTER_MS, DisplayRuntime, DOWN_POLL_MS, INVALID_POLL_MS, MAX_UPTIME_MS, SAFETY_POLL_MS, SIGNAL_DEBOUNCE_MS,
+    BUSY_DEFAULT_MS, BUSY_JITTER_MS, DisplayRuntime, DOWN_POLL_MS, INVALID_POLL_MS, MAX_UPTIME_MS, SAFETY_POLL_MS, SIGNAL_DEBOUNCE_MS, STILL_GOING_POLL_MS,
 } from '../assets/displays/runtime.js';
 
 const require = createRequire(import.meta.url);
@@ -89,6 +89,10 @@ function world({ state = makeState(), serverOffsetMs = 0, renderer = null, kind 
         events: null,
         serverOffsetMs,
         pending: null,
+        // The extra time's count endpoint: what it answers, how often it was asked and by which URL
+        stillGoingAnswer: { status: 'ok', stillGoing: 3 },
+        stillGoingAsks: [],
+        visible: true,
     };
 
     env.serverState = (overrides = {}) => ({ ...makeState({ kind }), ...overrides, serverNowMs: env.now + env.serverOffsetMs });
@@ -130,6 +134,12 @@ function world({ state = makeState(), serverOffsetMs = 0, renderer = null, kind 
         reload: () => {
             env.reloads += 1;
         },
+        fetchStillGoing: (url) => {
+            env.stillGoingAsks.push({ url, at: env.now });
+
+            return Promise.resolve(env.stillGoingAnswer);
+        },
+        isVisible: () => env.visible,
         fetchState: () => {
             env.fetches += 1;
             const sentAtMs = env.now;
@@ -483,6 +493,112 @@ await check('wake lock: a screen asks at start and when visible again, an overla
     overlay.runtime.start();
     overlay.runtime.onVisible();
     equal(overlay.wakeLocks, 0, 'overlay');
+});
+
+// An online round's extra time after the limit (extra-time.md "As built: the displays"): 9 minutes of it left at START
+const EXTRA_STARTED_AT = START - 61 * 60_000;
+const EXTRA_ENDS_AT = EXTRA_STARTED_AT + 70 * 60_000;
+const STILL_GOING_URL = '/round-stopwatch-still-going/r1';
+
+function extraWorld(overrides = {}) {
+    const extra = { stopwatch: { ...stopwatch('running', EXTRA_STARTED_AT), extraEndsAtMs: EXTRA_ENDS_AT }, stillGoingUrl: STILL_GOING_URL, ...overrides };
+    const env = world({ state: makeState(extra) });
+    const plain = env.serverState;
+    env.serverState = (more = {}) => plain({ ...extra, ...more });
+
+    return env;
+}
+
+const lastShown = (env) => env.renders[env.renders.length - 1].state;
+
+await check('extra time: "N still going" is asked at once, then every 5 s - never per tick, never while hidden; a failed ask keeps the number', async () => {
+    const env = extraWorld();
+    env.runtime.start();
+    env.events.live = true;
+    await flush();
+    equal(env.stillGoingAsks.length, 1, 'asked at once');
+    equal(env.stillGoingAsks[0].url, STILL_GOING_URL, 'from the state\'s address');
+    equal(lastShown(env).stillGoing, 3, 'drawn with the number');
+    await env.advance(STILL_GOING_POLL_MS - 100);
+    equal(env.stillGoingAsks.length, 1, 'not per tick');
+    await env.advance(100);
+    equal(env.stillGoingAsks.length, 2, 'after 5 s');
+    await env.advance(60_000);
+    equal(env.stillGoingAsks.length, 14, 'every 5 s for a minute');
+    env.visible = false;
+    await env.advance(20_000);
+    equal(env.stillGoingAsks.length, 14, 'not while hidden');
+    env.visible = true;
+    env.stillGoingAnswer = { status: 'error' };
+    await env.advance(STILL_GOING_POLL_MS);
+    equal(env.stillGoingAsks.length, 15, 'asked again when shown');
+    equal(lastShown(env).stillGoing, 3, 'a failed ask keeps the number');
+    env.stillGoingAnswer = { status: 'ok', stillGoing: 1 };
+    await env.advance(STILL_GOING_POLL_MS);
+    equal(lastShown(env).stillGoing, 1, 'the new number');
+    // A state fetch keeps it (the state itself never carries it)
+    await env.runtime.refresh();
+    equal(lastShown(env).stillGoing, 1, 'kept over a state fetch');
+    assert(!('stillGoing' in env.runtime.state), 'not in the state');
+    env.runtime.close();
+    equal(env.timers.size, 0, 'closed: no timer left');
+});
+
+await check('extra time: once it is over the asks stop and the number goes; a round without it never asks', async () => {
+    const env = extraWorld();
+    env.runtime.start();
+    env.events.live = true;
+    await flush();
+    await env.advance(EXTRA_ENDS_AT - START);
+    const asked = env.stillGoingAsks.length;
+    assert(asked >= 100 && asked <= 110, `about one ask per 5 s: ${asked}`);
+    await env.advance(60_000);
+    equal(env.stillGoingAsks.length, asked, 'no ask after the end');
+    assert(!('stillGoing' in env.runtime.timers), 'its slot is free');
+    equal(lastShown(env).stillGoing, undefined, 'the number is gone');
+
+    // An answer that comes after the end is dropped
+    const late = extraWorld();
+    let answer = null;
+    late.stillGoingAnswer = new Promise((resolve) => {
+        answer = resolve;
+    });
+    late.runtime.start();
+    late.events.live = true;
+    await late.advance(EXTRA_ENDS_AT - START + 1_000);
+    answer({ status: 'ok', stillGoing: 4 });
+    await flush();
+    equal(lastShown(late).stillGoing, undefined, 'a late answer draws nothing');
+
+    // Another round on screen forgets the number of the last one
+    const other = extraWorld();
+    other.runtime.start();
+    other.events.live = true;
+    await flush();
+    other.answer = { status: 'ok', state: other.serverState({ round: { id: 'r2', name: 'Next', resultsPublished: false, minutesLimit: 60 }, stillGoingUrl: undefined, stopwatch: { ...stopwatch('running', START), roundId: 'r2' } }) };
+    await other.runtime.refresh();
+    equal(lastShown(other).stillGoing, undefined, 'another round');
+    const asks = other.stillGoingAsks.length;
+    await other.advance(30_000);
+    equal(other.stillGoingAsks.length, asks, 'and no more asks');
+
+    const plain = world({ state: makeState({ stopwatch: stopwatch('running', EXTRA_STARTED_AT) }) });
+    plain.runtime.start();
+    await plain.advance(30_000);
+    equal(plain.stillGoingAsks.length, 0, 'no extra time, no ask');
+});
+
+await check('extra time: no reload after a deploy while it runs - after its end yes', async () => {
+    const env = extraWorld();
+    env.runtime.start();
+    env.events.live = true;
+    env.answer = { status: 'ok', state: env.serverState({ rendererBuild: 'build-2' }) };
+    await env.runtime.refresh();
+    equal(env.reloads, 0, 'in the extra time (times_up, still running)');
+    env.now = EXTRA_ENDS_AT + 1_000;
+    env.answer = { status: 'ok', state: env.serverState({ rendererBuild: 'build-2' }) };
+    await env.runtime.refresh();
+    equal(env.reloads, 1, 'after it');
 });
 
 await check('no leaks: 10,000 state updates and 1,000 design swaps keep the timers and DOM nodes constant', async () => {

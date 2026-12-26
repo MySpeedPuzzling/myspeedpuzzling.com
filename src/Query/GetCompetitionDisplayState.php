@@ -47,7 +47,8 @@ use SpeedPuzzling\Web\Value\TableLabels;
  * - **Round**: pinned (a deleted pinned round falls back to current), else the current one by LiveResultsCurrentRound
  *   among the chosen rounds that still exist (all rounds when none of them does).
  * - **Stopwatch**: RoundStopwatchState read from the same row at the same moment - the payload of the public
- *   `/round-stopwatch/{roundId}` topic and state endpoint, so the display counts exactly like the projector page.
+ *   `/round-stopwatch/{roundId}` topic and state endpoint, so the display counts exactly like the projector page - an
+ *   online round's extra time after the limit included (`extraEndsAtMs` only for a round with it, extra-time.md).
  * - **Puzzles**: only RoundPuzzlesVisibleNow (the public rule for every viewer: the round's reveal incl. the stopwatch
  *   mode, image-only hiding, the site-wide embargo). Nothing of a hidden puzzle - not its name, picture, label,
  *   position or the count; pick rounds' slots are never sent.
@@ -222,6 +223,9 @@ readonly final class GetCompetitionDisplayState
                 // Only an imported round has no limit (RoundStopwatchState::ofRound())
                 minutesLimit: $round['minutes_limit'] ?? 0,
                 asOf: $now,
+                // An online round's extra time after the limit (extra-time.md): `extraEndsAtMs` only for a round with
+                // it, so every other display's answer stays as it was - the public stopwatch payload's own rule
+                extraMinutes: $round['extra_minutes'],
             ),
             puzzles: $puzzles,
             anyPuzzleRevealed: $anyRevealed,

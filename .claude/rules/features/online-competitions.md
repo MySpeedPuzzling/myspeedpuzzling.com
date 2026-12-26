@@ -95,7 +95,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Hosts' pages ("As built: PR 4"): the control room's phase `extraPhase()` beside `screen`; nobody still going gets a
   board row (every reader takes a row for done - `counts.stillGoing`); lounge clocks only via `LoungeDay::clockOf()`.
   Review pill + "Time limit" / "Extra time ended" on the timeline, the stopwatch pages' "Extra time m:ss · N still going"
-  (`round_stopwatch_extra.js` over `extraPhase()`, N from `round_stopwatch_still_going`), kept-going tooltips
+  (`round_stopwatch_extra.js` over `extraPhase()`, N from `round_stopwatch_still_going`; the toolkit's displays the same
+  through `render.js` / `runtime.js` - extra-time.md "As built: the displays"), kept-going tooltips
   (`placedPastTheLimit()`): "As built: the hosts' leftovers".
   The profile result of a kept-going unfinished entry keeps how long it solved (`kept_going_seconds`, from the entry on
   the server - `PublishedRoundResults::keptGoingSecondsOf()`, never posted; extra-time.md "As built: the profile keeps…").

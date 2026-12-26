@@ -90,6 +90,18 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         $this->assertQueryCountAtMost($this->browser, 14, 'the list is one statement on top of the page');
     }
 
+    public function testThePriceStandsWithTheCurrencyOfTheSale(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $price = fn (): string => $this->browser->request('GET', self::LIST_URL)->filter('[data-testid="previously-owned-price"]')->text(normalizeWhitespace: false);
+
+        $this->database()->executeStatement("UPDATE sold_swapped_item SET price = 1250, currency = 'Swiss <b>francs</b>' WHERE id = (SELECT sold_swapped_item_id FROM previously_owned_puzzle WHERE id = :id)", ['id' => $this->entryId]);
+        self::assertSame("1250\u{a0}Swiss <b>francs</b>", $price());
+
+        $this->database()->executeStatement('UPDATE sold_swapped_item SET currency = NULL WHERE id = (SELECT sold_swapped_item_id FROM previously_owned_puzzle WHERE id = :id)', ['id' => $this->entryId]);
+        self::assertSame('1250', $price(), 'none is known: a bare number, although the list has one today');
+    }
+
     public function testSomebodyWithoutEntriesSeesTheEmptyState(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

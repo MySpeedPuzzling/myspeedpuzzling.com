@@ -248,6 +248,7 @@ final class ApprovePuzzleMergeRequestHandlerTest extends KernelTestCase
         $survivorSoldSwappedItems = $this->entityManager->getRepository(SoldSwappedItem::class)
             ->findBy(['puzzle' => $survivorPuzzle]);
         self::assertCount(2, $survivorSoldSwappedItems, 'Expected 2 sold/swapped items migrated to survivor puzzle');
+        self::assertEqualsCanonicalizing(['CZK', null], array_map(static fn (SoldSwappedItem $sale): null|string => $sale->currency, $survivorSoldSwappedItems), 'a sale keeps its currency');
 
         // Statistics should be recalculated
         $statistics = $this->statisticsRepository->findByPuzzleId($survivorPuzzle->id);

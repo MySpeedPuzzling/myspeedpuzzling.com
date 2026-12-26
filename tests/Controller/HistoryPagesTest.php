@@ -51,8 +51,8 @@ final class HistoryPagesTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('DELETE FROM sold_swapped_item WHERE seller_id = :me', ['me' => self::ME]);
 
-        foreach ([['swap', null, PlayerFixture::PLAYER_REGULAR, null], ['sell', 20, null, 'Opa Heinz'], ['both', null, null, null]] as $daysAgo => [$type, $price, $buyer, $typed]) {
-            $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => $type, 'price' => $price, 'sold_at' => TestClock::now()->modify("-{$daysAgo} days")->format('Y-m-d H:i:s'), 'seller_id' => self::ME, 'buyer_player_id' => $buyer, 'buyer_name' => $typed, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+        foreach ([['swap', null, PlayerFixture::PLAYER_REGULAR, null, null], ['sell', 20, null, 'Opa Heinz', 'EUR'], ['both', null, null, null, null], ['sell', 1250.5, null, 'Kim', null]] as $daysAgo => [$type, $price, $buyer, $typed, $currency]) {
+            $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => $type, 'price' => $price, 'currency' => $currency, 'sold_at' => TestClock::now()->modify("-{$daysAgo} days")->format('Y-m-d H:i:s'), 'seller_id' => self::ME, 'buyer_player_id' => $buyer, 'buyer_name' => $typed, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
         }
 
         TestingLogin::asPlayer($browser, self::ME);
@@ -60,9 +60,12 @@ final class HistoryPagesTest extends WebTestCase
 
         self::assertSame('Swapped with ' . PlayerFixture::PLAYER_REGULAR_NAME, $this->sentence($page, 0));
         self::assertSame('Sold to Opa Heinz', $this->sentence($page, 1));
-        self::assertStringContainsString('Price: 20', $page->filter('[data-testid="history-rows"] > li')->eq(1)->filter('.puzzle-row-meta')->text());
+        self::assertStringContainsString("Price: 20\u{a0}EUR", $page->filter('[data-testid="history-rows"] > li')->eq(1)->filter('.puzzle-row-meta')->text(normalizeWhitespace: false));
+        $prices = $page->filter('.history-table tbody td:nth-child(3)')->each(static fn (Crawler $cell): string => $cell->text(normalizeWhitespace: false));
+        self::assertSame("20\u{a0}EUR", $prices[1]);
+        self::assertSame('1250.50', $prices[3], 'No currency was set: a bare number');
         self::assertSame('Sold/swapped', $this->sentence($page, 2), 'Which of the two it was is not kept with the sale');
-        self::assertSame('Unknown', trim($page->filter('.history-table tbody tr:last-child td:nth-child(4)')->text()));
+        self::assertSame('Unknown', trim($page->filter('.history-table tbody tr:nth-child(3) td:nth-child(4)')->text()));
     }
 
     /** @param array<string, string> $people */

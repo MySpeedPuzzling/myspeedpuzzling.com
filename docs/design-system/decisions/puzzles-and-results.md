@@ -244,7 +244,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   opposite of everywhere else.
 - **Turned down:** grey for both: calm, but you must read whether it is yours.
 
-### The currency of a sold puzzle (`scur`, 26 December, being built)
+### The currency of a sold puzzle (`scur`, 26 December, live)
 
 - **What:** each sale keeps its currency, and old sales get the one the seller uses today.
 - **Why this one:** reason not recorded for the old ones. We had suggested not to guess: it can be wrong for somebody who

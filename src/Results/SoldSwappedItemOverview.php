@@ -21,6 +21,7 @@ readonly final class SoldSwappedItemOverview
         public null|float $imageRatio,
         public ListingType $listingType,
         public null|float $price,
+        public null|string $currency,
         public null|HistoryPerson $buyer,
         public DateTimeImmutable $soldAt,
     ) {

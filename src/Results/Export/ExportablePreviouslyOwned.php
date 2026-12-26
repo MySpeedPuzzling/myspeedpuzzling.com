@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 
 /**
  * One "Previously owned" entry in the library export (docs/features/data-export.md, section `previously_owned`): what
- * a puzzle that left home kept, with the sale it links to (price and buyer as `sold_swapped` words them - null once that
+ * a puzzle that left home kept, with the sale it links to (price, currency and buyer as `sold_swapped` words them - null once that
  * row is gone). The owner's own values come as extra columns (OwnCustomValuesInExport); the photos only as a count.
  */
 readonly final class ExportablePreviouslyOwned
@@ -29,6 +29,7 @@ readonly final class ExportablePreviouslyOwned
         'buyer_code',
         'buyer_is_registered',
         'photos',
+        'currency',
     ];
 
     /**
@@ -48,6 +49,7 @@ readonly final class ExportablePreviouslyOwned
         public null|string $buyerCode,
         public bool $buyerRegistered,
         public int $photos,
+        public null|string $currency,
         public null|ExportablePuzzle $puzzle,
     ) {
     }
@@ -57,7 +59,7 @@ readonly final class ExportablePreviouslyOwned
      */
     public static function fromDatabaseRow(array $row, string $uploadedAssetsBaseUrl): self
     {
-        /** @var array{previously_owned_id: string, left_at: string, how: string, copies: int|string, comment: null|string, collection_names: null|string, owned_since: null|string, sold_swapped_item_id: null|string, price: null|float|string, buyer_name: null|string, buyer_code: null|string, buyer_registered: bool, photos: int|string} $row */
+        /** @var array{previously_owned_id: string, left_at: string, how: string, copies: int|string, comment: null|string, collection_names: null|string, owned_since: null|string, sold_swapped_item_id: null|string, price: null|float|string, buyer_name: null|string, buyer_code: null|string, buyer_registered: bool, photos: int|string, currency: null|string} $row */
         $names = $row['collection_names'] !== null ? json_decode($row['collection_names'], true) : [];
 
         return new self(
@@ -74,6 +76,7 @@ readonly final class ExportablePreviouslyOwned
             buyerCode: $row['buyer_code'],
             buyerRegistered: $row['buyer_registered'],
             photos: (int) $row['photos'],
+            currency: $row['currency'],
             puzzle: ExportablePuzzle::fromDatabaseRow($row, $uploadedAssetsBaseUrl),
         );
     }
@@ -100,6 +103,7 @@ readonly final class ExportablePreviouslyOwned
             'buyer_code' => $this->buyerCode,
             'buyer_is_registered' => $this->buyerRegistered,
             'photos' => $this->photos,
+            'currency' => $this->currency,
         ];
     }
 }

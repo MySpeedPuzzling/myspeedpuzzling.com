@@ -31,6 +31,7 @@ readonly final class PreviouslyOwnedRow
         public DateTimeImmutable $leftAt,
         public int $copies,
         public null|float $price,
+        public null|string $currency,
         public null|string $buyerPlayerId,
         public null|string $buyerPlayerName,
         public null|string $buyerPlayerCode,

@@ -119,7 +119,7 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
     public function recordSale(SellSwapListItem $item, null|Player $buyerPlayer, null|string $buyerName): SoldSwappedItem
     {
         // Create history record (TransactionCompleted domain event is dispatched from entity after flush). The listing is
-        // deleted below: its price (at this moment), when it was listed and its condition live on in the sale (AI-92)
+        // deleted below: its price (at this moment) with the list's currency, when it was listed and its condition live on in the sale (AI-92)
         $soldSwappedItem = new SoldSwappedItem(
             Uuid::uuid7(),
             $item->player,
@@ -131,6 +131,7 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
             $this->clock->now(),
             listedAt: $item->addedAt,
             condition: $item->condition,
+            currency: $item->price !== null ? $item->player->sellSwapListSettings?->shownCurrency() : null,
         );
 
         $this->soldSwappedItemRepository->save($soldSwappedItem);

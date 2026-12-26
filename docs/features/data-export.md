@@ -209,16 +209,16 @@ it in one click; a separate sheet would only duplicate rows.
    `GetMarketplaceEvents::todayParameter()`; the statement joins `competition c` + `competition_series cs` because the
    fragment uses both aliases). Only the short puzzle columns here - the full ones are on the `sell_swap` row.
 9. **`sold_swapped`** - `sold_swapped_item` where `seller_id = me`: `sold_swapped_item_id`, `sold_at`,
-   `listing_type`, `price`, `buyer_name` (registered name / `#CODE` / free text), `buyer_code` + shared puzzle columns.
-   **No currency column**: `sold_swapped_item` stores none, and today's list currency may not be the one the sale was
-   in. README.txt says prices there are in whatever currency the list had at the time.
+   `listing_type`, `price`, `buyer_name` (registered name / `#CODE` / free text), `buyer_code`, `buyer_is_registered`, `currency` +
+   shared puzzle columns. `currency` (added 2026-12-26, `FORMAT_VERSION` unchanged) is the one the sale remembers; sales
+   from before got the one their seller used that day, empty = none was set (docs/features/marketplace/13-sold-and-listing-photos.md).
 10. **`previously_owned`** (added 2026-12 with the home collection, S5 - a new section, `FORMAT_VERSION` unchanged) -
     `previously_owned_puzzle` where `player_id = me`: what a puzzle that left home kept
     (docs/features/collections/home-collection/README.md "Selling and swapping"): `previously_owned_id`, `left_at`,
     `how` (`sold|swapped|given_away`), `copies`, `comment`, `collections` (the names it was in, `; `-joined, the main
     collection worded as `collections.system_name`), `owned_since`, `sold_swapped_item_id` (empty once that row is
     gone), `price`, `buyer_name`, `buyer_code`, `buyer_is_registered` (from the linked sale, worded as `sold_swapped`),
-    `photos` (a count - never a key or URL) + shared puzzle columns + the player's own fields
+    `photos` (a count - never a key or URL), `currency` (the sale's, added 2026-12-26) + shared puzzle columns + the player's own fields
     (`OwnCustomValuesInExport::onPreviouslyOwnedOfSignedInViewer()` - the fields for collection puzzles, then any other
     field an entry holds; read by `GetPreviouslyOwnedPuzzleValues::allOfViewer()`, one statement). Index:
     `previously_owned_puzzle (player_id, left_at)`.

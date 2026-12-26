@@ -40,7 +40,7 @@
                             <td>{{ (item.how is not null ? 'previously_owned.how.' ~ item.how.value : 'messaging.actions.sold_swapped')|trans }}</td>
                             <td>
                                 {%- if item.price is not null and item.price > 0 -%}
-                                    {{ item.price }}
+                                    {{ item.price|price_in(item.currency) }}
                                 {%- elseif item.listingType.value == 'free' -%}
                                     <span class="text-muted">–</span>
                                 {%- else -%}
@@ -69,7 +69,7 @@
                         '%name%': include('_history_person.html.twig', {person: item.buyer, viewer_id: player.playerId, inline: true}, with_context = false),
                     })|raw }}{% endif -%}
                 {%- endset %}
-                {{ include('_history_row.html.twig', {item: item, at: item.soldAt, what: what, facts: item.price is not null and item.price > 0 ? ['sell_swap_list.history.price_is'|trans({'%price%': item.price})] : [], position: loop.index}, with_context = false) }}
+                {{ include('_history_row.html.twig', {item: item, at: item.soldAt, what: what, facts: item.price is not null and item.price > 0 ? ['sell_swap_list.history.price_is'|trans({'%price%': item.price|price_in(item.currency)})] : [], position: loop.index}, with_context = false) }}
             {% endfor %}
         </ul>
     {% endif %}

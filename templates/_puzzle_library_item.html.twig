@@ -283,7 +283,7 @@
                         {% endif %}
                         {{ include('_label.html.twig', {kind: item.listingType.value}, with_context = false) }}
                         {% if item.price %}
-                            {{ include('_label.html.twig', {label: item.price ~ ' ' ~ (settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : ''))}, with_context = false) }}
+                            {{ include('_label.html.twig', {label: item.price|price_in(settings.customCurrency ?? (settings.currency != 'custom' ? settings.currency : null))}, with_context = false) }}
                         {% endif %}
                         {{ include('_label.html.twig', {kind: 'condition', label: ('sell_swap_list.condition.' ~ item.condition.value)|trans}, with_context = false) }}
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}

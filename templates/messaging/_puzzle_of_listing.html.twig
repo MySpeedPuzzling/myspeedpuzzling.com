@@ -12,6 +12,6 @@
     image: puzzle.puzzleImage,
     ratio: puzzle.puzzleImageRatio,
     listing_type: item.listingType.value,
-    price: item.price ? (item.price ~ ' ' ~ currency)|trim : null,
+    price: item.price ? item.price|price_in(currency) : null,
     condition: item.condition.value,
 }, with_context = false) }}

@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { plainPrice } from '../plain_number.js';
 import { chooseTranslation } from '../translation_choice.js';
 
 /**
@@ -74,7 +75,7 @@ export default class extends Controller {
                 total.classList.toggle('d-none', sum === 0);
 
                 if (amount !== null) {
-                    amount.textContent = `${Math.round(sum * 100) / 100} ${total.dataset.currency}`.trim();
+                    amount.textContent = plainPrice(Math.round(sum * 100) / 100, total.dataset.currency);
                 }
             }
 

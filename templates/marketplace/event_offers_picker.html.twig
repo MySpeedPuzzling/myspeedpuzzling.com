@@ -108,7 +108,7 @@
 
                                     <span class="event-offers-picker-badges">
                                         {% if choice.listingType.value != 'free' and choice.listingType.value != 'swap' and choice.price is not null and choice.price > 0 %}
-                                            {{ include('_label.html.twig', {label: choice.price ~ ' ' ~ currency}, with_context = false) }}
+                                            {{ include('_label.html.twig', {label: choice.price|price_in(currency)}, with_context = false) }}
                                         {% endif %}
                                         {{ include('_label.html.twig', {kind: choice.listingType.value}, with_context = false) }}
                                         {% if choice.reserved %}

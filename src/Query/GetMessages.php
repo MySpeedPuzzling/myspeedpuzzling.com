@@ -166,8 +166,8 @@ SQL;
                     price: ChatPuzzle::price(
                         $row['listing_type'],
                         $row['listing_price'] !== null ? (float) $row['listing_price'] : null,
-                        $row['listing_currency'],
                     ),
+                    currency: $row['listing_currency'],
                 ) : null,
                 senderCode: $row['sender_code'],
                 senderCountry: $row['sender_country'],

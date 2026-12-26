@@ -20,7 +20,7 @@
                 {% set details = ['listing_request.pieces'|trans({'%count%': listing.pieces})] %}
                 {% if listing.brand is not null %}{% set details = details|merge([listing.brand]) %}{% endif %}
                 {% set details = details|merge([('listing_request.type.' ~ listing.type)|trans]) %}
-                {% if listing.price is not null and listing.price > 0 and listing.type in ['sell', 'both'] %}{% set details = details|merge([listing.price ~ ' ' ~ listing.currency]) %}{% endif %}
+                {% if listing.price is not null and listing.price > 0 and listing.type in ['sell', 'both'] %}{% set details = details|merge([listing.price|price_in(listing.currency)]) %}{% endif %}
                 {{ include('emails/card/_puzzle_row.html.twig', {
                     image: listing.image ?? null,
                     name: listing.name,

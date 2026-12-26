@@ -30,7 +30,7 @@
             {% if totals is not empty %}
                 <p class="fs-sm mb-3">
                     {{ 'listing_request.sheet.total'|trans }}
-                    {% for currency, sum in totals %}<strong>{{ sum }} {{ currency }}</strong>{% if not loop.last %} + {% endif %}{% endfor %}
+                    {% for currency, sum in totals %}<strong>{{ sum|price_in(currency) }}</strong>{% if not loop.last %} + {% endif %}{% endfor %}
                     <span class="text-muted">{{ 'listing_request.sheet.plus_shipping'|trans }}</span>
                 </p>
             {% endif %}
@@ -56,8 +56,8 @@
                             brand: item.manufacturerName,
                             image: item.image,
                             listing_type: item.listingType.value,
-                            price: item.price is not null and item.price > 0 ? (item.price ~ ' ' ~ item.currency)|trim : null,
-                            price_now: item.status.isOpen and item.priceChanged and item.currentPrice is not null ? 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice ~ ' ' ~ item.currency}) : null,
+                            price: item.price is not null and item.price > 0 ? item.price|price_in(item.currency) : null,
+                            price_now: item.status.isOpen and item.priceChanged and item.currentPrice is not null ? 'listing_request.detail.price_now'|trans({'%price%': item.currentPrice|price_in(item.currency)}) : null,
                             condition: item.condition.value,
                             asked: true,
                         }, with_context = false) }}

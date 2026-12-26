@@ -262,7 +262,7 @@
         {% if activity.mostSolved is not null %}
             <section id="community" class="mb-4">
                 <h2 class="part-title mb-2">{{ 'my_activity.community_title'|trans }}</h2>
-                {% set puzzle_link %}<a class="my-activity-name" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">{{ activity.mostSolved.name }}</a>{% endset %}
+                {% set puzzle_link %}<a class="name-link my-activity-name" href="{{ path('puzzle_detail', {puzzleId: activity.mostSolved.puzzleId}) }}">{{ activity.mostSolved.name }}</a>{% endset %}
                 <p class="mb-0">{{ 'my_activity.most_solved'|trans({'%puzzle%': puzzle_link, '%count%': activity.mostSolved.solvers})|raw }}</p>
             </section>
         {% endif %}

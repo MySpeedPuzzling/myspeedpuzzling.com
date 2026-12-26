@@ -61,7 +61,7 @@
                         {% if item.puzzleName is not null %}
                             <br>
                             {% if item.puzzleId is not null %}
-                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" class="fs-sm">{{ item.puzzleName }}</a>
+                                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" class="name-link fs-sm">{{ item.puzzleName }}</a>
                             {% else %}
                                 <span class="fs-sm text-body-secondary">{{ item.puzzleName }}</span>
                             {% endif %}

@@ -57,7 +57,7 @@
                 {% if not (hero.say starts with 'other') %}<p class="rp-line">{{ ('result_page.say.' ~ hero.say ~ '.line')|trans }}</p>{% endif %}
             </div>
             <div>
-                <p class="rp-name"><a href="{{ puzzle_path_from_result(solved_puzzle.puzzleId, solved_puzzle.players is null ? 1 : solved_puzzle.players|length) }}">{{ solved_puzzle.puzzleName }}</a></p>
+                <p class="rp-name"><a class="name-link" href="{{ puzzle_path_from_result(solved_puzzle.puzzleId, solved_puzzle.players is null ? 1 : solved_puzzle.players|length) }}">{{ solved_puzzle.puzzleName }}</a></p>
                 <p class="rp-meta">
                     {{- 'result_page.pieces'|trans({'%count%': solved_puzzle.piecesCount}) }}, {{ solved_puzzle.manufacturerName -}}
                     {%- if hero.ppm is not null %}, <abbr title="{{ 'result_page.pace.label'|trans }}" class="text-nowrap" data-testid="result-pace">{{ 'result_page.pace.short'|trans({'%ppm%': hero.ppm}) }}</abbr>{% endif -%}

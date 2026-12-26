@@ -21,7 +21,7 @@
             {% if item.puzzleSecret %}
                 <span class="text-muted" data-testid="time-verification-log-secret">A puzzle kept secret until its reveal</span>
             {% elseif item.puzzleExists %}
-                <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName ?? item.puzzleId }}</a>
+                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName ?? item.puzzleId }}</a>
             {% else %}
                 {{ item.puzzleName ?? item.puzzleId }} <span class="text-muted">(deleted)</span>
             {% endif %}
@@ -37,7 +37,7 @@
         {% set player %}
             {% if item.trackerId is not null %}
                 {% if item.trackerCode is not null %}
-                    <a href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ player_display_name(item.trackerName, item.trackerCode) }}</a>
+                    <a class="name-link" href="{{ path('player_profile', {playerId: item.trackerId}) }}">{{ player_display_name(item.trackerName, item.trackerCode) }}</a>
                 {% else %}
                     <span class="text-muted">(deleted)</span>
                 {% endif %}

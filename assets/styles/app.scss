@@ -45,6 +45,7 @@
 
 // Layout & components
 @import 'reboot';
+@import 'links';
 @import 'components';
 @import 'window'; // before every page's own, so a window can still say otherwise
 @import 'action-list';
@@ -1158,7 +1159,7 @@ canvas {
 }
 
 // The links there and in the head's Details: the same lines ("Used at") read the same in both
-.puzzle-section a:not(.puzzle-related-card, .show-all-link),
+.puzzle-section a:not(.puzzle-related-card, .show-all-link, :where(.puzzle-summary-intro a)),
 .puzzle-details-body a {
     color: $gray-900;
     text-decoration: underline;
@@ -1166,7 +1167,7 @@ canvas {
     text-underline-offset: .15em;
 
     &:hover {
-        color: $primary;
+        color: $primary-ink;
         text-decoration-color: currentColor;
     }
 }

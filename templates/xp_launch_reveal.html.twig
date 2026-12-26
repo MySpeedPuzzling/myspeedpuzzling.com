@@ -195,7 +195,7 @@
                 <p class="text-body-secondary fs-sm mb-0">{{ 'xp.reveal.xp_note'|trans }}</p>
                 {{ include('xp/_level_next.html.twig', {xp_profile: xp_profile}) }}
                 <p class="fs-sm">
-                    <a href="{{ path('xp_explainer', {return: path('xp_launch_reveal'), return_title: 'xp.reveal.meta_title'|trans}) }}" rel="nofollow">{{ 'xp.explainer.title'|trans }}</a>
+                    <a class="text-decoration-none" href="{{ path('xp_explainer', {return: path('xp_launch_reveal'), return_title: 'xp.reveal.meta_title'|trans}) }}" rel="nofollow">{{ 'xp.explainer.title'|trans }}</a>
                 </p>
 
                 {{ include('xp/_launch_reveal_tease.html.twig') }}

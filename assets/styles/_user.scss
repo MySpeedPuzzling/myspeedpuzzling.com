@@ -160,7 +160,7 @@ $soft-teal: #5bc0de;
 }
 
 // Accessibility: Make links distinguishable in muted text sections
-.text-muted a:not(.btn) {
+.text-muted a:not(.btn, :where(body:not(.links-as-before) :is([data-player-card], .name-link))) {
     text-decoration: underline;
 }
 

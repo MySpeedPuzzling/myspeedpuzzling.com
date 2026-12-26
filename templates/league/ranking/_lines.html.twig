@@ -39,4 +39,4 @@
         </li>
     {% endfor %}
 </ul>
-{% if profile_id|default %}<p class="rk-profile"><a href="{{ path('player_profile', {playerId: profile_id}) }}">{{ 'league_ranking.profile'|trans }}</a></p>{% endif %}
+{% if profile_id|default %}<p class="rk-profile"><a class="text-decoration-none" href="{{ path('player_profile', {playerId: profile_id}) }}">{{ 'league_ranking.profile'|trans }}</a></p>{% endif %}

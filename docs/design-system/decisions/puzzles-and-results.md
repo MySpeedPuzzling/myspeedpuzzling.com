@@ -268,7 +268,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
   **Lost:** the big colour; many rounds slide.
 
-### Insights: the questions at the top (`insq`, 25 December, being built)
+### Insights: the questions at the top (`insq`, 25 December, live)
 
 - **What:** one line, "Questions this page answers", that opens.
 - **Why this one:** ours. Fifteen buttons looked like filters and filtered nothing, and a phone showed one and a half of

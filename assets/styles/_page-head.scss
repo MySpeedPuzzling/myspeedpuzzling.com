@@ -58,7 +58,7 @@
     font-size: .8125rem;
     line-height: 1.4;
 
-    a {
+    a:not([data-player-card]) {
         color: inherit;
         text-decoration: underline;
         text-underline-offset: .15em;

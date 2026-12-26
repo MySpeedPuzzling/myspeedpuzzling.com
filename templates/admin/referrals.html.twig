@@ -52,7 +52,7 @@
         {% set rows = [] %}
         {% for affiliate in affiliates %}
             {% set player %}
-                <a href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}">{{ affiliate.player_name ?? 'Unknown' }}</a>
+                <a class="name-link" href="{{ path('admin_referral_detail', {playerId: affiliate.player_id}) }}">{{ affiliate.player_name ?? 'Unknown' }}</a>
                 <span class="text-muted ms-1">#{{ affiliate.code|upper }}</span>
                 {% if affiliate.referral_program_suspended %}<span class="badge bg-danger ms-1">Suspended</span>{% endif %}
             {% endset %}

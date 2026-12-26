@@ -15,6 +15,6 @@
     <div class="ev-menu-page">
         <h1 class="page-title mb-3">{{ 'events_organizer.menu.open'|trans({'%name%': item.reference.displayName}) }}</h1>
         {{ include('events/_manage_menu.html.twig') }}
-        <p class="ev-menu-back web-back"><a href="{{ return_url }}">{{ 'events_organizer.menu.back'|trans({'%title%': return_title}) }}</a></p>
+        <p class="ev-menu-back web-back"><a class="text-decoration-none" href="{{ return_url }}">{{ 'events_organizer.menu.back'|trans({'%title%': return_title}) }}</a></p>
     </div>
 {% endblock %}

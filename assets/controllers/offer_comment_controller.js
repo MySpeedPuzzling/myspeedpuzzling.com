@@ -54,7 +54,6 @@ export default class extends Controller {
     addLink() {
         const link = document.createElement('a')
         link.href = '#'
-        link.className = 'text-primary'
         link.textContent = this.moreValue
         link.addEventListener('click', event => this.toggle(event))
         this.element.append(' ', link)

@@ -42,7 +42,7 @@
         <dl class="row mb-0">
             <dt class="col-sm-4">Profile</dt>
             <dd class="col-sm-8">
-                <a href="{{ path('player_profile', {playerId: affiliate.player_id}) }}">{{ affiliate.player_name ?? 'Unknown' }}</a>
+                <a class="name-link" href="{{ path('player_profile', {playerId: affiliate.player_id}) }}">{{ affiliate.player_name ?? 'Unknown' }}</a>
             </dd>
 
             <dt class="col-sm-4">Email</dt>
@@ -108,7 +108,7 @@
         {% set rows = [] %}
         {% for referral in referrals %}
             {% set player %}
-                <a href="{{ path('player_profile', {playerId: referral.subscriber_id}) }}">{{ referral.subscriber_name ?? 'Unknown' }}</a>
+                <a class="name-link" href="{{ path('player_profile', {playerId: referral.subscriber_id}) }}">{{ referral.subscriber_name ?? 'Unknown' }}</a>
                 <span class="text-muted ms-1">#{{ referral.subscriber_code|upper }}</span>
             {% endset %}
             {% set source %}<span class="badge bg-secondary">{{ referral.source }}</span>{% endset %}
@@ -157,7 +157,7 @@
     {% else %}
         {% set rows = [] %}
         {% for payout in payouts %}
-            {% set subscriber %}<a href="{{ path('player_profile', {playerId: payout.subscriber_id}) }}">{{ payout.subscriber_name ?? 'Unknown' }}</a>{% endset %}
+            {% set subscriber %}<a class="name-link" href="{{ path('player_profile', {playerId: payout.subscriber_id}) }}">{{ payout.subscriber_name ?? 'Unknown' }}</a>{% endset %}
             {% set invoice %}<code class="fs-sm">{{ payout.stripe_invoice_id }}</code>{% endset %}
             {% set commission %}<strong>{{ _self.money(payout.payout_amount_cents, payout.currency) }}</strong>{% endset %}
             {% set status %}

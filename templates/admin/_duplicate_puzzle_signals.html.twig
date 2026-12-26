@@ -106,7 +106,7 @@
                                                     {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                                                 {% endif %}
                                             </span>
-                                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}" class="text-break">{{ puzzle.name }}</a>
+                                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}" class="name-link text-break">{{ puzzle.name }}</a>
                                         </div>
                                     </th>
                                 {% endfor %}
@@ -158,7 +158,7 @@
                         {{ signal.matchingResults }} matching {{ signal.matchingResults == 1 ? 'result' : 'results' }} by {{ signal.matchingPeople }} {{ signal.matchingPeople == 1 ? 'person' : 'people' }},
                         e.g.
                         {% if signal.examplePlayerCode is not null %}
-                            <a href="{{ path('player_profile', {playerId: signal.examplePlayerId}) }}">{{ player_display_name(signal.examplePlayerName, signal.examplePlayerCode) }}</a>
+                            <a class="name-link" href="{{ path('player_profile', {playerId: signal.examplePlayerId}) }}">{{ player_display_name(signal.examplePlayerName, signal.examplePlayerCode) }}</a>
                         {% else %}
                             a deleted player
                         {% endif %}

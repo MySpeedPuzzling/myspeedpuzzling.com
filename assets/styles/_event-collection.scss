@@ -87,10 +87,6 @@
     }
 
     a {
-        color: inherit;
-        text-decoration: underline;
-        text-decoration-color: $ev-line;
-        text-underline-offset: .15em;
         // The whole card opens the puzzle: more to hit around a name, nothing moves
         padding-block: .25rem;
         pointer-events: auto;

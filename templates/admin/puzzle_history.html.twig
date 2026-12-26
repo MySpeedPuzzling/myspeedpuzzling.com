@@ -66,7 +66,7 @@
                 <div class="min-w-0">
                     {% if puzzle is not null %}
                         <h2 class="h6 mb-1 text-break">
-                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" target="_blank">{{ puzzle.name }}</a>
+                            <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: puzzle_id}) }}" target="_blank">{{ puzzle.name }}</a>
                             {% if not puzzle.approved %}
                                 <span class="badge bg-warning text-dark ms-1">Not approved yet</span>
                             {% endif %}
@@ -104,7 +104,7 @@
                         </time>
                     </div>
 
-                    <div class="small mb-2">
+                    <p class="small mb-2">
                         {# Nobody decides what closes by itself (MergeDecisionSource::Automatic) #}
                         {% if entry.kind.value in ['change_request_outdated', 'merge_outdated'] %}
                             {{ kind.verb }}
@@ -117,12 +117,12 @@
                             {% endif %}
                         {% endif %}
                         {% if entry.changeRequestId is not null and entry.proposedById is not null %}
-                            &bull; <a href="{{ path('admin_puzzle_change_request_detail', {id: entry.changeRequestId}) }}">change request</a>
+                            &bull; <a class="link-underline" href="{{ path('admin_puzzle_change_request_detail', {id: entry.changeRequestId}) }}">change request</a>
                         {% endif %}
                         {% if entry.mergeRequestId is not null %}
-                            &bull; <a href="{{ path('admin_puzzle_merge_request_detail', {id: entry.mergeRequestId}) }}">merge request</a>
+                            &bull; <a class="link-underline" href="{{ path('admin_puzzle_merge_request_detail', {id: entry.mergeRequestId}) }}">merge request</a>
                         {% endif %}
-                    </div>
+                    </p>
 
                     {% if entry.note %}
                         <div class="small border-start border-3 ps-2 mb-2 text-break" style="white-space: pre-line;"><span class="text-muted">{{ entry.kind.value in ['change_request_rejected', 'merge_rejected'] ? 'Reason' : 'Note' }}:</span> {{ entry.note }}</div>
@@ -151,7 +151,7 @@
                             <ul class="list-unstyled mb-0">
                                 {% for other in entry.puzzles %}
                                     <li class="text-break">
-                                        <a href="{{ path('admin_puzzle_history', {puzzleId: other.puzzleId}) }}">{{ other.name ?? ('Puzzle ' ~ other.puzzleId|slice(0, 8) ~ '…') }}</a>
+                                        <a class="name-link" href="{{ path('admin_puzzle_history', {puzzleId: other.puzzleId}) }}">{{ other.name ?? ('Puzzle ' ~ other.puzzleId|slice(0, 8) ~ '…') }}</a>
                                         {% if other.description %}<span class="text-muted">- {{ other.description }}</span>{% endif %}
                                     </li>
                                 {% endfor %}

@@ -54,7 +54,7 @@
                 {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
                 {% if category_label|lower not in head.name|lower %}{{ include('_label.html.twig', {label: category_label, attributes: {'data-league-category': ''}}, with_context = false) }}{% endif %}
             </h1>
-            {% if can_manage %}<p class="small mb-2"><a href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
+            {% if can_manage %}<p class="small mb-2"><a class="text-decoration-none" href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
 
             {% if head.description %}
                 <div class="lg-about{{ long_description ? ' lg-about--long' }}" data-league-description>

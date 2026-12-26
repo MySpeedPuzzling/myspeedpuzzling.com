@@ -48,7 +48,7 @@
             <script type="application/json" id="msp-live-shell-assets">{{ live_shell_assets|json_encode|raw }}</script>
         {% endif %}
     </head>
-    <body class="lang-{{ app.request.locale }}">
+    <body class="lang-{{ app.request.locale }} links-as-before">
         {% if sandbox %}
             {# Every page of the sandbox says what it is (docs/features/sandbox/README.md) #}
             <div class="bg-warning text-dark text-center small py-1 px-3" role="note" data-testid="sandbox-banner">

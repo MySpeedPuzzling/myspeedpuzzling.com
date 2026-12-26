@@ -35,7 +35,7 @@
     {% if thread is null %}
         {# Guests (D-guests): the count above, a way in - nothing for crawlers to index #}
         <p class="rc-muted mb-0">
-            <a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow" data-turbo-frame="_top">{{ 'result_comments.sign_in'|trans }}</a>
+            <a class="text-decoration-none" href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow" data-turbo-frame="_top">{{ 'result_comments.sign_in'|trans }}</a>
         </p>
     {% else %}
         {% if thread.earlier > 0 %}

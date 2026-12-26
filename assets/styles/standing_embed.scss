@@ -10,6 +10,8 @@ $text-muted: $gray-600;
 $blockquote-footer-color: $gray-600;
 // An organiser's website keeps the look it was embedded with
 $focus-ring-color: $primary;
+$link-color: $primary;
+$link-hover-color: darken($primary, 10%);
 @import 'mixins';
 @import 'utilities';
 

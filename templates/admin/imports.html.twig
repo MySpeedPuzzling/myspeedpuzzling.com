@@ -51,7 +51,7 @@
     {% else %}
         {% set rows = [] %}
         {% for batch in batches %}
-            {% set player %}<a href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a>{% endset %}
+            {% set player %}<a class="name-link" href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a>{% endset %}
             {% set file %}<span class="text-break">{{ batch.file_name }}</span> <small class="text-muted">{{ batch.file_kind }}</small>{% endset %}
             {% set state %}
                 {% if batch.undone_at is not null %}
@@ -111,7 +111,7 @@
     {% else %}
         {% set rows = [] %}
         {% for import in imports %}
-            {% set player %}<a href="{{ path('player_profile', {playerId: import.player_id}) }}">{{ import.player_name }}</a>{% endset %}
+            {% set player %}<a class="name-link" href="{{ path('player_profile', {playerId: import.player_id}) }}">{{ import.player_name }}</a>{% endset %}
             {% set file %}<span class="text-break">{{ import.file_name }}</span> <small class="text-muted">{{ import.file_kind ?? import.source }}</small>{% endset %}
             {% set failed %}<span{% if import.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ import.rows_failed }}</span>{% endset %}
             {% set rows = rows|merge([{

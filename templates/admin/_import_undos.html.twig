@@ -1,7 +1,7 @@
 {% set rows = [] %}
 {% for undo in undos %}
     {% set player %}
-        <a href="{{ path('player_profile', {playerId: undo.player_id}) }}">{{ undo.player_name }}</a>
+        <a class="name-link" href="{{ path('player_profile', {playerId: undo.player_id}) }}">{{ undo.player_name }}</a>
         <small class="d-xl-block text-muted text-break">{{ undo.file_name }}</small>
     {% endset %}
     {% set what %}

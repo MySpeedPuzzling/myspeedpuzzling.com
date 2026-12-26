@@ -306,14 +306,14 @@
                 {% embed '_fold.html.twig' with {fold: {title: 'membership.faq.voucher.question'|trans}} %}
                     {% block body %}
                         <p>{{ 'membership.faq.voucher.answer'|trans }}</p>
-                        <p><a href="{{ path('claim_voucher') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'membership.redeem_voucher'|trans }}</a></p>
+                        <p><a class="text-decoration-none" href="{{ path('claim_voucher') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'membership.redeem_voucher'|trans }}</a></p>
                     {% endblock %}
                 {% endembed %}
                 {% if is_web() %}
                     {% embed '_fold.html.twig' with {fold: {title: 'gift_voucher.faq.gift.question'|trans}} %}
                         {% block body %}
                             <p>{{ 'gift_voucher.faq.gift.answer'|trans }}</p>
-                            <p><a href="{{ path('gift_membership') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'gift_voucher.buy_button'|trans }}</a></p>
+                            <p><a class="text-decoration-none" href="{{ path('gift_membership') }}">{{ own_icon('voucher', 'line', 'bi me-1') }}{{ 'gift_voucher.buy_button'|trans }}</a></p>
                         {% endblock %}
                     {% endembed %}
                 {% endif %}

@@ -28,7 +28,7 @@
         <button type="submit" class="btn btn-primary w-100 mt-3"{% if not backup %} data-sign-in-code-target="button"{% endif %}>{{ 'two_factor.challenge.submit'|trans }}</button>
     </form>
 
-    <p class="fs-sm mt-3 mb-2"><a href="{{ path('two_factor_challenge', (return_path ? {return: return_path} : {})|merge(backup ? {} : {backup: 1})) }}" data-turbo-action="replace">{{ (backup ? 'two_factor.challenge.use_app' : 'two_factor.challenge.use_backup')|trans }}</a></p>
+    <p class="fs-sm mt-3 mb-2"><a class="text-decoration-none" href="{{ path('two_factor_challenge', (return_path ? {return: return_path} : {})|merge(backup ? {} : {backup: 1})) }}" data-turbo-action="replace">{{ (backup ? 'two_factor.challenge.use_app' : 'two_factor.challenge.use_backup')|trans }}</a></p>
     <p class="fs-sm text-muted mb-2">{{ 'two_factor.challenge.no_phone'|trans }}</p>
-    <p class="fs-sm mb-0"><a href="{{ path('contact') }}">{{ 'two_factor.challenge.contact'|trans }}</a> · <a href="{{ path('logout') }}" data-turbo="false">{{ 'two_factor.challenge.log_out'|trans }}</a></p>
+    <p class="fs-sm mb-0"><a class="text-decoration-none" href="{{ path('contact') }}">{{ 'two_factor.challenge.contact'|trans }}</a> · <a class="text-decoration-none" href="{{ path('logout') }}" data-turbo="false">{{ 'two_factor.challenge.log_out'|trans }}</a></p>
 {% endblock %}

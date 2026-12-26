@@ -64,7 +64,7 @@
                         <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
                     </div>
                     <p class="home-hero-browse">
-                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }}&nbsp;<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                        <a class="text-decoration-none" href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }}&nbsp;<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                     </p>
                 {% endif %}
             </div>

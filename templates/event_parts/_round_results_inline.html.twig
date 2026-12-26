@@ -49,24 +49,24 @@
         {% if item.watchUrl or item.broadcastWatchUrl or item.analyticsStudioUrl or item.addTimeUrl or (page.officialResultsLink and not unofficial_label) %}
             <p class="ev-round-links ev-results-links">
                 {% if item.watchUrl %}
-                    <a href="{{ item.watchUrl }}" data-round-watch-live>
+                    <a class="text-decoration-none" href="{{ item.watchUrl }}" data-round-watch-live>
                         {%- if item.status.value == 'live' %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_rounds.watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {#- The organiser's YouTube stream (venue-parts.md §3 "As built: B"), next to "Watch live" when both exist -#}
                 {% if item.broadcastWatchUrl %}
-                    <a href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
+                    <a class="text-decoration-none" href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
                         {%- if item.status.value == 'live' and not item.watchUrl %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_broadcast_watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {% if item.addTimeUrl %}
-                    <a href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
+                    <a class="text-decoration-none" href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
                 {% endif %}
                 {#- The organiser's own results elsewhere - the round page's header button, unless its note below carries it -#}
                 {% if page.officialResultsLink and not unofficial_label %}
-                    <a href="{{ page.officialResultsLink }}" target="_blank" rel="noopener">{{ (page.officialResults is null ? 'round_results.official_results' : 'round_results.official.organiser_results')|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
+                    <a class="text-decoration-none" href="{{ page.officialResultsLink }}" target="_blank" rel="noopener">{{ (page.officialResults is null ? 'round_results.official_results' : 'round_results.official.organiser_results')|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
                 {% endif %}
                 {#- For commentators: quiet, after what everybody comes for -#}
                 {% if item.analyticsStudioUrl %}

@@ -7,7 +7,7 @@
         <small class="text-muted">
             {{ purchase.pricePerVoucher }}
             {% if purchase.buyerId %}
-                &bull; <a href="{{ path('player_profile', {playerId: purchase.buyerId}) }}">{{ player_display_name(purchase.buyerName, purchase.buyerCode) }}</a>
+                &bull; <a class="name-link" href="{{ path('player_profile', {playerId: purchase.buyerId}) }}">{{ player_display_name(purchase.buyerName, purchase.buyerCode) }}</a>
             {% endif %}
             &bull; {{ purchase.paidAt|date('d.m.Y') }}
             {% if purchase.quantity > 1 %}&bull; 1 of {{ purchase.quantity }}{% endif %}
@@ -108,7 +108,7 @@
                     {% if not voucher.voucherType.singleUse %}
                         <span class="text-muted">Multiple users</span>
                     {% elseif voucher.usedByName %}
-                        <a href="{{ path('player_profile', {playerId: voucher.usedById}) }}">{{ voucher.usedByName }}</a>
+                        <a class="name-link" href="{{ path('player_profile', {playerId: voucher.usedById}) }}">{{ voucher.usedByName }}</a>
                     {% else %}
                         <span class="text-muted">Unknown</span>
                     {% endif %}

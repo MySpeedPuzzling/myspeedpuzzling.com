@@ -24,7 +24,7 @@
             {{ include('settings/_nav.html.twig', {current: settings_page}, with_context = false) }}
         {% endif %}
         <div class="settings-main">
-            <p class="web-back settings-back{{ settings_parent.always|default(false) ? ' is-always' }}"><a href="{{ settings_parent.url|default(path('settings')) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ settings_parent.label|default('settings.title'|trans) }}</a></p>
+            <p class="web-back settings-back{{ settings_parent.always|default(false) ? ' is-always' }}"><a class="text-decoration-none" href="{{ settings_parent.url|default(path('settings')) }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>{{ settings_parent.label|default('settings.title'|trans) }}</a></p>
             <div class="ns ns-{{ ns_platform }}{{ settings_wide|default(false) ? ' ns-wide' }}" data-testid="settings-{{ settings_page }}"
                  data-controller="settings-page"{% block settings_page_attributes %}{% endblock %}>
                 <h1 class="page-title ns-title">{{ block('settings_title') }}</h1>

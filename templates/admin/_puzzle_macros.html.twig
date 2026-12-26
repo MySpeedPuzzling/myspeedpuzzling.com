@@ -33,7 +33,7 @@
 
 {% macro player(id, name, code) -%}
     {%- if id is not null -%}
-        <a href="{{ path('player_profile', {playerId: id}) }}" target="_blank">{{ player_display_name(name, code) }}</a>
+        <a class="name-link" href="{{ path('player_profile', {playerId: id}) }}" target="_blank">{{ player_display_name(name, code) }}</a>
         {%- if name is not null and code is not null %} <span class="text-muted">#{{ code }}</span>{% endif -%}
     {%- elseif name is not null or code is not null -%}
         {{ player_display_name(name, code) }}

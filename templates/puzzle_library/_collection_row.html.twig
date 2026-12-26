@@ -25,7 +25,7 @@
                 {% if type_name %}<span data-testid="library-collection-type">{{ type_name }}</span>{{ isOwnProfile or is_shared ? ' · ' }}{% endif %}
                 {% if isOwnProfile and is_shared %}
                     {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
-                    <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-primary text-decoration-none" data-testid="library-shared-with">{{ own_icon('shared', 'line', 'bi me-1') }}{{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
+                    <a href="{{ path('collection_sharing', {collectionId: id}) }}" class="library-shared text-decoration-none" data-testid="library-shared-with">{{ own_icon('shared', 'line', 'bi me-1') }}{{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}</a>
                 {% elseif isOwnProfile %}
                     {% if collection.isPublic %}{{ own_icon('public', 'line', 'bi') }}{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %} {{ ((collection.belongsToOrganization ? 'organization_collection.visibility.' : 'collections.visibility.') ~ (collection.isPublic ? 'public' : 'private'))|trans }}
                 {% elseif is_shared %}

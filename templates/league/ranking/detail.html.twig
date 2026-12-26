@@ -33,7 +33,7 @@
 
     <div class="rk-page" data-league-ranking>
         <h1 class="page-title mb-2 text-break" data-league-title>{{ head.name }}</h1>
-        {% if can_manage %}<p class="small mb-2"><a href="{{ path('ranking_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_ranking.manage_link'|trans }}</a></p>{% endif %}
+        {% if can_manage %}<p class="small mb-2"><a class="text-decoration-none" href="{{ path('ranking_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_ranking.manage_link'|trans }}</a></p>{% endif %}
         {% if head.description %}<p class="rk-about text-break" data-league-description>{{ head.description|nl2br }}</p>{% endif %}
 
         {% if preview %}

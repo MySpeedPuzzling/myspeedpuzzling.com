@@ -32,7 +32,7 @@
         {{ include('form/_end.html.twig', {main: 'forms.save'|trans, cancel: in_modal|default(false) and context == 'page' ? {attributes: {'data-bs-dismiss': 'modal'}} : {href: path('puzzle_result_detail', {timeId: time_id})}}, with_context: false) }}
 
         <p class="form-text mb-0 mt-3">
-            <a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a>
+            <a class="text-decoration-none" href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a>
         </p>
     {% endif %}
 </form>

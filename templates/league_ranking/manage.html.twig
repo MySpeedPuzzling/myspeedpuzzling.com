@@ -61,7 +61,7 @@
         <section class="mng-section" data-ranking-top>
             {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.manage.table'|trans, help: 'league_ranking.manage.ranked'|trans({'%ranked%': view.ranked|length, '%not_ranked%': view.notRanked|length})}, with_context: false) }}
             {{ include('league_ranking/_top.html.twig', {people: (view.ranked is empty ? view.notRanked : view.ranked)|slice(0, 10), league_id: league_id, words: view.rules.words}, with_context: false) }}
-            {% if view.ranked|length + view.notRanked|length > 10 %}<p class="mt-2 mb-0"><a href="{{ path('ranking_people', {leagueId: league_id}) }}">{{ 'league_ranking.manage.all_people'|trans }}</a></p>{% endif %}
+            {% if view.ranked|length + view.notRanked|length > 10 %}<p class="mt-2 mb-0"><a class="text-decoration-none" href="{{ path('ranking_people', {leagueId: league_id}) }}">{{ 'league_ranking.manage.all_people'|trans }}</a></p>{% endif %}
         </section>
     {% endif %}
 {% endblock %}

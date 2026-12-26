@@ -50,7 +50,7 @@
                 {% endif %}
                 <div class="min-w-0">
                     <h2 class="h6 mb-1 text-break">
-                        <a href="{{ path('puzzle_detail', {puzzleId: request.puzzleId}) }}" target="_blank">
+                        <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: request.puzzleId}) }}" target="_blank">
                             {{ request.puzzleName }}
                         </a>
                     </h2>
@@ -162,7 +162,7 @@
                     <h2 class="h5 mb-0">Reporter</h2>
                 </div>
                 <div class="card-body px-3 px-md-4">
-                    <a href="{{ path('player_profile', {playerId: request.reporterId}) }}" target="_blank">
+                    <a class="name-link" href="{{ path('player_profile', {playerId: request.reporterId}) }}" target="_blank">
                         {{ player_display_name(request.reporterName, request.reporterCode) }}
                     </a>
                     {% if request.reporterName and request.reporterCode %}

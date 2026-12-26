@@ -51,6 +51,10 @@ that would otherwise be forgotten. Newest section on top.
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
+- [ ] After 28 February: the pages of online events, the displays and results entry get the one link colour. Then `links_as_before` in
+  `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go
+- [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
+  `name-link` (dark, no line), today they have the red of a link
 - [ ] After 28 February, with the online part: "Start at" in the control room cuts off the seconds. The field and its
   `.date-picker-box` take `width: 18rem; max-width: 100%`, the form `min-width: 0` (without it the form grew out of its card
   at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the

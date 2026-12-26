@@ -191,7 +191,7 @@
             }) }}
         {% endif %}
         {% if shows_why %}
-            <p class="pr-see-why mb-0"><a href="{{ insights_see_why_url() }}" data-turbo-frame="_top" data-testid="result-see-why">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}</a></p>
+            <p class="pr-see-why mb-0"><a class="text-decoration-none" href="{{ insights_see_why_url() }}" data-turbo-frame="_top" data-testid="result-see-why">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}</a></p>
         {% endif %}
     </div>
 {% endif %}

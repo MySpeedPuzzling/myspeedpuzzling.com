@@ -124,7 +124,7 @@ main:has(.hf-page) {
         text-decoration: none;
 
         &:hover {
-            color: $primary;
+            color: $primary-ink;
         }
     }
 }
@@ -358,7 +358,7 @@ $hf-chips-fade: 28px;
 
     &:hover {
         background: $gray-100;
-        color: $primary;
+        color: $primary-ink;
     }
 }
 
@@ -426,7 +426,7 @@ $hf-chips-fade: 28px;
 
     &:hover {
         background: $gray-100;
-        color: $primary;
+        color: $primary-ink;
     }
 }
 
@@ -493,7 +493,7 @@ $hf-chips-fade: 28px;
 .hf-since-part {
     max-width: 100%;
     min-width: 0;
-    color: $primary;
+    color: $primary-ink;
     font-weight: $font-weight-medium;
     text-decoration: none;
     // A long part wraps inside itself, never past the screen edge (D-design 14)
@@ -885,7 +885,7 @@ $hf-chips-fade: 28px;
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    color: $primary;
+    color: $primary-ink;
     font-size: .8125rem;
     font-weight: $font-weight-medium;
     text-decoration: none;
@@ -1088,7 +1088,7 @@ $hf-chips-fade: 28px;
     gap: .375rem;
     // 28 px drawn, 44 to tap: the hit area reaches into the card's padding, so "Show all" leaves no empty band under it
     min-height: 28px;
-    color: $primary;
+    color: $primary-ink;
     font-size: .875rem;
     font-weight: $font-weight-semibold;
     text-decoration: none;
@@ -1096,7 +1096,7 @@ $hf-chips-fade: 28px;
 
     &:hover,
     &:focus-visible {
-        color: $primary;
+        color: $primary-ink;
         text-decoration: underline;
         text-underline-offset: .2em;
     }
@@ -2305,7 +2305,7 @@ $hf-moment-beside: 576px;
     margin: .5rem -.75rem 0;
     padding: 0 .75rem;
     border-top: 1px solid $border-color;
-    color: $primary;
+    color: $primary-ink;
     font-size: .8125rem;
     font-weight: $font-weight-medium;
     list-style: none;

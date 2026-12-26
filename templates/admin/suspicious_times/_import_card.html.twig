@@ -15,7 +15,7 @@
         <div class="flex-grow-1 min-w-0">
             <h3 class="h5 mb-1 text-break" id="import-{{ card.batchId }}-title">
                 {{ card.cases }} results of one spreadsheet import by
-                <a href="{{ path('player_profile', {playerId: card.playerId}) }}">{{ player_label }}</a>{% if card.playerName %} <span class="text-muted">#{{ card.playerCode }}</span>{% endif %}
+                <a class="name-link" href="{{ path('player_profile', {playerId: card.playerId}) }}">{{ player_label }}</a>{% if card.playerName %} <span class="text-muted">#{{ card.playerCode }}</span>{% endif %}
                 {% if card.playerPrivate %}<span class="badge bg-light text-dark border"><i class="bi bi-lock-fill" aria-hidden="true"></i> Private profile</span>{% endif %}
             </h3>
             <div class="small text-break" data-testid="time-verification-import-player">
@@ -94,7 +94,7 @@
                     {% for example in card.examples %}
                         <tr data-testid="time-verification-import-example">
                             <td class="text-break">
-                                <a href="{{ path('puzzle_detail', {puzzleId: example.puzzle_id}) }}">{{ example.puzzle_name }}</a>
+                                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: example.puzzle_id}) }}">{{ example.puzzle_name }}</a>
                                 <span class="text-muted">&middot; {{ example.pieces }} pcs{% if example.type != 'solo' %} &middot; {{ example.type == 'duo' ? 'pair' : 'team' }}{% endif %}</span>
                             </td>
                             <td class="text-end text-nowrap">{{ example.seconds is not null ? example.seconds|puzzlingTime : '-' }}</td>

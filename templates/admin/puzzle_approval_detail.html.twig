@@ -36,7 +36,7 @@
                     {{ macros.thumbnail(candidate.image, candidate.puzzleName, 96) }}
                 </div>
                 <div class="min-w-0">
-                    <a href="{{ path('puzzle_detail', {puzzleId: candidate.puzzleId}) }}" target="_blank" class="fw-semibold text-break">{{ candidate.puzzleName }}</a>
+                    <a href="{{ path('puzzle_detail', {puzzleId: candidate.puzzleId}) }}" target="_blank" class="name-link fw-semibold text-break">{{ candidate.puzzleName }}</a>
                     <div class="small text-muted text-break">
                         {{ candidate.manufacturerName ?? 'No brand' }} &bull; {{ candidate.piecesCount }} pieces
                         {% if candidate.ean %}&bull; EAN {{ puzzle_eans(candidate.ean)|join(', ') }}{% endif %}
@@ -99,7 +99,7 @@
                 </div>
                 <div class="min-w-0">
                     <h2 class="h5 mb-1 text-break">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.puzzleName }}</a>
+                        <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.puzzleName }}</a>
                     </h2>
                     <p class="text-muted mb-2 text-break">
                         {{ puzzle.manufacturerName ?? 'No brand' }}

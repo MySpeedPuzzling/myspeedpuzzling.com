@@ -86,7 +86,7 @@
                     {{ include('event_photos/_upload.html.twig', {kind: 'community'}) }}
                 {% else %}
                     {#- A guest: the way to add theirs, back to this page -#}
-                    <p class="ep-upload-guest small" data-testid="event-photos-upload-sign-in">{{ own_icon('photo', 'line', 'bi me-1') }}<a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'event_photos.community.sign_in'|trans }}</a></p>
+                    <p class="ep-upload-guest small" data-testid="event-photos-upload-sign-in">{{ own_icon('photo', 'line', 'bi me-1') }}<a class="text-decoration-none" href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'event_photos.community.sign_in'|trans }}</a></p>
                 {% endif %}
             {% endif %}
             {% if items is empty %}

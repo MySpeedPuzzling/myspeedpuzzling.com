@@ -55,7 +55,7 @@
 
             {# Inside the card's "Why?" for whoever has one #}
             {% if viewer_is_member and is_timed_solo and viewer_is_owner and not (prediction_card.full ?? false) %}
-                <p class="recap-see-why small mb-0"><a href="{{ insights_see_why_url() }}" data-testid="recap-see-why">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}</a></p>
+                <p class="recap-see-why small mb-0"><a class="text-decoration-none" href="{{ insights_see_why_url() }}" data-testid="recap-see-why">{{ own_icon('insights', 'line', 'bi me-1') }}{{ 'insights.see_why'|trans }}</a></p>
             {% endif %}
         </div>
 

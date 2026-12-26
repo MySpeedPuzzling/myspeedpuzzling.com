@@ -330,8 +330,9 @@
                         button: {'data-action': 'puzzle-load-more#load', 'data-puzzle-load-more-target': 'button', 'data-next-url': path('puzzle_search_items', this.loadMoreUrlParameters)},
                         show_all: {'data-action': 'puzzle-load-more#loadAll', 'data-puzzle-load-more-target': 'all', 'data-next-url': path('puzzle_search_items', this.loadMoreUrlParameters|merge({all: 1}))},
                     }, with_context = false) }}
-                    <p class="text-center"><a class="small" href="#top" data-turbo="false">{{ 'back_to_top'|trans }}</a></p>
                 </div>
+                {# Not in the footer: that one is emptied when the last puzzles are here, and then the way up is the longest #}
+                <p class="text-center mt-n3"><a class="btn btn-quiet" href="#top" data-turbo="false"><i class="bi bi-arrow-up" aria-hidden="true"></i> {{ 'back_to_top'|trans }}</a></p>
             {% endif %}
         </div>
     {% endif %}

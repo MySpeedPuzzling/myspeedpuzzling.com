@@ -62,6 +62,8 @@
                                     data-live-action-param="selectDay"
                                     data-live-date-param="{{ cell.date|date('Y-m-d') }}"
                                     aria-pressed="{{ cell.isSelected ? 'true' : 'false' }}"
+                                    {% if cell.isToday %}aria-current="date"{% endif %}
+
                                 >
                                     <span class="activity-calendar-cell-top">
                                         <span class="activity-calendar-cell-number">{{ cell.date|date('j') }}</span>

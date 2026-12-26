@@ -112,7 +112,7 @@ $pstats-soft: $primary-tint;
     font-size: .8125rem;
 
     &.active {
-        border-color: $primary;
+        @include line-chosen;
         background: $pstats-soft;
         color: $pstats-ink;
         font-weight: $font-weight-medium;

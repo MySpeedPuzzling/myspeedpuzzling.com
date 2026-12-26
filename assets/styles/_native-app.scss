@@ -482,7 +482,7 @@ html.native-app {
         }
 
         &.is-current {
-            border-color: $primary;
+            @include line-chosen;
             background: tint-color($primary, 90%);
             color: $gray-900;
             font-weight: $font-weight-semibold;
@@ -492,7 +492,7 @@ html.native-app {
             width: 1.375rem;
             height: 1rem;
             border-radius: 2px;
-            box-shadow: 0 0 0 1px rgba($gray-900, .08);
+            box-shadow: $ring-flag;
         }
     }
 
@@ -630,7 +630,7 @@ html.native-app {
         }
 
         .native-menu-chip[aria-current="page"] {
-            border-color: $primary;
+            @include line-chosen;
             background: tint-color($primary, 90%);
             color: $gray-900;
         }

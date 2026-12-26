@@ -59,8 +59,9 @@
         <span class="cmp-capline__count" data-testid="comparison-cap">{{ 'comparison.line_up.count'|trans({'%count%': this.lineUpCount, '%cap%': this.cap}) }}</span>
         {% if this.clearableCount > 0 and not this.isPreview %}
             <span aria-hidden="true">·</span>
-            {# At once, with Undo in the message; asks first (assets/question.js) when somebody could not come back #}
-            <button type="button" class="link-button link-button--quiet" title="{{ 'comparison.line_up.clear_title'|trans }}"
+            {# At once, with Undo in the message; asks first (assets/question.js) when somebody could not come back. The
+               id is another one then: the redraw must bring a new button, an onclick added to the old one would run after the action #}
+            <button type="button" id="{{ this.clearAsking ? 'comparison-clear-asks' : 'comparison-clear' }}" class="link-button link-button--quiet" title="{{ 'comparison.line_up.clear_title'|trans }}"
                 data-action="live#action" data-live-action-param="clear"
                 {%- if this.clearAsking %}
                 data-live-asked-param="true"

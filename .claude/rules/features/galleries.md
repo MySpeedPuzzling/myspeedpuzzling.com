@@ -166,7 +166,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `GalleryAccessCanaryTest`, `BlocklistCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `PrivateProfileCanaryTest`,
   `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `MembershipBenefitsTemplateTest`. New gallery from "Add to gallery":
   a private owner's warning names N (`GetGalleryEligibleResults::countsForNewGallery()`, D5).
-- **Chosen people, profile, prompt, reports (G3)**: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`,
+- **Chosen people, profile, prompt, reports (G3)**: `ShareGalleryWith` / `StopSharingGalleryWith` (Undo: `PutGalleryViewerBack`, `docs/features/undo.md`; lock `gallery-<id>`,
   ≤ 200, no block check on write) + `GetGalleryViewers` (a person private to the owner = masked row, as in
   `GetCollectionViewers`); `gallery_sharing` `/{_locale}/my-galleries/{id}/people`
   (+ `/people/{playerId}/add|remove|allow-profile`; "X won't see it" + Add to my list = `AllowPrivateProfileViewer`

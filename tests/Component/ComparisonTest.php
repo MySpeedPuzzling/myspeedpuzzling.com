@@ -198,6 +198,7 @@ final class ComparisonTest extends WebTestCase
         self::assertCount(1, $clear);
         self::assertNull($clear->attr('data-turbo-confirm'));
         self::assertNull($clear->attr('onclick'));
+        self::assertSame('comparison-clear', $clear->attr('id'));
 
         $crawler = $component->call('clear')->render()->crawler();
         self::assertSame(['You'], self::chipNames($crawler));
@@ -252,6 +253,7 @@ final class ComparisonTest extends WebTestCase
         self::assertSame('destructive', $clear->attr('data-native-confirm-style'));
         self::assertStringContainsString('askFirstOnClick(event)', (string) $clear->attr('onclick'), 'The question comes before the live action');
         self::assertSame('true', $clear->attr('data-live-asked-param'));
+        self::assertSame('comparison-clear-asks', $clear->attr('id'), 'A new button: an onclick the redraw adds to the old one runs after the action');
 
         $crawler = $component->call('clear', ['asked' => true])->render()->crawler();
         self::assertSame(2, $this->lineUpSize(PlayerFixture::PLAYER_WITH_STRIPE));

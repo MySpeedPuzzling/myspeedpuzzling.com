@@ -70,7 +70,7 @@ by the owner") only while her Solved puzzles list is public to everybody - a sha
   most `CollectionViewer::MAX_PER_COLLECTION` (200) per collection (`CollectionViewersLimitReached`). A block is
   deliberately not checked: a refusal would give an admin-imposed block away; the row is ignored while any block
   stands.
-- `StopSharingCollectionWith(ownerId, ?collectionId, viewerId)`: removes the row if there is one.
+- `StopSharingCollectionWith(ownerId, ?collectionId, viewerId)`: removes the row if there is one. At once, with Undo (`PutCollectionViewerBack`, `docs/features/undo.md`).
 - Switching away from Shared keeps the list (shown on the sharing page with a note that it counts only while the
   collection is "Only people I choose").
 

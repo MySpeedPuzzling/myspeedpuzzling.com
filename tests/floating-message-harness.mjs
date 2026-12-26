@@ -84,6 +84,14 @@ const link = '<div data-floating-message-action><a href="#" data-action="toast#u
 await append('Moved', link);
 facts.withAction = await stays();
 
+// Drawn by the server and handed over by a Live component (_undo_message.html.twig)
+const drawnMessage = document.getElementById('floating-message-template').content.firstElementChild.cloneNode(true);
+drawnMessage.querySelector('[data-floating-message-text]').textContent = 'Left the line-up';
+drawnMessage.insertAdjacentHTML('beforeend', link);
+document.dispatchEvent(new CustomEvent('toast:show', { detail: { html: drawnMessage.outerHTML } }));
+await settle();
+facts.drawn = [shown(), await stays()];
+
 await append('Moved', link);
 document.querySelector('.floating-message a').focus();
 await pass(15000);

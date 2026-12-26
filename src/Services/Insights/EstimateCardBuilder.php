@@ -63,7 +63,7 @@ readonly final class EstimateCardBuilder
             ?? $choices->defaultTabKind();
 
         if ($tab !== LineUpKind::Solo && $lineUp === null) {
-            $lineUp = self::ofKind($choices->byTeamId($teamId), $tab)
+            $lineUp = self::ofKind($choices->byTeamId($teamId) ?? $choices->archivedByTeamId($teamId), $tab)
                 ?? self::ofKind($choices->byTeamId($viewer->estimatesLineUp?->teamId), $tab)
                 ?? $choices->defaultOf($tab);
         }

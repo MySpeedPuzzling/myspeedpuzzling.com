@@ -20,7 +20,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *   ones with a member blocked either way and without the ones they archived (the picker's shortcuts rule);
  * - the default pair / team = the first of its kind; the tab the puzzle page opens on = their habit of the last 30 days;
  * - "Choose people…": a new line-up only from visible, registered co-puzzlers with a solo pace (no guest - no pace of
- *   their own), never one blocked either way; the same people as an existing team = that team.
+ *   their own), never one blocked either way; the same people as an existing team = that team, an archived one too:
+ *   archived means "not among my shortcuts", its history stays theirs.
  *
  * Memoised per request (one statement on the puzzle page however often it is asked) - ResetInterface for worker mode.
  */
@@ -116,7 +117,9 @@ final class ViewerLineUps implements ResetInterface
 
         $lineUp = LineUp::create(teamId: null, playerIds: $playerIds, guestCount: 0, name: null, members: $members);
 
-        foreach ($this->forViewer($viewer)->lineUps as $existing) {
+        $choices = $this->forViewer($viewer);
+
+        foreach ([...$choices->lineUps, ...$choices->archived] as $existing) {
             if ($existing->guestCount === 0 && $existing->playerIds === $lineUp->playerIds) {
                 return $existing;
             }
@@ -137,8 +140,10 @@ final class ViewerLineUps implements ResetInterface
     {
         $existing = [];
 
-        foreach ($this->forViewer($viewer)->ofKind(LineUpKind::Pair) as $pair) {
-            if ($pair->guestCount === 0) {
+        $choices = $this->forViewer($viewer);
+
+        foreach ([...$choices->lineUps, ...$choices->archived] as $pair) {
+            if ($pair->kind() === LineUpKind::Pair && $pair->guestCount === 0) {
                 $existing[implode('|', $pair->playerIds)] = $pair;
             }
         }
@@ -201,14 +206,10 @@ final class ViewerLineUps implements ResetInterface
         }
 
         $lineUps = [];
+        $archived = [];
 
         foreach ($teams as $teamId => $team) {
-            // Kept out of the viewer's shortcuts (PuzzlingTeamArchive) - the picker's rule
-            if ($team['archived']) {
-                continue;
-            }
-
-            $lineUps[] = LineUp::create(
+            $lineUp = LineUp::create(
                 teamId: $teamId,
                 playerIds: $team['playerIds'],
                 guestCount: $team['guests'],
@@ -216,7 +217,15 @@ final class ViewerLineUps implements ResetInterface
                 members: $team['members'],
                 resultsTogether: $team['count'],
                 lastTogetherAt: $team['last'] !== null ? new DateTimeImmutable($team['last']) : null,
+                archived: $team['archived'],
             );
+
+            // Kept out of the viewer's shortcuts (PuzzlingTeamArchive) - the picker's rule
+            if ($team['archived']) {
+                $archived[] = $lineUp;
+            } else {
+                $lineUps[] = $lineUp;
+            }
         }
 
         $defaultPair = null;
@@ -236,7 +245,7 @@ final class ViewerLineUps implements ResetInterface
             $tab = LineUpKind::Solo;
         }
 
-        return new ViewerLineUpChoices($lineUps, $defaultPair, $defaultTeam, $tab->value, self::kinds($rows[0]['habit']));
+        return new ViewerLineUpChoices($lineUps, $defaultPair, $defaultTeam, $tab->value, self::kinds($rows[0]['habit']), $archived);
     }
 
     /**

@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Value\LineUpKind;
  * docs/features/pair-team-predictions/README.md D2, D3, D7):
  * - `lineUps` in the co-puzzler picker's order (last 30 days latest first, then how often) - none with a member blocked
  *   either way, none the viewer archived (kept out of their shortcuts like in the picker);
+ * - `archived` those the viewer archived: no surface offers them, the people picked in "Choose people…" find theirs again
+ *   with its history (ViewerLineUps::newLineUp());
  * - `defaultPair` / `defaultTeam` the first of each kind in that order;
  * - `defaultTab` the kind of most of the viewer's last 30 days' results - solo on a tie or without results, and solo
  *   when that kind has no line-up to show;
@@ -23,6 +25,7 @@ readonly final class ViewerLineUpChoices
     /**
      * @param list<LineUp> $lineUps
      * @param list<LineUpKind> $kinds
+     * @param list<LineUp> $archived
      */
     public function __construct(
         public array $lineUps,
@@ -30,6 +33,7 @@ readonly final class ViewerLineUpChoices
         public null|LineUp $defaultTeam,
         public string $defaultTab,
         public array $kinds = [],
+        public array $archived = [],
     ) {
     }
 
@@ -61,11 +65,28 @@ readonly final class ViewerLineUpChoices
      */
     public function byTeamId(null|string $teamId): null|LineUp
     {
+        return self::find($this->lineUps, $teamId);
+    }
+
+    /**
+     * An archived line-up by the team id its row in "Choose people…" carries - for what the viewer just picked, never for
+     * a stored setting or a default
+     */
+    public function archivedByTeamId(null|string $teamId): null|LineUp
+    {
+        return self::find($this->archived, $teamId);
+    }
+
+    /**
+     * @param list<LineUp> $lineUps
+     */
+    private static function find(array $lineUps, null|string $teamId): null|LineUp
+    {
         if ($teamId === null || $teamId === '') {
             return null;
         }
 
-        foreach ($this->lineUps as $lineUp) {
+        foreach ($lineUps as $lineUp) {
             if ($lineUp->teamId !== null && strtolower($lineUp->teamId) === strtolower($teamId)) {
                 return $lineUp;
             }

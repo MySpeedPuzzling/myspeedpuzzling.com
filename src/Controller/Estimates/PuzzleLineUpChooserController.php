@@ -67,7 +67,8 @@ final class PuzzleLineUpChooserController extends AbstractController
         // The line-up the card shows when it was built in "Choose people…" (no team id): its codes come along, so the
         // chooser lists it ticked instead of ticking the default (docs/features/pair-team-predictions/README.md D7)
         $codes = EstimateCardRequest::fromQuery($request->query->all()['with'] ?? null);
-        $shown = $codes !== [] ? $this->viewerLineUps->newLineUp($viewer, $codes) : null;
+        // An archived one picked there is not among the choices either
+        $shown = $codes !== [] ? $this->viewerLineUps->newLineUp($viewer, $codes) : $choices->archivedByTeamId($teamId);
         $shown = $shown !== null && $shown->kind() === $kind ? $shown : null;
 
         $people = null;

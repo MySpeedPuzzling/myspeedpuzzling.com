@@ -771,6 +771,84 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringContainsString('with Tom Lineup', $page->filter('[data-testid="estimate-card-line-up"]')->text());
     }
 
+    /**
+     * Archived = "not among my shortcuts": no surface offers the pair, a stored choice of it does not count
+     */
+    public function testAnArchivedPairIsNeverOfferedOrTickedByItself(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$annaPair, , $tomPair] = $this->seedLineUps(withSecondPair: true);
+        self::assertNotNull($tomPair);
+        $this->archive($annaPair, self::MEMBER);
+        // Chosen before it was archived
+        $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = :team WHERE id = :id', ['team' => $annaPair, 'id' => self::MEMBER]);
+
+        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair', server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('with Tom Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+
+        $rows = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser'])->filter('[data-testid="line-up-row"]');
+        self::assertCount(1, $rows);
+        self::assertStringContainsString('with Tom Lineup', $rows->text());
+
+        $people = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        self::assertStringContainsString('with Tom Lineup', $people->filter('[data-testid="line-up-row"][aria-current="true"]')->text());
+    }
+
+    public function testAnArchivedPairPickedInChoosePeopleComesWithItsHistory(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$annaPair] = $this->seedLineUps();
+        $this->archive($annaPair, self::MEMBER);
+        $annaCode = strtoupper($this->codeOf($this->playerNamed('Anna Lineup')));
+        $this->startCountingQueries($browser);
+
+        $people = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair&people=1', server: ['HTTP_TURBO_FRAME' => 'line-up-chooser']);
+        $anna = $people->filter('[data-testid="line-up-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Anna Lineup'));
+        self::assertStringContainsString('12 together', $anna->text());
+        self::assertNull($anna->attr('aria-current'));
+        self::assertSame(1, $this->statementsWith($browser, 'habit AS ('), 'the archived ones come in the same statement');
+
+        $card = $browser->request('GET', (string) $anna->attr('href'), server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('with Anna Lineup', $card->filter('[data-testid="estimate-card-line-up"]')->text());
+        self::assertStringNotContainsString('Not puzzled together yet', $card->text());
+
+        // The list opened from that card has it, ticked, while it is the one shown
+        $url = (string) $card->filter('[data-testid="estimate-card-line-up"]')->attr('data-line-up-sheet-url-value');
+        $shown = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'line-up-chooser'])->filter('[data-testid="line-up-row"]');
+        self::assertCount(1, $shown);
+        self::assertSame('true', $shown->attr('aria-current'));
+
+        // Its code in the address is the same pair
+        $card = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=pair&with=' . $annaCode, server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+        self::assertStringContainsString('team=' . $annaPair, (string) $card->filter('[data-testid="estimate-card-line-up"]')->attr('data-line-up-sheet-url-value'));
+    }
+
+    public function testAnArchivedPairWithABlockIsNotFoundAgain(): void
+    {
+        foreach ([true, false] as $viewerBlocks) {
+            $browser = $this->browser(self::MEMBER);
+            $other = $this->seedPlayer('Canary Archived ' . ($viewerBlocks ? 'A' : 'B'));
+            $this->seedBaseline($other, 500, 3000);
+            $pair = $this->seedTeam([self::MEMBER, $other]);
+            $this->seedTime(self::MEMBER, PuzzleFixture::PUZZLE_500_03, 2400, TestClock::now()->modify('-2 days'), teamId: $pair);
+            $this->archive($pair, self::MEMBER);
+            $viewerBlocks ? $this->seedBlock(self::MEMBER, $other) : $this->seedBlock($other, self::MEMBER);
+
+            foreach (
+                [
+                '/estimate-card?tab=pair&team=' . $pair => 'estimate-card',
+                '/estimate-card?tab=pair&with=' . strtoupper($this->codeOf($other)) => 'estimate-card',
+                '/line-ups?kind=pair&team=' . $pair => 'line-up-chooser',
+                '/line-ups?kind=pair&people=1' => 'line-up-chooser',
+                ] as $path => $frame
+            ) {
+                $browser->request('GET', '/en/puzzle/' . self::PUZZLE . $path, server: ['HTTP_TURBO_FRAME' => $frame]);
+                self::assertResponseIsSuccessful($path);
+                self::assertStringNotContainsString('Canary Archived', (string) $browser->getResponse()->getContent(), $path);
+            }
+        }
+    }
+
     public function testChoosePeopleOnTheTeamTabMakesOneTeamOfTheTickedPeople(): void
     {
         $browser = $this->browser(self::MEMBER);

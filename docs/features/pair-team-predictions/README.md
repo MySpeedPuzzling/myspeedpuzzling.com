@@ -315,7 +315,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
     comma-separated value (`with` / `estimates_with`, `EstimateCardRequest::fromQuery()` reads both forms).
   - A filter field from 8 people (accents ignored, `line_up_people_controller.js`).
   - **The chooser follows a built line-up**: the card's chip link carries its codes (`with`), the chooser lists it
-    first and ticks it (before: the default pair stayed ticked while the card showed someone else). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
+    first and ticks it (before: the default pair stayed ticked while the card showed someone else). Archived teams are not line-ups: never offered, a default or a stored
+    choice; only their people picked in "Choose people…" bring the team back with its history (`ViewerLineUpChoices::$archived`), nobody blocked
+    either way. A private partner is `#CODE` as in the co-puzzler picker (both
   accepted).
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
   Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a

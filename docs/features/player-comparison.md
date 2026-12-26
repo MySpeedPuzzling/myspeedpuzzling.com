@@ -195,6 +195,9 @@ N puzzles in common, solves this month. "Add to line-up" / "Roll again". No cand
 - Compare page query count is **identical at 2 and 10 subjects**: line-up + one aggregate statement (all
   subject×puzzle rows, filters applied, ≤ ~9k rows worst case, measured 20-50 ms) + one hydration statement for the
   50 shown puzzles (+ list insights for members). Builder/sort/summary/charts in PHP.
+- "Which try" numbers the times inside that one statement. Measured on a production copy (2026-12-26, a busy machine, the
+  fastest of 15 runs, ten heaviest players): fastest 56 ms, 2nd 35, 3rd 28, repeats 44; last 12 months 32, 27, 26, 35, with
+  five hidden players 31, 32, 29, 40. Two typical players ≤ 1.2 ms. Estimated cost ≤ 28k, far below jit_above_cost.
 - Profile, team and every other page: **+0 queries** for the launcher/header state.
 - No new index needed (`custom_pst_intelligence`, `idx … puzzling_team_id` cover it).
 

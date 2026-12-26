@@ -3832,7 +3832,7 @@ recap_progress:
   "membership_required":
     "title": "Odemkni si neomezené sbírky"
     "message": "S členstvím si puzzle uspořádáš do neomezeného množství sbírek!"
-    "toast": "Vytváření sbírek vyžaduje aktivní členství."
+    "toast": "Přidávání do dalších sbírek je součástí členství."
     "help_text": "Chceš si uspořádat puzzle do více sbírek?"
     "only_main": "Přidávání do dalších sbírek je součástí členství. Vše vyplněné tu zůstalo: ulož formulář znovu a puzzle se přidá do „%collection%“."
     "unlock_link": "Odemknout s členstvím"

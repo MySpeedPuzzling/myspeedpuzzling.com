@@ -88,7 +88,8 @@ final class AddPuzzleToCollectionController extends AbstractController
         $hasActiveMembership = $loggedPlayer->activeMembership;
 
         // Get available collections for this puzzle (excluding ones puzzle is already in)
-        $collections = $this->getPlayerCollections->byPlayerId($loggedPlayer->playerId, true);
+        // Without a membership only the main one, the form type refuses another
+        $collections = $hasActiveMembership ? $this->getPlayerCollections->byPlayerId($loggedPlayer->playerId, true) : [];
         // A list that has it only as finished offers itself again: adding it once more opens it (AddPuzzleToCollectionHandler)
         $existingCollectionItems = array_filter(
             $this->collectionItemRepository->findByPlayerAndPuzzle($loggedPlayer->playerId, $puzzleId),
@@ -144,6 +145,7 @@ final class AddPuzzleToCollectionController extends AbstractController
         $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, [
             'collections' => $collectionChoices,
             'collection_looks' => CollectionLook::pickerLooks($collections, $loggedPlayer),
+            'has_active_membership' => $hasActiveMembership,
         ]);
         $form->handleRequest($request);
 
@@ -178,11 +180,6 @@ final class AddPuzzleToCollectionController extends AbstractController
 
             // Check if we need to create a new collection
             if ($collectionId !== null && Uuid::isValid($collectionId) === false) {
-                // Check if user has active membership to create collections
-                if ($hasActiveMembership === false) {
-                    return $this->notAdded($request, $puzzleId, $this->translator->trans('collections.membership_required.toast'));
-                }
-
                 // Generate new UUID for the collection
                 $newCollectionId = Uuid::uuid7()->toString();
 
@@ -290,7 +287,18 @@ final class AddPuzzleToCollectionController extends AbstractController
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
-        // Handle GET - show modal/form
+        // The one-tap button has no form to come back to, it only ever sends the main collection
+        if (
+            $form->isSubmitted()
+            && $hasActiveMembership === false
+            && $form->get('collection')->getErrors()->count() > 0
+            && self::answersWithStream($request)
+            && $request->headers->get('Turbo-Frame') !== 'modal-frame'
+        ) {
+            return $this->notAdded($request, $puzzleId, $this->translator->trans('collections.membership_required.toast'));
+        }
+
+        // The modal/form: to fill in, or refused with everything still in it
         $templateParams = [
             'puzzle' => $puzzle,
             'form' => $form,

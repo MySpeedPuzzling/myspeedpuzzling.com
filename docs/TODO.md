@@ -79,7 +79,8 @@ that would otherwise be forgotten. Newest section on top.
   would have to stand inside the Live component, between the card and the list, where a re-render touches their open panels. `reading-flow: flex-visual`
   does not help, the parts stand in `display: contents` boxes (tried in Chrome 159)
 - [ ] No result of one's own in Solo, but one in a pair or a team: say it in the place of "my best" ("Your result", pair icon, "In a pair · 25:10"), a tap switches the kind
-- [ ] Without a membership a puzzle where only pairs have a time opens on Pair; a relax or unfinished solo result of one's own then waits behind the Solo tab
+- [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
+  Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 - [ ] "Pending proposal" into the Details for players (a moderator keeps it in the head), together with the new place of "Help improve this puzzle"
 - [ ] The hint "Help improve this puzzle" goes on asking after a suggestion was sent, although the page knows that one waits: with the part that builds its new place
 

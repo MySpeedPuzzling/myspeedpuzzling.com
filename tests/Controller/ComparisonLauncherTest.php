@@ -116,6 +116,7 @@ final class ComparisonLauncherTest extends WebTestCase
             '/en/edit-profile/change-password',
             '/en/messages/' . ConversationFixture::CONVERSATION_MARKETPLACE,
             '/en/feedback',
+            '/en/report/player/' . PlayerFixture::PLAYER_REGULAR,
             '/en/feature-requests/new',
             '/en/create-collection',
             '/en/collection/' . CollectionFixture::COLLECTION_STRIPE_TREFL . '/organization',

@@ -339,7 +339,8 @@ to three listings have nothing above them (the own one does not count).
 **Form** `FormType\PartnerListingFormType` / `FormData\PartnerListingFormData` + `_listing_form.html.twig` (modal
 `_listing_form_modal.html.twig`, page `listing_form.html.twig`): hidden `listingId` (UUIDv7, kept on a 422), "I am" (only
 when the event has a team round), group size + "we need" (prefilled `teamSize - 2`), "Looking for" (offered kinds only;
-`partner_listing_form_controller.js` turns "a pair partner" off for a group), goal, preset chips (≤ 4), "your own words"
+`partner_listing_form_controller.js` turns "a pair partner" off for a group), goal (optional; "Clear selection" on its line takes a chosen one back, a
+form without a goal empties the saved one), preset chips (≤ 4), "your own words"
 = one comma-separated text input (`partner_strengths_controller.js` makes chips of it; suggestions = the event's chips
 from the finder page's `data-partner-finder-custom-chips` + preset labels), languages (TomSelect, ≤ 4, prefilled from
 `CountryLanguage` + English), note with counter, consent line (going / managed registration / edit).

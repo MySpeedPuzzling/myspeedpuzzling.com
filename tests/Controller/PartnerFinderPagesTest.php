@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PartnerGoal;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Field\FormField;
@@ -174,6 +175,37 @@ final class PartnerFinderPagesTest extends WebTestCase
         self::assertSame($listingId, self::field($crawler->selectButton('Save')->form(), 'partner_listing_form[listingId]')->getValue());
     }
 
+    /**
+     * "Clear selection" unticks the goal in the page (partner_listing_form_controller.js): the form then sends no goal at all
+     */
+    public function testAnEditWithoutAGoalEmptiesTheSavedOne(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $form = $browser->request('GET', self::FORM)->selectButton('List me')->form();
+        $pair = self::field($form, 'partner_listing_form[lookingFor][0]');
+        self::assertInstanceOf(ChoiceFormField::class, $pair);
+        $pair->tick();
+        $form['partner_listing_form[goal]'] = PartnerGoal::TopResult->value;
+        $browser->submit($form);
+        self::assertResponseRedirects(self::FINDER, 303);
+        self::assertSame(PartnerGoal::TopResult->value, $this->savedGoal());
+
+        $crawler = $browser->request('GET', self::FORM);
+        $clear = $crawler->filter('[data-partner-listing-form-target="clearGoal"]');
+        self::assertStringContainsString('invisible', (string) $clear->attr('class'), 'without the script there is nothing it could do');
+        self::assertSame("Clear selection: I'm going for", $clear->attr('aria-label'));
+
+        $form = $crawler->selectButton('Save')->form();
+        self::assertSame(PartnerGoal::TopResult->value, self::field($form, 'partner_listing_form[goal]')->getValue());
+        $form->remove('partner_listing_form[goal]');
+        $browser->submit($form);
+        self::assertResponseRedirects(self::FINDER, 303);
+        self::assertNull($this->savedGoal());
+        self::assertCount(0, $browser->request('GET', self::FORM)->filter('input[name="partner_listing_form[goal]"][checked]'));
+    }
+
     public function testAGroupLookingForAPairIsRefusedOnTheLookingForField(): void
     {
         $browser = self::createClient();
@@ -324,6 +356,18 @@ final class PartnerFinderPagesTest extends WebTestCase
         self::assertStringContainsString('teamed up with you for Partner Finder Open', $content);
         self::assertStringContainsString('Close your listing', $content);
         self::assertNull($connection->fetchOne('SELECT closed_at FROM partner_listing WHERE id = :id', ['id' => PartnerFinderFixture::LISTING_FAVORITES_TEAM]));
+    }
+
+    private function savedGoal(): null|string
+    {
+        /** @var false|null|string $goal */
+        $goal = self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT goal FROM partner_listing WHERE competition_id = :competitionId AND player_id = :playerId',
+            ['competitionId' => PartnerFinderFixture::COMPETITION_PARTNER_FINDER_OPEN, 'playerId' => PlayerFixture::PLAYER_ADMIN],
+        );
+        self::assertNotFalse($goal, 'The listing is saved');
+
+        return $goal;
     }
 
     private static function lookingForFieldset(Crawler $crawler): Crawler

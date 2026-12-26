@@ -129,7 +129,7 @@ final class CollectionOrderOnPagesTest extends WebTestCase
         self::assertCount(3, $page->filter('[data-library-handle]'));
         self::assertCount(2, $page->filter('[data-testid="library-list-locked"][data-bs-target="#membersExclusiveModal"]'), 'Lend & borrow, Sell & swap');
         self::assertSame('#membersExclusiveModal', $page->filter('[data-testid="library-create"]')->attr('data-bs-target'));
-        self::assertSame('Create collection (Members only)', $page->filter('[data-testid="library-create"]')->text(), 'The lock in words, for a screen reader');
+        self::assertSame('Create Collection (Members)', $page->filter('[data-testid="library-create"]')->text(), 'The lock in words, for a screen reader');
         self::assertCount(0, $page->filter('[data-testid="default-collection-badge"]'));
 
         $this->save([CollectionFixture::COLLECTION_PRIVATE, CollectionFixture::COLLECTION_FAVORITES, CollectionOrder::MAIN], '/en/puzzle-library/' . $owner);

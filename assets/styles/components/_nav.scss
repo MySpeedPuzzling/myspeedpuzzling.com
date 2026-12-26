@@ -33,7 +33,7 @@
     &::before {
       position: absolute;
       display: block;
-      bottom: 0;
+      bottom: $nav-tabs-border-width; // on the row's own line, a row that slides would cut it
       left: 0;
       width: 100%;
       height: 3px; // the shared tabs' line (_tabs.scss): it alone marks the chosen one, the words are dark

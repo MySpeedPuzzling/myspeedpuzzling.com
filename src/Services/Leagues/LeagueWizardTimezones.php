@@ -7,9 +7,10 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
- * The time zones a league wizard place may be in (creation-wizard.md "A league"): the IANA list, a country's own zones
+ * The time zones a league wizard place may be in (creation-wizard.md "A league"): the listed zones (TimezoneIdentifier), a country's own
  * first. A country with one zone fills it in; a country with several (US, Canada, Australia, Brazil, Mexico, Russia…)
  * makes the organiser choose - a night typed as 19:00 is stored in the place's own zone, never guessed. Pure.
  */
@@ -21,15 +22,7 @@ final readonly class LeagueWizardTimezones
      */
     public static function ofCountry(null|string $countryCode): array
     {
-        if ($countryCode === null || preg_match('/^[a-z]{2}$/', $countryCode) !== 1) {
-            return [];
-        }
-
-        try {
-            return DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, strtoupper($countryCode));
-        } catch (\ValueError) {
-            return [];
-        }
+        return TimezoneIdentifier::ofCountry($countryCode);
     }
 
     /**
@@ -89,7 +82,7 @@ final readonly class LeagueWizardTimezones
 
     public static function isZone(string $zone): bool
     {
-        return in_array($zone, DateTimeZone::listIdentifiers(), true);
+        return TimezoneIdentifier::isListed($zone);
     }
 
     /**
@@ -99,7 +92,7 @@ final readonly class LeagueWizardTimezones
     {
         $choices = [];
 
-        foreach (DateTimeZone::listIdentifiers() as $zone) {
+        foreach (TimezoneIdentifier::all() as $zone) {
             $choices[str_replace('_', ' ', $zone)] = $zone;
         }
 

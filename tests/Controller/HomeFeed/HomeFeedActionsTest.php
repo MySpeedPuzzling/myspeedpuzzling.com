@@ -348,6 +348,14 @@ final class HomeFeedActionsTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/hub/feed?chip=all&seen=done');
         self::assertCount(0, $crawler->filter('#feed-caught-up'));
+
+        // Chile's first zone by name is younger than the ICU of many servers, and a formatter throws for it: the time of
+        // the last visit is printed all the same (WEB-K5)
+        $database->executeStatement("UPDATE player SET country = 'cl', timezone = NULL WHERE id = :player", ['player' => self::VIEWER]);
+        $database->executeStatement('UPDATE feed_settings SET seen_until_at = ' . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE player_id = :player", ['player' => self::VIEWER]);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression('/\d{2}:\d{2}/', $crawler->filter('.hf-nothing-new-when')->text());
     }
 
     public function testAGuestsRowsAreCachedWithTheirReadMark(): void

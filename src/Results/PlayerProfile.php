@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\LineUpMember;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
 use SpeedPuzzling\Web\Value\SkillTier;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
  * @phpstan-type PlayerProfileRow array{
@@ -592,7 +593,8 @@ readonly final class PlayerProfile
             skillTier: isset($row['skill_tier']) ? SkillTier::tryFrom((int) $row['skill_tier']) : null,
             emailUndeliverable: $emailUndeliverable,
             emailVerificationReminder: $emailVerificationReminder,
-            timezone: $row['timezone'] ?? null,
+            // As it can be printed (a stored zone may be newer than ICU, or an old name by now); one nothing is known of stays
+            timezone: TimezoneIdentifier::normalize($row['timezone'] ?? null) ?? $row['timezone'] ?? null,
             birthYear: isset($row['birth_year']) ? (int) $row['birth_year'] : null,
             defaultCollectionId: $row['default_collection_id'] ?? null,
             showNewResultPhotos: (bool) ($row['show_new_result_photos'] ?? false),

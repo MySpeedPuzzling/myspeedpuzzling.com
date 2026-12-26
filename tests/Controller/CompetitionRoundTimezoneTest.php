@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\ReadsRoundAutomaticReveal;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -41,6 +42,11 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
 
         $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
         $this->assertResponseIsSuccessful();
+
+        // Only zones that can be printed later
+        $offered = array_filter($browser->getCrawler()->filter('select[name="competition_round_form[timezone]"] option')->extract(['value']));
+        self::assertSame([], array_diff($offered, TimezoneIdentifier::all()));
+        self::assertGreaterThan(400, count($offered));
 
         $browser->submitForm('Add round', [
             'competition_round_form[name]' => 'Chicago Solo',

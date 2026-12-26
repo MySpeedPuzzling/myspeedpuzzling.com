@@ -42,6 +42,11 @@ final class AffiliateDashboardControllerTest extends WebTestCase
         $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE affiliate_payout SET payout_amount_cents = payout_amount_cents + 123400');
         self::assertStringStartsWith('2469.20 EUR', $browser->request('GET', '/en/referral-program')->filter('[data-testid="referral-earned"]')->text());
         self::assertStringContainsString('2469,20 EUR', $browser->request('GET', '/de/referral-program')->filter('[data-testid="referral-earned"]')->text());
+
+        // The clicks by day are printed in the player's zone, also in one ICU may not know yet
+        $browser->getContainer()->get(Connection::class)->executeStatement("UPDATE player SET timezone = 'America/Coyhaique' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $browser->request('GET', '/en/referral-program');
+        $this->assertResponseIsSuccessful();
     }
 
     public function testASuspendedAffiliateReadsItInsteadOfTheirLink(): void

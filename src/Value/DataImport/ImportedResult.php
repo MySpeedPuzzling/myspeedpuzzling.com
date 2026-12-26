@@ -89,11 +89,7 @@ readonly final class ImportedResult
      */
     public static function zoneOf(Player $player): string
     {
-        if ($player->timezone !== null && TimezoneIdentifier::isListed($player->timezone)) {
-            return $player->timezone;
-        }
-
-        return CountryCode::fromCode($player->country)?->defaultTimezone() ?? 'UTC';
+        return TimezoneIdentifier::normalize($player->timezone) ?? CountryCode::fromCode($player->country)?->defaultTimezone() ?? 'UTC';
     }
 
     /**

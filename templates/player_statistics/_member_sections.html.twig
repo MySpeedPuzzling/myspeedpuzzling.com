@@ -154,13 +154,15 @@
     {% if records is not null %}
         <section class="pstats-card" aria-labelledby="pstats-records-title">
             {{ stats.head('statistics.page.records.title'|trans, 'pstats-records-title', '', filter_note) }}
+            {# Two facts under a number: on a narrow phone the line breaks between them, never inside a date or a time #}
+            {% set biggest_sub %}<span class="facts-line facts-line--auto"><span>{{ records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans }}</span><span class="text-nowrap">{{ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'compact') }}</span></span>{% endset %}
             {% set numbers = [{
                 label: 'statistics.page.records.biggest'|trans,
                 value: 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|plain_number}),
-                sub: (records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans) ~ ' · ' ~ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'compact'),
+                sub: biggest_sub,
             }] %}
             {% if records.busiestDay is not null %}
-                {% set busiest_sub %}{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'compact') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}{% endset %}
+                {% set busiest_sub %}<span class="facts-line facts-line--auto"><span class="text-nowrap">{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'compact') }}</span>{% if records.busiestDaySeconds > 0 %}<span>{{ stats.duration(records.busiestDaySeconds) }}</span>{% endif %}</span>{% endset %}
                 {% set numbers = numbers|merge([{
                     label: 'statistics.page.records.busiest_day'|trans,
                     value: 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|plain_number}),

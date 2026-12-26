@@ -31,8 +31,8 @@ The thresholds live in `src/BadgeConditions/*` (one class per type); the texts i
 |---|---|---|---|
 | Puzzle Explorer | `puzzles_solved` | 10 / 100 / 500 / 1000 / 2000 | Distinct puzzles solved (counts team participation) |
 | Piece Cruncher | `pieces_solved` | 10k / 100k / 500k / 1M / 2M pieces | Total pieces placed (full credit per team participant) |
-| Speed Demon (500pc) | `speed_500_pieces` | < 2h / 1h30 / 1h / 45m / 30m | Player's fastest SOLO 500-piece solve (495-505) |
-| Speed Demon (1000pc) | `speed_1000_pieces` | < 5h / 3h30 / 2h30 / 1h45 / 1h15 | Player's fastest SOLO 1000-piece solve (990-1010) |
+| Speed Demon (500 pcs) | `speed_500_pieces` | < 2h / 1h30 / 1h / 45m / 30m | Player's fastest SOLO 500-piece solve (495-505) |
+| Speed Demon (1000 pcs) | `speed_1000_pieces` | < 5h / 3h30 / 2h30 / 1h45 / 1h15 | Player's fastest SOLO 1000-piece solve (990-1010) |
 | On Fire | `streak` | 7 / 30 / 90 / 180 / 365 days | All-time longest consecutive-day solving streak |
 | Team Spirit | `team_player` | 5 / 25 / 100 / 250 / 500 | Duo + team solves the player took part in |
 | Zen Puzzler | `zen_puzzler` | 5 / 15 / 50 / 150 / 365 | Relax solves (no time) |

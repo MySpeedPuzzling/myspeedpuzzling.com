@@ -803,6 +803,9 @@ loading_place:
   "summary":
     "best_times": "Meilleurs temps"
     "first_tries": "Premiers essais"
+    "second_tries": "Deuxièmes essais"
+    "third_tries": "Troisièmes essais"
+    "repeats": "Répétitions seulement"
   "period":
     "all": "Depuis toujours"
     "12m": "12 derniers mois"
@@ -818,9 +821,15 @@ loading_place:
   "tabs":
     "puzzles": "Puzzles"
     "charts": "Graphiques"
+  "times":
+    "best": "Le meilleur"
+    "second": "2e essai"
+    "third": "3e essai"
+    "repeats": "Répétitions seulement"
   "filters":
     "period": "Période"
     "show": "Puzzles à afficher"
+    "times": "Quel essai"
     "brand_placeholder": "Ajouter une marque…"
     "apply": "{0}Afficher les résultats|{1}Afficher 1 puzzle|]1,Inf[Afficher %count% puzzles"
   "show":
@@ -849,9 +858,14 @@ loading_place:
     "none_at_all": "Pas encore de temps à comparer."
     "explain_best": "Chaque temps est le meilleur de chacun sur ce puzzle."
     "explain_first": "Chaque temps est le premier essai de chacun sur ce puzzle."
+    "explain_second": "Chaque temps est le deuxième essai de chacun sur ce puzzle."
+    "explain_third": "Chaque temps est le troisième essai de chacun sur ce puzzle."
+    "explain_repeats": "Chaque temps est le meilleur de chacun sur ce puzzle après le premier essai."
   "cell":
     "not_solved": "Non résolu"
     "not_solved_by": "Non résolu : %names%"
+    "no_such_try": "Aucun essai de ce type connu"
+    "no_such_try_by": "Aucun essai de ce type connu : %names%"
     "faster_by": "%name% plus rapide de"
     "tie": "Égalité"
     "solved_of": "Résolu par %count% sur %total%"
@@ -860,6 +874,7 @@ loading_place:
   "table":
     "puzzle": "Puzzle"
     "behind_fastest": "derrière le meilleur"
+    "no_such_try": "aucun essai de ce type connu"
   "charts_locked":
     "inside": "Au programme : qui mène puzzle par puzzle · votre temps contre le leur · rythme par nombre de pièces · par difficulté · forme au fil du temps · grille des face-à-face"
   "add":
@@ -2808,7 +2823,7 @@ competition_referees:
         "text": "Records par pays, premiers essais uniquement, sans boîte uniquement et sur les dates de votre choix."
       "compare":
         "title": "Comparez jusqu'à 10 personnes"
-        "text": "Au lieu de 2, avec des graphiques, plus de filtres et des suggestions de puzzleurs à votre rythme."
+        "text": "Au lieu de 2, avec des graphiques, plus de filtres (aussi par 2e ou 3e essai) et des suggestions de puzzleurs à votre rythme."
         "short": "Jusqu'à 10 personnes"
       "partner_speed":
         "title": "Un partenaire à votre rythme"

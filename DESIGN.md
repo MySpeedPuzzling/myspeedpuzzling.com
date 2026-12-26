@@ -166,7 +166,8 @@ colors"). The one place a picture's colours may spill is the glow of The Lift Ru
 **The Few Sizes Rule.** Rubik only in the sizes above. `title` once per page (`title-wide` from 768 px). `heading` for sections and cards. `body` for
 sentences, fields and a puzzle's name in a list; `row` for other lists and buttons (names 500); `control` for switches and filter
 pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for result pills. A time or a price is `number`, the
-one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures.
+one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures -
+the numbers themselves, never a whole page or a sentence: Rubik then makes brackets as wide as a digit too.
 
 **The Full Name Rule.** Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in "…". Only a
 puzzle's name in a list stops after three lines, and its page says it whole. In a list of times a

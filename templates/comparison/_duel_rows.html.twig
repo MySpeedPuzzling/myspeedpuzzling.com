@@ -41,8 +41,8 @@
                                 {{ include('comparison/_time_link.html.twig', {cell: cell, win: other is null or cell.seconds < other.seconds}) }}
                                 {{ include('comparison/_cell_meta.html.twig', {cell: cell, end: side == 'b'}) }}
                             {% else %}
-                                <span class="cmp-time cmp-time--none">—</span>
-                                <span class="cmp-meta">{{ 'comparison.cell.not_solved'|trans }}</span>
+                                <span class="cmp-time cmp-time--none">–</span>
+                                <span class="cmp-meta">{{ (result.criteria.times.value == 'best' ? 'comparison.cell.not_solved' : 'comparison.cell.no_such_try')|trans }}</span>
                             {% endif %}
                         </div>
                     {% endfor %}

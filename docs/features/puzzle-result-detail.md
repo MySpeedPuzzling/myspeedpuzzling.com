@@ -121,7 +121,8 @@ docs/features/home-feed/phase-3-reactions-share.md.
 
 The progress chart (`Chart:PlayerPuzzleTimesChart`, from 3 timed attempts) is members-only. Non-members get the locked
 placeholder as a link to the membership page (`data-turbo-frame="_top"`) - not the `#membersExclusiveModal` button,
-which would stack a second Bootstrap modal on top of this one.
+which would stack a second Bootstrap modal on top of this one. "Fastest …" and "Median …" are written by
+`assets/chart_reference_captions.js` where no line of the chart runs through the words (`ChartReferenceCaptionsScriptTest`).
 
 ## Layout: time and place first (2026-12-24)
 

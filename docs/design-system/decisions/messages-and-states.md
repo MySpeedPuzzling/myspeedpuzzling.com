@@ -14,6 +14,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   thumb).
 - **Use something else when:** it must be read (money, the account): a notice on the page. Where the thing itself is on the
   screen: a line beside it.
+- **On a small phone** the button stays beside the words, which wrap; it goes under them only where they would get narrower than
+  about 150 px.
 
 ### A message and what opens after it (26 December, live)
 

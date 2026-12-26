@@ -127,18 +127,23 @@
     }
 }
 
-// A long text on a phone keeps its whole width, the action stands under it
+// A long text on a phone: the action stays beside it while the words keep a readable width (they wrap), else it stands under it
 @include media-breakpoint-down(sm) {
     .floating-message.is-long {
         flex-wrap: wrap;
         align-items: flex-start;
-        padding-top: .75rem;
+
+        .floating-message-icon,
+        .floating-message-text {
+            margin: .25rem 0;
+        }
 
         .floating-message-text {
-            flex-basis: calc(100% - 2.5rem);
+            flex-basis: 9.5rem;
         }
 
         .floating-message-action {
+            align-self: center;
             margin-left: auto;
         }
     }

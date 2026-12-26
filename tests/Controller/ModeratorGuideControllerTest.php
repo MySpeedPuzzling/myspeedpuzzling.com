@@ -52,6 +52,7 @@ final class ModeratorGuideControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Leave it better than you found it.');
         self::assertSelectorExists('#accept input[type="checkbox"][name="accept_moderator_invitation_form[pledge]"]');
         self::assertSelectorExists('meta[name="robots"][content="noindex, nofollow"]');
+        self::assertSelectorExists('main.moderators-page');
     }
 
     public function testThePledgeMustBeTicked(): void

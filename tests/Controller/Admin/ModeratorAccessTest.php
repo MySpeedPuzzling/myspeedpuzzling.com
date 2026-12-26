@@ -77,6 +77,8 @@ final class ModeratorAccessTest extends WebTestCase
         $browser->request('GET', $path);
 
         self::assertResponseIsSuccessful();
+        // The colours of these pages, dark enough to read (_moderators.scss)
+        self::assertSelectorExists('main.moderators-page');
     }
 
     public function testModeratorRenamesAnArtist(): void

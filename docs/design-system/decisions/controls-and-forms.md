@@ -64,6 +64,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. You know what a tap will do before you read the word.
 - **Turned down:** Start coral, Stop dark: the colour no longer says go or stop. As before: two strong colours of their own, with
   a hard-to-read word.
+- **The moderators' pages** have the same green for "Approve", for the same reason (white was 1.9 to 1). Their orange buttons keep the
+  light orange with dark words, as time verification already had it (white was 1.9 to 1, dark is 6.4).
 
 ### Reset of the stopwatch (`rst`, 26 December, being built)
 

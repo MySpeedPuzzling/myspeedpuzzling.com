@@ -1,0 +1,52 @@
+// The moderators' pages: /admin and the moderators' guide, `moderators-page` on <main> in base.html.twig (the menu around it stays
+// as on every page). Their labels, notices and buttons are Bootstrap's still, in the theme's light colours. Here those colours are
+// dark enough to read, 4.5:1 at least: white words on a full colour, coloured words on a light one. White on coral stays, as on
+// every page. Elsewhere a label is _label.html.twig, a notice _notice.html.twig
+
+.moderators-page {
+    .btn-success {
+        @include green-button;
+
+        --#{$prefix}btn-disabled-bg: #{$success-button};
+        --#{$prefix}btn-disabled-border-color: #{$success-button};
+    }
+
+    // Orange asks for attention and stays light: its words are dark
+    .btn-warning {
+        --#{$prefix}btn-color: #{$gray-900};
+        --#{$prefix}btn-hover-color: #{$gray-900};
+        --#{$prefix}btn-active-color: #{$gray-900};
+        --#{$prefix}btn-disabled-color: #{$gray-900};
+    }
+
+    @each $color, $ink in ('success': $success-ink, 'warning': $warning-ink) {
+        .btn-outline-#{$color} {
+            --#{$prefix}btn-color: #{$ink};
+            --#{$prefix}btn-border-color: #{rgba($ink, .5)};
+            --#{$prefix}btn-hover-bg: #{$ink};
+            --#{$prefix}btn-hover-border-color: #{$ink};
+            --#{$prefix}btn-active-bg: #{$ink};
+            --#{$prefix}btn-active-border-color: #{$ink};
+        }
+    }
+
+    // .text-success has its ink on every page (components/_type.scss)
+    @each $color, $ink in ('primary': $primary-ink, 'info': $info-ink, 'warning': $warning-ink, 'danger': $danger-ink) {
+        .text-#{$color} {
+            color: $ink !important;
+        }
+    }
+
+    @each $color, $ink in ('success': $success-ink, 'info': $info-ink, 'warning': $warning-ink, 'danger': $danger-ink) {
+        .alert-#{$color} {
+            --#{$prefix}alert-color: #{$ink};
+        }
+    }
+
+    // Not the ones with dark words on the light colour, those are easy to read
+    @each $color, $fill in ('success': $success-button, 'info': $info-ink, 'danger': $danger-button) {
+        .badge.bg-#{$color}:not(.text-dark) {
+            background-color: $fill !important;
+        }
+    }
+}

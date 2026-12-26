@@ -336,6 +336,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** one dark line with a white gap. "The Focus Rule".
 - **Why this one:** ours: seen on white, on coral and on a photo. **Turned down:** a coral ring: hardly seen on coral, and a
   chosen filter already has a coral line.
+- **No ring for the clap and the comment** under a result, they turn coral. **Why:** Jan: a ring is too close to these small
+  icons (10 December).
 
 ### The membership page's bar (`mbar`, 25 December, live)
 

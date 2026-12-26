@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T23:16:29Z",
+  "generatedAt": "2026-12-26T23:36:40Z",
   "title": "Design System: MySpeedPuzzling",
   "extensions": {
     "colorMeta": {
@@ -19,6 +19,21 @@
           "oklch(95% 0.024 23)"
         ]
       },
+      "coral-hover": {
+        "role": "primary",
+        "displayName": "Coral hover",
+        "canonical": "#fe4042",
+        "tonalRamp": [
+          "oklch(15% 0.075 26)",
+          "oklch(26% 0.110 26)",
+          "oklch(38% 0.156 26)",
+          "oklch(50% 0.204 26)",
+          "oklch(62% 0.226 26)",
+          "oklch(74% 0.157 26)",
+          "oklch(86% 0.075 26)",
+          "oklch(95% 0.024 26)"
+        ]
+      },
       "coral-ink": {
         "role": "primary",
         "displayName": "Coral ink",
@@ -32,6 +47,21 @@
           "oklch(74% 0.155 24)",
           "oklch(86% 0.075 24)",
           "oklch(95% 0.024 24)"
+        ]
+      },
+      "coral-ink-hover": {
+        "role": "primary",
+        "displayName": "Coral ink hover",
+        "canonical": "#a02d2f",
+        "tonalRamp": [
+          "oklch(15% 0.060 24)",
+          "oklch(26% 0.103 24)",
+          "oklch(38% 0.151 24)",
+          "oklch(50% 0.151 24)",
+          "oklch(62% 0.151 24)",
+          "oklch(74% 0.131 24)",
+          "oklch(86% 0.070 24)",
+          "oklch(95% 0.023 24)"
         ]
       },
       "coral-tint": {
@@ -143,6 +173,51 @@
         "role": "neutral",
         "displayName": "Edge",
         "canonical": "#cfd7e2",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field edge",
+        "canonical": "#858fa3",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "pale": {
+        "role": "neutral",
+        "displayName": "Pale",
+        "canonical": "#aeb4be",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "progress-fill": {
+        "role": "neutral",
+        "displayName": "Progress fill",
+        "canonical": "#6b768c",
         "tonalRamp": [
           "#2b3445",
           "#373f50",
@@ -408,6 +483,36 @@
           "oklch(86% 0.077 11)",
           "oklch(95% 0.025 11)"
         ]
+      },
+      "less": {
+        "role": "tertiary",
+        "displayName": "Less",
+        "canonical": "#a8393b",
+        "tonalRamp": [
+          "oklch(15% 0.058 23)",
+          "oklch(26% 0.100 23)",
+          "oklch(38% 0.146 23)",
+          "oklch(50% 0.146 23)",
+          "oklch(62% 0.146 23)",
+          "oklch(74% 0.127 23)",
+          "oklch(86% 0.068 23)",
+          "oklch(95% 0.024 23)"
+        ]
+      },
+      "difficulty-average": {
+        "role": "tertiary",
+        "displayName": "Difficulty average",
+        "canonical": "#a88f00",
+        "tonalRamp": [
+          "oklch(15% 0.045 97)",
+          "oklch(26% 0.056 97)",
+          "oklch(38% 0.079 97)",
+          "oklch(50% 0.103 97)",
+          "oklch(62% 0.127 97)",
+          "oklch(74% 0.117 97)",
+          "oklch(86% 0.063 97)",
+          "oklch(95% 0.022 97)"
+        ]
       }
     },
     "typographyMeta": {
@@ -418,6 +523,10 @@
       "title-wide": {
         "displayName": "Title wide",
         "purpose": "A page's name from 768 px."
+      },
+      "window-title": {
+        "displayName": "Window title",
+        "purpose": "The name of a window or a question."
       },
       "heading": {
         "displayName": "Heading",
@@ -847,12 +956,12 @@
   ],
   "narrative": {
     "northStar": "One glance, one tap",
-    "overview": "A puzzler opens a screen with one question: how fast was I, what do I solve next, is this puzzle good? One glance answers it, one tap does the next thing. Whatever does neither moves lower, folds away or goes.\n\nThe look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the time stand out. This is where we are going, not a record of today; a page moves here when we work on it, and only after it has been reviewed (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics, the organiser pages; the order and density of the Home feed. Most components below are picks from the design lab (2026-12-22/23) and reach the site part by part; result lines, fields, tables, charts and motion are our working rules. This page says what; why, and what was turned down, is in [`docs/design-system/decisions.md`](docs/design-system/decisions.md).",
+    "overview": "A puzzler opens a screen with one question: how fast was I, what do I solve next, is this puzzle good? One glance answers it, one tap does the next thing. Whatever does neither moves lower, folds away or goes.\n\nThe look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the time stand out. Most of the site is built this way. Still waiting: the menu, the rest of the profile, and until March 2027 the organisers' pages and the online events. A page that waits moves here when we work on it, and only after it has been reviewed (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics; the order and density of the Home feed. The components are picks from the design lab, motion is our working rule. This page says what; why, and what was turned down, is in [`docs/design-system/decisions.md`](docs/design-system/decisions.md).",
     "keyCharacteristics": [
-      "White page, soft shadows, one accent colour",
-      "Real puzzle photos, never decoration in their place",
+      "A quiet white page, white cards with a soft shadow, one coral for what to do",
+      "The puzzle picture and the time stand out; real photos, never decoration in their place",
       "Lists and rows before grids of cards",
-      "Short plain sentences, names always readable in full",
+      "Short plain sentences; names wrap instead of being cut",
       "Native habits on iOS and Android"
     ],
     "rules": [
@@ -888,7 +997,7 @@
       },
       {
         "name": "The Few Sizes Rule",
-        "body": "Rubik only in the sizes above. `title` once per page (`title-wide` from 768 px). `heading` for sections and cards. `body` for sentences, fields and a puzzle's name in a list; `row` for other lists and buttons (names 500); `control` for switches and filter pills; `meta` for the second line; `tiny` for dates and axis labels; `pill` for result pills. A time or a price is `number`, the one of a big moment `number-big`. Unsure between two: the smaller one, heavier. Numbers use tabular figures - the numbers themselves, never a whole page or a sentence: Rubik then makes brackets as wide as a digit too.",
+        "body": "Rubik only, in the sizes above. Unsure between two: the smaller one, heavier. Words that do not fit get fewer, never smaller. - `title`: a page's name, once (`title-wide` from 768 px). `window-title`: the name of a window and a question. - `heading`: sections and cards. `body`: sentences, fields and a puzzle's name in a list. - `row`: other lists and buttons (names 500). `control`: switches and filter pills. - `meta`: the second line. `tiny`: dates and axis labels. `pill`: result pills. - `number`: a time or a price. `number-big`: the one of a big moment. - Numbers use tabular figures: the numbers themselves, never a whole page or a sentence (Rubik then makes brackets as wide as a digit too).",
         "section": "typography"
       },
       {
@@ -898,7 +1007,7 @@
       },
       {
         "name": "The Page Title Rule",
-        "body": "A page's name is its one `<h1>`, whole, no icon beside it. Its buttons: on phones a row of their own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words do not fit, the last button becomes round. One more button may stand in the title's own line on a phone (`beside`), when it leads to the reader's own things and a row of its own would only push the list down: \"Manage my offers\" on the marketplace. What else belongs to the name is small: a state (BETA, New, Default) right after it, facts (whose, how many, Private / Public) on one line under it; where it wraps, no dot is left alone (`.facts-line`). Always `templates/_page_head.html.twig`. A sentence or two under it is `.page-intro`: the size of normal words, never `.lead`, at most about 65 characters in a line.",
+        "body": "A page's name is its one `<h1>`, whole, no icon beside it. Always `templates/_page_head.html.twig` (how to use it: `docs/design-system/README.md` \"A page's title\"). - Its buttons: on phones a row of their own below it, on a computer beside it. Icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words do not fit, the last button becomes round. - One more button may stand in the title's own line on a phone, when it leads to the reader's own things and a row of its own would only push the list down: \"Manage my offers\" on the marketplace. - What else belongs to the name is small: a state (BETA, New, Default) right after it, facts (whose, how many, Private / Public) on one line under it. - A sentence or two under it has the size of normal words and at most about 65 characters in a line.",
         "section": "typography"
       },
       {
@@ -933,7 +1042,7 @@
       },
       {
         "name": "The One Box Rule",
-        "body": "A white card with `$shadow-card` (one that has to stand out `$shadow-card-big`), never the black `$box-shadow*` on a new card. Bootstrap's `.card` has it by itself: no shadow class on it (`CardFrameGuardTest`). Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example, never one inside another); one thing and a plain explanation have no box and no indent. `bg-light` is white here, never use it for a grey ground. Option cards on organiser pages stay cards. No coloured frames and no boxes made by hand (`CardFrameGuardTest`), a field or a card with an error keeps its red one. A list of people or puzzles is one card, a line between its rows. Buttons have no shadow. Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided.",
+        "body": "A white card with `$shadow-card`, one that has to stand out with `$shadow-card-big`. Bootstrap's `.card` is that card by itself (`docs/design-system/README.md` \"Cards\"). - Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example, never one inside another). One thing and a plain explanation have no box and no indent. - No coloured frames and no boxes made by hand (`CardFrameGuardTest`). A field or a card with an error keeps its red frame. - A list of people or puzzles is one card, a line between its rows. Option cards on organiser pages stay cards. - Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided. Buttons have none (The One Button Rule).",
         "section": "elevation"
       },
       {
@@ -988,17 +1097,17 @@
       },
       {
         "name": "The One Button Rule",
-        "body": "One solid coral button per screen, for what most people came to do. The others are white with an `edge` line, dark words and at most a coral icon, Cancel beside another button too; the quietest is plain text (`.btn-quiet`, a way out that changes nothing: \"Not now\", \"Keep\", Cancel under the main button). A word in a sentence or a row that does something is a link (`.link-button`). Round ends, room left and right, always one row: what does not fit on a phone is a round button with only its icon. The label says what happens. One exception: two coral buttons for one and the same step. An event's \"Registration\" at the top only leads down to the card, where \"Register\" does it; with one of them white, people would miss it at the top or at the card.",
+        "body": "One solid coral button per screen, for what most people came to do. The others are white with an `edge` line, dark words and at most a coral icon. The label says what happens. Round ends, no shadow, always one row: what does not fit on a phone is a round button with only its icon. A word in a sentence or a row that does something is a link (`.link-button`). - **A way out that changes nothing** (\"Not now\", \"Keep\", Cancel): plain text under the main button (`.btn-quiet`), white with an `edge` line beside another button. - **A message with a button** (a notice, an empty list, a page that says one thing) has one, and at most one quiet underlined way beside it. - **One exception to one coral button:** two of them for one and the same step. An event's \"Registration\" at the top only leads down to the card, where \"Register\" does it. - 44 px high (48 on Android), `row` at 500, 1.375rem at both ends (in a title's row on a phone .75rem), .375rem between buttons. - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first. - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours never squeeze it. - Under the mouse and pressed the coral one is `coral-hover`, a white one with a coral icon turns coral with white words, a white one without coral gets the `ground`, a deleting one a very pale red and a `coral-ink` line. Switched off it is paler. A white one stays white while its list is open. Loading: The Loading Rule. - **A button that deletes,** turns somebody's work down (\"Reject\") or takes it back is white with `coral-ink` words (`.btn-delete`), never solid red: in a question, and on a page or in a window whose own answer it is (\"Remove from Wish List\"). Also for leaving, removing and taking out, when one more press does not bring it back. - The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are left, their numbers only fall. - On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).",
         "section": "components"
       },
       {
         "name": "The Focus Rule",
-        "body": "Who uses the keyboard sees where they are: 2px in `ink` with 2px between it and the part, the same for every button, pill, switch, ×, link, fold and card that can be pressed, only for the keyboard (`:focus-visible`), never after a tap or a click. The 2px are white around a button, so it is seen on coral and on a photo; a white button has a white line outside as well; on a dark ground (footer, the picture viewer) the line itself is white. Inside where it would be cut off or lie over a neighbour (a line of a list, a row that is one link, ⋯ on a card, the ×). `focus-ring` and `focus-ring-white` in `_mixins.scss`, a real `outline`; nothing moves. It follows the part's own corners, 4px where the part has none. Links have it by themselves (`components/_buttons.scss`), no part draws a ring of its own colour. A field keeps its edge. The clap and the comment under a result have no ring, they turn coral (a ring is too close to them). The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).",
+        "body": "Who uses the keyboard sees where they are: a line of 2px in `ink`, 2px away from the part, the same for every button, pill, switch, ×, link, fold and card that can be pressed. Only for the keyboard, never after a tap or a click. Nothing moves. - It is seen on every ground: the 2px around a button are white, a white button has a white line outside as well, and on a dark ground (footer, the picture viewer) the line itself is white. - It stands inside where it would be cut off or lie over a neighbour: a line of a list, a row that is one link, ⋯ on a card, the ×. - It follows the part's own corners. No part draws a ring of its own colour; how: `docs/design-system/README.md` \"The keyboard's ring\". - A field keeps its edge. The clap and the comment under a result have no ring, they turn coral. - The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).",
         "section": "components"
       },
       {
         "name": "The Window Rule",
-        "body": "Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our dark blue. The title is 1.25rem medium in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.",
+        "body": "Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our dark blue. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.",
         "section": "components"
       },
       {
@@ -1018,7 +1127,7 @@
       },
       {
         "name": "The Question Rule",
-        "body": "Before something is gone the website asks in its own small window: the question as the title, what happens as the text, the button says what it does (\"Delete\", \"Block\", never \"OK\"), Cancel beside it. The apps ask with the system's box.",
+        "body": "Before something is gone the website asks in its own small window: the question as the title, what happens as the text, the button says what it does (\"Delete\", \"Block\", never \"OK\"). The apps ask with the system's box.",
         "section": "components"
       },
       {
@@ -1038,27 +1147,27 @@
       },
       {
         "name": "The Filter Rule",
-        "body": "The same everywhere: search on top (with the scanner where people look for a puzzle), under it one row of pills, \"Filters\" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone \"Filters\" opens a sheet: short choices open, long ones as a line. A computer shows the same row. Kept on Back, empty on a fresh visit.",
+        "body": "The same everywhere (`filters/_bar.html.twig`, `docs/design-system/filters.md`): search on top (with the scanner where people look for a puzzle), under it one row of pills, \"Filters\" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone \"Filters\" opens a sheet: short choices open, long ones as a line. A computer shows the same row. Kept on Back, empty on a fresh visit.",
         "section": "components"
       },
       {
         "name": "The One Thing Page Rule",
-        "body": "A private list, a dead link, a used voucher, an error (with its drawing instead of the icon): a big thin icon, what happened, one sentence what it means for you, one coral button that helps, at most one quiet underlined way out (`_one_thing.html.twig`). In the middle, no card, no notice box, 460px wide on a computer. A tick is green, a warning orange; a fact worth keeping (how long a link works) is one small line. The words blame nobody and give nothing away. No way back: the apps have theirs.",
+        "body": "A private list, a dead link, a used voucher, an error (with its drawing instead of the icon): a big thin icon, what happened, one sentence what it means for you, one coral button that helps (a way out beside it: The One Button Rule; `_one_thing.html.twig`). In the middle, no card, no notice box, 460px wide on a computer. A tick is green, a warning orange; a fact worth keeping (how long a link works) is one small line. The words blame nobody and give nothing away. No way back: the apps have theirs.",
         "section": "components"
       },
       {
         "name": "The Fold Rule",
-        "body": "What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up (`_fold.html.twig`). Several are one list with lines between them, edge to edge on a phone, never a card each. The whole line opens it, an open one stays open. No link or button in the title. On a computer a page of questions is one column of 720px in the middle, its name on one line and the button below it (`.fold-page`); questions on a wide page are 720px under their title (`.fold-list--column`); beside a side column they fill their own. Text around the questions ends where they end. A part of a page that folds is the same line (`fold-list` around it), how much is in it quiet before the arrow (`count`); rows and cards inside take the whole width (`wide`). Inside a card it is \"tell me more\". A whole card that folds (`card`) opens by its first line; what it sums up stays seen while closed: quiet words (`note`), a bar (block `under`). Its way out stands beside the line. Labels stand before the count (block `state`), on a phone both on a line under the title. An open line gets the light grey head only in a list of folds that each hold rows of their own (weeks, teams), so it stands out from them.",
+        "body": "What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up. The whole line opens it, an open one stays open. No link or button in the title. Always `_fold.html.twig`: a page writes no `<details>` of its own (what it can do, how wide it is and what is no fold: `docs/design-system/README.md` \"Folds\"). - Several are one list with lines between them, edge to edge on a phone, never a card each. - On a computer a page of questions is one column in the middle, and the text around the questions ends where they end. - A part of a page that folds is the same line, how much is in it quiet before the arrow. Inside a card it is \"tell me more\". - A whole card that folds opens by its first line; what it sums up stays seen while closed. Its way out stands beside the line. - An open line gets the light grey head only in a list of folds that each hold rows of their own (weeks, teams). - \"Tell me more\" inside a text: the words with the arrow right behind them, 44px high, never coral. \"More\" becomes \"Less\" while it is open, a question keeps its words.",
         "section": "components"
       },
       {
         "name": "The Nothing Here Rule",
-        "body": "An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one sentence, one coral button that helps, at most one quiet underlined way. Dashed frames that stand still, never filled shapes: those say \"still loading\". The words invite (\"Which puzzle would you love to have?\"), they never say \"empty\". Somebody else's list says one sentence, no button. Where other lists follow on the same page the drawing is one row (`short`). `_nothing_here.html.twig`.",
+        "body": "An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one sentence, one coral button that helps (a way out beside it: The One Button Rule). Dashed frames that stand still, never filled shapes: those say \"still loading\". The words invite (\"Which puzzle would you love to have?\"), they never say \"empty\". Somebody else's list says one sentence, no button. Where other lists follow on the same page the drawing is one row (`short`). `_nothing_here.html.twig`.",
         "section": "components"
       },
       {
         "name": "The Glass Rule",
-        "body": "Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never numbers one could read. In small places a lock and \"Members\". A person's own true count in plain words may invite. Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).",
+        "body": "Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never numbers one could read. One lock per section; in small places a lock and \"Members\". A person's own true count in plain words may invite. Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).",
         "section": "components"
       },
       {
@@ -1082,9 +1191,8 @@
       "**Don't** ship a visible change that is neither one of the picks nor reviewed before and after.",
       "**Don't** lose what helped people on the old page.",
       "**Don't** build a page of equal cards with icon, heading and sentence.",
-      "**Don't** decorate with gradients, glow (except The Lift Rule), glass (except The Glass Rule), blobs, 3D props or jigsaw patterns.",
-      "**Don't** explain a control; make it clear.",
-      "**Don't** shrink type to fit; cut words."
+      "**Don't** decorate: no gradients, blobs, 3D props or jigsaw patterns; glow and glass only as The Lift Rule and The Glass Rule say.",
+      "**Don't** explain a control; make it clear."
     ]
   }
 }

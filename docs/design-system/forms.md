@@ -89,6 +89,22 @@ a refused form.
 
 A setting that saves at once is not a form: it stays a row with its switch on the right (`settings/_rows.html.twig`).
 
+## Choices
+
+1. **Big marks one under another** are the normal look: round for one answer, square for several, the whole line can be tapped, a
+   short sentence may stand under an answer. A Symfony field: `'big_marks' => true` beside `'expanded' => true` (`BigMarksExtension`,
+   drawn by the theme; it changes the look only, never what is sent). By hand: `form/_choice.html.twig`.
+2. **A box around each answer** is for choosing a way, with an icon and an explanation, up to about six, on a page.
+3. Never boxes in a window or inside another box.
+4. Two or three short words: the switch (`_seg_switch.html.twig`). More than about eight answers: the field that opens a list.
+
+**The same question has one look, everywhere.** "Who can see it" is always big marks, also where it has only two short answers. It
+beats the rules above.
+
+Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
+names the forms without big marks, so a new one is a decision. Still cards today: a gallery, an own collection, the events of an
+offer, the partner finder.
+
 ## The end of a form
 
 `form/_end.html.twig`, on a page and in a window alike; it knows nothing about what is around it.

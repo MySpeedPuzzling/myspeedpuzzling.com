@@ -1590,11 +1590,6 @@ $hf-chips-fade: 28px;
     border-bottom: 1px solid $gray-100;
     cursor: pointer;
 
-    &.is-disabled {
-        color: $gray-500;
-        cursor: default;
-    }
-
     > .bi {
         flex: none;
         width: 1.25rem;

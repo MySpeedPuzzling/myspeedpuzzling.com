@@ -50,6 +50,7 @@ final class RequestApiAccessFormType extends AbstractType
             'class' => OAuth2ApplicationType::class,
             'label' => 'request_api_access.application_type',
             'expanded' => true,
+            'big_marks' => true,
             'field_mark' => FieldMark::None, // it starts with an answer
             'choice_label' => fn(OAuth2ApplicationType $type) => match ($type) {
                 OAuth2ApplicationType::Confidential => 'request_api_access.type_confidential',
@@ -62,6 +63,7 @@ final class RequestApiAccessFormType extends AbstractType
             'required' => false,
             'multiple' => true,
             'expanded' => true,
+            'big_marks' => true,
             'choices' => [
                 'request_api_access.scope_profile' => 'profile:read',
                 'request_api_access.scope_email' => 'email:read',

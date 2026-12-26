@@ -22,12 +22,16 @@
         <div class="hf-settings-options" role="radiogroup" aria-label="{{ 'home_feed.settings.finishes_from'|trans }}">
             {% for choice in ['everyone', 'country', 'following'] %}
                 {% set disabled = choice == 'country' and not has_country %}
-                <label class="hf-settings-row{{ disabled ? ' is-disabled' }}">
-                    <input class="form-check-input" type="radio" name="finishes_from" value="{{ choice }}"
-                           {{ preferences.finishesFrom.value == choice ? 'checked' }}{{ disabled ? ' disabled' }}
-                           data-setting="finishes_from" data-action="change->home-feed-settings#save">
-                    <span>{{ ('home_feed.settings.from.' ~ choice)|trans }}</span>
-                </label>
+                {{ include('form/_choice.html.twig', {
+                    kind: 'circle',
+                    id: 'feed-finishes-from-' ~ choice,
+                    name: 'finishes_from',
+                    value: choice,
+                    checked: preferences.finishesFrom.value == choice,
+                    disabled: disabled,
+                    words: ('home_feed.settings.from.' ~ choice)|trans,
+                    input_attributes: {'data-setting': 'finishes_from', 'data-action': 'change->home-feed-settings#save'},
+                }, with_context: false) }}
             {% endfor %}
             {% if not has_country %}
                 <p class="hf-settings-hint"><a href="{{ path('edit_profile') }}" data-turbo-frame="_top">{{ 'home_feed.settings.no_country'|trans }}</a></p>

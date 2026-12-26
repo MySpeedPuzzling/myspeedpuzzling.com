@@ -3,7 +3,8 @@
     everybody and the divisions - and, in the table of everybody, its season or one date. Plain links to the page with
     `?table=` / `?round=`, so they work without JavaScript and can be sent to somebody. On the page a click changes only the
     live frame (`data-turbo-frame`) and league_table_controller.js moves the address and the live updates along; in the
-    embed (no Turbo) it is a link inside the iframe. Nothing for a league without parts.
+    embed (no Turbo) it is a link inside the iframe. On the page two to four short names are the shared switch
+    (`names_fit_the_switch`), else and in the embed pills; the dates are always pills. Nothing for a league without parts.
 
     Variables: league (LeagueView), week_days (week id => its day, null = not known), links ({route, params, table_url (null in the embed)}), season_word, prefix.
 #}
@@ -14,11 +15,26 @@
 {%- endmacro -%}
 {%- set link = frame ? ' data-turbo-frame=standing-table' : ' target=_self' -%}
 <div class="lg-parts" data-league-part="{{ part.key }}"{% if frame %} data-league-part-page="{{ path(links.route, links.params|merge({table: part.key, round: league.weekRanking ? league.weekRanking.position : null})) }}" data-league-part-table="{{ links.table_url }}"{% endif %}>
+    {% set names = {} %}
+    {% for other in league.parts %}{% set names = names|merge({(other.key): _self.name(other, season_word)|trim}) %}{% endfor %}
+    {% if frame and names_fit_the_switch(names) %}
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: 'league_public.parts.label'|trans,
+        options: league.parts|map(other => {
+            label: names[other.key],
+            selected: other.key == part.key,
+            href: path(links.route, links.params|merge({table: other.key})),
+            attributes: {'data-turbo-frame': 'standing-table', 'data-league-part-link': other.key},
+        }),
+    }, with_context = false) }}
+    {% else %}
     <nav class="lg-parts-list" aria-label="{{ 'league_public.parts.label'|trans }}">
         {% for other in league.parts %}
             <a class="lg-part" href="{{ path(links.route, links.params|merge({table: other.key})) }}"{{ link }}{% if other.key == part.key %} aria-current="true"{% endif %} data-league-part-link="{{ other.key }}">{{ _self.name(other, season_word) }}</a>
         {% endfor %}
     </nav>
+    {% endif %}
     {% set table = league.result.tables|first %}
     {% if part.kind.value == 'everybody' and table and table.countedWeekIds is not empty %}
         <nav class="lg-parts-list lg-parts-list--dates" aria-label="{{ 'league_public.parts.dates'|league_trans }}" data-league-part-dates data-league-table-target="dates">

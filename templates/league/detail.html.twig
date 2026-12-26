@@ -13,9 +13,8 @@
     wiring, as the fragment and the live signal stay 404 / silent until it is public), can_manage (the discreet link to
     the league's own page for its organisers - never inside tables_html, which is shared between viewers), your_puzzles
     (list<LeagueTeamPuzzle> of the signed-in player's own teams - as personal as can_manage), viewer_player_id (null for a
-    guest) - "Find my row": a style of this page, never of the table part, tints the rows carrying the viewer's id
-    (`data-league-players`, linked people only) and shows "Jump to my row" when there is one. Plain CSS, so it is there
-    with the first paint and survives the live swaps (league_table_controller.js only scrolls).
+    guest) - a style of this page, never of the table part, tints the rows carrying the viewer's id (`data-league-players`,
+    linked people only). Plain CSS, so it is there with the first paint and survives the live swaps.
 #}
 
 {% set season_word = head.seasonWord %}
@@ -72,7 +71,7 @@
 
     {% if viewer_player_id %}
         {% set mine = '[data-league-players~="' ~ viewer_player_id ~ '"]' %}
-        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}:is(.lg-board,[data-league-week-ranking]):has(' ~ mine ~ ') .lg-jump{display:inline-flex}')|raw }}</style>
+        <style data-league-mine>{{ ('tr' ~ mine ~ '>td,li' ~ mine ~ '{background-color:#fff0f0!important}')|raw }}</style>
     {% endif %}
 
     {% if preview %}

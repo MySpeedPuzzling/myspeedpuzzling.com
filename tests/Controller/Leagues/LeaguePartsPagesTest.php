@@ -64,7 +64,8 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertSame('100', trim($rows->first()->filter('[data-league-week-value]')->text()));
         self::assertMatchesRegularExpression('/\d:\d\d/', $rows->first()->filter('[data-league-week-result]')->text());
         self::assertSame('W1', $crawler->filter('[data-league-part-dates] [aria-current] > span:first-child')->text());
-        self::assertCount(1, $crawler->filter('[data-league-week-ranking] [data-league-jump]'));
+        self::assertCount(0, $crawler->filter('[data-league-jump]'), 'a guest has no row');
+        self::assertCount(1, $crawler->filter('.lg-parts > .seg-switch'), 'the sides are the switch, the dates pills');
         // Names open the player card on the page, not in the embed (its page has no script for it)
         self::assertGreaterThan(0, $rows->filter('a[data-player-card]')->count());
         $embed = $browser->request('GET', self::EMBED . '?table=everybody&round=1');

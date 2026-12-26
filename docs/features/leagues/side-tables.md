@@ -30,6 +30,7 @@ over a filtered season** - never a second calculation. A side's part = its own t
 - Page, fragment, embed, public JSON (`part`, `parts`, `roundRanking`) and API v1 (`part`, `parts`, `round_ranking`) all
   answer a part. `publicView()` without a key = the first part. The organiser overview and
   `GET /internal-api/leagues/{id}/standings` without `?table=` = the whole league as always.
+- The parts are the shared switch when their names are short, else pills (README "The choice of a division"); the dates are pills.
 - Teams are found through the night's real divisions also in everybody (`$identityDivisions`), so a person linked in one
   division is the same team there.
 - A night without a side counts in no side's table: warning `night_without_side`.

@@ -52,7 +52,9 @@ final class LeagueOverallPagesTest extends WebTestCase
             // Tabs: the divisions' first with their ids by position, the overall last; the first is chosen
             self::assertSame([$prefix . 'tab-1', $prefix . 'tab-2', $prefix . 'tab-overall'], $board->filter('[data-league-tab-input]')->each(static fn (Crawler $input): string => (string) $input->attr('id')), $url);
             self::assertNotNull($board->filter('#' . $prefix . 'tab-1')->attr('checked'), $url);
-            $labels = $board->filter('[data-league-tab] .text-break')->each(static fn (Crawler $label): string => $label->text());
+            $embed = str_starts_with($url, '/embed');
+            // Three names, one of them long: one button with the list on our pages, in lines in the embed
+            $labels = $board->filter($embed ? '[data-league-tab] .text-break' : '.lg-choice .action-list-words')->each(static fn (Crawler $label): string => $label->text());
             self::assertSame(['Competitive', 'Relaxed', 'Club <b>ranking</b>'], $labels, $url . ': the name is text, escaped');
             self::assertStringNotContainsString('<b>ranking</b>', (string) $this->browser->getResponse()->getContent());
 
@@ -69,7 +71,7 @@ final class LeagueOverallPagesTest extends WebTestCase
             self::assertCount(0, $overall->filter('[data-league-grid] [data-league-division-mark]'), $url);
             self::assertCount(1, $overall->filter('[data-league-legend-line="usual"]'), $url);
             self::assertCount(0, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
-            self::assertSame('Tables', $board->filter('[data-league-divisions-label]')->text(), $url);
+            self::assertSame($embed ? 'Tables' : 'Divisions', $embed ? $board->filter('[data-league-divisions-label]')->text() : $board->filter('.lg-choice .dropdown-menu')->attr('aria-label'), $url);
             // No puzzles, sides or awards of its own; the division tables show no overall mark key
             self::assertCount(0, $overall->filter('[data-league-puzzles], [data-league-sides], [data-league-award]'), $url);
             self::assertCount(0, $panels->first()->filter('[data-league-legend-line="overall_mark"]'), $url);
@@ -85,7 +87,7 @@ final class LeagueOverallPagesTest extends WebTestCase
         self::assertSame(['league-division-tab-overall', 'league-division-tab-1', 'league-division-tab-2'], $page->filter('[data-league-tab-input]')->each(static fn (Crawler $input): string => (string) $input->attr('id')));
         self::assertNotNull($page->filter('#league-division-tab-overall')->attr('checked'));
         self::assertNull($page->filter('#league-division-tab-1')->attr('checked'));
-        self::assertSame('Overall', $page->filter('[data-league-tab] .text-break')->first()->text());
+        self::assertSame('Overall 8', $page->filter('[data-league-choice="overall"] .seg-switch-word')->text());
         $overall = $page->filter('[data-league-overall]');
         self::assertSame('league-division-overall', $page->filter('[data-league-table]')->first()->attr('id'));
         self::assertCount(0, $overall->filter('[data-league-division-mark], [data-league-usual-division], [data-league-legend-line="overall_mark"]'));
@@ -93,7 +95,7 @@ final class LeagueOverallPagesTest extends WebTestCase
         // In Czech the default name is Czech
         $page = $this->browser->request('GET', '/ligy/' . LeagueFixture::LEAGUE_PAIRS_SLUG);
         self::assertResponseIsSuccessful();
-        self::assertSame('Celkově', $page->filter('[data-league-tab] .text-break')->first()->text());
+        self::assertSame('Celkově 8', $page->filter('[data-league-choice="overall"] .seg-switch-word')->text());
     }
 
     public function testTheOrganisersOverviewHasTheOverallTableToo(): void

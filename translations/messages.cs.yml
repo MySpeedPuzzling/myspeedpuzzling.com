@@ -20653,6 +20653,17 @@ league_public:
     less: "Méně"
     divisions: "Divize"
     division_heading: "Divize: %name%"
+    # The button that opens the list of divisions (league/_divisions.html.twig)
+    choose:
+        own: "Tvoje divize · %number% z %count%"
+        division: "Divize %number% z %count%"
+        previous: "Předchozí divize"
+        next: "Další divize"
+    yours:
+        solo: "Ty"
+        duo: "Tvoje dvojice"
+        team: "Tvůj tým"
+    own_points: "{1}%count% bod|[2,4]%count% body|[0,Inf[%count% bodů"
     column:
         solo: "Hráč"
         duo: "Dvojice"

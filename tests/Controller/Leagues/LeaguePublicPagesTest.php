@@ -46,12 +46,11 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME, trim($crawler->filter('[data-league-title]')->text()));
         self::assertSame(['Events', LeagueFixture::SERIES_BROOKFIELD_NAME], $crawler->filter('.page-crumbs-trail a')->each(static fn (Crawler $node): string => $node->text()));
         self::assertCount(2, $crawler->filter('[data-league-table]'));
-        // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" before the tabs
+        // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" is the choice's name
         self::assertSame(['Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, 'Division: ' . LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
-        self::assertSame('Divisions', $crawler->filter('[data-league-divisions-label]')->text());
+        self::assertSame('Divisions', $crawler->filter('.lg-choice > .seg-switch')->attr('aria-label'));
         self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME . ', 3 pairs', $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
         self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $crawler->filter('[data-league-grid]')->first()->attr('aria-label'));
-        self::assertSame('5 pairs', $crawler->filter('[data-league-tab-count]')->first()->attr('title'));
         // Weeks 1-4 are published, week 5 recorded only: 4 of 5 weeks counted, a notice for week 5 - nothing provisional
         self::assertCount(2, $crawler->filter('[data-league-state="running"]'));
         self::assertStringContainsString('4 of 5 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
@@ -70,7 +69,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-tab-input]'));
         self::assertNotNull($crawler->filter('[data-league-tab-input]')->first()->attr('checked'));
         self::assertNull($crawler->filter('[data-league-tab-input]')->last()->attr('checked'));
-        self::assertSame(['5', '3'], $crawler->filter('[data-league-tab-count]')->each(static fn (Crawler $node): string => $node->text()));
+        self::assertSame(['Competitive 5', 'Relaxed 3'], $crawler->filter('[data-league-choice]')->each(static fn (Crawler $node): string => $node->text()));
         self::assertSame('Pair', $crawler->filter('.lg-col-team')->first()->text());
         // The season facts: the teams not removed (Paper Moons is) in the divisions, the home
         self::assertStringContainsString('8 pairs in 2 divisions', $crawler->filter('[data-league-fact="teams"]')->text());
@@ -650,7 +649,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-league-table]'));
         self::assertCount(0, $crawler->filter('[data-league-tab-input]'));
-        self::assertCount(0, $crawler->filter('[data-league-divisions-label]'));
+        self::assertCount(0, $crawler->filter('.lg-choice'));
         $heading = $crawler->filter('[data-league-division]');
         self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $heading->text());
         self::assertStringNotContainsString('visually-hidden', (string) $heading->attr('class'));
@@ -721,8 +720,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
-     * "Find my row": the page marks the signed-in player's row by a style of its own, outside the table part - a guest's
-     * page has none, and the fragment (shared by the live swaps) never says whose row it is.
+     * The page marks the signed-in player's row by a style of its own, outside the table part - a guest's page has none.
      */
     public function testTheViewersRowIsMarkedByThePageNotByTheTablePart(): void
     {
@@ -740,7 +738,50 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringContainsString('[data-league-players~="' . $playerId . '"]', $page->filter('style[data-league-mine]')->text());
         self::assertSame($playerId, $page->filter('[data-controller~="league-table"]')->attr('data-league-table-player-value'));
         self::assertCount(0, $page->filter('turbo-frame#standing-table style'));
+        self::assertCount(1, $page->filter('[data-testid="times-my-place"]'));
         self::assertGreaterThan(0, $page->filter(sprintf('[data-league-row][data-league-players~="%s"]', $playerId))->count());
+    }
+
+    /**
+     * The page opens with the viewer's own division, unless the address names another one. Nothing about a person is ever in
+     * the guests' cached answer, and a guest's `?division=` is a cached answer of its own.
+     */
+    public function testTheAddressThenTheViewersOwnDivisionIsOpened(): void
+    {
+        $browser = self::createClient();
+        // One kernel and a pool a reset does not empty, as on production
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('ld_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-division')));
+        // Tea & Tiles, first in Relaxed, the second division
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'id' => LeagueFixture::PARTICIPANT_A_TEA_2]);
+        $opened = static function (string $url) use ($browser): array {
+            $page = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+
+            return [$page->filter('[data-league-tab-input][checked]')->attr('value'), $page->filter('[data-testid="times-my-place"]')->count()];
+        };
+
+        foreach ([self::PAGE, self::FRAGMENT] as $url) {
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+            self::assertSame(['2', 1], $opened($url), $url);
+            self::assertStringContainsString('private', (string) $browser->getResponse()->headers->get('Cache-Control'), $url);
+            $browser->restart();
+            self::assertSame(['1', 0], $opened($url), 'The viewer\'s answer was cached for the guests: ' . $url);
+            // The guests' cached answer never reaches the player
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+            self::assertSame(['2', 1], $opened($url), $url);
+            $browser->restart();
+        }
+
+        self::assertSame(['2', 0], $opened(self::PAGE . '?division=2'));
+        self::assertSame(['1', 0], $opened(self::PAGE), 'the address of one guest was cached for all');
+
+        foreach (['?division=3', '?division=overall', '?division=0', '?division[]=2', '?division=2x'] as $unknown) {
+            self::assertSame(['1', 0], $opened(self::PAGE . $unknown), $unknown);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertSame(['1', 1], $opened(self::PAGE . '?division=1'));
     }
 
     /**

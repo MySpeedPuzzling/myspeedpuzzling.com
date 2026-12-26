@@ -1,0 +1,100 @@
+// Which division of a league is shown, on our own page only (templates/league/_divisions.html.twig; the embed keeps its names
+// in lines, _league.scss): the shared switch, or a button with the shared list and an arrow on each side.
+
+.lg-choice {
+    margin-bottom: 1rem;
+}
+
+.lg-choice-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    @media (min-width: 576px) {
+        max-width: 440px;
+    }
+
+    @media (max-width: 359.98px) {
+        gap: .35rem;
+    }
+}
+
+.lg-choice-step {
+    flex: none;
+    width: 44px;
+    height: 44px;
+
+    @media (max-width: 359.98px) {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+.lg-choice-list {
+    flex: 1;
+    min-width: 0;
+}
+
+.btn.lg-choice-button {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    min-height: 56px;
+    padding: .4rem .875rem .4rem 1rem;
+    border-radius: 14px;
+    text-align: start;
+    white-space: normal;
+
+    @media (max-width: 359.98px) {
+        padding: .4rem .6rem .4rem .75rem;
+    }
+
+    .bi {
+        flex: none;
+        margin: 0;
+    }
+}
+
+.lg-choice-words {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+
+    small {
+        display: block;
+        color: $text-soft;
+        font-size: .8125rem;
+        font-weight: $font-weight-normal;
+        font-variant-numeric: tabular-nums;
+
+        @media (max-width: 359.98px) {
+            font-size: .75rem;
+            white-space: nowrap;
+        }
+    }
+
+    b {
+        display: block;
+        color: $gray-900;
+        font-size: 1rem;
+        font-weight: $font-weight-medium;
+        overflow-wrap: break-word;
+    }
+}
+
+.lg-choice .action-list-end {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+
+    small {
+        font-size: inherit;
+    }
+}
+
+.lg-parts > .seg-switch + .lg-parts-list {
+    margin-top: .625rem;
+}

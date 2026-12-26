@@ -20646,6 +20646,17 @@ league_public:
     less: "閉じる"
     divisions: "ディビジョン"
     division_heading: "ディビジョン: %name%"
+    # The button that opens the list of divisions (league/_divisions.html.twig)
+    choose:
+        own: "あなたのディビジョン · %number%/%count%"
+        division: "ディビジョン %number%/%count%"
+        previous: "前のディビジョン"
+        next: "次のディビジョン"
+    yours:
+        solo: "あなた"
+        duo: "あなたのペア"
+        team: "あなたのチーム"
+    own_points: "{1}%count%ポイント|[0,Inf[%count%ポイント"
     column:
         solo: "プレイヤー"
         duo: "ペア"

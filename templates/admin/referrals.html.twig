@@ -74,7 +74,7 @@
                 referrals: affiliate.referral_count,
                 unpaid: unpaid,
                 paid: paid,
-                joined: affiliate.referral_program_joined_at is not null ? affiliate.referral_program_joined_at|date('j. n. Y') : '',
+                joined: affiliate.referral_program_joined_at is not null ? affiliate.referral_program_joined_at|format_date('medium') : '',
                 detail: detail,
             }]) %}
         {% endfor %}

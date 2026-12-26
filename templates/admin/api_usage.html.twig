@@ -2,7 +2,7 @@
 
 {% block title %}API usage{% endblock %}
 
-{% macro utc(date) %}{{ date|date('j M Y, H:i', 'UTC') }} UTC{% endmacro %}
+{% macro utc(date) %}{{ date|format_datetime('medium', 'short', timezone: 'UTC') }} UTC{% endmacro %}
 
 {% block content %}
     {% set period = 'last ' ~ window.days ~ ' days' %}

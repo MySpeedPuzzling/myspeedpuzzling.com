@@ -59,7 +59,7 @@
     {# The few numbers that matter, one line per app #}
     {% set tiles = [
         {key: 'users', title: 'App users', help: 'Players signed in to the app on at least one day of the period', kind: 'logs'},
-        {key: 'last_day', title: 'Active on ' ~ yesterday|date('j M', 'UTC'), help: 'Players signed in to the app on that UTC day (the last whole day)', kind: 'logs'},
+        {key: 'last_day', title: 'Active on ' ~ yesterday|format_date(pattern: 'd MMM', timezone: 'UTC'), help: 'Players signed in to the app on that UTC day (the last whole day)', kind: 'logs'},
         {key: 'new', title: 'New in the apps', help: 'Players signed in to an app for the first time in the period (in their first app only)', kind: 'logs'},
         {key: 'installs', title: 'Store installs', help: 'First-time installs as the stores report them; the stores are a few days behind', kind: 'store'},
     ] %}
@@ -73,7 +73,7 @@
                             {{ _self.source(tile.kind) }}
                         </div>
                         {% for app in apps %}
-                            {% set since_note = app.since is not null and app.since > from ? 'since ' ~ app.since|date('j M', 'UTC') : '' %}
+                            {% set since_note = app.since is not null and app.since > from ? 'since ' ~ app.since|format_date(pattern: 'd MMM', timezone: 'UTC') : '' %}
                             <div class="d-flex flex-wrap align-items-baseline gap-2 mt-2" data-app="{{ app.platform.value }}">
                                 <i class="bi {{ app_icon[app.platform.value] }} fs-5" title="{{ app_name[app.platform.value] }} app"></i>
                                 {% if app.since is null %}
@@ -83,7 +83,7 @@
                                     <span class="text-muted fs-xs">players {{ since_note }}</span>
                                 {% elseif tile.key == 'last_day' %}
                                     {% if app.usersYesterday is null %}
-                                        <span class="text-muted fs-sm">public only since {{ app.since|date('j M', 'UTC') }}</span>
+                                        <span class="text-muted fs-sm">public only since {{ app.since|format_date(pattern: 'd MMM', timezone: 'UTC') }}</span>
                                     {% else %}
                                         <span class="fs-4 fw-semibold lh-1" data-value>{{ app.usersYesterday|plain_number }}</span>
                                         <span class="text-muted fs-xs">players</span>
@@ -97,7 +97,7 @@
                                     {% else %}
                                         <span class="fs-4 fw-semibold lh-1" data-value>{{ app.storeInstalls|plain_number }}</span>
                                     {% endif %}
-                                    <span class="text-muted fs-xs">{{ app.lastStoreDay is null ? 'nothing reported' : 'reported up to ' ~ app.lastStoreDay|date('j M', 'UTC') }}{{ since_note ? ', counted ' ~ since_note }}</span>
+                                    <span class="text-muted fs-xs">{{ app.lastStoreDay is null ? 'nothing reported' : 'reported up to ' ~ app.lastStoreDay|format_date(pattern: 'd MMM', timezone: 'UTC') }}{{ since_note ? ', counted ' ~ since_note }}</span>
                                 {% endif %}
                             </div>
                         {% endfor %}

@@ -1533,7 +1533,7 @@ fair_use_policy:
         title: "API Fair Use Policy"
         description: "API usage rules and fair use policy for the MySpeedPuzzling platform."
     heading: "API Fair Use Policy"
-    last_updated: "Last updated: April 2, 2026"
+    last_updated: "Last updated: 2 April 2026"
     already_accepted: "You have already accepted the API Usage Policy."
     accept_button: "I Accept the API Usage Policy"
     intro_title: "Welcome, Developer"
@@ -2265,7 +2265,7 @@ statistics:
             all: "of all time"
         vs: "vs %period%"
         vs_days_before: "vs the day before|vs the %count% days before"
-        vs_month_so_far: "vs %month% 1–%day%"
+        vs_month_so_far: "vs 1–%day% %month%"
         vs_year_so_far: "vs same time %year%"
         delta:
             up: "Up"
@@ -2867,7 +2867,7 @@ badges:
         cataloger: "Grow the puzzle catalog — every approved puzzle you add counts."
         muscle_memory: "Solve the same 500-piece puzzle solo again and again until your hands know it — your most-solved puzzle sets your tier, relaxed solves count too."
         muscle_memory_unboxed: "The same 500-piece puzzle, solo, without looking at the box — your most-solved puzzle sets your tier."
-        night_owl: "Puzzle late into the night — every result you log between 10 pm and 4 am on the day you finished it counts. It needs your time zone in your settings."
+        night_owl: "Puzzle late into the night — every result you log between 22:00 and 04:00 on the day you finished it counts. It needs your time zone in your settings."
         competitor: "Take part in puzzle competitions in person — every finished competition you were connected to, or have a result in, counts."
         online_competitor: "Compete online — every result you link to an online competition counts."
     requirement:
@@ -2961,11 +2961,11 @@ badges:
         muscle_memory_unboxed_3: "Solve the same 500-piece puzzle 8 times without looking at the box (solo)"
         muscle_memory_unboxed_4: "Solve the same 500-piece puzzle 15 times without looking at the box (solo)"
         muscle_memory_unboxed_5: "Solve the same 500-piece puzzle 25 times without looking at the box (solo)"
-        night_owl_1: "Log 10 results between 10 pm and 4 am"
-        night_owl_2: "Log 30 results between 10 pm and 4 am"
-        night_owl_3: "Log 75 results between 10 pm and 4 am"
-        night_owl_4: "Log 150 results between 10 pm and 4 am"
-        night_owl_5: "Log 250 results between 10 pm and 4 am"
+        night_owl_1: "Log 10 results between 22:00 and 04:00"
+        night_owl_2: "Log 30 results between 22:00 and 04:00"
+        night_owl_3: "Log 75 results between 22:00 and 04:00"
+        night_owl_4: "Log 150 results between 22:00 and 04:00"
+        night_owl_5: "Log 250 results between 22:00 and 04:00"
         competitor_1: "Take part in 1 in-person competition"
         competitor_2: "Take part in 3 in-person competitions"
         competitor_3: "Take part in 6 in-person competitions"
@@ -4216,14 +4216,14 @@ countdown:
 blog:
     outage-2025-02-17:
         meta_title: "The Biggest Outage in Our History"
-        meta_description: "MySpeedPuzzling was down for almost 10 hours on February 17, 2025. The full story: what happened, how we found the culprit and what we learned."
+        meta_description: "MySpeedPuzzling was down for almost 10 hours on 17 February 2025. The full story: what happened, how we found the culprit and what we learned."
         title: The Biggest Outage in the History of MySpeedPuzzling
         content: |
-            <h2 class="h5">On February 17, we experienced the longest outage in the history of MySpeedPuzzling ...</h2>
+            <h2 class="h5">On 17 February, we experienced the longest outage in the history of MySpeedPuzzling ...</h2>
             <h4 class="h6">First of all, I want to thank all of you so much for your patience and trust! Believe me, those 7 hours when we knew MSP wasn’t working were extremely stressful for us!</h4>
             <p>Today, we had an almost 10-hour outage of the entire platform. It is the longest outage in MySpeedPuzzling’s history. It wasn’t our fault... or was it?</p>
             <p>Because we strive to be 100% transparent, here’s a step-by-step account of what happened.</p>
-            <p>I went to bed around 1:30 AM (unfortunately, just before everything went down), having just finished another new feature for MySpeedPuzzling. Around 5 AM, when one of our kids got up to use the bathroom, Simona automatically checked notifications on her phone—she often looks at who posted new times and how quickly they managed to solve the puzzle. Yes, even at 5 in the morning... But she was greeted by an unpleasant surprise: the page wouldn’t load. She nudged me, saying: “MySpeedPuzzling isn’t working!” Hearing that woke me up immediately. I grabbed my phone, tried it, and it really wasn’t working! I grabbed my laptop to examine things more closely. At 1:59 AM, we’d received an automated monitoring notification, which usually isn’t good news. Unfortunately, I missed it because I’d gone to bed just before. Besides, the change I’d made was in no way destructive and couldn’t have caused such an outage. And so began our Monday outage, which lasted almost until noon.</p>
+            <p>I went to bed around 01:30 (unfortunately, just before everything went down), having just finished another new feature for MySpeedPuzzling. Around 05:00, when one of our kids got up to use the bathroom, Simona automatically checked notifications on her phone—she often looks at who posted new times and how quickly they managed to solve the puzzle. Yes, even at 5 in the morning... But she was greeted by an unpleasant surprise: the page wouldn’t load. She nudged me, saying: “MySpeedPuzzling isn’t working!” Hearing that woke me up immediately. I grabbed my phone, tried it, and it really wasn’t working! I grabbed my laptop to examine things more closely. At 01:59, we’d received an automated monitoring notification, which usually isn’t good news. Unfortunately, I missed it because I’d gone to bed just before. Besides, the change I’d made was in no way destructive and couldn’t have caused such an outage. And so began our Monday outage, which lasted almost until noon.</p>
             <h5>Technical details for geeks:</h5>
             <p><em>(this will give you a glimpse into our server infrastructure)</em></p>
             <p>A week ago, I installed a mail server on our physical MySpeedPuzzling server—this was preparation for migrating from Auth0 to our own authentication service, plus a newsletter and other features—sending tens of thousands of emails a month isn’t just a walk in the park, and we need to be ready for it. As it turned out, that mail server was indeed the culprit, but let’s not jump ahead.</p>
@@ -4231,7 +4231,7 @@ blog:
             <p>What now? Panic set in, and I told Simona this was a big problem.</p>
             <p>I immediately notified the server provider that this particular server wasn’t responding—at that moment, it seemed like a clear problem on their end because the server didn’t respond at all, while other servers in the same data center were still reachable. I suspected a hardware issue, maybe a bad network card or a loose cable (this has happened to me before…), or a provider ban due to suspicious activity.</p>
             <p>The provider replied within a few minutes saying they weren’t seeing anything on their end. They checked the data center; the server was running and responding—from their perspective, everything was fine. Great, so they saw no issue, but the MSP server was still unreachable and I couldn’t log in…</p>
-            <p>I quickly booted a rescue system alongside the server, from which I successfully mounted the MSP server’s filesystem, and began the needle-in-a-haystack search. I knew the outage happened around 1:58–1:59 AM. I looked for any files changed at that time, in case we’d been hacked. I found nothing. None of it made sense, and I couldn’t spot anything. Around 8:00 AM, a colleague from work joined me to help out. Together, we discovered that SMTP on port 25 (used for sending emails) was working and not timing out—I could even send myself an email, and it was actually delivered.</p>
+            <p>I quickly booted a rescue system alongside the server, from which I successfully mounted the MSP server’s filesystem, and began the needle-in-a-haystack search. I knew the outage happened around 01:58–01:59. I looked for any files changed at that time, in case we’d been hacked. I found nothing. None of it made sense, and I couldn’t spot anything. Around 08:00, a colleague from work joined me to help out. Together, we discovered that SMTP on port 25 (used for sending emails) was working and not timing out—I could even send myself an email, and it was actually delivered.</p>
             <p>That only confused us further—the server was running and operational, it was "only" unreachable, and ports 80 and 443 were also blocked. By then, we were almost certain there was some issue with the network configuration—everything still looked “normal,” but our prime suspect was the mail server!</p>
             <p>And indeed, that was the case. Everything on the server runs in Docker containers. Anyone who’s used Docker knows its networking can be tricky. The mail server I chose also includes fail2ban, which is designed to block access from suspicious IP addresses—for example, if there are too many failed login attempts or other threats. I’ll skip about two more hours of diagnosing—but essentially, fail2ban wasn’t configured properly (it was left in its default settings), and combined with UFW, it somehow mysteriously blocked all traffic on ports 22, 80, and 443—even though we still don’t fully understand why it happened that way.</p>
             <p>Once I knew the cause, the final fix didn’t take too long—quickly uninstall the mail server (including UFW), flush iptables, re-add the Docker networking rules, “bounce” everything a few times, disconnect the rescue system, restart everything, and… finally, after an agonizing five hours of cursing at the monitor, MSP was back to normal…</p>

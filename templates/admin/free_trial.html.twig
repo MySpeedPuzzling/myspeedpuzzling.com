@@ -63,7 +63,7 @@
 
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
         <h1 class="h3 mb-0">Free trial</h1>
-        <span class="fs-sm text-muted">Numbers as of {{ now|date('j M Y, H:i', 'UTC') }} UTC</span>
+        <span class="fs-sm text-muted">Numbers as of {{ now|format_datetime('medium', 'short', timezone: 'UTC') }} UTC</span>
     </div>
     <p class="text-muted fs-sm mb-3">
         Every player can have one free trial, ever: on the web (10 days, no card) or in the apps (the stores' 1-week
@@ -72,7 +72,7 @@
 
     <div class="row g-2 g-md-3 mb-4" data-testid="free-trial-funnel">
         {% for tile in [
-            {key: 'started', icon: 'bi-play-circle', value: total.started|plain_number, label: 'Trials started', help: 'All trials, web and apps' ~ (statistics.firstStartedAt.web is defined ? ', since ' ~ statistics.firstStartedAt.web|date('j M Y', 'UTC') : '')},
+            {key: 'started', icon: 'bi-play-circle', value: total.started|plain_number, label: 'Trials started', help: 'All trials, web and apps' ~ (statistics.firstStartedAt.web is defined ? ', since ' ~ statistics.firstStartedAt.web|format_date('medium', timezone: 'UTC') : '')},
             {key: 'in-trial', icon: 'bi-hourglass-split', value: total.inTrial|plain_number, label: 'Still in trial', help: 'Free days not over yet, no subscription yet'},
             {key: 'subscribed', icon: 'bi-credit-card', value: total.subscribed|plain_number, label: 'Subscribed', help: total.stillSubscribed|plain_number ~ ' of them still subscribed today', color: 'text-success'},
             {key: 'ended', icon: 'bi-x-circle', value: total.endedWithoutPaying|plain_number, label: 'Ended without paying', help: 'Free days over, never subscribed'},
@@ -134,7 +134,7 @@
                             <td>
                                 <i class="bi {{ info.icon }} me-1" aria-hidden="true"></i><span class="fw-medium">{{ info.name }}</span>
                                 <div class="fs-xs text-muted lh-sm">
-                                    {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|date('j M Y', 'UTC') }}{% endif %}
+                                    {{ info.note }}{% if statistics.firstStartedAt[platform] is defined %} · first {{ statistics.firstStartedAt[platform]|format_date('medium', timezone: 'UTC') }}{% endif %}
                                 </div>
                             </td>
                             {{ _self.count_cells(counts) }}
@@ -187,7 +187,7 @@
                                 <td class="text-end fw-medium">{{ modal.displayed|plain_number }}</td>
                                 <td class="text-end text-nowrap">{{ modal.seenPercent is not null ? modal.seenPercent ~ ' %' : '-' }}</td>
                                 <td class="text-end d-none d-sm-table-cell">{{ modal.displayedLast7Days|plain_number }}</td>
-                                <td class="text-nowrap fs-sm"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|date('j M Y, H:i', 'UTC') }} UTC"{% endif %}>
+                                <td class="text-nowrap fs-sm"{% if modal.firstDisplayedAt %} title="First shown {{ modal.firstDisplayedAt|format_datetime('medium', 'short', timezone: 'UTC') }} UTC"{% endif %}>
                                     {{ modal.lastDisplayedAt ? modal.lastDisplayedAt|ago : '-' }}
                                 </td>
                             </tr>

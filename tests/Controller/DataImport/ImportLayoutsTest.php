@@ -396,7 +396,7 @@ final class ImportLayoutsTest extends WebTestCase
         $card = $list->filter('[data-testid="import-layout"]');
         self::assertCount(1, $card);
         self::assertSame('Training.xlsx - Log', trim($card->filter('[data-testid="import-layout-name"]')->text()));
-        self::assertSame('Columns: 4 · Last used: October 14, 2026 · Used again: 0×', self::spaced($card->filter('[data-testid="import-layout-facts"]')->text()));
+        self::assertSame('Columns: 4 · Last used: 14 October 2026 · Used again: 0×', self::spaced($card->filter('[data-testid="import-layout-facts"]')->text()));
         $token = (string) $card->filter('input[name="_token"]')->first()->attr('value');
 
         // Without the token: refused

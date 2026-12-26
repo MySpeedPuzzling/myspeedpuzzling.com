@@ -15,9 +15,9 @@
         </dt>
         <dd>
             {% if status == 'marked' %}
-                Marked {{ case.markedAt ? case.markedAt|date('j M Y H:i') : '' }}
+                Marked {{ case.markedAt ? case.markedAt|format_datetime('medium', 'short') : '' }}
             {% else %}
-                {{ case.decidedAt ? case.decidedAt|date('j M Y H:i') : '' }}
+                {{ case.decidedAt ? case.decidedAt|format_datetime('medium', 'short') : '' }}
             {% endif %}
             {% if decided_by %}by {{ decided_by }}{% elseif status == 'marked' %}outside the app{% endif %}
         </dd>
@@ -45,7 +45,7 @@
     {% if case.playerEditedAt %}
         <div>
             <dt><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>The entry changed</dt>
-            <dd><strong>{{ case.playerEditedAt|date('j M Y H:i') }}</strong> - the player's edit, or the puzzle or its piece count changed. It still needs a look.</dd>
+            <dd><strong>{{ case.playerEditedAt|format_datetime('medium', 'short') }}</strong> - the player's edit, or the puzzle or its piece count changed. It still needs a look.</dd>
         </div>
     {% endif %}
 
@@ -57,11 +57,11 @@
                 {% for notice in current_notices %}
                     <div class="text-break{% if not loop.first %} mt-2{% endif %}">
                         {{ player_display_name(notice.playerName, notice.playerCode) }}
-                        &middot; {{ notice.via.value == 'manual_email' ? 'by hand, before the notice run existed' : notice.notifiedAt|date('j M Y') }}
+                        &middot; {{ notice.via.value == 'manual_email' ? 'by hand, before the notice run existed' : notice.notifiedAt|format_date('medium') }}
                         {% if notice.response is null %}
                             &middot; <span class="text-muted">no reaction yet</span>
                         {% elseif notice.response.value == 'says_correct' %}
-                            &middot; <strong>says the time is correct</strong> ({{ notice.respondedAt ? notice.respondedAt|date('j M Y') : '' }})
+                            &middot; <strong>says the time is correct</strong> ({{ notice.respondedAt ? notice.respondedAt|format_date('medium') : '' }})
                             {% if notice.responseText %}
                                 <blockquote class="tv-reply">{{ notice.responseText }}</blockquote>
                             {% endif %}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldCountLine;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFilterOption;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldMatches;
@@ -494,7 +495,7 @@ final class PlayerStatistics
      */
     private function formatBucket(StatisticsActivityBucket $bucket, array $patterns): string
     {
-        $formatter = new IntlDateFormatter(\Locale::getDefault(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $bucket->start->getTimezone()->getName(), null, $patterns[$bucket->granularity]);
+        $formatter = new IntlDateFormatter(DateLocale::of(\Locale::getDefault()), IntlDateFormatter::NONE, IntlDateFormatter::NONE, $bucket->start->getTimezone()->getName(), null, $patterns[$bucket->granularity]);
         $formatted = $formatter->format($bucket->start);
 
         return is_string($formatted) ? trim($formatted, '.') : $bucket->key();

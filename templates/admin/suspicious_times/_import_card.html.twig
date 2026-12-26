@@ -19,12 +19,12 @@
                 {% if card.playerPrivate %}<span class="badge bg-light text-dark border"><i class="bi bi-lock-fill" aria-hidden="true"></i> Private profile</span>{% endif %}
             </h3>
             <div class="small text-break" data-testid="time-verification-import-player">
-                Member since {{ card.registeredAt|date('j M Y') }}
+                Member since {{ card.registeredAt|format_date('medium') }}
                 &middot; <strong>{{ card.resultsTotal }}</strong> {{ card.resultsTotal == 1 ? 'result' : 'results' }} on the profile:
                 {{ card.resultsTyped }} typed or timed, {{ card.resultsImported }} from spreadsheets
             </div>
             <div class="small text-break" data-testid="time-verification-import-file">
-                The import: a <strong>{{ card.fileKind }}</strong> file &middot; this adding put {{ card.resultsAdded }} {{ card.resultsAdded == 1 ? 'result' : 'results' }} on the profile ({{ card.rowsAdded }} rows) on {{ card.addedAt|date('j M Y') }}
+                The import: a <strong>{{ card.fileKind }}</strong> file &middot; this adding put {{ card.resultsAdded }} {{ card.resultsAdded == 1 ? 'result' : 'results' }} on the profile ({{ card.rowsAdded }} rows) on {{ card.addedAt|format_date('medium') }}
             </div>
         </div>
     </div>

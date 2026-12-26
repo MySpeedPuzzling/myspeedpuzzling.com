@@ -58,7 +58,7 @@ final class DatePrecisionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $dates = $crawler->filter('tr[id^="solved-"] time.ps-date')->each(static fn ($node): array => [trim($node->text()), $node->attr('datetime')]);
         sort($dates);
-        self::assertSame([['2019', '2019'], ['Mar 15, 2021', '2021-03-15'], ['Mar 2021', '2021-03']], $dates);
+        self::assertSame([['15 Mar 2021', '2021-03-15'], ['2019', '2019'], ['Mar 2021', '2021-03']], $dates);
         // Recent activity counts up only from a day it knows
         $whens = $crawler->filter('tr[id^="activity-"] .result-row-when time')->each(static fn ($node): null|string => $node->attr('data-relative-time') === null ? trim($node->text()) : null);
         sort($whens);
@@ -66,19 +66,19 @@ final class DatePrecisionPagesTest extends WebTestCase
         $page = (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString('01.03.2021', $page);
         self::assertStringNotContainsString('01.01.2019', $page);
-        self::assertStringNotContainsString('Mar 1, 2021', $page);
-        self::assertStringNotContainsString('Jan 1, 2019', $page);
+        self::assertStringNotContainsString('1 Mar 2021', $page);
+        self::assertStringNotContainsString('1 Jan 2019', $page);
 
         // The result detail
-        foreach ([3600 => 'Mar 2021', 3700 => '2019', 3800 => 'Mar 15, 2021'] as $seconds => $shown) {
+        foreach ([3600 => 'Mar 2021', 3700 => '2019', 3800 => '15 Mar 2021'] as $seconds => $shown) {
             $this->browser->request('GET', '/en/result/' . $timeIds[$seconds]);
             self::assertResponseIsSuccessful();
             $detail = (string) $this->browser->getResponse()->getContent();
             self::assertStringContainsString($shown, $detail, (string) $seconds);
             self::assertStringNotContainsString('01.03.2021', $detail);
             self::assertStringNotContainsString('01.01.2019', $detail);
-            self::assertStringNotContainsString('Mar 1, 2021', $detail);
-            self::assertStringNotContainsString('Jan 1, 2019', $detail);
+            self::assertStringNotContainsString('1 Mar 2021', $detail);
+            self::assertStringNotContainsString('1 Jan 2019', $detail);
         }
 
         // API v1: `finished_at` keeps its value, `date_precision` says what it is - an added field

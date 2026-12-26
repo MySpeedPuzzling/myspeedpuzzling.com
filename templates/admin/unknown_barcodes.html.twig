@@ -36,7 +36,7 @@
         {% for group in groups %}
             {% set code %}<span class="font-monospace">{{ group.ean }}</span>{% endset %}
             {% set platforms %}<span class="text-muted">{{ group.platforms|map(platform => platform.label)|join(', ') }}</span>{% endset %}
-            {% set seen %}<span title="First seen {{ group.firstSeenAt|date('Y-m-d H:i') }}">{{ group.lastSeenAt|date('Y-m-d H:i') }}</span>{% endset %}
+            {% set seen %}<span title="First seen {{ group.firstSeenAt|format_datetime('medium', 'short') }}">{{ group.lastSeenAt|format_datetime('medium', 'short') }}</span>{% endset %}
             {% set step %}
                 {% if group.resolution is not null %}
                     {{ group.resolution.label }}

@@ -169,10 +169,10 @@ final class MarketplaceAtEventsTest extends WebTestCase
             ->filter('#marketplace-listing-' . SellSwapListItemFixture::SELLSWAP_01 . ' [data-testid="listing-bringing-to"]');
 
         // The stylesheet cuts the name only; the whole text is there to read and in the title
-        self::assertSame('Bringing to ' . $name . ' Feb 6–7, 2027', $label->text());
-        self::assertSame('Bringing to ' . $name . ' · Feb 6–7, 2027', $label->attr('title'));
+        self::assertSame('Bringing to ' . $name . ' 6–7 Feb 2027', $label->text());
+        self::assertSame('Bringing to ' . $name . ' · 6–7 Feb 2027', $label->attr('title'));
         self::assertSame($name, $label->filter('.offer-event-name')->text());
-        self::assertSame('Feb 6–7, 2027', $label->filter('.offer-event-date')->text());
+        self::assertSame('6–7 Feb 2027', $label->filter('.offer-event-date')->text());
     }
 
     public function testABuyerGoingThereIsOfferedToAskTheSellers(): void

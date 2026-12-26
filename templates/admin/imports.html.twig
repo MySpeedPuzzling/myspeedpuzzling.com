@@ -20,7 +20,7 @@
         </h2>
         {% if switch.changed_at is not null %}
             <p class="fs-sm text-muted mb-2">
-                Last changed {{ switch.changed_at|date('d.m.Y H:i') }} UTC{% if switch.changed_by_name is not null %} by {{ switch.changed_by_name }}{% endif %}{% if switch.reason is not null %} - "{{ switch.reason }}"{% endif %}
+                Last changed {{ switch.changed_at|format_datetime('medium', 'short') }} UTC{% if switch.changed_by_name is not null %} by {{ switch.changed_by_name }}{% endif %}{% if switch.reason is not null %} - "{{ switch.reason }}"{% endif %}
             </p>
         {% endif %}
         <p class="fs-sm mb-3">
@@ -66,7 +66,7 @@
             {% set failed %}<span{% if batch.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ batch.rows_failed }}</span>{% endset %}
             {% set open %}<a class="btn btn-sm btn-hit btn-outline-primary" href="{{ path('admin_import_batch', {batchId: batch.id}) }}">Open</a>{% endset %}
             {% set rows = rows|merge([{
-                at: batch.started_at|date('d.m.Y H:i'),
+                at: batch.started_at|format_datetime('medium', 'short'),
                 player: player,
                 file: file,
                 state: state,
@@ -115,7 +115,7 @@
             {% set file %}<span class="text-break">{{ import.file_name }}</span> <small class="text-muted">{{ import.file_kind ?? import.source }}</small>{% endset %}
             {% set failed %}<span{% if import.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ import.rows_failed }}</span>{% endset %}
             {% set rows = rows|merge([{
-                at: import.last_activity_at|date('d.m.Y H:i'),
+                at: import.last_activity_at|format_datetime('medium', 'short'),
                 player: player,
                 file: file,
                 status: import.status,

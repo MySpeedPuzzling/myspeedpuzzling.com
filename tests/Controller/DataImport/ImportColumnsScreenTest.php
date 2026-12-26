@@ -396,7 +396,7 @@ final class ImportColumnsScreenTest extends WebTestCase
         self::assertSame('Circle of Kites', trim($rows->eq(0)->filter('[data-testid="parsed-row-name"]')->text()));
         $first = self::spaced($rows->eq(0)->text());
         self::assertStringContainsString('Row 2', $first);
-        self::assertStringContainsString('Result Ravensburger · Pieces: 500 · Time: 0:48:13 · Solved: Jan 10, 2026', $first);
+        self::assertStringContainsString('Result Ravensburger · Pieces: 500 · Time: 0:48:13 · Solved: 10 Jan 2026', $first);
 
         // And the way to the rows that need a look
         self::assertSame('/en/import/' . $importId . '/sheets/' . $sheetId . '/need-a-look', $crawler->filter('[data-testid="import-sheet-need-look"]')->attr('href'));

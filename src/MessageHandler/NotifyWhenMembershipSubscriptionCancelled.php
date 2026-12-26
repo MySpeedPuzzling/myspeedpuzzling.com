@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Events\MembershipSubscriptionCancelled;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -53,7 +54,7 @@ readonly final class NotifyWhenMembershipSubscriptionCancelled
             ->subject($subject)
             ->htmlTemplate('emails/membership_cancelled.html.twig')
             ->context([
-                'membershipExpiresAt' => $membership->endsAt?->format('d.m.Y H:i'),
+                'membershipExpiresAt' => $membership->endsAt !== null ? ShortDate::dayAndTime($membership->endsAt, $player->locale) : null,
                 // Billed by an in-app store: managed there (H §13.1). A store subscription also announces its end when
                 // it expired or was refunded without a cancellation first - then there is no "active until" left
                 'store' => $membership->storeSubscription?->store->value,

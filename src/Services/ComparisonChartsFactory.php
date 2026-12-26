@@ -1308,7 +1308,7 @@ readonly final class ComparisonChartsFactory
 
     private function formatMonth(DateTimeImmutable $month, string $pattern): string
     {
-        $formatter = new IntlDateFormatter($this->translator->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $pattern);
+        $formatter = new IntlDateFormatter(DateLocale::of($this->translator->getLocale()), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $pattern);
         $formatted = $formatter->format($month);
 
         return is_string($formatted) ? $formatted : $month->format('Y-m');

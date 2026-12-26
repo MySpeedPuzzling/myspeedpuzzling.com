@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use SpeedPuzzling\Web\Events\MembershipSubscriptionRenewed;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -46,7 +47,7 @@ readonly final class NotifyWhenMembershipSubscriptionRenewed
             ->subject($subject)
             ->htmlTemplate('emails/subscription_renewed.html.twig')
             ->context([
-                'nextBillingPeriod' => $membership->billingPeriodEndsAt?->format('d.m.Y H:i'),
+                'nextBillingPeriod' => $membership->billingPeriodEndsAt !== null ? ShortDate::dayAndTime($membership->billingPeriodEndsAt, $player->locale) : null,
                 // Billed by an in-app store: managed there, never on our membership page (H §13.1)
                 'store' => $membership->storeSubscription?->store->value,
                 'storeManageUrl' => $membership->storeSubscription?->store->managementUrl(),

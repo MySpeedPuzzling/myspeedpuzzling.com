@@ -10,6 +10,7 @@ use IntlDateFormatter;
 use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\FormData\AddEditionsFormData;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Value\EditionDateRuleKind;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -57,7 +58,7 @@ readonly final class SeriesScheduleText
     }
 
     /**
-     * "19:00" as the language writes a time of day ("7:00 PM" in English)
+     * "19:00" as the language writes a time of day ("19:00" in English)
      */
     private static function time(null|string $startTime, string $locale): null|string
     {
@@ -66,7 +67,7 @@ readonly final class SeriesScheduleText
         }
 
         $utc = new DateTimeZone('UTC');
-        $formatter = new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::SHORT, $utc);
+        $formatter = new IntlDateFormatter(DateLocale::of($locale), IntlDateFormatter::NONE, IntlDateFormatter::SHORT, $utc);
         $formatted = $formatter->format(new DateTimeImmutable('2000-01-03 ' . $startTime, $utc));
 
         return is_string($formatted) ? $formatted : $startTime;

@@ -44,7 +44,7 @@
                     <span class="badge bg-warning text-dark">{{ 'admin.moderators.status_pending'|trans }}</span>
                 {% else %}
                     <span class="badge bg-secondary">{{ ('admin.moderators.status_' ~ invitation.status)|trans }}</span>
-                    {% if invitation.closedAt is not null %}<small class="text-muted">{{ invitation.closedAt|date('d.m.Y') }}</small>{% endif %}
+                    {% if invitation.closedAt is not null %}<small class="text-muted">{{ invitation.closedAt|format_date('medium') }}</small>{% endif %}
                 {% endif %}
             {% endset %}
             {% set withdraw %}
@@ -56,7 +56,7 @@
                     </form>
                 {% endif %}
             {% endset %}
-            {% set rows = rows|merge([{player: _self.person(invitation), invited: [invitation.invitedAt|date('d.m.Y'), invited_by], status: status, withdraw: withdraw}]) %}
+            {% set rows = rows|merge([{player: _self.person(invitation), invited: [invitation.invitedAt|format_date('medium'), invited_by], status: status, withdraw: withdraw}]) %}
         {% endfor %}
 
         {{ include('admin/_happened.html.twig', {
@@ -84,11 +84,11 @@
             {% endset %}
             {% set rows = rows|merge([{
                 player: _self.person(moderator),
-                since: moderator.moderatorSince|date('d.m.Y'),
-                agreed: moderator.agreedAt is not null ? moderator.agreedAt|date('d.m.Y') : 'admin.moderators.agreed_before_invitations'|trans,
+                since: moderator.moderatorSince|format_date('medium'),
+                agreed: moderator.agreedAt is not null ? moderator.agreedAt|format_date('medium') : 'admin.moderators.agreed_before_invitations'|trans,
                 changes: moderator.reviewedChangeRequests,
                 merges: moderator.reviewedMergeRequests,
-                last: moderator.lastReviewAt is not null ? moderator.lastReviewAt|date('d.m.Y H:i') : 'admin.moderators.never'|trans,
+                last: moderator.lastReviewAt is not null ? moderator.lastReviewAt|format_datetime('medium', 'short') : 'admin.moderators.never'|trans,
                 karma: moderator.karma|plain_number,
                 revoke: revoke,
             }]) %}

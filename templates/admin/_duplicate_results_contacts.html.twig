@@ -165,7 +165,7 @@
                             <tbody>
                                 {% for wave in contacts.waves %}
                                     <tr>
-                                        <th scope="row" class="fw-normal text-nowrap">{{ wave.day|date('D d.m.Y') }}</th>
+                                        <th scope="row" class="fw-normal text-nowrap">{{ wave.day|format_date(pattern: 'EEE d MMM y') }}</th>
                                         <td class="text-end text-nowrap">{{ wave.first }} / {{ wave.weekly }}</td>
                                         {{ contact_helpers.funnel_cells(wave) }}
                                     </tr>

@@ -11,6 +11,7 @@ use IntlDateFormatter;
 use IntlDatePatternGenerator;
 use LogicException;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Component\Translation\TranslatorBagInterface;
@@ -35,6 +36,7 @@ final readonly class FeedTimeWords
         private TranslatorInterface $translator,
         private ClockInterface $clock,
         private ResultDateFormatter $resultDateFormatter,
+        private DateLocale $dateLocale,
     ) {
     }
 
@@ -126,7 +128,7 @@ final readonly class FeedTimeWords
 
     private function formatted(DateTimeInterface $at, string $skeleton): null|string
     {
-        $locale = str_replace('-', '_', $this->translator->getLocale());
+        $locale = $this->dateLocale->shown($this->translator->getLocale());
         $pattern = new IntlDatePatternGenerator($locale)->getBestPattern($skeleton);
         $formatted = new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, ResultDateFormatter::DISPLAY_TIMEZONE, IntlDateFormatter::GREGORIAN, is_string($pattern) && $pattern !== '' ? $pattern : $skeleton)
             ->format(DateTimeImmutable::createFromInterface($at)->setTimezone(new DateTimeZone(ResultDateFormatter::DISPLAY_TIMEZONE)));

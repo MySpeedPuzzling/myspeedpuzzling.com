@@ -30,7 +30,7 @@
                 requester: requester,
                 type: type,
                 status: status,
-                at: request.createdAt|date('j. n. Y H:i'),
+                at: request.createdAt|format_datetime('medium', 'short'),
                 detail: detail,
             }]) %}
         {% endfor %}

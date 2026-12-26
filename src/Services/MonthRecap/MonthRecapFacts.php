@@ -11,6 +11,7 @@ use IntlDatePatternGenerator;
 use SpeedPuzzling\Web\Results\MonthRecap;
 use SpeedPuzzling\Web\Results\MonthRecapSolve;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\PiecesRange;
@@ -183,7 +184,7 @@ readonly final class MonthRecapFacts
 
     public static function titleOf(DateTimeImmutable $month, string $locale): string
     {
-        return self::capital(self::date($month, $locale, (string) new IntlDatePatternGenerator($locale)->getBestPattern('yLLLL')));
+        return self::capital(self::date($month, $locale, (string) new IntlDatePatternGenerator(DateLocale::of($locale))->getBestPattern('yLLLL')));
     }
 
     /**
@@ -315,7 +316,7 @@ readonly final class MonthRecapFacts
             $date = $recap->month->setDate((int) $recap->month->format('Y'), (int) $recap->month->format('n'), $day);
             $add(
                 $this->text('moment.busiest', ['%count%' => $busiest]),
-                fn (): string => self::capital(self::date($date, $locale, (string) new IntlDatePatternGenerator($locale)->getBestPattern('EEEEMMMMd'))),
+                fn (): string => self::capital(self::date($date, $locale, (string) new IntlDatePatternGenerator(DateLocale::of($locale))->getBestPattern('EEEEMMMMd'))),
                 $first(static fn (MonthRecapSolve $solve): bool => $solve->day === $day),
             );
         }
@@ -431,7 +432,7 @@ readonly final class MonthRecapFacts
         // Through the plain day: the stored dates carry no zone
         $day = new DateTimeImmutable($date->format('Y-m-d'), new DateTimeZone('UTC'));
 
-        return (string) new IntlDateFormatter($locale, IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $pattern)->format($day);
+        return (string) new IntlDateFormatter(DateLocale::of($locale), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $pattern)->format($day);
     }
 
     private static function capital(string $text): string

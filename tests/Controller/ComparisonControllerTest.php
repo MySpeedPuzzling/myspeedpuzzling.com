@@ -327,15 +327,15 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(1, $row);
         $cells = $row->filter('td');
         // Line-up order: herself, PLAYER_ADMIN, PLAYER_REGULAR
-        self::assertSame('00:30:00 Sep 21, 2026 fastest of 3 tries', self::squash($cells->eq(0)->text()));
-        self::assertSame('00:31:40 Sep 20, 2026 1st try', self::cellWithoutItsGap($cells->eq(1), '1:40'));
+        self::assertSame('00:30:00 21 Sept 2026 fastest of 3 tries', self::squash($cells->eq(0)->text()));
+        self::assertSame('00:31:40 20 Sept 2026 1st try', self::cellWithoutItsGap($cells->eq(1), '1:40'));
         self::assertSame('— Not solved', self::squash($cells->eq(2)->text()));
 
         // First tries only (members): her first try, no "fastest of"
         $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=first');
         self::assertSame('Each time is their first try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
-        self::assertSame('00:40:00 Sep 1, 2026 1st try', self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'));
+        self::assertSame('00:40:00 1 Sept 2026 1st try', self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'));
 
         // Members: the tier on the thumbnail's corner, with its name
         $corner = $crawler->filter('[data-testid="comparison-row"] [data-testid="difficulty-corner"]');

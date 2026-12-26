@@ -17,7 +17,7 @@
                 <div class="card-body">
                     {% if active_mute %}
                         <div class="alert alert-warning mb-2">
-                            Messaging muted until {{ active_mute.expiresAt|date('Y-m-d H:i') }}
+                            Messaging muted until {{ active_mute.expiresAt|format_datetime('medium', 'short') }}
                             <form action="{{ path('admin_unmute_user', {playerId: player.playerId}) }}" method="post" class="mt-2">
                                 <button type="submit" class="btn btn-sm btn-outline-warning">Lift Mute</button>
                             </form>
@@ -68,7 +68,7 @@
                         admin: admin,
                         reason: action.reason,
                         date: action.performedAt|ago,
-                        expires: action.expiresAt ? action.expiresAt|date('Y-m-d H:i') : '',
+                        expires: action.expiresAt ? action.expiresAt|format_datetime('medium', 'short') : '',
                     }]) %}
                 {% endfor %}
 

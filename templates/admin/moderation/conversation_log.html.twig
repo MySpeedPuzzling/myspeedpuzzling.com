@@ -30,9 +30,9 @@
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <strong>{{ message.senderName|default('Unknown') }}</strong>
                                 <small class="text-muted">
-                                    {{ message.sentAt|date('Y-m-d H:i:s') }}
+                                    {{ message.sentAt|format_datetime('medium', 'medium') }}
                                     {% if message.readAt %}
-                                        <span class="text-success ms-1" title="Read at {{ message.readAt|date('Y-m-d H:i:s') }}">Read</span>
+                                        <span class="text-success ms-1" title="Read at {{ message.readAt|format_datetime('medium', 'medium') }}">Read</span>
                                     {% else %}
                                         <span class="text-warning ms-1">Unread</span>
                                     {% endif %}

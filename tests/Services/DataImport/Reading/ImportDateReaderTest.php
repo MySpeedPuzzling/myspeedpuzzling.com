@@ -58,6 +58,9 @@ final class ImportDateReaderTest extends TestCase
         yield 'a year' => ['2020', '2020-01-01 00:00:00 UTC', DatePrecision::Year];
         yield 'en: month, day, year' => ['March 3, 2024', $march];
         yield 'en: day, month, year' => ['3 March 2024', $march];
+        yield 'en: as the site writes it' => ['3 Mar 2024', $march];
+        yield 'en: as the site wrote it until December 2026' => ['Mar 3, 2024', $march];
+        yield 'en: the site\'s September' => ['8 Sept 2026', '2026-09-08 00:00:00 UTC'];
         yield 'cs: the form after a day' => ['3. března 2024', $march];
         yield 'de' => ['3. März 2024', $march];
         yield 'es' => ['3 de marzo de 2024', $march];

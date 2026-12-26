@@ -8,8 +8,10 @@ use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 final class ZonedDateTimeFormatterTest extends TestCase
@@ -60,11 +62,11 @@ final class ZonedDateTimeFormatterTest extends TestCase
 
         self::assertStringEndsWith('(Czechia Time)', $formatter->format($moment, 'Europe/Prague'));
         self::assertStringEndsWith('(Central European Time)', $formatter->format($moment, 'Europe/Prague', assumed: true));
-        self::assertStringContainsString('3:05', $formatter->format($moment, 'Europe/Prague', assumed: true));
+        self::assertStringStartsWith('Saturday, 24 October 2026 at 15:05 ', $formatter->format($moment, 'Europe/Prague', assumed: true));
     }
 
     private function formatter(string $locale): ZonedDateTimeFormatter
     {
-        return new ZonedDateTimeFormatter(new LocaleSwitcher($locale, []));
+        return new ZonedDateTimeFormatter(new LocaleSwitcher($locale, []), new DateLocale(new RequestStack()));
     }
 }

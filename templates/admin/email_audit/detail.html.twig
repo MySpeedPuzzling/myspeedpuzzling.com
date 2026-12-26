@@ -20,7 +20,7 @@
                 </dd>
 
                 <dt class="col-sm-4">Sent At</dt>
-                <dd class="col-sm-8">{{ log.sentAt|date('Y-m-d H:i:s') }}</dd>
+                <dd class="col-sm-8">{{ log.sentAt|format_datetime('medium', 'medium') }}</dd>
 
                 <dt class="col-sm-4">Recipient</dt>
                 <dd class="col-sm-8">{{ log.recipientEmail }}</dd>
@@ -75,7 +75,7 @@
 
                         {% if log.bouncedAt %}
                             <dt class="col-sm-4">Bounced At</dt>
-                            <dd class="col-sm-8">{{ log.bouncedAt|date('Y-m-d H:i:s') }}</dd>
+                            <dd class="col-sm-8">{{ log.bouncedAt|format_datetime('medium', 'medium') }}</dd>
                         {% endif %}
 
                         {% if log.bounceReason %}

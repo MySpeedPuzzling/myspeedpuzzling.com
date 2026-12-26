@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Message\SendFreeTrialEndingReminder;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -59,7 +60,7 @@ readonly final class SendFreeTrialEndingReminderHandler
             ->subject($this->translator->trans('free_trial_ending.subject', domain: 'emails', locale: $player->locale))
             ->htmlTemplate('emails/free_trial_ending.html.twig')
             ->context([
-                'trialEndsAt' => $membership->trialEndsAt->format('d.m.Y'),
+                'trialEndsAt' => ShortDate::day($membership->trialEndsAt, $player->locale),
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 

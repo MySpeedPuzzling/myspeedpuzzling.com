@@ -262,7 +262,7 @@
                                         {% else %}
                                             <span class="text-muted fst-italic">Not known</span>
                                         {% endif %}
-                                        {% if record.addedAt is not null %}<span class="text-muted d-block"><time datetime="{{ record.addedAt|date('c') }}" title="{{ record.addedAt|date('Y-m-d H:i:s') }} UTC">{{ record.addedAt|ago }}</time></span>{% endif %}
+                                        {% if record.addedAt is not null %}<span class="text-muted d-block"><time datetime="{{ record.addedAt|date('c') }}" title="{{ record.addedAt|format_datetime('medium', 'medium') }} UTC">{{ record.addedAt|ago }}</time></span>{% endif %}
                                     </dd>
                                 </dl>
 

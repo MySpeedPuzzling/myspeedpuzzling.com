@@ -1,6 +1,6 @@
 {# A test purchase: from a test app (sandbox), or a real-card purchase an admin marked as a test (`marked_at`) #}
 {%- if marked_at|default(null) -%}
-    <span class="badge bg-warning text-dark" title="Marked as a test purchase by hand on {{ marked_at|date('j M Y', 'UTC') }} (a real card used for a test): never counted with the real ones" data-testid="store-subscription-test-badge"><i class="bi bi-cone-striped me-1"></i>TEST <i class="bi bi-hand-index-thumb ms-1" aria-label="marked by hand"></i></span>
+    <span class="badge bg-warning text-dark" title="Marked as a test purchase by hand on {{ marked_at|format_date('medium', timezone: 'UTC') }} (a real card used for a test): never counted with the real ones" data-testid="store-subscription-test-badge"><i class="bi bi-cone-striped me-1"></i>TEST <i class="bi bi-hand-index-thumb ms-1" aria-label="marked by hand"></i></span>
 {%- else -%}
     <span class="badge bg-warning text-dark" title="Bought in a test app (App Review, TestFlight, Google license tester): no money, never counted" data-testid="store-subscription-test-badge"><i class="bi bi-cone-striped me-1"></i>TEST</span>
 {%- endif -%}

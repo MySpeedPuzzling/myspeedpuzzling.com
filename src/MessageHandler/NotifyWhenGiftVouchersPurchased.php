@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\VoucherPurchaseRepository;
 use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherLinks;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -73,7 +74,7 @@ readonly final class NotifyWhenGiftVouchersPurchased
                 // "3 months" / "3 měsíce" / "12 měsíců" - the plural belongs to the locale, never a bare number in the text
                 'monthsText' => $this->translator->trans('gift_voucher.months', ['%count%' => $purchase->months], locale: $locale),
                 'vouchers' => $vouchers,
-                'validUntil' => $this->validUntilOf($purchase->paidAt)->format('d.m.Y'),
+                'validUntil' => ShortDate::day($this->validUntilOf($purchase->paidAt), $locale),
                 'claimUrl' => $this->giftVoucherLinks->claimUrl($locale),
                 'membershipUrl' => $this->giftVoucherLinks->membershipUrl($locale),
             ]);

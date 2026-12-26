@@ -25,6 +25,9 @@ The one exception: predictions say "tu" to one player (`recap_prediction`, `insi
 "Solo tú y tu equipo pueden verlo"), because "su" can also mean his, her and their. `SpanishUstedesTest` finds the forms.
 **A country's name never stands inside a sentence** ("aus Niederlande", "in United States" want an article or a case): it
 comes last after a colon ("Noch keine Zeiten: Niederlande") or in brackets, else the sentence says "this country" / "your country".
+**English dates are British** (Jan 2026-12): "8 Oct 2026", "8 October 2026", "19:30" - never "Oct 8", "10 pm". The formatters
+do it by themselves (`DateLocale`, `assets/date_locale.js`; `EnglishDatesTest`); a date written into a text is ours to get
+right. An example of what one may type keeps "6 pm".
 
 Words and texts the features fixed on purpose (the reason is in the feature's entry under `.claude/rules/features/`):
 

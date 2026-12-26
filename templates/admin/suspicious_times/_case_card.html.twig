@@ -138,8 +138,8 @@
         </dl>
 
         <p class="small text-muted mt-2 mb-0">
-            Solved {{ case.datePrecision.value == 'day' ? case.solvedAt|date('j M Y') : result_date(case.solvedAt, case.datePrecision, 'medium') ~ ' (only the ' ~ case.datePrecision.value ~ ' is known)' }} &middot; saved {{ case.trackedAt|date('j M Y H:i') }}
-            &middot; raised {{ case.detectedAt|date('j M Y') }}{% if case.detectorVersion %} (detector v{{ case.detectorVersion }}){% endif %}
+            Solved {{ case.datePrecision.value == 'day' ? case.solvedAt|format_date('medium') : result_date(case.solvedAt, case.datePrecision, 'medium') ~ ' (only the ' ~ case.datePrecision.value ~ ' is known)' }} &middot; saved {{ case.trackedAt|format_datetime('medium', 'short') }}
+            &middot; raised {{ case.detectedAt|format_date('medium') }}{% if case.detectorVersion %} (detector v{{ case.detectorVersion }}){% endif %}
             {# The result detail stays closed on a private profile - the card is all a moderator gets (open point) #}
             {% if not case.playerPrivate %}&middot; <a href="{{ path('puzzle_result_detail', {timeId: case.timeId}) }}">Result detail</a>{% endif %}
         </p>

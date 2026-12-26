@@ -1,5 +1,5 @@
 {# The one date that matters for the status: "Renews on 21 Dec 2026 · in 4 days" (UTC) #}
 {%- if status.date -%}
-    <span title="{{ status.date|date('j M Y, H:i', 'UTC') }} UTC">{{ status.dateLabel }} {{ status.date|date('j M Y', 'UTC') }}</span>
+    <span title="{{ status.date|format_datetime('medium', 'short', timezone: 'UTC') }} UTC">{{ status.dateLabel }} {{ status.date|format_date('medium', timezone: 'UTC') }}</span>
     <span class="text-muted">· {{ status.date|ago(null, 'en') }}</span>
 {%- endif -%}

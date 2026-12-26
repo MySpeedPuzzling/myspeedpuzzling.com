@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { dateLocale } from '../date_locale.js';
 
 // A person's messages this close together form one group: one avatar, one time (same rule as _message_list.html.twig)
 const GROUP_SECONDS = 300;
@@ -208,7 +209,7 @@ export default class extends Controller {
             label.textContent = this.todayLabelValue;
         } else {
             const [year, month, date] = day.split('-').map(Number);
-            label.textContent = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+            label.textContent = new Intl.DateTimeFormat(dateLocale(document.documentElement.lang), {
                 weekday: 'long', day: 'numeric', month: 'long',
             }).format(new Date(year, month - 1, date));
         }

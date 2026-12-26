@@ -145,7 +145,7 @@ final readonly class RevenueChartFactory
      */
     private static function dayLabels(array $days): array
     {
-        return array_map(static fn (string $day): string => (new DateTimeImmutable($day))->format('j. n.'), array_keys($days));
+        return array_map(static fn (string $day): string => (new DateTimeImmutable($day))->format('j M'), array_keys($days));
     }
 
     /**

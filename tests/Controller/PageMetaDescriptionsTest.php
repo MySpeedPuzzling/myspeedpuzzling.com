@@ -34,7 +34,7 @@ final class PageMetaDescriptionsTest extends WebTestCase
 
         yield 'blog' => [
             '/en/blog/2025-02-17/the-biggest-msp-outage',
-            'MySpeedPuzzling was down for almost 10 hours on February 17, 2025.',
+            'MySpeedPuzzling was down for almost 10 hours on 17 February 2025.',
         ];
 
         yield 'marketplace how it works' => [

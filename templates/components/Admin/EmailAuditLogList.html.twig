@@ -90,7 +90,7 @@
             {% endset %}
             {% set detail %}<a href="{{ path('admin_email_audit_detail', {auditLogId: entry.id}) }}" class="btn btn-sm btn-hit btn-outline-secondary">Detail</a>{% endset %}
             {% set rows = rows|merge([{
-                at: entry.sentAt|date('Y-m-d H:i:s'),
+                at: entry.sentAt|format_datetime('medium', 'medium'),
                 recipient: recipient,
                 subject: entry.subject,
                 type: type,

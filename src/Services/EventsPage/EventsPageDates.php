@@ -10,6 +10,7 @@ use DateTimeZone;
 use IntlDateFormatter;
 use IntlDatePatternGenerator;
 use IntlTimeZone;
+use SpeedPuzzling\Web\Services\DateLocale;
 use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -51,9 +52,7 @@ final class EventsPageDates implements ResetInterface
      */
     public static function dateLocale(string $locale): string
     {
-        $locale = str_replace('-', '_', $locale);
-
-        return $locale === 'en' ? 'en_GB' : $locale;
+        return DateLocale::of($locale);
     }
 
     public function format(DateTimeInterface $date, string $skeleton, null|string $locale = null): string

@@ -25,7 +25,7 @@ final class ResultDateFormatterTest extends KernelTestCase
     public static function locales(): iterable
     {
         //                  day, numeric    day, medium        month, numeric  month, medium     year
-        yield 'en' => ['en', '15.03.2021', 'Mar 15, 2021', 'Mar 2021', 'March 2021', '2021'];
+        yield 'en' => ['en', '15 Mar 2021', '15 Mar 2021', 'Mar 2021', 'March 2021', '2021'];
         yield 'cs' => ['cs', '15.03.2021', '15. 3. 2021', 'březen 2021', 'březen 2021', '2021'];
         yield 'de' => ['de', '15.03.2021', '15.03.2021', 'März 2021', 'März 2021', '2021'];
         yield 'es' => ['es', '15.03.2021', '15 mar 2021', 'mar 2021', 'marzo de 2021', '2021'];
@@ -70,8 +70,8 @@ final class ResultDateFormatterTest extends KernelTestCase
     }
 
     /**
-     * Nothing changes for a result that knows its day: `result_date()` prints what `|date('d.m.Y')` and
-     * `|format_date('medium')` printed - also for a result saved with a time of day through the API, which Twig moves
+     * Nothing changes for a result that knows its day: `result_date()` prints what `|date('d.m.Y')` (in English the same
+     * day as "15 Mar 2021") and `|format_date('medium')` print - also for a result saved with a time of day through the API, which Twig moves
      * into its own zone.
      */
     #[DataProvider('localeCodes')]
@@ -88,7 +88,7 @@ final class ResultDateFormatterTest extends KernelTestCase
                 $date = new DateTimeImmutable($moment, new DateTimeZone('UTC'));
 
                 self::assertSame(
-                    $twig->createTemplate("{{ date|date('d.m.Y') }}|{{ date|format_date('medium') }}|{{ date|date('Y-m-d') }}")->render(['date' => $date]),
+                    $twig->createTemplate(($locale === 'en' ? "{{ date|format_date('medium') }}" : "{{ date|date('d.m.Y') }}") . "|{{ date|format_date('medium') }}|{{ date|date('Y-m-d') }}")->render(['date' => $date]),
                     $twig->createTemplate("{{ result_date(date) }}|{{ result_date(date, null, 'medium') }}|{{ result_date_machine(date) }}")->render(['date' => $date]),
                     $locale . ' ' . $moment,
                 );

@@ -33,7 +33,7 @@
                                     <div class="flex-grow-1 min-w-0">
                                         <div class="happened-head">
                                             <span class="happened-what">{{ competition.name }}</span>
-                                            {% if competition.createdAt %}<span class="happened-when">Created {{ competition.createdAt|date('d.m.Y H:i') }}</span>{% endif %}
+                                            {% if competition.createdAt %}<span class="happened-when">Created {{ competition.createdAt|format_datetime('medium', 'short') }}</span>{% endif %}
                                         </div>
                                         <div class="happened-more facts-line facts-line--auto">
                                             {% if competition.isOnline %}
@@ -42,7 +42,7 @@
                                                 <span>{% if competition.locationCountryCode %}<span class="shadow-custom fi fi-{{ competition.locationCountryCode.name }} me-1"></span>{% endif %}{{ competition.location }}</span>
                                             {% endif %}
                                             {% if competition.dateFrom %}
-                                                <span>{{ competition.dateFrom|date('d.m.Y') }}{% if competition.dateTo %} - {{ competition.dateTo|date('d.m.Y') }}{% endif %}</span>
+                                                <span>{{ competition.dateFrom|format_date('medium') }}{% if competition.dateTo %} - {{ competition.dateTo|format_date('medium') }}{% endif %}</span>
                                             {% endif %}
                                         </div>
                                         <div class="happened-more">Author <span class="text-body">{{ competition.addedByPlayerName ?? '—' }}</span></div>
@@ -102,7 +102,7 @@
                                     <div class="flex-grow-1 min-w-0">
                                         <div class="happened-head">
                                             <span class="happened-what">{{ o.name }}{% if o.shortName %} <small class="text-muted">({{ o.shortName }})</small>{% endif %}</span>
-                                            <span class="happened-when">Created {{ o.createdAt|date('d.m.Y H:i') }}</span>
+                                            <span class="happened-when">Created {{ o.createdAt|format_datetime('medium', 'short') }}</span>
                                         </div>
                                         <div class="happened-more facts-line facts-line--auto">
                                             <span>Kind <span class="text-body">{{ o.kind ? o.kind.translationKey|trans : '—' }}</span></span>

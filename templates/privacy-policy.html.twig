@@ -12,7 +12,7 @@
             {# legal_text_parts: only what is switched on here (LegalTextParts, venue.md §7) #}
             {# en_GB: "20 December 2026", as the texts write dates; no time zone, so nobody sees another day #}
             {{ 'privacy_policy.content_v2'|trans({
-                '%updated_on%': updated_on|format_date('long', timezone: false, locale: app.request.locale == 'en' ? 'en_GB' : app.request.locale)|e,
+                '%updated_on%': updated_on|format_date('long', timezone: false, locale: app.request.locale)|e,
                 '%edit_profile_link%': path('edit_profile'),
                 '%security_link%': path('settings_security'),
                 '%data_deletion_link%': path('data_deletion'),

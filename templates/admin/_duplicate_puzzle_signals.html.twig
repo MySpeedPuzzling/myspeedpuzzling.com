@@ -162,8 +162,8 @@
                         {% else %}
                             a deleted player
                         {% endif %}
-                        {{ signal.exampleSeconds|puzzlingTime }} on {{ signal.exampleDay|date('d.m.Y') }} ·
-                        found {{ signal.detectedAt|date('d.m.Y') }}
+                        {{ signal.exampleSeconds|puzzlingTime }} on {{ signal.exampleDay|format_date('medium') }} ·
+                        found {{ signal.detectedAt|format_date('medium') }}
                     </p>
 
                     <div class="dr-decide dr-signal-decide">

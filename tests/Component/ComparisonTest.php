@@ -561,7 +561,7 @@ final class ComparisonTest extends WebTestCase
         $days = static fn (Crawler $crawler): array => $crawler->filter('.filter-row-dates .date-picker')->extract(['value']);
         $crawler = $component->set('from', '2026-01-05')->set('to', '2026-02-06')->render()->crawler();
         self::assertSame(['2026-01-05', '2026-02-06'], $days($crawler));
-        self::assertStringContainsString('Jan 5, 2026', $crawler->filter('.cmp-card__hint')->text());
+        self::assertStringContainsString('5 Jan 2026', $crawler->filter('.cmp-card__hint')->text());
         $crawler = $component->set('period', '3m')->render()->crawler();
         self::assertSame([], $days($crawler));
         self::assertStringEndsWith('Last 3 months', trim($crawler->filter('.cmp-card__hint')->text()));

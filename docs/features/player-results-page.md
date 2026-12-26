@@ -1,6 +1,6 @@
 # A player's results, a page of its own
 
-Status: **part 1 of the profile's redesign, being built (26 December 2026)**. Why it is so, and what was turned down:
+Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is so, and what was turned down:
 `docs/design-system/decisions/puzzles-and-results.md` "The profile and its page Results".
 
 ## What a player sees

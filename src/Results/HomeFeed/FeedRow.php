@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results\HomeFeed;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedFacts;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 
 /**
  * One `feed_event` row with everything its card shows, as GetHomeFeedRows read it for this viewer (privacy applied)
@@ -49,6 +50,8 @@ readonly final class FeedRow
         public null|string $condition = null,
         public bool $onWishlist = false,
         public null|string $roundName = null,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $roundGeneratedName = null,
         public null|string $roundSlug = null,
         // The event's series: an edition's (links go to edition_detail - an edition slug is unique only within its
         // series), or a series pick without an edition (competitionName null, the series alone)

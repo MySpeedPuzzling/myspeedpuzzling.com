@@ -9,13 +9,13 @@
         {# A single-round edition often names its round like itself - say it once #}
         {{- 'events.meta.event_detail_title_results'|trans({'%event%': page.eventTitle.label}) -}}
     {%- else -%}
-        {{- 'round_results.meta.title'|trans({'%event%': page.eventTitle.label, '%round%': round.name}) -}}
+        {{- 'round_results.meta.title'|trans({'%event%': page.eventTitle.label, '%round%': round_name(round.name, round.generatedName)}) -}}
     {%- endif -%}
 {% endblock %}
 
 {# Published official results (docs/features/competitions-management/official-results.md) say so - every expression of this page that
    depends on them sits inside an existing line or tag, so a round page without them renders byte for byte as before #}
-{% block meta_description %}{{ page.officialResults is null ? 'round_results.meta.description'|trans({'%round%': round.name, '%event%': page.eventTitle.label}) : 'round_results.official.meta_description'|trans({'%count%': page.officialResults.rankedCount, '%round%': round.name, '%event%': page.eventTitle.label}) }}{% endblock %}
+{% block meta_description %}{{ page.officialResults is null ? 'round_results.meta.description'|trans({'%round%': round_name(round.name, round.generatedName), '%event%': page.eventTitle.label}) : 'round_results.official.meta_description'|trans({'%count%': page.officialResults.rankedCount, '%round%': round_name(round.name, round.generatedName), '%event%': page.eventTitle.label}) }}{% endblock %}
 
 {# A draft's preview (its team only) stays out of the index; a public page keeps the base's tag byte for byte #}
 {% block robots %}{% if draft_state|default(null) is not null %}<meta name="robots" content="noindex, nofollow">{% else %}{{ parent() }}{% endif %}{% endblock %}
@@ -59,7 +59,7 @@
     {% if page.rounds|length > 1 %}
         {% if page.previousRound %}
             <a class="btn btn-sm btn-outline-secondary" href="{{ path(round_route, round_route_params|merge({roundSlug: page.previousRound.slug})) }}">
-                <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ page.previousRound.name }}
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> {{ round_name(page.previousRound.name, page.previousRound.generatedName) }}
             </a>
         {% endif %}
 
@@ -82,7 +82,7 @@
 
         {% if page.nextRound %}
             <a class="btn btn-sm btn-outline-secondary" href="{{ path(round_route, round_route_params|merge({roundSlug: page.nextRound.slug})) }}">
-                {{ page.nextRound.name }} <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                {{ round_name(page.nextRound.name, page.nextRound.generatedName) }} <i class="bi bi-chevron-right" aria-hidden="true"></i>
             </a>
         {% endif %}
     {% endif %}

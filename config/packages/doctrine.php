@@ -8,6 +8,7 @@ use Doctrine\DBAL\Types\DateTimeUtcImmutableType;
 use Doctrine\DBAL\Types\Types;
 use Ramsey\Uuid\Doctrine\UuidType;
 use SpeedPuzzling\Web\Services\Doctrine\CustomIndexFilteringSchemaManagerFactory;
+use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Doctrine\HalfvecDoctrineType;
 use SpeedPuzzling\Web\Doctrine\JsonbObjectArrayDoctrineType;
 use SpeedPuzzling\Web\Doctrine\LapsArrayDoctrineType;
@@ -23,6 +24,7 @@ return App::config([
             'types' => [
                 'uuid' => UuidType::class,
                 JsonbObjectArrayDoctrineType::NAME => JsonbObjectArrayDoctrineType::class,
+                GeneratedRoundNameDoctrineType::NAME => GeneratedRoundNameDoctrineType::class,
                 LapsArrayDoctrineType::NAME => LapsArrayDoctrineType::class,
                 PuzzlersGroupDoctrineType::NAME => PuzzlersGroupDoctrineType::class,
                 SellSwapListSettingsDoctrineType::NAME => SellSwapListSettingsDoctrineType::class,

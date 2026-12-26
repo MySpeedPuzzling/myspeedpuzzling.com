@@ -18,7 +18,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryNextRoundTaps;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -45,6 +47,21 @@ final class EditCompetitionRoundHandlerTest extends KernelTestCase
         self::assertSame('America/Chicago', $round->timezone);
         self::assertSame('America/Chicago', $round->displayTimezone());
         self::assertSame($startsAt->getTimestamp(), $round->startsAt->getTimestamp());
+    }
+
+    public function testTheMarkOfAGeneratedNameStaysWithTheNameAndGoesWithIt(): void
+    {
+        $startsAt = new DateTimeImmutable('2026-10-24 15:05:00', new DateTimeZone('UTC'));
+
+        $this->editRound($startsAt, 'America/Chicago', 'Pairs 2', GeneratedRoundName::category(RoundCategory::Duo, 2));
+        self::assertEquals(GeneratedRoundName::category(RoundCategory::Duo, 2), $this->round()->generatedName);
+
+        // Saved again by a form that knows no marks
+        $this->editRound($startsAt->modify('+1 hour'), 'America/Chicago');
+        self::assertNotNull($this->round()->generatedName);
+
+        $this->editRound($startsAt, 'America/Chicago', 'Pairs in the hall');
+        self::assertNull($this->round()->generatedName);
     }
 
     public function testAPartialUpdateKeepsWhatItLeavesOutAsTheRoundHasItUnderTheLock(): void
@@ -176,20 +193,21 @@ final class EditCompetitionRoundHandlerTest extends KernelTestCase
         return $roundPuzzle;
     }
 
-    private function editRound(DateTimeImmutable $startsAt, string $timezone): void
+    private function editRound(DateTimeImmutable $startsAt, string $timezone, null|string $name = null, null|GeneratedRoundName $generatedName = null): void
     {
         $round = $this->round();
 
         $this->messageBus->dispatch(new EditCompetitionRound(
             roundId: CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION,
             competitionId: CompetitionFixture::COMPETITION_WJPC_2024,
-            name: $round->name,
+            name: $name ?? $round->name,
             minutesLimit: $round->minutesLimit ?? 0,
             startsAt: $startsAt,
             timezone: $timezone,
             badgeBackgroundColor: $round->badgeBackgroundColor,
             badgeTextColor: $round->badgeTextColor,
             category: $round->category,
+            generatedName: $generatedName,
         ));
 
         $this->entityManager->clear();

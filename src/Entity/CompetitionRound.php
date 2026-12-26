@@ -18,11 +18,13 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Doctrine\GeneratedRoundNameDoctrineType;
 use SpeedPuzzling\Web\Events\CompetitionRoundsChanged;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundDay;
@@ -106,6 +108,14 @@ class CompetitionRound implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(options: ['default' => false])]
     public bool $registrationLeftOut = false;
+
+    /**
+     * What $name says when we made it ourselves (the event wizard) - players' pages then say it in the reader's language.
+     * Read only through Services\RoundNames, which checks that $name is still that text. Null = somebody typed the name.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: GeneratedRoundNameDoctrineType::NAME, nullable: true, options: ['jsonb' => true])]
+    public null|GeneratedRoundName $generatedName = null;
 
     public function __construct(
         #[Id]
@@ -561,6 +571,8 @@ class CompetitionRound implements EntityWithEvents
         bool $startTimeKnown = true,
         // Null = as it is
         null|bool $dayKnown = null,
+        // Set when we made $name ourselves
+        null|GeneratedRoundName $generatedName = null,
     ): void {
         // The category decides which times belong to the round; its start and zone its local day, which the date
         // matching of series picks reads (docs/features/events-page/high-frequency-series.md)
@@ -573,6 +585,11 @@ class CompetitionRound implements EntityWithEvents
             $this->recordThat(new CompetitionRoundsChanged($this->competition->id));
         }
 
+        // The same name saved again stays ours
+        if ($generatedName !== null || $name !== $this->name) {
+            $this->nameGeneratedAs($generatedName);
+        }
+
         $this->name = $name;
         $this->minutesLimit = $minutesLimit;
         $this->startsAt = $startsAt;
@@ -583,6 +600,11 @@ class CompetitionRound implements EntityWithEvents
         $this->resultsLink = $resultsLink;
         $this->startTimeKnown = $startTimeKnown;
         $this->dayKnown = $dayKnown ?? $this->dayKnown;
+    }
+
+    public function nameGeneratedAs(null|GeneratedRoundName $generatedName): void
+    {
+        $this->generatedName = $generatedName;
     }
 
     /**

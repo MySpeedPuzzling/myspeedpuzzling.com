@@ -9,10 +9,10 @@
 {% set loses_place = not mine and shown and not shown.isWaiting and event_full %}
 {% set full = shown ? shown.isWaiting or loses_place : round.isFull or event_full %}
 <label class="rr-row{{ locked ? ' is-locked' }}{{ mine ? ' is-mine' }}" data-round-choice-target="row" data-place="{{ round.place }}" data-round-row="{{ round.id }}">
-    <input type="checkbox" class="form-check-input rr-tick"{% if not (mine and locked) %} name="rounds[]"{% endif %} value="{{ round.id }}"{{ ticked or (mine and locked) ? ' checked' }}{{ locked ? ' disabled' }} data-round-choice-target="box" data-had="{{ mine ? 'true' : (shown ? 'name' : 'false') }}" data-paid="{{ shown and shown.isPaid ? 'true' : 'false' }}" data-full="{{ full ? 'true' : 'false' }}" data-name="{{ round.name }}"{% if round.startTimeKnown and round.dayKnown %} data-start="{{ round.startsAt|date('U') }}"{% endif %}>
+    <input type="checkbox" class="form-check-input rr-tick"{% if not (mine and locked) %} name="rounds[]"{% endif %} value="{{ round.id }}"{{ ticked or (mine and locked) ? ' checked' }}{{ locked ? ' disabled' }} data-round-choice-target="box" data-had="{{ mine ? 'true' : (shown ? 'name' : 'false') }}" data-paid="{{ shown and shown.isPaid ? 'true' : 'false' }}" data-full="{{ full ? 'true' : 'false' }}" data-name="{{ round_name(round.name, round.generatedName) }}"{% if round.startTimeKnown and round.dayKnown %} data-start="{{ round.startsAt|date('U') }}"{% endif %}>
     {{ include('organizer/_day.html.twig', {day: round.localStart, week: not round.dayKnown}, with_context: false) }}
     <span class="rr-main">
-        <span class="rr-name">{{ round.name }}</span>
+        <span class="rr-name">{{ round_name(round.name, round.generatedName) }}</span>
         <span class="rr-facts">
             {%- set facts = [round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, show_place ? round.place : null, round.category.value != 'solo' ? ('round_registration.category.' ~ round.category.value)|trans : null]|filter(fact => fact) -%}
             {{ facts|join(' · ') }}

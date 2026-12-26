@@ -73,6 +73,7 @@ SELECT
     hidden.timezone,
     CASE WHEN {$eventShown} THEN round.id END AS round_id,
     CASE WHEN {$eventShown} THEN round.name END AS round_name,
+    CASE WHEN {$eventShown} THEN round.generated_name END AS round_generated_name,
     CASE WHEN {$eventShown} THEN c.name END AS competition_name,
     CASE WHEN round.id IS NOT NULL THEN {$roundZone} END AS round_timezone,
     hidden.status,
@@ -96,7 +97,7 @@ WHERE (
 ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE({$roundStart}, hidden.release_at), hidden.id
 SQL;
 
-        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, puzzle_kept_by_hidden_result: bool}> $rows */
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, round_generated_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, puzzle_kept_by_hidden_result: bool}> $rows */
         $rows = $this->database->executeQuery($query, ['playerId' => strtolower($playerId)])->fetchAllAssociative();
 
         if ($rows === []) {
@@ -170,6 +171,7 @@ SELECT
     hidden.timezone,
     CASE WHEN {$eventShown} THEN round.id END AS round_id,
     CASE WHEN {$eventShown} THEN round.name END AS round_name,
+    CASE WHEN {$eventShown} THEN round.generated_name END AS round_generated_name,
     CASE WHEN {$eventShown} THEN c.name END AS competition_name,
     CASE WHEN round.id IS NOT NULL THEN {$roundZone} END AS round_timezone,
     hidden.status,
@@ -190,7 +192,7 @@ WHERE hidden.puzzle_id = :puzzleId
 ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE({$roundStart}, hidden.release_at), hidden.id
 SQL;
 
-        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, finished_at: null|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, finished_at: null|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, round_generated_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
         $rows = $this->database->executeQuery($query, [
             'playerId' => strtolower($playerId),
             'puzzleId' => strtolower($puzzleId),

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use DateTimeImmutable;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
@@ -36,6 +37,8 @@ readonly final class AddCompetitionRound
         public int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
         // false = played on one of the 7 days from $startsAt, which one is not known yet (CompetitionRound::$dayKnown)
         public bool $dayKnown = true,
+        // What $name says when we made it ourselves (the event wizard), null = somebody typed it
+        public null|GeneratedRoundName $generatedName = null,
     ) {
     }
 }

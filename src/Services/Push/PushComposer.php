@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Push;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -38,6 +39,7 @@ final readonly class PushComposer
         private LocaleSwitcher $localeSwitcher,
         private PartnerFinderUrls $partnerFinderUrls,
         private PuzzlingTimeFormatter $puzzlingTimeFormatter,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -164,16 +166,16 @@ final readonly class PushComposer
                 $this->path('pairs_and_teams'),
             ],
             NotificationType::OfficialResultPublished => [
-                $this->trans('official_results.notification.published', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->trans('official_results.notification.published', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $this->officialResultsPath($n) ?? $notifications,
             ],
             NotificationType::OnlineTimelapseReady => [
-                $this->trans('online_timelapse.notification.ready', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->trans('online_timelapse.notification.ready', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_timelapse_of_round', ['roundId' => $n->roundId]) : $notifications,
             ],
             NotificationType::UnofficialResultAccepted,
             NotificationType::UnofficialResultRefused => [
-                $this->trans('unofficial_results.notification.' . ($type === NotificationType::UnofficialResultAccepted ? 'accepted' : 'refused'), ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->trans('unofficial_results.notification.' . ($type === NotificationType::UnofficialResultAccepted ? 'accepted' : 'refused'), ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('unofficial_result_of_round', ['roundId' => $n->roundId]) : $notifications,
             ],
             NotificationType::PartnerRequest => [
@@ -292,11 +294,11 @@ final readonly class PushComposer
             ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::AdvanceRecordingSent => [
-                $this->trans('online_advance.notification.sent', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->trans('online_advance.notification.sent', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
             ],
             NotificationType::AdvanceSolveAsked => [
-                $this->trans('online_advance.notification.asked', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $this->trans('online_advance.notification.asked', ['%round%' => $this->roundNames->shown($n->roundName ?? '', $n->roundGeneratedName), '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
             ],
             NotificationType::EventCommunityPhotosAdded => [

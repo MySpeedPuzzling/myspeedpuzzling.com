@@ -11,7 +11,7 @@
     {% set gaps = official.challengeGaps %}
     <div class="times-list times-list-event mb-2">
         <table class="times-table" role="table" style="--times-digits: {{ official.challengeRows|length|plain_number|length }}">
-            <caption class="visually-hidden">{{ 'round_results.challenge.caption'|trans({'%challenge%': challenge_name, '%round%': round.name}) }}</caption>
+            <caption class="visually-hidden">{{ 'round_results.challenge.caption'|trans({'%challenge%': challenge_name, '%round%': round_name(round.name, round.generatedName)}) }}</caption>
             {{ include('times/_head.html.twig', {explains: gaps|filter(gap => not gap.isNone) is not empty, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.challenge.column_time'|trans}, with_context = false) }}
             <tbody role="rowgroup">
             {% for row in official.challengeRows %}

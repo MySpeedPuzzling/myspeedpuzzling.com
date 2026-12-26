@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\ConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\NotConnectedCompetitionParticipant;
 use SpeedPuzzling\Web\Results\CompetitionRoundInfo;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -64,6 +65,7 @@ final class CompetitionParticipants
         readonly private GetCompetitionRounds $getCompetitionRounds,
         readonly private ChartBuilderInterface $chartBuilder,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private RoundNames $roundNames,
     ) {
     }
 
@@ -151,7 +153,7 @@ final class CompetitionParticipants
     public function getRoundPills(): array
     {
         $pills = array_map(
-            fn (CompetitionRoundInfo $round): FilterPill => FilterPill::round($round->id, $round->name, $round->color, in_array($round->id, $this->roundsFilter, true)),
+            fn (CompetitionRoundInfo $round): FilterPill => FilterPill::round($round->id, $this->roundNames->shown($round->name, $round->generatedName), $round->color, in_array($round->id, $this->roundsFilter, true)),
             array_values($this->competitionRounds),
         );
         usort($pills, static fn (FilterPill $a, FilterPill $b): int => $b->isOn <=> $a->isOn);

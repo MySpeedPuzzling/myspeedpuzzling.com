@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 
 /**
  * One attempt of the subject (a player, or one exact pair/team) on a puzzle - a row of the result detail.
@@ -62,7 +63,7 @@ readonly final class PuzzleResultAttempt
          * round the rule linked it to, if any) - set only for a viewer who may change the time (GetPuzzleResultDetail),
          * empty for everybody else
          *
-         * @var list<array{id: string, name: string, current: bool}>
+         * @var list<array{id: string, name: string, generatedName: null|GeneratedRoundName, current: bool}>
          */
         public array $roundChoices = [],
         // An unfinished result's time limit (UnfinishedPace) - null on every other attempt
@@ -81,16 +82,12 @@ readonly final class PuzzleResultAttempt
 
     /**
      * The round the rule linked the time to, when the player may still choose another
+     *
+     * @return null|array{id: string, name: string, generatedName: null|GeneratedRoundName, current: bool}
      */
-    public function currentRoundChoice(): null|string
+    public function currentRoundChoice(): null|array
     {
-        foreach ($this->roundChoices as $choice) {
-            if ($choice['current']) {
-                return $choice['name'];
-            }
-        }
-
-        return null;
+        return array_find($this->roundChoices, static fn (array $choice): bool => $choice['current']);
     }
 
     public function isUnfinished(): bool

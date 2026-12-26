@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\League\LeagueLink;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\RoundPuzzleSlot;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
@@ -41,6 +42,7 @@ readonly final class GetEditionRounds
 SELECT
     cr.id,
     cr.name,
+    cr.generated_name,
     cr.minutes_limit,
     cr.starts_at,
     cr.start_time_known,
@@ -118,7 +120,7 @@ SQL;
 
         // Rounds come ordered by start, so the index is the round's position in the schedule
         return array_map(static function (array $row, int $schedulePosition) use ($puzzlesByRound, $slotsByRound): EditionRoundDetail {
-            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, day_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, spectators_allowed: bool, broadcast_youtube_url: null|string, has_unofficial_results: bool, public_leagues: null|string} $row */
+            /** @var array{id: string, name: string, generated_name: null|string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, day_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, spectators_allowed: bool, broadcast_youtube_url: null|string, has_unofficial_results: bool, public_leagues: null|string} $row */
 
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
             $puzzleFormat = RoundPuzzleFormat::tryFrom($row['puzzle_format']) ?? RoundPuzzleFormat::Total;
@@ -126,6 +128,7 @@ SQL;
             return new EditionRoundDetail(
                 id: $row['id'],
                 name: $row['name'],
+                generatedName: GeneratedRoundName::fromJson($row['generated_name']),
                 startsAt: new DateTimeImmutable($row['starts_at']),
                 minutesLimit: $row['minutes_limit'] !== null ? (int) $row['minutes_limit'] : null,
                 category: RoundCategory::from($row['category']),

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\HiddenResultFailure;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\HiddenResultPayload;
@@ -54,6 +55,8 @@ readonly final class HiddenResultRow
         public null|string $revealTimezone = null,
         // The day it was solved, as typed (read only for the puzzle page's "My attempts" row)
         public null|DateTimeImmutable $finishedAt = null,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $roundGeneratedName = null,
     ) {
     }
 
@@ -85,6 +88,7 @@ readonly final class HiddenResultRow
             timezone: $this->timezone,
             roundId: $this->roundId,
             roundName: $this->roundName,
+            roundGeneratedName: $this->roundGeneratedName,
             competitionName: $this->competitionName,
             status: $this->status,
             failure: $this->failure,
@@ -116,6 +120,7 @@ readonly final class HiddenResultRow
             timezone: $this->timezone,
             roundId: $this->roundId,
             roundName: $this->roundName,
+            roundGeneratedName: $this->roundGeneratedName,
             competitionName: $this->competitionName,
             status: $this->status,
             failure: $this->failure,
@@ -125,7 +130,7 @@ readonly final class HiddenResultRow
     }
 
     /**
-     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, finished_at?: null|string, ...} $row
+     * @param array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, round_generated_name?: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, finished_at?: null|string, ...} $row
      */
     public static function fromDatabaseRow(array $row, string $viewerPlayerId): self
     {
@@ -150,6 +155,7 @@ readonly final class HiddenResultRow
             timezone: $roundZone ?? $row['timezone'] ?? 'UTC',
             roundId: $row['round_id'],
             roundName: $row['round_name'],
+            roundGeneratedName: GeneratedRoundName::fromJson($row['round_generated_name'] ?? null),
             competitionName: $row['competition_name'],
             status: HiddenResultStatus::from($row['status']),
             failure: $row['failure'] !== null ? HiddenResultFailure::tryFrom($row['failure']) : null,

@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Services\ZonedDateTimeFormatter;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -227,6 +228,7 @@ final class EventWizardPuzzleController extends AbstractController
 
         // Typed, or the generated one that follows who competes
         $name = trim((string) $data->roundName);
+        $generatedName = $name === '' ? GeneratedRoundName::category($data->category) : null;
         $name = $name !== '' ? $name : $this->defaults->roundName($data->category);
 
         $roundEdit = new EditCompetitionRound(
@@ -248,6 +250,7 @@ final class EventWizardPuzzleController extends AbstractController
             stopwatchRevealDelayMinutes: $puzzle !== null && $data->hideUntilRoundStarts && $data->revealMode === RoundPuzzleReveal::Stopwatch
                 ? $data->stopwatchRevealDelayMinutes
                 : null,
+            generatedName: $generatedName,
         );
 
         $puzzles = [];

@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Value\NewEdition;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -382,6 +383,7 @@ final class EventWizardSeriesDatesController extends AbstractController
                     category: $category,
                     revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
                     teamSize: $row->size(),
+                    generatedName: GeneratedRoundName::category($category, $perCategory[$row->category] > 1 ? $numbers[$row->category] : null),
                 );
             }
         }

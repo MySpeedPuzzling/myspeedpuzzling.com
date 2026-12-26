@@ -10,7 +10,9 @@ use SpeedPuzzling\Web\FormData\EventWizardStructureFormData;
 use SpeedPuzzling\Web\Results\EventWizardPlannedRound;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardStructurePlanner;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStructureTemplate;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Contracts\Translation\TranslatorTrait;
@@ -35,6 +37,22 @@ final class EventWizardStructurePlannerTest extends TestCase
         self::assertSame(['Group A', 'Group B', 'Group C', 'Group D', 'Semifinal 1', 'Semifinal 2', 'Final'], self::names($rounds));
         self::assertSame([0, 0, 0, 0, 1, 1, 2], array_map(static fn (EventWizardPlannedRound $round): null|int => $round->stage, $rounds));
         self::assertSame(120, $rounds[6]->minutesLimit);
+    }
+
+    /**
+     * RoundNames: a stage keeps the mark of our name only as the form suggested it
+     */
+    public function testOnlyTheSuggestedNamesAreMarkedAsOurs(): void
+    {
+        $data = new EventWizardStructureFormData();
+        $data->stages[0] = new EventWizardStageFormData('event_wizard.structure.default_group', 2, RoundCategory::Solo, null, 90, 10);
+        $data->stages[1] = new EventWizardStageFormData('Knockout', 1, RoundCategory::Solo, null, 90);
+        $data->stages[2] = new EventWizardStageFormData('event_wizard.structure.default_final', 1, RoundCategory::Solo, null, 120);
+
+        self::assertEquals(
+            [GeneratedRoundName::stage(0, 1), GeneratedRoundName::stage(0, 2), null, GeneratedRoundName::stage(2)],
+            array_map(static fn (EventWizardPlannedRound $round): null|GeneratedRoundName => $round->generatedName, self::planner()->plan($data)),
+        );
     }
 
     public function testEveryRoundCountsInterleavesOrGoesCategoryByCategory(): void
@@ -132,6 +150,6 @@ final class EventWizardStructurePlannerTest extends TestCase
             }
         };
 
-        return new EventWizardStructurePlanner(new EventWizardDefaults($translator));
+        return new EventWizardStructurePlanner(new EventWizardDefaults($translator), new RoundNames($translator));
     }
 }

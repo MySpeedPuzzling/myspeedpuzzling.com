@@ -1,7 +1,7 @@
 {#
     The name of a round written on its colour: the timeline, the latest results of an event, the title of its results page. In a list, a menu or
     a filter a round is dark words after a dot of its colour (_round_dot.html.twig).
-    Variables: round ({name, color, textColor})
+    Variables: round ({name, generatedName, color, textColor})
 #}
-<span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round.name }}</span>
+<span class="ev-round-name" style="background-color: {{ round.color }}; color: {{ round.textColor }};">{{ round_name(round.name, round.generatedName|default(null)) }}</span>
 {{- '' -}}

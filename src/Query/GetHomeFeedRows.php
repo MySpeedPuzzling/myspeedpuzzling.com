@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Value\FeedFinishesFrom;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
 use SpeedPuzzling\Web\Value\FeedQuery;
 use SpeedPuzzling\Web\Value\FeedWeight;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\WishedPuzzle;
 
@@ -507,6 +508,7 @@ fe.id,
     actor.sell_swap_list_settings,
     {$onWishlist} AS on_wishlist,
     cr.name AS round_name,
+    cr.generated_name AS round_generated_name,
     cr.slug AS round_slug
 SQL;
     }
@@ -525,7 +527,7 @@ SQL;
      */
     private function hydrate(array $row, null|string $viewerId): FeedRow
     {
-        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, series_slug: null|string, series_name: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_slug: null|string} $row */
+        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, series_slug: null|string, series_name: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_generated_name: null|string, round_slug: null|string} $row */
         $utc = new DateTimeZone('UTC');
 
         /** @var array<mixed> $facts */
@@ -606,6 +608,7 @@ SQL;
             condition: $row['condition'],
             onWishlist: $row['on_wishlist'],
             roundName: $row['round_name'],
+            roundGeneratedName: GeneratedRoundName::fromJson($row['round_generated_name']),
             roundSlug: $row['round_slug'],
             seriesSlug: $row['series_slug'],
             seriesName: $row['series_name'],

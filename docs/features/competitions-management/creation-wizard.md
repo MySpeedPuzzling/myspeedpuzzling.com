@@ -88,6 +88,8 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   and back to review". A step keeps the parameter on its form's action.
 - **The round's name** is a field of Puzzle & format (empty = named after who competes, and follows it) - no way out to the
   round's own page.
+- **A name the wizard made is marked** (`AddCompetitionRound::$generatedName`, `GeneratedRoundName`): players' pages say it in the
+  reader's language, a typed one stays (`Services\RoundNames`, decision `rnme`). The handlers drop a mark the name does not match.
 - **"All set"** (`event_wizard_done`, `event_wizard_series_done`, `league_wizard_done`, one template `done.html.twig`) ends
   Publish and Keep as draft alike: who sees it now in one sentence, then at most two things (`WizardNextThing`) - the
   puzzles, the judges, the dates or the teams that are missing, and sharing the public page or publishing the draft. All of

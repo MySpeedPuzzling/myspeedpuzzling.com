@@ -12,6 +12,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use SpeedPuzzling\Web\Query\GetCompetitionRounds;
 use SpeedPuzzling\Web\Services\RoundResults\CompetitionRoundSlugGenerator;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
@@ -23,6 +24,7 @@ readonly final class AddCompetitionRoundHandler
         private CompetitionRoundRepository $competitionRoundRepository,
         private GetCompetitionRounds $getCompetitionRounds,
         private CompetitionRoundSlugGenerator $slugGenerator,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -62,6 +64,8 @@ readonly final class AddCompetitionRoundHandler
             stopwatchRevealDelayMinutes: $message->stopwatchRevealDelayMinutes,
             dayKnown: $message->dayKnown,
         );
+
+        $round->nameGeneratedAs($this->roundNames->counted($message->name, $message->generatedName));
 
         $this->competitionRoundRepository->save($round);
     }

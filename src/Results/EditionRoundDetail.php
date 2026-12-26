@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use DateTimeZone;
 use SpeedPuzzling\Web\Value\EventTime;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -67,6 +68,8 @@ readonly final class EditionRoundDetail
         // The event's Broadcast on, this round with online timing: the organiser's stored YouTube link ("Watch the
         // broadcast", venue-parts.md §3 "As built: B") - null otherwise
         public null|string $broadcastYoutubeUrl = null,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $generatedName = null,
     ) {
     }
 

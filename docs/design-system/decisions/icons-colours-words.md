@@ -131,7 +131,12 @@ something:
 - **What:** four long English names are short. **Why this one:** ours: the standard list has heavy ones, and profiles and
   filters should say the same.
 
-### Names of rounds we made (`rnme`, 26 December, being built)
+### Names of rounds we made (`rnme`, 26 December, live)
 
 - **What:** in the reader's language; a name somebody typed stays as typed. **Why this one:** ours: a German event showed
   German names to everybody.
+- **Where:** players' pages, with Twig `round_name(name, generatedName)` (`Services\RoundNames`). The name stays stored as it
+  was written; `competition_round.generated_name` says what it means and counts only while the name is still our text.
+- **Not here:** organisers' own pages (they work with the stored name: the form, the sheet's tabs, imports), online
+  events, displays, standings, embeds, e-mails, the calendar file, exports and the APIs. Leagues' rounds ("Week 3 – place")
+  and an imported "Solo - puzzle" have a typed part and are not marked.

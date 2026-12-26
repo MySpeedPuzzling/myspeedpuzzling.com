@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 
 /**
  * A round a hidden result may wait for (docs/features/hidden-results.md §4): it starts within the window, its start is
@@ -32,6 +33,8 @@ readonly final class HiddenUntilRound
         public null|string $location = null,
         public null|CountryCode $locationCountryCode = null,
         public bool $isOnline = false,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $roundGeneratedName = null,
     ) {
     }
 

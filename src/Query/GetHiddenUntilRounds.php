@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HiddenUntilRound;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventLogo;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -70,6 +71,7 @@ readonly final class GetHiddenUntilRounds
 SELECT
     cr.id AS round_id,
     cr.name AS round_name,
+    cr.generated_name AS round_generated_name,
     c.id AS competition_id,
     c.name AS competition_name,
     c.shortcut AS competition_shortcut,
@@ -109,12 +111,13 @@ SQL;
             $parameters['roundId'] = $roundId;
         }
 
-        /** @var list<array{round_id: string, round_name: string, competition_id: string, competition_name: string, competition_shortcut: null|string, series_name: null|string, series_shortcut: null|string, logo: null|string, location: null|string, location_country_code: null|string, is_online: bool, starts_at: string, timezone: string, organised: bool}> $rows */
+        /** @var list<array{round_id: string, round_name: string, round_generated_name: null|string, competition_id: string, competition_name: string, competition_shortcut: null|string, series_name: null|string, series_shortcut: null|string, logo: null|string, location: null|string, location_country_code: null|string, is_online: bool, starts_at: string, timezone: string, organised: bool}> $rows */
         $rows = $this->database->executeQuery($query, $parameters, $types)->fetchAllAssociative();
 
         return array_map(static fn (array $row): HiddenUntilRound => new HiddenUntilRound(
             roundId: $row['round_id'],
             roundName: $row['round_name'],
+            roundGeneratedName: GeneratedRoundName::fromJson($row['round_generated_name']),
             competitionId: $row['competition_id'],
             competitionName: $row['competition_name'],
             startsAt: new DateTimeImmutable($row['starts_at'], new DateTimeZone('UTC')),

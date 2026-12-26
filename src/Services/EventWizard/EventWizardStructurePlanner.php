@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Services\EventWizard;
 
 use SpeedPuzzling\Web\FormData\EventWizardStructureFormData;
 use SpeedPuzzling\Web\Results\EventWizardPlannedRound;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStructureTemplate;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -24,6 +26,7 @@ readonly final class EventWizardStructurePlanner
 {
     public function __construct(
         private EventWizardDefaults $defaults,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -46,7 +49,8 @@ readonly final class EventWizardStructurePlanner
                 teamSize: $round[2],
                 minutesLimit: $round[3],
                 stage: $round[4],
-                challengeNumbers: $round[5] ?? [],
+                challengeNumbers: $round[5],
+                generatedName: $round[6],
             ),
             $rounds,
         );
@@ -56,7 +60,7 @@ readonly final class EventWizardStructurePlanner
      * The Challenges template (spws-wizard.md): row by row, each row's rounds; challenges numbered per category in row
      * order, a round of several = "Pairs – Challenges 1 + 2" (solved back to back), of one = "Pairs – Challenge 5".
      *
-     * @return list<array{string, RoundCategory, null|int, int, null, list<int>}>
+     * @return list<array{string, RoundCategory, null|int, int, null, list<int>, GeneratedRoundName}>
      */
     private function challenges(EventWizardStructureFormData $data): array
     {
@@ -79,6 +83,7 @@ readonly final class EventWizardStructurePlanner
                     $block->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT,
                     null,
                     $numbers,
+                    GeneratedRoundName::challenges($block->category, $numbers),
                 ];
             }
         }
@@ -87,7 +92,7 @@ readonly final class EventWizardStructurePlanner
     }
 
     /**
-     * @return list<array{string, RoundCategory, null|int, int, null|int}>
+     * @return list<array{string, RoundCategory, null|int, int, null|int, list<int>, null|GeneratedRoundName}>
      */
     private function qualification(EventWizardStructureFormData $data): array
     {
@@ -96,15 +101,20 @@ readonly final class EventWizardStructurePlanner
         foreach ($data->usedStages() as $stageIndex => $stage) {
             $count = $stage->roundsCount ?? 1;
             $name = trim((string) $stage->name);
+            // The name the form suggested, left as it was
+            $suggested = GeneratedRoundName::stage($stageIndex);
+            $isSuggested = $suggested !== null && $this->roundNames->text($suggested) === $name;
 
             for ($number = 1; $number <= $count; $number++) {
-                $suffix = $stageIndex === 0 ? self::letter($number) : (string) $number;
+                $suffix = $stageIndex === 0 ? RoundNames::letter($number) : (string) $number;
                 $rounds[] = [
                     $count === 1 ? $name : $name . ' ' . $suffix,
                     $stage->category,
                     $stage->category === RoundCategory::Team ? $stage->teamSize : null,
                     $stage->minutesLimit ?? EventWizardDefaults::MINUTES_LIMIT,
                     $stageIndex,
+                    [],
+                    $isSuggested ? GeneratedRoundName::stage($stageIndex, $count === 1 ? null : $number) : null,
                 ];
             }
         }
@@ -113,7 +123,7 @@ readonly final class EventWizardStructurePlanner
     }
 
     /**
-     * @return list<array{string, RoundCategory, null|int, int, null|int}>
+     * @return list<array{string, RoundCategory, null|int, int, null|int, list<int>, null|GeneratedRoundName}>
      */
     private function everyRoundCounts(EventWizardStructureFormData $data): array
     {
@@ -129,6 +139,8 @@ readonly final class EventWizardStructurePlanner
                     $category === RoundCategory::Team ? $data->teamSize : null,
                     $data->categoryMinutes($category),
                     null,
+                    [],
+                    GeneratedRoundName::category($category, $number),
                 ];
             }
         }
@@ -154,8 +166,4 @@ readonly final class EventWizardStructurePlanner
     /**
      * A, B … Z, then 27, 28 (a stage has at most 26 rounds)
      */
-    private static function letter(int $number): string
-    {
-        return $number >= 1 && $number <= 26 ? chr(64 + $number) : (string) $number;
-    }
 }

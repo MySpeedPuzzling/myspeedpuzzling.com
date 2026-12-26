@@ -49,6 +49,7 @@ final class SoldSwappedItemFixture extends Fixture implements DependentFixtureIn
             // Copied from its listing (AI-92); the other fixture sales stand for sales recorded before, without them
             listedAt: $this->clock->now()->modify('-45 days'),
             condition: PuzzleCondition::LikeNew,
+            currency: 'CZK',
         );
         $manager->persist($sold01);
         $this->addReference(self::SOLD_01, $sold01);

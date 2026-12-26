@@ -22,6 +22,17 @@ final class SellSwapListSettingsTest extends TestCase
         self::assertNull($settings->shippingCost);
     }
 
+    public function testTheCurrencyBesideAPriceIsWhatTheSellerTypedBeforeWhatTheyChose(): void
+    {
+        self::assertSame('EUR', new SellSwapListSettings(currency: 'EUR')->shownCurrency());
+        self::assertSame('Kč', new SellSwapListSettings(currency: 'custom', customCurrency: ' Kč ')->shownCurrency());
+        self::assertSame('CAD', new SellSwapListSettings(currency: 'USD', customCurrency: 'CAD')->shownCurrency());
+        self::assertSame('EUR', new SellSwapListSettings(currency: 'EUR', customCurrency: '')->shownCurrency());
+        self::assertNull(new SellSwapListSettings(currency: 'custom')->shownCurrency());
+        self::assertNull(new SellSwapListSettings()->shownCurrency());
+        self::assertSame(SellSwapListSettings::CURRENCY_LENGTH, mb_strlen((string) new SellSwapListSettings(currency: 'custom', customCurrency: str_repeat('ö', 80))->shownCurrency()));
+    }
+
     public function testAllFieldsPopulated(): void
     {
         $settings = new SellSwapListSettings(

@@ -1,5 +1,5 @@
 {#
-    How one "Previously owned" entry left, as the sold/swapped history words it: "Sold · 3 Dec 2026 · 25 · to Jana",
+    How one "Previously owned" entry left, as the sold/swapped history words it: "Sold · 3 Dec 2026 · 25 EUR · to Jana",
     "2 copies" when more than one left together. The facts of a .facts-line--auto, which draws the dots.
 
     Variables: row (PreviouslyOwnedRow)
@@ -7,7 +7,7 @@
 <span>{{ include('_label.html.twig', {kind: {sold: 'sell', swapped: 'swap'}[row.how.value] ?? null, label: ('previously_owned.how.' ~ row.how.value)|trans}, with_context = false) }}</span>
 <span>{{ row.leftAt|format_date('medium') }}</span>
 {% if row.price is not null and row.price > 0 %}
-    <span data-testid="previously-owned-price">{{ row.price }}</span>
+    <span data-testid="previously-owned-price">{{ row.price|price_in(row.currency) }}</span>
 {% endif %}
 {% if row.hasCounterparty %}
     <span>{{ ('previously_owned.counterparty.' ~ row.how.value)|trans({'%name%': row.buyerPlayerId is not null ? player_display_name(row.buyerPlayerName, row.buyerPlayerCode) : row.buyerName}) }}</span>

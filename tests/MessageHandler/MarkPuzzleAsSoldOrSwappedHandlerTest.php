@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
+use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\EditSellSwapListSettings;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
+use SpeedPuzzling\Web\Query\GetExportableSoldSwapped;
 use SpeedPuzzling\Web\Query\GetMessages;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemRepository;
+use SpeedPuzzling\Web\Results\Export\ExportableSoldSwappedItem;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\SoldSwappedItemFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -68,6 +74,30 @@ final class MarkPuzzleAsSoldOrSwappedHandlerTest extends KernelTestCase
         self::assertEquals($listedAt, $lastSold->listedAt);
         self::assertSame($condition, $lastSold->condition);
         self::assertSame($price, $lastSold->price);
+        self::assertNull($price);
+        self::assertNull($lastSold->currency, 'no price, no currency');
+    }
+
+    public function testASaleKeepsTheCurrencyItWasMadeInWhateverTheSellerDoesLater(): void
+    {
+        $seller = PlayerFixture::PLAYER_WITH_STRIPE;
+        $database = self::getContainer()->get(Connection::class);
+        $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(sellSwapListItemId: SellSwapListItemFixture::SELLSWAP_01, playerId: $seller, buyerInput: null));
+        $saleId = $this->soldSwappedItemRepository->findByPlayerId($seller)[0]->id->toString();
+        $sale = static fn (): array => $database->fetchAssociative('SELECT price::int AS price, currency, seller_id FROM sold_swapped_item WHERE id = :id', ['id' => $saleId]) ?: [];
+
+        self::assertSame(['price' => 25, 'currency' => 'GBP', 'seller_id' => $seller], $sale());
+
+        $this->messageBus->dispatch(new EditSellSwapListSettings($seller, null, 'EUR', null, null, null));
+        self::assertSame(['price' => 25, 'currency' => 'GBP', 'seller_id' => $seller], $sale(), 'the list is in euro now');
+
+        $export = self::getContainer()->get(GetExportableSoldSwapped::class)->byPlayerId($seller);
+        $currencies = array_column(array_map(static fn (ExportableSoldSwappedItem $item): array => $item->toColumns(), $export), 'currency', 'sold_swapped_item_id');
+        self::assertSame('GBP', $currencies[$saleId], 'the export says the one of the sale');
+        self::assertNull($currencies[SoldSwappedItemFixture::SOLD_RECENT], 'a sale without one is never guessed');
+
+        $this->messageBus->dispatch(new DeletePlayer($seller));
+        self::assertSame(['price' => 25, 'currency' => 'GBP', 'seller_id' => null], $sale(), 'the account is gone, the sale stays');
     }
 
     public function testMarkingAsSoldWithRegisteredBuyerByCode(): void

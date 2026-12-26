@@ -34,6 +34,7 @@ SELECT
     ssi.sold_at,
     ssi.listing_type,
     ssi.price,
+    ssi.currency,
     COALESCE(buyer.name, '#' || UPPER(buyer.code), ssi.buyer_name) AS buyer_name,
     UPPER(buyer.code) AS buyer_code,
     buyer.id IS NOT NULL AS buyer_registered,

@@ -60,7 +60,7 @@ final class LastPieceRevealPagesTest extends WebTestCase
         self::assertSame('/en/badges/' . $goldId . '/reveal', $gold->getAttribute('data-last-piece-reveal-url-param'));
         self::assertMatchesRegularExpression('~^/img/badges/webp/320/speed_500_pieces-t3\.webp\?v=\w+$~', $gold->getAttribute('data-last-piece-reveal-image-param'));
         self::assertMatchesRegularExpression('~^/img/badges/webp/480/speed_500_pieces-t3\.webp\?v=\w+$~', $gold->getAttribute('data-last-piece-reveal-image-large-param'));
-        self::assertSame('Speed Demon (500pc): Gold', $gold->getAttribute('data-last-piece-reveal-done-label-param'));
+        self::assertSame('Speed Demon (500 pcs): Gold', $gold->getAttribute('data-last-piece-reveal-done-label-param'));
 
         $supporter = $looks['look-single'] ?? null;
         self::assertInstanceOf(DOMElement::class, $supporter);
@@ -137,7 +137,7 @@ final class LastPieceRevealPagesTest extends WebTestCase
         // name, tier, the requirement it met, how many hold it and the Achievement Points it brought
         $gold = $cards->eq(3);
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertSame('Speed Demon (500pc)', trim($gold->filter('.xpl-name')->text()));
+        self::assertSame('Speed Demon (500 pcs)', trim($gold->filter('.xpl-name')->text()));
         self::assertSame('Gold', trim($gold->filter('.xpl-tier b')->text()));
         self::assertCount(3, $gold->filter('.xpl-tier .achievement-pips i.is-held'));
         self::assertStringContainsString($translator->trans('badges.requirement.speed_500_pieces_3'), $gold->filter('.xpl-why')->text());

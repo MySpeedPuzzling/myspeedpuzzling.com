@@ -20,8 +20,23 @@ $ins-primary-soft: $primary-tint;
 $ins-primary-ink: $primary-ink;
 
 .ins {
-    font-variant-numeric: tabular-nums;
     padding-bottom: 2rem;
+}
+
+// Digits of one width where numbers stand under one another, not in the sentences: Rubik widens their brackets too
+.ins-axis__value,
+.ins-bars__value,
+.ins-milestone__n,
+.ins-milestone__value,
+.ins-nudge__n,
+.ins-pace__n,
+.ins-pace__value,
+.ins-row__num,
+.ins-row__when,
+.ins-saxis__n,
+.ins-srow__n,
+.ins-stag__pct {
+    font-variant-numeric: tabular-nums;
 }
 
 // --- Intro, questions -----------------------------------------------------------------------------------------------

@@ -128,6 +128,16 @@ final class ComparisonCriteriaTest extends TestCase
         self::assertSame([0, 3], $member->difficultyTiers);
         self::assertSame(ComparisonSort::Difficulty, $member->sort);
         self::assertTrue($member->needsDifficulty());
+
+        foreach (['first', 'second', 'third', 'repeats'] as $times) {
+            $free = ComparisonCriteria::fromUserInput(subjectCount: 3, isMember: false, times: $times);
+            self::assertSame(ComparisonTimes::Best, $free->times);
+            self::assertSame([], $free->toQueryParameters());
+
+            $member = ComparisonCriteria::fromUserInput(subjectCount: 3, isMember: true, times: $times);
+            self::assertSame($times, $member->times->value);
+            self::assertSame(['times' => $times], $member->toQueryParameters());
+        }
     }
 
     public function testFreeFiltersStayForEveryone(): void

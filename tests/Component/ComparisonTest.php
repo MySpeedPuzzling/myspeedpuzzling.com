@@ -79,7 +79,7 @@ final class ComparisonTest extends WebTestCase
         $crawler = $component->render()->crawler();
         self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"] .own-icon'), 'No padlock for members');
+        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"] .seg-switch-word .own-icon'), 'No padlock for members');
 
         $crawler = $component->call('changeView', ['view' => 'cards'])->render()->crawler();
         self::assertSame(['Cards'], self::views($crawler, '[aria-pressed="true"]'));
@@ -513,7 +513,7 @@ final class ComparisonTest extends WebTestCase
 
         $component = $this->mount($client, ['kind' => 'solo']);
         $component->set('show', 'all');
-        $component->call('toggleFilter', ['filter' => 'times']);
+        $component->set('times', 'second');
         $component->set('difficulty', ['3', '0']);
         $component->set('brands', [ManufacturerFixture::MANUFACTURER_RAVENSBURGER, ManufacturerFixture::MANUFACTURER_TREFL]);
         $component->set('period', '12m');
@@ -521,18 +521,18 @@ final class ComparisonTest extends WebTestCase
         $comparison = $component->component();
         self::assertInstanceOf(Comparison::class, $comparison);
         self::assertSame('all', $comparison->show);
-        self::assertSame('first', $comparison->times);
+        self::assertSame('second', $comparison->times);
         self::assertSame(['0', '3'], $comparison->difficulty);
         self::assertSame('12m', $comparison->period);
 
         // Each choice is a pill with its own ×
         $pills = static fn (): array => $component->render()->crawler()->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text()));
         $chosen = $pills();
-        self::assertSame(['All puzzles', 'Difficulty: Unknown', 'Average'], array_slice($chosen, 0, 3));
+        self::assertSame(['All puzzles', '2nd try', 'Difficulty: Unknown', 'Average'], array_slice($chosen, 0, 4));
         // Brands stand by their number of puzzles, a list kept in the app cache - whichever test runs first fills it
-        self::assertEqualsCanonicalizing(['Trefl', 'Ravensburger'], array_slice($chosen, 3));
-        self::assertCount(1, $component->render()->crawler()->filter('#filter-times[aria-pressed="true"]'));
+        self::assertEqualsCanonicalizing(['Trefl', 'Ravensburger'], array_slice($chosen, 4));
 
+        $component->call('removeFilter', ['filter' => 'times']);
         $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);
         $component->call('removeFilter', ['filter' => 'brand', 'value' => ManufacturerFixture::MANUFACTURER_TREFL]);
         self::assertSame(['All puzzles', 'Average', 'Ravensburger'], $pills());
@@ -582,7 +582,7 @@ final class ComparisonTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('[data-testid="comparison-charts-locked"]'));
         self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-view-charts"] .own-icon'), 'The padlock');
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-view-charts"] .seg-switch-word .own-icon'), 'The padlock');
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);

@@ -411,17 +411,6 @@ final class Comparison
     }
 
     /**
-     * The pill "First tries"
-     */
-    #[LiveAction]
-    public function toggleFilter(#[LiveArg] string $filter): void
-    {
-        if ($filter === 'times') {
-            $this->times = $this->times === ComparisonTimes::FirstTries->value ? null : ComparisonTimes::FirstTries->value;
-        }
-    }
-
-    /**
      * The × of a pill, `value` where several can be chosen
      */
     #[LiveAction]
@@ -431,6 +420,7 @@ final class Comparison
 
         match ($filter) {
             'show' => $this->show = null,
+            'times' => $this->times = null,
             'pieces' => $this->pieces = null,
             'difficulty' => $this->difficulty = $without($this->difficulty),
             'brand' => $this->brands = $without($this->brands),
@@ -764,6 +754,10 @@ final class Comparison
             $chosen['show'][] = FilterPill::chosen('show', 'compare', $this->showLabel($criteria->show));
         }
 
+        if ($criteria->times !== ComparisonTimes::Best) {
+            $chosen['times'][] = FilterPill::chosen('times', 'first', $criteria->times->label());
+        }
+
         if ($criteria->pieces->toParam() !== '') {
             $chosen['pieces'][] = FilterPill::chosen('pieces', 'pieces', 'puzzle_search.chips.pieces', ['%pieces%' => $criteria->pieces->label()]);
         }
@@ -784,7 +778,7 @@ final class Comparison
         ];
 
         if ($this->isMember) {
-            $offered[] = new FilterPill('times', 'first', 'filters.first_tries', $criteria->times === ComparisonTimes::FirstTries);
+            $offered[] = FilterPill::opens('times', 'first', 'comparison.filters.times');
             $offered[] = FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label');
             $offered[] = FilterPill::opens('brand', 'brand', 'forms.brand');
         }
@@ -809,6 +803,22 @@ final class Comparison
             if ($show !== ComparisonShow::TwoPlus || $subjectCount >= 3) {
                 $options[$show === ComparisonShow::defaultFor($subjectCount) ? '' : $show->value] = $this->showLabel($show);
             }
+        }
+
+        return $options;
+    }
+
+    /**
+     * "Which try", the fastest under the empty value
+     *
+     * @return array<string, string>
+     */
+    public function getTimesOptions(): array
+    {
+        $options = [];
+
+        foreach (ComparisonTimes::cases() as $times) {
+            $options[$times === ComparisonTimes::Best ? '' : $times->value] = $times->label();
         }
 
         return $options;

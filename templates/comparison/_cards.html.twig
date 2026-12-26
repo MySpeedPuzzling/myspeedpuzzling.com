@@ -1,11 +1,13 @@
 {# Cards view (3+): per puzzle a ranked mini-leaderboard of the line-up #}
 {% set result = this.result %}
+{# Somebody without the picked try may have solved the puzzle all the same: no "Not solved", no "2 of 3 solved" then #}
+{% set every_try = result.criteria.times.value == 'best' %}
 <div class="cmp-cards" data-testid="comparison-cards">
     {% for row in result.page %}
         {% set puzzle = this.puzzles[row.puzzleId] ?? null %}
         {% if puzzle is not null %}
             <article class="card cmp-card cmp-puzzle-card" data-testid="comparison-row">
-                {{ include('comparison/_puzzle_head.html.twig', {puzzle: puzzle, position: loop.index, solved_label: 'comparison.cell.solved_of'|trans({'%count%': row.solvedBy, '%total%': result.subjects|length})}) }}
+                {{ include('comparison/_puzzle_head.html.twig', {puzzle: puzzle, position: loop.index, solved_label: every_try ? 'comparison.cell.solved_of'|trans({'%count%': row.solvedBy, '%total%': result.subjects|length}) : null}) }}
 
                 <ol class="cmp-rank">
                     {% for cell in row.ranked %}
@@ -27,7 +29,7 @@
 
                 {% if row.notSolvedBy is not empty %}
                     <p class="cmp-not-solved">
-                        {{- 'comparison.cell.not_solved_by'|trans({'%names%': row.notSolvedBy|map(ref => this.labelOf(ref))|join(', ')}) -}}
+                        {{- (every_try ? 'comparison.cell.not_solved_by' : 'comparison.cell.no_such_try_by')|trans({'%names%': row.notSolvedBy|map(ref => this.labelOf(ref))|join(', ')}) -}}
                     </p>
                 {% endif %}
             </article>

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 
@@ -181,6 +182,8 @@ SQL,
         null|string $teamId = null,
         null|DateTimeImmutable $trackedAt = null,
         bool $finishedAtIsNull = false,
+        // Known only to its month or year: $day is then the first day of it, as stored
+        null|DatePrecision $precision = null,
     ): string {
         $id = Uuid::uuid7()->toString();
         $database = $this->comparisonDatabase();
@@ -207,8 +210,8 @@ SQL,
 
         $database->executeStatement(
             <<<SQL
-INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, suspicious, team, puzzling_team_id, puzzling_type, puzzlers_count)
-VALUES (:id, :playerId, :puzzleId, :seconds, :trackedAt, :finishedAt, true, :firstAttempt, :suspicious, :team, :teamId, :type, :puzzlersCount)
+INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, suspicious, team, puzzling_team_id, puzzling_type, puzzlers_count, finished_at_precision)
+VALUES (:id, :playerId, :puzzleId, :seconds, :trackedAt, :finishedAt, true, :firstAttempt, :suspicious, :team, :teamId, :type, :puzzlersCount, :precision)
 SQL,
             [
                 'id' => $id,
@@ -223,6 +226,7 @@ SQL,
                 'teamId' => $teamId,
                 'type' => $type,
                 'puzzlersCount' => $puzzlersCount,
+                'precision' => $precision?->value,
             ],
             [
                 'seconds' => ParameterType::INTEGER,

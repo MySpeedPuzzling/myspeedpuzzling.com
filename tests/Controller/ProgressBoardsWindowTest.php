@@ -264,7 +264,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $rarest = $crawler->filter('#board-row-' . self::VIEWER . ' [data-testid="lb-rarest"]');
         self::assertCount(1, $rarest);
-        self::assertStringStartsWith('Rarest achievement: Speed Demon (500pc) · Bronze · ', (string) $rarest->attr('title'));
+        self::assertStringStartsWith('Rarest achievement: Speed Demon (500 pcs) · Bronze · ', (string) $rarest->attr('title'));
     }
 
     public function testAFilteredKarmaBoardRanksTheFilteredCountAndShowsTheKarmaInTotal(): void

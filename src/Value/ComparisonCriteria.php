@@ -104,9 +104,7 @@ final readonly class ComparisonCriteria
 
         // Members-only filters (D3, Filters table): dropped, never an error - the UI shows them locked
         if ($isMember === false) {
-            if ($timesValue === ComparisonTimes::FirstTries) {
-                $timesValue = ComparisonTimes::Best;
-            }
+            $timesValue = ComparisonTimes::Best;
 
             if ($periodValue === ComparisonPeriod::Custom) {
                 $periodValue = ComparisonPeriod::All;

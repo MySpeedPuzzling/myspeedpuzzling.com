@@ -64,6 +64,19 @@
         {% endset %}
         {{ include('filters/_part.html.twig', {key: 'show', icon: 'compare', label: 'comparison.filters.show'|trans, field: field}, with_context = false) }}
 
+        {% if is_member %}
+            {% set field %}
+                {{ include('filters/_choices.html.twig', {
+                    id_prefix: 'comparison-times',
+                    model: 'times',
+                    any: false,
+                    current: criteria.times.value == 'best' ? '' : criteria.times.value,
+                    choices: this.timesOptions|map(label => label|trans),
+                }, with_context = false) }}
+            {% endset %}
+            {{ include('filters/_part.html.twig', {key: 'times', icon: 'first', label: 'comparison.filters.times'|trans, field: field}, with_context = false) }}
+        {% endif %}
+
         {% set field %}
             {{ include('filters/_pieces.html.twig', {
                 id_prefix: 'comparison-pieces',
@@ -97,11 +110,9 @@
                 }, with_context = false) }}
             {% endset %}
             {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'forms.brand'|trans, line: true, chosen: chosen.brand|default(null), field: field}, with_context = false) }}
-
-            {{ include('filters/_part.html.twig', {key: 'times', icon: 'first', label: 'filters.first_tries'|trans, switch: {id: 'comparison-times', model: 'times', value: 'first', on: criteria.times.value == 'first'}}, with_context = false) }}
         {% else %}
             {% for key, locked in {
-                times: {icon: 'first', label: 'filters.first_tries'},
+                times: {icon: 'first', label: 'comparison.filters.times'},
                 difficulty: {icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'},
                 brand: {icon: 'brand', label: 'forms.brand'},
                 period: {icon: 'period', label: 'comparison.period.custom'},
@@ -122,7 +133,7 @@
     class: 'cmp-filters',
     attributes: {'data-testid': 'comparison-filters'},
     before: filters_before,
-    bar: include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'comparison-filters', remove: 'removeFilter', clear: clear}, with_context = false),
+    bar: include('filters/_bar.html.twig', {pills: pills, sheet: 'comparison-filters', remove: 'removeFilter', clear: clear}, with_context = false),
     end: include('filters/_row_end.html.twig', {
         count: 'comparison.list.count'|trans({'%count%': result.total}),
         count_attributes: {class: ['ls-list'], 'data-testid': 'comparison-total'},

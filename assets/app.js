@@ -43,9 +43,11 @@ import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
+import { installCursorRoom } from './tom_select_cursor_room.js';
 
 installCreateOptionLabels();
 installDefaultOptionBadges();
+installCursorRoom();
 
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device

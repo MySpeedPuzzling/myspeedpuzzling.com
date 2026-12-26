@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { browserTimeZone } from '../browser_timezone.js';
+import { CURSOR_ROOM } from '../tom_select_cursor_room.js';
 
 /**
  * The "Time zone" field of the profile settings (docs/features/player-timezone.md, templates/_timezone_field.html.twig).
@@ -27,6 +28,7 @@ export default class extends Controller {
             allowEmptyOption: true,
             openOnFocus: false,
             maxOptions: null,
+            plugins: CURSOR_ROOM,
         });
 
         this.tomSelect.on('change', () => {

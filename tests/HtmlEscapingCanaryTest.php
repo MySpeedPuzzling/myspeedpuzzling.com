@@ -1218,10 +1218,10 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $me = PlayerFixture::PLAYER_WITH_FAVORITES;
         $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'pass', 'from_player_name' => 'From ' . self::PAYLOAD, 'to_player_name' => 'To ' . self::PAYLOAD, 'owner_player_id' => $me, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
         $database->insert('lent_puzzle_transfer', ['id' => Uuid::uuid7()->toString(), 'transferred_at' => TestClock::sqlParameter(), 'transfer_type' => 'pass', 'from_player_name' => 'Noah', 'to_player_id' => $me, 'owner_name' => 'Owner ' . self::PAYLOAD, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
-        $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => 'sell', 'sold_at' => TestClock::sqlParameter(), 'seller_id' => $me, 'buyer_name' => 'Buyer ' . self::PAYLOAD, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
+        $database->insert('sold_swapped_item', ['id' => Uuid::uuid7()->toString(), 'listing_type' => 'sell', 'price' => 5, 'currency' => 'Money ' . self::PAYLOAD, 'sold_at' => TestClock::sqlParameter(), 'seller_id' => $me, 'buyer_name' => 'Buyer ' . self::PAYLOAD, 'puzzle_id' => PuzzleFixture::PUZZLE_9000]);
         TestingLogin::asPlayer($browser, $me);
 
-        foreach (['/en/lend-borrow-history/' => ['From', 'To', 'Owner'], '/en/sold-swapped-history/' => ['Buyer']] as $url => $people) {
+        foreach (['/en/lend-borrow-history/' => ['From', 'To', 'Owner'], '/en/sold-swapped-history/' => ['Buyer', 'Money']] as $url => $people) {
             $rows = $browser->request('GET', $url . $me)->filter('[data-testid="history-rows"]')->html();
             $html = (string) $browser->getResponse()->getContent();
             $this->assertEscaped($html, $url);

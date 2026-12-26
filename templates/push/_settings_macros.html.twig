@@ -74,7 +74,7 @@
     </div>
 {% endmacro %}
 
-{# A choice of a few (EnumType, expanded): a heading row, then one radio row each #}
+{# A choice of a few (EnumType, expanded): a heading row, then one line with a big mark each #}
 {% macro radios(field) %}
     <fieldset class="ns-row ns-row-radios" id="{{ field.vars.row_attr.id|default(field.vars.id) }}">
         <legend class="ns-row-main">
@@ -83,10 +83,7 @@
             {{ _self.field_errors(field) }}
         </legend>
         {% for choice in field %}
-            <div class="form-check ns-radio">
-                <input class="form-check-input" type="radio" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{{ choice.vars.checked ? ' checked' }}>
-                <label class="form-check-label" for="{{ choice.vars.id }}">{{ choice.vars.label|trans }}</label>
-            </div>
+            {{ include('form/_choice.html.twig', {kind: 'circle', id: choice.vars.id, name: choice.vars.full_name, value: choice.vars.value, checked: choice.vars.checked, words: choice.vars.label|trans}, with_context: false) }}
             {%- do choice.setRendered -%}
         {% endfor %}
     </fieldset>

@@ -32,6 +32,7 @@ SELECT
     ssi.id as sold_swapped_item_id,
     ssi.listing_type,
     ssi.price,
+    ssi.currency,
     ssi.buyer_name,
     ssi.sold_at,
     p.id as puzzle_id,
@@ -64,6 +65,7 @@ SQL;
              *     sold_swapped_item_id: string,
              *     listing_type: string,
              *     price: string|null,
+             *     currency: string|null,
              *     buyer_name: string|null,
              *     sold_at: string,
              *     puzzle_id: string,
@@ -93,6 +95,7 @@ SQL;
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 listingType: ListingType::from($row['listing_type']),
                 price: $row['price'] !== null ? (float) $row['price'] : null,
+                currency: $row['currency'],
                 buyer: HistoryPerson::of(
                     playerId: $row['buyer_player_id'],
                     playerName: $row['buyer_player_name'],

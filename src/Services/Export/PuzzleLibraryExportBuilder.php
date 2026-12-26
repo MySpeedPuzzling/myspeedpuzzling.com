@@ -245,7 +245,7 @@ readonly final class PuzzleLibraryExportBuilder
             ),
             new ExportSection(
                 name: 'sold_swapped',
-                description: 'Puzzles you sold, swapped or gave away. Prices are in whatever currency your list had at the time.',
+                description: 'Puzzles you sold, swapped or gave away. currency is the one your list had at the time; sales from before 26 December 2026 got the one you used that day, and it is empty when your list had none.',
                 columns: [...ExportableSoldSwappedItem::COLUMNS, ...self::PUZZLE_COLUMNS],
                 rows: array_map(
                     static fn (ExportableSoldSwappedItem $item): array => [...$item->toColumns(), ...$puzzleColumns($item->puzzle)],
@@ -254,7 +254,7 @@ readonly final class PuzzleLibraryExportBuilder
             ),
             new ExportSection(
                 name: 'previously_owned',
-                description: 'Puzzles that left your home - sold, swapped or given away - with what they kept: the comment, the collections they were in, your own fields and how many photos. price and buyer come from the sale (sold_swapped).',
+                description: 'Puzzles that left your home - sold, swapped or given away - with what they kept: the comment, the collections they were in, your own fields and how many photos. price, currency and buyer come from the sale (sold_swapped).',
                 columns: [...ExportablePreviouslyOwned::COLUMNS, ...self::PUZZLE_COLUMNS],
                 rows: array_map(
                     static fn (ExportablePreviouslyOwned $item): array => [...$item->toColumns($systemCollectionName), ...$puzzleColumns($item->puzzle)],

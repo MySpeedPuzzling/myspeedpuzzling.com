@@ -25,6 +25,7 @@ final class EditUnsolvedPuzzlesFormType extends AbstractType
             'label' => 'form.visibility',
             'required' => true,
             'expanded' => true,
+            'big_marks' => true,
             'choices' => [
                 'form.visibility_public' => CollectionVisibility::Public,
                 'form.visibility_private' => CollectionVisibility::Private,

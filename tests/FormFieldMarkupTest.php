@@ -22,6 +22,9 @@ final class FormFieldMarkupTest extends TestCase
     // Parts of a form that also stand on pages without our fields (the league wizard, moderators): the page says which name it wants
     private const array SHARED = ['event_wizard/_puzzle_search.html.twig', 'puzzle/_code_inputs.html.twig', 'puzzle/_names_editor.html.twig'];
 
+    // Settings that save at once: rows with their switch on the right (docs/design-system/forms.md)
+    private const array ROWS_WITH_A_SWITCH = ['push/_settings_macros.html.twig', 'home_feed/_settings_form.html.twig'];
+
     public function testAPageWithOurFieldsHasNoneByHand(): void
     {
         $problems = [];
@@ -31,6 +34,10 @@ final class FormFieldMarkupTest extends TestCase
 
             if (preg_match('#form/(?:fields|_label|_choice)\.html\.twig#', $content) !== 1 || in_array($file->getRelativePathname(), self::SHARED, true)) {
                 continue;
+            }
+
+            if (in_array($file->getRelativePathname(), self::ROWS_WITH_A_SWITCH, true)) {
+                $content = str_replace('form-switch', '', $content);
             }
 
             foreach (self::BY_HAND as $pattern => $what) {

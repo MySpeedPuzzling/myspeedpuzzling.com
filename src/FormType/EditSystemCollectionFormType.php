@@ -29,6 +29,7 @@ final class EditSystemCollectionFormType extends AbstractType
             'label' => 'form.visibility',
             'required' => true,
             'expanded' => true,
+            'big_marks' => true,
             'choices' => [
                 'collections.form.visibility.public' => CollectionVisibility::Public,
                 'collections.form.visibility.private' => CollectionVisibility::Private,

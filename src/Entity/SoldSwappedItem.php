@@ -17,6 +17,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\TransactionCompleted;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
+use SpeedPuzzling\Web\Value\SellSwapListSettings;
 
 #[Entity]
 class SoldSwappedItem implements EntityWithEvents
@@ -62,6 +63,11 @@ class SoldSwappedItem implements EntityWithEvents
         #[Immutable]
         #[Column(type: Types::STRING, nullable: true, enumType: PuzzleCondition::class)]
         public null|PuzzleCondition $condition = null,
+        // The currency of the seller's list when it was sold (SellSwapListSettings::shownCurrency(): "EUR", or what they
+        // typed). Sales from before 2026-12-26 got the one their seller used that day (Jan's pick); null = none was set, or no price
+        #[Immutable]
+        #[Column(type: Types::STRING, length: SellSwapListSettings::CURRENCY_LENGTH, nullable: true)]
+        public null|string $currency = null,
     ) {
         if ($this->seller !== null) {
             $this->recordThat(new TransactionCompleted(

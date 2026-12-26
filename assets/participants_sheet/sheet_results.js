@@ -20,6 +20,7 @@
 import { parseResultTime, formatResultTime } from '../official_results_time.js';
 import { rankEntries } from '../official_results_ranking.js';
 import { sameValue } from '../official_results_pending_changes.js';
+import { dateLocale } from '../date_locale.js';
 import { foldSearchText } from '../search_fold.js';
 import { resultsAction } from './sheet_changes.js';
 
@@ -351,9 +352,9 @@ export function enteredLabel(enteredBy, enteredAt, { locale = 'en', timeZone = u
 
         if (!Number.isNaN(date.getTime())) {
             try {
-                time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }).format(date);
+                time = new Intl.DateTimeFormat(dateLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone }).format(date);
             } catch (e) {
-                time = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(date);
+                time = new Intl.DateTimeFormat(dateLocale('en'), { hour: '2-digit', minute: '2-digit' }).format(date);
             }
         }
     }

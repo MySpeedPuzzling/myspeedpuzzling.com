@@ -280,6 +280,7 @@ export default function (test) {
 
     test('"entered by Eva · 10:42" in the round\'s time zone', () => {
         assert.equal(enteredLabel('Eva', '2026-10-08T08:42:00+00:00', { locale: 'en-GB', timeZone: 'Europe/Prague', template: 'entered by %name% · %time%' }), 'entered by Eva · 10:42');
+        assert.equal(enteredLabel('Eva', '2026-10-08T17:42:00+00:00', { locale: 'en', timeZone: 'Europe/Prague' }), 'Eva · 19:42', 'an English page has 24 hours too');
         assert.equal(enteredLabel(null, null), '');
     });
 

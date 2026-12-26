@@ -348,7 +348,7 @@ list (rights must be seen to be taken away).
   organization pages; the sitemap lists a league once a week counts publicly. Each division shows "Puzzles this
   season" (above). The page (design "Scoreboard", 2026-12):
   crumb, title + category, clamped description, season facts box (dates, "every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
-  divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
+  divisions, home - public nights only), the choice of a division (below), progress line ("X of N weeks counted. Next night …"),
   the rules in one quiet line (`.lg-rules`, a `.facts-line`), a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
   "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed. A linked name opens the player card (`docs/features/players-page/README.md`), in the embed the profile (`with_card: false`).
@@ -513,7 +513,7 @@ in this division". The organiser overview keeps the rows, with the same words un
 
 **Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
 its name; only values earned elsewhere are marked,
-on a line of their own under the number (`.lg-cell-mark`, 0 wide for the column: marks neither move nor widen it). Its tab makes the label "Tables".
+on a line of their own under the number (`.lg-cell-mark`, 0 wide for the column: marks neither move nor widen it). Its tab makes the embed's label "Tables".
 
 **Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
 it and left out of the tab's count, which says "N players played here". Only with `divisionTables` `played_here`: the two
@@ -526,10 +526,25 @@ with nights has all weeks counted and no night is ahead (a make-up too) or waits
 long a season is planned, a league may add its dates one by one. Else "Round 7 results are in" and the next night (a table
 repeats the next night only when its own is another one). No statement more.
 
-**Find my row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
-page (never the shared table part) has a `<style>` for the viewer's id: the tint and "Jump to my row". Plain CSS, so it is there
-with the first paint and the live swap does not see it; `league_table_controller.js` only scrolls - the box under the site's
-header, then the row inside the box, so the table's header is in view.
+**My row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
+page (never the shared table part) has a `<style>` that tints the viewer's rows: plain CSS, so it is there with the first
+paint. In the viewer's own division the place line of the lists of times (`times/_my_place.html.twig`: place, value, "My row")
+stands above the table; `league_table_controller.js` scrolls - the box under the site's header, then the row inside the box.
+
+**The choice of a division** (`league/_divisions.html.twig`, page and its fragment; `docs/design-system/decisions/` `ldiv`).
+- Two to four short names (`ShortNames`) = the shared switch; anything else = a button with the list and an arrow on each
+  side. The sides follow the same rule, the dates stay pills. One division = nothing to choose.
+- Every name is a link `?division=<number of the table, or overall>`, so it works without the script. With it
+  `league_table_controller.js` shows the table in place (every table is in the answer), writes the address without a step in
+  the history and `followDivision()` brings the choice up to date. A division the league does not have = as if none was asked.
+- **Opened:** the address, else the viewer's own division, else the organiser's first table. Their own = where they
+  have their latest result (`LeagueOwnDivision`; two in that week = the first in the organiser's order; nothing played = where
+  they are listed), only for linked people.
+- **Never for others:** the own division is rendered only in a signed-in viewer's own, uncached answer. A guest's cached answer
+  has the division of the address in its key (`LeagueShown::cacheKey()`) and nothing about a person; the live push carries no
+  HTML, each page fetches its own fragment. A fragment does not know the address, the browser keeps what is chosen.
+- A live update waits while the list is open (`standing_live_controller.js`).
+- The embed keeps the names in lines and its own script (`standing_embed.js`).
 
 **Live swap.** Whatever the browser writes into the table part must be copied in `carryChoices()`, or every signal looks like
 a change. An open `<details>` is found by its table, kind and team, a closed tab's grid gets its place back when the tab is
@@ -537,11 +552,11 @@ opened. `LeaguePublicRenderer` drops the templates' indentation - half the weigh
 
 | Platform | What it shows |
 |---|---|
-| Web, 576 px up | the grid; tabs with "Jump to my row" beside them from 992 px, under them below |
-| Phones, web and both apps | the list; tabs scroll sideways, the line of rules wraps; no sheet, nothing native changes |
-| Embed | as the page, light and dark, no "my row"; header and link in the page's deeper coral (4.5:1) |
+| Web, 576 px up | the grid; the switch, or the button whose list opens beside it (two columns from seven names) |
+| Phones, web and both apps | the list; the switch, or the button whose list is our sheet; nothing native changes |
+| Embed | the names in lines, light and dark, no "my row"; header and link in the page's deeper coral (4.5:1) |
 
-Guards: `LeagueTablePartTest` (a league in memory, `MadeUpLeague`), `LeagueGridScriptTest`, the league canaries.
+Guards: `LeagueTablePartTest`, `LeagueDivisionChoiceTest` (a league in memory, `MadeUpLeague`), `LeagueGridScriptTest`, the league canaries.
 
 ## Fixtures
 

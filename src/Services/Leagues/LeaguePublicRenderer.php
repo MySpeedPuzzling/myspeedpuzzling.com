@@ -43,15 +43,32 @@ readonly final class LeaguePublicRenderer
     /**
      * What a request asks to see of a league shown in parts (side-tables.md): `?table=` and `?round=`, only values the
      * league has - an unknown one is the first part, so nobody fills the guest cache with keys of their own.
+     *
+     * @param bool $withDivision the page only: `?division=`, the table it opens (LeagueShown)
      */
-    public function shown(LeaguePublicHead $head, Request $request): LeagueShown
+    public function shown(LeaguePublicHead $head, Request $request, bool $withDivision = false): LeagueShown
     {
         $table = $request->query->all()['table'] ?? null;
         $round = $request->query->all()['round'] ?? null;
         $part = LeagueParts::choose($this->parts($head), is_string($table) ? $table : null);
         $position = is_string($round) && preg_match('/^[1-9]\d{0,2}$/', $round) === 1 ? (int) $round : null;
 
-        return new LeagueShown($part?->key, $part?->kind === LeaguePartKind::Everybody && $position <= League::MAX_WEEKS ? $position : null);
+        return new LeagueShown(
+            $part?->key,
+            $part?->kind === LeaguePartKind::Everybody && $position <= League::MAX_WEEKS ? $position : null,
+            $withDivision ? self::division($head, $request) : null,
+        );
+    }
+
+    private static function division(LeaguePublicHead $head, Request $request): null|string
+    {
+        $division = $request->query->all()['division'] ?? null;
+
+        return match (true) {
+            $division === LeagueOwnDivision::OVERALL => $division,
+            is_string($division) && preg_match('/^[1-9]\d?$/', $division) === 1 && (int) $division <= $head->season->divisions => $division,
+            default => null,
+        };
     }
 
     /**
@@ -105,7 +122,7 @@ readonly final class LeaguePublicRenderer
             return $this->rankingPublicRenderer->previewHtml($head, $head->ranking, $viewerPlayerId, $all);
         }
 
-        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true, part: $shown->table, week: $shown->round)), $head);
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, preview: true, part: $shown->table, week: $shown->round)), $head, $viewerPlayerId, $shown->division);
     }
 
     /**
@@ -120,10 +137,10 @@ readonly final class LeaguePublicRenderer
         }
 
         if ($viewerPlayerId === null) {
-            return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head, $shown), $head), $shown->cacheKey());
+            return $this->leagueSnapshots->guestHtml($head, $locale, fn (): string => $this->render($this->guestTables($head, $shown), $head, division: $shown->division), $shown->cacheKey());
         }
 
-        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, part: $shown->table, week: $shown->round)), $head);
+        return $this->render($this->leaguePublicTablesBuilder->build($this->leagueReader->publicView($head->id, $viewerPlayerId, part: $shown->table, week: $shown->round)), $head, $viewerPlayerId, $shown->division);
     }
 
     /**
@@ -177,12 +194,18 @@ readonly final class LeaguePublicRenderer
         ]);
     }
 
-    private function render(LeaguePublicTables $tables, LeaguePublicHead $head): string
+    /**
+     * @param null|string $viewerPlayerId only for a viewer's own answer, never for one that is shared (LeagueSnapshots)
+     */
+    private function render(LeaguePublicTables $tables, LeaguePublicHead $head, null|string $viewerPlayerId = null, null|string $division = null): string
     {
         return self::withoutIndentation($this->twig->render('league/_tables.html.twig', [
             'tables' => $tables,
             'with_puzzles' => true,
             'calm' => true,
+            'viewer_player_id' => $viewerPlayerId,
+            'own_division' => $viewerPlayerId !== null ? LeagueOwnDivision::key($tables->view, $viewerPlayerId) : null,
+            'open_division' => $division,
             'part_links' => $tables->view->part !== null ? [
                 'route' => 'league_detail',
                 'params' => ['slug' => $head->slug],

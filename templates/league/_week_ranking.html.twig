@@ -2,6 +2,7 @@
     One date of the table of everybody by place (side-tables.md, `?round=`): place, who, where from, the time and what it
     was worth. One markup for every width: on a phone the points stand under the time. Variables: league (LeagueView with a
     weekRanking), week_day (null = not known), side_names, noun, solo, season_word, with_card (league/_people.html.twig),
+    viewer_player_id (our own page, optional: "My row"),
     calm (true on our own page: the small table; the embed keeps its look, _tables.html.twig).
 #}
 {%- set ranking = league.weekRanking -%}
@@ -9,9 +10,13 @@
 {%- set format = (league.result.tables|first).format -%}
 {%- set week = league.weeks|filter(w => w.id == ranking.weekId)|first -%}
 {%- set label = week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -%}
-<section data-league-week-ranking="{{ week.position }}">
+<section{% if calm %} id="league-week-ranking"{% endif %} data-league-week-ranking="{{ week.position }}">
     <h2 class="h6 mb-2">{{ label }}{% if week_day %} <span class="text-muted fw-normal">· {{ week_day|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}</h2>
-    <div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
+    {% if calm %}
+        {%- set own_row = viewer_player_id|default(null) ? ranking.rows|filter(r => league.teams[r.entrantId] is defined and league.teams[r.entrantId].people|filter(p => p.linkProfile and p.playerId == viewer_player_id) is not empty)|first : null -%}
+        {% if own_row %}{{ include('league/_my_row.html.twig', {row: {rank: own_row.rank, total: own_row.value}, of: ranking.rows|length, format: format, target: 'league-week-ranking'}, with_context = false) }}{% endif %}
+    {% else %}<div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
+    {% endif %}
     {% if ranking.placedByPuzzle %}<p class="small text-muted mb-2" data-league-placed-by-puzzle>{{ 'league_public.week_ranking.placed_by_puzzle'|trans }}</p>{% endif %}
     <div class="{{ calm ? 'small-table-card' : 'custom-table-wrapper' }} mb-2">
     <table class="{{ calm ? 'small-table' : 'table custom-table' }} lg-week-ranking{{ calm ? '' : ' mb-0' }}">

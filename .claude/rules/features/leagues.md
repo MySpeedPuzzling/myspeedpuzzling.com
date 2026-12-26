@@ -32,7 +32,8 @@ paths:
   - "src/FormType/Ranking*.php"
   - "src/Message/*Ranking*.php"
   - "src/MessageHandler/*Ranking*.php"
-  - "assets/styles/_league-ranking.scss"
+  - "assets/styles/_league-*.scss"
+  - "assets/league_*.js"
   - "templates/competition_toolkit/_card_leagues.html.twig"
   - "tests/FormType/LeagueRulesFormTest.php"
   - "tests/**/Leagues/**"
@@ -138,9 +139,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **Rendering (J20):** values only through `league_manage/_value.html.twig`; every `LeagueCellStatus` renders; the key
   under each table lists only the marks it shows.
 - **Page design "Scoreboard" (2026-12):** head + facts box (`LeaguePublicHead::$season` = `LeagueSeasonFacts`, subqueries
-  of the head statement - regular nights of public events only, teams not removed; `DraftCanaryTest`), division tabs =
-  hidden radios + labels (CSS only, ids by position; the live swap keeps the chosen radio, open `<details>` and scroll -
-  `assets/live_swap_choices.js` in both adapters), per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
+  of the head statement - regular nights of public events only, teams not removed; `DraftCanaryTest`), **choice of a
+  division** (README section; `LeagueDivisionChoiceTest`) = `league/_divisions.html.twig`: 2-4 short names (`ShortNames`) the switch, else button + list + arrows, links `?division=`
+  over hidden radios (the live swap keeps the chosen one, open `<details>` and scroll - `assets/live_swap_choices.js`); opens with
+  the viewer's own (`LeagueOwnDivision`, never in a guest's cached answer); embed = labels in lines, per division `LeaguePublicTableState` (`LeaguePublicTablesBuilder`,
   clock-based): its season's weeks (`LeagueTable::$seasonWeekIds` / `$countedWeekIds`), gaps to the leader, next night,
   "played but not published" notices, the rules in one quiet line (`.lg-rules`: scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
   "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
@@ -154,8 +156,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
   "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);
   with weeks the count says its total ("The best 6 of 7 weeks count", `LeagueCountPolicy::explainSeason()`).
-- **Polish (UI2, 2026-12):** "Divisions" label before the tabs ("Tables" with an overall tab), every table headed / captioned "Division: …" (one
-  division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
+- **Polish (UI2, 2026-12):** every table headed / captioned "Division: …" (one
+  division = no choice, the heading shown). **A team's people from day one:** after who played its kept cells, its own
   participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
   page's participant list may show them - `GetLeagueParticipantEntrants::read(withPeople:)` in the same statement:
   `CompetitionParticipantGoing`, `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked person dropped, not the
@@ -164,8 +166,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **The table part, polished (2026-12-19, README section of that name):** missed = "–", a struck number = a real result only
   (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
   scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: a `<details>` per team, no
-  grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **"Find my row" = a `<style>` of the
-  page keyed on `data-league-players`** (linked people only, masked rows have no id) - never viewer markup in the table part.
+  grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **The viewer's rows are tinted by a `<style>` of the
+  page keyed on `data-league-players`** (linked people only, masked rows have no id); "My row" = `times/_my_place.html.twig`.
   What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
   Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +

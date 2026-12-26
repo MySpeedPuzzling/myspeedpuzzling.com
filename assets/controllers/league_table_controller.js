@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { watchGrid } from '../league_grid.js';
+import { announce } from '../live_region.js';
+import { followDivision, tableOfStep } from '../league_divisions.js';
 import { scrollBehavior } from '../reduced_motion.js';
 
 /**
@@ -9,8 +11,9 @@ import { scrollBehavior } from '../reduced_motion.js';
  * - every wide grid opens at the latest counted week and shows that there is more beside it (assets/league_grid.js)
  * - a league shown in parts: the page's address, its live updates and the language links follow the part chosen, the division stays
  *   chosen
- * - "Jump to my row": the signed-in player's row - found by the id the page (never the shared table part) hands over, among
- *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight and the button itself are plain CSS of the page.
+ * - the choice of a division (league/_divisions.html.twig): its links open the table in place, the address follows
+ * - "My row": the signed-in player's row - found by the id the page (never the shared table part) hands over, among
+ *   the ids the rows carry for their linked people. In a block folded under a final table ("Not ranked") it is opened first. The highlight is plain CSS of the page.
  */
 export default class extends Controller {
     static targets = ['grid', 'dates'];
@@ -19,6 +22,53 @@ export default class extends Controller {
 
     initialize() {
         this.watched = new Map();
+    }
+
+    /**
+     * A division, or the overall table: by the switch, the list or an arrow. A link of its own, so a click for a new tab is
+     * left alone. Not a visit: in the apps every division would be one more screen to go Back from.
+     */
+    choose(event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        const link = event.currentTarget;
+        const step = Number(link.dataset.leagueChoiceStep ?? 0);
+        const tab = step === 0
+            ? [...this.element.querySelectorAll('[data-league-tab-input]')].find((input) => input.value === link.dataset.leagueChoice)
+            : tableOfStep(this.element, step);
+
+        // The first one has nothing before it: its arrow is off
+        if (tab === undefined && step === 0) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (tab === undefined || tab.checked) {
+            return;
+        }
+
+        this.open(tab);
+        const url = new URL(window.location.href);
+        url.searchParams.set('division', tab.value);
+        this.moveTo(url);
+
+        if (step !== 0) {
+            announce(this.element.querySelector('[data-league-choice-name]')?.textContent ?? '');
+        }
+    }
+
+    open(tab) {
+        tab.checked = true;
+        followDivision(this.element);
+    }
+
+    /** The page's address without a step in the history, and the language links along with it */
+    moveTo(url) {
+        history.replaceState(history.state, '', url.pathname + url.search);
+        this.followInLanguageMenus();
     }
 
     gridTargetConnected(grid) {
@@ -42,8 +92,14 @@ export default class extends Controller {
         }
 
         this.element.dataset.standingLiveUrlValue = part.dataset.leaguePartTable;
-        history.replaceState(history.state, '', part.dataset.leaguePartPage);
-        this.followInLanguageMenus();
+        const url = new URL(part.dataset.leaguePartPage, window.location.href);
+        const division = new URL(window.location.href).searchParams.get('division');
+
+        if (division !== null) {
+            url.searchParams.set('division', division);
+        }
+
+        this.moveTo(url);
         // The link that was pressed is gone with the old content: the keyboard stays where it was
         const chosen = [...(this.pressedDate && this.hasDatesTarget ? this.datesTarget : part).querySelectorAll('[aria-current]')];
         const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen.at(-1);
@@ -67,6 +123,7 @@ export default class extends Controller {
 
         if (tab) {
             tab.checked = true;
+            followDivision(event.detail.newFrame);
         }
     }
 
@@ -93,7 +150,9 @@ export default class extends Controller {
         }
     }
 
-    jump() {
+    jump(event) {
+        event.preventDefault();
+
         if (this.playerValue === '') {
             return;
         }
@@ -113,7 +172,7 @@ export default class extends Controller {
                 return;
             }
 
-            tab.checked = true;
+            this.open(tab);
             row = rows.find(isThere);
         }
 

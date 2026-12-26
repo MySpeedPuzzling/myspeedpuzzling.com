@@ -116,7 +116,7 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   forms per locale, every `league*` text saying week twinned, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
 - **Sides not compared** = side rule `none` (`NoSides`; `LeagueSideRule::sides()` null = no table of side against side): set by the
   wizard's "Each place has its own ranking", by hand in the settings - `sideTables` = `own` alone does not switch it on. Switching
-  parts keeps the division tab, the address and the language links (`league_table_controller.js`).
+  parts keeps the division, the address and the language links (`league_table_controller.js`).
 - **Parts (`side-tables.md`, 2026-12)**: two settings, stored only when set - `sideTables` = `own` (each side ranked on its
   own) and rule family `everybody` (`own_points` | `league_scoring`). `LeagueParts` = a part per side / "By division" /
   everybody, each the SAME reader + calculator run over a filtered season, never a second calculation. `?table=<key>`

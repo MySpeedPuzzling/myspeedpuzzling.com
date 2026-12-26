@@ -1,0 +1,15 @@
+{#-
+    "#2 of 12 · 54 points · My row" above a table of the league's page that has the viewer's own row: the shared line of the lists
+    of times. Only in a viewer's own answer (LeaguePublicRenderer), never in one that is shared. The way to the row is the
+    league's: the row is in the grid or in the phone's list, or folded under a final table (league_table_controller.js).
+
+    Variables: row ({rank: null|int, total}), of (how many have a place), format (LeagueValueFormat), target (the id of the table,
+    for a page without the script).
+-#}
+{%- set note = null -%}
+{%- if row.total is not null and format.value == 'points' -%}
+    {%- set note = 'league_public.own_points'|trans({'%count%': row.total}) -%}
+{%- elseif row.total is not null and format.value in ['seconds', 'basis_points'] -%}
+    {%- set note = include('league_manage/_value.html.twig', {value: row.total, format: format}, with_context = false)|trim -%}
+{%- endif -%}
+{{ include('times/_my_place.html.twig', {rank: row.rank, total: max(of, row.rank ?? 0), row_id: target, with_share: false, note: row.rank is null ? null : note, jump: 'league-table#jump'}, with_context = false) }}

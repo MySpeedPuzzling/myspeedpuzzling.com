@@ -66,8 +66,8 @@ final class LeagueDetailController extends AbstractController
 
         $all = $head->ranking !== null && $request->query->getBoolean('all');
 
-        // A league shown in parts (side-tables.md): `?table=` / `?round=`
-        $shown = $this->leaguePublicRenderer->shown($head, $request);
+        // A league shown in parts (side-tables.md): `?table=` / `?round=`; the division to open: `?division=`
+        $shown = $this->leaguePublicRenderer->shown($head, $request, withDivision: true);
 
         $response = $this->render($head->ranking !== null ? 'league/ranking/detail.html.twig' : 'league/detail.html.twig', [
             'head' => $head,
@@ -88,7 +88,7 @@ final class LeagueDetailController extends AbstractController
                 && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
                 && $this->isGranted(LeagueEditVoter::LEAGUE_MANAGE, $head->id),
             'your_puzzles' => $yourPuzzles,
-            // "Find my row": the page marks the viewer's row by this id - never the table part, which guests share
+            // The page marks the viewer's row by this id - never the table part, which guests share
             'viewer_player_id' => $viewer?->playerId,
         ]);
 

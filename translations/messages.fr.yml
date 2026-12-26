@@ -20651,6 +20651,18 @@ league_public:
     less: "Moins"
     divisions: "Divisions"
     division_heading: "Division : %name%"
+    # The button that opens the list of divisions (league/_divisions.html.twig)
+    choose:
+        own: "Votre division · %number% sur %count%"
+        division: "Division %number% sur %count%"
+        table: "Classement %number% sur %count%"
+        previous: "Division précédente"
+        next: "Division suivante"
+    yours:
+        solo: "Vous"
+        duo: "Votre duo"
+        team: "Votre équipe"
+    own_points: "{1}%count% point|[0,Inf[%count% points"
     column:
         solo: "Joueur"
         duo: "Duo"

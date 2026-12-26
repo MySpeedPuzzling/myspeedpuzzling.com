@@ -2,8 +2,11 @@
 import { Controller } from '@hotwired/stimulus';
 import { StandingLive } from '../standing_live.js';
 import { carryChoices, keepScroll } from '../live_swap_choices.js';
+import { followDivision, listIsOpen } from '../league_divisions.js';
 
 const FETCH_TIMEOUT_MS = 10000;
+// A little longer than the list takes to go down (assets/action_list.js)
+const CLOSING_MS = 300;
 
 /**
  * The public standing page follows its event's standings signal (templates/standing.html.twig, competition toolkit v2
@@ -83,6 +86,19 @@ export default class extends Controller {
             return false;
         }
 
+        // Somebody is reading the list of divisions: it is not taken away under their finger, the table comes after it
+        if (listIsOpen(this.frameTarget)) {
+            if (!this.waitsForList) {
+                this.waitsForList = true;
+                this.frameTarget.addEventListener('hidden.bs.dropdown', () => {
+                    this.waitsForList = false;
+                    setTimeout(() => this.live?.load(), CLOSING_MS);
+                }, { once: true });
+            }
+
+            return false;
+        }
+
         const fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('turbo-frame#standing-table');
 
         if (fragment === null) {
@@ -91,6 +107,9 @@ export default class extends Controller {
 
         // The visitor's tab, open details and scroll stay (a league's division tabs) - and alone never count as a change
         carryChoices(this.frameTarget, fragment);
+        // The league page's button and list say the same tab on both sides
+        followDivision(this.frameTarget);
+        followDivision(fragment);
 
         if (fragment.innerHTML.trim() === this.frameTarget.innerHTML.trim()) {
             return false;

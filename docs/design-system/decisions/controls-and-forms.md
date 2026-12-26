@@ -100,12 +100,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** each series stays a small card. **Why this one:** ours, following his choice of the option cards above.
 - **Turned down:** a list with lines: the names are easier to read down the page, but on a computer it is taller.
 
-### A league's divisions (`ldiv`, 26 December, being built)
+### A league's divisions (`ldiv`, `dldiv`, 26 December, live)
 
-- **What:** two to four short names are the switch; more become one button that says where you are and opens the list, with
-  arrows to the next one.
+- **What:** two to four short names are the switch; more, or longer ones, become one button that says where you are and
+  opens the list, with arrows to the next one. On a phone the list is our sheet, on a computer it opens at the button, in two
+  columns from seven names on. A league's sides follow the same rule; its dates stay pills.
+- **Short** = together at most about 40 letters, four counted for the space around each: that is what still stands in one
+  line in German on a phone 320 px wide (`ShortNames`).
 - **The problem:** all names stood at the top, line after line, and the table started far below.
 - **Why this one:** ours: the table starts at once and any name fits. **Lost:** the other divisions are one tap away.
+- The page opens with the division you play in now. "Find my row" is the small "My row" of the lists of times.
 - **Turned down:** one line that slides (with many divisions most names are off the screen); all divisions under each other
   (your table may stand far down); small buttons in lines (every name in sight, but with many still half a phone).
 - **Use something else when:** the table stands on a club's own website: there the names stay in sight.

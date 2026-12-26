@@ -1,9 +1,12 @@
 {#-
-    Where the viewer stands in a list of times, above it, with the way to their row. Only when the row is far down.
+    Where the viewer stands in a list of times, above it, with the way to their row. Only when the row is far down (a league's
+    table: always, league/_my_row.html.twig).
     Inputs: rank (int), total (int), row_id (string), with_share (bool, optional): false = without "top 12 %"
+    A league's also: rank null (no place yet) = only the way there; note (string, optional): one more fact after the place;
+    jump (string, optional): the page's own action that finds the row, row_id is then where the link leads without a script
 -#}
 {%- set share = with_share ?? true ? rank_share(rank, total) : null -%}
 <div class="times-my-place" data-nosnippet data-testid="times-my-place">
-    <span><b>{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</b>{% if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif %}</span>
-    <a href="#{{ row_id }}" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'times_list.my_row'|trans }}</a>
+    <span>{% if rank is not null %}<b>{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</b>{% if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif %}{% if note ?? null %} · {{ note }}{% endif %}{% endif %}</span>
+    <a href="#{{ row_id }}" data-turbo="false" {% if jump ?? null %}data-action="{{ jump }}"{% else %}data-controller="jump-link" data-action="jump-link#jump"{% endif %}><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'times_list.my_row'|trans }}</a>
 </div>

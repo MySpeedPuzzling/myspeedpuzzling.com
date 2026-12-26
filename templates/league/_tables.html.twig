@@ -3,14 +3,18 @@
     (templates/league/detail.html.twig), the `league_table` fragment the open page swaps in on a signal, and the embed.
     Nothing here may depend on the viewer beyond what the LeagueView already says (a guest's answer is cached and
     shared): the reader dropped hidden teams after ranking (places kept, never renumbered) and masked private players.
-    "Find my row" is the page's (outside this part): a row carries the ids of its linked, unmasked people only
-    (`data-league-players` - the same ids its profile links already show), the page's own style marks the viewer's.
+    A row carries the ids of its linked, unmasked people only (`data-league-players` - the same ids its profile links already
+    show), the page's own style (outside this part) marks the viewer's.
 
     Every number is formatted by its LeagueValueFormat only (league_manage/_value.html.twig) - never by a strategy key
     (J20); the chips, "How scoring works" and the "without a place" line come from the chosen strategies
     (LeaguePublicTablesBuilder → LeaguePublicTableState, one per table).
 
-    Divisions are tabs without JavaScript (the embed has none): hidden radios before the tab labels and the panels, the
+    On our own page (`calm`) the choice of a division is league/_divisions.html.twig: it opens with `open_division`, else the
+    viewer's own (`own_division`, LeagueOwnDivision), else the first, and the own one says where the viewer stands
+    (league/_my_row.html.twig). `viewer_player_id` and `own_division` come only with a viewer's own answer.
+
+    In the embed divisions are tabs without JavaScript (it has none): hidden radios before the tab labels and the panels, the
     checked one shows its panel (assets/styles/_league.scss). The live swap keeps the chosen radio, the open <details>
     and the scroll (assets/live_swap_choices.js). Ids are the division's position, never a database id. The names
     are the organiser's ("Development"), so the tabs say what they are ("Divisions", or "Tables" with an overall tab)
@@ -34,7 +38,7 @@
     or a week that had to be played: "Not ranked: fewer than 6 weeks played" with their names, weeks played and totals.
     Never a ranked row, and never when nobody is ranked - those rows stay the table. While the season runs they are rows
     with "–" and the key says "Not ranked yet". The block has a data attribute of its own (`data-league-unplaced`), so
-    the live swap tells it from the one above, and its rows carry the ids "Jump to my row" looks for.
+    the live swap tells it from the one above, and its rows carry the ids "My row" looks for.
 
     Under each division's table and key: "Puzzles this season" (league/_puzzles.html.twig) - only with `with_puzzles`
     (the page and the live fragment; the embed leaves it out).
@@ -50,6 +54,7 @@
 
     Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional),
     part_links (a league shown in parts only - _parts.html.twig), with_card (bool, default true, league/_people.html.twig),
+    viewer_player_id, own_division, open_division (our own page, all optional),
     calm (true on our own page: its tables look like the small table, assets/styles/_league-calm.scss, DESIGN.md "Tables";
     without it the look the embed keeps on other sites).
 #}
@@ -81,6 +86,10 @@
 {%- set panels = [] -%}
 {%- for table in league.result.tables %}{% set panels = panels|merge([{table: table, state: tables.states[loop.index0] ?? null, key: loop.index, overall: false}]) %}{% endfor -%}
 {%- if overall %}{% set overall_panel = {table: overall.table, state: tables.overallState, key: 'overall', overall: true} %}{% set panels = overall.first ? [overall_panel]|merge(panels) : panels|merge([overall_panel]) %}{% endif -%}
+{#- The table that is open: the one asked for, else the viewer's own, else the first in the organiser's order -#}
+{%- set own_division = own_division ?? null -%}
+{%- set opened = (panels|first).key ~ '' -%}
+{%- for wanted in [own_division, open_division ?? null] %}{% if wanted is not null and wanted in panels|map(p => p.key ~ '') %}{% set opened = wanted %}{% endif %}{% endfor -%}
 {%- set table_count = league.result.tables|length -%}
 {%- set with_tabs = panels|length > 1 and table_count <= 12 -%}
 {%- set division_label = {} -%}
@@ -90,7 +99,7 @@
     {{- week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -}}
 {%- endmacro -%}
 
-{#- The ids of a team's linked people (never a masked one - it has no link and no id) - "Find my row" -#}
+{#- The ids of a team's linked people (never a masked one - it has no link and no id) - "My row" -#}
 {%- macro players(team) -%}
     {{- team is not null ? team.people|filter(p => p.linkProfile and p.playerId is not null)|map(p => p.playerId)|join(' ') : '' -}}
 {%- endmacro -%}
@@ -113,7 +122,7 @@
 
 {% if league.part and part_links|default(null) %}{{ include('league/_parts.html.twig', {league: league, week_days: week_days, links: part_links, season_word: season_word}, with_context = false) }}{% endif %}
 {% if league.weekRanking %}
-{{ include('league/_week_ranking.html.twig', {league: league, week_day: week_days[league.weekRanking.weekId] ?? null, side_names: side_names, noun: noun, solo: solo, season_word: season_word, with_card: with_card, calm: calm}, with_context = false) }}
+{{ include('league/_week_ranking.html.twig', {league: league, week_day: week_days[league.weekRanking.weekId] ?? null, side_names: side_names, noun: noun, solo: solo, season_word: season_word, with_card: with_card, calm: calm, viewer_player_id: viewer_player_id ?? null}, with_context = false) }}
 {% else %}
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}{{ calm ? ' lg-board--calm' }}" data-league-board>
     {#- First places once every table is settled, else where the season is. A division without nights has no say in it -#}
@@ -160,7 +169,31 @@
         {% endif %}
     {% endif %}
 
-    {% if with_tabs %}
+    {% if with_tabs and calm %}
+        {#- Our own page: the choice of a division is a part of its own; the radios are only what the styles and the script read -#}
+        {% for panel in panels %}
+            <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ panel.key }}" value="{{ panel.key }}" autocomplete="off" aria-label="{{ panel.overall ? overall_name : division_label[panel.table.divisionId] ?? '' }}, {{ count_words['t' ~ panel.key] }}" hidden data-league-tab-input{{ panel.key ~ '' == opened ? ' checked' }}{{ panel.overall ? ' data-league-overall-tab' }}>
+        {% endfor %}
+        {%- set address = {slug: league.slug}|merge(league.part ? {table: league.part.key} : {}) -%}
+        {%- set choices = [] -%}
+        {%- for panel in panels -%}
+            {%- set choices = choices|merge([{
+                key: panel.key ~ '',
+                name: panel.overall ? overall_name : division_names[panel.table.divisionId] ?? '',
+                href: path('league_detail', address|merge({division: panel.key})),
+                count: panel.table.rows|length - folds['t' ~ panel.key]|length - unplaced['t' ~ panel.key]|length,
+                count_text: count_words['t' ~ panel.key],
+                line: ('league_public.choose.' ~ (panel.key ~ '' == own_division ? 'own' : (overall ? 'table' : 'division')))|trans({'%number%': loop.index, '%count%': panels|length}),
+            }]) -%}
+        {%- endfor -%}
+        {{ include('league/_divisions.html.twig', {
+            choices: choices,
+            opened: opened,
+            own: own_division,
+            own_label: ('league_public.yours.' ~ noun)|trans,
+            label: (overall ? 'league_public.tables' : 'league_public.divisions')|trans,
+        }, with_context = false) }}
+    {% elseif with_tabs %}
         {% for panel in panels %}
             <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ panel.key }}" aria-label="{{ panel.overall ? overall_name : division_label[panel.table.divisionId] ?? '' }}, {{ count_words['t' ~ panel.key] }}" data-league-tab-input{{ loop.first ? ' checked' }}{{ panel.overall ? ' data-league-overall-tab' }}>
         {% endfor %}
@@ -176,7 +209,8 @@
         </div>
     {% endif %}
     {#- Beside the tabs from 992 px, else on a line of its own - one of the two shows, and only for somebody with a row -#}
-    <div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
+    {% if not calm %}<div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
+    {% endif %}
 
     {% for panel in panels %}
         {%- set table = panel.table -%}
@@ -252,6 +286,11 @@
                     </span>
                 </p>
             {% endfor %}
+
+            {% if calm and viewer_player_id|default(null) and (panel.key ~ '' == own_division) %}
+                {%- set own_row = table.rows|filter(r => viewer_player_id in _self.players(league.teams[r.entrantId] ?? null))|first -%}
+                {% if own_row %}{{ include('league/_my_row.html.twig', {row: own_row, of: placed_rows|length, format: table.format, target: prefix ~ panel.key}, with_context = false) }}{% endif %}
+            {% endif %}
 
             {% if table.rows is empty %}
                 <p class="text-muted" data-league-empty>{{ ('league_public.empty.' ~ noun)|trans }}</p>

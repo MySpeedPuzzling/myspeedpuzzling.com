@@ -1,0 +1,54 @@
+{#
+    Which table of a league is shown, on our own page (docs/features/leagues/README.md "The choice of a division"; the embed keeps
+    its names in lines, _tables.html.twig): two to four short names are the shared switch, anything else is one button that
+    says where you are and opens the shared list (DESIGN.md "The List Rule"), with an arrow to the table before and after it.
+
+    Every choice is a link to the page with `?division=`, so it works without the script. league_table_controller.js opens the
+    table in place, writes the address without a step in the history and brings this part up to date
+    (assets/league_divisions.js reads `data-league-choice*`).
+
+    Variables: choices (list of {key, name, href, count: number, count_text, line: what the button says above the name}), opened (key),
+    own (key of the viewer's division, null), label, own_label ("Your team").
+#}
+{%- set at = 0 -%}
+{%- for choice in choices %}{% if choice.key == opened %}{% set at = loop.index0 %}{% endif %}{% endfor -%}
+<div class="lg-choice" data-league-choices>
+{% if names_fit_the_switch(choices|map(choice => choice.name)) %}
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: label,
+        chosen: {'aria-current': 'page'},
+        options: choices|map(choice => {
+            label: choice.name,
+            count: choice.count,
+            selected: choice.key == opened,
+            href: choice.href,
+            attributes: {rel: 'nofollow', title: choice.count_text, 'data-league-choice': choice.key, 'data-action': 'league-table#choose'},
+        }),
+    }, with_context = false) }}
+{% else %}
+    <nav class="lg-choice-row" aria-label="{{ label }}">
+        <a class="btn btn-outline-secondary btn-icon btn-hit lg-choice-step{{ at == 0 ? ' disabled' }}" href="{{ choices[max(at - 1, 0)].href }}" rel="nofollow" aria-label="{{ 'league_public.choose.previous'|trans }}" aria-disabled="{{ at == 0 ? 'true' : 'false' }}" data-league-choice-step="-1" data-action="league-table#choose"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <div class="dropdown lg-choice-list">
+            <button type="button" class="btn btn-outline-secondary lg-choice-button" data-bs-toggle="dropdown" aria-expanded="false" data-league-choice-button>
+                <span class="lg-choice-words"><small data-league-choice-line>{{ choices[at].line }}</small><b data-league-choice-name>{{ choices[at].name }}</b></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu action-list{{ choices|length > 6 ? ' action-list--columns' }}" {{ include('action_list/_attributes.html.twig', {title: label}, with_context = false) }}>
+                {% for choice in choices %}
+                    {% set end %}{% if choice.key == own %}{{ include('_label.html.twig', {kind: 'you', label: own_label}, with_context = false) }}{% endif %}<small>{{ choice.count_text }}</small>{% endset %}
+                    {{ include('action_list/_choice.html.twig', {
+                        label: choice.name,
+                        chosen: choice.key == opened,
+                        url: choice.href,
+                        rel: 'nofollow',
+                        end: end,
+                        attributes: {'data-league-choice': choice.key, 'data-league-choice-says': choice.line, 'data-action': 'league-table#choose'},
+                    }, with_context = false) }}
+                {% endfor %}
+            </ul>
+        </div>
+        <a class="btn btn-outline-secondary btn-icon btn-hit lg-choice-step{{ at == choices|length - 1 ? ' disabled' }}" href="{{ choices[min(at + 1, choices|length - 1)].href }}" rel="nofollow" aria-label="{{ 'league_public.choose.next'|trans }}" aria-disabled="{{ at == choices|length - 1 ? 'true' : 'false' }}" data-league-choice-step="1" data-action="league-table#choose"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </nav>
+{% endif %}
+</div>

@@ -138,7 +138,8 @@
 .field {
   margin-bottom: 1.125rem;
 
-  &:has(> .field-choice) {
+  // One line on its own brings room of its own below; a group (<fieldset>) keeps the room of a field, whatever follows it
+  &:where(:not(fieldset)):has(> .field-choice) {
     margin-bottom: .25rem;
   }
 }

@@ -1,6 +1,6 @@
 {#
     "New gallery" / "Edit gallery" fields (docs/features/galleries.md §6.2 `_form`): title, description and - on New -
-    who sees it, as radio rows with a hint each (G2: Only me, Anyone with the link). A private player who chose the link
+    who sees it, as big marks with a hint each (G2: Only me, Anyone with the link). A private player who chose the link
     reads a warning first (`_private_warning.html.twig`).
 
     Variables: form, editing
@@ -11,18 +11,18 @@
 {% if form.visibility is defined %}
     <fieldset class="field" data-testid="gallery-visibility">
         {{ include('form/_label.html.twig', {tag: 'legend', words: 'gallery.form.visibility'|trans}, with_context: false) }}
-        <div class="list-group gallery-visibility-list">
-            {% for choice in form.visibility %}
-                <label class="list-group-item d-flex gap-2 align-items-start" for="{{ choice.vars.id }}">
-                    <input type="radio" class="form-check-input flex-shrink-0 mt-1" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
-                    {%- do choice.setRendered -%}
-                    <span>
-                        <span class="d-block fw-medium">{{ ('gallery.visibility.' ~ choice.vars.value)|trans }}</span>
-                        <span class="d-block fs-sm text-muted">{{ ('gallery.visibility_hint.' ~ choice.vars.value)|trans }}</span>
-                    </span>
-                </label>
-            {% endfor %}
-        </div>
+        {% for choice in form.visibility %}
+            {{ include('form/_choice.html.twig', {
+                kind: 'circle',
+                id: choice.vars.id,
+                name: choice.vars.full_name,
+                value: choice.vars.value,
+                checked: choice.vars.checked,
+                words: ('gallery.visibility.' ~ choice.vars.value)|trans,
+                help: ('gallery.visibility_hint.' ~ choice.vars.value)|trans,
+            }, with_context: false) }}
+            {% do choice.setRendered %}
+        {% endfor %}
         {% do form.visibility.setRendered %}
     </fieldset>
 {% endif %}

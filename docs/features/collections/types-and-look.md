@@ -211,7 +211,7 @@ As built (1b part B):
   type until the member picks their own.
 - The form (`collections/_form_fields.html.twig`, `collection_form_controller.js`): type cards in two columns (seven fit;
   `CollectionType::offered()`, Wishlist second), icon and colour as real radios with labels for
-  screen readers, "Who can see it?" as three cards one under the other starting at "Only me", the default switch only for "My puzzles", a
+  screen readers, "Who can see it?" as three big marks one under the other (forms.md "Choices") starting at "Only me", the default switch only for "My puzzles", a
   preview card of the library. Create opens in the modal (`_create_modal.html.twig`, explicit `action`), the full pages
   stay for errors (422) and without JavaScript; the apps show it as a modal already (path configuration).
 - **People in the same submit**: the player search of the sharing page (TomSelect + `player-search-autocomplete`) sits in

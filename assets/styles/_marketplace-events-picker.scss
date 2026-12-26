@@ -1,7 +1,6 @@
 // Marketplace at events: the "What will you bring?" picker and the listing form field. See docs/features/marketplace/11-events.md
 
 $event-offers-line: $gray-300;
-$event-offers-dark: $gray-900;
 // "Bringing" in the listing form
 $event-offers-success: $success-ink;
 
@@ -113,37 +112,6 @@ $event-offers-success: $success-ink;
 }
 
 // ---- The listing form field (templates/sell-swap/_event_fields.html.twig) ----
-
-.marketplace-events-form-check {
-    display: flex;
-    gap: .5625rem;
-    align-items: flex-start;
-    margin: 0;
-    padding: .5rem .625rem;
-    border: 1px solid $event-offers-line;
-    border-radius: .375rem;
-    background: $white;
-
-    & + & {
-        margin-top: .375rem;
-    }
-
-    .form-check-input {
-        flex: none;
-        margin: .1875rem 0 0;
-    }
-
-    .form-check-label {
-        min-width: 0;
-        cursor: pointer;
-    }
-}
-
-.marketplace-events-form-name {
-    display: block;
-    color: $event-offers-dark;
-    font-weight: 500;
-}
 
 .marketplace-events-form-meta {
     display: block;

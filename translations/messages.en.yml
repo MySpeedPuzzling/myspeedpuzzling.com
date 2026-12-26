@@ -14534,7 +14534,7 @@ partner_finder:
         looking_for: "Looking for"
         looking_for_pair: "A pair partner"
         looking_for_team: "A team to join"
-        teams_of: "teams of %size%"
+        teams_of: "Teams of %size%."
         group_pair_hint: "A group looks for a team - a group of two is a pair already."
         goal: "I'm going for"
         strengths: "Good at"

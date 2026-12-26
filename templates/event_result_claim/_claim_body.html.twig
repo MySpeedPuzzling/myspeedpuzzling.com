@@ -31,19 +31,15 @@
                 {{ include('form/_label.html.twig', {tag: 'legend', words: 'event_result_claim.claim.same_result'|trans}, with_context: false) }}
                 {{ include('form/_help.html.twig', {words: 'event_result_claim.claim.same_result_help'|trans, id: 'same-result-help', class: 'mt-0 mb-2'}, with_context: false) }}
                 {% for candidate in context.sameResultCandidates %}
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" name="same_result" id="same-result-{{ candidate.timeId }}" value="{{ candidate.timeId }}">
-                        <label class="form-check-label" for="same-result-{{ candidate.timeId }}">
-                            {{ candidate.solvedAt|format_date('medium') }}
-                            {% if candidate.seconds is not null %}· <span class="tabular-nums">{{ candidate.seconds|puzzlingTime }}</span>{% endif %}
-                            {% if candidate.puzzlersCount > 1 %}· {{ 'event_result_claim.claim.puzzlers'|trans({'%count%': candidate.puzzlersCount}) }}{% endif %}
-                        </label>
-                    </div>
+                    {% embed 'form/_choice.html.twig' with {kind: 'circle', id: 'same-result-' ~ candidate.timeId, name: 'same_result', value: candidate.timeId, candidate: candidate} only %}
+                        {% block words %}
+                            {{- candidate.solvedAt|format_date('medium') }}
+                            {%- if candidate.seconds is not null %} · <span class="tabular-nums">{{ candidate.seconds|puzzlingTime }}</span>{% endif %}
+                            {%- if candidate.puzzlersCount > 1 %} · {{ 'event_result_claim.claim.puzzlers'|trans({'%count%': candidate.puzzlersCount}) }}{% endif -%}
+                        {% endblock %}
+                    {% endembed %}
                 {% endfor %}
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="same_result" id="same-result-none" value="" checked>
-                    <label class="form-check-label" for="same-result-none">{{ 'event_result_claim.claim.same_result_no'|trans }}</label>
-                </div>
+                {{ include('form/_choice.html.twig', {kind: 'circle', id: 'same-result-none', name: 'same_result', value: '', checked: true, words: 'event_result_claim.claim.same_result_no'|trans}, with_context: false) }}
             </fieldset>
         {% endif %}
 

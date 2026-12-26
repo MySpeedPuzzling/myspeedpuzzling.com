@@ -14291,7 +14291,7 @@ partner_finder:
         looking_for: "Busco"
         looking_for_pair: "Pareja"
         looking_for_team: "Un equipo al que unirme"
-        teams_of: "equipos de %size%"
+        teams_of: "Equipos de %size%."
         group_pair_hint: "Un grupo busca un equipo: dos personas ya son una pareja."
         goal: "Mi objetivo"
         strengths: "Se me da bien"

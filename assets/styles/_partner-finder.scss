@@ -294,27 +294,6 @@ a.pf-listing-name {
     margin-top: .75rem;
 }
 
-.pf-contact-kinds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem .75rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-
-    legend {
-        width: 100%;
-    }
-}
-
-.pf-contact-kind {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    min-height: 32px;
-    font-size: .8125rem;
-}
-
 // One coral button at a time: while a row's form is open, the button that sends it is the coral one
 .pf-found-step[open] > summary,
 .pf-page:has(.pf-contact[open]) .pf-list-me {
@@ -479,18 +458,10 @@ a.pf-listing-name {
         font-size: .8125rem;
     }
 
-    small {
-        color: $text-soft;
-    }
-
     .pf-choice-input:checked + span {
         @include line-chosen;
         background: $pf-coral-soft;
         color: $pf-coral-ink;
-
-        small {
-            color: inherit;
-        }
     }
 
     .pf-choice-input:focus-visible + span {

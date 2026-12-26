@@ -9,7 +9,7 @@ import { Controller } from '@hotwired/stimulus';
  * Without JavaScript the form still works: the radios are real radios, the people can be chosen on the sharing page.
  */
 export default class extends Controller {
-    static targets = ['type', 'typeName', 'icon', 'color', 'visibility', 'visibilityName', 'preview', 'previewTile',
+    static targets = ['type', 'typeName', 'icon', 'color', 'visibility', 'preview', 'previewTile',
         'previewName', 'previewMeta', 'name', 'people', 'peopleTemplate', 'defaultRow'];
 
     static values = {
@@ -99,7 +99,7 @@ export default class extends Controller {
             }
 
             if (visibility) {
-                parts.push(this._text(visibility.closest('label')?.querySelector('[data-collection-form-target="visibilityName"]')));
+                parts.push(this._text(visibility.labels?.[0]));
             }
 
             // An organization's collection: no type to pick, whose it is comes last - a long name is what gets cut, never

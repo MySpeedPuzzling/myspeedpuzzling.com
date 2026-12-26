@@ -10,7 +10,8 @@
       - links_turbo_frame (string, optional): data-turbo-frame of the profile link - "_top" inside a modal
       - profile_params (map, optional): extra query parameters of the profile link (e.g. ?return=)
       - show_tier (bool, optional, default true): the skill tier icon - off where the data has no tier. Members only: without a
-                membership nothing stands there, the player card says it once ("One lock per section", DESIGN.md)
+                membership nothing stands there, the player card says it once ("One lock per section", DESIGN.md). Nothing
+                either for a player who opted out of rankings, as in the player card
       - lock_tier (bool, optional): a lock in its place all the same - only the rounds of online events, until 28 February 2027
       - highlight_query (string, optional): marks the searched text in the name (search results)
       - with_card (bool, optional, default true): a tap on the name opens the player card (player_card()); off where the row
@@ -48,7 +49,7 @@
         {%- if show_tier is defined and not show_tier -%}
         {%- elseif viewer_is_member and not (player.rankingOptedOut ?? false) -%}
             {{ skill_icon(player.skillTierName ?? 'unknown', 16) }}
-        {%- elseif viewer_is_member or lock_tier|default(false) -%}
+        {%- elseif lock_tier|default(false) -%}
             {{ skill_icon('locked', 16) }}
         {%- endif -%}
         <a class="lb-name"{% if cut %} title="{{ name }}"{% endif %} href="{{ path('player_profile', {playerId: player.playerId}|merge(profile_params|default({}))) }}"{% if links_turbo_frame is defined %} data-turbo-frame="{{ links_turbo_frame }}"{% endif %}{{ with_card is not defined or with_card ? player_card(player.playerId, hidden: hidden) }}>

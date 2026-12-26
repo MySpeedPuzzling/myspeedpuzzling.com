@@ -92,7 +92,7 @@ export default class extends Controller {
 
         this.index = (this.index + 1) % this.candidates.length;
         this.show(this.index);
-        this.pulse(progress);
+        this.pulse();
         this.schedule(nextDelay);
     }
 
@@ -113,12 +113,10 @@ export default class extends Controller {
     }
 
     /**
-     * One tick of motion: the frame nudges and tilts to alternating sides, and a glow ring
-     * builds up with the progress (CSS variable), so the slowdown is felt, not just seen.
+     * One tick of motion: the frame nudges and tilts to alternating sides, so the slowdown is felt, not just seen.
      */
-    pulse(progress) {
+    pulse() {
         this.side = this.side === 'left' ? 'right' : 'left';
-        this.stageTarget.style.setProperty('--picker-progress', String(progress));
         this.stageTarget.classList.remove('is-ticking-left', 'is-ticking-right');
         this.stageTarget.classList.add(`is-ticking-${this.side}`);
         window.setTimeout(() => this.stageTarget.classList.remove('is-ticking-left', 'is-ticking-right'), 110);
@@ -138,7 +136,6 @@ export default class extends Controller {
         this.finished = true;
         window.clearTimeout(this.timer);
         this.show(0);
-        this.stageTarget.style.setProperty('--picker-progress', '1');
         this.stageTarget.classList.add('is-done');
         this.confetti();
 

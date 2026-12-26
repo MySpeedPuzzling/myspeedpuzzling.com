@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * a few co-puzzlers (comparison_people), the player search (comparison_player_search) - and what the page renders for
  * it. PLAYER_WITH_STRIPE is a member, PLAYER_REGULAR is not (and blocks PLAYER_PRIVATE).
  *
- * @phpstan-type Person array{ref: string, id: string, label: string, code: string, country: null|string, countryName: null|string, avatar: null|string, favorite: bool, tier?: string}
+ * @phpstan-type Person array{ref: string, id: string, label: string, code: string, country: null|string, countryName: null|string, avatar: null|string, favorite: bool, tier?: null|string}
  */
 final class ComparisonAddSheetTest extends WebTestCase
 {
@@ -109,7 +109,7 @@ final class ComparisonAddSheetTest extends WebTestCase
         $browser->request('GET', '/en/compare/people.json');
 
         self::assertSame(
-            ['Expert' => 'expert', 'Newcomer' => 'unknown', 'Opted out' => 'locked'],
+            ['Expert' => 'expert', 'Newcomer' => 'unknown', 'Opted out' => null],
             array_column(self::people($browser)['favorites'], 'tier', 'label'),
         );
 
@@ -220,7 +220,7 @@ final class ComparisonAddSheetTest extends WebTestCase
         // A member's sheet carries every tier icon of the leaderboards, ready to be cloned
         $tiers = $sheet->filter('template[data-comparison-add-target="tierIcon"]');
         self::assertSame(
-            ['legend', 'master', 'expert', 'advanced', 'proficient', 'apprentice', 'enthusiast', 'unknown', 'locked'],
+            ['legend', 'master', 'expert', 'advanced', 'proficient', 'apprentice', 'enthusiast', 'unknown'],
             $tiers->each(static fn ($template): string => (string) $template->attr('data-tier')),
         );
         self::assertStringContainsString('<use href="/rank-icons-sprite.svg#rank-expert"/>', (string) $browser->getResponse()->getContent());
@@ -238,7 +238,7 @@ final class ComparisonAddSheetTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/compare?kind=solo');
-        // Nobody else has an icon before the names
+        // Nobody else has an icon after the names
         self::assertCount(1, $crawler->filter('[data-testid="comparison-add-sheet"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-add-sheet"] template[data-comparison-add-target="tierIcon"]'));
 

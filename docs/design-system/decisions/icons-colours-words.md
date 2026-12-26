@@ -32,7 +32,7 @@ something:
 | Check-in, participants | a list with a tick, a list of people | reason not recorded; we had suggested people in both |
 | Bring it to an event | the bag, as before | reason not recorded; the only one of that round that stayed against our suggestion |
 
-### A recorded video (`vrec`, 26 December, being built)
+### A recorded video (`vrec`, 26 December, live)
 
 - **What:** a picture with a play sign: time-lapse videos, a solve filmed in advance. The camera means live video only.
 - **Why this one:** ours: one sign said both "somebody is filming now" and "you can watch this later". Everybody knows the play
@@ -64,7 +64,7 @@ something:
 - **Why this one:** reason not recorded. We had suggested three arrows, because a red star beside a name also means
   "favourite". Ask before you redraw the sign of another level.
 
-### The edge of a flag (`sms`, 26 December, being built)
+### The edge of a flag (`sms`, 26 December, live; being built: organisers' pages and live rounds, after 28 February)
 
 - **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and
   looked dirty when small.
@@ -89,7 +89,7 @@ something:
   readable contrast ([PRODUCT.md](../../../PRODUCT.md)); the tier colours act like a second one that is not written there
   yet.
 
-### No coral shadows (`sms`, 26 December, being built)
+### No coral shadows (`sms`, 26 December, live; being built: pages of a live round, after 28 February)
 
 - **What:** every shadow is our dark blue, also under "New" in the feed. **Why this one:** ours: it looked older than the
   rest of the site.
@@ -120,7 +120,7 @@ something:
 - **The problem:** two texts said opposite things. **Why this one:** ours: nobody who adds a time is stopped by a missing
   box, but the picture everybody sees should be the box.
 
-### Organisers are spoken to like players (`tone`, 26 December, being built)
+### Organisers are spoken to like players (`tone`, 26 December, live)
 
 - **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
 - **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.

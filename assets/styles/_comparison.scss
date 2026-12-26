@@ -1215,7 +1215,7 @@ $cmp-field-room: .3125rem;
         min-width: 0;
     }
 
-    // Tier icon · star · name on one line, like a leaderboard row
+    // Star · name · tier icon on one line, like in the lists of times
     &__name {
         display: flex;
         align-items: center;
@@ -1224,6 +1224,7 @@ $cmp-field-room: .3125rem;
 
         .rank-icon {
             flex-shrink: 0;
+            margin-left: .1875rem;
         }
     }
 

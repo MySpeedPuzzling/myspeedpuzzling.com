@@ -28,7 +28,7 @@ const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g,
  *
  * Avatars are _player_avatar.html.twig in JavaScript (same classes, same rules: photo + corner flag, else the round
  * flag, else the initial on the player's tint); skill tier icons are cloned from the <template>s the sheet renders with
- * the leaderboards' skill_icon() - members get a player's tier (`tier` in the JSON), everybody else the lock.
+ * the leaderboards' skill_icon() - members get a player's tier (`tier` in the JSON), nobody else has an icon.
  *
  * Rules kept from the add-time co-puzzler picker: what this controller draws is ignored by re-renders
  * (data-live-ignore), Enter never submits anything, texts come from data attributes (a count's plural form is picked
@@ -167,8 +167,8 @@ export default class extends Controller {
             avatar: person.avatar,
             country: person.country,
             countryName: person.countryName,
-            // Absent for a player who opted out of rankings: the leaderboards' lock. Somebody without a membership has no icon at all
-            tier: person.tier ?? 'locked',
+            // Null for a player who opted out of rankings, absent for a viewer without a membership: no icon
+            tier: person.tier ?? null,
             favorite: Boolean(person.favorite),
             team: false,
             mine: false,
@@ -400,7 +400,7 @@ export default class extends Controller {
             trailing = ownIconHtml('plus', 'cmp-option__plus');
         }
 
-        return `${this.avatarHtml(item)}<span class="cmp-option__text"><span class="cmp-option__name">${tier}${favorite}<span class="cmp-option__label">${escapeHtml(item.label)}</span></span>${sub}</span>${tag}${trailing}`;
+        return `${this.avatarHtml(item)}<span class="cmp-option__text"><span class="cmp-option__name">${favorite}<span class="cmp-option__label">${escapeHtml(item.label)}</span>${tier}</span>${sub}</span>${tag}${trailing}`;
     }
 
     /** The sheet's <template> of that tier - rendered by skill_icon(), so it is the leaderboards' icon */

@@ -140,11 +140,11 @@ SQL;
 
     /**
      * The skill tier icon a member sees next to each of these players on a leaderboard (_leaderboard_player.html.twig,
-     * skill_icon()): the tier at the piece count skill is computed for, "unknown" without one, "locked" for a player who
-     * opted out of rankings. One statement for the whole list. The caller decides who may see it (members).
+     * skill_icon()): the tier at the piece count skill is computed for, "unknown" without one, null for a player who opted
+     * out of rankings: nothing stands there. One statement for the whole list. The caller decides who may see it (members).
      *
      * @param list<string> $playerIds
-     * @return array<string, string> player id => skill_icon() name
+     * @return array<string, null|string> player id => skill_icon() name
      */
     public function skillTierIcons(array $playerIds): array
     {
@@ -172,7 +172,7 @@ SQL,
             $tier = $row['skill_tier'] !== null ? SkillTier::tryFrom((int) $row['skill_tier']) : null;
 
             $icons[$row['player_id']] = match (true) {
-                $row['ranking_opted_out'] => 'locked',
+                $row['ranking_opted_out'] => null,
                 $tier === null => 'unknown',
                 default => strtolower($tier->name),
             };

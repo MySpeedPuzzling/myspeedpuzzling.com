@@ -29,7 +29,7 @@ readonly final class ComparisonPersonOptions
     /**
      * @template TKey of string
      * @param array<TKey, list<PlayerIdentification>> $lists
-     * @return array<TKey, list<array{ref: string, id: string, label: string, code: string, country: null|string, countryName: null|string, avatar: null|string, favorite: bool, tier?: string}>>
+     * @return array<TKey, list<array{ref: string, id: string, label: string, code: string, country: null|string, countryName: null|string, avatar: null|string, favorite: bool, tier?: null|string}>>
      */
     public function toJson(array $lists, PlayerProfile $viewer): array
     {
@@ -66,7 +66,7 @@ readonly final class ComparisonPersonOptions
 
                 // Members-only data: the key is not there at all for anybody else
                 if ($viewer->activeMembership) {
-                    $option['tier'] = $tiers[$player->playerId] ?? 'unknown';
+                    $option['tier'] = array_key_exists($player->playerId, $tiers) ? $tiers[$player->playerId] : 'unknown';
                 }
 
                 return $option;

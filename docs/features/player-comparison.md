@@ -312,11 +312,12 @@ app's own bottom sheet on iOS, full screen on Android, centred on a computer.
   out even by exact code. Pairs/Teams keep `comparison_team_search`.
 - **One JSON shape** for both (`ComparisonPersonOptions`): `ref, id, label, code, country, countryName, avatar, favorite`
   + `tier` **only for members** - the leaderboards' rule (`_leaderboard_player.html.twig`): the 500-piece tier,
-  `unknown` without one, `locked` for a player who opted out of rankings; one statement for every list of a response
+  `unknown` without one, `null` (no icon) for a player who opted out of rankings; one statement for every list of a response
   (`GetComparisonPeople::skillTierIcons()`). Query count is flat in the number of favorites.
 - **Drawing**: avatars are `_player_avatar.html.twig` in JS (`.cmp-avatar--lg` + `.lb-avatar-lg`: photo + corner flag,
   else the round flag `lb-avatar-flag`, else the initial on the id's tint); tier icons are `<template>`s rendered once by
-  `skill_icon()` in the sheet (members: every tier + unknown + locked, everybody else none) and cloned; the
+  `skill_icon()` in the sheet (members: every tier + unknown, everybody else none) and cloned **after** the name, as in
+  the lists of times, so all names start on one line; the
   global search's `ci-star-filled text-warning` marks favorites in the search results. Whoever is already in the line-up
   stays listed as **"Added"** (disabled, also in the search) - rows never move under a finger. Rows are 44 px, built once
   per load and reused by the filter (images never reload); three placeholder rows hold the space while loading.

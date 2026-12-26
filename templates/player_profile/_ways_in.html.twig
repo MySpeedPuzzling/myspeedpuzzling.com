@@ -1,0 +1,19 @@
+{#
+    The player's pages that have no tab, one row each - the shared rows that open a page (settings/_rows.html.twig).
+
+      player              PlayerProfile
+      own                 true for the owner: Pairs & teams and Favorites are personal
+      with_calendar       false for a visitor of a player without any result
+      with_achievements   where no achievements card with "Show all" stands on the profile (PlayerProfileController)
+#}
+{% import 'settings/_rows.html.twig' as rows %}
+{% if own or with_calendar or with_achievements %}
+    <div class="ns-group profile-ways-in" data-testid="profile-ways-in">
+        {% if with_achievements %}{{ rows.open(path('player_achievements', {playerId: player.playerId}), 'player_header.tabs.achievements'|trans, {icon: 'medal', testid: 'way-to-achievements'}) }}{% endif %}
+        {% if with_calendar %}{{ rows.open(path('activity_calendar', {playerId: player.playerId}), 'player_header.tabs.calendar'|trans, {icon: 'cal', testid: 'way-to-calendar'}) }}{% endif %}
+        {% if own %}
+            {{ rows.open(path('pairs_and_teams'), 'menu.pairs_and_teams'|trans, {icon: 'team', testid: 'way-to-pairs'}) }}
+            {{ rows.open(path('player_favorite_puzzlers', {playerId: player.playerId}), 'menu.favorite_puzzlers'|trans, {icon: 'fav', testid: 'way-to-favorites'}) }}
+        {% endif %}
+    </div>
+{% endif %}

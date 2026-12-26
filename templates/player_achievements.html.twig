@@ -15,9 +15,9 @@
     player's medal (`player`). The owner's unrevealed tiers are "?" seals leading to the reveal page.
 #}
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="achievements" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :within="true" />
 
-    {# The header's Achievements tab names the page - the title stays for search engines and screen readers #}
+    {# The part's name below says it - the page's title is for search engines and screen readers #}
     {{ include('_page_head.html.twig', {title: 'badges.player_page_meta_title'|trans({'%name%': player_name}), title_hidden: true}, with_context = false) }}
     {{ include('_part_head.html.twig', {
         title: 'badges.title'|trans,

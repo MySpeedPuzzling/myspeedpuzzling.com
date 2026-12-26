@@ -22,7 +22,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
 - [ ] Quiet buttons nobody has seen in a browser yet: Cancel on the sign-in confirmation of the apps, "Maybe later" in the gift voucher window (before Christmas)
 - [ ] Filters kept on Back in both apps: an event's participants, the puzzle database, a collection and a profile's results, a filter on, open a row, Back
-- [ ] The open tab on Back in both apps (`kept_tab_controller.js`): "Personal info" of a player's profile and "Borrowed" of the lent and borrowed list, open a link, Back - the same tab at once, without a blink; the list also after a puzzle was returned meanwhile
+- [ ] The open tab on Back in both apps (`kept_tab_controller.js`): "Borrowed" of the lent and borrowed list, open a link, Back - the same tab at once, without a blink, also after a puzzle was returned meanwhile
 - [x] A filter tapped in both apps on My data, Records, Level and "What should I solve next?", then Back (2026-12-24, iPhone simulator and Android emulator): two filters, one Back leaves the list, the tab's first screen is there and not white
 - [x] The same with a piece count of Records and the filter of a player's achievements (2026-12-25, Android emulator): two choices, one Back leaves the page
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
@@ -38,6 +38,14 @@ that would otherwise be forgotten. Newest section on top.
       person of the participants sheet, editing a result
 - [ ] `popular_strip_controller.js` `scrollByView()`: `scrollBy()` without animation (reduced motion) may move the strip twice in WebKit, as
       `keyboard.md` "Fields above the keyboard" says; its buttons are for a mouse only, so measure it in Safari on a Mac first, then `scrollTo()`
+
+## A player's Results page (`docs/features/player-results-page.md`, 2026-12-26)
+
+- [ ] After an import of old results the profile's five are the latest saved, Results starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
+- [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
+- [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
+- [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
+- [ ] The line "Search and filters are on Results now" ends by itself after 10 January 2027: then take out `results_have_just_moved()` and its words
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices

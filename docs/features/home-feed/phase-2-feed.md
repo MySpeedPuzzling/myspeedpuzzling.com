@@ -143,10 +143,12 @@ extra copy" (nothing to answer, also on the own profile).
 What waits is never lost: 1, 2 and 4 are lines on top of Settings too. In the apps the region `#msp-account-notices` is
 left out while 2 or 3 stands there, so the notices-only refresh cannot bring a second notice.
 
-**The own profile** has the same order (`onOwnProfile()`, `OneNoticeOnOwnProfileTest`), with two differences: after 4 come
+**The own profile** has the notice alone (the season's card stands only on Home since 2026-12-26) in the same order
+(`onOwnProfile()`, `OneNoticeOnOwnProfileTest`), with two differences: after 4 come
 "Add your country" and "Add your time zone" (not while getting started is left, it asks for both) instead of the
-achievements, which have their own place there; and "We removed an extra copy" stands there also above a season's card.
-"Hidden for now" is a part of the page, under them. Somebody else's profile has neither notice nor season's card.
+achievements, which have their own place there; and getting started's rest and "We removed an extra copy" stand there also in
+a season, when Home leaves them out. Getting started is folded there and stands under the latest results. "Hidden for now" is a part of the page, under the latest results. Somebody else's
+profile has no notice.
 
 ## Per platform
 

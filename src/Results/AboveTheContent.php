@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Value\PlayerNotice;
 use SpeedPuzzling\Web\Value\SeasonCard;
 
 /**
- * What stands above the content of Home and of the own profile: at most one notice, and in its season one card under it
+ * What stands above the content of Home: at most one notice, and in its season one card under it
  */
 readonly final class AboveTheContent
 {

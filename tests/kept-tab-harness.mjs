@@ -2,8 +2,8 @@
 // Turbo with its own browser adapter and jsdom's history, the real Stimulus and Bootstrap's own tabs, over the pages the
 // server rendered. In the apps also their page cache and the refresh in place, installed like app.js does.
 //
-// Input on stdin: {app, switch, pages: {path: html}, walk: [{path, tab, dropped}]}. For every page of the walk: a link to
-// it, a tap on the tab, a link away, Back (`dropped`: the app let go of its copies meanwhile), and the link to it again. Every answer of the server carries its number (`#inside`).
+// Input on stdin: {app, switch, pages: {path: html}, walk: [{path, tab}]}. For every page of the walk: a link to
+// it, a tap on the tab, a link away, Back, and the link to it again. Every answer of the server carries its number (`#inside`).
 //
 // Faked: fetch, matchMedia, IntersectionObserver, scrolling; a Live Component renders nothing.
 
@@ -126,7 +126,7 @@ while (w.document.readyState !== 'complete') {
 await wait(100);
 const result = [];
 
-for (const { path, tab, dropped = false } of input.walk) {
+for (const { path, tab } of input.walk) {
     const opened = (await link(path)).rest;
     $(`#${tab}`).click();
     await wait(50);
@@ -140,9 +140,6 @@ for (const { path, tab, dropped = false } of input.walk) {
     }
 
     await link('/elsewhere');
-    if (dropped) {
-        Turbo.cache.clear();
-    }
     const back = await arrive(() => w.history.back());
     // The tabs are Bootstrap's as before
     const first = $('[role="tab"]');

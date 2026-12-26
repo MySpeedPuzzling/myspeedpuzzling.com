@@ -36,7 +36,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', self::MEMBER_PAGE);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
+        // A page behind the profile: that is where its way in stands
+        self::assertSelectorTextContains('.page-tab.active', 'Profile');
         // Types and tiers, counted from the catalogue the page already loaded
         self::assertSelectorTextContains('.achievements-summary', '2 of ' . AchievementCounts::earnable() . ' achievements · 2 of ' . AchievementCounts::tiers() . ' tiers');
         self::assertSelectorExists('.achievements-summary .ap-chip');
@@ -224,7 +225,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertStringContainsString('→ Bronze', $crawler->filter('.achievements-next-row')->text());
     }
 
-    public function testFreeOwnerGetsTheTabWithTheMemberTease(): void
+    public function testFreeOwnerGetsThePageWithTheMemberTease(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -232,7 +233,8 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-achievements/' . PlayerFixture::PLAYER_REGULAR);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.page-tab.active', 'Achievements');
+        // A page behind the profile: that is where its way in stands
+        self::assertSelectorTextContains('.page-tab.active', 'Profile');
         self::assertSelectorExists('a.btn[href="/en/membership"]');
         self::assertCount(0, $crawler->filter('.achievement-cell'));
     }

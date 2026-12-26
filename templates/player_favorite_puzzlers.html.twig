@@ -8,7 +8,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="favorites" :heading="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :within="true" :heading="true" />
 
     <div class="fp-status">{{ include('_status_line.html.twig', {icon: 'hidden', text: 'favorite_puzzlers.only_you'|trans, testid: 'favorite-puzzlers-only-you'}, with_context = false) }}</div>
 

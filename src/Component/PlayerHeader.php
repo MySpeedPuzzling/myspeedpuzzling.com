@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Query\HasExistingConversation;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
-use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\MspRatingTimeline;
 use SpeedPuzzling\Web\Value\PlayerHeaderTab;
@@ -31,6 +30,9 @@ final class PlayerHeader
 
     /** One of PlayerHeaderTab's values: the tab shown as the current one */
     public null|string $tab = null;
+
+    /** The page belongs to its tab without being its page: the calendar, the achievements and the favorites under Profile */
+    public bool $within = false;
 
     /** The owner's form and history pages: a one-line strip instead of the header */
     public bool $compact = false;
@@ -94,7 +96,6 @@ final class PlayerHeader
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HasExistingConversation $hasExistingConversation,
-        readonly private XpFeatureGate $xpFeatureGate,
         readonly private AchievementsToReveal $achievementsToReveal,
         readonly private ClockInterface $clock,
     ) {
@@ -119,17 +120,15 @@ final class PlayerHeader
 
         $this->hasQuietShare = $this->isOwnProfile
             && $this->currentTab === PlayerHeaderTab::Profile
+            && $this->within === false
             && $player->activeMembership
             && $this->achievementsToReveal->countFor($player) > 0;
 
         // A hidden private profile has nothing but its profile page
         if ($this->isHidden === false) {
-            $achievementsTab = $this->xpFeatureGate->showsAchievementsOf($player, $viewer);
-
             $this->tabs = array_values(array_filter(
                 PlayerHeaderTab::cases(),
-                fn (PlayerHeaderTab $tab): bool => ($tab->isOwnerOnly() === false || $this->isOwnProfile)
-                    && ($tab !== PlayerHeaderTab::Achievements || $achievementsTab),
+                fn (PlayerHeaderTab $tab): bool => $tab->isOwnerOnly() === false || $this->isOwnProfile,
             ));
         }
 

@@ -285,13 +285,13 @@ final class ImportAddScreensTest extends WebTestCase
             ['equal_row' => 'Rows that repeat another row of the file - one result: 2', 'profile' => 'Results that were on your profile already: 1'],
             $how,
         );
-        self::assertSame('/en/my-profile', $crawler->filter('[data-testid="import-batch-profile"]')->attr('href'));
+        self::assertStringStartsWith('/en/player-results/', (string) $crawler->filter('[data-testid="import-batch-profile"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/added?batch=' . $batchId, $crawler->filter('[data-testid="import-batch-added-link"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/undo?batch=' . $batchId, $crawler->filter('[data-testid="import-undo-batch"]')->attr('href'));
         self::assertSame('/en/import/' . $importId . '/undo', $crawler->filter('[data-testid="import-undo-import"]')->attr('href'));
         // Undo is folded, with what it does said in place - and nothing waits for an answer: ONE primary, the profile
         self::assertStringContainsString('Undo removes from your profile what this import added', $crawler->filter('details[data-testid="import-batch-undo"] [data-testid="import-explain-undo"]')->text());
-        self::assertSame(['See them on my profile'], $crawler->filter('[data-testid="import-batch-page"] .btn-primary')->each(static fn (Crawler $button): string => self::spaced($button->text())));
+        self::assertSame(['See my results'], $crawler->filter('[data-testid="import-batch-page"] .btn-primary')->each(static fn (Crawler $button): string => self::spaced($button->text())));
         self::assertCount(0, $crawler->filter('[data-testid="import-batch-reasons"]'));
         self::assertCount(0, $crawler->filter('[data-testid="import-batch-wait"]'));
         $this->browser->request('GET', '/en/import/' . $importId . '/batches/' . $batchId . '/progress');
@@ -812,7 +812,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         self::assertStringContainsString('Your file says 1 result is on MySpeedPuzzling already - we did not find it.', self::spaced($crawler->filter('[data-testid="import-group-said"]')->text()));
         self::assertStringContainsString('A column of your file marks these results as already logged here', $crawler->filter('[data-testid="import-explain-said"]')->text());
         self::assertStringContainsString('Add it only if it is another solve.', $crawler->filter('[data-testid="import-explain-duplicate"]')->text());
-        // ONE primary: the first card's button. "See them on my profile" is quiet beside a question
+        // ONE primary: the first card's button. "See my results" is quiet beside a question
         self::assertSame(['Say who you solved with'], $crawler->filter('[data-testid="import-batch-page"] .btn-primary')->each(static fn (Crawler $button): string => self::spaced($button->text())));
         self::assertStringContainsString('btn-outline-primary', (string) $crawler->filter('[data-testid="import-batch-profile"]')->attr('class'));
         // A question is asked once per file (slice 6): no "one more question may follow" on the page

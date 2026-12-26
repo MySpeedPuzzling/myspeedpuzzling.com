@@ -77,7 +77,7 @@ final class PlayerSolvedPuzzlesPlacingTest extends WebTestCase
         $component->render();
 
         self::assertNull($this->component($component)->placing);
-        self::assertSame('fastest', $this->component($component)->sortBy);
+        self::assertSame('newest', $this->component($component)->sortBy);
     }
 
     public function testPlacingSortsLeavePairsAndTeamsFastestFirst(): void
@@ -95,7 +95,7 @@ final class PlayerSolvedPuzzlesPlacingTest extends WebTestCase
     {
         $guest = $this->results(self::createClient());
         $guest->call('changeSortBy', ['sort' => 'ahead_of_prediction']);
-        self::assertSame('fastest', $this->component($guest)->sortBy);
+        self::assertSame('newest', $this->component($guest)->sortBy);
         self::assertCount(0, $guest->render()->crawler()->filter('[data-live-sort-param="ahead_of_prediction"]'), 'Locked for guests');
     }
 
@@ -112,7 +112,7 @@ final class PlayerSolvedPuzzlesPlacingTest extends WebTestCase
         $component = $this->results($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE), predictionsOptedOut: true);
         $component->call('changeSortBy', ['sort' => 'behind_prediction']);
 
-        self::assertSame('fastest', $this->component($component)->sortBy);
+        self::assertSame('newest', $this->component($component)->sortBy);
         self::assertCount(0, $component->render()->crawler()->filter('[data-live-sort-param="behind_prediction"]'));
     }
 

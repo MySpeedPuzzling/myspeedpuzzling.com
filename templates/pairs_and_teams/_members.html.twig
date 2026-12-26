@@ -7,7 +7,7 @@
     {%- elseif member.playerId is not null -%}
         {#- `linked|default(true)` would turn an explicit false into true -#}
         {%- if linked is not defined or linked -%}
-            <a href="{{ path('player_profile', {playerId: member.playerId}|merge(profile_filter|default({}))) }}"{{ player_card(member.playerId, hidden: hidden) }}>{{ player_display_name(member.playerName, member.playerCode) }}</a>
+            <a href="{{ results_filter|default(null) ? path('player_results', {playerId: member.playerId}|merge(results_filter)) : path('player_profile', {playerId: member.playerId}) }}"{{ player_card(member.playerId, hidden: hidden) }}>{{ player_display_name(member.playerName, member.playerCode) }}</a>
         {%- else -%}
             {{ player_display_name(member.playerName, member.playerCode) }}
         {%- endif -%}

@@ -37,8 +37,8 @@ final class OneNoticeOnOwnProfileTest extends WebTestCase
         'confirm your e-mail' => '[data-email-unverified]',
         'country' => '[data-testid="add-country"]',
         'time zone' => '[data-testid="add-time-zone"]',
-        'the month' => '[data-testid="month-card-profile"]',
-        'Puzzled' => '[data-testid="puzzled-entry-profile"]',
+        'the month' => '[data-testid^="month-card-"]',
+        'Puzzled' => '[data-testid^="puzzled-entry-"]',
         'getting started' => '.getting-started',
     ];
 
@@ -50,31 +50,28 @@ final class OneNoticeOnOwnProfileTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::DANA);
         $this->everythingAtOnce($browser);
 
-        self::assertSame(['e-mail does not arrive', 'Puzzled'], $this->boxes($browser));
+        self::assertSame(['e-mail does not arrive'], $this->boxes($browser));
 
         $this->sql($browser, 'DELETE FROM email_suppression');
-        self::assertSame(['results to check', 'Puzzled'], $this->boxes($browser));
-        self::assertSame(['results to check', 'Puzzled'], $this->boxes($browser, NativeChromeTest::ios('button', 'auth-state', 'top-bar')));
+        self::assertSame(['results to check'], $this->boxes($browser));
+        self::assertSame(['results to check'], $this->boxes($browser, NativeChromeTest::ios('button', 'auth-state', 'top-bar')));
         self::assertCount(0, $browser->getCrawler()->filter('#msp-account-notices'), 'the apps fill it on their own');
 
         $this->sql($browser, "UPDATE result_duplicate_case SET status = 'both_real' WHERE player_id = :player AND status = 'open'");
-        self::assertSame(['confirm your e-mail', 'Puzzled'], $this->boxes($browser));
+        self::assertSame(['confirm your e-mail'], $this->boxes($browser));
 
         $this->sql($browser, 'UPDATE user_account SET email_verified_at = registered_at');
-        self::assertSame(['country', 'Puzzled'], $this->boxes($browser));
+        self::assertSame(['country'], $this->boxes($browser));
 
         $this->hide($browser, HintType::PlayersCountryNudge);
-        self::assertSame(['time zone', 'Puzzled'], $this->boxes($browser));
+        self::assertSame(['time zone'], $this->boxes($browser));
 
         // Extra copies we removed: Home leaves them out in a season, so they are said here
         $this->hide($browser, HintType::ProfileCompletion);
-        self::assertSame(['results to check', 'Puzzled'], $this->boxes($browser));
+        self::assertSame(['results to check'], $this->boxes($browser));
 
         $this->sql($browser, 'DELETE FROM result_auto_removal WHERE player_id = :player');
-        self::assertSame(['Puzzled'], $this->boxes($browser));
-
-        $this->hide($browser, HintType::Puzzled2026Entry);
-        self::assertSame([], $this->boxes($browser));
+        self::assertSame([], $this->boxes($browser), 'the season\'s card stands on Home only');
     }
 
     public function testGettingStartedAsksForTheCountryAndTheTimeZoneItself(): void
@@ -85,10 +82,6 @@ final class OneNoticeOnOwnProfileTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::DANA);
         $this->sql($browser, 'UPDATE player SET registered_at = :registered, country = NULL, timezone = NULL WHERE id = :player', ['registered' => TestClock::now()->modify('-5 days')->format('Y-m-d H:i:s')]);
 
-        // The first puzzle is added: the rest never stands with the season's card
-        self::assertSame(['Puzzled'], $this->boxes($browser));
-
-        $this->hide($browser, HintType::Puzzled2026Entry);
         self::assertSame(['getting started'], $this->boxes($browser));
 
         $this->hide($browser, HintType::GettingStartedChecklist);

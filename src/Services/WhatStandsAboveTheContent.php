@@ -18,7 +18,7 @@ use SpeedPuzzling\Web\Value\PlayerNotice;
 use SpeedPuzzling\Web\Value\SeasonCard;
 
 /**
- * Picks the notice above Home's feed and above the own profile, and the season's card under it. Asked one after another,
+ * Picks the notice above Home's feed and above the own profile, and on Home the season's card under it. Asked one after another,
  * so a notice further down costs nothing while a more important one stands there.
  */
 readonly final class WhatStandsAboveTheContent
@@ -52,7 +52,7 @@ readonly final class WhatStandsAboveTheContent
         return new AboveTheContent($notice, $seasonCard);
     }
 
-    public function onOwnProfile(PlayerProfile $player, PlayerReviewCounts $reviewCounts, null|GettingStartedProgress $gettingStarted): AboveTheContent
+    public function onOwnProfile(PlayerProfile $player, PlayerReviewCounts $reviewCounts, null|GettingStartedProgress $gettingStarted): null|PlayerNotice
     {
         $notice = $this->whatWaits($player, $reviewCounts, $gettingStarted);
 
@@ -61,18 +61,13 @@ readonly final class WhatStandsAboveTheContent
             $notice = $this->whatIsMissing($player);
         }
 
-        $seasonCard = $this->seasonCard($player, $gettingStarted);
-
-        if ($notice === null && $seasonCard === null && $gettingStarted !== null) {
-            $notice = PlayerNotice::GettingStartedRest;
-        }
-
-        // Also above the season's card: Home leaves it out then, so this is where the player learns of it
-        if ($notice === null && $reviewCounts->isEmpty() === false) {
-            $notice = PlayerNotice::CopiesRemoved;
-        }
-
-        return new AboveTheContent($notice, $seasonCard);
+        // Home leaves both out while the season's card stands there, so this is where the player learns of them
+        return match (true) {
+            $notice !== null => $notice,
+            $gettingStarted !== null => PlayerNotice::GettingStartedRest,
+            $reviewCounts->isEmpty() === false => PlayerNotice::CopiesRemoved,
+            default => null,
+        };
     }
 
     private function whatWaits(PlayerProfile $player, PlayerReviewCounts $reviewCounts, null|GettingStartedProgress $gettingStarted): null|PlayerNotice

@@ -200,15 +200,15 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         $crawler = $browser->click($link->link());
         $this->assertResponseIsSuccessful();
 
-        // The pair is preselected in the profile's filter, and its results link back to the pair page
+        // The pair is preselected in the results' filter, and its results link back to the pair page
         self::assertSame($this->fixturePairId(), $crawler->filter('select[data-model="team"] option[selected]')->attr('value'));
         self::assertGreaterThan(0, $crawler->filter('[data-testid="team-link"][href$="/en/teams/' . $this->fixturePairId() . '"]')->count());
     }
 
-    public function testNonsenseInTheProfileTeamFilterIsIgnored(): void
+    public function testNonsenseInTheTeamFilterIsIgnored(): void
     {
         $browser = self::createClient();
-        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '?team=%27%20OR%201=1');
+        $crawler = $browser->request('GET', '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?team=%27%20OR%201=1');
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('select[data-model="team"] option[selected][value!=""]'));

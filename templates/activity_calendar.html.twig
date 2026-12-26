@@ -7,10 +7,9 @@
 
 {% block content %}
 
-    <twig:PlayerHeader player="{{ player }}" tab="calendar" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :within="true" />
 
-    {# The header's Calendar tab names the page - the title stays for search engines and screen readers #}
-    <h1 class="visually-hidden">{{ 'activity_calendar.page_title'|trans }}</h1>
+    {{ include('_page_head.html.twig', {title: 'activity_calendar.page_title'|trans}, with_context = false) }}
 
     <twig:ActivityCalendar playerId="{{ player.playerId }}" year="{{ year }}" month="{{ month }}" :streakOptedOut="player.streakOptedOut" />
 

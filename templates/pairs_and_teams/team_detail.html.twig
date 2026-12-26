@@ -49,8 +49,8 @@
         {{ (team.isPair ? 'puzzling_team.pair' : 'puzzling_team.team_of')|trans({'%count%': team.size}) }}
     {% else %}
     {{ (team.isPair ? 'puzzling_team.pair' : 'puzzling_team.team_of')|trans({'%count%': team.size}) }}:
-    {# Each name opens that player's profile with the results list narrowed to this pair/team #}
-    {{ include('pairs_and_teams/_members.html.twig', {members: team.members, profile_filter: {team: team.teamId, category: team.isPair ? 'duo' : 'group'}}) }}
+    {# Each name opens that player's results narrowed to this pair/team #}
+    {{ include('pairs_and_teams/_members.html.twig', {members: team.members, results_filter: {team: team.teamId, category: team.isPair ? 'duo' : 'group'}}) }}
     {% endif %}
 </p>
 

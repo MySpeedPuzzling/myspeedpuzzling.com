@@ -228,6 +228,19 @@ button.player-chip:hover {
 .player-head-tabs {
     margin-top: .5rem;
 
+    // The own header has five tabs: all of them fit a phone 390 px wide in every language, so nothing is out of sight. "New"
+    // would push the last one out
+    @media (max-width: 575.98px) {
+        .page-tab {
+            padding: 0 5px;
+            font-size: .875rem;
+        }
+
+        .label-pill--new {
+            display: none;
+        }
+    }
+
     .page-tabs {
         margin-bottom: 0;
     }
@@ -276,6 +289,17 @@ button.player-chip:hover {
     .page-tab {
         min-height: 44px;
         font-size: .875rem;
+
+        // As under the header above
+        @media (max-width: 575.98px) {
+            padding: 0 5px;
+        }
+    }
+
+    .label-pill--new {
+        @media (max-width: 575.98px) {
+            display: none;
+        }
     }
 
     &.player-bar-no-tabs {

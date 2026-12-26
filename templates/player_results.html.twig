@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{# A player's results (PlayerResultsController, docs/features/player-results-page.md): the header, then the list alone #}
+{% set is_own_profile = logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
+
+{% block title %}{{ profile_head_name(player) }} - {{ 'player_header.tabs.results'|trans }}{% endblock %}
+{# The apps' top bar (NativeTitlesTest): the own page by its section, another player's by the name #}
+{% block native_title %}{% if is_own_profile %}{{ 'player_header.tabs.results'|trans }}{% else %}{{ profile_head_name(player) }}{% endif %}{% endblock %}
+{% block meta_description %}{{ 'player_results.meta_description'|trans({'%name%': profile_head_name(player)}) }}{% endblock %}
+{% block og_image %}{{ link_card_url }}{% endblock %}
+{% block og_image_size %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
+{% block robots %}{% if is_indexable %}{{ parent() }}{% elseif player.isPrivateProfile %}<meta name="robots" content="noindex, nofollow">{% else %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig') }}
+    <twig:PlayerHeader player="{{ player }}" tab="results" :heading="true" />
+
+    {% if player.isPrivate and not is_own_profile %}
+        {{ include('player_profile/_private.html.twig', with_context = false) }}
+    {% else %}
+        {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to. No kind named:
+           the component opens the first one with results #}
+        {% set team_filter = app.request.query.get('team') %}
+        <twig:PlayerSolvedPuzzles
+            playerId="{{ player.playerId }}"
+            team="{{ team_filter }}"
+            category="{{ team_filter ? (app.request.query.get('category') == 'group' ? 'group' : 'duo') : '' }}"
+            :predictionsOptedOut="player.timePredictionsOptedOut"
+        />
+    {% endif %}
+{% endblock %}

@@ -177,12 +177,14 @@ final class ProfileProgressionTest extends WebTestCase
         // photos and the count in one statement - docs/features/result-photos.md "As built: phase 3")
         // 15 since 2026-12-11: applause + comments are on for everybody - the Recent activity footer and the Solved
         // puzzles controls read their counts (one statement each per list - ProfileSocialTest)
-        self::assertSame(15, $this->measure($browser, null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // 8 since 2026-12-26: the list of solved puzzles is a page of its own
+        self::assertSame(8, $this->measure($browser, null, PlayerFixture::PLAYER_WITH_STRIPE));
         // A member viewer: + the signed-in overhead, the achievements showcase and the skill / rating cards; the
         // header's tier and the rings cost nothing; 23 since 2026-12-09: + the Puzzled 2026 menu row asks whether the year has a solve (PuzzledStoryAvailability - every signed-in player since 2026-12-11)
         // 27 since 2026-12-11: + the same four applause/comment statements
         // 26 since 2026-12-19: the Puzzled 2026 menu row asks nothing any more
-        self::assertSame(26, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
+        // 18 since 2026-12-26: without the list
+        self::assertSame(18, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     private function measure(KernelBrowser $browser, null|string $viewer, string $playerId): int

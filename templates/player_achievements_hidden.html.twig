@@ -8,7 +8,7 @@
     profile (PlayerAchievementsController).
 #}
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :within="true" />
 
     <div id="achievements-hidden-note">
         {{ include('_status_line.html.twig', {

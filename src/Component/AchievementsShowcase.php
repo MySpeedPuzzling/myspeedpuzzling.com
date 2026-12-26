@@ -20,7 +20,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  *
  *  - the player is a member → the showcase for everybody who may see the profile; the owner's unrevealed
  *    achievements are one call-out leading to the reveal page (how many, what they are, one button)
- *  - the player is not a member, viewing their own profile → one quiet line, no lock, no badges
+ *  - the player is not a member, viewing their own profile → one quiet line when they earned some, no lock, no badges
  *  - not a member, anybody else → nothing
  *  - a private profile hidden from the viewer → nothing
  *  - the player hid their achievements ("Hide my achievements", docs/features/opt-out.md) → nothing, owner included
@@ -41,9 +41,6 @@ final class AchievementsShowcase
 
     /** @var list<BadgeResult> */
     public array $badges = [];
-
-    /** The non-member owner has earned achievements (their Achievement Points, from the profile row - no query) */
-    public bool $hasEarned = false;
 
     public function __construct(
         readonly private AchievementsToReveal $achievementsToReveal,
@@ -81,8 +78,8 @@ final class AchievementsShowcase
             return;
         }
 
-        if ($this->ownProfile) {
-            $this->hasEarned = $player->achievementPoints > 0;
+        // Their Achievement Points, from the profile row - no query. None earned: the profile's row "Achievements" is the way in, and its page says what they are
+        if ($this->ownProfile && $player->achievementPoints > 0) {
             $this->mode = self::MODE_TEASER;
         }
     }

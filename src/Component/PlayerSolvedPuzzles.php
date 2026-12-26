@@ -57,6 +57,9 @@ final class PlayerSolvedPuzzles
 
     private const array SORTS = ['fastest', 'slowest', 'newest', 'oldest', 'fastest_ppm', 'slowest_ppm'];
 
+    /** The order of a list nobody ordered: what was solved last. An address that names an order keeps it */
+    private const string DEFAULT_SORT = 'newest';
+
     // The player's rank on each puzzle's leaderboard - solo results only, free like the rank chips (feature request #292)
     public const array PLACING_SORTS = ['best_rank', 'worst_rank', 'best_share', 'worst_share'];
 
@@ -69,7 +72,7 @@ final class PlayerSolvedPuzzles
     /**
      * Rows rendered at first and added by every "Show more". Filters and sorts still run over the whole history in PHP;
      * only the rows on screen are rendered - the heaviest profile (2,159 puzzles) rendered 6 MB of HTML in ~1 s
-     * (docs/features/navigation PROF-05b settles on 50 for the coming Results page too)
+     * (docs/features/navigation PROF-05b settles on 50)
      */
     public const int PAGE_SIZE = 50;
 
@@ -120,7 +123,7 @@ final class PlayerSolvedPuzzles
     public bool $onlyUnboxed = false;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'sort'))]
-    public string $sortBy = 'fastest';
+    public string $sortBy = self::DEFAULT_SORT;
 
     // The profile's player turned time predictions off (docs/features/opt-out.md): no prediction sorts on their profile
     #[LiveProp]
@@ -580,7 +583,7 @@ final class PlayerSolvedPuzzles
 
         // sortBy is writable: a difficulty sort without membership (sent, or left over from a lapsed one) falls back
         if ($this->withDifficulty === false && in_array($this->sortBy, self::DIFFICULTY_SORTS, true)) {
-            $this->sortBy = 'fastest';
+            $this->sortBy = self::DEFAULT_SORT;
         }
 
         // The same for a prediction sort - and every sort nobody offers, sortBy being writable
@@ -588,7 +591,7 @@ final class PlayerSolvedPuzzles
             || (in_array($this->sortBy, self::PREDICTION_SORTS, true) && $this->canSortByPrediction());
 
         if ($knownSort === false) {
-            $this->sortBy = 'fastest';
+            $this->sortBy = self::DEFAULT_SORT;
         }
 
         // Apply filters - the pair/team filter narrows only the pair and team lists, solo results belong to none
@@ -644,6 +647,17 @@ final class PlayerSolvedPuzzles
 
         // Under "first tries only" / "unboxed only" the rows show those attempts, so they rank on that board
         $this->ranking = $this->getRanking->forPuzzles($playerId, $shownPuzzleIds, firstTries: $this->onlyFirstTries, unboxed: $this->onlyUnboxed);
+    }
+
+    /**
+     * The place this very time has on its puzzle's board: a place belongs to the player's fastest time, so a row that shows a
+     * slower one (newest first shows the last attempt) has none
+     */
+    public function placeOf(SolvedPuzzle $shown): null|PlayerRanking
+    {
+        $place = $shown->players === null && $shown->suspicious === false ? $this->ranking[$shown->puzzleId] ?? null : null;
+
+        return $place !== null && $place->time === $shown->time ? $place : null;
     }
 
     /**

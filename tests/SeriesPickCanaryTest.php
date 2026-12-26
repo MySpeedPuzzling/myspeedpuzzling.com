@@ -83,8 +83,8 @@ final class SeriesPickCanaryTest extends WebTestCase
 
     public function testProfileResults(): void
     {
-        $this->assertSeriesBadge($this->page('/en/player-profile/' . self::SERIES_LEVEL_PLAYER));
-        $this->assertEditionBadge($this->page('/en/player-profile/' . self::AUTOMATIC_PLAYER));
+        $this->assertSeriesBadge($this->page('/en/player-results/' . self::SERIES_LEVEL_PLAYER));
+        $this->assertEditionBadge($this->page('/en/player-results/' . self::AUTOMATIC_PLAYER));
     }
 
     /**

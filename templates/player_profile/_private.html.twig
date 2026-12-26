@@ -1,0 +1,7 @@
+{# All a viewer sees of a private profile that is hidden from them - on the profile and on the player's results #}
+{% embed '_notice.html.twig' with {kind: 'info', icon: 'hidden', testid: 'private-profile'} only %}
+    {% block body %}
+        <p>{{ 'profile.private_profile_info_1'|trans }}</p>
+        <p>{{ 'profile.private_profile_info_2'|trans }}</p>
+    {% endblock %}
+{% endembed %}

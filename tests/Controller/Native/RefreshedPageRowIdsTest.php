@@ -54,11 +54,14 @@ final class RefreshedPageRowIdsTest extends WebTestCase
     public function testTheProfilesResultsKeyTheirRows(): void
     {
         $browser = $this->signedIn();
-        $page = $this->page($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
 
-        self::assertGreaterThan(0, new Crawler($page)->filter('tr[id^="solved-solo-"]')->count(), 'the solo results');
-        $this->assertRowLinksHaveIds($page);
-        $this->assertUniqueIds($page, 'profile');
+        foreach (['/en/player-profile/' => 'tr[id^="activity-"]', '/en/player-results/' => 'tr[id^="solved-solo-"]'] as $address => $rows) {
+            $page = $this->page($browser, $address . PlayerFixture::PLAYER_REGULAR);
+
+            self::assertGreaterThan(0, new Crawler($page)->filter($rows)->count(), $address);
+            $this->assertRowLinksHaveIds($page);
+            $this->assertUniqueIds($page, $address);
+        }
 
         // Pairs (teams take the same expression - the fixtures have no team result): one row per puzzle and pair, keyed by
         // both (the time id where no team is known)

@@ -310,7 +310,9 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
                 TestingLogin::asPlayer($this->browser, $viewer);
             }
 
-            $this->page('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
+            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES, '/en/player-results/' . PlayerFixture::PLAYER_WITH_FAVORITES . '?category=group'] as $url) {
+                self::assertStringContainsString($pals->id->toString(), $this->page($url), "No canary: {$url} does not show the claimed result.");
+            }
 
             $solved = $this->createLiveComponent('PlayerSolvedPuzzles', [
                 'playerId' => PlayerFixture::PLAYER_WITH_FAVORITES,
@@ -414,7 +416,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $bus->dispatch(new ClaimEventResultSlot($timeId, PlayerFixture::PLAYER_WITH_FAVORITES));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertStringContainsString('412 / 1', $this->page('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES));
+        self::assertStringContainsString('412 / 1', $this->page('/en/player-results/' . PlayerFixture::PLAYER_WITH_FAVORITES . '?category=group'));
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $this->page('/en/result/' . $timeId));
         self::assertStringContainsString('412 / 1', $this->page('/en/event-result/' . $timeId . '/remove-from-profile'));
 
@@ -778,6 +780,8 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $janeId = $jane->id->toString();
         $bus = self::getContainer()->get(MessageBusInterface::class);
 
+        // Their only result of the puzzle: Results show the last attempt
+        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :claimer AND puzzle_id = :puzzle', ['claimer' => PlayerFixture::PLAYER_WITH_FAVORITES, 'puzzle' => self::PUZZLE]);
         $bus->dispatch(new ClaimEventResultSlot($janeId, PlayerFixture::PLAYER_WITH_FAVORITES));
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
 
@@ -791,7 +795,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $detail = $this->page('/en/result/' . $janeId);
         self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $detail);
         self::assertStringContainsString('data-testid="event-result-release-link"', $detail);
-        $profile = $this->page('/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
+        $profile = $this->page('/en/player-results/' . PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertStringContainsString(self::TRACKERLESS_EVENT_NAME, $profile);
         // Still the event's: the results' ⋯ menu offers "Remove from my profile" (an Edit link elsewhere - the feed - leads
         // there too, EditTimeController)

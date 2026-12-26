@@ -667,11 +667,11 @@ All behind `puzzled_visible()` (every signed-in player), but the guest's card:
   the row is gone 13 hours before the freeze, in Los Angeles 8 hours after it.
 - **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`, icon
   `bi-calendar-heart`): the web avatar dropdown, the apps' "You" page, an older shell's More page. No × of its own.
-- **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
-  player's **own** profile. A year without a solve yet says "No puzzle finished in 2026 yet? There's still time". The whole card is the year's colour: soft coral, plum and
+- **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps), since
+  2026-12-26 nowhere else (Jan; until then on the own profile too). A year without a solve yet says "No puzzle finished in 2026 yet? There's still time". The whole card is the year's colour: soft coral, plum and
   indigo blobs drifting slowly like a lava lamp on navy (`_puzzled-entry.scss`; still with reduced motion; dim enough
   that white text keeps 4.5:1), white text, no arrow (only the × in the corner - the whole card is the link), the site's puzzle icon (Jan 2026-12-09: no sparkles - they
-  read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on both places and every
+  read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on every
   device (`HintType::Puzzled2026Entry` through `dismiss-hint`; `puzzled_entry_shown()` = gate AND not hidden); its
   label says where the story stays: the account menu.
 - **The guest's card** `templates/puzzled/_community_card.html.twig` (`puzzled_community_card_shown()`, the same look,

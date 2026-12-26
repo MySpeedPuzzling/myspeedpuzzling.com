@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
-use SpeedPuzzling\Web\Results\AboveTheContent;
+use SpeedPuzzling\Web\Component\RecentActivity;
 use SpeedPuzzling\Web\Services\WhatStandsAboveTheContent;
 use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
@@ -13,10 +13,15 @@ use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Query\GetProfileCardFacts;
+use SpeedPuzzling\Web\Query\GetRecentActivity;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
+use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
+use SpeedPuzzling\Web\Value\PlayerResultsAddress;
 use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +44,9 @@ final class PlayerProfileController extends AbstractController
         readonly private GetProfileCardFacts $getProfileCardFacts,
         readonly private ProfileLinkPreview $profileLinkPreview,
         readonly private WhatStandsAboveTheContent $whatStandsAboveTheContent,
+        readonly private GetRecentActivity $getRecentActivity,
+        readonly private XpFeatureGate $xpFeatureGate,
+        readonly private AchievementsToReveal $achievementsToReveal,
     ) {
     }
 
@@ -58,6 +66,12 @@ final class PlayerProfileController extends AbstractController
         // PlayerNotFound extends NotFoundHttpException and bubbles up as 404
         $player = $this->getPlayerProfile->byId($playerId);
 
+        // The list of results stood here until December 2026: its saved and shared addresses keep their filters. Not for ever
+        // (302): the plain address is this page
+        if (PlayerResultsAddress::isAskedForBy($request)) {
+            return $this->redirect($this->generateUrl('player_results', ['playerId' => $playerId]) . '?' . http_build_query($request->query->all()));
+        }
+
         $loggedProfile = $this->retrieveLoggedUserProfile->getProfile();
 
         $affiliateSupporters = null;
@@ -69,7 +83,7 @@ final class PlayerProfileController extends AbstractController
         // gives it somewhere to go (docs/features/getting-started-guide.md)
         $gettingStarted = null;
         $reviewCounts = null;
-        $above = new AboveTheContent();
+        $ownNotice = null;
         if ($loggedProfile !== null && $loggedProfile->playerId === $player->playerId) {
             // "Review your results" banner (docs/features/duplicate-results.md) - only the owner pays for it
             $reviewCounts = $this->getPlayerReviewCounts->forPlayer($player->playerId);
@@ -80,16 +94,21 @@ final class PlayerProfileController extends AbstractController
                 $gettingStarted = $progress;
             }
 
-            // One notice above the content, and in its season one card under it
-            $above = $this->whatStandsAboveTheContent->onOwnProfile($loggedProfile, $reviewCounts, $gettingStarted);
+            // One notice above the content
+            $ownNotice = $this->whatStandsAboveTheContent->onOwnProfile($loggedProfile, $reviewCounts, $gettingStarted);
         }
+
+        $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
+
+        // A hidden private profile says only that it is one: nothing of it is read
+        $isHidden = $player->isPrivate && $isOwnProfile === false;
+        $latestResults = $isHidden ? [] : $this->getRecentActivity->forPlayer($player->playerId, RecentActivity::ON_PROFILE);
 
         // The profile's photo row (docs/features/result-photos.md "As built: phase 3"): its first photos and the count in
         // one statement, none spent where it can show nothing: a profile shown masked has no results to show, and the row
         // is what others are shown - a private player's photos are shown to their allow list only, so their own view of
         // the profile has none
-        $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
-        $resultPhotos = ($player->isPrivate && !$isOwnProfile) || ($isOwnProfile && $player->isPrivateProfile)
+        $resultPhotos = $isHidden || ($isOwnProfile && $player->isPrivateProfile)
             ? SharedResultPhotosStrip::none()
             : $this->getSharedResultPhotos->stripOfPlayer($player->playerId, SharedResultPhotosPage::STRIP_LIMIT);
 
@@ -110,14 +129,29 @@ final class PlayerProfileController extends AbstractController
             'link_card_url' => $this->profileLinkPreview->cardUrl($cardFacts, $request->getLocale()),
             'result_photos' => $resultPhotos,
             'profile_galleries' => $profileGalleries,
-            'own_notice' => $above->notice?->name,
-            'season_card' => $above->seasonCard?->name,
-            'page_notice_first' => $above->notice?->goesBeforeConfirmingTheEmail() === true,
+            'own_notice' => $ownNotice?->name,
+            'page_notice_first' => $ownNotice?->goesBeforeConfirmingTheEmail() === true,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
             'hidden_results' => $hiddenResults,
             'player' => $player,
+            'latest_results' => $latestResults,
+            'has_achievements_row' => $isHidden === false && $this->hasAchievementsRow($player, $loggedProfile),
             'affiliate_supporters' => $affiliateSupporters,
         ]);
+    }
+
+    /**
+     * The achievements page has no tab: AchievementsShowcase leads there with "Show all", and where it does not (the owner
+     * without a membership, a member without any achievement yet) a row does. Same request, same achievements: no query more
+     */
+    private function hasAchievementsRow(PlayerProfile $player, null|PlayerProfile $viewer): bool
+    {
+        if ($this->xpFeatureGate->showsAchievementsOf($player, $viewer) === false) {
+            return false;
+        }
+
+        return $player->activeMembership === false
+            || ($viewer?->playerId !== $player->playerId && $this->achievementsToReveal->achievementsOf($player->playerId) === []);
     }
 }

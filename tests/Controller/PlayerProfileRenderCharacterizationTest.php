@@ -67,11 +67,17 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $extract = self::pageExtract($crawler);
+        // The list of solved puzzles has a page of its own since December 2026; the extracts are in today's order of then
+        $results = $browser->request('GET', '/en/player-results/' . $profileId . '?sort=fastest');
+        self::assertResponseIsSuccessful();
+        $list = $results->filter('[data-live-name-value="PlayerSolvedPuzzles"]');
+        $extract['results'] = $list->count() === 0 ? null : self::resultsExtract($list);
+        self::assertSame($extract['private_alert'], self::texts($results->filter('[data-testid="private-profile"]')), 'the same notice on both');
 
         // The pair and team tabs of the results, as a tap on them re-renders the component
-        if ($crawler->filter('[data-live-name-value="PlayerSolvedPuzzles"]')->count() > 0) {
+        if ($list->count() > 0) {
             foreach (['duo', 'group'] as $category) {
-                $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => $profileId], $browser);
+                $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => $profileId, 'sortBy' => 'fastest'], $browser);
                 $component->setRouteLocale('en');
                 $component->call('changeResultsCategory', ['category' => $category]);
                 $extract['results_' . $category] = self::resultsExtract($component->render()->crawler());
@@ -96,7 +102,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], $browser);
+        $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'sortBy' => 'fastest'], $browser);
         $component->setRouteLocale('en');
         $before = self::resultsExtract($component->render()->crawler());
         $component->call('showMore');
@@ -117,7 +123,6 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
     private static function pageExtract(Crawler $crawler): array
     {
         $chart = $crawler->filter('[data-live-name-value="Chart:PlayerAverageTimeChart"]');
-        $results = $crawler->filter('[data-live-name-value="PlayerSolvedPuzzles"]');
 
         return [
             'h1' => self::texts($crawler->filter('h1')),
@@ -135,7 +140,6 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
                 'locked' => $chart->filter('[data-members-glass="average_time"]')->count(),
                 'canvas' => $chart->filter('canvas')->count(),
             ],
-            'results' => $results->count() === 0 ? null : self::resultsExtract($results),
         ];
     }
 

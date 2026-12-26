@@ -1557,13 +1557,17 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('shown-cover.jpg', $seen['photos grid'], 'No canary: the grid shows no photo.');
         $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
         self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the profile\'s photo row shows no photo.');
+        $browser->request('GET', '/en/player-results/' . self::BLOCKED);
+        self::assertResponseIsSuccessful('No canary: the bystander does not get the results.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);
         self::assertResponseStatusCodeSame(404);
-        // The profile whose results list it is not there for the blocker either
-        $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
-        self::assertResponseStatusCodeSame(404);
+        // The profile and the results it is in are not there for the blocker either
+        foreach (['/en/player-profile/', '/en/player-results/'] as $page) {
+            $browser->request('GET', $page . self::BLOCKED);
+            self::assertResponseStatusCodeSame(404, $page);
+        }
         $browser->request('GET', '/en/player-profile/' . self::BLOCKED . '/photos');
         self::assertResponseStatusCodeSame(404);
 
@@ -3694,6 +3698,8 @@ final class BlocklistCanaryTest extends WebTestCase
         // opens - his best of the puzzle)
         $thirdTime = PuzzleSolvingTimeFixture::TIME_08;
         $connection = self::getContainer()->get(Connection::class);
+        // The newest one: the profile has the latest five
+        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
         $connection->executeStatement(
             'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED, 'content' => 'Words of the blocked one'],
@@ -3703,11 +3709,12 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED],
         );
         $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+        $results = '/en/player-results/' . PlayerFixture::PLAYER_REGULAR;
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', $url);
         self::assertSame('1', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer does not count the comment before the block - it is no canary.');
-        self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles does not count the comment before the block - it is no canary.');
+        self::assertSame('1', trim($browser->request('GET', $results)->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles does not count the comment before the block - it is no canary.');
 
         $this->block();
         self::ensureKernelShutdown();
@@ -3716,12 +3723,14 @@ final class BlocklistCanaryTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         self::assertSame('', trim($crawler->filter('#sc-activity-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'The footer counts a comment of a player the viewer blocked.');
-        self::assertSame('', trim($crawler->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles counts a comment of a player the viewer blocked.');
+        self::assertSame('', trim($browser->request('GET', $results)->filter('#sc-solved-solo-' . $thirdTime . ' .rc-entry-n-' . $thirdTime)->text()), 'Solved puzzles counts a comment of a player the viewer blocked.');
 
-        $crawler->filter('.social-compact')->each(static function (Crawler $node): void {
-            self::assertStringNotContainsString(self::BLOCKED_NAME, $node->outerHtml());
-            self::assertStringNotContainsString(self::BLOCKED, $node->outerHtml());
-        });
+        foreach ([$url, $results] as $page) {
+            $browser->request('GET', $page)->filter('.social-compact')->each(static function (Crawler $node): void {
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $node->outerHtml());
+                self::assertStringNotContainsString(self::BLOCKED, $node->outerHtml());
+            });
+        }
     }
 
     /**
@@ -3732,8 +3741,10 @@ final class BlocklistCanaryTest extends WebTestCase
     public function testTheUnreadMarkLeavesOutABlockedPlayersComment(): void
     {
         $browser = self::createClient();
-        $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+        $thirdTime = PuzzleSolvingTimeFixture::TIME_08;
         $connection = self::getContainer()->get(Connection::class);
+        // The newest one: the profile has the latest five
+        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
         $connection->executeStatement(
             'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
             ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKER, 'content' => 'Words of the blocker'],

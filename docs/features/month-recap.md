@@ -34,7 +34,7 @@ to its year is in no month. Hidden results are not in `puzzle_solving_time` unti
 
 ## The card
 
-`month_recap/_card.html.twig` on Home and on the own profile (web, and the apps from 1.2.0), behind the Twig function `month_recap_card()`: null for a
+`month_recap/_card.html.twig` on Home (web, and the apps from 1.2.0; on the own profile too until 2026-12-26), behind the Twig function `month_recap_card()`: null for a
 visitor, in an older app, outside days 1-10, without a solve in the month, after × or after sharing - and then nothing of it is in
 the page, not even the address. The title and the link are in the page; the line and the letters come in a lazy frame with its
 room kept, so a slow or broken answer costs the page nothing and the card still opens the recap.

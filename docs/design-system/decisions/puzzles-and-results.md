@@ -224,6 +224,30 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Holding a finger** opens a quick menu in the apps. It is only a shortcut: nothing is there that is not on the card or the
   profile.
 
+### The profile and its page Results (26 December, live)
+
+- **What:** one page and one address for everybody. My latest five results stand first, "All results" under them. The whole
+  list with its search and filters is a page of its own, Results. Tabs: Profile, Results, Statistics, Insights (only mine),
+  Library. Calendar, Achievements, Pairs & teams and the people I follow are rows on the profile.
+- **Why this one:** Jan: on my own profile I want my times first, then Statistics, Insights and Library; others want a short
+  overview and then choose. The structure is ours, he left it to our proposal: the times stood far below the first
+  screen, and seven tabs did not fit a phone. Five do, in all six languages.
+- **Newest first on Results:** ours. Fastest first puts the smallest puzzles on top and never changes; "my times" means what
+  I did lately. An address that names an order keeps it.
+- **A place stands only beside the time that earned it:** ours. The newest time can be slower than the one with the place,
+  and it is the first thing everybody sees.
+- **"Getting started" stands folded under the results:** ours. The empty place asks for the first puzzle already, and a
+  player with results wants them first. On Home it stays open on top.
+- **A player without a membership has the row "Achievements"** and no line that explains them any more: ours. The row stands
+  where it does on every other profile, and its page says the same sentence. "You have earned achievements" stays: it is news.
+- **The season's card stands only on Home** (`lvlq`): Jan's pick, reason not recorded.
+- **Turned down** (all ours): my own profile opens on Results (the link I share and the page I see would be two things); one
+  page in a better order with seven tabs (nobody else gets an overview, four tabs stay out of sight); two pages, "My
+  puzzling" and a public profile (they drift apart, and I no longer see what others see); four big ways in under the head
+  (they say the same as the tabs and push the times down); Insights as a line (Jan named four things, and five tabs fit);
+  "More" as the last tab (it says nothing about what is in it); Results beside a side column on a computer (names break into
+  four lines); the first tab called "Overview" (a new word for the same page, and too long in French and German).
+
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 
 - **What:** "Show now" stays, the rest is behind ⋯; visitors see only what is filled in, you see "Add more about you".

@@ -62,7 +62,7 @@ final class PuzzledEntryPointsTest extends WebTestCase
             TestingLogin::asPlayer($browser, $player);
         }
 
-        // Web: the avatar dropdown on any page, the Hub card, the own profile's banner
+        // Web: the avatar dropdown on any page, the Hub card
         $pages = [
             'web menu' => [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a.dropdown-item[data-testid="menu-puzzled"]'],
             'Hub card' => ['/en/hub', [], '[data-testid="puzzled-entry-hub"] a.puzzled-entry__title'],
@@ -70,7 +70,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
         ];
 
         if ($player !== null) {
-            $pages['own profile banner'] = ['/en/player-profile/' . $player, [], '[data-testid="puzzled-entry-profile"] a.puzzled-entry__title'];
             // The apps: the "You" page of a top-bar shell, the More page of an older one - tiles of the same list
             $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="native-you-account"] a.native-menu-tile[href="' . self::STORY_URL . '"]'];
             $pages['an older shell\'s More page'] = ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'];
@@ -151,14 +150,12 @@ final class PuzzledEntryPointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub');
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-entry-hub"] button.puzzled-entry__close'));
 
-        // × posts the hint (dismiss-hint) - hidden for good, on the Hub and the own profile, on every device
+        // × posts the hint (dismiss-hint) - hidden for good, on every device
         $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
         self::assertResponseStatusCodeSame(204);
 
         $crawler = $browser->request('GET', '/en/hub');
         self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
-        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-profile"]'));
 
         // The story stays where the ×'s label says: the account menu
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
@@ -204,7 +201,6 @@ final class PuzzledEntryPointsTest extends WebTestCase
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
             $entries = [
                 ['/en/hub', [], '[data-testid="puzzled-entry-hub"]'],
-                ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, [], '[data-testid="puzzled-entry-profile"]'],
                 [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a[data-testid="menu-puzzled"]'],
                 ['/native/en/you', $app, 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
                 ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'],
@@ -228,22 +224,23 @@ final class PuzzledEntryPointsTest extends WebTestCase
     /**
      * @return iterable<string, array{string, string}>
      */
-    public static function someoneElsesProfile(): iterable
+    public static function profiles(): iterable
     {
+        yield 'their own' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR];
         yield 'an admin on a player\'s profile' => [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR];
         yield 'a player on an admin\'s profile' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN];
         yield 'a player on another player\'s profile' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
     }
 
-    #[DataProvider('someoneElsesProfile')]
-    public function testTheBannerIsOnlyOnTheOwnProfile(string $viewer, string $profile): void
+    #[DataProvider('profiles')]
+    public function testNoProfileHasTheCard(string $viewer, string $profile): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $viewer);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . $profile);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-profile"]'));
+        self::assertCount(0, $crawler->filter('[data-testid^="puzzled-entry-"]'));
         // Only the viewer's own menu row links to the story - nothing inside the page
         self::assertCount(0, $crawler->filter('main a[href="' . self::STORY_URL . '"]'));
     }

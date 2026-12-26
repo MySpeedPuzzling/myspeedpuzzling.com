@@ -49,14 +49,10 @@
     {# The header's player name is the page's H1 #}
     <twig:PlayerHeader player="{{ player }}" tab="profile" :heading="true" />
 
-    {# The own profile: one notice, and in its season one card under it, picked by WhatStandsAboveTheContent (the e-mail
-       banners are base.html.twig's) - somebody else's profile has neither #}
+    {# The own profile: one notice, picked by WhatStandsAboveTheContent (the e-mail banners are base.html.twig's) - somebody
+       else's profile has none, and the season's card stands on Home alone #}
     {% if own_notice == 'ResultsToCheck' or own_notice == 'CopiesRemoved' %}
         {{ include('review_results/_banner.html.twig', {review_counts: review_counts}) }}
-    {% elseif own_notice == 'GettingStarted' or own_notice == 'GettingStartedRest' %}
-        <div class="mb-3">
-            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: false}) }}
-        </div>
     {% elseif own_notice == 'AddCountry' %}
         <twig:Players:CountryNudge />
     {% elseif own_notice == 'AddTimeZone' %}
@@ -71,10 +67,18 @@
         }, with_context = false) }}
     {% endif %}
 
-    {% if season_card == 'Month' %}
-        {{ include('month_recap/_card.html.twig', {card: month_recap_card(), placement: 'profile'}) }}
-    {% elseif season_card == 'Puzzled' %}
-        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
+    {# The latest results stand first: "how did it go lately" is why the owner and the visitors come. All of them, with search
+       and filters, are the next tab (docs/features/player-results-page.md) #}
+    {% if not is_masked_profile %}
+        {{ include('player_profile/_latest_results.html.twig', {player: player, own: is_own_profile, results: latest_results, viewer_signed_in: logged_user.profile is not null}, with_context = false) }}
+    {% endif %}
+
+    {# Getting started is the one notice that stands under the results, and folded: the empty place above it asks for the
+       first puzzle already, and later the results come first #}
+    {% if own_notice == 'GettingStarted' or own_notice == 'GettingStartedRest' %}
+        <div class="mb-3">
+            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: true}) }}
+        </div>
     {% endif %}
 
     {# "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only - empty for everybody else #}
@@ -82,17 +86,19 @@
         {{ include('hidden_results/_profile_block.html.twig') }}
     {% endif %}
 
-    {# Near the top: the member's achievements, best first (the owner's free-account line otherwise) #}
+    {# Near the top: the member's achievements, best first (a line for the owner who earned some without a membership) #}
     <twig:AchievementsShowcase :player="player" class="mb-3" />
 
-    {% if player.isPrivate and (logged_user.profile is null or logged_user.profile.playerId is not same as player.playerId) %}
-        {% embed '_notice.html.twig' with {kind: 'info', icon: 'hidden', testid: 'private-profile'} only %}
-            {% block body %}
-                <p>{{ 'profile.private_profile_info_1'|trans }}</p>
-                <p>{{ 'profile.private_profile_info_2'|trans }}</p>
-            {% endblock %}
-        {% endembed %}
+    {% if is_masked_profile %}
+        {{ include('player_profile/_private.html.twig', with_context = false) }}
     {% else %}
+        {{ include('player_profile/_ways_in.html.twig', {
+            player: player,
+            own: is_own_profile,
+            with_achievements: has_achievements_row,
+            with_calendar: is_own_profile or latest_results is not empty,
+        }, with_context = false) }}
+
         <div class="my-4">
             <twig:Chart:PlayerAverageTimeChart playerId="{{ player.playerId }}" />
         </div>
@@ -161,36 +167,8 @@
             twitch: player.twitch|default('')|trim is not empty,
         }|filter(filled => filled) %}
         {% if is_own_profile or info_facts is not empty %}
-            {# The same page shown in another way: Bootstrap's own tabs switch the panels, kept_tab_controller.js keeps the
-               open one for Back #}
-            {{ include('_seg_switch.html.twig', {
-                role: 'tablist',
-                class: 'mt-4',
-                attributes: {'data-controller': 'kept-tab', 'data-action': 'show.bs.tab->kept-tab#keep'},
-                chosen: {class: ['active'], 'aria-selected': 'true'},
-                other: {'aria-selected': 'false'},
-                options: {'recent-activity': 'profile.recent_activity', info: 'profile.personal_info'}|map((label, pane) => {
-                    label: label|trans,
-                    selected: pane == 'recent-activity',
-                    attributes: {id: pane ~ '-tab', role: 'tab', 'data-bs-toggle': 'tab', 'data-bs-target': '#' ~ pane, 'aria-controls': pane},
-                }),
-            }, with_context = false) }}
-
-            <div class="tab-content">
-                <div class="tab-pane fade show active" id="recent-activity" role="tabpanel" aria-labelledby="recent-activity-tab">
-                    <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
-                </div>
-
-                <div class="tab-pane fade" id="info" role="tabpanel" aria-labelledby="info-tab">
-                    {{ include('player_profile/_info.html.twig', {player: player, facts: info_facts, own: is_own_profile}, with_context = false) }}
-                </div>
-            </div>
-        {% else %}
-            {# Nothing filled in: a switch with one choice is none #}
-            {{ include('_part_head.html.twig', {title: 'profile.recent_activity'|trans, class: 'mt-4'}, with_context = false) }}
-            <div id="recent-activity">
-                <twig:RecentActivity :playerId="player.playerId" limit="20" :showLimit="3" :isOnProfile="true" />
-            </div>
+            {{ include('_part_head.html.twig', {title: 'profile.personal_info'|trans, class: 'mt-4'}, with_context = false) }}
+            {{ include('player_profile/_info.html.twig', {player: player, facts: info_facts, own: is_own_profile}, with_context = false) }}
         {% endif %}
 
         {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
@@ -232,19 +210,5 @@
                 {% endif %}
             </div>
         {% endif %}
-
-        <div>
-            {{ include('_part_head.html.twig', {title: 'profile.solved_puzzles'|trans, class: 'mt-4'}, with_context = false) }}
-
-            {# ?team=<id>&category=duo|group opens the list narrowed to one pair/team - what a team page links to. No kind named:
-               the component opens the first one with results #}
-            {% set team_filter = app.request.query.get('team') %}
-            <twig:PlayerSolvedPuzzles
-                playerId="{{ player.playerId }}"
-                team="{{ team_filter }}"
-                category="{{ team_filter ? (app.request.query.get('category') == 'group' ? 'group' : 'duo') : '' }}"
-                :predictionsOptedOut="player.timePredictionsOptedOut"
-            />
-        </div>
     {% endif %}
 {% endblock %}

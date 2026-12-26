@@ -19,15 +19,15 @@ alone: the membership badge, "Send message", and the owner's share-link input. U
 | | Decision |
 |---|---|
 | Layout | **A + B**: the header of variant A, the bar of variant B (it carries the page tabs on phones too) |
-| Tab labels | short: Profile · Statistics · Calendar · Achievements · Library · Favorites (`player_header.tabs.*`) |
+| Tab labels | short: Profile · Results · Statistics · Insights (own only) · Library (`player_header.tabs.*`). Five since 2026-12-26: they fit a phone of 390 px in all six languages. Calendar, Achievements and Favorites are rows on the profile (`docs/features/player-results-page.md`) |
 | Country | the flag on the avatar only - the meta line is just `#CODE` |
 | Tier chip | opted out of rankings = **no chip**; not ranked yet = "No tier yet" (members only); see the rules below |
 | Owner-only pages | a one-line strip instead of the header (reasoning below) |
 | "Tag us @MySpeedPuzzling" | dropped with the share input |
 | Favorite button | **filled while the player is in your favorites** (a toggle that shows its state), outline otherwise |
-| Repeated page titles | "Puzzle library of X" and "Activity calendar" are visually hidden (kept as the H1 for search engines and screen readers) - the header and its tab say it |
-| Favorites | **personal**: the tab and the page exist only for the owner, and the page also lists who has *you* in favorites (see "Favorites page") |
-| Achievements | `player_achievements` (`/en/player-achievements/{id}`, 2026-10-11): the catalogue rows with this player's tiers, Earned / Next up / All. Only members have achievements: the tab is shown on a member's pages (public) and to a non-member owner (the member tease), never on a non-member's pages for others; behind the launch switch (`XpFeatureGate`); opting out of XP does not hide it. The owner's unrevealed tiers are "?" rows leading to the reveal page. The showcase summary and the user menu's "My achievements" link here; `/achievements` stays the catalogue of all achievements |
+| Repeated page titles | "Puzzle library of X" is visually hidden (kept as the H1 for search engines and screen readers) - the header and its tab say it. "Activity calendar" is visible since its tab left |
+| Favorites | **personal**: the way in and the page exist only for the owner, and the page also lists who has *you* in favorites (see "Favorites page") |
+| Achievements | `player_achievements` (`/en/player-achievements/{id}`, 2026-10-11): the catalogue rows with this player's tiers, Earned / Next up / All. Only members have achievements: the page is open for a member (public) and for a non-member owner (the member tease), never a non-member's for others; its way in is "Show all" of the profile's card, else a row; behind the launch switch (`XpFeatureGate`); opting out of XP does not hide it. The owner's unrevealed tiers are "?" rows leading to the reveal page. The showcase summary and the user menu's "My achievements" link here; `/achievements` stays the catalogue of all achievements |
 
 **Why the strip on owner-only pages:** the header answers *whose page is this*, *what can I do with this person*, and
 *where else can I go*. On the owner's own forms and histories (edit a collection, sell/swap settings, export …)
@@ -43,7 +43,7 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 │ + ring │  #CODE · ♥ Member · 🕶 Private profile    (14 px, $lb-secondary)
 └─Lv 12──┘  [◆ Expert] [🏆 #14 MSP Rating] [karma - workstream F]
 [ ★ Favorite ][ ✉ Message ][⋯]          own: [ ⇪ Share ][ ✎ Edit profile ][⋯]
- Profile   Statistics   Calendar   Library   (Favorites - owner only)
+ Profile   Results   Statistics   (Insights - owner only)   Library
 ```
 
 - Avatar = `_player_avatar.html.twig` size `xl` (64 px phones, 72 px tablets, 96 px desktop): photo with the flag on
@@ -51,7 +51,8 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 - From 768 px the actions sit right of the name, unstretched; from 992 px avatar 96 and name 28 px.
 - Buttons are 44 px; a label too long for 320 px (German) moves the next button to its own line instead of being cut.
 - Tabs are the shared `_tabs.html.twig` (`DESIGN.md` "The Tabs Rule"). They fill the row when they fit and scroll sideways otherwise, the hidden side fading; the current tab is scrolled
-  into view (`scroll_tabs_controller.js`). Statistics carries `rel="nofollow"` (SEO plan 2026-10).
+  into view (`scroll_tabs_controller.js`). On a phone the words stand closer and the label "New" is left out, so that
+  five fit at 390 px. Statistics carries `rel="nofollow"` (SEO plan 2026-10).
 - **Compact bar**: avatar · name · `#CODE` · ⋯ with the tabs on a row under them (phones) or between them (992 px+).
   It is the puzzle page's bar, generalised: `compact_bar_controller.js`, `.compact-bar*` (`_compact-bar.scss`),
   `--compact-bar-height`. Its `head` target is the tab row (the actions row on a hidden profile).
@@ -67,7 +68,7 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 | Chips | tier rules · MSP place (Member, Private profile on the #CODE line) | tier rules · MSP place (Member on the #CODE line) | none | locked tier · MSP place |
 | Buttons | Share (quiet white while achievements wait to be revealed: "Reveal them" is the coral one) · Edit profile | Favorite · Message (if `canMessage`) · compare icon | Favorite · Message (if `canMessage`) | Favorite (→ sign-in) · compare icon (→ sign-in) |
 | ⋯ menu | Share profile, Edit profile, Who can see my profile (if private) / Export data, Referral Program | Add to/Remove from favorites, Send message (if `canMessage`) / Add to comparison - or Open comparison + Remove from comparison, Share profile / Block player | no comparison items | Add to favorites, Add to comparison (→ sign-in), Share profile |
-| Tabs | 5 | 4 (no Favorites) | none | 4 |
+| Tabs | 5 | 4 (no Insights) | none | 4 |
 
 **Artist** (docs/features/artists/README.md "P6"): a player who looks after artist pages gets a small "Artist" link on
 the #CODE line ("Artist: A, B" for several) - `PlayerProfile::$artistPages`, a subselect of `GetPlayerProfile::byId()`
@@ -123,9 +124,10 @@ The tier rides on the profile row (`GetPlayerProfile::byId()`) - no query (2026-
 | Template | `<twig:PlayerHeader …>` |
 |---|---|
 | `player_profile` | `tab="profile" :heading="true"` (the name is the page's H1) |
+| `player_results` | `tab="results" :heading="true"` |
 | `player_statistics` | `tab="statistics" :heading="true"` |
-| `player_favorite_puzzlers` | `tab="favorites" :heading="true"` |
-| `activity_calendar`, `puzzle_library` | `tab="calendar"` / `tab="library"` (their own H1, visually hidden) |
+| `player_favorite_puzzlers`, `activity_calendar`, `player_achievements` | `tab="profile" :within="true"`: pages behind the profile without a tab of their own. The tab "Profile" is marked and leads back up |
+| `puzzle_library` | `tab="library"` (its own H1, visually hidden) |
 | list views: `collections/detail`, `wishlist/detail`, `unsolved_puzzles/detail`, `solved_puzzles/detail`, `sell-swap/detail`, `lend-borrow/detail`, `lend-borrow/private` | `tab="library"` (`aria-current="true"`, not `"page"`) |
 | owner-only: `collections/{create,edit,edit_system,edit-item-comment}`, `wishlist/edit`, `unsolved_puzzles/edit`, `solved_puzzles/edit`, `sell-swap/{edit_settings,history}`, `lend-borrow/{edit_settings,history}` | `tab="library" :compact="true"` (strip) |
 | `export-puzzler-data` | `:compact="true"` (strip without a section) |

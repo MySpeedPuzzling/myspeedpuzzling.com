@@ -66,7 +66,7 @@ final class ReleaseEventResultSlotController extends AbstractEventResultClaimCon
                     return $this->done(
                         $request,
                         $this->translator->trans('event_result_claim.flash.released'),
-                        $this->generateUrl('my_profile'),
+                        $this->generateUrl('player_results', ['playerId' => $viewer->playerId]),
                     );
                 } catch (EventResultClaimRefused $refused) {
                     $error = $this->translator->trans($refused->translationKey());

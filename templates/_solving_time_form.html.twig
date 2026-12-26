@@ -734,6 +734,7 @@
             main: save_words,
             main_attributes: {name: 'submit', 'data-submit-prevention-target': 'submit'},
             wrong: wrong_fields,
+            cancel: cancel ?? null,
             delete: delete_form|default(null) is not null ? {words: 'edit_time.delete_button'|trans, form: delete_form} : null,
         }, with_context = false) }}
 

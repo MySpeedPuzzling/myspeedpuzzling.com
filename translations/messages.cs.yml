@@ -434,6 +434,8 @@ puzzle_result:
     usual_time: "Obvyklý čas sólo: %time%"
 
 "puzzle_times":
+  "list_title": "%number% čas|%number% časy|%number% časů"
+  "sign_in": "Přihlas se, přidej svůj čas a uvidíš, jak si stojíš."
   "stats":
     "fastest": "Nejrychlejší"
     "median": "Medián"
@@ -450,11 +452,12 @@ puzzle_result:
     "latest_is_fastest_note": "Tvůj poslední čas je zároveň tvůj nejrychlejší"
     "rank": "Pořadí %rank% z %total%"
     "jump_to_me": "Skočit na mě"
+    "my_time_title": "Můj čas"
+    "latest": "poslední %time%"
     "show_all": "Všechny moje časy (%count%)"
     "behind_fastest": "%time% za nejrychlejším"
     "behind_top": "%time% do top %rank%"
     "relax_solve": "Relax · bez času"
-    "relax_count": "%count%× relax"
     "show_all_results": "Všechny moje výsledky (%count%)"
   "leaderboard":
     "show_more": "Zobrazit další %count%|Zobrazit další %count%|Zobrazit dalších %count%"
@@ -13316,7 +13319,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% pro tebe"
-        most_likely: "Nejspíš pro tebe"
+        likely: "Nejspíš pro tebe"
         community_time: "Obvykle ≈ %time%"
         none: "Pro tvůj vlastní odhad zatím nemáme dost dat."
         tier_estimated: "%tier% (odhad)"

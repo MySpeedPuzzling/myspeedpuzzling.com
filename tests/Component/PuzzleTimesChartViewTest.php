@@ -91,8 +91,9 @@ final class PuzzleTimesChartViewTest extends WebTestCase
 
     public function testShortLeaderboardsAreAlwaysTheRankingWithoutASwitch(): void
     {
-        // PUZZLE_500_01: four solvers this viewer can see - fewer than PuzzleTimesChart::SWITCH_MIN_ROWS
+        // PUZZLE_500_01: four solvers this viewer can see and one more, the first that get a chart - fewer than PuzzleTimesChart::SWITCH_MIN_ROWS
         $client = self::createClient();
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_01, 1);
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->createLiveComponent('PuzzleTimes', [

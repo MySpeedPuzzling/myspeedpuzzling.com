@@ -1,0 +1,19 @@
+{#
+    "Help improve this puzzle: EAN missing → Suggest a change", for signed-in players (docs/features/puzzles-needing-improvement.md).
+    Inputs: hint (null|PuzzleImprovementHint), puzzle_id
+#}
+{% if hint is not null and not hint.isEmpty() %}
+    {% set improvement_parts = [] %}
+    {% if hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
+    {% if hint.wrongPicture %}
+        {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
+    {% elseif hint.imageNeedsImprovement %}
+        {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
+    {% endif %}
+    <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
+        {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
+        {{ improvement_parts|join(' · ') }}
+        <span aria-hidden="true">→</span>
+        <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
+    </p>
+{% endif %}

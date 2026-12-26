@@ -385,6 +385,8 @@ loading_place:
     usual_time: "Tiempo habitual en solitario: %time%"
 
 "puzzle_times":
+  "list_title": "%number% tiempo|%number% tiempos"
+  "sign_in": "Inicia sesión para añadir tu tiempo y ver en qué puesto estás."
   "stats":
     "fastest": "Más rápido"
     "median": "Mediana"
@@ -401,11 +403,12 @@ loading_place:
     "latest_is_fastest_note": "Tu último tiempo es el más rápido"
     "rank": "Puesto %rank% de %total%"
     "jump_to_me": "Ir a mí"
+    "my_time_title": "Mi tiempo"
+    "latest": "último %time%"
     "show_all": "Todos mis tiempos (%count%)"
     "behind_fastest": "a %time% del más rápido"
     "behind_top": "a %time% del top %rank%"
     "relax_solve": "Relax · sin tiempo"
-    "relax_count": "%count%× relax"
     "show_all_results": "Todos mis resultados (%count%)"
   "leaderboard":
     "show_more": "Mostrar %count% más"
@@ -13317,7 +13320,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% para ti"
-        most_likely: "Lo más probable para ti"
+        likely: "Probable para ti"
         community_time: "Lo habitual ≈ %time%"
         none: "Aún no hay datos suficientes para tu propia estimación."
         tier_estimated: "%tier% (estimado)"

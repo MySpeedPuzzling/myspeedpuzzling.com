@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Component\PuzzleTimes;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,6 +32,7 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 final class FirstTriesForPairsAndTeamsTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LeaderboardSeeding;
 
     public function testProfilePairRowsKeepOnlyFirstTriesLedByTheFirstTryAndTheSwitchStaysOnAcrossTabs(): void
     {
@@ -140,6 +142,8 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
         $firstTry = $this->addGroupTime('auth0|stripe005', ['Grandma'], PuzzleFixture::PUZZLE_500_04, 3600, daysAgo: 10, firstAttempt: true);
         $retry = $this->addGroupTime('auth0|stripe005', ['Grandma'], PuzzleFixture::PUZZLE_500_04, 2400, daysAgo: 2);
         $otherPair = $this->addGroupTime('auth0|fav004', ['Grandpa'], PuzzleFixture::PUZZLE_500_04, 3000, daysAgo: 1);
+        // Three repeats of others behind them: with five pairs there are filters
+        $this->seedPairs(PuzzleFixture::PUZZLE_500_04, 3);
 
         $component = $this->createLiveComponent('PuzzleTimes', [
             'puzzleId' => PuzzleFixture::PUZZLE_500_04,
@@ -149,12 +153,13 @@ final class FirstTriesForPairsAndTeamsTest extends WebTestCase
         $component->setRouteLocale('en');
 
         $crawler = $component->render()->crawler();
-        self::assertSame([$retry, $otherPair], self::leaderboardRowTimeIds($crawler));
-        self::assertCount(1, $crawler->filter('#filter-first'), 'The pills are offered on the Pair tab');
-        self::assertCount(1, $crawler->filter('#filter-unboxed'));
+        self::assertSame([$retry, $otherPair], array_slice(self::leaderboardRowTimeIds($crawler), 0, 2));
+        self::assertCount(1, $crawler->filter('#puzzle-times-filters [data-model$="|onlyFirstTries"]'), 'The filters are offered on the Pair tab');
+        self::assertCount(1, $crawler->filter('#puzzle-times-filters [data-model$="|onlyUnboxed"]'));
 
         $component->set('onlyFirstTries', true);
         $crawler = $component->render()->crawler();
+        self::assertCount(1, $crawler->filter('#filter-first'), 'One that is on stands beside "Filters"');
 
         self::assertSame([$firstTry], self::leaderboardRowTimeIds($crawler));
         self::assertStringContainsString('Pair 1', $crawler->filter('.puzzle-category-types')->text());

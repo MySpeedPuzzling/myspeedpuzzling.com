@@ -44,11 +44,40 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   once and long names to fit.
 - **Turned down:** the facts as one grey line (calm, but you can't act on them); only the picture (beautiful, the times start
   lower).
-- **Being looked at again:** the order of the page below it, see [Not decided yet](../decisions.md#not-decided-yet).
+- **The order of the page below it:** the next entry.
+
+### The order of the puzzle page (`pord`, 26 December, being built)
+
+- **What:** what is about me comes first, in one card: what is likely for me, my best with my place, all my times. Then the
+  chips (Insights, tips, Details), then everybody's times. A guest gets everybody's numbers in place of the card.
+- **The problem:** the prediction started at the end of a phone's first screen, my best came one scroll later. Jan asked for it:
+  my fastest and all my times under the prediction, the prediction more "mine", and for every fact the question whether it is
+  needed on the first screen, after a short scroll, or behind one or two taps (1).
+- **Why this one:** Jan's wish above, drawn; why the short one, reason not recorded. Ours: without the title my best begins on the
+  first screen, and the bar says "Likely for you" itself.
+- **What is free stands before a lock:** without a membership and without a time of their own people get everybody's numbers, then the
+  locked prediction. Reason: ours.
+- **A switch with only Solo behind it** is not shown to people without a membership. Reason: ours, it would switch nothing. A guest's
+  small puzzle was drawn that way.
+- **Lost:** Insights, tips and Details are one short scroll lower; what the prediction rests on waits behind a tap.
+- **Turned down:** the same with the title "Most likely for you" (it says nearly the same as the bar, and my best slips under the
+  line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
+  before anything else).
+
+### A puzzle with one to four times (`few`, 26 December, being built)
+
+- **What:** only the times. No median, average, filters or chart until there are five.
+- **Why this one:** ours. A median of two times says little, and most puzzles have so few; the list comes up.
+
+### The locked chart on a puzzle (`pordq` lock, 26 December, being built)
+
+- **What:** a low card, still a look through the glass with made-up data.
+- **Why this one:** ours. The big one pushed the list down on every visit. **Lost:** perhaps fewer people notice it.
 
 ### The prediction card (`pred`, 23 December, live)
 
-- **What:** the card people know, without the second switch and the second "Easy".
+- **What:** the card people know, without the second switch and the second "Easy". Since `pord` it is the first part of the card
+  about you, without its title.
 - **Why this one:** Jan likes the card as it is: your best with friendly words, the coloured range, what it is based on. Only
   repeats went (14).
 - **Turned down:** a short one with a range, or one line: the colours and the friendly words would wait behind a tap, so

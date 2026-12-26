@@ -40,6 +40,8 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
     public function testUnfinishedResultsFollowEveryRankedRowWithMostPiecesFirst(): void
     {
         $this->seedSoloResults();
+        // The switch is there for a guest because a pair has a result too
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, 555, puzzlers: [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE]);
 
         $html = $this->render('solo');
 
@@ -95,11 +97,11 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
         $html = $this->render('solo');
 
-        // Two times, the unfinished result and the relax solve (TIME_46); the latest time line stays about times
+        // Two times, the unfinished result and the relax solve (TIME_46); the latest one stays about times
         self::assertStringContainsString('All my results (4)', $html);
         self::assertSame(1, substr_count($html, 'data-testid="my-unfinished-attempt"'));
         self::assertStringContainsString('900 / 1', $html);
-        self::assertStringContainsString('Latest time:', $html);
+        self::assertStringContainsString('latest 01:15:00', $html);
         self::assertSame(2, substr_count($html, 'data-testid="unfinished-row"'), 'No bottom row of his own.');
     }
 
@@ -112,7 +114,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
         self::assertStringContainsString('Your result', $html);
         self::assertStringNotContainsString('All my times', $html);
-        self::assertStringNotContainsString('My time:', $html);
+        self::assertStringNotContainsString('my-attempts-', $html);
         self::assertMatchesRegularExpression('/class="lb-row [^"]*is-own times-row-unfinished"/', $html);
     }
 
@@ -170,6 +172,8 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
     public function testThePuzzleWithoutUnfinishedResultsRendersAsBefore(): void
     {
+        // A member has the switch with its counts on every puzzle
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $html = $this->render('solo');
 
         self::assertStringNotContainsString('data-testid="unfinished', $html);

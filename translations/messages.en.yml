@@ -443,6 +443,8 @@ puzzle_row:
     usual_time: "Usual solo time: %time%"
 
 puzzle_times:
+    list_title: "{1}%number% time|[0,Inf[%number% times"
+    sign_in: "Sign in to add your own time and see where you stand."
     stats:
         fastest: "Fastest"
         median: "Median"
@@ -459,11 +461,12 @@ puzzle_times:
         latest_is_fastest_note: "Your latest time is your fastest"
         rank: "Rank %rank% of %total%"
         jump_to_me: "Jump to me"
+        my_time_title: "My time"
+        latest: "latest %time%"
         show_all: "All my times (%count%)"
         behind_fastest: "%time% behind the fastest"
         behind_top: "%time% from the top %rank%"
         relax_solve: "Relax · no time"
-        relax_count: "%count%× relax"
         show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
@@ -13560,7 +13563,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% for you"
-        most_likely: "Most likely for you"
+        likely: "Likely for you"
         community_time: "Typically ≈ %time%"
         none: "Not enough data for your own estimate yet."
         tier_estimated: "%tier% (estimated)"

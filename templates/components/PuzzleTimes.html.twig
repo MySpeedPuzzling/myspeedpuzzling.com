@@ -7,6 +7,7 @@
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
     'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
 } : {}).defaults({'data-kept-rows': this.keptRows}) }}>
+    {% if this.hasSwitch %}
     {% if this.cardHasKinds %}
         {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
         <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
@@ -36,249 +37,267 @@
         chosen: {class: ['active'], 'aria-current': 'true'},
     }, with_context = false) }}
     {% if this.cardHasKinds %}</form>{% endif %}
+    {% endif %}
 
-    {% if this.hasEstimateCard %}
-        {# Filled by the page's own render only; data-live-ignore: later renders leave what is in it alone #}
-        <div id="puzzle-estimate" data-live-ignore>
-            {%- if this.estimateCard is not null -%}{{ include('insights/estimate/_card.html.twig', {card: this.estimateCard}, with_context = false) }}{%- endif -%}
+    {% set profile = logged_user.profile %}
+    {% set timed_count = this.myAttempts|length %}
+    {% set relax_count = this.myRelaxAttempts|length %}
+    {% set attempts_count = timed_count + this.myUnfinishedAttempts|length + relax_count %}
+    {% set has_mine = profile is not null and (attempts_count > 0 or this.myHiddenAttempts|length > 0) %}
+    {% set my_best = this.myFastestAttempt %}
+    {% set own_leads = this.ownBestLeads and my_best is not null and my_best.time is not null %}
+    {% set prediction_locked = this.hasEstimateCard and not profile.activeMembership|default(false) %}
+    {# Nothing to predict from: the viewer's own result leads, the sentence about it stands under it #}
+    {% set own_first = this.nothingToPredict and this.category == 'solo' and has_mine %}
+    {# Nothing about the viewer that they may see: everybody's times lead, the numbers or - with a few times - the list itself.
+       What is free comes before a lock (docs/features/puzzle-page.md "My card first") #}
+    {% set everybody_leads = not has_mine and (profile is null or prediction_locked) %}
+    {% set list_leads = everybody_leads and this.hasFewTimes %}
+
+    {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md), from a few times on: right under the switch
+       where everybody's times lead, else with the list they are about #}
+    {% set numbers_card %}
+        {% if this.hasNumbers %}
+            {% set numbers = [] %}
+            {% if this.leaderTime is not null %}
+                {% set numbers = numbers|merge([{icon: 'place', label: 'puzzle_times.stats.fastest'|trans, value: this.leaderTime|puzzlingTime}]) %}
+            {% endif %}
+            {% if this.medianTime %}
+                {% set numbers = numbers|merge([{icon: 'stat-med', label: 'puzzle_times.stats.median'|trans, value: this.medianTime|puzzlingTime}]) %}
+            {% endif %}
+            {% if this.averageTime %}
+                {% set numbers = numbers|merge([{icon: 'stat-avg', label: 'puzzle_times.stats.average'|trans, value: this.averageTime|puzzlingTime}]) %}
+            {% endif %}
+            {{ include('_numbers.html.twig', {
+                items: numbers,
+                class: 'mt-3',
+                attributes: {'data-testid': 'puzzle-numbers', 'data-nosnippet': ''},
+            }, with_context = false) }}
+        {% endif %}
+    {% endset %}
+    {% if everybody_leads and (profile is null or this.hasNumbers) %}
+        <div class="puzzle-first{{ list_leads ? ' puzzle-after-list' }}">
+            <div class="ls-list">{{ numbers_card }}</div>
+            {% if profile is null %}<p class="puzzle-sign-in" data-nosnippet data-testid="puzzle-sign-in">{{ 'puzzle_times.sign_in'|trans }}</p>{% endif %}
         </div>
     {% endif %}
 
-    {# The numbers and the times fade while others are on their way (ls-list) - the card above and the filters stay #}
-    <div class="ls-list">
-    {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md): the fastest time, the median, the
-       average and the viewer's own best of this tab (with any pair or team in Pair/Team) with their rank - a tap jumps
-       to their row. Everything here follows the selected tab. #}
-    {% if this.times|length > 0 %}
-        {% set has_mine = logged_user.profile is not null and this.myFastestAttempt is not null and this.myFastestAttempt.time is not null %}
-        {% set numbers = [] %}
-        {% if this.leaderTime is not null %}
-            {% set numbers = numbers|merge([{icon: 'place', label: 'puzzle_times.stats.fastest'|trans, value: this.leaderTime|puzzlingTime}]) %}
-        {% endif %}
-        {% if this.medianTime and this.times|length > 1 %}
-            {% set numbers = numbers|merge([{icon: 'stat-med', label: 'puzzle_times.stats.median'|trans, value: this.medianTime|puzzlingTime}]) %}
-        {% endif %}
-        {% if this.averageTime and this.times|length > 1 %}
-            {% set numbers = numbers|merge([{icon: 'stat-avg', label: 'puzzle_times.stats.average'|trans, value: this.averageTime|puzzlingTime}]) %}
-        {% endif %}
-        {% set mine = null %}
-        {% if has_mine %}
-            {% set my_rank = null %}
-            {% if this.myRank %}
-                {% set share = rank_share(this.myRank, this.times|length) %}
-                {% set my_rank %}
-                    <span class="text-nowrap" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myRank|plain_number, '%total%': this.times|length|plain_number}) }}</span>
-                    {%- if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif -%}
-                {% endset %}
-            {% endif %}
-            {% set mine = {
-                icon: 'best',
-                label: ('puzzle_times.stats.my_best.' ~ this.category)|trans,
-                value: this.myFastestAttempt.time|puzzlingTime,
-                sub: my_rank,
-                link: this.myRowKey is null ? null : {
-                    href: '#leaderboard-row-' ~ this.myRowKey,
-                    title: 'puzzle_times.my_attempts.jump_to_me'|trans,
-                    'data-turbo': 'false',
-                    'data-controller': 'jump-link',
-                    'data-action': 'jump-link#jump',
-                },
-            } %}
-        {% endif %}
-        {{ include('_numbers.html.twig', {
-            items: numbers,
-            own: mine,
-            class: 'mt-3',
-            attributes: {'data-testid': 'puzzle-numbers', 'data-nosnippet': ''},
-        }, with_context = false) }}
-    {% endif %}
+    {# Everything about the viewer in one card, before everybody's times (docs/features/puzzle-page.md "My card first"): our
+       prediction, their best with their place, all their times. The three stand in this order in every render, so the
+       prediction is never moved by one; how they follow each other on the page is told by the card's classes
+       (_puzzle-me.scss). A result the viewer asked not to show yet (docs/features/hidden-results.md §17) gets its own row on top,
+       on every tab, outside the count: it is no attempt yet - it counts from its moment #}
+    {% if this.hasEstimateCard or has_mine %}
+        <div class="puzzle-me{{ own_leads ? ' puzzle-me--own-leads' }}{{ own_first ? ' puzzle-me--own-first' }}{{ prediction_locked ? ' puzzle-me--locked' }}{{ list_leads ? ' puzzle-after-list' }}{{ this.hasEstimateCard and not prediction_locked and not own_leads and not own_first and timed_count > 0 ? ' puzzle-me--two' }}" id="puzzle-me" data-nosnippet data-testid="puzzle-me">
+            {# "Solved 3×" jumps here. An id on the card itself would come and go with the tab: the re-render then takes it for another
+               card and the prediction in it is lost #}
+            {% if has_mine %}<span class="puzzle-me__anchor" id="my-times"></span>{% endif %}
+            <div class="puzzle-me__own ls-list">
+                {% for hidden_row in has_mine ? this.myHiddenAttempts : [] %}
+                    <div class="puzzle-me__line">
+                        {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: false, return_url: path('puzzle_detail', {puzzleId: this.puzzleId})}) }}
+                    </div>
+                {% endfor %}
 
-    {# The viewer's own attempts in one slim block under the numbers: how they stand, their latest time, and every
-       attempt with its chart behind a toggle #}
-    {#~ Unfinished results (docs/features/competitions-management/unfinished-results-plan.md) count as attempts here, but
-        the latest / best / new PB lines are about times only #}
-    {#~ A result the viewer asked not to show yet (docs/features/hidden-results.md §17) gets its own row on top, on every
-        tab, outside the count: it is no attempt yet - it counts from its moment #}
-    {% if logged_user.profile is not null and (this.myAttempts|length > 0 or this.myUnfinishedAttempts|length > 0 or this.myRelaxAttempts|length > 0 or this.myHiddenAttempts|length > 0) %}
-        {% set myLast = this.myLastAttempt %}
-        {% set myBest = this.myFastestAttempt %}
-        {% set timedCount = this.myAttempts|length %}
-        {% set relaxCount = this.myRelaxAttempts|length %}
-        {% set attemptsCount = timedCount + this.myUnfinishedAttempts|length + relaxCount %}
-        {% set isNewPb = timedCount > 1 and myLast.time == myBest.time %}
-
-        <div class="lb-mine fs-sm" id="my-times" data-nosnippet>
-            {% for hidden_row in this.myHiddenAttempts %}
-                {{ include('hidden_results/_attempt_row.html.twig', {row: hidden_row, standing: this.hiddenAttemptStandings[hidden_row.id] ?? null, pieces_count: this.piecesCount, separated: not loop.first, return_url: path('puzzle_detail', {puzzleId: this.puzzleId})}) }}
-            {% endfor %}
-
-            {% if attemptsCount > 0 %}
-            {% if this.myHiddenAttempts|length > 0 %}<div class="border-top pt-2 mt-2">{% endif %}
-            {# One line of parts: latest time, how they stand, the gap to the next milestone. A part that does not fit
-               moves to the next line whole - the "·" shows only between parts sharing a line (.lb-parts) #}
-            <div class="lb-mine-row">
-                <div class="lb-parts">
-                    <div class="lb-parts-inner" data-testid="my-position">
-                        <span>
-                            {%- if timedCount == 0 and this.myUnfinishedAttempts|length == 0 -%}
-                                {#- Relax solves only: the newest one, no time to show -#}
-                                {%- set myRelax = this.myRelaxAttempts|first -%}
-                                <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
-                                <span data-testid="my-relax-summary">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
-                                {%- if myRelax.finishedAt is not null %} <span class="text-muted">({{ result_date(myRelax.finishedAt, myRelax.datePrecision, 'compact') }})</span>{% endif -%}
-                                {%- if myRelax.editable %}
-                                    {{ include('_edit_time_button.html.twig', {timeId: myRelax.timeId, context: 'puzzle-detail'}) }}
-                                {%- endif -%}
-                            {%- elseif timedCount == 0 -%}
-                                {%- set myUnfinished = this.myUnfinishedAttempts|first -%}
-                                <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
-                                {{ include('_unfinished_result_badge.html.twig', {placed: myUnfinished.piecesPlaced, total: this.piecesCount, finished_later: myUnfinished.finishedLaterSeconds, time_limit: myUnfinished.timeLimitSeconds, limit_seconds: myUnfinished.placedInSeconds, people: myUnfinished.players|length, kept_going: myUnfinished.keptGoingSeconds is not null}) }}
-                                {%- if myUnfinished.finishedAt is not null %} <span class="text-muted">({{ result_date(myUnfinished.finishedAt, myUnfinished.datePrecision, 'compact') }})</span>{% endif -%}
-                                {%- if myUnfinished.isEditableBy(logged_user.profile.playerId) %}
-                                    {{ include('_edit_time_button.html.twig', {timeId: myUnfinished.timeId, context: 'puzzle-detail'}) }}
-                                {%- endif -%}
-                            {%- elseif timedCount == 1 -%}
-                                <span class="text-muted">{{ 'puzzle_times.my_attempts.my_time'|trans }}</span>
-                                <span class="tabular-nums">{{ myLast.time|puzzlingTime }}</span>
-                                {%- if myLast.finishedAt is not null %} <span class="text-muted">({{ result_date(myLast.finishedAt, myLast.datePrecision, 'compact') }})</span>{% endif -%}
-                            {%- elseif isNewPb -%}
-                                {{ own_icon('best', 'line', 'bi text-primary me-1') }}{{ 'puzzle_times.my_attempts.latest_is_fastest_note'|trans }}
-                            {%- else -%}
-                                <span class="text-muted">{{ 'puzzle_times.my_attempts.latest_time'|trans }}</span>
-                                <span class="tabular-nums">{{ myLast.time|puzzlingTime }}</span>
-                                {%- if myLast.finishedAt is not null %} <span class="text-muted">({{ result_date(myLast.finishedAt, myLast.datePrecision, 'compact') }})</span>{% endif -%}
-                            {%- endif -%}
-                            {%- if timedCount > 0 and myLast.isEditableBy(logged_user.profile.playerId) %}
-                                {{ include('_edit_time_button.html.twig', {timeId: myLast.timeId, context: 'puzzle-detail'}) }}
-                            {%- endif -%}
-                        </span>
-                        {% if relaxCount > 0 and (timedCount > 0 or this.myUnfinishedAttempts|length > 0) %}
-                            <span class="text-muted text-nowrap" data-testid="my-relax-count">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_count'|trans({'%count%': relaxCount}) }}</span>
+                {% if has_mine and my_best is not null and my_best.time is not null %}
+                    {# Their place among everybody, whatever filter is on below; a tap goes to their row while it is in the list #}
+                    {% set to_my_row = this.myRowKey is null ? null : {
+                        href: '#leaderboard-row-' ~ this.myRowKey,
+                        title: 'puzzle_times.my_attempts.jump_to_me'|trans,
+                        'data-turbo': 'false',
+                        'data-controller': 'jump-link',
+                        'data-action': 'jump-link#jump',
+                    } %}
+                    {% set share = this.myPlace is null ? null : rank_share(this.myPlace, this.everybodyCount) %}
+                    {% set my_place %}
+                        {%- if this.myPlace is not null -%}
+                            <span class="text-nowrap" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myPlace|plain_number, '%total%': this.everybodyCount|plain_number}) }}</span>
+                            {%- if share %}<span class="puzzle-me__dot"> · </span>{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif -%}
+                        {%- endif -%}
+                    {% endset %}
+                    {% if own_leads %}
+                        {# No prediction beats it: the best time leads, the range stands under it (docs/features/insights/prediction-feel.md, decision 13) #}
+                        <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ this.ownBestOutlook.value }}">
+                            {{ own_icon('best') }}
+                            <span class="est-card__own-time"><b>{{ my_best.time|shortTime }}</b> {{ 'insights.estimate.own_best.here'|trans }}<strong>{{ this.ownBestOutlook.translationKey((now()|date('z') + my_best.time) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</strong></span>
+                            {% if this.myPlace is not null and to_my_row is not null %}
+                                <a class="est-card__own-place"{% for name, value in to_my_row %} {{ name }}="{{ value }}"{% endfor %}>{{ my_place }}</a>
+                            {% elseif this.myPlace is not null %}
+                                <span class="est-card__own-place">{{ my_place }}</span>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        {{ include('_numbers.html.twig', {
+                            items: [],
+                            own: {
+                                icon: 'best',
+                                label: ('puzzle_times.stats.my_best.' ~ this.category)|trans,
+                                value: my_best.time|puzzlingTime,
+                                sub: this.myPlace is null ? null : my_place,
+                                link: to_my_row,
+                            },
+                            bare: true,
+                            attributes: {'data-testid': 'my-best'},
+                        }, with_context = false) }}
+                    {% endif %}
+                {% elseif has_mine and attempts_count > 0 %}
+                    <div class="puzzle-me__line fs-sm" data-testid="my-position">
+                        <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
+                        {% if this.myUnfinishedAttempts is empty %}
+                            {# Relax solves only: the newest one, no time to show #}
+                            {% set my_newest = this.myRelaxAttempts|first %}
+                            {% set may_edit = my_newest.editable %}
+                            <span data-testid="my-relax-summary">{{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}</span>
+                        {% else %}
+                            {% set my_newest = this.myUnfinishedAttempts|first %}
+                            {% set may_edit = my_newest.isEditableBy(profile.playerId) %}
+                            {{ include('_unfinished_result_badge.html.twig', {placed: my_newest.piecesPlaced, total: this.piecesCount, finished_later: my_newest.finishedLaterSeconds, time_limit: my_newest.timeLimitSeconds, limit_seconds: my_newest.placedInSeconds, people: my_newest.players|length, kept_going: my_newest.keptGoingSeconds is not null}) }}
                         {% endif %}
+                        {% if my_newest.finishedAt is not null %}<span class="text-muted">({{ result_date(my_newest.finishedAt, my_newest.datePrecision, 'compact') }})</span>{% endif %}
+                        {% if may_edit %}{{ include('_edit_time_button.html.twig', {timeId: my_newest.timeId, context: 'puzzle-detail'}) }}{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if this.hasEstimateCard %}
+                {# Filled by the page's own render only; data-live-ignore: later renders leave what is in it alone #}
+                <div id="puzzle-estimate" data-live-ignore>
+                    {%- if this.estimateCard is not null -%}{{ include('insights/estimate/_card.html.twig', {card: this.estimateCard}, with_context = false) }}{%- endif -%}
+                </div>
+            {% endif %}
+
+            <div class="puzzle-me__times ls-list">
+                {# One time opens too: its day and its pencil #}
+                {% if has_mine and (timed_count > 0 or attempts_count > 1) %}
+                    {% set my_last = this.myLastAttempt %}
+                    {% set last_day %}{% if my_last is not null and my_last.finishedAt is not null %}{{ result_date(my_last.finishedAt, my_last.datePrecision, 'compact') }}{% endif %}{% endset %}
+                    {% set newest %}
+                        {%- if timed_count > 1 -%}
+                            {{ 'puzzle_times.my_attempts.latest'|trans({'%time%': my_last.time|puzzlingTime}) }}{% if last_day != '' %}<span class="puzzle-me__day">, {{ last_day }}</span>{% endif -%}
+                        {%- elseif attempts_count == 1 -%}
+                            {{ last_day }}
+                        {%- endif -%}
+                    {% endset %}
+                    {% embed '_fold.html.twig' with {fold: {
+                        title: attempts_count == 1 ? 'puzzle_times.my_attempts.my_time_title'|trans : (attempts_count > timed_count ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attempts_count}),
+                        count: newest|trim == '' ? null : newest,
+                        count_attr: {'data-testid': 'my-latest'},
+                        wide: true,
+                        class: 'my-attempts-fold',
+                        id: 'my-attempts-' ~ this.category,
+                    }} %}
+                    {% block body %}
                         {% if this.myTargetRank is not null %}
-                            <span>
+                            <p class="fs-sm mb-2" data-testid="my-next-goal">
                                 {%- if this.myTargetRank == 1 -%}
                                     {{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|puzzlingTime}) }}
                                 {%- else -%}
                                     {{ 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|puzzlingTime, '%rank%': this.myTargetRank}) }}
                                 {%- endif -%}
-                            </span>
+                            </p>
                         {% endif %}
-                    </div>
-                </div>
-            </div>
+                        <div class="attempts-history-list">
+                            {% for row in this.myAttemptsWithContext %}
+                                <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>
+                                            {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
+                                            {% if row.attempt.finishedAt is not null -%}
+                                                <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision, 'compact') }}</span>
+                                            {% else -%}
+                                                <span class="text-muted">&mdash;</span>
+                                            {% endif %}
+                                        </span>
+                                        {# An unfinished result and a relax solve have no time: no stopwatch, no change against the previous time #}
+                                        {% if row.kind == 'relax' %}
+                                        <span class="text-muted">
+                                            {{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}
+                                            {% if row.attempt.editable %}
+                                                {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
+                                            {% endif %}
+                                        </span>
+                                        {% elseif row.kind == 'unfinished' %}
+                                        <span class="ms-2">
+                                            {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null, ppm_wide: true}) }}
+                                            {% if row.attempt.isEditableBy(profile.playerId) %}
+                                                {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
+                                            {% endif %}
+                                        </span>
+                                        {% else %}
+                                        <span>
+                                            {% if row.isBest %}
+                                                {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') -}}
+                                            {% endif -%}
+                                            {{ own_icon('time', 'line', 'bi text-muted me-1') -}}
+                                            <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
+                                            {% if row.attempt.isEditableBy(profile.playerId) %}
+                                                {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
+                                            {% endif %}
+                                        </span>
+                                        {% endif %}
+                                    </div>
 
-            {% if attemptsCount >= 2 %}
-            {% embed '_fold.html.twig' with {fold: {
-                title: (attemptsCount > timedCount ? 'puzzle_times.my_attempts.show_all_results' : 'puzzle_times.my_attempts.show_all')|trans({'%count%': attemptsCount}),
-                more: true,
-                class: 'my-attempts-fold',
-                id: 'my-attempts-' ~ this.category,
-            }} %}
-            {% block body %}
-                <div class="attempts-history-list">
-                    {% for row in this.myAttemptsWithContext %}
-                        <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span>
-                                    {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
-                                    {% if row.attempt.finishedAt is not null -%}
-                                        <span class="tabular-nums">{{ result_date(row.attempt.finishedAt, row.attempt.datePrecision, 'compact') }}</span>
-                                    {% else -%}
-                                        <span class="text-muted">&mdash;</span>
-                                    {% endif %}
-                                </span>
-                                {# An unfinished result and a relax solve have no time: no stopwatch, no change against the previous time #}
-                                {% if row.kind == 'relax' %}
-                                <span class="text-muted">
-                                    {{ own_icon('relax', 'line', 'bi me-1') }}{{ 'puzzle_times.my_attempts.relax_solve'|trans }}
-                                    {% if row.attempt.editable %}
-                                        {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
-                                    {% endif %}
-                                </span>
-                                {% elseif row.kind == 'unfinished' %}
-                                <span class="ms-2">
-                                    {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null, ppm_wide: true}) }}
-                                    {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
-                                        {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
-                                    {% endif %}
-                                </span>
-                                {% else %}
-                                <span>
-                                    {% if row.isBest %}
-                                        {{ own_icon('best', 'line', 'bi text-primary fs-xs me-1') -}}
-                                    {% endif -%}
-                                    {{ own_icon('time', 'line', 'bi text-muted me-1') -}}
-                                    <span class="tabular-nums">{{ row.attempt.time|puzzlingTime }}</span>
-                                    {% if row.attempt.isEditableBy(logged_user.profile.playerId) %}
-                                        {{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}
-                                    {% endif %}
-                                </span>
-                                {% endif %}
-                            </div>
+                                    {% set showPrevDelta = row.kind == 'timed' and row.prevTime is not null %}
+                                    {% set showBestDelta = row.kind == 'timed' and not row.isBest and my_best is not null and my_best.time is not null and row.attempt.time is not null %}
 
-                            {% set showPrevDelta = row.kind == 'timed' and row.prevTime is not null %}
-                            {% set showBestDelta = row.kind == 'timed' and not row.isBest and myBest is not null and myBest.time is not null and row.attempt.time is not null %}
+                                    {% if showPrevDelta or showBestDelta %}
+                                        <div class="fs-xs text-end" style="padding-right: 30px;">
+                                            {% if showPrevDelta %}
+                                                {% set delta = row.attempt.time - row.prevTime %}
+                                                <div>
+                                                    <i class="bi bi-arrow-return-left text-muted me-1"></i>
+                                                    {% if delta < 0 %}
+                                                        <span class="text-success tabular-nums">-{{ (delta|abs)|puzzlingTime }}</span>
+                                                    {% elseif delta > 0 %}
+                                                        <span class="text-danger tabular-nums">+{{ delta|puzzlingTime }}</span>
+                                                    {% else %}
+                                                        <span class="text-muted tabular-nums">+00:00:00</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
 
-                            {% if showPrevDelta or showBestDelta %}
-                                <div class="fs-xs text-end" style="padding-right: 30px;">
-                                    {% if showPrevDelta %}
-                                        {% set delta = row.attempt.time - row.prevTime %}
-                                        <div>
-                                            <i class="bi bi-arrow-return-left text-muted me-1"></i>
-                                            {% if delta < 0 %}
-                                                <span class="text-success tabular-nums">-{{ (delta|abs)|puzzlingTime }}</span>
-                                            {% elseif delta > 0 %}
-                                                <span class="text-danger tabular-nums">+{{ delta|puzzlingTime }}</span>
-                                            {% else %}
-                                                <span class="text-muted tabular-nums">+00:00:00</span>
+                                            {% if showBestDelta %}
+                                                {% set delta_best = row.attempt.time - my_best.time %}
+                                                <div>
+                                                    {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
+                                                    <span class="text-danger tabular-nums">+{{ delta_best|puzzlingTime }}</span>
+                                                </div>
                                             {% endif %}
                                         </div>
                                     {% endif %}
-
-                                    {% if showBestDelta %}
-                                        {% set delta_best = row.attempt.time - myBest.time %}
-                                        <div>
-                                            {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
-                                            <span class="text-danger tabular-nums">+{{ delta_best|puzzlingTime }}</span>
-                                        </div>
-                                    {% endif %}
                                 </div>
-                            {% endif %}
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </div>
-
-                {% if timedCount == 0 %}
-                    {# Nothing to chart: unfinished results have no time #}
-                {% elseif logged_user.profile.activeMembership %}
-                    <twig:Chart:PlayerPuzzleTimesChart :results="this.myAttempts" bare="true" />
-                {% else %}
-                    <div class="mt-3">
-                        {{ include('members_only/_glass.html.twig', {feature: 'own_tries', size: 'low', bare: true, testid: 'my-attempts-chart-locked'}, with_context = false) }}
-                    </div>
+                        {% if timed_count == 0 or attempts_count < 2 %}
+                            {# Nothing to chart: unfinished results have no time, one time is no line #}
+                        {% elseif profile.activeMembership %}
+                            <twig:Chart:PlayerPuzzleTimesChart :results="this.myAttempts" bare="true" />
+                        {% else %}
+                            <div class="mt-3">
+                                {{ include('members_only/_glass.html.twig', {feature: 'own_tries', size: 'low', bare: true, testid: 'my-attempts-chart-locked'}, with_context = false) }}
+                            </div>
+                        {% endif %}
+                    {% endblock %}
+                    {% endembed %}
                 {% endif %}
-            {% endblock %}
-            {% endembed %}
-            {% endif %}
-            {% if this.myHiddenAttempts|length > 0 %}</div>{% endif %}
-            {% endif %}
+            </div>
         </div>
     {% endif %}
 
-    </div>
-
-    {# The filters, each a pill (docs/design-system/filters.md): "My pairs only" is free for every signed-in player (pairs & teams,
-       D7), the others are for members. At the end of the row the relax solves: a link down to "Solved in relax mode" after the
-       leaderboard, the newest solvers' faces on it and a short "6× relax mode" (docs/features/relax-solves.md); none while the
-       tab has no time, the list then follows right away #}
-    {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-    {% set times_pills = this.filterPills %}
-    {% set locked_filters = not is_member and (this.availableCountries|length > 1 or this.times|length > 1) %}
+    {# Everybody's times: on a phone after the chips of the page (_puzzle-page-head.scss) #}
+    <div class="puzzle-everybody{{ list_leads ? ' puzzle-everybody--leads' }}">
+    {# How many times, one "Filters" pill that opens them all, and the ones that are on (docs/design-system/filters.md): "My pairs
+       only" is free for every signed-in player (pairs & teams, D7), the others are for members. A guest has none, and a few times
+       need none. At the end of the row the relax solves: a short "6× relax mode" down to "Solved in relax mode" after the
+       leaderboard (docs/features/relax-solves.md); none while the tab has no time, the list then follows right away #}
+    {% set is_member = profile is not null and profile.activeMembership %}
+    {% set few_times = this.hasFewTimes and this.filtersOn == 0 %}
+    {% set times_pills = profile is null or few_times ? [] : this.filterPills %}
+    {% set locked_filters = profile is not null and not is_member and not few_times and (this.availableCountries|length > 1 or this.times|length > 1) %}
     {% set times_bar %}
         {% if locked_filters or times_pills is not empty %}
             {{ include('filters/_bar.html.twig', {
-                pills: times_pills,
+                pills: times_pills|filter(pill => pill.isOn),
                 sheet: 'puzzle-times-filters',
                 action: 'toggleFilter',
                 remove: 'removeFilter',
@@ -291,24 +310,9 @@
     {% set times_relax %}
         {% if this.relaxSolvesCount > 0 and this.times|length > 0 %}
             <a class="lb-relax-link" href="#relax-solves" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" aria-label="{{ 'puzzle.relax_solvings_count'|trans({'%count%': this.relaxSolvesCount}) }}" data-testid="relax-link">
-                <span class="lb-relax-faces" aria-hidden="true">
-                    {%- for relax_row in this.relaxRows|slice(0, 3) -%}
-                        {%- set face = relax_row[0].players|filter(p => p.anonymousSlot is null)|first -%}
-                        {%- if face -%}
-                            {%- set face_viewer = logged_user.profile is not null and face.playerId is not null and face.playerId == logged_user.profile.playerId -%}
-                            {{- include('_player_avatar.html.twig', {
-                                player_id: face.playerId,
-                                name: player_display_name(face.playerName, face.playerCode),
-                                avatar: face.playerAvatar,
-                                country_code: face.playerCountry is null ? null : face.playerCountry.name,
-                                hidden: face.isPrivate and not face_viewer,
-                                size: 'xs',
-                            }, with_context = false) -}}
-                        {%- endif -%}
-                    {%- endfor -%}
-                </span>
                 {{ own_icon('relax', 'line', 'bi') }}
-                <span class="text-nowrap" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
+                <span class="lb-relax-words" aria-hidden="true">{{ 'relax_solvers.link'|trans({'%count%': this.relaxSolvesCount}) }}</span>
+                <span class="lb-relax-count" aria-hidden="true">{{ this.relaxSolvesCount }}×</span>
                 <i class="bi bi-arrow-down-short" aria-hidden="true"></i>
             </a>
         {% endif %}
@@ -357,17 +361,26 @@
             }, with_context = false) }}
         {% endif %}
     {% endset %}
-    {{ include('filters/_place.html.twig', {
-        class: 'mt-2',
-        attributes: {'data-nosnippet': ''},
-        bar: times_bar,
-        end: include('filters/_row_end.html.twig', {after: times_relax}, with_context = false),
-        sheet: times_sheet,
-    }, with_context = false) }}
+    {% set times_title %}
+        {% if this.times|length > 0 %}
+            <h2 class="part-title" data-testid="times-title">{{ 'puzzle_times.list_title'|trans({'%count%': this.times|length, '%number%': this.times|length|plain_number}) }}</h2>
+        {% endif %}
+    {% endset %}
+    {% if this.times|length > 0 or times_bar|trim != '' %}
+        {{ include('filters/_place.html.twig', {
+            class: 'times-bar' ~ (this.filtersOn > 0 ? ' times-bar--filtered'),
+            attributes: {'data-nosnippet': ''},
+            before: times_title,
+            bar: times_bar,
+            end: include('filters/_row_end.html.twig', {after: times_relax}, with_context = false),
+            sheet: times_sheet,
+        }, with_context = false) }}
+    {% endif %}
 
     <div class="ls-list">
+        {% if not everybody_leads %}{{ numbers_card }}{% endif %}
 
-        {% if this.times|length > 0 %}
+        {% if this.hasNumbers %}
             <twig:Chart:PuzzleTimesChart
                 results="{{ this.times }}"
                 playerId="{{ logged_user.profile ? logged_user.profile.playerId : null }}"
@@ -376,13 +389,8 @@
             />
         {% endif %}
 
-        {# Outside the top 10 the viewer's row is a long scroll away - inside it they see it right under the chart #}
-        {% if logged_user.profile is not null and this.myRowKey is not null and this.myRank is not null and this.myRank > 10 %}
-            {{ include('times/_my_place.html.twig', {rank: this.myRank, total: this.times|length, row_id: 'leaderboard-row-' ~ this.myRowKey}, with_context = false) }}
-        {% endif %}
-
         {% set rowsBelowCount = this.rowsBelowCount %}
-        {% set filters_on = this.activeFiltersCount + (this.onlyMyTeams and this.category != 'solo' and logged_user.profile is not null ? 1 : 0) %}
+        {% set filters_on = this.filtersOn %}
         {#- The compact applause + comments control of the rows on screen (ranked and relax - docs/features/home-feed/
             phase-3-reactions-share.md "Everywhere", Jan 2026-12-11): one statement each for the render, none while
             hidden from the viewer; a guest's sign-in returns to the puzzle, never to the component's endpoint -#}
@@ -394,6 +402,13 @@
         {# A row opens the result detail (date, PPM, every attempt, chart) in the modal, loaded on demand
            (docs/features/puzzle-leaderboard-chart.md, docs/features/puzzle-result-detail.md); its look is times/_row #}
         {% if this.times|length > 0 or this.unfinishedRows|length > 0 %}
+        {# Outside the top 10 the viewer's row is a long scroll away - inside it they see it right under the chart. Their place stands
+           in their card: here only the way to it, with the place while a filter counts another one #}
+        {% if profile is not null and this.myRowKey is not null and this.myRank is not null and this.myRank > 10 %}
+            <div class="{{ filters_on > 0 ? 'mt-3' : 'times-my-row' }}">
+                {{ include('times/_my_place.html.twig', {rank: filters_on > 0 ? this.myRank : null, with_share: filters_on > 0, total: this.times|length, row_id: 'leaderboard-row-' ~ this.myRowKey}, with_context = false) }}
+            </div>
+        {% endif %}
         <div class="times-list mt-2 {{ rowsBelowCount > 0 ? 'mb-3' : list_space }}">
             <table class="times-table" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}">
                 {{ include('times/_head.html.twig', {explains: this.times|length > 1}, with_context = false) }}
@@ -589,5 +604,6 @@
                 {%~ endif %}
             </section>
         {%~ endif %}
+    </div>
     </div>
 </div>

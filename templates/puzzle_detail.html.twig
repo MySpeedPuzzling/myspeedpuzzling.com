@@ -465,6 +465,9 @@
                or that still keeps this puzzle secret, never gets here (GetTags) #}
             {% set used_at_names = tags|filter(tag => tag.competition is null)|map(tag => tag.name) %}
             {% set has_used_at = used_at_lines is not empty or used_at_names is not empty %}
+            {# From here on in one box: on a phone it stands after the card about the viewer, before everybody's times
+               (docs/features/puzzle-page.md "My card first", _puzzle-page-head.scss) #}
+            <div class="puzzle-more">
             {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page
                (photos; in the apps the tips and questions too). One line - on a phone it scrolls sideways #}
             <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet {{ stimulus_controller('scroll-tabs') }} data-scroll-tabs-target="scroller">
@@ -505,6 +508,7 @@
 
             {{ include('puzzle/_difficulty_section.html.twig', {
                 puzzle_difficulty: puzzle_difficulty,
+                predictions_off: estimates.optedOut|default(false),
             }) }}
 
             {% if has_codes or has_other_names or has_used_at %}
@@ -557,22 +561,8 @@
                 }, with_context = false) }}
             {% endfor %}
 
-            {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
-            {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
-                {% set improvement_parts = [] %}
-                {% if improvement_hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
-                {% if improvement_hint.wrongPicture %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
-                {% elseif improvement_hint.imageNeedsImprovement %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
-                {% endif %}
-                <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-                    {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
-                    {{ improvement_parts|join(' · ') }}
-                    <span aria-hidden="true">→</span>
-                    <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
-                </p>
-            {% endif %}
+            {# Signed-in players: what this puzzle misses in the database #}
+            {{ include('puzzle/_improvement_hint.html.twig', {hint: improvement_hint|default(null), puzzle_id: puzzle.puzzleId}, with_context = false) }}
 
             {# Moderators and admins change the puzzle straight away and see who changed what (admin pages); on a phone only the words, so the three stand in one row #}
             {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
@@ -604,9 +594,10 @@
                     }, with_context = false) }}
                 </div>
             {% endif %}
+            </div>
         </aside>
 
-        <div class="puzzle-main" id="puzzle-times">
+        <div class="puzzle-main">
             {# One switch for your time on it (docs/features/insights/estimates.md) and for everybody's times #}
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" :estimateCard="estimate_card|default(null)" />
         </div>

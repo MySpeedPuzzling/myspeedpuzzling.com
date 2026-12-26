@@ -29,7 +29,7 @@ final class PuzzleTimesEditButtonTest extends WebTestCase
     {
         $html = $this->renderDuoTimesAs(PlayerFixture::PLAYER_REGULAR);
 
-        self::assertStringContainsString('My time:', $html);
+        self::assertStringContainsString('>My time<', $html);
         self::assertStringContainsString(self::EDIT_TIME_12, $html);
     }
 
@@ -37,7 +37,7 @@ final class PuzzleTimesEditButtonTest extends WebTestCase
     {
         $html = $this->renderDuoTimesAs(PlayerFixture::PLAYER_PRIVATE);
 
-        self::assertStringContainsString('My time:', $html);
+        self::assertStringContainsString('>My time<', $html);
         self::assertStringContainsString(self::EDIT_TIME_12, $html);
     }
 

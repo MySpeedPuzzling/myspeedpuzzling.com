@@ -1,0 +1,249 @@
+// The puzzle page's card about the viewer and what stands around it (components/PuzzleTimes.html.twig,
+// docs/features/puzzle-page.md "My card first"): the prediction, their best with their place, all their times. The three
+// parts keep one order in the page (their best, the prediction, their times); here is how they follow each other.
+
+.puzzle-me {
+    @include white-card;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-top: .75rem;
+    // The own row's colour and the lock reach the corners
+    overflow: hidden;
+
+    > #puzzle-estimate {
+        order: -1;
+    }
+
+    // Every part draws the line above itself, but not the first one
+    .fold-line,
+    .puzzle-me__line,
+    .members-glass {
+        border-top: 1px solid $gray-300;
+    }
+
+    .fold-line {
+        min-height: 46px;
+        padding: .625rem .85rem;
+        align-items: center;
+    }
+
+    .fold-title {
+        font-size: .9375rem;
+    }
+
+    .fold-count {
+        flex: 0 1 auto;
+        font-size: .8125rem;
+        text-align: right;
+    }
+
+    .fold-body {
+        padding: 0 .85rem .85rem;
+    }
+
+    #puzzle-estimate .members-glass {
+        border-radius: 0;
+    }
+}
+
+// Their own best is the first thing: the prediction stands under it
+.puzzle-me--own-leads > #puzzle-estimate {
+    order: 0;
+}
+
+// Nothing to predict from: their own result, under it the sentence that says so
+.puzzle-me--own-first > #puzzle-estimate {
+    order: 0;
+    border-top: 1px solid $gray-300;
+}
+
+// Without a membership what is free comes first, the look through the glass last
+.puzzle-me--locked > #puzzle-estimate {
+    order: 1;
+}
+
+.puzzle-me--locked:not(:has(.puzzle-me__own > *)) .members-glass {
+    border-top: 0;
+}
+
+.puzzle-me__anchor {
+    position: absolute;
+    top: 0;
+}
+
+.puzzle-me__line {
+    padding: .5rem .85rem;
+}
+
+// Nothing above them, or the coloured row that needs no line
+.puzzle-me:not(:has(> #puzzle-estimate)) .puzzle-me__line:first-child,
+.puzzle-me--locked .puzzle-me__line:first-child,
+.puzzle-me--own-leads .puzzle-me__line:first-child,
+.puzzle-me--own-first .puzzle-me__line:first-child {
+    border-top: 0;
+}
+
+.puzzle-me__own {
+    padding: 0;
+
+    > .numbers {
+        margin-inline: 0;
+    }
+
+    .numbers__own {
+        // Alone in its row, however wide the card is
+        grid-row: auto;
+        padding-inline: .85rem;
+    }
+
+    .numbers__value {
+        padding-right: 0;
+    }
+
+    .est-card__own-best {
+        margin: .85rem .85rem 0;
+    }
+}
+
+.my-attempts-fold.fold {
+    margin: 0;
+    border-bottom: 0;
+    pointer-events: auto;
+}
+
+// The day needs a wider phone than the smallest
+@media (max-width: 389.98px) {
+    .puzzle-me__day {
+        display: none;
+    }
+}
+
+// On a computer their best and their times stand left, the prediction right of them
+@include media-breakpoint-up(lg) {
+    .puzzle-me--two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-rows: 1fr auto;
+
+        > .puzzle-me__own {
+            display: flex;
+            flex-direction: column;
+            grid-area: 1 / 1;
+
+            > .numbers {
+                display: grid;
+                flex: 1 1 auto;
+            }
+        }
+
+        > .puzzle-me__times {
+            grid-area: 2 / 1;
+        }
+
+        > #puzzle-estimate {
+            grid-area: 1 / 2 / span 2;
+            border-left: 1px solid $gray-300;
+        }
+    }
+}
+
+// A guest: everybody's numbers, then one quiet line
+.puzzle-sign-in {
+    margin: .6rem 0 0;
+    color: $text-soft;
+    font-size: .875rem;
+    text-align: center;
+
+    @include media-breakpoint-up(lg) {
+        text-align: left;
+    }
+}
+
+// "126 times", the filters, "2× relax mode": one line, the filters that are on go to a line of their own on a phone
+.times-bar {
+    margin: 1rem 0 0;
+
+    .filter-row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem .6rem;
+        min-height: 38px;
+
+        > .part-title {
+            flex: none;
+            margin: 0;
+        }
+
+        > .filter-bar {
+            flex: 0 1 auto;
+            margin-inline: 0;
+            padding-inline: 4px;
+        }
+
+        > .filter-row-end {
+            margin-left: auto;
+        }
+    }
+
+    .lb-relax-link {
+        font-size: .8125rem;
+        white-space: nowrap;
+    }
+}
+
+@include media-breakpoint-down(lg) {
+    .times-bar--filtered .filter-row > .filter-bar {
+        order: 1;
+        flex-basis: 100%;
+        margin-inline: -4px;
+    }
+}
+
+.lb-relax-count {
+    display: none;
+}
+
+@media (max-width: 359.98px) {
+    .lb-relax-count {
+        display: inline;
+    }
+
+    .lb-relax-words {
+        display: none;
+    }
+}
+
+// The way to one's own row: on a phone in the line that explains the two gaps
+.times-my-row {
+    margin-top: .5rem;
+
+    span:empty {
+        display: none;
+    }
+
+    @media (max-width: 575.98px) {
+        position: relative;
+        z-index: 1;
+        height: 0;
+
+        .times-my-place {
+            position: absolute;
+            top: -4px;
+            left: 0;
+            margin: 0;
+        }
+
+        + .times-list {
+            margin-top: 0 !important;
+        }
+
+        @media (max-width: 359.98px) {
+            + .times-list .times-behind {
+                display: none;
+            }
+        }
+    }
+}

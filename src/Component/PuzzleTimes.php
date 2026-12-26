@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
+use SpeedPuzzling\Web\Value\OwnBestOutlook;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -61,6 +62,12 @@ final class PuzzleTimes
      */
     public const int NEIGHBOURS = LeaderboardWindow::NEIGHBOURS;
 
+    /**
+     * From this many times on the fastest, the median, the average, the chart and the filters say more than the list right
+     * below them. With one to four times the list itself comes up (docs/features/puzzle-page.md "A few times")
+     */
+    public const int MANY_TIMES = 5;
+
     #[LiveProp]
     public null|string $puzzleId = null;
 
@@ -84,6 +91,17 @@ final class PuzzleTimes
     // The card has something to say about every kind, so a tab without results can be opened too
     #[LiveProp]
     public bool $cardHasKinds = false;
+
+    /**
+     * How the prediction stands next to the viewer's own best (solo): it decides what leads in the card about them. Kept over
+     * the renders, as the prediction itself is there in the first one only. Null for everybody who gets no prediction
+     */
+    #[LiveProp]
+    public null|OwnBestOutlook $ownBestOutlook = null;
+
+    // Nothing to predict from: that sentence never stands before a result of the viewer's own
+    #[LiveProp]
+    public bool $nothingToPredict = false;
 
     /**
      * The top rows shown. Not writable, like $belowOwnRow: changed only by the actions below, and back to the start
@@ -136,16 +154,22 @@ final class PuzzleTimes
     #[LiveProp]
     public LeaderboardChartView $chartView = LeaderboardChartView::Distribution;
 
-    // Same rank as the viewer's row shows: a time equal to the row above shares its rank
+    // The rank the viewer's row shows in the list on screen: a time equal to the row above shares its rank
     public null|int $myRank = null;
 
-    // The nearest milestone rank above the viewer (RANK_MILESTONES) and how far behind its time they are
+    /**
+     * Everybody on the list of this tab before the viewer's filters, and the viewer's place among them: what the card about
+     * the viewer says. A filter changes the list below, never where they stand
+     */
+    public int $everybodyCount = 0;
+    public null|int $myPlace = null;
+
+    // The nearest milestone place above the viewer (RANK_MILESTONES) and how far behind its time they are
     public null|int $myTargetRank = null;
     public null|int $myTargetGap = null;
 
     public null|int $averageTime = null;
     public null|int $medianTime = null;
-    public null|int $myTime = null;
     public int $soloTimesCount = 0;
     public int $duoTimesCount = 0;
     public int $groupTimesCount = 0;
@@ -300,6 +324,11 @@ final class PuzzleTimes
     private bool $revealGapRequested = false;
     private bool $showAllRequested = false;
 
+    // The page's own render only: later the tab is the viewer's choice
+    private bool $opensWhereTheTimesAre = false;
+
+    private bool $isMember = false;
+
     public function __construct(
         readonly private GetPuzzleSolvers $getPuzzleSolvers,
         readonly private PuzzlesSorter $puzzlesSorter,
@@ -344,13 +373,62 @@ final class PuzzleTimes
     #[PostMount(priority: 20)]
     public function startWithTheCard(): void
     {
-        if ($this->estimateCard === null) {
+        $this->opensWhereTheTimesAre = true;
+
+        // Who switched predictions off reads it in Insights, not on every puzzle's card (puzzle/_difficulty_section.html.twig)
+        if ($this->estimateCard === null || $this->estimateCard->solo->optedOut) {
             return;
         }
 
         $this->hasEstimateCard = true;
         $this->cardHasKinds = $this->estimateCard->showsTabs();
         $this->category = $this->estimateCard->tab->timesCategory();
+        $this->ownBestOutlook = $this->cardHasKinds ? $this->estimateCard->soloEstimate()?->ownBest() : null;
+        $this->nothingToPredict = $this->cardHasKinds && $this->estimateCard->soloEstimate() === null;
+    }
+
+    /**
+     * The prediction is no better than the viewer's own best: that best time leads (prediction-feel.md, decision 13)
+     */
+    public function ownBestLeads(): bool
+    {
+        return $this->category === 'solo' && $this->ownBestOutlook === OwnBestOutlook::BarHigh;
+    }
+
+    /**
+     * One to four times: the list says it all (MANY_TIMES)
+     */
+    public function hasFewTimes(): bool
+    {
+        return $this->everybodyCount > 0 && $this->everybodyCount < self::MANY_TIMES;
+    }
+
+    /**
+     * The fastest, the median, the average and the chart: about the times shown, so not for the few a filter leaves either
+     */
+    public function hasNumbers(): bool
+    {
+        return count($this->times) >= self::MANY_TIMES;
+    }
+
+    /**
+     * Solo · Pair · Team. Without a membership nothing else hangs on it: with results of Solo only, or none, there is nothing
+     * to switch to. Members have a prediction for each kind
+     */
+    public function hasSwitch(): bool
+    {
+        return $this->isMember
+            || $this->category !== 'solo'
+            || $this->duoTimesCount + $this->duoUnfinishedCount + $this->duoRelaxRowsCount > 0
+            || $this->groupTimesCount + $this->groupUnfinishedCount + $this->groupRelaxRowsCount > 0;
+    }
+
+    /**
+     * What narrows the list of this tab, "My pairs only" included
+     */
+    public function filtersOn(): int
+    {
+        return $this->getActiveFiltersCount() + ($this->onlyMyTeams && $this->category !== 'solo' ? 1 : 0);
     }
 
     /**
@@ -489,7 +567,8 @@ final class PuzzleTimes
             $this->category = 'solo';
         }
 
-        $this->dropMembersOnlyFilters($loggedProfile !== null && $loggedProfile->activeMembership);
+        $this->isMember = $loggedProfile !== null && $loggedProfile->activeMembership;
+        $this->dropMembersOnlyFilters($this->isMember);
 
         assert($this->puzzleId !== null);
 
@@ -508,6 +587,15 @@ final class PuzzleTimes
         $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($soloPuzzleSolversGrouped, $loggedPlayerId);
         $duoPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($duoPuzzleSolversGrouped, $loggedPlayerId);
         $teamPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($teamPuzzleSolversGrouped, $loggedPlayerId);
+
+        // Only pairs or only teams have a time: their list comes up, not an empty Solo one. A member's tab is the card's
+        if ($this->opensWhereTheTimesAre && $this->isMember === false && $this->category === 'solo' && $soloPuzzleSolversGrouped === []) {
+            $this->category = match (true) {
+                $duoPuzzleSolversGrouped !== [] => 'duo',
+                $teamPuzzleSolversGrouped !== [] => 'group',
+                default => 'solo',
+            };
+        }
 
         if ($this->category === 'group') {
             $this->times = $teamPuzzleSolversGrouped;
@@ -717,6 +805,28 @@ final class PuzzleTimes
 
         $this->keepTheRevealedRowsOfTheSameList($activeCountry);
         $this->sliceVisibleRows();
+        $this->describeViewerPosition(
+            $this->filtersOn() === 0 ? $this->times : $this->everybody(match ($this->category) {
+                'duo' => $rawDuoAttempts,
+                'group' => $rawTeamAttempts,
+                default => $rawSoloAttempts,
+            }, $loggedPlayerId),
+            $loggedPlayerId,
+        );
+    }
+
+    /**
+     * One row per player or pair/team led by its fastest time, the private ones left out as the table leaves them out
+     *
+     * @param array<PuzzleSolver|PuzzleSolversGroup> $attempts
+     * @return array<string, array<PuzzleSolver|PuzzleSolversGroup>>
+     */
+    private function everybody(array $attempts, null|string $viewerId): array
+    {
+        return $this->puzzlesSorter->filterOutPrivateProfiles(
+            $this->puzzlesSorter->groupPlayers($this->puzzlesSorter->sortByFastest($attempts)),
+            $viewerId,
+        );
     }
 
     /**
@@ -903,31 +1013,42 @@ final class PuzzleTimes
             }
         }
         $this->photoCounts = $this->getResultPhotoCounts->visibleTo($withCover);
-
-        $this->describeViewerPosition();
+        $this->myRank = $this->myRowKey !== null ? ($this->ranks[$this->myRowKey] ?? null) : null;
     }
 
     /**
-     * The viewer's rank ("#612 of 1718 · top 35.7 %" in the "Your best" tile) and the gap to the next milestone ("00:04:12 from the top 500")
+     * The viewer's place among everybody ("#612 of 1718 · top 35.7 %" beside their best) and the gap to the next milestone
+     * ("00:04:12 from the top 500")
+     *
+     * @param array<string, array<PuzzleSolver|PuzzleSolversGroup>> $everybody
      */
-    private function describeViewerPosition(): void
+    private function describeViewerPosition(array $everybody, null|string $viewerId): void
     {
-        $this->myRank = null;
-        $this->myTime = null;
+        $this->everybodyCount = count($everybody);
+        $this->myPlace = null;
         $this->myTargetRank = null;
         $this->myTargetGap = null;
 
-        if ($this->myRowKey === null || isset($this->ranks[$this->myRowKey]) === false) {
+        if ($viewerId === null) {
             return;
         }
 
-        $this->myRank = $this->ranks[$this->myRowKey];
-        $this->myTime = $myTime = $this->times[$this->myRowKey][0]->time;
-
         $times = [];
+        $ownTime = null;
 
-        foreach ($this->times as $grouped) {
-            $times[] = $grouped[0]->time;
+        foreach ($everybody as $grouped) {
+            $best = $grouped[0];
+            $times[] = $best->time;
+
+            if ($this->myPlace === null && ($best instanceof PuzzleSolver ? $best->playerId === $viewerId : $best->containsPlayer($viewerId))) {
+                $ownTime = $best->time;
+                // An equal time above shares the place
+                $this->myPlace = (int) array_search($ownTime, $times, true) + 1;
+            }
+        }
+
+        if ($this->myPlace === null) {
+            return;
         }
 
         $milestoneTimes = [];
@@ -937,9 +1058,9 @@ final class PuzzleTimes
         }
 
         $position = LeaderboardPosition::describe(
-            rank: $this->myRank,
+            rank: $this->myPlace,
             total: count($times),
-            ownValue: $myTime,
+            ownValue: $ownTime,
             milestoneValues: $milestoneTimes,
             higherIsBetter: false,
         );
@@ -1179,10 +1300,7 @@ final class PuzzleTimes
      */
     private function standingOf(int $seconds, array $raw, string $viewerId, bool $solo): array
     {
-        $rows = $this->puzzlesSorter->filterOutPrivateProfiles(
-            $this->puzzlesSorter->groupPlayers($this->puzzlesSorter->sortByFastest($raw)),
-            $viewerId,
-        );
+        $rows = $this->everybody($raw, $viewerId);
 
         $faster = 0;
         $others = 0;

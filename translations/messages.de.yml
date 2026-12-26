@@ -383,6 +383,8 @@ loading_place:
     usual_time: "Übliche Solozeit: %time%"
 
 "puzzle_times":
+  "list_title": "%number% Zeit|%number% Zeiten"
+  "sign_in": "Melde dich an, um deine Zeit einzutragen und zu sehen, wo du stehst."
   "stats":
     "fastest": "Schnellste"
     "median": "Median"
@@ -399,11 +401,12 @@ loading_place:
     "latest_is_fastest_note": "Deine letzte Zeit ist deine schnellste"
     "rank": "Rang %rank% von %total%"
     "jump_to_me": "Zu mir springen"
+    "my_time_title": "Meine Zeit"
+    "latest": "zuletzt %time%"
     "show_all": "Alle meine Zeiten (%count%)"
     "behind_fastest": "%time% hinter der schnellsten Zeit"
     "behind_top": "%time% bis zu den Top %rank%"
     "relax_solve": "Relax · keine Zeit"
-    "relax_count": "%count%× Relax"
     "show_all_results": "Alle meine Ergebnisse (%count%)"
   "leaderboard":
     "show_more": "%count% weitere anzeigen"
@@ -13317,7 +13320,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% für dich"
-        most_likely: "Am wahrscheinlichsten für dich"
+        likely: "Deine Vorhersage"
         community_time: "Üblich ≈ %time%"
         none: "Für deine eigene Schätzung reichen die Daten noch nicht."
         tier_estimated: "%tier% (geschätzt)"

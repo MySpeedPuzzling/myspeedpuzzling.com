@@ -83,7 +83,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $page->filter('[data-testid="estimate-card-locked"]'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-tabs"], [data-testid="estimate-card-line-up"]'));
-        self::assertSame(['solo'], $this->openTimes($page), 'the times start on Solo as well');
+        self::assertCount(0, $page->filter('.puzzle-category-types'), 'only Solo has results, nothing to switch to');
+        self::assertStringContainsString('"category":"solo"', (string) $page->filter('[data-live-name-value="PuzzleTimes"]')->attr('data-live-props-value'), 'the times start on Solo as well');
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
 
         $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair');
@@ -101,7 +102,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-testid="estimate-card-opted-out"]'));
+        self::assertCount(1, $page->filter('#puzzleInsights [data-testid="predictions-off"]'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-tabs"], [data-testid="line-up-sheet"]'));
     }
 
@@ -569,8 +570,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $page->filter('[data-testid="estimate-card"]');
         self::assertSame('solo', $card->attr('data-tab'));
         // The viewer's own best leads: no faster time is expected of them here (OwnBestOutlook)
-        self::assertStringStartsWith('33:20 Your best here', $card->filter('[data-testid="estimate-card-own-best"]')->text());
-        self::assertCount(0, $card->filter('[data-testid="estimate-card-title"]'));
+        self::assertStringStartsWith('33:20 Your best here', $page->filter('[data-testid="puzzle-me"] [data-testid="estimate-card-own-best"]')->text());
+        self::assertSame('Our prediction', $card->filter('.range-bar__label')->text());
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
     }
 

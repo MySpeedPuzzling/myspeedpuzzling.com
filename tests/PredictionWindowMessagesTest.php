@@ -15,7 +15,7 @@ final class PredictionWindowMessagesTest extends KernelTestCase
 {
     private const array KEYS = [
         'puzzle_intelligence.prediction.window.likely' => ['%range%'],
-        'insights.estimate.most_likely' => [],
+        'insights.estimate.likely' => [],
         'insights.estimate.own_best.here' => [],
         'insights.estimate.basis_short.picture' => [],
         'insights.estimate.basis_short.first_solves' => ['%count%'],

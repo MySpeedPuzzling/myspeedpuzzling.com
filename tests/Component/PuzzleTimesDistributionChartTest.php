@@ -124,11 +124,14 @@ final class PuzzleTimesDistributionChartTest extends WebTestCase
 
     public function testMyPairsOnlyFeedsThePairChart(): void
     {
-        // PUZZLE_1000_01 has one fixture pair; the viewer adds two of their own
+        // PUZZLE_1000_01 has one fixture pair and three more; the viewer adds five of their own
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->addPairTime('auth0|stripe005', ['#admin'], PuzzleFixture::PUZZLE_1000_01);
-        $this->addPairTime('auth0|stripe005', ['Grandma'], PuzzleFixture::PUZZLE_1000_01);
+        foreach (['Grandma', 'Grandpa', 'Aunt Mary', 'Uncle Joe'] as $partner) {
+            $this->addPairTime('auth0|stripe005', [$partner], PuzzleFixture::PUZZLE_1000_01);
+        }
+        $this->seedPairs(PuzzleFixture::PUZZLE_1000_01, 3);
 
         $component = $this->createLiveComponent('PuzzleTimes', [
             'puzzleId' => PuzzleFixture::PUZZLE_1000_01,
@@ -137,15 +140,16 @@ final class PuzzleTimesDistributionChartTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
-        // Three pairs and then two: the ranking, one bar per row
-        self::assertCount(3, self::chartData($component->render()->crawler())['labels']);
-        self::assertCount(2, self::chartData($component->set('onlyMyTeams', true)->render()->crawler())['labels']);
+        // Nine pairs and then the viewer's five: the ranking, one bar per row
+        self::assertCount(9, self::chartData($component->render()->crawler())['labels']);
+        self::assertCount(5, self::chartData($component->set('onlyMyTeams', true)->render()->crawler())['labels']);
     }
 
     public function testBarPerRowChartLeavesOutHiddenPlayersAndCarriesTheMarkersAndSummary(): void
     {
-        // PUZZLE_500_01 has five solvers, but PLAYER_PRIVATE's profile is hidden from this viewer
+        // PUZZLE_500_01 has five solvers, but PLAYER_PRIVATE's profile is hidden from this viewer; one more is added
         $client = self::createClient();
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_01, 1);
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->createLiveComponent('PuzzleTimes', [
@@ -158,10 +162,10 @@ final class PuzzleTimesDistributionChartTest extends WebTestCase
         $wrapper = $crawler->filter('[data-testid="leaderboard-individual"]');
         self::assertSame('time-chart leaderboard-chart', $wrapper->attr('data-controller'));
         self::assertSame(
-            'Times of 4 puzzlers, median 00:32:05. Your time: 00:35:00.',
+            'Times of 5 puzzlers, median 00:35:00. Your time: 00:35:00.',
             $wrapper->filter('canvas[role="img"]')->attr('aria-label'),
         );
-        self::assertCount(4, self::chartData($crawler)['labels']);
+        self::assertCount(5, self::chartData($crawler)['labels']);
     }
 
     public function testNonMembersGetTheLockedPlaceholderWithoutAnyChartData(): void

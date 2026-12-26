@@ -80,8 +80,10 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         // visitor gets none
         self::assertStringNotContainsString('data-testid="result-photos-count"', $list);
 
-        // The tab still counts the leaderboard only
-        self::assertStringContainsString('Solo 2', new Crawler($html)->filter('.puzzle-category-types')->text());
+        // The tab still counts the leaderboard only. A pair's result brings the switch: a guest has none for Solo alone
+        self::assertStringNotContainsString('puzzle-category-types', $html);
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, puzzlers: [PlayerFixture::PLAYER_ADMIN, 'Grandma']);
+        self::assertStringContainsString('Solo 2', new Crawler($this->render('solo'))->filter('.puzzle-category-types')->text());
 
         // Shown to others: the camera with the count of the result the row opens
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -170,7 +172,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertStringNotContainsString('disabled', $this->duoTabClasses($this->render('solo')), 'A guest sees the pair.');
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertStringContainsString('disabled', $this->duoTabClasses($this->render('solo')), 'The blocker has nothing to see in the Pair tab.');
+        self::assertStringNotContainsString('puzzle-category-types', $this->render('solo'), 'The blocker has nothing to see but Solo: no switch.');
     }
 
     public function testATabWithUnfinishedResultsOnlyDoesNotAskToBeTheFirst(): void

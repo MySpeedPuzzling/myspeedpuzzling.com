@@ -1363,6 +1363,38 @@ final class BlocklistCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The place in the viewer's card on the puzzle page (docs/features/puzzle-page.md "My card first") is counted before the
+     * filters, on its own: a blocked player is in neither number, whatever filter is on
+     */
+    public function testABlockedPlayerIsNotCountedInTheViewersPlaceOnThePuzzlePage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $puzzle = PuzzleFixture::PUZZLE_1000_04;
+        // The blocked player first, five others, then the two viewers. Only they and the viewers have a first try
+        $this->seedSoloTime($puzzle, self::BLOCKED, 1000, firstAttempt: true);
+        $this->seedSoloSolvers($puzzle, 5);
+        $this->seedSoloTime($puzzle, self::BLOCKER, 6000, firstAttempt: true);
+        $this->seedSoloTime($puzzle, self::BYSTANDER, 6001, firstAttempt: true);
+        $connection->executeStatement(
+            "INSERT INTO membership (id, player_id, created_at, granted_until) VALUES (:id, :player, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . " + INTERVAL '1 year')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::BLOCKER],
+        );
+        $this->block();
+
+        foreach ([self::BLOCKER => ['#6 of 7', '2 times'], self::BYSTANDER => ['#8 of 8', '3 times']] as $viewer => [$place, $filtered]) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $component = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => $puzzle, 'piecesCount' => 1000], $browser);
+            $component->setRouteLocale('en');
+            self::assertSame($place, $component->render()->crawler()->filter('[data-testid="my-rank"]')->text(), $viewer);
+
+            $firstTries = $component->set('onlyFirstTries', true)->render()->crawler();
+            self::assertSame($filtered, $firstTries->filter('[data-testid="times-title"]')->text(), $viewer);
+            self::assertSame($place, $firstTries->filter('[data-testid="my-rank"]')->text(), "{$viewer}: the place is counted before the filter, over the same people");
+        }
+    }
+
     public function testBlockedPlayersUnfinishedResultsAreNowhereOnThePuzzlePage(): void
     {
         $browser = self::createClient();

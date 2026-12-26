@@ -385,6 +385,8 @@ loading_place:
     usual_time: "ソロの標準的な時間：%time%"
 
 "puzzle_times":
+  "list_title": "タイム %number%件"
+  "sign_in": "ログインして自分のタイムを追加すると、順位がわかります。"
   "stats":
     "fastest": "最速"
     "median": "中央値"
@@ -401,11 +403,12 @@ loading_place:
     "latest_is_fastest_note": "最新タイムが自己ベストです"
     "rank": "%total% 中 %rank% 位"
     "jump_to_me": "自分へジャンプ"
+    "my_time_title": "マイタイム"
+    "latest": "最新 %time%"
     "show_all": "自分の全タイム (%count%)"
     "behind_fastest": "最速まであと%time%"
     "behind_top": "トップ%rank%まであと%time%"
     "relax_solve": "リラックス · タイムなし"
-    "relax_count": "リラックス %count%回"
     "show_all_results": "自分のすべての結果（%count%）"
   "leaderboard":
     "show_more": "さらに%count%件表示"
@@ -13308,7 +13311,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "あなたなら %time%"
-        most_likely: "あなたの予測タイム"
+        likely: "あなたの予測"
         community_time: "一般的に ≈ %time%"
         none: "あなた専用の予想を出すには、まだデータが足りません。"
         tier_estimated: "%tier%（推定）"

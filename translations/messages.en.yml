@@ -1260,6 +1260,8 @@ event_detail:
         event_following: "Following"
     going:
         registration: "Registration"
+        registered: "Registered"
+        on_waitlist: "On the waitlist"
     time:
         in_zone: "%time% %zone%"
         yours: "%time%, %zone% (yours)"
@@ -6694,6 +6696,7 @@ competition_registration:
             button_listed: "Yes, leave"
         register: "Register"
         join_waitlist: "Join the waitlist"
+        event_full: "The event is full. If the organiser gives you a spot, we will e-mail you."
         opens_at: "Registration opens %date%"
         closes_at: "Registration closes %date%"
         find_your_name: "On the organiser's list? Find your name"

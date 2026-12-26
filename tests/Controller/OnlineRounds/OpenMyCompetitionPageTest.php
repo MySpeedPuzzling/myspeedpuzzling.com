@@ -87,7 +87,9 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         );
 
         $crawler = $browser->request('GET', self::PAGE);
-        self::assertSame(['Registration'], self::solidButtons($crawler));
+        // They are in: "Registered" is white
+        self::assertSame([], self::solidButtons($crawler));
+        self::assertSelectorTextSame('.ev-detail-actions .btn-outline-secondary[href="#registration"]', 'Registered');
         self::assertCount(1, $crawler->filter('#taking-part ' . self::BUTTON));
 
         $this->startTheRound($browser);
@@ -97,7 +99,7 @@ final class OpenMyCompetitionPageTest extends WebTestCase
 
         // A competitor of another round keeps the page as it is
         $this->connection($browser)->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
-        self::assertSame(['Registration'], self::solidButtons($browser->request('GET', self::PAGE)));
+        self::assertSame([], self::solidButtons($browser->request('GET', self::PAGE)));
     }
 
     public function testNobodyElseGetsIt(): void

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetEventAttendance;
 use SpeedPuzzling\Web\Query\GetEventsViewerData;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
@@ -12,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\FollowTarget;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetEventsViewerDataTest extends KernelTestCase
@@ -138,6 +141,44 @@ final class GetEventsViewerDataTest extends KernelTestCase
         self::assertContains(OrganizationFixture::EDITION_HARBOR_CLUB_1, $viewer->organizedCompetitionIds());
         self::assertSame(OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT, $viewer->organizationOf(OrganizationFixture::EDITION_HARBOR_CLUB_1));
         self::assertSame(4, $viewer->organizedCount());
+    }
+
+    /**
+     * The series page reads here what the event's page reads from its registration (EventRegistration::step()): both say the same
+     */
+    public function testTheRegistrationStepIsTheEventPagesOne(): void
+    {
+        self::bootKernel();
+        $edition = EventsPageFixture::EDITION_HARBOR_1;
+        $participant = '018d0005-0000-0000-0000-0000000000e1';
+        $database = self::getContainer()->get(Connection::class);
+
+        $database->executeStatement('UPDATE competition SET registration_managed = true WHERE id = ?', [$edition]);
+        self::assertBothSay(RegistrationStep::Register, 'Not in');
+
+        $database->insert('competition_participant', ['id' => $participant, 'name' => 'Example Puzzler', 'source' => 'imported', 'player_id' => PlayerFixture::PLAYER_REGULAR, 'competition_id' => $edition, 'registration_status' => 'reserved']);
+        self::assertBothSay(RegistrationStep::Registered, 'In');
+
+        $database->executeStatement('UPDATE competition SET registration_by_round = true WHERE id = ?', [$edition]);
+        self::assertBothSay(RegistrationStep::Register, 'In, without a round');
+
+        $database->insert('competition_round_registration', ['id' => '018d0005-0000-0000-0000-0000000000e3', 'participant_id' => $participant, 'round_id' => EventsPageFixture::ROUND_HARBOR_1, 'paid_at' => '2026-01-01 10:00:00']);
+        self::assertBothSay(RegistrationStep::Register, 'Paid ahead, without a round');
+
+        $database->executeStatement('UPDATE competition_round_registration SET waiting_since = paid_at, paid_at = NULL WHERE participant_id = ?', [$participant]);
+        self::assertBothSay(RegistrationStep::Registered, 'In, waiting for a round');
+
+        $database->executeStatement("UPDATE competition_participant SET registration_status = 'waitlisted' WHERE id = ?", [$participant]);
+        self::assertBothSay(RegistrationStep::Waitlisted, 'On the waitlist');
+    }
+
+    private static function assertBothSay(RegistrationStep $step, string $when): void
+    {
+        $edition = EventsPageFixture::EDITION_HARBOR_1;
+        $event = self::getContainer()->get(GetCompetitionEvents::class)->byId($edition);
+
+        self::assertSame($step, self::getContainer()->get(GetEventsViewerData::class)->forPlayer(PlayerFixture::PLAYER_REGULAR)->registrationStep($edition), $when . ' - the series page');
+        self::assertSame($step, self::getContainer()->get(GetEventAttendance::class)->forEvent($event, PlayerFixture::PLAYER_REGULAR, true)->registration?->step(), $when . ' - the event page');
     }
 
     public function testAPlayerWithNothing(): void

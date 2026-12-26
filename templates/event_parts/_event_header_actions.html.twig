@@ -3,14 +3,14 @@
     "The shared header"), in this order - they wrap on phones, 44 px targets:
     0. While an online round of the competitor is open (own_round_open, CompetitorsOpenRound): "Open my competition page" -
        whoever lost the tab finds the way back at once.
-    1. "I'm going!" / "✓ You're going!" / managed: "Registration" (_going_action); once it is over "Add my time" instead.
+    1. "I'm going!" / "✓ You're going!" / managed: "Registration" / "✓ Registered" (_going_action); once it is over "Add my time" instead.
        An event without rounds that has started also gets "Add my time" here (its rounds carry their own otherwise).
     2. The labelled follow star (an edition follows its series, an event itself), then Share (publicly visible only).
     3. Registration ↗ (not managed, not over), Website ↗, Official results ↗ (external - the organiser's own page, once
        the event has started: an ongoing online event publishes results after every contest).
     4. ⋯ for the organisers the voter allows, Delete returning to the page's parent.
-    The first one is the page's one solid button; "I'm going!" further down, the partner card, the marketplace card and the
-    collection's "Add puzzles" are white.
+    The first one is the page's one solid button (the registration card has a second one, for the same step); "I'm going!"
+    further down, the partner card, the marketplace card and the collection's "Add puzzles" are white.
     Variables: the page's event, attendance, event_title, is_publicly_visible, timeline, can_add_time, follow_target,
     following, manage, delete_return, own_round_open; follow_kind ('series'|'event'), follow_name
 #}

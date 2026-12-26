@@ -1,12 +1,13 @@
 {#
     The header's "I'm going" (owner: foundation): not past and registration not managed - "I'm going!"
     (join_competition) or "✓ You're going!" linking down to Taking part; managed registration - "Registration" linking
-    down to the registration card. Nothing once the event is over or on a page that is not public (Taking part is not
-    there either). Variables: competition_id, attendance (EventAttendance), is_past, is_public, own_round_open (white then)
+    down to the registration card, "✓ Registered" or "On the waitlist" (_registration_button.html.twig). Nothing once
+    the event is over or on a page that is not public (Taking part is not there either). Variables: competition_id,
+    attendance (EventAttendance), is_past, is_public, own_round_open (white then)
 #}
 {% if not is_past and is_public %}
     {% if attendance.registration is not null %}
-        <a class="btn {{ own_round_open ? 'btn-outline-secondary' : 'btn-primary' }}" href="#registration">{{ 'event_detail.going.registration'|trans }}</a>
+        {{ include('event_parts/_registration_button.html.twig', {step: attendance.registration.step, href: '#registration', quiet: own_round_open}, with_context = false) }}
     {% elseif attendance.isGoing %}
         <a class="btn btn-outline-secondary" href="#taking-part"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'competition.join.you_are_going'|trans }}</a>
     {% elseif attendance.pendingRequestParticipantName is not null %}

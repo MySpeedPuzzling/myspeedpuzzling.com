@@ -13,12 +13,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   a phone and called "Stopwatch". Why round and not the gently rounded ones: reason not recorded.
 - **Turned down:** gently rounded corners; a second button on pale coral (warmer, louder).
 
-### Registration on an event page (`regb`, 26 December, being built)
+### Registration on an event page (`regb`, 26 December, live)
 
 - **What:** "Registration" at the top and the button in the card are both coral; once you are in, the top one is white with a
   tick. The waitlist is white with its hourglass, and the card says in words that the event is full.
 - **Why this one:** ours. They are the same step, so people find it from the top and at the card: an exception to one coral
-  button (14). The waitlist is no sure place, so its button is quieter.
+  button (14). The waitlist is no sure place, so its button is quieter; on it, the top one says "On the waitlist" with the hourglass.
+  Nobody gets the tick before their first round: it would say they are done. A series' next date has the same button.
 - **Turned down:** coral only in the card: always the one that really does it, but at the top nothing calls you to register.
   As before: two coral ones and an orange one, and the top one stayed coral even when you were registered.
 

@@ -6207,6 +6207,7 @@ competition_registration:
     leave_waitlist: "Odejít z čekací listiny"
     register: "Registrovat se"
     join_waitlist: "Zapsat se na čekací listinu"
+    event_full: "Událost je plná. Pokud ti organizátor uvolní místo, pošleme ti e-mail."
     opens_at: "Registrace se otevírá %date%"
     closes_at: "Registrace se uzavírá %date%"
     find_your_name: "Jsi na seznamu organizátora? Najdi své jméno"
@@ -10761,6 +10762,8 @@ participants_sheet_people:
     "event_following": "Sleduješ"
   "going":
     "registration": "Registrace"
+    "registered": "Registrováno"
+    "on_waitlist": "Čekací listina"
   "time":
     "in_zone": "%time% %zone%"
     "yours": "%time%, %zone% (tvůj čas)"

@@ -6117,6 +6117,7 @@ competition_registration:
     leave_waitlist: "キャンセル待ちをやめる"
     register: "参加登録"
     join_waitlist: "キャンセル待ちに登録"
+    event_full: "イベントは満員です。主催者が枠を割り当てた場合は、メールでお知らせします。"
     opens_at: "登録開始：%date%"
     closes_at: "登録締め切り：%date%"
     find_your_name: "主催者の名簿に載っていますか？名前を探す"
@@ -10657,6 +10658,8 @@ participants_sheet_people:
     "event_following": "フォロー中"
   "going":
     "registration": "登録"
+    "registered": "登録済み"
+    "on_waitlist": "キャンセル待ち"
   "time":
     "in_zone": "%time%（%zone%）"
     "yours": "%time%、%zone%（あなたの時刻）"

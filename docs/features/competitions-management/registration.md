@@ -114,6 +114,12 @@ happens - the spot is released; for a paid spot that MySpeedPuzzling does not pr
 record of the payment (ask them about a refund); re-registering starts over - and posts with a per-event CSRF token
 (`LeaveCompetitionController::CSRF_PREFIX`). `leave_competition` refuses a managed event's POST without it (flash, nothing
 changes); events without management keep main's plain button and route.
+The page's header (`event_parts/_going_action.html.twig`) leads down to the card: "Registration" is coral like the card's
+"Register" / "Choose your rounds", because both are the same step. A full event says so in words and its button is white. Once
+in, the header's button is white: "✓ Registered", or "On the waitlist" with the hourglass. Where people choose their rounds
+there is no tick before the first round, open or closed (`EventRegistration::step()`). The series page's next date has the same
+button (`event_parts/_registration_button.html.twig`), its step read in `GetEventsViewerData`. Why:
+`docs/design-system/decisions/controls-and-forms.md`, "Registration on an event page".
 
 ## Organiser tools
 

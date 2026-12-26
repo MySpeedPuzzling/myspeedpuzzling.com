@@ -1750,7 +1750,8 @@ $times-picture: 52px;
 }
 
 // --- Results of a round (round_results/_list_row.html.twig): a row here opens no window, so nothing is left out. Long names and
-// facts go on on the next line, and what somebody can do with the row stands on it
+// facts go on on the next line, and what somebody can do with the row stands on it. One exception: a narrow list leaves out the PPM
+// of an unfinished result. Everybody in the round had the same time, so it says the same as the pieces
 .times-list-event {
     container-name: times;
 
@@ -1867,6 +1868,15 @@ $times-picture: 52px;
     &.times-row-unfinished > .times-time {
         grid-column-start: fastest;
         font-size: .9375rem;
+    }
+
+    // "850 of 1000 pieces" would take the name's room
+    .times-pieces-words {
+        @include visually-hidden;
+    }
+
+    .times-pieces-short {
+        white-space: nowrap;
     }
 
     .times-gaps {
@@ -2093,6 +2103,13 @@ $times-picture: 52px;
     }
 }
 
+// The one fact left out, see the start of this section
+@container times (max-width: #{$times-wide - 0.02}) {
+    .times-row-event .times-fact:has(> .unfinished-result-ppm) {
+        display: none;
+    }
+}
+
 .times-fact-team {
     overflow-wrap: anywhere;
 }
@@ -2152,6 +2169,14 @@ $times-picture: 52px;
 
         > .times-time {
             font-size: 1rem;
+        }
+
+        .times-pieces-words {
+            @include times-seen-again;
+        }
+
+        .times-pieces-short {
+            display: none;
         }
 
         .official-entry-puzzle-list {

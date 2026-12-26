@@ -173,14 +173,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. It fits every other "worse" on the site. We had suggested grey, because losing a
   place is no mistake: often somebody else played more. So the words beside it must never sound like a fault.
 
-### The time ran out (`unfi`, 26 December, being built)
+### The time ran out (`unfi`, 26 December, live)
 
 - **What:** a stopwatch with a cross and the limit beside it; a puzzle with its last corner missing where only pieces are
   missing.
+- **Beside it, in this order:** estimated finish, then pieces per minute; a full line leaves out the pace first. Ours: the
+  estimate can be compared with the times around it, the pace cannot.
 - **The problem:** the hourglass, which means waiting.
 - **Why this one:** Jan: show the limit, then the crossed stopwatch explains itself. The puzzle is for the other case.
 - **Turned down:** the puzzle for both (ours: it says what happened, but not why); a stop sign on the stopwatch (small, it
   looks like our stopwatch).
+- **Not a limit:** a sum of results with different limits shows none, none is better than a wrong one. The time somebody went
+  on solving after the limit is never shown as the limit.
 
 ### Compare: who, and one switch (`cmpp`, `cmpv`, 25 December, live)
 

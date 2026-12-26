@@ -619,6 +619,14 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-envelope me-1"></i> {{ \'messaging.send_message\'|trans }}',
         ];
 
+        yield 'A recorded video is the picture with a play sign, the camera is live video' => [
+            'glyph' => '~\bbi-(?:camera-video|camera-reels|film)(?![\w-])|(?:own_icon\(|icon: )\'video\'~',
+            'words' => '~time_?lapse|recording|online_advance~i',
+            'allowed' => ['templates/compete/' => self::LATER],
+            'instead' => "own_icon('recording')",
+            'old' => '<a href="{{ path(\'online_timelapse_watch\') }}"><i class="bi bi-camera-video me-1"></i></a>',
+        ];
+
         yield 'Compare is the scales' => [
             'glyph' => '~\bbi-arrow-left-right\b~',
             'words' => '~compar|players\.card~i',

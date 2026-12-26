@@ -32,6 +32,14 @@ something:
 | Check-in, participants | a list with a tick, a list of people | reason not recorded; we had suggested people in both |
 | Bring it to an event | the bag, as before | reason not recorded; the only one of that round that stayed against our suggestion |
 
+### A recorded video (`vrec`, 26 December, being built)
+
+- **What:** a picture with a play sign: time-lapse videos, a solve filmed in advance. The camera means live video only.
+- **Why this one:** ours: one sign said both "somebody is filming now" and "you can watch this later". Everybody knows the play
+  sign from video pages.
+- **Turned down:** a filled play sign (our set is drawn in lines); a bar under it (too many lines when small); fast forward
+  (fits only a time-lapse).
+
 ### One icon for "helpful" and "good at" (`thumb`, 26 December, live)
 
 - **What:** the thumb means both. **Why this one:** ours: a thumb says "good at" by itself and the word is always beside it.

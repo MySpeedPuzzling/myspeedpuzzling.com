@@ -67,6 +67,7 @@ final class OwnIcons
         'tip' => '<path class="own-icon__tone" d="M12 2.75a6.75 6.75 0 0 0-4 12.2c.7.55 1 1.2 1 2.05h6c0-.85.3-1.5 1-2.05a6.75 6.75 0 0 0-4-12.2z"/><path d="M9.75 20.75h4.5"/>',
         'gallery' => '<rect class="own-icon__tone" x="2.75" y="7" width="15" height="13.75" rx="2.5"/><path d="M7 3.25h11.25a3 3 0 0 1 3 3V16.5"/><path class="own-icon__in" d="M2.75 18.25l4.5-4.5 3 3 2.25-2.25 5.25 3.75"/>',
         'video' => '<rect class="own-icon__tone" x="2.75" y="6" width="13" height="12" rx="2.5"/><path class="own-icon__tone" d="M15.75 10.75l5.5-3v8.5l-5.5-3z"/>',
+        'recording' => '<rect class="own-icon__tone" x="2.75" y="4.75" width="18.5" height="14.5" rx="3"/><path class="own-icon__in" d="M10 8.75v6.5l5.25-3.25z"/>',
         'saved' => '<path class="own-icon__tone" d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v16.25L12 16l-7 4.75V4.5A1.5 1.5 0 0 1 6.5 3z"/>',
         'compare' => '<path class="own-icon__tone" d="M5.75 6.5l-3 7a3.1 3.1 0 0 0 6 0zM18.25 6.5l-3 7a3.1 3.1 0 0 0 6 0z"/><path d="M12 3.5v17M7.5 20.5h9M4 6.5h16"/>',
         'stats' => '<path class="own-icon__tone" d="M3.5 14h4v6.5h-4zM10 9.5h4v11h-4zM16.5 4h4v16.5h-4z"/>',

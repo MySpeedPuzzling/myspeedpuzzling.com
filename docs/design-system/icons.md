@@ -123,7 +123,8 @@ an icon that has one.
 | `mail` | e-mail |
 | `tip` | tip, idea |
 | `gallery` | gallery |
-| `video` | live video, the camera on or off |
+| `video` | live video, the camera on or off - never something recorded |
+| `recording` | a recorded video to watch: a time-lapse, a solve filmed in advance |
 | `saved` | reserved |
 | `stats` | statistics |
 | `medal` | achievements, milestones and first times |

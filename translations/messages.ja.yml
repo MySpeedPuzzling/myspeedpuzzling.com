@@ -2038,7 +2038,6 @@ competition_referees:
   "stopwatch_already_saved": "これらのストップウォッチは既に保存されています。"
   "result_already_saved": "この結果はすでに保存されています。こちらです。"
   "collection_not_found": "お探しのコレクションは存在しません！"
-  "puzzle_removed_from_collection": "パズルがコレクションから削除されました。"
   "puzzle_added_to_collection": "パズルがコレクションに追加されました。"
   "puzzle_needs_approve": "新しく追加されたパズルは、管理者の承認後に公開表示されます。少し時間がかかることがありますが、できる限り対応しています。"
   "time_added": "パズリングタイムを保存しました。"

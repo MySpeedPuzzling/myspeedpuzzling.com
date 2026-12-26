@@ -66,7 +66,8 @@ refused).
 **Undo gives back what the change did on its own.** An add also removes the wish and finishes Ordered / To do lists that
 waited; both are read *before* the add and carried by the Undo form (`UndoPuzzleAddedToCollection`). A removed item comes back
 with its id and date and without the "added" event (`PutCollectionItemBack`), a removed wish with its id, its date and its
-"remove when I add it" (`PutWishBack`). Every value of an Undo comes from the page: the handlers check that each id is the
+"remove when I add it" (`PutWishBack`). The Undo of an add takes back only what that add made, by its id: a puzzle wished for
+again since keeps its new wish and the message says "That could not be undone."; a tap that added nothing offers no Undo. Every value of an Undo comes from the page: the handlers check that each id is the
 player's own and of this puzzle, and the form names the player it was made for. The same rule in the ⋯ list and in the lists
 of puzzles: `undo.md`.
 

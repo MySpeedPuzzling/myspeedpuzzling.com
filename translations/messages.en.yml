@@ -2199,7 +2199,6 @@ flashes:
     membership_plan_keep_not_possible: "The booked change can't be undone here. Nothing has changed - please write to us and we will sort it out."
     unknown_error: "We're sorry, but something went wrong - we've been notified and will try to fix it as soon as possible. Please try again later."
     exclusive_membership_feature: "This feature is exclusive to members only. If you want to use it, please purchase a membership."
-    puzzle_removed_from_collection: "Puzzle has been removed from the collection."
     puzzle_added_to_collection: "Puzzle has been added to the collection."
     oauth2_consent_revoked: "Application access has been revoked."
     pat_name_required: "Please provide a name for your token."

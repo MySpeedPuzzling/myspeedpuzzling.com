@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\Controller\Wishlist;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\WholeBox;
 use SpeedPuzzling\Web\Services\WishlistChangeResponder;
+use SpeedPuzzling\Web\Entity\WishListItem;
 use SpeedPuzzling\Web\Message\AddPuzzleToWishList;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetWishListItems;
+use SpeedPuzzling\Web\Repository\WishListItemRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PuzzleToggle;
 use SpeedPuzzling\Web\Value\UndoOffer;
@@ -33,6 +35,7 @@ final class AddPuzzleToWishListController extends AbstractController
         readonly private WishlistChangeResponder $responder,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private WholeBox $wholeBox,
+        readonly private WishListItemRepository $wishListItemRepository,
     ) {
     }
 
@@ -64,6 +67,8 @@ final class AddPuzzleToWishListController extends AbstractController
             $removeOnCollectionAdd = $request->request->getBoolean('removeOnCollectionAdd', false);
 
             $toggle = PuzzleToggle::sentBy($request);
+            // Wished for already (another tab): this tap adds nothing, so there is nothing its Undo could take back
+            $isNew = $toggle === PuzzleToggle::Tap && $this->wishOf($loggedPlayer->playerId, $puzzleId) === null;
             $message = $this->translator->trans('wish_list.add.success');
             $boxId = $request->request->getString('box');
             $box = $boxId === '' ? null : WholeBox::chosen($this->wholeBox->offeredWith($puzzleId), $boxId);
@@ -84,15 +89,17 @@ final class AddPuzzleToWishListController extends AbstractController
             // Check if this is a Turbo request. A page of its own ("page") goes on to the puzzle: with a stream it would stay
             // and offer the same once more
             if ($context !== 'page' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+                $wish = $isNew ? $this->wishOf($loggedPlayer->playerId, $puzzleId) : null;
+
                 return $this->responder->answer(
                     $request,
                     $loggedPlayer->playerId,
                     $puzzleId,
                     $message,
-                    $toggle !== PuzzleToggle::Tap ? null : new UndoOffer(
+                    $wish === null ? null : new UndoOffer(
                         $this->generateUrl('remove_puzzle_from_wish_list', ['puzzleId' => $puzzleId]),
                         $loggedPlayer->playerId,
-                        ['toggle' => PuzzleToggle::Undo->value],
+                        ['toggle' => PuzzleToggle::Undo->value, 'wishId' => $wish->id->toString()],
                         toggle: 'wish',
                     ),
                 );
@@ -123,5 +130,13 @@ final class AddPuzzleToWishListController extends AbstractController
             'is_in_wishlist' => $isInWishlist,
             'boxes' => $boxes,
         ]);
+    }
+
+    /**
+     * @phpstan-impure asked before the add and after it
+     */
+    private function wishOf(string $playerId, string $puzzleId): null|WishListItem
+    {
+        return $this->wishListItemRepository->findByPlayerIdAndPuzzleId($playerId, $puzzleId);
     }
 }

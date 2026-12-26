@@ -40,7 +40,7 @@ hreflang URLs via `cleanQuery` — good precedent to keep.
 | Pattern | Example | Safety |
 |---|---|---|
 | **Enum context** — no URL from the client at all | `EditTimeController` + `EditTimeReturnContext` | Safest. Preferred wherever the destination set is closed. |
-| **Validated relative path** | `RemovePuzzleFromCollectionController::isValidReturnUrl()`, plus inline copies in `Wishlist\RemovePuzzleFromWishListController:126` and `SellSwap\RemovePuzzleFromSellSwapListController:129` | OK, but duplicated three times and only checks `/` and `//`. |
+| **Validated relative path** | `RemovePuzzleFromCollectionController::isValidReturnUrl()` (removed 2026-12-26), plus inline copies in `Wishlist\RemovePuzzleFromWishListController:126` and `SellSwap\RemovePuzzleFromSellSwapListController:129` | OK, but duplicated three times and only checks `/` and `//`. |
 | **Unvalidated** | see below | **Open redirect.** |
 
 ### Security findings — FIXED in PR 1

@@ -34,8 +34,9 @@ readonly final class WishlistChangeResponder
 
     /**
      * @param null|string $message null = the switch says it all
+     * @param string $type of the message (_toast_stream.html.twig)
      */
-    public function answer(Request $request, string $playerId, string $puzzleId, null|string $message, null|UndoOffer $undo = null): Response
+    public function answer(Request $request, string $playerId, string $puzzleId, null|string $message, null|UndoOffer $undo = null, string $type = 'success'): Response
     {
         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
         $context = $request->request->getString('context', 'detail');
@@ -46,6 +47,7 @@ readonly final class WishlistChangeResponder
                 'is_wished' => $this->getWishListItems->isPuzzleInWishList($playerId, $puzzleId),
                 'count' => $this->getWishListItems->countByPlayerId($playerId),
                 'message' => $message,
+                'type' => $type,
                 'undo' => $undo,
             ]);
         }
@@ -58,6 +60,7 @@ readonly final class WishlistChangeResponder
             'puzzle_id' => $puzzleId,
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerId),
             'message' => $message,
+            'type' => $type,
             'undo' => $undo,
             'context' => $context,
             'collection_id' => $collectionId === '' ? Collection::SYSTEM_ID : $collectionId,

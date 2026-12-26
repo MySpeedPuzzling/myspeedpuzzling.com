@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Wishlist;
 
+use SpeedPuzzling\Web\Exceptions\WishIsAnotherOne;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromWishList;
 use SpeedPuzzling\Web\Repository\WishListItemRepository;
 use SpeedPuzzling\Web\Services\RemovalWords;
@@ -75,12 +76,16 @@ final class RemovePuzzleFromWishListController extends AbstractController
             toggle: $toggle === PuzzleToggle::Tap ? 'wish' : null,
         );
 
-        $this->messageBus->dispatch(
-            new RemovePuzzleFromWishList(
+        try {
+            $this->messageBus->dispatch(new RemovePuzzleFromWishList(
                 playerId: $loggedPlayer->playerId,
                 puzzleId: $puzzleId,
-            ),
-        );
+                onlyWishId: $toggle === PuzzleToggle::Undo ? $request->request->getString('wishId') : null,
+            ));
+        } catch (WishIsAnotherOne) {
+            // The new wish stays, and the switch is drawn on
+            return $this->responder->answer($request, $loggedPlayer->playerId, $puzzleId, $this->translator->trans('removal.undo_failed'), type: 'danger');
+        }
 
         $context = $request->request->getString('context', 'detail');
 

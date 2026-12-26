@@ -35,6 +35,7 @@ copies. These go too." Only the kinds that there are.
 | Case | What happens |
 |---|---|
 | Undo twice, or added again elsewhere since | Nothing more is written; what is there stays as it is |
+| A tap added a wish; it was taken out and wished for again since | Refused; "That could not be undone." The new wish stays: the Undo of an add names the very item it made. A tap that added nothing (an older page) offers none |
 | The puzzle was merged away or is secret by now | Refused; "That could not be undone." |
 | Somebody else signed in on another tab | Refused (409): the form names the player it was made for (`UndoOffer::isFor()`) |
 | Two removals one after the other | The second message takes the place of the first, whose Undo is gone with it. Each form names its own item |

@@ -610,6 +610,7 @@ $cmp-bleed: 1rem;
     &__name {
         display: -webkit-box;
         overflow: hidden;
+        text-overflow: ellipsis;
         color: $cmp-text;
         font-size: .875rem;
         line-height: 1.3;
@@ -922,9 +923,11 @@ $cmp-field-room: .3125rem;
         min-width: 0;
     }
 
+    // Two lines, a word longer than the column ends in "…" like the end of a long name
     &__puzzle-name {
         display: -webkit-box;
         overflow: hidden;
+        text-overflow: ellipsis;
         line-height: 1.25;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;

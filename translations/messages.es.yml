@@ -26767,6 +26767,7 @@ times_list:
     behind_above: "Diferencia con el anterior"
     my_row: "Mi fila"
     nobody_yet: "Nadie tiene un tiempo todavía. Puedes ser la primera persona."
+    nobody_else_yet: "Nadie más tiene un tiempo todavía."
 
 extra_time:
   tag: "Tiempo extra"

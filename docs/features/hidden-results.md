@@ -624,8 +624,8 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   the block already shows it with the reveal badge.
 - **Row:** the time (`HiddenResultRow::seconds()` + `puzzlingTime`) / "N / M pcs" / Relax, the solve day, the 1st try and
   pair/team pills (`_result_pill.html.twig`), the badge "Hidden until …" (`hidden_until_moment()`, the profile block's
-  words), the needs-attention note. The tracker's row: **Edit**, **Change time**, **Show now** and **Delete** - every
-  one comes back to the puzzle page (Jan, 2026-12-12: where the person started). Show now and Delete are plain POST
+  words), the needs-attention note. The tracker's row: **Show now** as a button, **Change time**, **Edit** and **Delete**
+  behind the ⋯ - the block's own actions (`hidden_results/_actions.html.twig`), every one comes back to the puzzle page (Jan, 2026-12-12: where the person started). Show now and Delete are plain POST
   forms to the block's routes (stateless CSRF `hidden_results`, Turbo Drive - no live action, so the Live component
   never sees them), all four carry `?return=<puzzle page>` (`path('puzzle_detail')` handed in by `PuzzleTimes`, never
   `app.request.uri` - a Live re-render's URL), read by `Services\HiddenResults\HiddenResultReturn` (`ReturnUrl`
@@ -642,7 +642,8 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   **before the viewer's own filters** (country, favourites, first tries); rank = 1 + rows strictly faster, total = rows +
   1. Solo: the viewer's own row is left out (the faster of the two would stand), and a time slower than their best shown
   now says **"Your best time stays faster"** instead. Pair/team: a line-up can not be matched to a row from the stored
-  names, so every row counts (the total is one too high when the same line-up already has a row).
+  names, so every row counts (the total is one too high when the same line-up already has a row). Nobody else has a time: no
+  place ("#1 of 1" stood over "Nobody has a time yet"), and the empty list says to them alone "Nobody else has a time yet."
 - Guards: `HiddenResultMyAttemptsTest` (owner: badge, "Would be #1 of N", the links, no form; "Your best time stays
   faster"; co-puzzler read-only on the default tab; guest / other players / a private player see nothing; a secret
   puzzle shows no row while the block keeps it), `HiddenResultCanaryTest` (the owner's puzzle page names the id in the

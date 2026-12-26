@@ -27025,6 +27025,7 @@ times_list:
     behind_above: "Behind the one above"
     my_row: "My row"
     nobody_yet: "Nobody has a time yet. Be the first."
+    nobody_else_yet: "Nobody else has a time yet."
 
 extra_time:
     tag: "Extra time"

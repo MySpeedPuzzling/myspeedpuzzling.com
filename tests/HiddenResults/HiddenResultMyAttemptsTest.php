@@ -57,6 +57,29 @@ final class HiddenResultMyAttemptsTest extends WebTestCase
         self::assertSame('destructive', $delete->attr('data-native-confirm-style'));
     }
 
+    /**
+     * "Would be #1 of 1" over "Nobody has a time yet" said two things at once: against nobody there is no place to tell,
+     * and nobody is asked to be the first under their own time. Only they read it - a guest learns nothing of it.
+     */
+    public function testAloneOnThePuzzleItHasNoPlace(): void
+    {
+        $puzzleId = self::text($this->db()->fetchOne('SELECT id FROM puzzle p WHERE approved = true AND hide_image_until IS NULL AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1'));
+        $id = $this->saveHidden(puzzleId: $puzzleId, payloadOverrides: ['firstAttempt' => false]);
+        $this->viewAs(PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
+        self::assertResponseIsSuccessful();
+        $crawler = $this->browser->getCrawler();
+        self::assertCount(1, $crawler->filter('[data-hidden-result-id="' . $id . '"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="my-hidden-attempt-standing"]'));
+        self::assertStringContainsString('Nobody else has a time yet.', $crawler->filter('[data-testid="be-first-to-solve"]')->text());
+
+        $this->viewAs(null);
+        $this->browser->request('GET', '/en/puzzle/' . $puzzleId);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Nobody has a time yet. Be the first.', $this->browser->getCrawler()->filter('[data-testid="be-first-to-solve"]')->text());
+    }
+
     public function testASlowerTimeThanTheOwnBestSaysSo(): void
     {
         $best = $this->db()->fetchAssociative(

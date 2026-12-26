@@ -47,7 +47,8 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
   its day (`times-list-days`; the list is as white as the others, the cup and the title say what it is).
 
-- **Nothing in it**: "Nobody has a time yet. Be the first." (a quiet line, `_status_line.html.twig`); with a filter on "Nobody fits
+- **Nothing in it**: "Nobody has a time yet. Be the first." (a quiet line, `_status_line.html.twig`; somebody whose
+  own time waits to be shown reads "Nobody else has a time yet." - it stands right above); with a filter on "Nobody fits
   this filter" and "Clear all" (`_nothing_found.html.twig`); with relax solves only it says so and they follow.
 
 ## A list of many puzzles (Records)

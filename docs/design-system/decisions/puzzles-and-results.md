@@ -289,7 +289,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 
-- **What:** "Show now" stays, the rest is behind ⋯; visitors see only what is filled in, you see "Add more about you".
+- **What:** "Show now" stays, the rest is behind ⋯, on the puzzle page too (`hidden_results/_actions.html.twig`); visitors see only what is filled in, you see "Add more about you".
 - **Why this one:** ours. Up to five buttons per result, and "Not filled" told a visitor nothing. **Lost:** changing or
   deleting takes two taps.
 
@@ -324,7 +324,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** "On my wishlist" and "Ship to my country" are the first filters. Members have no filter "My offers", because "Manage my
   offers" beside the title shows the same; without a membership that button is locked, so there the filter stays. The line about
-  ticking puzzles stands under the offers, "How it works?" stays beside the title.
+  ticking puzzles stands under the offers until one is ticked, "How it works?" stays beside the title. The sheet with all
+  filters has the order of the row.
 - **Why this one:** ours. The two were out of view at the end of the row on a phone, and the offers start higher.
 - **Lost:** Pieces, Brand and Price need a small swipe on a phone, and fewer people will read the line about ticking.
 - **Turned down:** "How it works?" under the offers: it saves no room, and new people would find it only at the end of the list.

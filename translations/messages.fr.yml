@@ -26760,6 +26760,7 @@ times_list:
     behind_above: "Écart avec le précédent"
     my_row: "Ma ligne"
     nobody_yet: "Personne n’a encore de temps. Soyez la première personne."
+    nobody_else_yet: "Personne d’autre n’a encore de temps."
 
 extra_time:
   tag: "Temps additionnel"

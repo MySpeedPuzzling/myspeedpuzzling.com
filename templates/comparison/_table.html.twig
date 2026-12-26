@@ -52,7 +52,7 @@
                                         {%- endif -%}
                                     </span>
                                     <span class="cmp-table__puzzle-text">
-                                        <span class="cmp-table__puzzle-name">{{ puzzle.name }}</span>
+                                        <span class="cmp-table__puzzle-name" title="{{ puzzle.name }}">{{ puzzle.name }}</span>
                                         <span class="cmp-table__pieces">{{ 'pieces_count_short'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
                                     </span>
                                 </a>

@@ -12,6 +12,12 @@
     // The own row's colour and the lock reach the corners
     overflow: hidden;
 
+    // The open list behind a waiting result's ⋯ reaches over the card's edge and what follows it
+    &:has(.dropdown-menu.show) {
+        z-index: $zindex-dropdown;
+        overflow: visible;
+    }
+
     > #puzzle-estimate {
         order: -1;
     }

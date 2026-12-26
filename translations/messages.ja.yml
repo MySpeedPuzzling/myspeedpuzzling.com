@@ -26756,6 +26756,7 @@ times_list:
     behind_above: "上との差"
     my_row: "自分の行"
     nobody_yet: "まだ誰もタイムを記録していません。最初の一人になりましょう。"
+    nobody_else_yet: "ほかにタイムを記録した人はまだいません。"
 
 extra_time:
   tag: "延長時間"

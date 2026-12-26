@@ -11,6 +11,8 @@ paths:
   - "assets/controllers/puzzle_toggles_controller.js"
   - "assets/controllers/puzzle_kind_switch_controller.js"
   - "templates/components/PuzzleTimes.html.twig"
+  - "assets/styles/_puzzle-me.scss"
+  - "templates/puzzle/_improvement_hint.html.twig"
 ---
 
 # The puzzle page's top
@@ -31,6 +33,14 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 - **One Solo · Pair · Team switch** for the prediction and the times, in `PuzzleTimes` (`insights/estimates.md` "One switch"):
   the card is handed over at mount, stands in `#puzzle-estimate` (`data-live-ignore`) and is never built by a re-render; the
   switch changes it as a form into its frame. Never a second switch on the card.
+- **My card first** (Jan, 2026-12-26; doc "My card first"): prediction, my best, my times in one card (`.puzzle-me`), then
+  `.puzzle-more` (chips and what they open), then `.puzzle-everybody`. The card's three parts keep **one order in the markup**
+  (my best, `#puzzle-estimate`, my times), the look sorts them by class: a part that moves in the markup loses the prediction at
+  the next re-render. Below 992 px `display: contents` + `order` sort the page: a new block goes into one of these boxes.
+- **My place** (`$myPlace`, `$everybodyCount`) is counted before the filters over the people of the list; `$myRank` is the
+  place in what is shown. Nothing outside `#puzzle-estimate` may read `estimateCard` (null on every re-render): what is needed
+  later is a LiveProp set in `startWithTheCard()`, and only for a member (`$ownBestOutlook`).
+- **One to four times: only the list** (`hasFewTimes()`); a test that needs a chart, numbers or filters seeds a fifth.
 - **"Used at" in the Details**: `GetPuzzleSummary`'s lines, then the names of tags with no public event (`tag.competition is
   null`). Never "every tag without a line": an event that keeps the puzzle secret has none on purpose.
 - Links on the page are dark and underlined; a trait is `puzzle_trait` (grey `_progress`), its figure stays beside its words.

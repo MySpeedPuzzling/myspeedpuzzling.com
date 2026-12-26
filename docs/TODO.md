@@ -72,6 +72,11 @@ that would otherwise be forgotten. Newest section on top.
 ## Folds (`_fold.html.twig`, DESIGN.md "The Fold Rule", 2026-12-24)
 - [ ] The pages of the results desk, admins, competing, venue and stage still have folds of their own (`FoldGuardTest::OTHER_PAGES`)
 
+## Puzzle page (`docs/features/puzzle-page.md` "My card first", 2026-12-26)
+- [ ] A result of one's own that waits for its verification is said nowhere in one's card, only a missing place hints at it. It was in the drawing's table, not in a picture
+- [ ] `.lb-mine`, `.my-attempts-fold`, `.lb-relax-faces` in `_leaderboard.scss` have no user left: remove them with the next change of the standings embed (it shares the file)
+- [ ] The hint "Help improve this puzzle" goes on asking after a suggestion was sent, although the page knows that one waits: with the part that builds its new place
+
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)

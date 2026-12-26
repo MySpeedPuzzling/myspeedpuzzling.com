@@ -255,7 +255,7 @@ Weak spots: no study tests "celebrate fast, normalise slow" directly, and eviden
   short basis ("From your 20 earlier times here", `recap_prediction.basis_short.*`) with "Why?" holding the whole sentence, the
   next try as a plain row. Pairs and teams the same. Where it stands on the page: `docs/features/result-page.md`.
 - **Who sees what** did not change: the whole card for the player and an admin; another member the time, our prediction and the bar without names and limits.
-- **Puzzle page**: `insights/estimate/_zones.html.twig`, also for a firm pair/team estimate; a rough one has no zones, only the wider range in a dashed box ("Our rough guess"). Lists show the range alone, or the player's own best where decision 13 applies (the Picker always the range), the sheet adds "The wider range we expect".
+- **Puzzle page**: `insights/estimate/_zones.html.twig`, its box says "Likely for you" ("Our prediction" under a best time that leads; `box_label`), also for a firm pair/team estimate; a rough one has no zones, only the wider range in a dashed box ("Our rough guess"). Lists show the range alone, or the player's own best where decision 13 applies (the Picker always the range), the sheet adds "The wider range we expect".
 - **The exact rates** are on the methodology page only (`puzzle_intelligence.methodology.prediction_zones`).
 - Solved on the way: the recap's title ("Puzzle done!") and the red differences in its history block.
 

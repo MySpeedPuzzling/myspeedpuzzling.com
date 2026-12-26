@@ -1,8 +1,8 @@
 # The puzzle page's top
 
 How `/puzzle/{id}` starts: the picture first, then what the puzzle is, what you can do and what there is to see. Jan chose
-"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the prediction (`insights/estimates.md` "One
-switch") and the rankings (`puzzle-leaderboard-chart.md`).
+"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the card about the viewer ("My card first" below)
+and everybody's times (`puzzle-leaderboard-chart.md`).
 
 ## The head
 
@@ -38,6 +38,42 @@ explanation. The figures stay: the explanations speak about them ("Score from 0 
 
 Every link on the page is dark and underlined, never coral. The parts below ("More … puzzles", "About this puzzle") and the tips
 and questions are named by `_part_head`; on a phone the last one's name is only for screen readers, its chip says it.
+
+## My card first
+
+Jan chose it on 2026-12-26: what is likely for me, my best and all my times in one card, right under the switch. The levels:
+
+| | Member | Without a membership | Guest |
+|---|---|---|---|
+| First screen of a phone | the prediction, my best with my place | my best with my place, all my times | Fastest, Median, Average |
+| Short scroll | all my times; Insights, tips, Details; everybody's times | the locked prediction; the same | "Sign in to add your own time …"; Insights, Details; everybody's times |
+| One tap | each of my times with its day and pencil, my chart; what the prediction rests on; the filters | each of my times; the membership | a result |
+
+**The card** (`.puzzle-me`, `components/PuzzleTimes.html.twig`, `_puzzle-me.scss`) has three parts, always in this order in the
+page: my best, the prediction (`#puzzle-estimate`, `data-live-ignore`), my times. **How they follow each other is CSS only**, by the
+card's classes: the prediction first; my best first where no better time is expected (`--own-leads`, the green box); the locked
+prediction last (`--locked`). Moving the parts in the markup instead would make a re-render lose the prediction. From 992 px my
+best and my times stand left, the prediction right (`--two`).
+
+- **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
+  filters: a filter never moves it. While one is on, the line above the list says the place in what is shown.
+- One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open. The way to the
+  next goal ("00:02:42 from the top 50") is the first line inside.
+- The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
+  sentence about the collection, are in the window a tap opens - the one of the lists.
+- Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
+  row on top. Nothing of the viewer's and nothing to predict: no card.
+
+**The order on a phone and a tablet** (`_puzzle-page-head.scss`, below 992 px): head, switch, my card (a guest: the numbers and the
+line about signing in), the box `.puzzle-more` (the chips, what they open, the moderators' row, the hint about what the puzzle
+misses), everybody's times, in the apps the tips and questions. The two columns give up their boxes there (`display: contents`)
+and `order` sorts their parts; the markup is the same on every width. The hint is one include (`puzzle/_improvement_hint`).
+
+**A few times**: with one to four of them (`PuzzleTimes::MANY_TIMES` = 5, counted before the filters) there is only the list - no
+median, average, filters or chart. A filter that is on keeps its pills, so there is always a way out.
+
+**Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
+guest gets no filters. Without a membership the chart is a low locked card.
 
 ## The four switches
 
@@ -76,7 +112,8 @@ The other ways to change something (⋯, dialogs) draw the switches and pills an
 
 ## Guards
 
-`PuzzleTogglesTest` (every tap, Undo and refusal), `SecretPuzzleRoutesTest`,
+`PuzzleTogglesTest` (every tap, Undo and refusal), `PuzzleTimesLeaderboardLimitTest` (the place and the filters, a few times, the
+guest), `PersonalEstimatesDisplayTest` (whose best leads), `MembersOnlyCanaryTest` (no value behind a lock), `SecretPuzzleRoutesTest`,
 `PuzzleDetailControllerTest`, `PuzzleDetailQueryBudgetTest` (the page's statements), `SharingButtonsTest`, `PuzzleQaTest`,
 `ResultPhotosGridTest`, `ProgressionPagesTest` (the XP). A guest's page is the same for every guest: the shared cache
 keeps it.

@@ -21,7 +21,7 @@
         }
     }) }}
         {% if not has_active_membership %}
-            {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal}, with_context = false) }}
+            {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal, sends: system_collection_id}, with_context = false) }}
         {% else %}
             {# Member: show collection selector with autocomplete. It starts empty and the browser asks for it: marked here, the
                form type marks nothing (adding a puzzle starts with an answer) #}

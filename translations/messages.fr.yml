@@ -3845,7 +3845,7 @@ competition_referees:
     "only_main": "L'ajout à d'autres collections nécessite une adhésion. Ce que vous avez rempli est toujours là : enregistrez à nouveau et le puzzle ira dans « %collection% »."
     "message": "Créez des collections illimitées pour organiser vos puzzles avec l'adhésion !"
     "title": "Débloquez les collections illimitées"
-    "toast": "La création de collections nécessite une adhésion active."
+    "toast": "L'ajout à d'autres collections nécessite une adhésion."
     "unlock_link": "Débloquer avec l'adhésion"
   "meta":
     "title": "Bibliothèque de puzzles"

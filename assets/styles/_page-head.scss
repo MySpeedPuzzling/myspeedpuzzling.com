@@ -164,10 +164,18 @@
         white-space: normal;
     }
 
-    // The narrowest phones: beside two others the first button is its words alone ("Veranstaltung hinzufügen")
+    // The narrowest phones: beside two others the first button is its words alone ("Veranstaltung hinzufügen"). A lock
+    // stays, it says something the words do not: then they take a second line ("Puzzle hinzufügen")
     @media (max-width: 359.98px) {
-        > .btn:first-child:nth-last-child(n + 3) > i {
-            display: none;
+        > .btn:first-child:nth-last-child(n + 3) {
+            &:not([data-bs-target='#membersExclusiveModal']) > i {
+                display: none;
+            }
+
+            &[data-bs-target='#membersExclusiveModal'] {
+                line-height: 1.15;
+                white-space: normal;
+            }
         }
     }
 

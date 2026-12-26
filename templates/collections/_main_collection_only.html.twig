@@ -1,14 +1,12 @@
 {#
-    The picker of a player without a membership: only the main collection, locked. In a window the real field stays hidden
-    and empty, which means the main one. The add form names it (`sends`): there an empty field is a mistake, and a refused
-    form must send the main collection next time, not the one it was refused for.
+    The picker of a player without a membership: only the main collection, locked. The hidden field names it, so a refused
+    form (opened before the membership ended) sends the main collection next time, not the one it was refused for. The locked
+    field has the real one's id and shows its error: "Go there" at the end of the form leads to it.
 
-    Parameters: form, in_modal, sends (optional: the main collection's id for the hidden field. The locked one takes
-    over that field's id and shows its error, so "Go there" at the end of the form leads to it)
+    Parameters: form, in_modal, sends (the main collection's id)
 #}
-{% set sends = sends ?? null %}
-{% set field_id = sends is not null ? form.collection.vars.id : 'main-collection-only' %}
-{% set wrong = sends is not null and form.collection.vars.errors|length > 0 %}
+{% set field_id = form.collection.vars.id %}
+{% set wrong = form.collection.vars.errors|length > 0 %}
 <div class="field">
     {{ include('form/_label.html.twig', {words: 'forms.add_puzzle_to_collection.collection'|trans, for: field_id}, with_context: false) }}
     <div class="input-group">
@@ -25,9 +23,5 @@
         </button>
     </div>
 </div>
-{% if sends is not null %}
-    <input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ sends }}">
-    {% do form.collection.setRendered() %}
-{% else %}
-{{ form_row(form.collection, {row_attr: {class: 'd-none'}, attr: {'data-puzzle-collection-form-target': 'collection'}}) }}
-{% endif %}
+<input type="hidden" name="{{ form.collection.vars.full_name }}" value="{{ sends }}">
+{% do form.collection.setRendered() %}

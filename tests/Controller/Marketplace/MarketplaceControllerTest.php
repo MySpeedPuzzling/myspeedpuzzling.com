@@ -139,7 +139,7 @@ final class MarketplaceControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $forMembers = $browser->request('GET', '/en/marketplace')->filter('.page-head-beside > button[data-bs-target="#membersExclusiveModal"]');
-        self::assertSame('Manage my offers', $forMembers->text());
+        self::assertSame('Manage my offers (Members)', $forMembers->text());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $link = $browser->request('GET', '/en/marketplace')->filter('.page-head-beside > a');

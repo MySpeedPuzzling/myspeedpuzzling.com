@@ -4368,7 +4368,7 @@ collections:
     membership_required:
         title: "Unlock Unlimited Collections"
         message: "Create unlimited collections to organize your puzzles with a membership!"
-        toast: "Creating collections requires an active membership."
+        toast: "Adding to other collections needs a membership."
         help_text: "Want to organize puzzles into multiple collections?"
         only_main: "Adding to other collections needs a membership. What you filled in is still here: save again and the puzzle goes to \"%collection%\"."
         unlock_link: "Unlock with membership"

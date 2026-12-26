@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\FormData\CollectionPuzzleActionFormData;
 use SpeedPuzzling\Web\Value\CollectionType;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -12,6 +13,9 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -106,6 +110,21 @@ final class CollectionPuzzleActionFormType extends AbstractType
                 'placeholder' => 'forms.add_puzzle_to_collection.comment_placeholder',
             ],
         ]);
+
+        // Without a membership puzzles go to the main collection only. Another one is sent by a form opened before the
+        // membership ended; it comes back with everything filled in and the main collection in its place
+        if ($options['has_active_membership'] === false) {
+            $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+                $data = $event->getData();
+                assert($data instanceof CollectionPuzzleActionFormData);
+
+                if ($data->collection !== null && $data->collection !== Collection::SYSTEM_ID) {
+                    $event->getForm()->get('collection')->addError(new FormError($this->translator->trans('collections.membership_required.only_main', [
+                        '%collection%' => $this->translator->trans('collections.system_name'),
+                    ])));
+                }
+            });
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -117,6 +136,8 @@ final class CollectionPuzzleActionFormType extends AbstractType
             'collections' => [],
             // Ask what a new collection is for (the wishlist's "Add to collection…")
             'with_type' => false,
+            // False = only the main collection is accepted (the controllers whose windows are members-only leave it out)
+            'has_active_membership' => true,
             'csrf_protection' => false,
             // The collection may stay empty (the main one) and the rest shows only for a new collection: no star would be true
             'field_marks' => false,
@@ -124,6 +145,7 @@ final class CollectionPuzzleActionFormType extends AbstractType
 
         $resolver->setAllowedTypes('collections', 'array');
         $resolver->setAllowedTypes('with_type', 'bool');
+        $resolver->setAllowedTypes('has_active_membership', 'bool');
         $resolver->setAllowedTypes('collection_looks', 'array');
     }
 }

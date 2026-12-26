@@ -183,7 +183,7 @@
                 href: path('league_detail', address|merge({division: panel.key})),
                 count: panel.table.rows|length - folds['t' ~ panel.key]|length - unplaced['t' ~ panel.key]|length,
                 count_text: count_words['t' ~ panel.key],
-                line: ('league_public.choose.' ~ (panel.key ~ '' == own_division ? 'own' : (overall ? 'table' : 'division')))|trans({'%number%': loop.index, '%count%': panels|length}),
+                line: panel.overall ? count_words['t' ~ panel.key] : ('league_public.choose.' ~ (panel.key ~ '' == own_division ? 'own' : 'division'))|trans({'%number%': panel.key, '%count%': panels|filter(p => not p.overall)|length}),
             }]) -%}
         {%- endfor -%}
         {{ include('league/_divisions.html.twig', {
@@ -191,7 +191,7 @@
             opened: opened,
             own: own_division,
             own_label: ('league_public.yours.' ~ noun)|trans,
-            label: (overall ? 'league_public.tables' : 'league_public.divisions')|trans,
+            label: 'league_public.divisions'|trans,
         }, with_context = false) }}
     {% elseif with_tabs %}
         {% for panel in panels %}

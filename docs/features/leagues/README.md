@@ -533,7 +533,8 @@ stands above the table; `league_table_controller.js` scrolls - the box under the
 
 **The choice of a division** (`league/_divisions.html.twig`, page and its fragment; `docs/design-system/decisions/` `ldiv`).
 - Two to four short names (`ShortNames`) = the shared switch; anything else = a button with the list and an arrow on each
-  side. The sides follow the same rule, the dates stay pills. One division = nothing to choose.
+  side. The sides follow the same rule, the dates stay pills. One division = nothing to choose. The button counts divisions only
+  ("Your division · 11 of 12"); the overall table is none, it says who is in it ("72 pairs").
 - Every name is a link `?division=<number of the table, or overall>`, so it works without the script. With it
   `league_table_controller.js` shows the table in place (every table is in the answer), writes the address without a step in
   the history and `followDivision()` brings the choice up to date. A division the league does not have = as if none was asked.

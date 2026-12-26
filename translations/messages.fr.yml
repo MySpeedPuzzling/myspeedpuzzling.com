@@ -20655,7 +20655,6 @@ league_public:
     choose:
         own: "Votre division · %number% sur %count%"
         division: "Division %number% sur %count%"
-        table: "Classement %number% sur %count%"
         previous: "Division précédente"
         next: "Division suivante"
     yours:

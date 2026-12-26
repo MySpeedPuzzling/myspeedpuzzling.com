@@ -71,7 +71,7 @@ final class LeagueOverallPagesTest extends WebTestCase
             self::assertCount(0, $overall->filter('[data-league-grid] [data-league-division-mark]'), $url);
             self::assertCount(1, $overall->filter('[data-league-legend-line="usual"]'), $url);
             self::assertCount(0, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
-            self::assertSame('Tables', $embed ? $board->filter('[data-league-divisions-label]')->text() : $board->filter('.lg-choice .dropdown-menu')->attr('aria-label'), $url);
+            self::assertSame($embed ? 'Tables' : 'Divisions', $embed ? $board->filter('[data-league-divisions-label]')->text() : $board->filter('.lg-choice .dropdown-menu')->attr('aria-label'), $url);
             // No puzzles, sides or awards of its own; the division tables show no overall mark key
             self::assertCount(0, $overall->filter('[data-league-puzzles], [data-league-sides], [data-league-award]'), $url);
             self::assertCount(0, $panels->first()->filter('[data-league-legend-line="overall_mark"]'), $url);

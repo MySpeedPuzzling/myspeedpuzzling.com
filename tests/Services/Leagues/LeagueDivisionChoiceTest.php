@@ -46,9 +46,11 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
             return;
         }
 
+        self::assertSame('Divisions', $page->filter('.lg-choice .dropdown-menu')->attr('aria-label'));
         self::assertSame($all, $page->filter('.lg-choice .action-list-words')->each(static fn (Crawler $line): string => $line->text()));
         self::assertSame($all[0], $page->filter('[data-league-choice-name]')->text());
-        self::assertSame(($overall ? 'Table' : 'Division') . ' 1 of ' . count($all), $page->filter('[data-league-choice-line]')->text());
+        // The overall table is no division: it is not counted, and says who is in it
+        self::assertSame($overall ? 2 * count($names) . ' players' : 'Division 1 of ' . count($names), $page->filter('[data-league-choice-line]')->text());
         self::assertSame(['true', 'false'], $page->filter('[data-league-choice-step]')->each(static fn (Crawler $arrow): string => (string) $arrow->attr('aria-disabled')), 'nothing before the first');
         self::assertCount(count($all) > 6 ? 1 : 0, $page->filter('.action-list--columns'));
     }
@@ -86,7 +88,7 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
         $page = self::render(self::league(self::TWELVE, overall: true), self::ANA);
 
         self::assertSame('11', $page->filter('[data-league-tab-input][checked]')->attr('value'));
-        self::assertSame('Your division · 12 of 13', $page->filter('[data-league-choice-line]')->text());
+        self::assertSame('Your division · 11 of 12', $page->filter('[data-league-choice-line]')->text());
         self::assertSame('Newcomers South', $page->filter('[data-league-choice-name]')->text());
         self::assertSame(['You'], $page->filter('.lg-choice .action-list-end > span')->each(static fn (Crawler $label): string => $label->text()));
         // Where they stand is said once, in their own division
@@ -97,7 +99,7 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
         // The one asked for in the address wins, "yours" stays said
         $asked = self::render(self::league(self::TWELVE, overall: true), self::ANA, open: '3');
         self::assertSame('Advanced South', $asked->filter('[data-league-choice-name]')->text());
-        self::assertSame('Table 4 of 13', $asked->filter('[data-league-choice-line]')->text());
+        self::assertSame('Division 3 of 12', $asked->filter('[data-league-choice-line]')->text());
         self::assertCount(1, $asked->filter('[data-league-choice="11"] .action-list-end > span'));
 
         // One the league does not have (any more): as usual
@@ -145,11 +147,11 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
 
         self::assertSame([
             // An arrow, up to the last one, where it is off and does nothing
-            'next' => ['?division=12', 'Table 13 of 13', 'Family and Friends', 'league-division-12', ['12'], ['false', 'true']],
-            'nextAtTheEnd' => ['?division=12', 'Table 13 of 13', 'Family and Friends', 'league-division-12', ['12'], ['false', 'true']],
-            'previous' => ['?division=11', 'Your division · 12 of 13', 'Newcomers South', 'league-division-11', ['11'], ['false', 'false']],
-            'overall' => ['?division=overall', 'Table 1 of 13', 'Overall', 'league-division-overall', ['overall'], ['true', 'false']],
-            'chosen' => ['?division=3', 'Table 4 of 13', 'Advanced South', 'league-division-3', ['3'], ['false', 'false']],
+            'next' => ['?division=12', 'Division 12 of 12', 'Family and Friends', 'league-division-12', ['12'], ['false', 'true']],
+            'nextAtTheEnd' => ['?division=12', 'Division 12 of 12', 'Family and Friends', 'league-division-12', ['12'], ['false', 'true']],
+            'previous' => ['?division=11', 'Your division · 11 of 12', 'Newcomers South', 'league-division-11', ['11'], ['false', 'false']],
+            'overall' => ['?division=overall', '24 players', 'Overall', 'league-division-overall', ['overall'], ['true', 'false']],
+            'chosen' => ['?division=3', 'Division 3 of 12', 'Advanced South', 'league-division-3', ['3'], ['false', 'false']],
             'steps' => 1,
             'languages' => '?division=3',
             'newTab' => [false, '?division=3'],
@@ -157,7 +159,7 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
             'sameIsNoChange' => false,
             'whileTheListIsOpen' => [false, 0, 1],
             'newIsAChange' => true,
-            'afterTheSwap' => ['?division=3', 'Table 4 of 13', 'Advanced South', 'league-division-3', ['3'], ['false', 'false']],
+            'afterTheSwap' => ['?division=3', 'Division 3 of 12', 'Advanced South', 'league-division-3', ['3'], ['false', 'false']],
             'switch' => ['?division=2', null, null, 'league-division-2', ['2'], []],
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

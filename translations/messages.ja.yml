@@ -20651,7 +20651,6 @@ league_public:
     choose:
         own: "あなたのディビジョン · %number%/%count%"
         division: "ディビジョン %number%/%count%"
-        table: "順位表 %number%/%count%"
         previous: "前のディビジョン"
         next: "次のディビジョン"
     yours:

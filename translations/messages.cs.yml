@@ -20658,7 +20658,6 @@ league_public:
     choose:
         own: "Tvoje divize · %number% z %count%"
         division: "Divize %number% z %count%"
-        table: "Tabulka %number% z %count%"
         previous: "Předchozí divize"
         next: "Další divize"
     yours:

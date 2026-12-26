@@ -20659,7 +20659,6 @@ league_public:
     choose:
         own: "Deine Division · %number% von %count%"
         division: "Division %number% von %count%"
-        table: "Tabelle %number% von %count%"
         previous: "Vorherige Division"
         next: "Nächste Division"
     yours:

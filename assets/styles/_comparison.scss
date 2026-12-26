@@ -401,6 +401,11 @@ $cmp-bleed: 1rem;
         --small-table-side: .875rem;
         --small-table-gap: .625rem;
         font-size: .9375rem;
+
+        // The name takes what is left: without this Japanese heads stand one letter under the other
+        thead th {
+            white-space: nowrap;
+        }
     }
 
     &__pos {

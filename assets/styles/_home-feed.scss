@@ -2335,6 +2335,12 @@ $hf-moment-beside: 576px;
     border-bottom: 1px solid $border-color;
 }
 
+// Its words follow it, like a fold's (_fold.scss): "Show all 5 finishes" closed, "Show less" open
+.hf-expand[open] > summary.hf-show-all .fold-when-closed,
+.hf-expand:not([open]) > summary.hf-show-all .fold-when-open {
+    display: none;
+}
+
 @media (max-width: 459.98px) {
     .hf-list > .hf-card .hf-expand > summary.hf-show-all {
         margin-inline: -1rem;

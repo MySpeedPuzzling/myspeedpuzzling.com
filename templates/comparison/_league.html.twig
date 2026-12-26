@@ -11,7 +11,8 @@
                 <th scope="col" class="cmp-league__pos">#</th>
                 <th scope="col" class="cmp-league__subject">{{ ('comparison.league.subject_' ~ this.activeKind.value)|trans }}</th>
                 <th scope="col">{{ 'comparison.league.wins'|trans }}</th>
-                <th scope="col">{{ 'comparison.league.solved'|trans }}</th>
+                {# With a try picked it counts the puzzles that have that try, not every solved one #}
+                <th scope="col">{{ ('comparison.league.' ~ (this.criteria.times.value == 'best' ? 'solved' : 'puzzles'))|trans }}</th>
                 <th scope="col">{{ 'comparison.league.gap'|trans }}</th>
             </tr>
         </thead>

@@ -28,7 +28,7 @@ everything about revenue lives under the new section.
   iOS app, Android app, web on iPhone / Android / a computer; set once by the sign-up), like the store subscriptions
   list. The website's own free trial (`membership.trial_*`) is no subscription and is not here (Free trial tab).
 - Platform colours (checked for colour-blind separation in this stack order): vouchers `#d6589a`, web `#e8912a`,
-  iOS `#4e54c8`, Android `#3aa76d`.
+  iOS `#4e54c8`, Android `#3aa76d`. The web's sign beside a number is darker, in the orange of words (`.text-warning`).
 
 ## Where the numbers come from - the page never calls Stripe
 

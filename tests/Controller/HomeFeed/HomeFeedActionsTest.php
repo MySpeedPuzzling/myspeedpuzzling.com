@@ -140,6 +140,10 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertCount(1, $frame, 'The busy card of 6 finishes has no lazy rows.');
         self::assertCount(0, $frame->filter('a'), 'The rows came with the page.');
         self::assertSame('_top', $frame->attr('target'));
+        // One of the two is shown (_home-feed.scss): what the line does closed, and what it does open
+        $line = $crawler->filter('#home-feed article.hf-card-busy details.hf-expand > summary');
+        self::assertSame('Show all 6 puzzles', $line->filter('.fold-when-closed')->text());
+        self::assertSame('Show less', $line->filter('.fold-when-open')->text());
 
         $this->startCountingQueries($browser);
         $rows = $browser->request('GET', (string) $frame->attr('src'));

@@ -18,7 +18,8 @@
 {% macro platform_icon(platform, colors) -%}
     {%- set icons = {web: 'bi-globe2', ios: 'bi-apple', android: 'bi-android2'} -%}
     {%- set names = {web: 'Web', ios: 'iOS', android: 'Android'} -%}
-    <i class="bi {{ icons[platform] }}" style="color: {{ colors[platform] }}" title="{{ names[platform] }}" aria-label="{{ names[platform] }}"></i>
+    {#- The web's orange is made for the charts; as a small sign it is the orange of words (_moderators.scss) -#}
+    <i class="bi {{ icons[platform] }}{{ platform == 'web' ? ' text-warning' }}" style="color: {{ colors[platform] }}" title="{{ names[platform] }}" aria-label="{{ names[platform] }}"></i>
 {%- endmacro %}
 
 {#

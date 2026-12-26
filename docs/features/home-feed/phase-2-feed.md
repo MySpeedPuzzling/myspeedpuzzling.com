@@ -1560,7 +1560,7 @@ the card's full width, a person moves to the next line whole, a name wraps insid
 - *"Show all", "B4 with smaller text":* every busy and puzzle-group card ends in a full-width footer row under a
   hairline - "Show all 42 puzzles ⌄" (a player's session) / "Show all 5 finishes ⌄" (a puzzle group, with its faces),
   centred, 13 px, medium weight, primary ink, 44 px to tap; the count is the card's results (the line above says the
-  same). Open, the row stays above the rows with a hairline under it. 6 locales with plurals
+  same). Open, the row stays above the rows with a hairline under it and says "Show less". 6 locales with plurals
   (`home_feed.card.show_all_puzzles` / `show_all_finishes`).
 
 **Follow-ups 2026-12-24 (the chips row trembled in the iOS app).** "The sticky panel in the feed is jumping by 1 pixel

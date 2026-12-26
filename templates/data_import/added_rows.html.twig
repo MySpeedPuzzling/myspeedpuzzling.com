@@ -48,7 +48,7 @@
         {# One row at a time - or several with one Undo #}
         <p class="mb-3">
             {% if selecting %}
-                <a href="{{ path('data_import_added', here|filter((value, key) => key != 'select')|merge({page: page})) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-select-off" rel="nofollow">{{ 'data_import.after.list.select_off'|trans }}</a>
+                <a href="{{ path('data_import_added', here|filter((value, key) => key != 'select')|merge({page: page})) }}" class="link-button link-button--quiet d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-select-off" rel="nofollow">{{ 'data_import.after.list.select_off'|trans }}</a>
             {% elseif rows is not empty %}
                 <a href="{{ path('data_import_added', here|merge({select: 1, page: page})) }}" class="d-inline-flex align-items-center" style="min-height: 44px;" data-testid="import-added-select" rel="nofollow"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'data_import.after.list.select'|trans }}</a>
             {% endif %}

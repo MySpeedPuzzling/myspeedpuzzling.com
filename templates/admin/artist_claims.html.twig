@@ -48,7 +48,7 @@
                     <div class="small text-muted text-end">
                         by <a class="name-link" href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
                         <span class="text-muted">#{{ claim.playerCode|upper }}</span><br>
-                        {{ claim.createdAt|date('Y-m-d H:i') }}
+                        {{ claim.createdAt|format_datetime('medium', 'short') }}
                     </div>
                 </div>
 
@@ -92,7 +92,7 @@
                             <div class="happened-head"><span class="happened-what"><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></span></div>
                             <div class="happened-more facts-line facts-line--auto">
                                 <a class="name-link" href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a>
-                                <span>Since {{ row.since|date('Y-m-d') }}</span>
+                                <span>Since {{ row.since|format_date('medium') }}</span>
                             </div>
                         </div>
                         <form method="post" action="{{ path('admin_artist_maintainer_remove', {artistId: row.artistId, playerId: row.playerId}) }}" data-turbo-confirm="Remove {{ player_display_name(row.playerName, row.playerCode) }} from {{ row.artistName }}?">
@@ -119,7 +119,7 @@
                                 {{ claim.isRequest ? 'New page' : 'Claim' }}:
                                 {% if claim.artistSlug is not null %}<a href="{{ path('artist_detail', {slug: claim.artistSlug}) }}">{{ claim.displayName }}</a>{% else %}{{ claim.displayName }}{% endif %}
                             </span>
-                            <span class="happened-when">{{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }}</span>
+                            <span class="happened-when">{{ claim.decidedAt is not null ? claim.decidedAt|format_date('medium') }}</span>
                         </div>
                         <div class="happened-more facts-line facts-line--auto">
                             <a class="name-link" href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>

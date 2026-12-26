@@ -15,6 +15,7 @@ use Intervention\Image\ImageManager;
 use Intervention\Image\MediaType;
 use Intervention\Image\Typography\FontFactory;
 use SpeedPuzzling\Web\Entity\Voucher;
+use SpeedPuzzling\Web\Value\ShortDate;
 use SpeedPuzzling\Web\Value\VoucherType;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -95,7 +96,7 @@ readonly final class GenerateVoucherImage
         });
 
         // Add validity date - positioned on the left side, rotated text
-        $validityText = $voucher->validUntil->format('d.m.Y');
+        $validityText = ShortDate::day($voucher->validUntil, 'en');
         $image = $image->text($validityText, 362, 760, function (FontFactory $font): void {
             $font->filename(self::FONT_BOLD_PATH);
             $font->color('#000000');

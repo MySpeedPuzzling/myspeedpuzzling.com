@@ -182,7 +182,7 @@
                                     <small>{{ action.reason }}</small>
                                 {% endif %}
                                 {% if action.expiresAt %}
-                                    <br><small class="text-muted">Expires: {{ action.expiresAt|date('Y-m-d H:i') }}</small>
+                                    <br><small class="text-muted">Expires: {{ action.expiresAt|format_datetime('medium', 'short') }}</small>
                                 {% endif %}
                             </div>
                         {% endfor %}

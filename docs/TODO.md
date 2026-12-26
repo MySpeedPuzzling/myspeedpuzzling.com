@@ -56,6 +56,11 @@ that would otherwise be forgotten. Newest section on top.
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
   `name-link` (dark, no line), today they have the red of a link
+- [ ] After 28 February: English dates as on the rest of the site ("8 Oct 2026", "19:30") on the pages of online events, the displays,
+  the projector stopwatch, the embeds and analytics studio. `AS_BEFORE` in `DateLocale` and its cases in `EnglishDatesTest` go, and the
+  scripts take `dateLocale()` of `date_locale.js`: `displays/render.js`, `online/compete_flow.js`, `online/next_round_panel.js`,
+  `online/profile_panel.js`, `online/round_puzzle.js`, `online_control_controller.js`, `online_review_controller.js`,
+  `live_results_controller.js`, `live_entry_page.js`, `standing_live_controller.js`, `standing_embed.js`, `analytics-studio/format.js`
 - [ ] After 28 February, with the online part: "Start at" in the control room cuts off the seconds. The field and its
   `.date-picker-box` take `width: 18rem; max-width: 100%`, the form `min-width: 0` (without it the form grew out of its card
   at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the

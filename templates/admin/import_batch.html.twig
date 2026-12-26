@@ -10,8 +10,8 @@
     <h1 class="h3 mb-2">Batch of {{ batch.player_name }}</h1>
     <p class="text-muted mb-3">
         <a class="name-link" href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a> · {{ batch.file_name }} ·
-        started {{ batch.started_at|date('d.m.Y H:i') }} UTC{% if batch.finished_at is not null %} · finished {{ batch.finished_at|date('d.m.Y H:i') }} UTC{% endif %}
-        {% if batch.undone_at is not null %} · <span class="badge bg-secondary">undone {{ batch.undone_at|date('d.m.Y H:i') }}</span>{% endif %}
+        started {{ batch.started_at|format_datetime('medium', 'short') }} UTC{% if batch.finished_at is not null %} · finished {{ batch.finished_at|format_datetime('medium', 'short') }} UTC{% endif %}
+        {% if batch.undone_at is not null %} · <span class="badge bg-secondary">undone {{ batch.undone_at|format_datetime('medium', 'short') }}</span>{% endif %}
     </p>
 
     <div class="row g-3 mb-4" data-testid="import-batch-counts">

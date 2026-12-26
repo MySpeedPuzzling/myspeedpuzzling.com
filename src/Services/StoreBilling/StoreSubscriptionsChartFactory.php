@@ -110,7 +110,7 @@ final readonly class StoreSubscriptionsChartFactory
         $chart = $this->chartBuilder->createChart($type);
 
         $chart->setData([
-            'labels' => array_map(static fn (string $day): string => (new DateTimeImmutable($day))->format('j. n.'), $days),
+            'labels' => array_map(static fn (string $day): string => (new DateTimeImmutable($day))->format('j M'), $days),
             'datasets' => $datasets,
         ]);
 

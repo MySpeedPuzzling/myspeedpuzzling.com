@@ -42,7 +42,7 @@
             <dd class="col-sm-8 col-lg-9">
                 {{ include('admin/store_subscriptions/_store_icon.html.twig', {store: subscription.store}) }} {{ store_name }}
                 {% if subscription.environment == 'sandbox' %}<span class="text-muted">- bought in a test app, no money</span>
-                {% elseif subscription.marked_as_test_at %}<span class="text-muted">- a real purchase, marked as a test by hand on {{ subscription.marked_as_test_at|date('j M Y', 'UTC') }}</span>{% endif %}
+                {% elseif subscription.marked_as_test_at %}<span class="text-muted">- a real purchase, marked as a test by hand on {{ subscription.marked_as_test_at|format_date('medium', timezone: 'UTC') }}</span>{% endif %}
             </dd>
 
             <dt class="col-sm-4 col-lg-3 text-muted fw-normal">Plan</dt>
@@ -75,11 +75,11 @@
 
             {% if subscription.started_at %}
                 <dt class="col-sm-4 col-lg-3 text-muted fw-normal">Bought on</dt>
-                <dd class="col-sm-8 col-lg-9" title="{{ subscription.started_at|date('j M Y, H:i', 'UTC') }} UTC">{{ subscription.started_at|date('j M Y', 'UTC') }} <span class="text-muted">· {{ subscription.started_at|ago(null, 'en') }}</span></dd>
+                <dd class="col-sm-8 col-lg-9" title="{{ subscription.started_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC">{{ subscription.started_at|format_date('medium', timezone: 'UTC') }} <span class="text-muted">· {{ subscription.started_at|ago(null, 'en') }}</span></dd>
             {% endif %}
 
             <dt class="col-sm-4 col-lg-3 text-muted fw-normal">Last checked with the store</dt>
-            <dd class="col-sm-8 col-lg-9 mb-0" title="{{ subscription.last_synced_at|date('j M Y, H:i', 'UTC') }} UTC">{{ subscription.last_synced_at|ago(null, 'en') }} <span class="text-muted">- the state above is the store's answer from then</span></dd>
+            <dd class="col-sm-8 col-lg-9 mb-0" title="{{ subscription.last_synced_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC">{{ subscription.last_synced_at|ago(null, 'en') }} <span class="text-muted">- the state above is the store's answer from then</span></dd>
         </dl>
     </div>
 
@@ -130,7 +130,7 @@
             <ul class="mb-0 fs-sm" data-testid="store-subscription-owner-history">
                 {% for move in owner_history %}
                     <li>
-                        <span title="{{ move.at|date('j M Y, H:i', 'UTC') }} UTC">{{ move.at|date('j M Y', 'UTC') }}</span>:
+                        <span title="{{ move.at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC">{{ move.at|format_date('medium', timezone: 'UTC') }}</span>:
                         {% if move.from_player_id %}<a class="name-link" href="{{ path('player_profile', {playerId: move.from_player_id}) }}">{{ move.from_player_id|slice(0, 8) }}…</a>{% else %}nobody (deleted / no player){% endif %}
                         &rarr; <a class="name-link" href="{{ path('player_profile', {playerId: move.to_player_id}) }}">{{ move.to_player_id|slice(0, 8) }}…</a>
                         <span class="text-muted">({{ move.reason }})</span>
@@ -150,7 +150,7 @@
             <ul class="list-unstyled mb-0 fs-sm" data-testid="store-subscription-notifications">
                 {% for notification in notifications %}
                     <li class="d-flex flex-wrap align-items-baseline gap-2 py-1{{ not loop.last ? ' border-bottom' }}">
-                        <span class="text-muted text-nowrap" style="min-width: 7.5rem" title="Received {{ notification.received_at|date('j M Y, H:i', 'UTC') }} UTC">{{ notification.received_at|date('j M Y, H:i', 'UTC') }}</span>
+                        <span class="text-muted text-nowrap" style="min-width: 7.5rem" title="Received {{ notification.received_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC">{{ notification.received_at|format_datetime('medium', 'short', timezone: 'UTC') }}</span>
                         <span class="fw-medium">{{ notification.label }}</span>
                         <code class="fs-xs text-muted">{{ notification.type }}{% if notification.subtype %} / {{ notification.subtype }}{% endif %}</code>
                         {% if notification.outcome != 'synced' %}<span class="badge bg-{{ notification.outcome_text.tone }}{{ notification.outcome_text.tone == 'warning' ? ' text-dark' }}">{{ notification.outcome_text.label }}</span>{% endif %}

@@ -157,10 +157,10 @@
             {% set numbers = [{
                 label: 'statistics.page.records.biggest'|trans,
                 value: 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|plain_number}),
-                sub: (records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans) ~ ' · ' ~ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'medium'),
+                sub: (records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans) ~ ' · ' ~ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'compact'),
             }] %}
             {% if records.busiestDay is not null %}
-                {% set busiest_sub %}{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}{% endset %}
+                {% set busiest_sub %}{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'compact') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}{% endset %}
                 {% set numbers = numbers|merge([{
                     label: 'statistics.page.records.busiest_day'|trans,
                     value: 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|plain_number}),

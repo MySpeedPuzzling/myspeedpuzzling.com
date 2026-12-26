@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Events\OauthIdentityLinked;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -67,7 +68,7 @@ final readonly class NotifyWhenOauthIdentityLinked
             ->context([
                 'providerName' => $providerName,
                 'accountEmail' => $userAccount->email,
-                'linkedAt' => $event->linkedAt->setTimezone(new \DateTimeZone('UTC'))->format('d.m.Y H:i') . ' UTC',
+                'linkedAt' => ShortDate::dayAndTime($event->linkedAt->setTimezone(new \DateTimeZone('UTC')), $locale) . ' UTC',
                 'manageUrl' => $this->urlGenerator->generate(
                     'settings_security',
                     ['_locale' => $locale],

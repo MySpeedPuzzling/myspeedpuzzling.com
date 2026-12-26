@@ -11,9 +11,9 @@
             {{ own_icon('cal', 'line', 'bi') }}
             <span>
                 {%- if season.lastDay and season.lastDay != season.firstDay -%}
-                    {{ season.firstDay|format_date('medium', timezone: 'UTC') }} – {{ season.lastDay|format_date('medium', timezone: 'UTC') }}
+                    {{ events_date_range(season.firstDay, season.lastDay, 'yMMMd') }}
                 {%- else -%}
-                    {{ season.firstDay|format_date('medium', timezone: 'UTC') }}
+                    {{ season.firstDay|events_date('yMMMd') }}
                 {%- endif -%}
                 , {{ 'league_public.facts.weeks'|league_trans({'%count%': season.weeks}) }}
                 {%- if season.weekday and season.time -%}

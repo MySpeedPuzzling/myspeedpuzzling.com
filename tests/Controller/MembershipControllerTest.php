@@ -134,7 +134,7 @@ final class MembershipControllerTest extends WebTestCase
         $browser->request('GET', '/en/membership');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('.card-body', 'Moves to the monthly plan on May 1, 2027.');
+        $this->assertSelectorTextContains('.card-body', 'Moves to the monthly plan on 1 May 2027.');
         $this->assertSelectorNotExists('form[action="/en/membership/switch-plan"]');
         $this->assertSelectorTextContains('form[action="/en/membership/keep-plan"] button', 'Keep the yearly plan');
     }

@@ -588,7 +588,7 @@ final class MyDataEditRowTest extends WebTestCase
         $day = TestClock::now()->modify('-40 days');
         $answer = $this->cell($browser, $url, ['column' => 'date', 'from' => $today, 'value' => $day->format('Y-m-d')]);
         self::assertResponseIsSuccessful();
-        self::assertSame(['value' => $day->format('Y-m-d'), 'text' => $day->format('d.m.Y')], $answer['cells']['date']);
+        self::assertSame(['value' => $day->format('Y-m-d'), 'text' => '4 Sept 2026'], $answer['cells']['date']);
         self::assertSame($day->format('Y-m-d'), substr((string) $this->stored($timeId)['finished_at'], 0, 10));
 
         $answer = $this->cell($browser, $url, ['column' => 'first_try', 'from' => '0', 'value' => '1']);

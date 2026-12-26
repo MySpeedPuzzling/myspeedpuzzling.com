@@ -28,7 +28,7 @@ final class NotifyWhenMembershipStartedTest extends TestCase
         $email = $this->emailSentFor($membership);
 
         self::assertSame('emails/free_trial_started.html.twig', $email->getHtmlTemplate());
-        self::assertSame('30.09.2026', $email->getContext()['trialEndsAt']);
+        self::assertSame('30 Sept 2026', $email->getContext()['trialEndsAt']);
     }
 
     public function testGrantedMembershipEmailCarriesTheDateItRunsUntil(): void
@@ -38,7 +38,7 @@ final class NotifyWhenMembershipStartedTest extends TestCase
         $email = $this->emailSentFor($membership);
 
         self::assertSame('emails/membership_granted.html.twig', $email->getHtmlTemplate());
-        self::assertSame('24.12.2026', $email->getContext()['membershipExpiresAt']);
+        self::assertSame('24 Dec 2026', $email->getContext()['membershipExpiresAt']);
     }
 
     public function testAGrantThatHasEndedAlreadyIsNoNews(): void

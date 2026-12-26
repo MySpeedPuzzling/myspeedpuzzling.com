@@ -73,7 +73,9 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame('Pair', $crawler->filter('.lg-col-team')->first()->text());
         // The season facts: the teams not removed (Paper Moons is) in the divisions, the home
         self::assertStringContainsString('8 pairs in 2 divisions', $crawler->filter('[data-league-fact="teams"]')->text());
-        self::assertStringContainsString('5 weeks', $crawler->filter('[data-league-fact="dates"]')->text());
+        $dates = $crawler->filter('[data-league-fact="dates"]')->text();
+        self::assertStringContainsString('5 weeks', $dates);
+        self::assertSame(1, preg_match_all('/\b20\d\d\b/', $dates), 'The year stands once: "9 Sept – 7 Oct 2026"');
         self::assertStringContainsString(LeagueFixture::SERIES_BROOKFIELD_NAME, $crawler->filter('[data-league-fact="home"]')->text());
         // Every row once in the grid and once as a phone row (a season of up to 8 weeks)
         self::assertCount(2, $crawler->filter('[data-league-phone-rows]'));

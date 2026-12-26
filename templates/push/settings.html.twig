@@ -119,7 +119,7 @@
                                             {{ include('_label.html.twig', {kind: 'you', label: 'native_app.push.phones.this_phone'|trans}, with_context = false) }}
                                         {% endif %}
                                     </span>
-                                    <span class="ns-row-help">{{ 'native_app.push.phones.last_registered'|trans({'%date%': phone.last_seen_at|date('Y-m-d')}) }}</span>
+                                    <span class="ns-row-help">{{ 'native_app.push.phones.last_registered'|trans({'%date%': app.request.locale == 'en' ? phone.last_seen_at|format_date('medium') : phone.last_seen_at|date('Y-m-d')}) }}</span>
                                 </span>
                                 <form method="post" action="{{ path('push_device_remove', {deviceId: phone.id}) }}" class="m-0">
                                     <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PushNotificationSettingsController::CSRF_TOKEN_ID')) }}">

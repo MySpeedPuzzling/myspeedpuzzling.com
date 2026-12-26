@@ -99,8 +99,8 @@
                                 <span class="badge bg-secondary text-dark ms-1">internal API</span>
                             {% endif %}
                         </h3>
-                        <time class="small text-muted text-nowrap" datetime="{{ entry.at|date('c') }}" title="{{ entry.at|date('Y-m-d H:i:s') }} UTC">
-                            {{ entry.at|date('j M Y, H:i') }}
+                        <time class="small text-muted text-nowrap" datetime="{{ entry.at|date('c') }}" title="{{ entry.at|format_datetime('medium', 'medium') }} UTC">
+                            {{ entry.at|format_datetime('medium', 'short') }}
                         </time>
                     </div>
 
@@ -241,8 +241,8 @@
                             <i class="bi bi-plus-circle text-muted me-1" aria-hidden="true"></i>
                             Added
                         </h3>
-                        <time class="small text-muted text-nowrap" datetime="{{ puzzle.addedAt|date('c') }}" title="{{ puzzle.addedAt|date('Y-m-d H:i:s') }} UTC">
-                            {{ puzzle.addedAt|date('j M Y, H:i') }}
+                        <time class="small text-muted text-nowrap" datetime="{{ puzzle.addedAt|date('c') }}" title="{{ puzzle.addedAt|format_datetime('medium', 'medium') }} UTC">
+                            {{ puzzle.addedAt|format_datetime('medium', 'short') }}
                         </time>
                     </div>
                     {% if puzzle.addedById is not null %}

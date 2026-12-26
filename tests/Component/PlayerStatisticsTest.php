@@ -208,13 +208,13 @@ final class PlayerStatisticsTest extends WebTestCase
         $clock = $this->clock();
         self::assertInstanceOf(MockClock::class, $clock);
 
-        self::assertSame(['October 2026', 'vs September 1–14'], $this->month($client));
+        self::assertSame(['October 2026', "vs 1–\u{2060}14\u{00A0}September"], $this->month($client));
 
         // The 1st of a month: one day against one day
         $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, '2026-09-01 12:00:00');
         $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, '2026-10-01 10:00:00');
         $clock->modify('2026-10-01 12:00:00');
-        self::assertSame(['October 2026', 'vs Sep 1, 2026'], $this->month($client));
+        self::assertSame(['October 2026', 'vs 1 Sept 2026'], $this->month($client));
     }
 
     public function testAFilterMatchingNothingKeepsTheScopeSwitchAndOffersClearing(): void

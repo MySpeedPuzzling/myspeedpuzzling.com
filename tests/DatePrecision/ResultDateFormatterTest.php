@@ -7,10 +7,13 @@ namespace SpeedPuzzling\Web\Tests\DatePrecision;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Contracts\Translation\LocaleAwareInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -25,7 +28,7 @@ final class ResultDateFormatterTest extends KernelTestCase
     public static function locales(): iterable
     {
         //                  day, numeric    day, medium        month, numeric  month, medium     year
-        yield 'en' => ['en', '15.03.2021', 'Mar 15, 2021', 'Mar 2021', 'March 2021', '2021'];
+        yield 'en' => ['en', '15 Mar 2021', '15 Mar 2021', 'Mar 2021', 'March 2021', '2021'];
         yield 'cs' => ['cs', '15.03.2021', '15. 3. 2021', 'březen 2021', 'březen 2021', '2021'];
         yield 'de' => ['de', '15.03.2021', '15.03.2021', 'März 2021', 'März 2021', '2021'];
         yield 'es' => ['es', '15.03.2021', '15 mar 2021', 'mar 2021', 'marzo de 2021', '2021'];
@@ -60,6 +63,42 @@ final class ResultDateFormatterTest extends KernelTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function newYear(): iterable
+    {
+        yield 'en' => ['en', '31 Dec', '31 Dec 2026'];
+        yield 'cs' => ['cs', '31. 12.', '31. 12. 2026'];
+        yield 'de' => ['de', '31. Dez.', '31. Dez. 2026'];
+        yield 'es' => ['es', '31 dic', '31 dic 2026'];
+        yield 'fr' => ['fr', '31 déc.', '31 déc. 2026'];
+        yield 'ja' => ['ja', '12月31日', '2026年12月31日'];
+    }
+
+    /**
+     * Lists leave the year out while it is this one: a result of 31 December gets its year back at midnight in Prague, and
+     * one of 1 January loses it then.
+     */
+    #[DataProvider('newYear')]
+    public function testTheYearComesBackAtNewYear(string $locale, string $thisYear, string $lastYear): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $clock = new MockClock('2026-12-31 22:59:59 UTC');
+        $formatter = new ResultDateFormatter($container->get(TranslatorInterface::class), $clock, $container->get(DateLocale::class));
+        $result = new DateTimeImmutable('2026-12-31 20:00:00', new DateTimeZone('UTC'));
+        $shown = static fn (DateTimeImmutable $day): string => str_replace(["\u{00A0}", "\u{202F}"], ' ', $formatter->format($day, DatePrecision::Day, ResultDateFormatter::STYLE_COMPACT, $locale));
+
+        self::assertSame($thisYear, $shown($result));
+        self::assertStringContainsString('2027', $shown($result->modify('+1 day')));
+
+        $clock->modify('+1 second');
+
+        self::assertSame($lastYear, $shown($result));
+        self::assertStringNotContainsString('2027', $shown($result->modify('+1 day')));
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function localeCodes(): iterable
@@ -70,8 +109,8 @@ final class ResultDateFormatterTest extends KernelTestCase
     }
 
     /**
-     * Nothing changes for a result that knows its day: `result_date()` prints what `|date('d.m.Y')` and
-     * `|format_date('medium')` printed - also for a result saved with a time of day through the API, which Twig moves
+     * Nothing changes for a result that knows its day: `result_date()` prints what `|date('d.m.Y')` (in English the same
+     * day as "15 Mar 2021") and `|format_date('medium')` print - also for a result saved with a time of day through the API, which Twig moves
      * into its own zone.
      */
     #[DataProvider('localeCodes')]
@@ -88,7 +127,7 @@ final class ResultDateFormatterTest extends KernelTestCase
                 $date = new DateTimeImmutable($moment, new DateTimeZone('UTC'));
 
                 self::assertSame(
-                    $twig->createTemplate("{{ date|date('d.m.Y') }}|{{ date|format_date('medium') }}|{{ date|date('Y-m-d') }}")->render(['date' => $date]),
+                    $twig->createTemplate(($locale === 'en' ? "{{ date|format_date('medium') }}" : "{{ date|date('d.m.Y') }}") . "|{{ date|format_date('medium') }}|{{ date|date('Y-m-d') }}")->render(['date' => $date]),
                     $twig->createTemplate("{{ result_date(date) }}|{{ result_date(date, null, 'medium') }}|{{ result_date_machine(date) }}")->render(['date' => $date]),
                     $locale . ' ' . $moment,
                 );

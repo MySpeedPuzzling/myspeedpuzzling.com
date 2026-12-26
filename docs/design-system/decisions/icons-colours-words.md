@@ -125,10 +125,16 @@ something:
 - **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
 - **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
 
-### Dates and the time of day in English (`wrd`, 26 December, being built)
+### Dates and the time of day (`wrd`, 26 December, live)
 
-- **What:** "8 Oct 2026", without the year when it is this year; "19:30".
+- **What:** his pick: "8 Oct 2026", this year "8 Oct"; "19:30". A full month stays full: "8 October 2026". In lists of
+  results and loans every language leaves this year out (`result_date(…, 'compact')`), and a range names its year once.
+- **Keeps its year:** what one needs to understand it (vouchers, membership, payments, moderators' pages), a single result on its
+  own page, and My data: a table over many years that people read and export like a spreadsheet.
 - **Why this one:** ours: 08.10. is August for an American and October for a European. Other languages keep their own way.
+- **In code:** British English for dates, one place decides: `DateLocale` (Twig's `format_date` asks it) and
+  `date_locale.js`; `ShortDate` where a language writes numbers. The pages of online events follow after February
+  (`docs/TODO.md`); examples of what one may type keep "6 pm".
 
 ### Thousands (`thou`, 26 December, live)
 

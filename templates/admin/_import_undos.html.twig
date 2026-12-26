@@ -21,7 +21,7 @@
     {% set collection %}-{{ undo.collection_items_removed }}{% if undo.collection_items_kept > 0 %} <small class="text-muted">({{ undo.collection_items_kept }} kept)</small>{% endif %}{% endset %}
     {% set failed %}<span{% if undo.rows_failed > 0 %} class="text-danger fw-bold"{% endif %}>{{ undo.rows_failed }}</span>{% endset %}
     {% set rows = rows|merge([{
-        at: undo.started_at|date('d.m.Y H:i'),
+        at: undo.started_at|format_datetime('medium', 'short'),
         player: player,
         what: what,
         asked_by: asked_by,

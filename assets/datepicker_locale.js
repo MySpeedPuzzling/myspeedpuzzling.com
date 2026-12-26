@@ -12,6 +12,7 @@
 //   the form's format) - the iOS wheel or calendar sheet, Android's Material dialog. With a mouse the calendar above.
 //   Jan 2026-12-12: native where people tap, our calendar where they click.
 
+import { dateLocale } from './date_locale.js';
 import { readAsMorning, typedClockTime } from './typed_clock_time.js';
 
 // CLDR weekData `firstDay` (ICU 78 / CLDR 48) for browsers without week info on Intl.Locale (Firefox): the regions
@@ -70,16 +71,6 @@ export function firstDayOfWeek(visitorLocale, pageLang) {
     }
 }
 
-/**
- * The locale the field shows dates in (EventsPageDates::dateLocale(), dateLocale() of events_index.js): the page's,
- * English as en-GB.
- */
-export function displayLocale(pageLang) {
-    const locale = String(pageLang || '').replace('_', '-');
-
-    return locale === 'en' ? 'en-GB' : (locale || undefined);
-}
-
 const DAY = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
 // 24 hours, two-digit, like the pickers' `time_24hr` and the events pages' times
 const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
@@ -93,7 +84,7 @@ const SECONDS = { second: '2-digit' };
 export function formatShown(date, pageLang, withTime = false, withSeconds = false) {
     const parts = withTime ? { ...DAY, ...TIME, ...(withSeconds ? SECONDS : {}) } : DAY;
 
-    return new Intl.DateTimeFormat(displayLocale(pageLang), parts).format(date);
+    return new Intl.DateTimeFormat(dateLocale(pageLang), parts).format(date);
 }
 
 /**

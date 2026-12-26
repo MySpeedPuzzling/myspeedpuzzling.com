@@ -11,7 +11,7 @@
             {% for try in tries.tries %}
                 {% set on = try.result.finishedAt ?? try.result.trackedAt %}
                 <li class="rp-try{{ try.isCurrent ? ' is-current' }}{{ try.shownFirst ? '' : ' recap-try-more' }}"{% if not try.shownFirst %} data-show-rest-target="row"{% endif %} data-testid="recap-try">
-                    <span class="rp-try__date">{{ result_date(on, try.result.finishedAt is null ? null : try.result.datePrecision, 'medium') }}</span>
+                    <span class="rp-try__date">{{ result_date(on, try.result.finishedAt is null ? null : try.result.datePrecision, 'compact') }}</span>
                     <span class="rp-try__bar" aria-hidden="true"><i style="width: {{ try.share }}%"></i>{% if try.savedShare > 0 %}<s style="width: calc({{ try.savedShare }}% - 2px)"></s>{% endif %}</span>
                     <span class="rp-try__time tabular-nums">{% if try.isBest %}<span title="{{ 'result_page.history.fastest'|trans }}">{{ own_icon('best', 'line', 'bi') }}<span class="visually-hidden">{{ 'result_page.history.fastest'|trans }}</span></span>{% endif %}{{ try.seconds|plainTime }}</span>
                     {#- A claimed imported event result is the event's - no edit (event-results-import README "Gates") -#}

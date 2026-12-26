@@ -184,8 +184,8 @@ final class ImportAddScreensTest extends WebTestCase
         $sample = $crawler->filter('[data-testid="import-add-sample"] [data-testid="add-row"]');
         self::assertCount(4, $sample);
         self::assertSame('Zq Review Lighthouse', self::spaced($sample->eq(0)->filter('[data-testid="add-row"] .puzzle-row-name')->text()));
-        self::assertSame('1:02:03 Mar 1, 2024 solo first try', self::spaced($sample->eq(0)->filter('.puzzle-row-more-facts')->first()->text()));
-        self::assertSame('1:30:00 Mar 2, 2024 pair with Ben <b>Bold</b>', self::spaced($sample->eq(1)->filter('.puzzle-row-more-facts')->first()->text()));
+        self::assertSame('1:02:03 1 Mar 2024 solo first try', self::spaced($sample->eq(0)->filter('.puzzle-row-more-facts')->first()->text()));
+        self::assertSame('1:30:00 2 Mar 2024 pair with Ben <b>Bold</b>', self::spaced($sample->eq(1)->filter('.puzzle-row-more-facts')->first()->text()));
         // A name's markup is text, never markup - and nothing of the file is in an address
         self::assertStringContainsString('Ben &lt;b&gt;Bold&lt;/b&gt;', (string) $this->browser->getResponse()->getContent());
         self::assertStringNotContainsString('<b>Bold</b>', (string) $this->browser->getResponse()->getContent());
@@ -829,7 +829,7 @@ SQL, ['importId' => $importId, 'now' => TestClock::FROZEN_NOW]);
         self::assertSame([$pairOfNobody, $said, $similar], array_keys($rows), 'Grouped by the reason');
         self::assertSame('Add it anyway', self::spaced($rows[$similar]->filter('[data-testid="import-not-added-anyway"]')->text()));
         // The result the question is about stands beside the row: the player's own, typed before
-        self::assertSame('Already on your profile: 0:30:00 · Jan 5, 2024 · solo', self::spaced($rows[$similar]->filter('[data-testid="import-not-added-beside"]')->text()));
+        self::assertSame('Already on your profile: 0:30:00 · 5 Jan 2024 · solo', self::spaced($rows[$similar]->filter('[data-testid="import-not-added-beside"]')->text()));
         self::assertCount(0, $rows[$said]->filter('[data-testid="import-not-added-beside"]'));
         self::assertSame('similar_result_exists', $rows[$similar]->filter('[data-testid="import-not-added-anyway"]')->attr('value'));
         self::assertCount(0, $rows[$pairOfNobody]->filter('[data-testid="import-not-added-anyway"]'));

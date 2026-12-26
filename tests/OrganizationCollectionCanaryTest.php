@@ -90,7 +90,7 @@ final class OrganizationCollectionCanaryTest extends WebTestCase
         $this->signIn($browser, self::TEAM);
         $team = $this->page($browser, self::COLLECTION_URL);
 
-        foreach (['Wombat Borrower', 'Mar 7, 2019', 'Zebra-striped note'] as $teams) {
+        foreach (['Wombat Borrower', '7 Mar 2019', 'Zebra-striped note'] as $teams) {
             self::assertStringContainsString($teams, $team, 'No canary: the team does not see it.');
             self::assertStringNotContainsString($teams, $lent);
             self::assertStringNotContainsString($teams, $guest);

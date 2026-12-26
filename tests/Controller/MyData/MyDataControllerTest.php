@@ -337,7 +337,7 @@ final class MyDataControllerTest extends WebTestCase
 
         self::assertSame('Mar 2021', trim($crawler->filter('tr[data-row-id="' . $timeId . '"] td[data-column="date"]')->text()));
         self::assertSame('2021-03', $crawler->filter('tr[data-row-id="' . $timeId . '"] td[data-column="date"] time')->attr('datetime'));
-        self::assertSame('15.03.2021', trim($crawler->filter('tr[data-row-id="' . $day . '"] td[data-column="date"]')->text()));
+        self::assertSame('15 Mar 2021', trim($crawler->filter('tr[data-row-id="' . $day . '"] td[data-column="date"]')->text()));
         self::assertStringContainsString('Mar 2021', $crawler->filter('[data-testid="my-data-item"][data-row-id="' . $timeId . '"]')->text());
     }
 

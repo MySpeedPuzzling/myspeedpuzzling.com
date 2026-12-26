@@ -39,6 +39,7 @@
  */
 
 import { escapeHtml, listLineHtml } from '../sheet_grid.js';
+import { dateLocale } from '../../date_locale.js';
 import { iconHtml } from '../sheet_icon.js';
 import { searchFieldHtml } from '../sheet_search.js';
 import {
@@ -3975,7 +3976,7 @@ export function formatDate(value, locale, withTime) {
     }
 
     try {
-        return new Intl.DateTimeFormat(locale || undefined, withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(date);
+        return new Intl.DateTimeFormat(dateLocale(locale), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(date);
     } catch (e) {
         return date.toISOString().slice(0, withTime ? 16 : 10).replace('T', ' ');
     }

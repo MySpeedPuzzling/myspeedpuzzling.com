@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use IntlDateFormatter;
 use SpeedPuzzling\Web\Results\Insights\InsightsReport;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
@@ -496,7 +497,7 @@ readonly final class InsightsChartsFactory
             return $month;
         }
 
-        $formatter = new IntlDateFormatter($this->translator->getLocale(), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $long ? 'LLLL y' : 'LLL yy');
+        $formatter = new IntlDateFormatter(DateLocale::of($this->translator->getLocale()), IntlDateFormatter::NONE, IntlDateFormatter::NONE, 'UTC', null, $long ? 'LLLL y' : 'LLL yy');
 
         return (string) $formatter->format($date);
     }

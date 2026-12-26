@@ -156,7 +156,7 @@ final class CommunityFactsTest extends WebTestCase
                 self::assertStringContainsString('Fewer than 5 puzzlers from this country', $panel->text(), $url . ' ' . $period);
             }
 
-            self::assertSame('Sep', trim($crawler->filter('#community-period-tab-last_month')->text()), $url);
+            self::assertSame('Sept', trim($crawler->filter('#community-period-tab-last_month')->text()), $url);
             self::assertCount(4, $crawler->filter('.community-most-active-empty'), $url);
         }
     }

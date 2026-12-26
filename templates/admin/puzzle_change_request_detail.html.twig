@@ -62,7 +62,7 @@
                         <p class="mb-0 text-muted small text-break" data-role="puzzle-added-by">
                             Added
                             {%- if request.puzzleAddedById is not null %} by {{ macros.player(request.puzzleAddedById, request.puzzleAddedByName, request.puzzleAddedByCode) }}{% endif %}
-                            {%- if request.puzzleAddedAt is not null %} <time datetime="{{ request.puzzleAddedAt|date('c') }}" title="{{ request.puzzleAddedAt|date('Y-m-d H:i:s') }} UTC">{{ request.puzzleAddedAt|ago }}</time>{% endif %}
+                            {%- if request.puzzleAddedAt is not null %} <time datetime="{{ request.puzzleAddedAt|date('c') }}" title="{{ request.puzzleAddedAt|format_datetime('medium', 'medium') }} UTC">{{ request.puzzleAddedAt|ago }}</time>{% endif %}
                         </p>
                     {% endif %}
                 </div>

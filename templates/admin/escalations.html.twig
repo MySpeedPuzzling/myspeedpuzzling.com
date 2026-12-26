@@ -91,7 +91,7 @@
                                     {% else %}
                                         {{ escalation.escalatedByLabel() }}
                                     {% endif %}
-                                    &bull; <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|date('Y-m-d H:i') }} UTC">{{ escalation.escalatedAt|ago }}</time>
+                                    &bull; <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|format_datetime('medium', 'short') }} UTC">{{ escalation.escalatedAt|ago }}</time>
                                 </div>
                                 {% if escalation.note %}
                                     <div class="small mt-1 fst-italic text-break" data-role="escalation-note">“{{ escalation.note }}”</div>

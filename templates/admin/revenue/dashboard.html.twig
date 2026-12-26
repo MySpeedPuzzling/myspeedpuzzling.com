@@ -29,7 +29,7 @@
     {% endfor %}
 
     <h2 class="h6 text-muted mb-2" data-testid="revenue-period-range">
-        {{ period.label }} · {{ from|date('j M Y') }}{% if from != to %} – {{ to|date('j M Y') }}{% endif %}
+        {{ period.label }} · {{ from|format_date('medium') }}{% if from != to %} – {{ to|format_date('medium') }}{% endif %}
     </h2>
     <div class="row g-2 mb-3" data-testid="revenue-period-cards">
         {{ revenue.card('new', 'New subscriptions', 'bi-person-plus', sum.new,
@@ -76,10 +76,10 @@
                                     {% if subscription.price_czk > 0 %}<span class="ms-auto text-nowrap fw-semibold">{{ revenue.czk(subscription.price_czk) }}</span>{% endif %}
                                 </div>
                                 <div class="d-flex flex-wrap text-muted" style="column-gap: .875rem">
-                                    <span class="text-nowrap">{{ subscription.started_at|date('j M, H:i', 'Europe/Prague') }}</span>
+                                    <span class="text-nowrap">{{ subscription.started_at|format_datetime(pattern: 'd MMM, HH:mm', timezone: 'Europe/Prague') }}</span>
                                     <span class="text-body">
                                         {% if subscription.status == 'trial' %}
-                                            <i class="bi bi-hourglass-split"></i> Free trial{% if subscription.trial_ends_at %} <span class="text-muted">until {{ subscription.trial_ends_at|date('j M', 'Europe/Prague') }}</span>{% endif %}
+                                            <i class="bi bi-hourglass-split"></i> Free trial{% if subscription.trial_ends_at %} <span class="text-muted">until {{ subscription.trial_ends_at|format_date(pattern: 'd MMM', timezone: 'Europe/Prague') }}</span>{% endif %}
                                         {% elseif subscription.status == 'paid' %}
                                             <i class="bi bi-check-circle-fill text-success"></i> Paying
                                         {% elseif subscription.status == 'trouble' %}
@@ -114,7 +114,7 @@
                                     <span class="ms-auto text-nowrap fw-semibold{{ payment.amount_czk < 0 ? ' text-danger' }}">{{ revenue.czk(payment.amount_czk) }}</span>
                                 </div>
                                 <div class="d-flex flex-wrap text-muted" style="column-gap: .875rem">
-                                    <span class="text-nowrap">{{ payment.paid_at|date('j M, H:i', 'Europe/Prague') }}</span>
+                                    <span class="text-nowrap">{{ payment.paid_at|format_datetime(pattern: 'd MMM, HH:mm', timezone: 'Europe/Prague') }}</span>
                                     <span class="text-body">{{ kinds[payment.kind] ?? payment.kind }}{% if payment.billing_interval %} · {{ payment.billing_interval == 'year' ? 'yearly' : 'monthly' }}{% endif %}</span>
                                     {% if payment.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: payment.player_registered_from}) }}</span>{% endif %}
                                     {% if payment.currency != 'CZK' %}<span class="ms-auto text-nowrap">{% if payment.platform != 'web' and payment.currency in store_whole_currencies %}{{ payment.amount|number_format(0, '.', ' ') }}{% else %}{{ (payment.amount / 100)|number_format(2, '.', ' ') }}{% endif %} {{ payment.currency }}</span>{% endif %}

@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\TwoFactorChanged;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -50,7 +51,7 @@ final readonly class NotifyWhenTwoFactorChanged
             ->context([
                 'key' => $key,
                 'accountEmail' => $userAccount->email,
-                'changedAt' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('d.m.Y H:i') . ' UTC',
+                'changedAt' => ShortDate::dayAndTime($this->clock->now()->setTimezone(new \DateTimeZone('UTC')), $locale) . ' UTC',
                 'manageUrl' => $this->urlGenerator->generate('settings_security', ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL),
                 'resetPasswordUrl' => $this->urlGenerator->generate('request_password_reset', [], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);

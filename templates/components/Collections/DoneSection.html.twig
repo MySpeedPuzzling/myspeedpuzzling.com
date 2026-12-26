@@ -32,7 +32,7 @@
                                     ratio: item.imageRatio,
                                     brand: item.manufacturerName,
                                     meta: [count, item.manufacturerName],
-                                    facts: [('collections.done.on.' ~ texts)|trans({'%date%': result_date(item.doneAt)})],
+                                    facts: [('collections.done.on.' ~ texts)|trans({'%date%': result_date(item.doneAt, null, 'compact')})],
                                 }, with_context = false) }}
                                 <div class="dropdown flex-shrink-0">
                                     <button class="puzzle-row-menu-button{{ is_android() ? ' puzzle-row-menu-button-android' }}" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}">

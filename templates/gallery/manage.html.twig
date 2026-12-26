@@ -204,7 +204,7 @@
                         </div>
                         <div class="gallery-manage-caption">
                             <span class="d-block text-truncate">{{ item.puzzleName }}</span>
-                            <span class="text-muted">{{ result_date(item.solvedAt, item.solvedAtPrecision) }}</span>
+                            <span class="text-muted">{{ result_date(item.solvedAt, item.solvedAtPrecision, 'compact') }}</span>
                             {% if not item.state.isShown() %}
                                 <div class="mt-1">{{ include('_label.html.twig', {kind: item.state.value == 'needs_verification' ? 'waiting' : 'private', label: ('gallery.item.' ~ item.state.value)|trans, attributes: {'data-testid': 'my-gallery-item-state', 'data-state': item.state.value}}, with_context = false) }}</div>
                             {% endif %}
@@ -217,7 +217,7 @@
                                 <button type="button" class="btn btn-sm btn-icon btn-outline-secondary btn-hit" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ item.puzzleName }}" data-testid="my-gallery-more">
                                     {{ include('_more_icon.html.twig', with_context = false) }}
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, note: result_date(item.solvedAt, item.solvedAtPrecision)}, with_context = false) }}>
+                                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: item.puzzleName, note: result_date(item.solvedAt, item.solvedAtPrecision, 'compact')}, with_context = false) }}>
                                     {% if not item.isCover and item.photos is not empty %}
                                         <li>
                                             <form method="post" action="{{ path('gallery_cover', {galleryId: gallery.galleryId, resultId: item.resultId}) }}">

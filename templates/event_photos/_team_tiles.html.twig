@@ -52,7 +52,7 @@
         </div>
         <figcaption class="rp-grid-caption">
             <a href="{{ path('player_profile', {playerId: result.playerId}) }}"{{ player_card(result.playerId, hidden: false) }}>{{ player_name }}</a>
-            <span class="text-muted"> · {{ result_date(result.solvedAt, result.solvedAtPrecision) }}</span>
+            <span class="text-muted"> · {{ result_date(result.solvedAt, result.solvedAtPrecision, 'compact') }}</span>
         </figcaption>
         <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action" data-turbo-action="replace">
             <input type="hidden" name="_token" value="{{ token }}">

@@ -9,9 +9,9 @@
             {% if purchase.buyerId %}
                 &bull; <a class="name-link" href="{{ path('player_profile', {playerId: purchase.buyerId}) }}">{{ player_display_name(purchase.buyerName, purchase.buyerCode) }}</a>
             {% endif %}
-            &bull; {{ purchase.paidAt|date('d.m.Y') }}
+            &bull; {{ purchase.paidAt|format_date('medium') }}
             {% if purchase.quantity > 1 %}&bull; 1 of {{ purchase.quantity }}{% endif %}
-            {% if purchase.refundedAt %}&bull; <span class="text-danger">refunded {{ purchase.refundedAt|date('d.m.Y') }}</span>{% endif %}
+            {% if purchase.refundedAt %}&bull; <span class="text-danger">refunded {{ purchase.refundedAt|format_date('medium') }}</span>{% endif %}
         </small>
     {% else %}
         <span class="badge bg-secondary">Issued</span>
@@ -96,7 +96,7 @@
                     <span class="badge bg-secondary">Used</span>
                 {% elseif voucher.isRevoked %}
                     <span class="badge bg-danger">Revoked</span>
-                    <small class="d-xl-block text-muted">{{ voucher.revokedAt|date('d.m.Y') }}</small>
+                    <small class="d-xl-block text-muted">{{ voucher.revokedAt|format_date('medium') }}</small>
                 {% elseif voucher.isExpired(now) %}
                     <span class="badge bg-danger">Expired</span>
                 {% else %}
@@ -118,7 +118,7 @@
                 {% if active_tab == 'used' and voucher.usedAt %}
                     {{ voucher.usedAt|ago }}
                     {% if voucher.freePeriodStartsAt and voucher.freePeriodEndsAt %}
-                        <small class="d-xl-block text-muted">Free {{ voucher.freePeriodStartsAt|date('d.m.Y') }} – {{ voucher.freePeriodEndsAt|date('d.m.Y') }}</small>
+                        <small class="d-xl-block text-muted">Free {{ voucher.freePeriodStartsAt|format_date('medium') }} – {{ voucher.freePeriodEndsAt|format_date('medium') }}</small>
                     {% endif %}
                 {% endif %}
             {% endset %}
@@ -128,7 +128,7 @@
                 origin: _self.origin(voucher),
                 value: voucher.value,
                 usage: voucher.usageDisplay,
-                until: voucher.validUntil|date('d.m.Y'),
+                until: voucher.validUntil|format_date('medium'),
                 status: status,
                 used_by: used_by,
                 used_at: used_at,

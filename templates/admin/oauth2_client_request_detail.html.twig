@@ -51,11 +51,11 @@
                 </dd>
 
                 <dt class="col-sm-4">Requested</dt>
-                <dd class="col-sm-8">{{ request.createdAt|date('j. n. Y H:i') }}</dd>
+                <dd class="col-sm-8">{{ request.createdAt|format_datetime('medium', 'short') }}</dd>
 
                 {% if request.reviewedAt is not null %}
                     <dt class="col-sm-4">Reviewed</dt>
-                    <dd class="col-sm-8">{{ request.reviewedAt|date('j. n. Y H:i') }}</dd>
+                    <dd class="col-sm-8">{{ request.reviewedAt|format_datetime('medium', 'short') }}</dd>
                 {% endif %}
 
                 {% if request.clientIdentifier is not null %}

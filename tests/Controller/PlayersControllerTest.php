@@ -164,7 +164,7 @@ final class PlayersControllerTest extends WebTestCase
 
         $tabs = $crawler->filter('[data-testid="community-period"] [role="tab"]');
         self::assertSame(['week', 'month', 'last_month', 'all_time'], $tabs->each(static fn ($tab): string => (string) $tab->attr('data-players-tabs-value-param')));
-        self::assertSame(['Week', 'Month', 'Sep', 'All time'], $tabs->each(static fn ($tab): string => trim($tab->text())), 'last month named from the stored row (TestClock: October)');
+        self::assertSame(['Week', 'Month', 'Sept', 'All time'], $tabs->each(static fn ($tab): string => trim($tab->text())), 'last month named from the stored row (TestClock: October)');
         self::assertSame('true', $crawler->filter('#community-period-tab-month')->attr('aria-selected'));
 
         foreach (['week', 'month', 'last_month', 'all_time'] as $period) {

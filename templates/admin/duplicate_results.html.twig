@@ -458,16 +458,16 @@
                                 <div class="small text-nowrap">
                                     {{ case.seconds|puzzlingTime }} ·
                                     {% if case.dayB != case.dayA %}
-                                        {{ case.dayA|date('d.m.') }} and {{ case.dayB|date('d.m.Y') }}
+                                        {{ case.dayA|format_date(pattern: 'd MMM') }} and {{ case.dayB|format_date('medium') }}
                                     {% else %}
-                                        {{ case.dayA|date('d.m.Y') }}
+                                        {{ case.dayA|format_date('medium') }}
                                     {% endif %}
                                 </div>
                             </td>
                             <td data-label="Saved">
                                 {% for copy in [{at: case.trackedAtA, tracker: case.trackerA}, {at: case.trackedAtB, tracker: case.trackerB}] %}
                                     <div class="dr-saved">
-                                        {{ copy.at|date('d.m.Y H:i:s') }}
+                                        {{ copy.at|format_datetime('medium', 'medium') }}
                                         {% if copy.tracker.id != case.playerId %}<span class="dr-by">by {{ helpers.person(copy.tracker) }}</span>{% endif %}
                                     </div>
                                 {% endfor %}
@@ -488,9 +488,9 @@
                                 <span class="fw-medium">{{ case.status.label }}</span>
                                 <span class="dr-stack-more text-nowrap">
                                     {%- if case.resolvedAt -%}
-                                        {{ case.resolvedAt|date('d.m.Y') }}, found {{ case.detectedAt|date('d.m.Y') }}
+                                        {{ case.resolvedAt|format_date('medium') }}, found {{ case.detectedAt|format_date('medium') }}
                                     {%- else -%}
-                                        since {{ case.detectedAt|date('d.m.Y') }}
+                                        since {{ case.detectedAt|format_date('medium') }}
                                     {%- endif -%}
                                 </span>
                             </td>
@@ -539,11 +539,11 @@
                                 <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}">{{ removal.puzzleName }}</a>
                                 <div class="small text-nowrap">{{ removal.seconds is not null ? removal.seconds|puzzlingTime : 'no time' }} · {{ result_date(removal.solvedAt, removal.datePrecision) }}</div>
                             </td>
-                            <td data-label="Copy saved" class="text-nowrap">{{ removal.savedAt|date('d.m.Y H:i:s') }}</td>
-                            <td data-label="Removed" class="text-nowrap">{{ removal.removedAt|date('d.m.Y H:i') }}</td>
+                            <td data-label="Copy saved" class="text-nowrap">{{ removal.savedAt|format_datetime('medium', 'medium') }}</td>
+                            <td data-label="Removed" class="text-nowrap">{{ removal.removedAt|format_datetime('medium', 'short') }}</td>
                             <td data-label="Undone" class="text-nowrap">
                                 {% if removal.undoneAt %}
-                                    <span class="dr-undone"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Undone {{ removal.undoneAt|date('d.m.Y') }}</span>
+                                    <span class="dr-undone"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Undone {{ removal.undoneAt|format_date('medium') }}</span>
                                 {% else %}
                                     <span class="dr-zero">no</span>
                                 {% endif %}

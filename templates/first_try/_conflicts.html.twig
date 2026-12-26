@@ -30,7 +30,7 @@
             <fieldset aria-labelledby="first-try-question-{{ loop.index }}">
                 {% for time in conflict.times %}
                     {% set result_words %}
-                        <strong>{{ result_date(time.solvedAt, time.datePrecision) }}</strong>
+                        <strong>{{ result_date(time.solvedAt, time.datePrecision, 'compact') }}</strong>
                         {% if time.secondsToSolve is not null %}· {{ time.secondsToSolve|puzzlingTime }}{% endif %}
                         · {{ _self.result_label(time, player_id) }}
                     {% endset %}
@@ -60,7 +60,7 @@
 
             {% if conflict.earlierUnmarkedSolvedAt is not null %}
                 <p class="fs-sm text-muted mb-2" data-testid="first-try-earlier-unmarked">
-                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'first_try.page.earlier_unmarked'|trans({'%date%': result_date(conflict.earlierUnmarkedSolvedAt)}) }}
+                    {{ own_icon('info', 'line', 'bi me-1') }}{{ 'first_try.page.earlier_unmarked'|trans({'%date%': result_date(conflict.earlierUnmarkedSolvedAt, null, 'compact')}) }}
                 </p>
             {% endif %}
 
@@ -84,14 +84,14 @@
             <div class="card card-body mb-2 py-2">
                 {{ include('review_results/_puzzle.html.twig', {puzzle: late.puzzle}, with_context = false) }}
                 <p class="fs-sm mb-2">
-                    <strong>{{ result_date(late.time.solvedAt, late.time.datePrecision) }}</strong>
+                    <strong>{{ result_date(late.time.solvedAt, late.time.datePrecision, 'compact') }}</strong>
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_label(late.time, player_id) }}
                     <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span><br>
                     {% set earlier = late.earlier %}
                     <span class="text-muted" data-testid="first-try-late-earlier">
                         {{ 'first_try.page.late_earlier'|trans }}
-                        <strong>{{ result_date(earlier.solvedAt, earlier.datePrecision) }}</strong>
+                        <strong>{{ result_date(earlier.solvedAt, earlier.datePrecision, 'compact') }}</strong>
                         · {{ earlier.secondsToSolve is not null ? earlier.secondsToSolve|puzzlingTime : 'first_try.earlier_result.no_time'|trans }}
                         · {{ result_label(earlier, player_id) }}
                         {%- if not earlier.isTrackedBy(player_id) %}

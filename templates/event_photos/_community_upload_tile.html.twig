@@ -52,13 +52,13 @@
             {%- else -%}
                 <a href="{{ path('player_profile', {playerId: photo.uploaderId}) }}"{{ player_card(photo.uploaderId, hidden: photo.isMasked) }}>{{ credit }}</a>
             {%- endif -%}
-            <span class="text-muted"> · {{ result_date(photo.uploadedAt) }}</span>
+            <span class="text-muted"> · {{ result_date(photo.uploadedAt, null, 'compact') }}</span>
         </figcaption>
         <div class="dropdown ep-upload-menu">
             <button type="button" class="btn btn-hit" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'event_photos.community.menu'|trans }}" data-testid="event-photos-upload-menu">
                 {{ include('_more_icon.html.twig', with_context = false) }}
             </button>
-            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: credit, note: result_date(photo.uploadedAt)}, with_context = false) }}>
+            <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: credit, note: result_date(photo.uploadedAt, null, 'compact')}, with_context = false) }}>
                 {%- if is_team -%}
                     <li>
                         <form method="post" action="{{ path(photo.hidden ? 'event_photo_unhide' : 'event_photo_hide', {photoId: photo.id}) }}" data-turbo-action="replace">

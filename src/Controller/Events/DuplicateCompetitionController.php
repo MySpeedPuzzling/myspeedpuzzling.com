@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
+use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\NextEditionName;
@@ -218,7 +219,7 @@ final class DuplicateCompetitionController extends AbstractController
 
     private function formatDay(DateTimeImmutable $day, string $locale): string
     {
-        $formatter = new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE, $day->getTimezone());
+        $formatter = new IntlDateFormatter(DateLocale::of($locale), IntlDateFormatter::LONG, IntlDateFormatter::NONE, $day->getTimezone());
         $formatted = $formatter->format($day);
 
         return $formatted !== false ? $formatted : $day->format('Y-m-d');

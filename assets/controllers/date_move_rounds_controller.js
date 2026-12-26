@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { dateLocale } from '../date_locale.js';
 
 /**
  * "Move the rounds too" on the edit event form (templates/edit_competition.html.twig, docs/features/competitions-management/
@@ -137,10 +138,10 @@ function parseDay(value) {
 }
 
 // "28 March 2027" in the page's language
-function inWords(value, locale = document.documentElement.lang || undefined) {
+function inWords(value, locale = document.documentElement.lang) {
     const day = parseDay(value);
 
-    return day === null ? value : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(day);
+    return day === null ? value : new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'long', timeZone: 'UTC' }).format(day);
 }
 
 function daysBetween(from, to) {

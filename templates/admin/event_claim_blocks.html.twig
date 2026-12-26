@@ -21,7 +21,7 @@
                             <div>
                                 <a class="name-link fw-semibold" href="{{ path('player_profile', {playerId: block.playerId}) }}">{{ player_display_name(block.playerName, block.playerCode) }}</a>
                                 <span class="text-muted fs-sm">#{{ block.playerCode }}</span>
-                                <div class="text-muted fs-sm">Blocked {{ block.blockedAt|date('Y-m-d H:i') }} UTC</div>
+                                <div class="text-muted fs-sm">Blocked {{ block.blockedAt|format_datetime('medium', 'short') }} UTC</div>
                             </div>
                             <form method="post" action="{{ path('admin_event_claim_allow', {playerId: block.playerId}) }}" data-testid="event-claim-unblock-form">
                                 <input type="hidden" name="_token" value="{{ csrf_token('event_result_claim') }}">
@@ -35,7 +35,7 @@
                             <ul class="list-unstyled fs-sm mb-0">
                                 {% for removal in block.removals %}
                                     <li class="py-1 border-top" data-testid="event-claim-block-removal">
-                                        {{ removal.at|date('Y-m-d H:i') }}
+                                        {{ removal.at|format_datetime('medium', 'short') }}
                                         · <a href="{{ path('puzzle_result_detail', {timeId: removal.solvingTimeId, _locale: 'en'}) }}">result</a>
                                         · removed by
                                         {% if removal.byPlayerId is not null and removal.byPlayerName is not null %}

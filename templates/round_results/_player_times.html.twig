@@ -36,7 +36,7 @@
                     {%- endif -%}
                 {%- endif -%}
                 {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days -#}
-                {%- if event.isOnline and result.finishedAt is not null %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision) }}</time>{% endif -%}
+                {%- if event.isOnline and result.finishedAt is not null %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>{% endif -%}
             {%- endset -%}
             {#- As in the official results (official_results/_result.html.twig): the words are left to screen readers in a narrow list -#}
             {%- set pieces -%}

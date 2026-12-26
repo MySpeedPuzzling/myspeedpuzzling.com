@@ -21,7 +21,7 @@
                     <div class="min-w-0 flex-grow-1">
                         <strong>With the team.</strong>
                         {{ escalation.escalatedByLabel() }} was not sure and passed this on
-                        <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|date('Y-m-d H:i') }} UTC">{{ escalation.escalatedAt|ago }}</time>.
+                        <time datetime="{{ escalation.escalatedAt|date('c') }}" title="{{ escalation.escalatedAt|format_datetime('medium', 'short') }} UTC">{{ escalation.escalatedAt|ago }}</time>.
                         {% if is_granted('ADMIN_ACCESS') %}
                             Decide it as usual, or hand it back to the moderators with a hint.
                         {% else %}

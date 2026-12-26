@@ -193,7 +193,7 @@
                                     href: puzzle_path_from_result(puzzle.puzzleId, list.type),
                                     number: score.result.seconds|puzzlingTime,
                                     note: (percent < 1 ? 'insights.pairs.best.level' : (score.ratio < 1 ? 'insights.pairs.best.faster' : 'insights.pairs.best.slower'))|trans({'%percent%': percent}),
-                                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), {text: puzzle.brandName, wide: true}, 'insights.pairs.best.with'|trans({'%name%': names[score.result.teamId] ?? ''}), {text: score.result.solvedAt|events_date('yMMMd'), wide: true}],
+                                    meta: ['insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), {text: puzzle.brandName, wide: true}, 'insights.pairs.best.with'|trans({'%name%': names[score.result.teamId] ?? ''}), {text: result_date(score.result.solvedAt, null, 'compact'), wide: true}],
                                 }, with_context = false) }}
                             {% endfor %}
                         </ul>

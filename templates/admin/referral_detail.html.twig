@@ -57,7 +57,7 @@
             <dt class="col-sm-4">Joined program</dt>
             <dd class="col-sm-8">
                 {% if affiliate.referral_program_joined_at is not null %}
-                    {{ affiliate.referral_program_joined_at|date('j. n. Y H:i') }}
+                    {{ affiliate.referral_program_joined_at|format_datetime('medium', 'short') }}
                 {% else %}
                     <em class="text-muted">Not a program member</em>
                 {% endif %}
@@ -130,7 +130,7 @@
             {% set rows = rows|merge([{
                 player: player,
                 source: source,
-                at: referral.created_at|date('j. n. Y'),
+                at: referral.created_at|format_date('medium'),
                 subscription: subscription,
                 payments: referral.payments|reduce((count, payment) => count + payment.payment_count, 0),
                 commission: commission,
@@ -163,13 +163,13 @@
             {% set status %}
                 {% if payout.status == 'paid' %}
                     <span class="badge bg-success">Paid</span>
-                    {% if payout.paid_at is not null %}<small class="d-lg-block text-muted">{{ payout.paid_at|date('j. n. Y') }}</small>{% endif %}
+                    {% if payout.paid_at is not null %}<small class="d-lg-block text-muted">{{ payout.paid_at|format_date('medium') }}</small>{% endif %}
                 {% else %}
                     <span class="badge bg-warning text-dark">Unpaid</span>
                 {% endif %}
             {% endset %}
             {% set rows = rows|merge([{
-                at: payout.created_at|date('j. n. Y'),
+                at: payout.created_at|format_date('medium'),
                 subscriber: subscriber,
                 invoice: invoice,
                 payment: _self.money(payout.payment_amount_cents, payout.currency),

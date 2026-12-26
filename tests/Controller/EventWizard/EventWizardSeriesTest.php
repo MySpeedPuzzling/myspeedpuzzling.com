@@ -290,7 +290,7 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertNotNull($seriesId);
 
         $this->addMonthlyDates($seriesId);
-        self::assertMatchesRegularExpression('/^Third Saturday of the month at 7:00[\s\x{00A0}\x{202F}]PM$/u', $this->schedule($seriesId));
+        self::assertSame('Third Saturday of the month at 19:00', $this->schedule($seriesId));
 
         // Weekly, no rounds (no time), in Czech - and a series with a text already keeps it
         $weekly = $this->startSeries(['name' => 'Tuesday Club']);

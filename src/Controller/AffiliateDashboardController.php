@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
+use SpeedPuzzling\Web\Services\DateLocale;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Message\JoinReferralProgram;
 use DateTimeImmutable;
@@ -108,7 +109,7 @@ final class AffiliateDashboardController extends AbstractController
 
         if ($day === null) {
             $perDay = $this->getReferralClicks->perDay($profile->playerId, $timezone, $firstDay, $today);
-            $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'd MMM');
+            $formatter = new \IntlDateFormatter(DateLocale::of($locale), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $timezone, null, 'd MMM');
             $labels = [];
 
             foreach (array_keys($perDay) as $date) {

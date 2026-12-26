@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { displayLocale } from '../datepicker_locale.js';
+import { dateLocale } from '../date_locale.js';
 
 /*
  * A league night whose day is not known yet, on the round form (templates/event_manage/_round_form.html.twig): while
@@ -55,7 +55,7 @@ export default class extends Controller {
         }
 
         shown.value = week
-            ? this.weekOfValue.replace('%date%', new Intl.DateTimeFormat(displayLocale(document.documentElement.lang), {
+            ? this.weekOfValue.replace('%date%', new Intl.DateTimeFormat(dateLocale(document.documentElement.lang), {
                 day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
             }).format(date))
             : picker.formatDate(date, picker.config.altFormat);

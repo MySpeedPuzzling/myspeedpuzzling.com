@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Events\MembershipStarted;
 use SpeedPuzzling\Web\Exceptions\MembershipNotFound;
 use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -52,7 +53,7 @@ readonly final class NotifyWhenMembershipStarted
                 ->subject($subject)
                 ->htmlTemplate('emails/free_trial_started.html.twig')
                 ->context([
-                    'trialEndsAt' => $membership->trialEndsAt?->format('d.m.Y'),
+                    'trialEndsAt' => $membership->trialEndsAt !== null ? ShortDate::day($membership->trialEndsAt, $player->locale) : null,
                     'playerId' => $player->id->toString(),
                 ]);
             $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
@@ -88,7 +89,7 @@ readonly final class NotifyWhenMembershipStarted
                     // was always empty here. A lifetime grant has no date worth printing.
                     'membershipExpiresAt' => $membership->hasLifetimeGrant()
                         ? null
-                        : $membership->grantedUntil?->format('d.m.Y'),
+                        : ($membership->grantedUntil !== null ? ShortDate::day($membership->grantedUntil, $player->locale) : null),
                 ]);
             $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 
@@ -108,7 +109,7 @@ readonly final class NotifyWhenMembershipStarted
                 ->subject($subject)
                 ->htmlTemplate('emails/membership_subscribed.html.twig')
                 ->context([
-                    'nextBillingPeriod' => $membership->billingPeriodEndsAt->format('d.m.Y H:i'),
+                    'nextBillingPeriod' => ShortDate::dayAndTime($membership->billingPeriodEndsAt, $player->locale),
                     // Billed by an in-app store: managed there, never on our membership page (H §13.1)
                     'store' => $membership->storeSubscription?->store->value,
                     'storeManageUrl' => $membership->storeSubscription?->store->managementUrl(),

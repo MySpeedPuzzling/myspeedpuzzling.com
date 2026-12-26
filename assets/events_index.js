@@ -20,6 +20,9 @@
 
 import { foldSearchText } from './search_fold.js';
 
+// For the scripts that write the events' dates next to this module's own
+export { dateLocale } from './date_locale.js';
+
 // EventsIndexFactory::DEFAULTS - what a key holds when the shipped entry leaves it out; also the full entry's key order
 const ENTRY_DEFAULTS = {
     n: null,
@@ -404,15 +407,6 @@ const SKELETONS = {
 };
 
 const FIELDS = { year: 'y', relatedYear: 'y', month: 'M', day: 'd', weekday: 'E' };
-
-/**
- * The locale the events pages write dates in (EventsPageDates::dateLocale()): the page's, English as en-GB.
- */
-export function dateLocale(lang) {
-    const locale = String(lang || '').replace('_', '-');
-
-    return locale === 'en' ? 'en-GB' : (locale || undefined);
-}
 
 function dateParts(iso, locale, skeleton) {
     const options = SKELETONS[skeleton] ?? SKELETONS.yMMMd;

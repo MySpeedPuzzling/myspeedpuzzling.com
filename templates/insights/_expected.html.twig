@@ -52,7 +52,7 @@
                             {% if puzzle is not null and item.expectedSeconds is not null %}
                                 {{ include('insights/_result_row.html.twig', {
                                     puzzle: puzzle,
-                                    meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: item.solvedAt|format_date('medium'), wide: true}],
+                                    meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: result_date(item.solvedAt, null, 'compact'), wide: true}],
                                     number: ins.signed_percent(1 - item.seconds / item.expectedSeconds),
                                     facts: ['insights.expected.vs'|trans({'%actual%': item.seconds|puzzlingTime, '%expected%': item.expectedSeconds|puzzlingTime})],
                                     situations: item.situations,

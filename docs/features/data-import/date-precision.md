@@ -92,10 +92,11 @@ Against what the player has (`ImportNeverTwice`), a date is compared **within it
 
 | Style | A day | A month | A year |
 |---|---|---|---|
-| `numeric` (compact lists, leaderboards) | `15.03.2021` | `Mar 2021` | `2021` |
-| `medium` (sentences, e-mails) | ICU medium: `15 Mar 2021` (en-GB), `Mar 15, 2021` (en) | `March 2021` | `2021` |
+| `numeric` (My data, Review results) | `15.03.2021`, in English `15 Mar 2021` | `Mar 2021` | `2021` |
+| `medium` (sentences, e-mails) | ICU medium: `15 Mar 2021` | `March 2021` | `2021` |
+| `compact` (lists of results and loans) | `8 Oct` this year, `8 Oct 2025` another year | `Mar 2021` | `2021` |
 
-**A day is written exactly as the templates wrote it before** - `|date('d.m.Y')` resp. `|format_date('medium')`, the
+**A day is written as the templates write any other day** - `ShortDate` resp. `|format_date('medium')`, the
 same zone (Twig's `date.timezone`) and locale; `ResultDateFormatterTest` renders both side by side in 6 locales, also
 for a time-of-day near midnight. So nothing changes for any result that knows its day. The month and the year come
 from ICU skeletons (`yMMM`, `yMMMM`, `y`): "březen 2021", "mars 2021", "2021年3月", "2021年".

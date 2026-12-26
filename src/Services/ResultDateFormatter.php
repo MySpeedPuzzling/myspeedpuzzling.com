@@ -11,6 +11,7 @@ use IntlDateFormatter;
 use IntlDatePatternGenerator;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\ShortDate;
 use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,15 +25,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * | Style     | A day                                              | A month      | A year |
  * |-----------|----------------------------------------------------|--------------|--------|
  * | `medium`  | ICU's medium date, what `|format_date('medium')`   | "March 2021" | "2021" |
- * |           | prints: "15 Mar 2021" (en-GB), "Mar 15, 2021" (en) |              |        |
- * | `numeric` | "15.03.2021" - what `|date('d.m.Y')` prints in the | "Mar 2021"   | "2021" |
- * |           | compact lists and leaderboards                     |              |        |
+ * |           | prints: "15 Mar 2021"                              |              |        |
+ * | `numeric` | "15.03.2021" in the compact lists and leaderboards | "Mar 2021"   | "2021" |
+ * |           | (ShortDate), in English "15 Mar 2021"              |              |        |
  * | `compact` | "8 Dec" this year, "8 Dec 2025" another year (ICU  | "Mar 2021"   | "2021" |
  * |           | skeletons `dMMM` / `yMMMd`) - a feed post's stamp  |              |        |
  * |           | past a week (FeedTimeWords::stamp())               |              |        |
  *
- * **A day is written exactly as the templates wrote it before precision existed** - the same pattern, the same zone
- * (Twig's `date.timezone`), the same locale: nothing changes for a result that knows its day. The month and the year
+ * **A day is written as the templates write any other day** - the same pattern, the same zone (Twig's
+ * `date.timezone`), the same locale (DateLocale). The month and the year
  * come from ICU skeletons (`yMMMM`, `yMMM`, `y`), so each language puts and words them its own way ("březen 2021",
  * "2021年3月", "2021年"); they are read from the stored date as it is, never moved into another zone.
  *
@@ -57,6 +58,7 @@ final class ResultDateFormatter implements ResetInterface
     public function __construct(
         readonly private TranslatorInterface $translator,
         readonly private ClockInterface $clock,
+        readonly private DateLocale $dateLocale,
     ) {
     }
 
@@ -67,13 +69,13 @@ final class ResultDateFormatter implements ResetInterface
         null|string $locale = null,
     ): string {
         $precision = $precision instanceof DatePrecision ? $precision : DatePrecision::ofStored($precision);
-        $locale = str_replace('-', '_', $locale ?? $this->translator->getLocale());
+        $locale = $this->dateLocale->shown($locale ?? $this->translator->getLocale());
 
         if ($precision === DatePrecision::Day) {
             $shown = DateTimeImmutable::createFromInterface($date)->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE));
 
             if ($style === self::STYLE_NUMERIC) {
-                return $shown->format('d.m.Y');
+                return $locale === 'en' ? $shown->format('d.m.Y') : ShortDate::day($shown, $locale);
             }
 
             if ($style === self::STYLE_COMPACT) {

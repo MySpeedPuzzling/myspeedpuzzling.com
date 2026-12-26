@@ -105,9 +105,9 @@
                                 {% if row.environment == 'sandbox' or row.marked_as_test_at %}{{ include('admin/store_subscriptions/_test_badge.html.twig', {marked_at: row.marked_as_test_at}) }}{% endif %}
                                 {{ include('admin/store_subscriptions/_plan_badge.html.twig', {plan_key: row.plan_key, plan_name: row.plan_name}) }}
                                 {% if row.discount_percent %}<span class="fs-sm text-muted">−{{ row.discount_percent }} %</span>{% endif %}
-                                <span class="fs-sm text-muted" title="{{ row.created_at|date('j M Y, H:i', 'UTC') }} UTC" data-purchased>· bought {{ row.created_at|date('j M Y, H:i', 'UTC') }}</span>
+                                <span class="fs-sm text-muted" title="{{ row.created_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC" data-purchased>· bought {{ row.created_at|format_datetime('medium', 'short', timezone: 'UTC') }}</span>
                                 {% if row.player_registered_at %}
-                                    <span class="fs-sm text-muted" title="{{ row.player_registered_at|date('j M Y, H:i', 'UTC') }} UTC" data-registered>· registered {{ row.player_registered_at|date('j M Y', 'UTC') }} ({{ row.player_registered_at|ago(null, 'en') }}) via {{ include('admin/_registered_from.html.twig', {registered_from: row.player_registered_from}) }}</span>
+                                    <span class="fs-sm text-muted" title="{{ row.player_registered_at|format_datetime('medium', 'short', timezone: 'UTC') }} UTC" data-registered>· registered {{ row.player_registered_at|format_date('medium', timezone: 'UTC') }} ({{ row.player_registered_at|ago(null, 'en') }}) via {{ include('admin/_registered_from.html.twig', {registered_from: row.player_registered_from}) }}</span>
                                 {% endif %}
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-1 fs-sm mt-1">

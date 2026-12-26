@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
+import { showListHelp } from '../assets/tom_select_list_help.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -41,9 +42,16 @@ function rows(tom) {
         + (row.classList.contains('create') ? '+' + row.querySelector('.create__name')?.textContent : row.textContent.trim()));
 }
 
-async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null }) {
+async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null }) {
     const element = dom.window.document.getElementById('field');
     element.value = '';
+    delete element.dataset.listHelp;
+    element.removeAttribute('aria-describedby');
+
+    if (help !== null) {
+        element.dataset.listHelp = help;
+        element.setAttribute('aria-describedby', 'field_help');
+    }
 
     const tom = new TomSelect(element, {
         create,
@@ -68,6 +76,8 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         realMatchesFirst(tom);
     }
 
+    showListHelp(tom);
+    showListHelp(tom);
     tom.focus();
     type(tom, typed);
 
@@ -92,6 +102,9 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     const result = {
         rows: shown,
         lastRowIsCreate,
+        // The lines under the rows, outside the list box, and what the field a screen reader stands in is described by
+        help: Array.from(tom.dropdown.querySelectorAll(':scope > .ts-list-help[aria-hidden="true"]')).map((line) => line.textContent),
+        describedBy: tom.control_input.getAttribute('aria-describedby'),
         // The card sticks to the bottom of the list (_tom-select.scss)
         sticky: tom.wrapper.classList.contains('ts-create-last'),
         value,

@@ -223,6 +223,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** one column in the middle. **Why this one:** ours: half of the page stood empty under one small card, and it reads
   like on the phone. **Lost:** the page is longer.
 
+### The explanations of Brand and Puzzle (`lvlq`, 26 December, live)
+
+- **What:** they stand at the foot of the open list and no longer under the fields. The line goes while "Add as a new …" is in the
+  list, because that row says the same. A screen reader still hears them on the field.
+- **Why this one:** ours. On a phone the time starts on the first screen, and you read how to add a new brand at the moment you
+  look for one.
+- **Lost:** before you tap the field, nothing says that you may type a new brand.
+
 ### "1st try" and Unboxed in the add form (24 December, live)
 
 - **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.

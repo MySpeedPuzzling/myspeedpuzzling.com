@@ -35,6 +35,12 @@ final class PriceTextTest extends TestCase
         self::assertSame($expected, str_replace("\u{00A0}", '_', PriceText::of($price, $currency, $locale)));
     }
 
+    public function testAlwaysTheSameDecimalsAndAHalfIsRoundedUp(): void
+    {
+        self::assertSame('€6.00', PriceText::of(6, 'EUR', 'en', decimals: 2));
+        self::assertSame("113\u{00A0}Kč", PriceText::of(112.5, 'CZK', 'cs', decimals: 0));
+    }
+
     public function testEveryCurrencyASellerChoosesFromHasItsSign(): void
     {
         $choices = [];

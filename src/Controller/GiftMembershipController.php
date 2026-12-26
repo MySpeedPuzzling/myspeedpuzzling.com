@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Value\GiftVoucherCurrency;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
+use SpeedPuzzling\Web\Value\PriceText;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,7 @@ final class GiftMembershipController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $currency = GiftVoucherCurrency::forLocale($request->getLocale());
+        $written = static fn (int $minorUnits): string => PriceText::of($minorUnits / 100, strtoupper($currency->value), $request->getLocale());
         $offers = [];
 
         foreach (GiftVoucherOffer::cases() as $offer) {
@@ -40,8 +42,8 @@ final class GiftMembershipController extends AbstractController
 
             $offers[] = [
                 'months' => $offer->months(),
-                'price' => $currency->format($amount),
-                'per_month' => $currency->format((int) round($amount / $offer->months())),
+                'price' => $written($amount),
+                'per_month' => $written((int) round($amount / $offer->months())),
                 'saves' => $offer->savesMoney(),
             ];
         }

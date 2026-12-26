@@ -22,24 +22,29 @@ final class PriceText
 
     /**
      * @param null|string $currency a code, or a player's own words; a bare number without one
+     * @param null|int $decimals always this many ("€6.00"); null = two or none
      */
-    public static function of(int|float $price, null|string $currency, null|string $locale = null): string
+    public static function of(int|float $price, null|string $currency, null|string $locale = null, null|int $decimals = null): string
     {
+        $decimals ??= floor($price) === (float) $price ? 0 : 2;
+        // A formatter rounds a half to the even neighbour, 112.5 to 112
+        $price = round($price, $decimals);
+
         if (in_array($currency, self::WITH_SIGN, true)) {
-            return self::withSign($price, $currency, $locale);
+            return self::withSign($price, $currency, $locale, $decimals);
         }
 
-        $number = PlainNumber::format($price, $locale, self::decimals($price));
+        $number = PlainNumber::format($price, $locale, $decimals);
 
         return $currency === null || $currency === '' ? $number : $number . self::NO_BREAK_SPACE . $currency;
     }
 
-    private static function withSign(int|float $price, string $currency, null|string $locale): string
+    private static function withSign(float $price, string $currency, null|string $locale, int $decimals): string
     {
         $formatter = new NumberFormatter($locale ?? \Locale::getDefault(), NumberFormatter::CURRENCY);
         // Before the decimals: a currency brings its own number of them
         $formatter->setTextAttribute(NumberFormatter::CURRENCY_CODE, $currency);
-        $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, self::decimals($price));
+        $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $decimals);
 
         if (abs($price) < PlainNumber::GROUPING_FROM) {
             $formatter->setAttribute(NumberFormatter::GROUPING_USED, 0);
@@ -51,10 +56,5 @@ final class PriceText
         assert(is_string($formatted));
 
         return $formatted;
-    }
-
-    private static function decimals(int|float $price): int
-    {
-        return floor($price) === (float) $price ? 0 : 2;
     }
 }

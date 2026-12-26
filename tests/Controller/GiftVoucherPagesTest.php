@@ -51,7 +51,7 @@ final class GiftVoucherPagesTest extends WebTestCase
         $browser->request('GET', '/darkovy-poukaz-clenstvi');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-testid="gift-offer-9"]', '1 125 Kč');
+        $this->assertSelectorTextContains('[data-testid="gift-offer-9"]', "1125\u{A0}Kč");
     }
 
     public function testASignedInPlayerGetsTheBuyForm(): void

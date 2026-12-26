@@ -2728,8 +2728,8 @@ competition_referees:
   "membership_active_until": "Adhésion active jusqu'au"
   "payment_portal_button": "Gérer l'abonnement (portail de paiement)"
   "choose_your_subscription": "Choisissez votre abonnement"
-  "price_per_month": "%price%€ / mois"
-  "price_per_year": "%price%€ / an"
+  "price_per_month": "%price% / mois"
+  "price_per_year": "%price% / an"
   "billing_portal_info": "Dans le portail de paiement, vous pouvez mettre à jour vos détails de paiement, annuler votre adhésion, ou télécharger des factures ou reçus."
   "plan_switch":
     "monthly": "Formule mensuelle"

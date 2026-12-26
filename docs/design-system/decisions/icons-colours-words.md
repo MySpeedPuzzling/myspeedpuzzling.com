@@ -172,6 +172,8 @@ something:
   before, the same offer was "€25" on its card and "25 EUR" in messages and in the history.
 - **Turned down:** the letters everywhere ("25 EUR"): one meaning in every language, but longer, and every card would change;
   mixed, as it was.
+- **Also the web's plans and the gift vouchers:** "6,00 € / Monat". Only the writing changed; the amounts, and that a plan always
+  has two decimals, are as before (`OurOwnPricesTest`).
 - **Stay:** a currency the seller typed stays in the seller's words, after the number. The API and the exports give the number
   and the code. What Stripe and the stores write themselves.
 

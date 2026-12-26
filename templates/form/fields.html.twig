@@ -91,7 +91,7 @@
     {%- endif -%}
 {%- endblock radio_widget -%}
 
-{# A tick of a group and one that is a button keep Bootstrap's markup. `result_pill: 'first_try'` = the pill the result gets #}
+{# A tick of a group without big marks and one that is a button keep Bootstrap's markup. `result_pill: 'first_try'` = the pill the result gets #}
 {%- block checkbox_widget -%}
     {%- if parent_label_class is defined or 'btn-check' in attr.class|default('') -%}
         {{- parent() -}}

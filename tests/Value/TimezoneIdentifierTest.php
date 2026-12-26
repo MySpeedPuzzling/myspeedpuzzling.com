@@ -7,9 +7,12 @@ namespace SpeedPuzzling\Web\Tests\Value;
 use DateTimeImmutable;
 use DateTimeZone;
 use IntlDateFormatter;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
@@ -51,12 +54,53 @@ final class TimezoneIdentifierTest extends TestCase
             if ($zones !== []) {
                 self::assertPrints($zones[0]);
             }
+
+            // The wizards' answer: the country's default when it is one of its own zones, else its first one
+            $default = RoundTimezone::resolve(null, $country->name);
+            $main = in_array($default, $zones, true) ? $default : $zones[0] ?? null;
+            self::assertSame($main, TimezoneIdentifier::mainOf($country->name), $country->name);
+            self::assertSame($main, LeagueWizardTimezones::defaultOf($country->name), $country->name);
         }
 
         self::assertContains('America/Santiago', TimezoneIdentifier::ofCountry('CL'));
         self::assertSame([], TimezoneIdentifier::ofCountry('xyz'));
         self::assertSame([], TimezoneIdentifier::ofCountry(null));
+    }
+
+    /**
+     * Home's hours and days: the viewer's own zone, else their country's main one - never its first by name, which is
+     * Hawaii's side for the USA and the Pacific coast for Russia
+     */
+    #[TestWith(['us', null, 'America/New_York'])]
+    #[TestWith(['ru', null, 'Europe/Moscow'])]
+    #[TestWith(['pt', null, 'Europe/Lisbon'])]
+    #[TestWith(['cl', null, 'America/Santiago'])]
+    #[TestWith(['cz', null, 'Europe/Prague'])]
+    // No main zone of its own is named for Greenland: its first by name
+    #[TestWith(['gl', null, 'America/Danmarkshavn'])]
+    #[TestWith([null, null, 'UTC'])]
+    #[TestWith(['us', 'America/Los_Angeles', 'America/Los_Angeles'])]
+    #[TestWith(['us', 'America/Adak', 'America/Adak'])]
+    #[TestWith(['us', 'Mars/Base', 'America/New_York'])]
+    public function testHomeReadsTheMainZoneOfTheCountryWithoutAnOwnOne(null|string $country, null|string $own, string $zone): void
+    {
+        self::assertSame($zone, HomeFeedReader::zoneOf(self::viewer($country, $own))->getName());
+    }
+
+    public function testAGuestsHomeIsInUtc(): void
+    {
         self::assertSame('UTC', HomeFeedReader::zoneOf(null)->getName());
+    }
+
+    public function testTheClockOfAYoungZoneIsAmongItsCountrysZones(): void
+    {
+        foreach (['mx' => 'America/Ciudad_Juarez', 'cl' => 'America/Coyhaique'] as $country => $zone) {
+            $zones = LeagueWizardTimezones::ofCountry($country);
+
+            // An organiser there may choose it in the wizards, which take only the country's zones
+            self::assertContains(TimezoneIdentifier::known($zone), $zones);
+            self::assertSame(array_values(array_unique($zones)), $zones);
+        }
     }
 
     public function testAYoungZoneBecomesOneThatPrintsWithTheSameClock(): void
@@ -85,6 +129,18 @@ final class TimezoneIdentifierTest extends TestCase
                 );
             }
         }
+    }
+
+    /**
+     * Contained, not equal: with an ICU that knows them all nothing is left over
+     */
+    public function testEveryZoneOnlyPhpKnowsHasOneOfTheSameClock(): void
+    {
+        self::assertSame(
+            [],
+            array_values(array_diff(\DateTimeZone::listIdentifiers(), TimezoneIdentifier::all(), array_keys(TimezoneIdentifier::newerThanIcu()))),
+            'PHP lists these zones and the ICU of this image does not know them, so a player or a round there would quietly get the main zone of the country. Add each to TimezoneIdentifier::SAME_CLOCK with an older zone that keeps the same clock.',
+        );
     }
 
     public function testAYoungZoneKeepsItsOwnCountry(): void
@@ -116,6 +172,35 @@ final class TimezoneIdentifierTest extends TestCase
         }
 
         self::assertSame(['TimezoneIdentifier.php'], $readers, 'PHP lists zones ICU may not know, and printing one fails: ask TimezoneIdentifier (isListed(), all(), ofCountry()).');
+    }
+
+    private static function viewer(null|string $country, null|string $timezone): PlayerProfile
+    {
+        return new PlayerProfile(
+            playerId: '018d0000-0000-0000-0000-000000000004',
+            userId: null,
+            playerName: 'Test',
+            email: null,
+            country: $country,
+            city: null,
+            code: 'test',
+            favoritePlayers: [],
+            avatar: null,
+            bio: null,
+            facebook: null,
+            instagram: null,
+            twitch: null,
+            stripeCustomerId: null,
+            locale: null,
+            membershipEndsAt: null,
+            activeMembership: false,
+            puzzleCollectionVisibility: CollectionVisibility::Private,
+            unsolvedPuzzlesVisibility: CollectionVisibility::Private,
+            wishListVisibility: CollectionVisibility::Private,
+            lendBorrowListVisibility: CollectionVisibility::Private,
+            solvedPuzzlesVisibility: CollectionVisibility::Private,
+            timezone: $timezone,
+        );
     }
 
     private static function assertPrints(string $zone): void

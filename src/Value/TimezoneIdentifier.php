@@ -108,6 +108,9 @@ final class TimezoneIdentifier
     }
 
     /**
+     * A zone younger than ICU stands here as the one of the same clock (Mexico has America/Denver for Ciudad Juárez), so
+     * an organiser there finds their clock among the country's zones.
+     *
      * @return list<string> the listed zones of a country by name (its two letters, any case), none for an unknown code
      */
     public static function ofCountry(null|string $countryCode): array
@@ -122,7 +125,20 @@ final class TimezoneIdentifier
             return [];
         }
 
-        return array_values(array_filter($zones, self::isListed(...)));
+        return array_values(array_unique(array_filter(array_map(self::known(...), $zones))));
+    }
+
+    /**
+     * The one zone to read a country in while nobody said which: CountryCode::defaultTimezone() when it is one of the
+     * country's own, else its first zone by name (defaultTimezone() answers Prague for a country it does not name, and
+     * a neighbour's zone for some: Greenland, Hong Kong). Null for no country.
+     */
+    public static function mainOf(null|string $countryCode): null|string
+    {
+        $zones = self::ofCountry($countryCode);
+        $main = CountryCode::fromCode($countryCode)?->defaultTimezone();
+
+        return in_array($main, $zones, true) ? $main : $zones[0] ?? null;
     }
 
     /**

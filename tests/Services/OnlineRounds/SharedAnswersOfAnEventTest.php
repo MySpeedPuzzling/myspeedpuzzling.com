@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -284,6 +285,36 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
     }
 
     /**
+     * One request sees one stage: the phone's read asks for it for the picture and again for the hosts' voices
+     * (ApiStageController). Its second may pass in between on a loaded server - built again, the voices could be of a newer
+     * stage than the picture, and the request pays the build twice
+     */
+    public function testOneRequestSeesOneStageAlsoAfterItsSecondPassed(): void
+    {
+        $this->rows('stage');
+        $builds = 0;
+        $this->cache->at = static function (string $moment, string $where) use (&$builds): void {
+            if ($moment === 'built' && str_starts_with($where, OnlineStageView::KEY_PREFIX)) {
+                $builds++;
+            }
+        };
+        $container = self::getContainer();
+        $clock = $container->get(ClockInterface::class);
+        $view = $container->get(OnlineStageView::class);
+        $view->reset();
+        $day = $this->day();
+
+        $picture = $view->of($day);
+        $clock->sleep(OnlineStageView::TTL_SECONDS + 1); // a MockClock moves on at once
+        $voices = $view->of($day);
+        $this->cache->at = null;
+
+        self::assertNotNull($picture);
+        self::assertSame($picture, $voices);
+        self::assertSame(1, $builds);
+    }
+
+    /**
      * @return Fiber<void, void, void, void>
      */
     private function requestThatStopsBeforeStoring(string $answer): Fiber
@@ -397,6 +428,9 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
     {
         $container = self::getContainer();
         $container->get(EntityManagerInterface::class)->clear();
+        // Every read is a request of its own: what the stage keeps for one request (OnlineStageView::reset(), between
+        // requests in a worker) is not the next one's
+        $container->get(OnlineStageView::class)->reset();
 
         $after = match ($answer) {
             'lounge' => $container->get(LoungeVenue::class)->of($this->day())['cameras'] === [],

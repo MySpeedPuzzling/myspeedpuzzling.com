@@ -74,6 +74,7 @@ final class MarketplaceListingFiltersTest extends WebTestCase
 
         $pills = array_map(static fn (FilterPill $pill): string => $pill->key, $this->listingOf($component)->getFilterPills());
         self::assertSame(['wishlist', 'ship', 'pieces', 'brand', 'price'], array_slice($pills, 0, 5), 'the own ones first');
+        self::assertSame($pills, $component->render()->crawler()->filter('[data-filter-part]')->extract(['data-filter-part']), 'the sheet has the order of the pills');
         self::assertNotContains('mine', $pills, '"Manage my offers" beside the title does it for members');
 
         $component->call('toggleFilter', ['filter' => 'wishlist']);

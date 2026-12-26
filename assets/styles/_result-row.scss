@@ -428,6 +428,11 @@ $result-row-ppm: 1200px;
             .ps-members {
                 padding-right: 2rem;
             }
+
+            // The day is on the last line: it ends before the ⋯ under it
+            &:not(:has(.ps-tags > *)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+                padding-right: 2rem;
+            }
         }
     }
 }

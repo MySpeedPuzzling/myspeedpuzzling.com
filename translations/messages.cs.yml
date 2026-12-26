@@ -26765,6 +26765,7 @@ times_list:
     behind_above: "Ztráta na předchozí"
     my_row: "Můj řádek"
     nobody_yet: "Zatím tu nikdo nemá čas. Můžeš být první."
+    nobody_else_yet: "Nikdo jiný tu zatím čas nemá."
 
 extra_time:
   tag: "Prodloužení"

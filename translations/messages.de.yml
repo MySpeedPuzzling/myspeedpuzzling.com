@@ -26765,6 +26765,7 @@ times_list:
     behind_above: "Rückstand auf den davor"
     my_row: "Meine Zeile"
     nobody_yet: "Noch niemand hat eine Zeit. Sei die erste Person."
+    nobody_else_yet: "Sonst hat noch niemand eine Zeit."
 
 extra_time:
   tag: "Nachspielzeit"

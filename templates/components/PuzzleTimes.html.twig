@@ -532,7 +532,8 @@
                 <span class="fs-sm text-muted">{{ 'relax_solvers.no_times_text'|trans({'%count%': this.relaxSolvesCount}) }}</span>
             </div>
         {% else %}
-            <div class="mt-3 mb-5">{{ include('_status_line.html.twig', {icon: 'place', text: 'times_list.nobody_yet'|trans, testid: 'be-first-to-solve'}, with_context = false) }}</div>
+            {# The viewer's own waiting time stands right above: only they read "nobody else", everybody else is invited #}
+            <div class="mt-3 mb-5">{{ include('_status_line.html.twig', {icon: 'place', text: (this.hiddenAttemptStandings is empty ? 'times_list.nobody_yet' : 'times_list.nobody_else_yet')|trans, testid: 'be-first-to-solve'}, with_context = false) }}</div>
         {% endif %}
 
         {% if rowsBelowCount > 0 %}

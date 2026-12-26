@@ -175,6 +175,11 @@ $select-check-size: 24px;
 
 // A buyer ticking listings on somebody's sell/swap list or the marketplace (docs/features/marketplace/12-listing-requests.md)
 .listing-selecting {
+    // The line that tells how to tick has done its work
+    [data-listing-selection-hint] {
+        display: none;
+    }
+
     [data-listing-selection-card] {
         cursor: pointer;
         user-select: none;

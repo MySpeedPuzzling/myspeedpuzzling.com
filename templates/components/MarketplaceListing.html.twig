@@ -155,34 +155,34 @@
         {% endset %}
 
         {% set mp_parts %}
-            {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'marketplace.filter.pieces'|trans, field: mp_pieces}, with_context = false) }}
-            {{ include('filters/_part.html.twig', {key: 'offer', icon: 'swap', label: 'marketplace.filter.offer'|trans, field: mp_offer}, with_context = false) }}
-            {{ include('filters/_part.html.twig', {key: 'condition', icon: 'condition', label: 'marketplace.filter.condition'|trans, field: mp_condition}, with_context = false) }}
-            {{ include('filters/_part.html.twig', {key: 'price', icon: 'price', label: 'marketplace.filter.price'|trans, field: mp_price}, with_context = false) }}
-            {% if is_member %}
-                {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: mp_difficulty}, with_context = false) }}
+            {# In the order of the pills (MarketplaceListing::getFilterPills()), the player's own first #}
+            {% if logged_user.profile is not null %}
+                {# On my wishlist (docs/features/wishlist-availability.md) #}
+                {{ include('filters/_part.html.twig', {key: 'wishlist', icon: 'wish', label: 'marketplace.filter.on_my_wishlist'|trans, switch: {id: 'onMyWishlistFilter', model: 'onMyWishlist', on: this.onMyWishlist}}, with_context = false) }}
             {% endif %}
-            {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'marketplace.filter.brand'|trans, line: true, chosen: mp_chosen.brand|default(null), field: mp_brand}, with_context = false) }}
             {# Where the seller lives and ships to is no matter at a hand-over in person #}
+            {% if chosen_event is null and this.userCountry is not null %}
+                {{ include('filters/_part.html.twig', {key: 'ship', icon: 'ship', label: 'marketplace.filter.ship_to_my_country'|trans, switch: {id: 'shipToMyCountryFilter', model: 'shipToMyCountry', on: this.shipToMyCountry}}, with_context = false) }}
+            {% endif %}
+            {{ include('filters/_part.html.twig', {key: 'pieces', icon: 'pieces', label: 'marketplace.filter.pieces'|trans, field: mp_pieces}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'brand', icon: 'brand', label: 'marketplace.filter.brand'|trans, line: true, chosen: mp_chosen.brand|default(null), field: mp_brand}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'price', icon: 'price', label: 'marketplace.filter.price'|trans, field: mp_price}, with_context = false) }}
+            {{ include('filters/_part.html.twig', {key: 'condition', icon: 'condition', label: 'marketplace.filter.condition'|trans, field: mp_condition}, with_context = false) }}
             {% if chosen_event is null %}
                 {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'marketplace.filter.country'|trans, line: true, chosen: mp_chosen.country|default(null), field: mp_country}, with_context = false) }}
             {% endif %}
+            {{ include('filters/_part.html.twig', {key: 'offer', icon: 'swap', label: 'marketplace.filter.offer'|trans, field: mp_offer}, with_context = false) }}
             {% if artist_options is not empty %}
                 {{ include('filters/_part.html.twig', {key: 'artist', icon: 'artist', label: 'artists.filter.label'|trans, line: true, chosen: mp_chosen.artist|default(null), field: mp_artist}, with_context = false) }}
+            {% endif %}
+            {% if is_member %}
+                {{ include('filters/_part.html.twig', {key: 'difficulty', icon: 'difficulty', label: 'puzzle_intelligence.difficulty.filter_label'|trans, field: mp_difficulty}, with_context = false) }}
             {% endif %}
             {% if has_events %}
                 {{ include('filters/_part.html.twig', {key: 'event', icon: 'event', label: 'filters.event'|trans, line: true, chosen: mp_chosen.event|default(null), field: mp_event}, with_context = false) }}
             {% endif %}
-            {% if chosen_event is null %}
-                {% if this.userCountry is not null %}
-                    {{ include('filters/_part.html.twig', {key: 'ship', icon: 'ship', label: 'marketplace.filter.ship_to_my_country'|trans, switch: {id: 'shipToMyCountryFilter', model: 'shipToMyCountry', on: this.shipToMyCountry}}, with_context = false) }}
-                {% else %}
-                    <p class="filter-part filter-part-note">{{ own_icon('ship') }}<span>{{ 'marketplace.filter.ship_to_my_country_disabled'|trans }} <a href="{{ path('edit_profile') }}">{{ 'marketplace.filter.set_country_link'|trans }}</a></span></p>
-                {% endif %}
-            {% endif %}
-            {% if logged_user.profile is not null %}
-                {# On my wishlist (docs/features/wishlist-availability.md) #}
-                {{ include('filters/_part.html.twig', {key: 'wishlist', icon: 'wish', label: 'marketplace.filter.on_my_wishlist'|trans, switch: {id: 'onMyWishlistFilter', model: 'onMyWishlist', on: this.onMyWishlist}}, with_context = false) }}
+            {% if chosen_event is null and this.userCountry is null %}
+                <p class="filter-part filter-part-note">{{ own_icon('ship') }}<span>{{ 'marketplace.filter.ship_to_my_country_disabled'|trans }} <a href="{{ path('edit_profile') }}">{{ 'marketplace.filter.set_country_link'|trans }}</a></span></p>
             {% endif %}
             {% if logged_user.profile is not null and not is_member %}
                 {# Members have "Manage my offers" beside the title #}
@@ -346,7 +346,7 @@
         {% endif %}
         </div>
         {% if logged_user.profile is not null %}
-            <p class="fs-sm text-muted mt-3 mb-0" data-testid="marketplace-tick-hint"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
+            <p class="fs-sm text-muted mt-3 mb-0" data-listing-selection-hint data-testid="marketplace-tick-hint"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
         {% endif %}
     {% endif %}
 </div>

@@ -11,7 +11,7 @@
         {% endif %}
     </div>
     <div class="cmp-puzzle__text">
-        <a class="cmp-puzzle__name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.name }}</a>
+        <a class="cmp-puzzle__name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" title="{{ puzzle.name }}">{{ puzzle.name }}</a>
         <div class="cmp-puzzle__meta facts-line facts-line--auto">
             {%- if puzzle.manufacturerName %}<span>{{ puzzle.manufacturerName }}</span>{% endif %}<span>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
         </div>

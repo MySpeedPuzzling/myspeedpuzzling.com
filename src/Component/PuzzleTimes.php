@@ -304,6 +304,11 @@ final class PuzzleTimes
 
     public null|PuzzleSolver|PuzzleSolversGroup $myFastestAttempt = null;
 
+    // Nothing timed in Solo, but one with others: said in the place of the best time, a tap goes to its tab
+    public null|PuzzleSolversGroup $myBestWithOthers = null;
+
+    public null|LineUpKind $myBestWithOthersKind = null;
+
     public null|string $myRowKey = null;
 
     // Fastest time of the filtered leaderboard - every other row shows its gap to it
@@ -748,6 +753,8 @@ final class PuzzleTimes
         $this->myAttempts = [];
         $this->myLastAttempt = null;
         $this->myFastestAttempt = null;
+        $this->myBestWithOthers = null;
+        $this->myBestWithOthersKind = null;
         $this->myRowKey = null;
 
         if ($loggedPlayerId !== null) {
@@ -757,14 +764,7 @@ final class PuzzleTimes
                 default => $rawSoloAttempts,
             };
 
-            $myAttempts = [];
-            foreach ($rawForCategory as $attempt) {
-                if ($attempt instanceof PuzzleSolver && $attempt->playerId === $loggedPlayerId) {
-                    $myAttempts[] = $attempt;
-                } elseif ($attempt instanceof PuzzleSolversGroup && $attempt->containsPlayer($loggedPlayerId) === true) {
-                    $myAttempts[] = $attempt;
-                }
-            }
+            $myAttempts = self::attemptsOf($loggedPlayerId, $rawForCategory);
 
             usort($myAttempts, static function (PuzzleSolver|PuzzleSolversGroup $a, PuzzleSolver|PuzzleSolversGroup $b): int {
                 $aDate = $a->finishedAt ?? $a->trackedAt;
@@ -777,15 +777,17 @@ final class PuzzleTimes
 
             if ($myAttempts !== []) {
                 $this->myLastAttempt = $myAttempts[0];
+                $this->myFastestAttempt = self::fastestOf($myAttempts);
+            } elseif ($this->category === 'solo') {
+                foreach ([[LineUpKind::Pair, $rawDuoAttempts], [LineUpKind::Team, $rawTeamAttempts]] as [$kind, $rawAttempts]) {
+                    $fastest = self::fastestOf(self::attemptsOf($loggedPlayerId, $rawAttempts));
 
-                $fastest = $myAttempts[0];
-                foreach ($myAttempts as $attempt) {
-                    if ($attempt->time !== null && ($fastest->time === null || $attempt->time < $fastest->time)) {
-                        $fastest = $attempt;
+                    if ($fastest !== null && $fastest->time !== null) {
+                        $this->myBestWithOthers = $fastest;
+                        $this->myBestWithOthersKind = $kind;
+                        break;
                     }
                 }
-
-                $this->myFastestAttempt = $fastest;
             }
 
             foreach ($this->times as $rowKey => $grouped) {
@@ -813,6 +815,39 @@ final class PuzzleTimes
             }, $loggedPlayerId),
             $loggedPlayerId,
         );
+    }
+
+    /**
+     * @template T of PuzzleSolver|PuzzleSolversGroup
+     * @param array<T> $attempts
+     * @return list<T>
+     */
+    private static function attemptsOf(string $playerId, array $attempts): array
+    {
+        return array_values(array_filter(
+            $attempts,
+            static fn (PuzzleSolver|PuzzleSolversGroup $attempt): bool => $attempt instanceof PuzzleSolver
+                ? $attempt->playerId === $playerId
+                : $attempt->containsPlayer($playerId),
+        ));
+    }
+
+    /**
+     * @template T of PuzzleSolver|PuzzleSolversGroup
+     * @param list<T> $attempts
+     * @return null|T
+     */
+    private static function fastestOf(array $attempts): null|PuzzleSolver|PuzzleSolversGroup
+    {
+        $fastest = $attempts[0] ?? null;
+
+        foreach ($attempts as $attempt) {
+            if ($attempt->time !== null && ($fastest === null || $fastest->time === null || $attempt->time < $fastest->time)) {
+                $fastest = $attempt;
+            }
+        }
+
+        return $fastest;
     }
 
     /**

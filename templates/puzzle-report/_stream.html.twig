@@ -7,7 +7,7 @@
     - message: Toast message
     - mark_improvement_row (optional): a change was suggested - marks the puzzle's row on "Puzzles needing
       improvement" (the badges of puzzle-report/_improvement_badge.html.twig); a replace whose target is not on the
-      page does nothing, so other pages are unaffected
+      page does nothing, so other pages are unaffected. On the puzzle's own page the line that asked goes
     - proposed_ean, proposed_image (optional bools): what the suggestion contains - its EAN / image badge turns into
       "suggested, waiting for review"; a suggestion with neither adds the general "Suggested, waiting for review"
 #}
@@ -33,4 +33,5 @@
             <template>{{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle_id, need: need, proposed: true}, with_context = false) }}</template>
         </turbo-stream>
     {% endfor %}
+    <turbo-stream action="remove" target="improvement-hint-{{ puzzle_id }}"></turbo-stream>
 {% endif %}

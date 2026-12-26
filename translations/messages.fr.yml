@@ -454,6 +454,11 @@ loading_place:
     "behind_fastest": "%time% derrière le plus rapide"
     "behind_top": "à %time% du top %rank%"
     "relax_solve": "Relax · sans temps"
+    "with_others":
+      "pair": "En duo · %time%"
+      "team": "En équipe · %time%"
+      "show_pair": "afficher les duos"
+      "show_team": "afficher les équipes"
     "show_all_results": "Tous mes résultats (%count%)"
   "leaderboard":
     "show_more": "Afficher %count% de plus"
@@ -1416,10 +1421,17 @@ competition_referees:
   "no_barcode_on_box": "Pas de code-barres sur la boîte"
   "more_actions": "Plus d’actions"
   "improvement_hint":
-    "lead": "Aidez à améliorer ce puzzle :"
-    "ean_missing": "EAN manquant"
-    "better_image": "une meilleure image serait utile"
-    "wrong_picture": "vérifier l'image"
+    "barcode":
+      "text": "Il manque le code-barres."
+      "ask": "Vous avez la boîte ?"
+      "scan": "Le scanner"
+      "go": "L’ajouter"
+    "picture":
+      "text": "L’image est petite."
+      "go": "En envoyer une meilleure"
+    "check":
+      "text": "Est-ce la bonne image ?"
+      "go": "Vérifier"
   "moderation":
     "heading": "Modération"
     "edit": "Modifier le puzzle"

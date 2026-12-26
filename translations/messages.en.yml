@@ -467,6 +467,11 @@ puzzle_times:
         behind_fastest: "%time% behind the fastest"
         behind_top: "%time% from the top %rank%"
         relax_solve: "Relax · no time"
+        with_others:
+            pair: "In a pair · %time%"
+            team: "In a team · %time%"
+            show_pair: "show pairs"
+            show_team: "show teams"
         show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
@@ -1870,10 +1875,17 @@ puzzle_detail:
     no_barcode_on_box: "No barcode on the box"
     more_actions: "More actions"
     improvement_hint:
-        lead: "Help improve this puzzle:"
-        ean_missing: "EAN missing"
-        better_image: "better image wanted"
-        wrong_picture: "check the picture"
+        barcode:
+            text: "The barcode is missing."
+            ask: "Got the box?"
+            scan: "Scan it"
+            go: "Add it"
+        picture:
+            text: "The picture is small."
+            go: "Send a better one"
+        check:
+            text: "Is this the right picture?"
+            go: "Check it"
     moderation:
         heading: "Moderation"
         edit: "Edit puzzle"

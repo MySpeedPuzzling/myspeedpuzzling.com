@@ -17,8 +17,8 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
    the artists.
 4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
    title), the offers.
-5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent) and "Pending
-   Proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
+5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
+   "Pending Proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
 7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
    its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
@@ -34,7 +34,8 @@ beside it, or under it where the line is too short; how sure we are as one quiet
 (`_progress`, the macro `puzzle_trait`): small grey icon, name, its words with the figure at the end of their line, a grey bar, the
 explanation. The figures stay: the explanations speak about them ("Score from 0 to 1").
 
-**The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'").
+**The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'"), for players
+"Pending Proposal" as the last line. The chip is there only when one of them is.
 
 Every link on the page is dark and underlined, never coral. The parts below ("More … puzzles", "About this puzzle") and the tips
 and questions are named by `_part_head`; on a phone the last one's name is only for screen readers, its chip says it.
@@ -73,12 +74,15 @@ best and my times stand left, the prediction right (`--two`).
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
   row above them. Where there is nothing to predict from, these and my best come first and "Not enough data …" stands under them
   (Solo, `--own-first`; on Pair and Team the line-up's name leads).
+- Nothing in Solo, but a time with others: "Your result: In a pair · 38:20" (the best pair, else the best team, `$myBestWithOthers`)
+  stands there on the Solo tab. It is a button of the switch's own form, so the prediction goes along. It counts as a result of
+  one's own: the card then goes before everybody's times also without a membership.
 - Predictions switched off: no part for them, one quiet line at the end of the Insights panel. Nothing of the viewer's either: no card.
 
 **The order on a phone and a tablet** (`_puzzle-page-head.scss`, below 992 px): head, switch, my card (a guest: the numbers and the
-line about signing in), the box `.puzzle-more` (the chips, what they open, the moderators' row, the hint about what the puzzle
-misses), everybody's times, in the apps the tips and questions. The two columns give up their boxes there (`display: contents`)
-and `order` sorts their parts; the markup is the same on every width. The hint is one include (`puzzle/_improvement_hint`).
+line about signing in), the box `.puzzle-more` (the chips, what they open, the line about what the puzzle
+misses, the moderators' row), everybody's times, in the apps the tips and questions. The two columns give up their boxes there (`display: contents`)
+and `order` sorts their parts; the markup is the same on every width. The line about what is missing: `puzzles-needing-improvement.md` "Puzzle page hint".
 
 **A few times**: with one to four of them (`PuzzleTimes::MANY_TIMES` = 5, counted before the filters) there is only the list - no
 median, average, filters or chart. A filter that leaves so few does the same (`hasNumbers()`), but it keeps its pills, so there is

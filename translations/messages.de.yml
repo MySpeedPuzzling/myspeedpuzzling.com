@@ -407,6 +407,11 @@ loading_place:
     "behind_fastest": "%time% hinter der schnellsten Zeit"
     "behind_top": "%time% bis zu den Top %rank%"
     "relax_solve": "Relax · keine Zeit"
+    "with_others":
+      "pair": "Zu zweit · %time%"
+      "team": "Im Team · %time%"
+      "show_pair": "Paare anzeigen"
+      "show_team": "Teams anzeigen"
     "show_all_results": "Alle meine Ergebnisse (%count%)"
   "leaderboard":
     "show_more": "%count% weitere anzeigen"
@@ -1369,10 +1374,17 @@ competition_referees:
   "no_barcode_on_box": "Kein Strichcode auf der Schachtel"
   "more_actions": "Weitere Aktionen"
   "improvement_hint":
-    "lead": "Hilf, dieses Puzzle zu verbessern:"
-    "ean_missing": "EAN fehlt"
-    "better_image": "besseres Bild gesucht"
-    "wrong_picture": "Bild prüfen"
+    "barcode":
+      "text": "Der Barcode fehlt."
+      "ask": "Hast du die Schachtel?"
+      "scan": "Scannen"
+      "go": "Eintragen"
+    "picture":
+      "text": "Das Bild ist klein."
+      "go": "Besseres schicken"
+    "check":
+      "text": "Ist das das richtige Bild?"
+      "go": "Prüfen"
   "moderation":
     "heading": "Moderation"
     "edit": "Puzzle bearbeiten"

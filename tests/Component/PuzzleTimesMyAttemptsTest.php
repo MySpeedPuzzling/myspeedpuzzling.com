@@ -114,6 +114,41 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
         self::assertStringNotContainsString('Your best', $html);
     }
 
+    /**
+     * PUZZLE_1000_01: PLAYER_REGULAR (no membership) has the pair TIME_12 (01:00:00) and nothing in Solo
+     */
+    public function testAResultWithOthersOnlyIsSaidInSoloAndLeadsToItsTab(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        $component = $this->createLiveComponent('PuzzleTimes', [
+            'puzzleId' => PuzzleFixture::PUZZLE_1000_01,
+            'piecesCount' => 1000,
+        ], $client);
+        $component->setRouteLocale('en');
+
+        $line = new Crawler($component->render()->toString())->filter('[data-testid="puzzle-me"] [data-testid="my-result-with-others"]');
+        self::assertSame('Your result In a pair · 01:00:00, show pairs', $line->text());
+        self::assertSame('duo', $line->filter('button')->attr('data-live-category-param'));
+
+        $component->call('changeResultsCategory', ['category' => 'duo']);
+        $pair = new Crawler($component->render()->toString());
+        self::assertCount(0, $pair->filter('[data-testid="my-result-with-others"]'));
+        self::assertStringContainsString('01:00:00', $pair->filter('[data-testid="my-best"]')->text());
+
+        // Without a membership the card goes first with it, as with a time in Solo: something of one's own is there to show
+        $page = $client->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01);
+        self::assertCount(1, $page->filter('[data-testid="puzzle-me"].puzzle-me--locked:not(.puzzle-after-list) [data-testid="my-result-with-others"]'));
+        self::assertCount(0, $page->filter('.puzzle-everybody--leads'));
+
+        // A result in Solo, even without a time: that one is said
+        $component->call('changeResultsCategory', ['category' => 'solo']);
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_1000_01);
+        $solo = new Crawler($component->refresh()->render()->toString());
+        self::assertCount(1, $solo->filter('[data-testid="my-relax-summary"]'));
+        self::assertCount(0, $solo->filter('[data-testid="my-result-with-others"]'));
+    }
+
     private function seedRelaxSolve(string $playerId, string $puzzleId): string
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);

@@ -20,7 +20,7 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Small coral text on a tint | #c7393b | `$primary-ink` |
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
 | Green words and small ticks on a light ground (`.text-success` is this colour) | #17714a | `$success-ink` |
-| The green button that starts something (your own stopwatch), its white word 4.6:1 | #1a8558 | `$success-button` |
+| The green button that starts something (your own stopwatch) or says yes (the moderators' pages): the mixin `green-button`, its white word 4.6:1 | #1a8558 | `$success-button` |
 | The red button that stops something (your own stopwatch), solid buttons that delete on the event pages, their frames, 5.6:1 | #c8213f | `$danger-button` |
 | Green fills, big numbers, charts | #42d697 | `$success` |
 | Titles, names, times: the one dark colour (Jan, 2026-12-25; no more #111 or #222) | #2b3445 | `$gray-900` |
@@ -30,6 +30,10 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 
 `$primary-ink` is #c7393b and not the more frequent #d63c42, because it is readable on white (5.15:1), grey (4.72) and pale
 coral (4.56); #d63c42 only on white.
+
+The moderators' pages (`/admin` and the moderators' guide) still have Bootstrap's labels, notices and buttons. `_moderators.scss`
+gives those the dark colours of this table, for the class `moderators-page` that `base.html.twig` puts on their `<main>`: a new
+page there has it by its route's name, and no other page changes. White on coral stays there as everywhere.
 
 ## Steps
 

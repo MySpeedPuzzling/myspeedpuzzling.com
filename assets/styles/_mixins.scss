@@ -206,3 +206,13 @@ $focus-ring-color: var(--focus-ring, $gray-900) !default;
   @include focus-ring;
   box-shadow: 0 0 0 2px $white;
 }
+
+// The green button that says yes or starts something (your own stopwatch, the moderators' pages): dark enough for its white words
+@mixin green-button {
+  --#{$prefix}btn-bg: #{$success-button};
+  --#{$prefix}btn-border-color: #{$success-button};
+  --#{$prefix}btn-hover-bg: #{$success-ink};
+  --#{$prefix}btn-hover-border-color: #{$success-ink};
+  --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
+  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+}

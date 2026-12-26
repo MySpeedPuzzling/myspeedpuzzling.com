@@ -207,12 +207,7 @@
 
     // Start
     .btn-success {
-        --#{$prefix}btn-bg: #{$success-button};
-        --#{$prefix}btn-border-color: #{$success-button};
-        --#{$prefix}btn-hover-bg: #{$success-ink};
-        --#{$prefix}btn-hover-border-color: #{$success-ink};
-        --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-        --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+        @include green-button;
     }
 
     // Stop

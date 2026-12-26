@@ -494,7 +494,7 @@
         {% endif %}
         {% endblock %}
 
-        <main id="main-content">
+        <main id="main-content"{# The moderators' pages have colours dark enough to read (_moderators.scss) #}{{ (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') matches '/^(admin_|moderator_guide$)/' ? ' class="moderators-page"' }}>
             {% if old_global_search %}
             <div data-global-search-target="searchBar" class="global-search">
                 <twig:GlobalSearch />

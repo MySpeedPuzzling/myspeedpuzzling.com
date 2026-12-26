@@ -177,12 +177,8 @@
   }
 }
 
-// Cartzilla's warning and success buttons carry white text below 2:1 contrast - the decisions read dark on them
+// Their colours: _moderators.scss
 .btn.tv-decision {
-  --#{$prefix}btn-color: #{$gray-900};
-  --#{$prefix}btn-hover-color: #{$gray-900};
-  --#{$prefix}btn-active-color: #{$gray-900};
-  --#{$prefix}btn-disabled-color: #{$gray-900};
   font-weight: $font-weight-medium;
 }
 

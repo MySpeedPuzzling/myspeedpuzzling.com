@@ -193,6 +193,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** faces with names under them (longer names are cut, removing needs "Edit"); one line with a window behind
   it; two switches; tabs and a switch.
 
+### Compare's table (`cmpt`, 26 December, live)
+
+- **What:** for three or more: time, gap and date in each cell. The fastest of each row stands on pale green with the crown and
+  the word "fastest", your own column is pale pink, "fastest of 13 tries" is behind a tap on the time.
+- **Why this one:** Jan: the date matters, people look when somebody did it, and an old result has probably got better
+  since; and the fastest of a row should stand out.
+- **Turned down:** the table without dates; the same cells without the green field; coloured cells explained by a legend under
+  the table (as it was).
+
 ## Players
 
 ### A tap on a player (`peek`, 23 December, live)

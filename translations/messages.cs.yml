@@ -860,11 +860,10 @@ comparison:
         tie: "Remíza"
         solved_of: "Složilo %count% z %total%"
         fastest_of: "nejrychlejší z %count% pokusů"
+        fastest: "nejlepší"
     table:
         puzzle: "Puzzle"
-        legend_self: "Nejrychlejší jsi ty"
-        legend_other: "Nejrychlejší je někdo jiný"
-        legend_marks: "ztráta na nejrychlejšího · — nesloženo"
+        behind_fastest: "ztráta na nejlepšího"
     charts_locked:
         inside: "Uvnitř: kdo vede puzzle po puzzle · tvůj čas vs. jejich · tempo podle počtu dílků · podle obtížnosti · forma v čase · tabulka vzájemné bilance"
     add:

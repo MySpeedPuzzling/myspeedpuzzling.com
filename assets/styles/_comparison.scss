@@ -10,6 +10,7 @@ $cmp-text: $gray-900;
 $cmp-muted: $text-soft;
 $cmp-line: $gray-300;
 $cmp-self-tint: rgba($primary, .08);
+$cmp-self-ground: tint-color($primary, 92%); // the same pale pink, with nothing showing through (a pinned head)
 $cmp-b-tint: tint-color($accent, 90%);
 $cmp-b-ink: shade-color($accent, 25%);
 
@@ -504,6 +505,25 @@ $cmp-bleed: 1rem;
     color: $cmp-muted;
 }
 
+// The table's two signs, once in words above it
+.cmp-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: -.375rem 0 .5rem;
+    font-size: .75rem;
+    color: $cmp-muted;
+
+    .bi {
+        margin-right: .25rem;
+    }
+}
+
+// The target of a first try in the colour of its pill (_result-pills.scss)
+.cmp-first-sign {
+    color: $info-ink;
+}
+
 // A compared time - a link to the result detail. Times, gaps and pills never break: a name next to them gives way
 .cmp-time {
     display: inline-block;
@@ -559,32 +579,6 @@ $cmp-bleed: 1rem;
             width: $facts-dot-room;
             text-align: center;
             content: "·";
-        }
-    }
-
-    // Table cells: a token per line, small, aligned like the cell; "fastest of N tries" may break inside itself so long
-    // languages do not widen every column
-    &--stacked {
-        display: block;
-        font-size: .6875rem;
-        line-height: 1.3;
-
-        .cmp-meta__token {
-            display: block;
-        }
-
-        .cmp-meta__tries {
-            width: max-content;
-            max-width: 6.5rem;
-            margin-left: auto;
-            white-space: normal;
-        }
-
-        // "1st try" (_result_pill.html.twig) a size smaller in a stacked table cell
-        .result-pill {
-            margin-top: .125rem;
-            padding: 0 5px;
-            font-size: .625rem;
         }
     }
 }
@@ -861,14 +855,15 @@ $cmp-bleed: 1rem;
     }
 }
 
+$cmp-field-room: .3125rem;
+
 .cmp-table {
     min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     font-size: .8125rem;
 
-    th,
-    td {
+    :where(th, td) {
         padding: .5rem .375rem;
         border-bottom: 1px solid $cmp-line;
         vertical-align: middle;
@@ -877,15 +872,19 @@ $cmp-bleed: 1rem;
     thead th {
         font-weight: 400;
         background: $white;
+
+        &.is-self {
+            background: $cmp-self-ground;
+        }
     }
 
     &__puzzle {
         position: sticky;
         left: 0;
         z-index: 1;
-        width: 136px;
-        min-width: 136px;
-        max-width: 136px;
+        width: 135px;
+        min-width: 135px;
+        max-width: 135px;
         padding-left: $cmp-bleed !important;
 
         @include media-breakpoint-up(sm) {
@@ -933,15 +932,19 @@ $cmp-bleed: 1rem;
         text-align: right;
     }
 
+    // Ends on the line of the times under it
     &__who {
-        display: inline-flex;
+        display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: .1875rem;
+        padding-right: $cmp-field-room;
     }
 
+    // As wide as its column, which only the times decide: a long name never widens it
     &__name {
-        max-width: 76px;
+        width: 0;
+        min-width: 100%;
         overflow: hidden;
         color: $cmp-text;
         font-size: .6875rem;
@@ -949,66 +952,75 @@ $cmp-bleed: 1rem;
         white-space: nowrap;
     }
 
+    // Three people fit on a phone of 390
+    &__subject,
     &__cell {
+        padding-right: .125rem;
+        padding-left: .125rem;
+    }
+
+    &__cell {
+        padding-top: .25rem;
+        padding-bottom: .25rem;
         text-align: right;
         white-space: nowrap;
 
         .cmp-time {
             display: block;
             font-size: .8125rem;
+
+            // The whole field opens the attempts, not the few pixels of the digits
+            &::after {
+                position: absolute;
+                inset: 0;
+                content: "";
+            }
         }
 
-        &.is-win-self {
-            background: $cmp-self-tint;
-        }
-
-        &.is-win {
-            background: $cmp-b-tint;
+        &.is-self {
+            background: $cmp-self-ground;
         }
     }
 
-    &__delta {
+    // What a cell says, and the pale green place of the fastest
+    &__field {
+        position: relative;
+        display: inline-block;
+        padding: .25rem $cmp-field-room;
+        border-radius: 8px;
+        vertical-align: middle;
+    }
+
+    .is-win &__field {
+        background: $success-tint;
+    }
+
+    &__standing,
+    &__date {
         display: block;
         font-size: .6875rem;
+        line-height: 1.45;
         color: $cmp-muted;
-        white-space: nowrap;
+    }
 
-        .bi {
-            margin-right: .125rem;
-        }
+    &__standing .bi {
+        margin-right: .125rem;
+    }
+
+    // Before its words, where it stands alone
+    &__standing .cmp-first-sign:only-child .bi {
+        margin-right: .25rem;
+    }
+
+    &__fastest {
+        color: $cmp-text;
+        font-weight: $font-weight-medium;
     }
 
     &__none {
-        color: $gray-500;
-    }
-}
-
-.cmp-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem .875rem;
-    margin: .75rem 0 0;
-    font-size: .75rem;
-    color: $cmp-muted;
-
-    > span {
-        display: inline-flex;
-        align-items: center;
-        gap: .375rem;
-    }
-
-    &__swatch {
-        width: 12px;
-        height: 12px;
-        border-radius: 3px;
-
-        &--self {
-            background: rgba($primary, .18);
-        }
-
-        &--other {
-            background: tint-color($accent, 84%);
-        }
+        position: relative;
+        padding-right: $cmp-field-room;
+        color: $cmp-muted;
     }
 }
 

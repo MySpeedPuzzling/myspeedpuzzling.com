@@ -141,7 +141,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertCount(20, $labels);
         self::assertSame('20 of 26 shown: the biggest leads and lags', $card->legendNote);
         // No names asked for: the bars fall back to the piece count
-        self::assertSame('500 pc puzzle', $labels[0]);
+        self::assertSame('500-piece puzzle', $labels[0]);
         self::assertSame('You lead on 14 of 26 puzzles · biggest lead 14:00', $card->takeaway);
     }
 
@@ -228,11 +228,11 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame(ComparisonChartsFactory::COLOR_B, self::at($datasets, 1, 'pointBackgroundColor'));
         self::assertSame(ComparisonChartsFactory::COLOR_OTHER, self::at($datasets, 2, 'pointBackgroundColor'));
         // 500 pc: my paces -14.3, -4.8 and 0 % → median -4.8 %
-        self::assertSame(['x' => -4.8, 'y' => '500 pc'], self::at($datasets, 0, 'data', 0));
+        self::assertSame(['x' => -4.8, 'y' => '500 pcs'], self::at($datasets, 0, 'data', 0));
         self::assertSame([], self::at($datasets, 2, 'data'));
 
         $options = $chart->getOptions();
-        self::assertSame(['500 pc', '1000 pc'], self::at($options, 'scales', 'y', 'labels'));
+        self::assertSame(['500 pcs', '1000 pcs'], self::at($options, 'scales', 'y', 'labels'));
         self::assertSame([[-5, '−5%'], [0, '0'], [5, '+5%']], self::at($options, 'plugins', 'comparisonChart', 'ticks', 'x'));
         self::assertSame(
             ['title' => '500 pieces', 'lines' => ['You: 5% faster than the line-up median', '3 puzzles compared']],

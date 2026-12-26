@@ -97,7 +97,7 @@
                             <tr data-xp-example-line="{{ row.line }}" data-xp="{{ row.xp }}">
                                 <td class="text-wrap">
                                     <span class="fw-semibold">{{ ('xp.explainer.example.line.' ~ row.line)|trans }}</span>
-                                    <span class="d-block fs-sm text-body-secondary">{{ ('xp.explainer.example.calc.' ~ row.line)|trans(row.params) }}</span>
+                                    <span class="small-table-words d-block fs-sm text-body-secondary">{{ ('xp.explainer.example.calc.' ~ row.line)|trans(row.params) }}</span>
                                 </td>
                                 <td>{{ (loop.first ? 'xp.explainer.example.amount_base' : 'xp.explainer.example.amount')|trans({'%xp%': row.xp}) }}</td>
                             </tr>

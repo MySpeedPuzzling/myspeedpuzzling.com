@@ -130,13 +130,13 @@
                         {label: '4', key: 'four'},
                     ] %}
                         <tr{% if row.key == 'four' %} class="small-table-lit"{% endif %}>
-                            <th scope="row">{{ row.label }}</th>
+                            <th scope="row" class="small-table-words">{{ row.label }}</th>
                             {% for pieces in [500, 1000] %}
                                 {% set cell = attribute(sizes[pieces], row.key) %}
                                 <td class="text-wrap">
                                     {% if cell %}
                                         <span class="text-nowrap">{{ cell.medianSeconds|compactTime }}</span>
-                                        <span class="guide-table-solves">({{ cell.solvesCount|plain_number }} solves)</span>
+                                        <span class="guide-table-solves small-table-words">({{ cell.solvesCount|plain_number }} solves)</span>
                                     {% else %}
                                         –
                                     {% endif %}

@@ -13,7 +13,6 @@ $numbers-down:  #a8393b;
     background: $white;
     box-shadow: $shadow-card;
     color: $gray-900;
-    font-variant-numeric: tabular-nums;
 }
 
 // The lines are the gaps, so any number of cells has them
@@ -71,8 +70,10 @@ $numbers-down:  #a8393b;
         }
     }
 
+    // Digits of one width in the numbers, not in their words: Rubik widens the brackets of a label too
     dd {
         margin: 0;
+        font-variant-numeric: tabular-nums;
     }
 }
 
@@ -89,6 +90,11 @@ $numbers-down:  #a8393b;
         min-width: min-content;
         padding-left: .5rem;
         padding-right: .1rem;
+
+        // From a 360 px phone up the words keep clear of the line behind them
+        @container (min-width: 20rem) {
+            padding-right: .4rem;
+        }
     }
 }
 

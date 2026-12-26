@@ -31,7 +31,7 @@ final class PlayerHeader
     /** One of PlayerHeaderTab's values: the tab shown as the current one */
     public null|string $tab = null;
 
-    /** The page belongs to its tab without being its page: the calendar, the achievements and the favorites under Profile */
+    /** The page belongs to its tab without being its page: the calendar, the achievements and the people one follows under Profile */
     public bool $within = false;
 
     /** The owner's form and history pages: a one-line strip instead of the header */

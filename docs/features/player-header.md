@@ -19,14 +19,14 @@ alone: the membership badge, "Send message", and the owner's share-link input. U
 | | Decision |
 |---|---|
 | Layout | **A + B**: the header of variant A, the bar of variant B (it carries the page tabs on phones too) |
-| Tab labels | short: Profile · Results · Statistics · Insights (own only) · Library (`player_header.tabs.*`). Five since 2026-12-26: they fit a phone of 390 px in all six languages. Calendar, Achievements and Favorites are rows on the profile (`docs/features/player-results-page.md`) |
+| Tab labels | short: Profile · Results · Statistics · Insights (own only) · Library (`player_header.tabs.*`). Five since 2026-12-26: they fit a phone of 390 px in all six languages. Calendar, Achievements and People you follow are rows on the profile (`docs/features/player-results-page.md`) |
 | Country | the flag on the avatar only - the meta line is just `#CODE` |
 | Tier chip | opted out of rankings = **no chip**; not ranked yet = "No tier yet" (members only); see the rules below |
 | Owner-only pages | a one-line strip instead of the header (reasoning below) |
 | "Tag us @MySpeedPuzzling" | dropped with the share input |
 | Favorite button | **filled while the player is in your favorites** (a toggle that shows its state), outline otherwise |
 | Repeated page titles | "Puzzle library of X" is visually hidden (kept as the H1 for search engines and screen readers) - the header and its tab say it. "Activity calendar" is visible since its tab left |
-| Favorites | **personal**: the way in and the page exist only for the owner, and the page also lists who has *you* in favorites (see "Favorites page") |
+| People you follow | **personal**: the way in and the page exist only for the owner, and the page also lists who follows *you* (see "Favorites page") |
 | Achievements | `player_achievements` (`/en/player-achievements/{id}`, 2026-10-11): the catalogue rows with this player's tiers, Earned / Next up / All. Only members have achievements: the page is open for a member (public) and for a non-member owner (the member tease), never a non-member's for others; its way in is "Show all" of the profile's card, else a row; behind the launch switch (`XpFeatureGate`); opting out of XP does not hide it. The owner's unrevealed tiers are "?" rows leading to the reveal page. The showcase summary and the user menu's "My achievements" link here; `/achievements` stays the catalogue of all achievements |
 
 **Why the strip on owner-only pages:** the header answers *whose page is this*, *what can I do with this person*, and

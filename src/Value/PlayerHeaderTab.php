@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * The page tabs of the player header (templates/components/PlayerHeader.html.twig), in their order.
- * See docs/features/player-header.md. The calendar, the achievements, the favorites and Pairs & teams have no tab: the
+ * See docs/features/player-header.md. The calendar, the achievements, the people one follows and Pairs & teams have no tab: the
  * profile leads to them, so their pages stand under Profile (PlayerHeader::$within).
  */
 enum PlayerHeaderTab: string

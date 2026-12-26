@@ -1,6 +1,6 @@
 {#
     The series page's Next card (owner: workstream A, docs/features/events-page/detail-pages.md "Series page"): the first
-    live session, else the first upcoming one - never a long span. Leaf, the "Next" eyebrow (the section's H2), the
+    live session, else the first upcoming one - never a long span. A white card: leaf, the label "Next" (the section's H2), the
     session's name linking its page (a session: `#round-<id>`), place or Online with the start time in the event's zone
     (online: the visitor's own time after it, filled in the browser), the countdown - or the full date beyond 30 days -
     the tags, then "I'm going!" / "✓ You're going!" / "Registration" or "✓ Registered" and the external "Registration ↗".
@@ -11,10 +11,10 @@
     {% set next = page.next %}
     {% set row = next.row %}
     {% set page_url = row.url ? row.url|split('#')|first : null %}
-    <section class="ev-next{{ row.place.isOnline ? ' ev-next-online' }}{{ row.status.value == 'live' ? ' ev-next-live' }}" aria-labelledby="series-next-title" data-series-edition="{{ next.competitionId }}" data-series-next>
+    <section class="ev-next" aria-labelledby="series-next-title" data-series-edition="{{ next.competitionId }}" data-series-next>
         {{ include('event_parts/_date_leaf.html.twig', {leaf: row.leaf}) }}
         <div class="ev-next-main">
-            <h2 class="ev-next-eyebrow" id="series-next-title">{{ 'series_page.next'|trans }}</h2>
+            <h2 class="ev-next-label" id="series-next-title">{{ include('_label.html.twig', {kind: 'you', label: 'series_page.next'|trans}, with_context = false) }}</h2>
             {% if row.leaf.from %}
                 <span class="visually-hidden">
                     {{- row.leaf.from|events_date('yMMMMEEEEd') -}}

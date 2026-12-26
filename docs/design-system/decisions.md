@@ -253,5 +253,4 @@ These keep today's look. They are no example for anything new.
 - what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
 - the word for adding what you solved, and one word for the people you follow (`wrd`)
 - the stopwatch's Start and Stop colours (`swc`), and whether Reset asks first (`rst`)
-- the next date of a series (`nxt`)
 - a results window where every time still waits for verification (`resv`)

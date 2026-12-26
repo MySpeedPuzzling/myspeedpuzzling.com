@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T03:20:00Z",
+  "generatedAt": "2026-12-26T23:36:40Z",
   "title": "Design System: MySpeedPuzzling",
   "extensions": {
     "colorMeta": {
@@ -9,14 +9,29 @@
         "displayName": "Coral",
         "canonical": "#fe696a",
         "tonalRamp": [
-          "hsl(0 75% 15%)",
-          "hsl(0 75% 26%)",
-          "hsl(0 75% 38%)",
-          "hsl(0 75% 50%)",
-          "hsl(0 75% 62%)",
-          "hsl(0 75% 74%)",
-          "hsl(0 75% 86%)",
-          "hsl(0 75% 95%)"
+          "oklch(15% 0.072 23)",
+          "oklch(26% 0.109 23)",
+          "oklch(38% 0.154 23)",
+          "oklch(50% 0.182 23)",
+          "oklch(62% 0.182 23)",
+          "oklch(74% 0.158 23)",
+          "oklch(86% 0.075 23)",
+          "oklch(95% 0.024 23)"
+        ]
+      },
+      "coral-hover": {
+        "role": "primary",
+        "displayName": "Coral hover",
+        "canonical": "#fe4042",
+        "tonalRamp": [
+          "oklch(15% 0.075 26)",
+          "oklch(26% 0.110 26)",
+          "oklch(38% 0.156 26)",
+          "oklch(50% 0.204 26)",
+          "oklch(62% 0.226 26)",
+          "oklch(74% 0.157 26)",
+          "oklch(86% 0.075 26)",
+          "oklch(95% 0.024 26)"
         ]
       },
       "coral-ink": {
@@ -24,14 +39,104 @@
         "displayName": "Coral ink",
         "canonical": "#c7393b",
         "tonalRamp": [
-          "hsl(359 56% 15%)",
-          "hsl(359 56% 26%)",
-          "hsl(359 56% 38%)",
-          "hsl(359 56% 50%)",
-          "hsl(359 56% 62%)",
-          "hsl(359 56% 74%)",
-          "hsl(359 56% 86%)",
-          "hsl(359 56% 95%)"
+          "oklch(15% 0.071 24)",
+          "oklch(26% 0.108 24)",
+          "oklch(38% 0.155 24)",
+          "oklch(50% 0.179 24)",
+          "oklch(62% 0.179 24)",
+          "oklch(74% 0.155 24)",
+          "oklch(86% 0.075 24)",
+          "oklch(95% 0.024 24)"
+        ]
+      },
+      "coral-ink-hover": {
+        "role": "primary",
+        "displayName": "Coral ink hover",
+        "canonical": "#a02d2f",
+        "tonalRamp": [
+          "oklch(15% 0.060 24)",
+          "oklch(26% 0.103 24)",
+          "oklch(38% 0.151 24)",
+          "oklch(50% 0.151 24)",
+          "oklch(62% 0.151 24)",
+          "oklch(74% 0.131 24)",
+          "oklch(86% 0.070 24)",
+          "oklch(95% 0.023 24)"
+        ]
+      },
+      "coral-tint": {
+        "role": "primary",
+        "displayName": "Coral tint",
+        "canonical": "#ffeded",
+        "tonalRamp": [
+          "oklch(15% 0.008 17)",
+          "oklch(26% 0.013 17)",
+          "oklch(38% 0.020 17)",
+          "oklch(50% 0.020 17)",
+          "oklch(62% 0.020 17)",
+          "oklch(74% 0.017 17)",
+          "oklch(86% 0.009 17)",
+          "oklch(95% 0.003 17)"
+        ]
+      },
+      "icon-on": {
+        "role": "primary",
+        "displayName": "Icon on",
+        "canonical": "#ee5253",
+        "tonalRamp": [
+          "oklch(15% 0.074 24)",
+          "oklch(26% 0.109 24)",
+          "oklch(38% 0.154 24)",
+          "oklch(50% 0.192 24)",
+          "oklch(62% 0.192 24)",
+          "oklch(74% 0.157 24)",
+          "oklch(86% 0.074 24)",
+          "oklch(95% 0.024 24)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#2b3445",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#4b566b",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#7d879c",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
         ]
       },
       "soft": {
@@ -39,59 +144,584 @@
         "displayName": "Soft",
         "canonical": "#5b6478",
         "tonalRamp": [
-          "hsl(221 14% 15%)",
-          "hsl(221 14% 26%)",
-          "hsl(221 14% 38%)",
-          "hsl(221 14% 50%)",
-          "hsl(221 14% 62%)",
-          "hsl(221 14% 74%)",
-          "hsl(221 14% 86%)",
-          "hsl(221 14% 95%)"
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e3e9ef",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#cfd7e2",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field edge",
+        "canonical": "#858fa3",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "pale": {
+        "role": "neutral",
+        "displayName": "Pale",
+        "canonical": "#aeb4be",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "progress-fill": {
+        "role": "neutral",
+        "displayName": "Progress fill",
+        "canonical": "#6b768c",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#f3f5f9",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#2b3445",
+          "#373f50",
+          "#4b566b",
+          "#7d879c",
+          "#aeb4be",
+          "#dae1e7",
+          "#e3e9ef",
+          "#f3f5f9"
+        ]
+      },
+      "on-dark": {
+        "role": "primary",
+        "displayName": "On dark",
+        "canonical": "#ffb3b3",
+        "tonalRamp": [
+          "oklch(15% 0.035 19)",
+          "oklch(26% 0.061 19)",
+          "oklch(38% 0.089 19)",
+          "oklch(50% 0.089 19)",
+          "oklch(62% 0.089 19)",
+          "oklch(74% 0.077 19)",
+          "oklch(86% 0.042 19)",
+          "oklch(95% 0.015 19)"
+        ]
+      },
+      "on-dark-success": {
+        "role": "tertiary",
+        "displayName": "On dark success",
+        "canonical": "#7fe3b8",
+        "tonalRamp": [
+          "oklch(15% 0.041 164)",
+          "oklch(26% 0.058 164)",
+          "oklch(38% 0.081 164)",
+          "oklch(50% 0.105 164)",
+          "oklch(62% 0.113 164)",
+          "oklch(74% 0.098 164)",
+          "oklch(86% 0.053 164)",
+          "oklch(95% 0.019 164)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "#42d697",
+        "tonalRamp": [
+          "oklch(15% 0.043 161)",
+          "oklch(26% 0.062 161)",
+          "oklch(38% 0.086 161)",
+          "oklch(50% 0.112 161)",
+          "oklch(62% 0.138 161)",
+          "oklch(74% 0.134 161)",
+          "oklch(86% 0.072 161)",
+          "oklch(95% 0.026 161)"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Info",
+        "canonical": "#69b3fe",
+        "tonalRamp": [
+          "oklch(15% 0.052 250)",
+          "oklch(26% 0.078 250)",
+          "oklch(38% 0.110 250)",
+          "oklch(50% 0.132 250)",
+          "oklch(62% 0.132 250)",
+          "oklch(74% 0.114 250)",
+          "oklch(86% 0.062 250)",
+          "oklch(95% 0.022 250)"
+        ]
+      },
+      "info-ink": {
+        "role": "tertiary",
+        "displayName": "Info ink",
+        "canonical": "#0f65bd",
+        "tonalRamp": [
+          "oklch(15% 0.062 254)",
+          "oklch(26% 0.090 254)",
+          "oklch(38% 0.125 254)",
+          "oklch(50% 0.157 254)",
+          "oklch(62% 0.157 254)",
+          "oklch(74% 0.136 254)",
+          "oklch(86% 0.069 254)",
+          "oklch(95% 0.024 254)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Warning",
+        "canonical": "#fea569",
+        "tonalRamp": [
+          "oklch(15% 0.051 54)",
+          "oklch(26% 0.071 54)",
+          "oklch(38% 0.098 54)",
+          "oklch(50% 0.126 54)",
+          "oklch(62% 0.130 54)",
+          "oklch(74% 0.113 54)",
+          "oklch(86% 0.061 54)",
+          "oklch(95% 0.022 54)"
+        ]
+      },
+      "warning-ink": {
+        "role": "tertiary",
+        "displayName": "Warning ink",
+        "canonical": "#aa4d0e",
+        "tonalRamp": [
+          "oklch(15% 0.055 48)",
+          "oklch(26% 0.077 48)",
+          "oklch(38% 0.105 48)",
+          "oklch(50% 0.137 48)",
+          "oklch(62% 0.139 48)",
+          "oklch(74% 0.121 48)",
+          "oklch(86% 0.065 48)",
+          "oklch(95% 0.023 48)"
+        ]
+      },
+      "info-tint": {
+        "role": "tertiary",
+        "displayName": "Info tint",
+        "canonical": "#e8f2ff",
+        "tonalRamp": [
+          "oklch(15% 0.008 255)",
+          "oklch(26% 0.014 255)",
+          "oklch(38% 0.021 255)",
+          "oklch(50% 0.021 255)",
+          "oklch(62% 0.021 255)",
+          "oklch(74% 0.018 255)",
+          "oklch(86% 0.010 255)",
+          "oklch(95% 0.003 255)"
+        ]
+      },
+      "warning-tint": {
+        "role": "tertiary",
+        "displayName": "Warning tint",
+        "canonical": "#fff1e6",
+        "tonalRamp": [
+          "oklch(15% 0.008 61)",
+          "oklch(26% 0.014 61)",
+          "oklch(38% 0.021 61)",
+          "oklch(50% 0.021 61)",
+          "oklch(62% 0.021 61)",
+          "oklch(74% 0.018 61)",
+          "oklch(86% 0.010 61)",
+          "oklch(95% 0.004 61)"
+        ]
+      },
+      "danger-ink": {
+        "role": "tertiary",
+        "displayName": "Danger ink",
+        "canonical": "#b92740",
+        "tonalRamp": [
+          "oklch(15% 0.071 17)",
+          "oklch(26% 0.107 17)",
+          "oklch(38% 0.154 17)",
+          "oklch(50% 0.180 17)",
+          "oklch(62% 0.180 17)",
+          "oklch(74% 0.156 17)",
+          "oklch(86% 0.074 17)",
+          "oklch(95% 0.024 17)"
+        ]
+      },
+      "success-ink": {
+        "role": "tertiary",
+        "displayName": "Success ink",
+        "canonical": "#17714a",
+        "tonalRamp": [
+          "oklch(15% 0.041 159)",
+          "oklch(26% 0.063 159)",
+          "oklch(38% 0.087 159)",
+          "oklch(50% 0.103 159)",
+          "oklch(62% 0.103 159)",
+          "oklch(74% 0.089 159)",
+          "oklch(86% 0.048 159)",
+          "oklch(95% 0.017 159)"
+        ]
+      },
+      "success-tint": {
+        "role": "tertiary",
+        "displayName": "Success tint",
+        "canonical": "#e7f7f0",
+        "tonalRamp": [
+          "oklch(15% 0.008 168)",
+          "oklch(26% 0.013 168)",
+          "oklch(38% 0.019 168)",
+          "oklch(50% 0.019 168)",
+          "oklch(62% 0.019 168)",
+          "oklch(74% 0.017 168)",
+          "oklch(86% 0.009 168)",
+          "oklch(95% 0.003 168)"
+        ]
+      },
+      "success-button": {
+        "role": "tertiary",
+        "displayName": "Success button",
+        "canonical": "#1a8558",
+        "tonalRamp": [
+          "oklch(15% 0.044 159)",
+          "oklch(26% 0.062 159)",
+          "oklch(38% 0.087 159)",
+          "oklch(50% 0.115 159)",
+          "oklch(62% 0.117 159)",
+          "oklch(74% 0.101 159)",
+          "oklch(86% 0.054 159)",
+          "oklch(95% 0.019 159)"
+        ]
+      },
+      "danger-button": {
+        "role": "tertiary",
+        "displayName": "Danger button",
+        "canonical": "#c8213f",
+        "tonalRamp": [
+          "oklch(15% 0.074 19)",
+          "oklch(26% 0.108 19)",
+          "oklch(38% 0.154 19)",
+          "oklch(50% 0.198 19)",
+          "oklch(62% 0.198 19)",
+          "oklch(74% 0.158 19)",
+          "oklch(86% 0.075 19)",
+          "oklch(95% 0.023 19)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "#f34770",
+        "tonalRamp": [
+          "oklch(15% 0.074 11)",
+          "oklch(26% 0.108 11)",
+          "oklch(38% 0.154 11)",
+          "oklch(50% 0.200 11)",
+          "oklch(62% 0.208 11)",
+          "oklch(74% 0.162 11)",
+          "oklch(86% 0.077 11)",
+          "oklch(95% 0.025 11)"
+        ]
+      },
+      "less": {
+        "role": "tertiary",
+        "displayName": "Less",
+        "canonical": "#a8393b",
+        "tonalRamp": [
+          "oklch(15% 0.058 23)",
+          "oklch(26% 0.100 23)",
+          "oklch(38% 0.146 23)",
+          "oklch(50% 0.146 23)",
+          "oklch(62% 0.146 23)",
+          "oklch(74% 0.127 23)",
+          "oklch(86% 0.068 23)",
+          "oklch(95% 0.024 23)"
+        ]
+      },
+      "difficulty-average": {
+        "role": "tertiary",
+        "displayName": "Difficulty average",
+        "canonical": "#a88f00",
+        "tonalRamp": [
+          "oklch(15% 0.045 97)",
+          "oklch(26% 0.056 97)",
+          "oklch(38% 0.079 97)",
+          "oklch(50% 0.103 97)",
+          "oklch(62% 0.127 97)",
+          "oklch(74% 0.117 97)",
+          "oklch(86% 0.063 97)",
+          "oklch(95% 0.022 97)"
         ]
       }
     },
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "The page title, once."
+        "purpose": "A page's name, once per page."
+      },
+      "title-wide": {
+        "displayName": "Title wide",
+        "purpose": "A page's name from 768 px."
+      },
+      "window-title": {
+        "displayName": "Window title",
+        "purpose": "The name of a window or a question."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Sections and cards."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Text."
+        "purpose": "Sentences, fields and a puzzle's name in a list."
+      },
+      "row": {
+        "displayName": "Row",
+        "purpose": "Other lists and buttons; names in weight 500."
+      },
+      "number": {
+        "displayName": "Number",
+        "purpose": "A time or a price."
+      },
+      "number-big": {
+        "displayName": "Number big",
+        "purpose": "The time or price of one big moment."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Switches and filter pills."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "The second line."
+      },
+      "tiny": {
+        "displayName": "Tiny",
+        "purpose": "Dates and axis labels."
       },
       "pill": {
         "displayName": "Pill",
-        "purpose": "Result pills only; nothing on a screen is smaller."
+        "purpose": "Result pills."
       }
     },
     "shadows": [
       {
-        "name": "card",
+        "name": "shadow-card",
         "value": "0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)",
-        "purpose": "A white card lifts softly off the page, always our dark blue."
+        "purpose": "A white card."
       },
       {
-        "name": "card-big",
+        "name": "shadow-card-big",
         "value": "0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.08), 0 6px 14px rgba(43,52,69,.08), 0 18px 32px -10px rgba(43,52,69,.2)",
-        "purpose": "A big moment."
+        "purpose": "A white card that has to stand out."
       },
       {
-        "name": "chosen",
+        "name": "shadow-window",
+        "value": "0 12px 40px rgba(43,52,69,.35)",
+        "purpose": "A window."
+      },
+      {
+        "name": "shadow-sheet",
+        "value": "0 -8px 30px rgba(43,52,69,.2)",
+        "purpose": "A sheet from the bottom."
+      },
+      {
+        "name": "shadow-action-list",
+        "value": "0 10px 34px rgba(43,52,69,.28)",
+        "purpose": "The list behind the three dots."
+      },
+      {
+        "name": "shadow-floating",
+        "value": "0 0 0 1px rgba(255,255,255,.36), 0 2px 6px rgba(0,0,0,.16), 0 12px 28px rgba(0,0,0,.24)",
+        "purpose": "The floating message, dark."
+      },
+      {
+        "name": "shadow-pill",
+        "value": "0 .5rem 1.5rem rgba(55,63,80,.18), 0 1px 3px rgba(55,63,80,.12)",
+        "purpose": "A white pill that floats over the page."
+      },
+      {
+        "name": "shadow-pill-hover",
+        "value": "0 .625rem 1.75rem rgba(55,63,80,.24), 0 1px 3px rgba(55,63,80,.14)",
+        "purpose": "The same pill under the mouse."
+      },
+      {
+        "name": "shadow-picture",
+        "value": "0 3px 6px rgba(43,52,69,.22)",
+        "purpose": "A puzzle's picture in a row."
+      },
+      {
+        "name": "shadow-picture-big",
+        "value": "0 .9rem 1.9rem -.6rem rgba(43,52,69,.5)",
+        "purpose": "The one big picture of a page: a result's, the picture editor's."
+      },
+      {
+        "name": "shadow-disc",
+        "value": "0 1px 2px rgba(43,52,69,.2), 0 3px 8px rgba(43,52,69,.22)",
+        "purpose": "A round button on a picture."
+      },
+      {
+        "name": "shadow-recap",
+        "value": "0 .5rem 1.25rem -.5rem rgba(43,52,69,.45)",
+        "purpose": "The dark cards of the month and of Puzzled."
+      },
+      {
+        "name": "line-chosen",
+        "value": "inset 0 0 0 2px #fe696a",
+        "purpose": "Chosen: always one coral line, 2 px, no glow."
+      },
+      {
+        "name": "shadow-chosen",
         "value": "inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)",
-        "purpose": "The chosen plate in a one-of-a-few switch."
+        "purpose": "The chosen plate of a switch: the coral line with the lift."
+      },
+      {
+        "name": "ring-chosen",
+        "value": "0 0 0 2px #fff, 0 0 0 4px #fe696a",
+        "purpose": "A chosen colour or picture: a white gap before the line."
+      },
+      {
+        "name": "ring-white",
+        "value": "0 0 0 2px #fff",
+        "purpose": "The gap round a face or a picture that lies on another."
+      },
+      {
+        "name": "ring-flag",
+        "value": "0 0 0 1px rgba(0,0,0,.08)",
+        "purpose": "The thin edge of a flag."
+      },
+      {
+        "name": "line-inside",
+        "value": "inset 0 0 0 1px #e3e9ef",
+        "purpose": "A quiet grey edge inside a tile or a chip."
+      },
+      {
+        "name": "bar-coral",
+        "value": "inset 3px 0 0 #fe696a",
+        "purpose": "The bar at the side of a row: this is you, or next."
       }
     ],
     "motion": [
       {
         "name": "state",
         "value": ".25s ease-in-out",
-        "purpose": "Colour and border changes of controls."
+        "purpose": "Buttons and links: words, ground and line change their colour; a button's shadow in .2s."
+      },
+      {
+        "name": "control",
+        "value": ".15s ease",
+        "purpose": "The plate of a switch, filter pills and the edge of a field."
+      },
+      {
+        "name": "switch-slide",
+        "value": ".2s ease-out",
+        "purpose": "An on/off switch: the knob, its colour and its glow move together."
+      },
+      {
+        "name": "fold",
+        "value": ".2s ease",
+        "purpose": "The arrow of a fold turns up."
+      },
+      {
+        "name": "message",
+        "value": ".2s ease-out",
+        "purpose": "A floating message comes, moves and goes."
+      },
+      {
+        "name": "list-up",
+        "value": ".25s cubic-bezier(.2, .8, .3, 1)",
+        "purpose": "The list behind the three dots comes from the bottom of a phone."
+      },
+      {
+        "name": "list-down",
+        "value": ".2s ease-in",
+        "purpose": "The same list goes away."
+      },
+      {
+        "name": "filter-sheet",
+        "value": ".3s ease-in-out",
+        "purpose": "The filter sheet comes from the bottom of a phone and goes away."
+      },
+      {
+        "name": "loading-wait",
+        "value": "1s",
+        "purpose": "Nothing shows for the first second of loading; then the grey shapes stand there, and old rows fade to half in .2s."
+      },
+      {
+        "name": "loading-slow",
+        "value": "10s",
+        "purpose": "After this the last row says that it takes longer than usual."
       }
     ],
     "breakpoints": [
       {
         "name": "sm",
         "value": "500px"
+      },
+      {
+        "name": "phone",
+        "value": "576px"
       },
       {
         "name": "md",
@@ -113,112 +743,456 @@
   },
   "components": [
     {
-      "name": "Primary button",
+      "name": "Main button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one main action of a view. Round ends, one row.",
-      "html": "<button class=\"ds-btn\">Add result</button>",
-      "css": ".ds-btn{font-family:Rubik,sans-serif;min-height:44px;padding:.625rem 1.125rem;border:1px solid #fe696a;border-radius:999px;background:#fe696a;color:#fff;font-size:.9375rem;transition:background-color .25s ease-in-out}.ds-btn:focus-visible{outline:2px solid #373f50;outline-offset:2px}"
+      "description": "The one solid coral button of a screen, for what most people came to do.",
+      "html": "<button type=\"button\" class=\"ds-main\">Add a time</button>",
+      "css": ".ds-main{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:1.75rem;background:#fe696a;color:#fff;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-main:hover,.ds-main:focus-visible{background:#fe4042;border-color:#fe4042}.ds-main:active{background:#fe4042;border-color:#fe4042}.ds-main:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
     },
     {
-      "name": "One of a few",
-      "kind": "custom",
-      "refersTo": "switch",
-      "description": "Grey track, white chosen plate with a coral edge and a soft shadow.",
-      "html": "<div class=\"ds-sw\"><b>Solo</b><span>Pair</span><span>Team</span></div>",
-      "css": ".ds-sw{font-family:Rubik,sans-serif;display:flex;padding:3px;border-radius:999px;background:#f3f5f9;color:#4b566b;font-size:.875rem}.ds-sw>*{flex:1;min-height:40px;display:grid;place-items:center;border-radius:999px;font-weight:500}.ds-sw b{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}"
+      "name": "Second button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action, and Cancel beside another button: white, a grey line, dark words.",
+      "html": "<button type=\"button\" class=\"ds-second\">Cancel</button>",
+      "css": ".ds-second{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-second:hover,.ds-second:focus-visible{background:#f3f5f9}.ds-second:active{background:#f3f5f9}.ds-second:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Second button with an icon",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The second button with a coral icon; under the mouse it fills with the coral.",
+      "html": "<button type=\"button\" class=\"ds-icon-word\"><svg class=\"ds-icon-word-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path fill=\"none\" d=\"M8 6.5l1.3-2a1.5 1.5 0 0 1 1.25-.7h2.9a1.5 1.5 0 0 1 1.25.7l1.3 2h2.75a2.5 2.5 0 0 1 2.5 2.5v8.75a2.5 2.5 0 0 1-2.5 2.5H5.25a2.5 2.5 0 0 1-2.5-2.5V9a2.5 2.5 0 0 1 2.5-2.5z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>Add a photo</button>",
+      "css": ".ds-icon-word{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-icon-word:hover,.ds-icon-word:focus-visible{background:#fe696a;border-color:#fe696a;color:#fff}.ds-icon-word:active{background:#fe696a;border-color:#fe696a;color:#fff}.ds-icon-word:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-icon-word-i{margin:-.1875rem .25rem 0 0;color:#fe696a;vertical-align:middle}.ds-icon-word:hover .ds-icon-word-i,.ds-icon-word:focus-visible .ds-icon-word-i,.ds-icon-word:active .ds-icon-word-i{color:inherit}"
+    },
+    {
+      "name": "Plain words",
+      "kind": "button",
+      "description": "The way out that changes nothing: \"Not now\", \"Keep\", Cancel under the main button.",
+      "html": "<button type=\"button\" class=\"ds-plain\">Not now</button>",
+      "css": ".ds-plain{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid transparent;border-radius:1.75rem;background:transparent;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-plain:hover,.ds-plain:focus-visible{background:#f3f5f9}.ds-plain:active{background:#f3f5f9}.ds-plain:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Button that deletes",
+      "kind": "button",
+      "description": "Deletes, removes or turns down: white with coral-ink words, never solid red.",
+      "html": "<button type=\"button\" class=\"ds-delete\">Delete</button>",
+      "css": ".ds-delete{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-delete:hover,.ds-delete:focus-visible{background:#fbefef;border-color:#c7393b}.ds-delete:active{background:#f6dfe0;border-color:#c7393b}.ds-delete:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
+    },
+    {
+      "name": "Only an icon",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "What can be done with a thing stands behind the three dots; a circle of 44 px, 48 px on Android.",
+      "html": "<button type=\"button\" class=\"ds-round\" aria-label=\"More\"><svg class=\"ds-round-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3\"/></svg></button>",
+      "css": ".ds-round{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-round:hover,.ds-round:focus-visible{background:#f3f5f9}.ds-round:active{background:#f3f5f9}.ds-round:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-round{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0}.ds-round-i{display:block}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "description": "The name above, a 48 px box with a dark grey edge, a hint only where people really go wrong.",
+      "html": "<label class=\"ds-name\" for=\"ds-f1\">Puzzle name<span class=\"ds-star\" aria-hidden=\"true\">*</span></label><input class=\"ds-field\" id=\"ds-f1\" placeholder=\"Name or code\"><div class=\"ds-hint\">As it stands on the box.</div>",
+      "css": ".ds-name{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#373f50;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-star{margin-left:.15em;color:#c7393b}.ds-field{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out}.ds-field::placeholder{color:#5b6478;opacity:1}.ds-field:focus{outline:0;border-color:#2b3445;box-shadow:inset 0 0 0 1px #2b3445}.ds-field:disabled{border-color:#e3e9ef;background:#f3f5f9;color:#5b6478}.ds-hint{font-family:Rubik,sans-serif;margin-top:.375rem;color:#5b6478;font-size:.875rem;line-height:1.4}"
+    },
+    {
+      "name": "Field with an error",
+      "kind": "input",
+      "description": "The error takes the place of the hint and says what to do.",
+      "html": "<label class=\"ds-name-2\" for=\"ds-f2\">Pieces</label><input class=\"ds-wrong\" id=\"ds-f2\" value=\"0\" aria-invalid=\"true\" aria-describedby=\"ds-e2\"><div class=\"ds-error\" id=\"ds-e2\"><svg class=\"ds-error-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g stroke-width=\"1.7\"><path d=\"M12 4.2 20.6 19a1 1 0 0 1-.9 1.5H4.3a1 1 0 0 1-.9-1.5L12 4.2Z\"/><path d=\"M12 10v4.5\"/></g><circle cx=\"12\" cy=\"17.3\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>Write how many pieces it has.</div>",
+      "css": ".ds-name-2{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#373f50;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-wrong{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out;border-color:#c7393b;box-shadow:inset 0 0 0 1px #c7393b}.ds-wrong:focus{outline:0}.ds-error{font-family:Rubik,sans-serif;position:relative;margin-top:.375rem;padding-left:24px;color:#c7393b;font-size:.875rem;line-height:1.4}.ds-error-i{position:absolute;top:calc(.7em - 9px);left:0;width:18px;height:18px}"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "description": "Lead to sister pages: a coral line under the open one, solid coral only for what waits for you.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Player\"><a class=\"ds-tab ds-tab-open\" href=\"#\" aria-current=\"page\">Profile</a><a class=\"ds-tab\" href=\"#\">Statistics</a><a class=\"ds-tab\" href=\"#\">Requests<span class=\"ds-waits\">2</span></a></nav>",
+      "css": ".ds-tabs{font-family:Rubik,sans-serif;display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:1px solid #e3e9ef}.ds-tab{position:relative;display:inline-flex;flex:1 0 auto;align-items:center;justify-content:center;gap:.375rem;box-sizing:border-box;min-height:48px;padding:0 15px;color:#4b566b;font-size:.9375rem;font-weight:500;line-height:1.5;white-space:nowrap;text-decoration:none}.ds-tab:hover,.ds-tab-open{color:#2b3445}.ds-tab-open::after{position:absolute;right:0;bottom:0;left:0;height:3px;background:#fe696a;content:\"\"}.ds-tab:focus-visible{outline:2px solid #2b3445;outline-offset:-3px;border-radius:4px}.ds-waits{display:inline-grid;place-items:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fe696a;color:#fff;font-size:.75rem;line-height:1}"
+    },
+    {
+      "name": "Page numbers",
+      "kind": "nav",
+      "description": "The end of a list whose pages have addresses of their own.",
+      "html": "<nav class=\"ds-pages\" aria-label=\"Pages\"><a class=\"ds-page\" href=\"#\" aria-label=\"Page 2\"><svg class=\"ds-page-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0\"/></svg></a><span class=\"ds-page-here\">Page 3 of 24</span><a class=\"ds-page\" href=\"#\" aria-label=\"Page 4\"><svg class=\"ds-page-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708\"/></svg></a></nav>",
+      "css": ".ds-pages{font-family:Rubik,sans-serif;display:grid;grid-template-columns:48px auto 48px;align-items:center;justify-content:center;column-gap:.5rem}.ds-page{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:48px;height:48px;border:1px solid #e3e9ef;border-radius:50%;background:#fff;color:#2b3445;font-size:1rem}.ds-page:hover{border-color:#dae1e7;background:#f6f9fc}.ds-page:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-page-i{display:block}.ds-page-here{min-width:7.5rem;padding:0 .25rem;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums;text-align:center}"
+    },
+    {
+      "name": "Labels",
+      "kind": "chip",
+      "description": "What a thing is, in one or two words: a grey line is a fact, a coral line is about you, solid coral is new.",
+      "html": "<span class=\"ds-label\"><svg class=\"ds-label-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8.75\" r=\"6\"/><path d=\"M17.3 9.7a6 6 0 1 1-7.4 7.7\"/><path d=\"M9 6.5v4.5\"/></svg>Sell</span> <span class=\"ds-label ds-label-you\">You</span> <span class=\"ds-label ds-label-new\">New</span>",
+      "css": ".ds-label{font-family:Rubik,sans-serif;display:inline-flex;align-items:center;gap:.25rem;padding:1px 7px;border:1px solid #cfd7e2;border-radius:14px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.25;vertical-align:middle}.ds-label-i{flex:none;font-size:13px}.ds-label-you{border-color:#ffb4b5;color:#c7393b}.ds-label-new{padding:2px 8px;border-color:transparent;background:#fe696a;color:#fff}"
+    },
+    {
+      "name": "Result pills",
+      "kind": "chip",
+      "description": "What a result is; only 1st try and Unboxed have a colour.",
+      "html": "<span class=\"ds-pill ds-first\"><svg class=\"ds-pill-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\"/></svg>1st try</span> <span class=\"ds-pill ds-unboxed\"><svg class=\"ds-pill-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.91 4H18.75a2.5 2.5 0 0 1 2.5 2.5V17.05M2.75 6.95V17.5a2.5 2.5 0 0 0 2.5 2.5H15.09M3.25 2.75l17.5 18.5\"/><path d=\"M2.75 17.25L7.76 12.24\"/><circle cx=\"15.75\" cy=\"8.5\" r=\"1.25\"/></svg>Unboxed</span> <span class=\"ds-pill\"><svg class=\"ds-pill-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.75 9.5h13V16a4.25 4.25 0 0 1-4.25 4.25H8A4.25 4.25 0 0 1 3.75 16z\"/><path d=\"M16.75 11h1.25a3 3 0 0 1 0 6h-1.4M7.5 2.75c-.8 1.2.8 2.2 0 3.5M12.5 2.75c-.8 1.2.8 2.2 0 3.5\"/></svg>Relax</span>",
+      "css": ".ds-pill{font-family:Rubik,sans-serif;display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border:1.5px solid #dae1e7;border-radius:999px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.2;white-space:nowrap;vertical-align:middle}.ds-pill-i{flex:none}.ds-first{border-color:#69b3fe;background:#f0f7ff;color:#0f65bd}.ds-unboxed{border-color:#fea569;background:#fff6f0;color:#aa4d0e}"
+    },
+    {
+      "name": "Filter pills",
+      "kind": "chip",
+      "description": "One row above a list, \"Filters\" first; one with a value is tinted, says it and has its own cross.",
+      "html": "<div class=\"ds-filters\" role=\"group\" aria-label=\"Filters\"><button type=\"button\" class=\"ds-filter\"><svg class=\"ds-filter-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z\"/></svg>Filters<span class=\"ds-filter-n\">1</span></button><span class=\"ds-filter ds-filter-on\"><button type=\"button\" class=\"ds-filter-open\"><svg class=\"ds-filter-own\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"#ee5253\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect fill=\"#ee5253\" x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path stroke=\"#fff\" d=\"M8 10l4-3.5 4 3.5M8 14l4 3.5 4-3.5\"/></svg>Hard</button><button type=\"button\" class=\"ds-filter-x\" aria-label=\"Remove filter Hard\"><svg class=\"ds-filter-x-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z\"/></svg></button></span><button type=\"button\" class=\"ds-filter\" aria-pressed=\"false\"><svg class=\"ds-filter-own\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path fill=\"#fe696a\" fill-opacity=\".28\" d=\"M8 6.5l1.3-2a1.5 1.5 0 0 1 1.25-.7h2.9a1.5 1.5 0 0 1 1.25.7l1.3 2h2.75a2.5 2.5 0 0 1 2.5 2.5v8.75a2.5 2.5 0 0 1-2.5 2.5H5.25a2.5 2.5 0 0 1-2.5-2.5V9a2.5 2.5 0 0 1 2.5-2.5z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>With a photo</button></div>",
+      "css": ".ds-filters{font-family:Rubik,sans-serif;display:flex;gap:.4rem;margin:-5px -4px;padding:5px 4px;overflow-x:auto;scrollbar-width:none}.ds-filter{position:relative;display:inline-flex;flex:none;align-items:center;gap:.35rem;box-sizing:border-box;min-height:36px;padding:0 .75rem 0 .65rem;border:1px solid #cfd7e2;border-radius:999px;background:#fff;color:#2b3445;font:500 .875rem/1.2 Rubik,sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}.ds-filter:hover{border-color:#aeb4be}.ds-filter-on,.ds-filter-on:hover{border-color:#ffb4b5}.ds-filter:focus-visible,.ds-filter-open:focus-visible,.ds-filter-x:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-filter::after{position:absolute;inset:-5px 0;content:\"\"}.ds-filter-i{font-size:16px}.ds-filter-own{flex:none;font-size:18px}.ds-filter-n{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;margin:0 -.2rem 0 .1rem;padding:0 .3rem;border-radius:999px;background:#fe696a;color:#fff;font-size:.75rem;line-height:1}.ds-filter-on{gap:0;padding:0;background:#ffeded}.ds-filter-on::after{content:none}.ds-filter-open,.ds-filter-x{display:inline-flex;align-items:center;height:34px;padding:0;border:0;border-radius:inherit;background:none;color:inherit;font:inherit;cursor:pointer}.ds-filter-open{gap:.35rem;padding-left:.65rem}.ds-filter-x{justify-content:center;width:34px}.ds-filter-x-i{font-size:12px}"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "White on white, always with the soft shadow.",
-      "html": "<div class=\"ds-card\"><b>Today in the community</b><p>The latest solves.</p></div>",
-      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1rem;border-radius:14px;background:#fff;color:#4b566b;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-card b{font-weight:500;color:#373f50}.ds-card p{margin:.25rem 0 0;font-size:.875rem;color:#5b6478}"
+      "description": "White, always with the soft shadow, never a frame; the heading is small and has one quiet link at most.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-head\"><h2 class=\"ds-heading\">Today in the community</h2><a class=\"ds-all\" href=\"#\">Show all<svg class=\"ds-all-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708\"/></svg></a></div><p class=\"ds-text\">The latest results.</p></div>",
+      "css": ".ds-card{font-family:Rubik,sans-serif;padding:1.25rem;border-radius:14px;background:#fff;color:#4b566b;font-size:1rem;line-height:1.5;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-head{display:flex;gap:.5rem 1rem;align-items:baseline;justify-content:space-between;margin-bottom:.75rem}.ds-heading{flex:1 1 auto;min-width:0;margin:0;color:#2b3445;font-size:1.125rem;font-weight:500;line-height:1.3}.ds-all{display:inline-flex;flex:none;align-items:center;gap:.25rem;min-height:44px;margin-block:-.75rem;color:#c7393b;font-size:.875rem;font-weight:500;text-decoration:none}.ds-all:hover{text-decoration:underline}.ds-all:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}.ds-all-i{flex:none}.ds-text{margin:0}"
     },
     {
-      "name": "Puzzle row",
+      "name": "Numbers",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The numbers before a list: one white card with thin lines, yours first on pale coral.",
+      "html": "<dl class=\"ds-numbers\"><div class=\"ds-number ds-number-own\"><dt class=\"ds-number-name\"><svg class=\"ds-number-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 2.75L5 13.5h6l-1 7.75 8.75-10.75h-6z\"/></svg>Your best</dt><dd class=\"ds-number-value\">1:41:05</dd></div><div class=\"ds-number\"><dt class=\"ds-number-name\"><svg class=\"ds-number-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/></svg>Puzzles</dt><dd class=\"ds-number-value\">12</dd><dd class=\"ds-number-sub\">2 relax</dd></div><div class=\"ds-number\"><dt class=\"ds-number-name\"><svg class=\"ds-number-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"13.5\" r=\"7.75\"/><path d=\"M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9\"/><path d=\"M12 9.25v4.25H8.5\"/></svg>Median</dt><dd class=\"ds-number-value\">1:52:10</dd><dd class=\"ds-number-sub\">500 pieces</dd></div></dl>",
+      "css": ".ds-numbers{font-family:Rubik,sans-serif;display:grid;min-width:16rem;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;overflow:hidden;border-radius:14px;background:#e3e9ef;color:#2b3445;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-number{display:flex;flex-direction:column;gap:1px;min-width:0;padding:.5rem .4rem .5rem .75rem;background:#fff}.ds-number-name{display:flex;align-items:flex-start;gap:.25rem;margin-bottom:.25rem;color:#5b6478;font-size:.75rem;font-weight:400;line-height:1.3}.ds-number-i{flex:none;font-size:15px}.ds-number-value,.ds-number-sub{margin:0;font-variant-numeric:tabular-nums}.ds-number-value{font-size:1rem;font-weight:500;line-height:1.25}.ds-number-sub{color:#5b6478;font-size:.75rem;line-height:1.3}.ds-number-own{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;background:#ffeded;box-shadow:inset 3px 0 0 #fe696a}.ds-number-own .ds-number-name{color:#a8393b}.ds-number-own .ds-number-value{padding-right:.35rem;font-size:1.25rem}"
+    },
+    {
+      "name": "One of a few, with icons",
       "kind": "custom",
-      "description": "Picture, name, pieces and brand, one line of facts with icons.",
-      "html": "<div class=\"ds-row\"><span class=\"ds-pic\"></span><span class=\"ds-main\"><b>Old Harbour</b><small><i>500 pieces</i> · Ravensburger</small><small>55 min · 200×</small></span></div>",
-      "css": ".ds-row{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.875rem;padding:.75rem 0;border-bottom:1px solid #e3e9ef;color:#2b3445}.ds-pic{width:84px;height:63px;border-radius:8px;background:#e3e9ef}.ds-main{flex:1;min-width:0}.ds-main b{display:block;font-weight:500;font-size:1rem}.ds-main small{display:block;font-size:.8125rem;color:#5b6478}.ds-main i{font-style:normal;font-weight:500;color:#2b3445}"
+      "refersTo": "switch",
+      "description": "Shows the same page in another way: a grey track, the chosen one a white plate with a coral edge.",
+      "html": "<div class=\"ds-switch\" role=\"group\" aria-label=\"Who\"><button type=\"button\" class=\"ds-choice ds-choice-on\" aria-pressed=\"true\"><svg class=\"ds-choice-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"#ee5253\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle fill=\"#ee5253\" cx=\"12\" cy=\"7.75\" r=\"4\"/><path fill=\"#ee5253\" d=\"M4.25 20.75c0-3.9 2.9-6.25 7.75-6.25s7.75 2.35 7.75 6.25z\"/></svg>Solo</button><button type=\"button\" class=\"ds-choice\" aria-pressed=\"false\"><svg class=\"ds-choice-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle fill=\"none\" cx=\"7\" cy=\"8.75\" r=\"3\"/><circle fill=\"none\" cx=\"17\" cy=\"8.75\" r=\"3\"/><path fill=\"none\" d=\"M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z\"/></svg>Pair</button><button type=\"button\" class=\"ds-choice\" aria-pressed=\"false\"><svg class=\"ds-choice-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle fill=\"none\" cx=\"12\" cy=\"6.75\" r=\"3.25\"/><circle fill=\"none\" cx=\"4.6\" cy=\"10.5\" r=\"2.1\"/><circle fill=\"none\" cx=\"19.4\" cy=\"10.5\" r=\"2.1\"/><path fill=\"none\" d=\"M6.5 20c0-3.7 2-5.75 5.5-5.75s5.5 2.05 5.5 5.75z\"/><path d=\"M4.25 18.5H1.5c0-2 .9-3.2 2.75-3.5M19.75 18.5h2.75c0-2-.9-3.2-2.75-3.5\"/></svg>Team</button></div>",
+      "css": ".ds-switch{display:flex;min-width:16rem;padding:3px;border-radius:19px;background:#f3f5f9}.ds-choice{font-family:Rubik,sans-serif;position:relative;display:flex;flex:1 1 0;align-items:center;justify-content:center;box-sizing:border-box;margin:0;border:0;background:none;color:#4b566b;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;transition:background-color .15s ease,box-shadow .15s ease,color .15s ease;flex-direction:column;gap:.1rem;min-height:56px;padding:.4rem;border-radius:16px;font-size:.8125rem}.ds-choice:hover{color:#2b3445}.ds-choice:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-choice-on{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}.ds-choice-i{font-size:1.5rem;margin:.15rem 0}"
     },
     {
-      "name": "Result pills",
-      "kind": "chip",
-      "description": "What a result is; facts follow as text.",
-      "html": "<span class=\"ds-pill ds-first\">1st try</span> <span class=\"ds-pill ds-unboxed\">Unboxed</span> <span class=\"ds-pill\">Relax</span>",
-      "css": ".ds-pill{font-family:Rubik,sans-serif;display:inline-flex;padding:1px 6px;border:1.5px solid #dae1e7;border-radius:999px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.2}.ds-first{border-color:#69b3fe;background:#f0f7ff;color:#0f65bd}.ds-unboxed{border-color:#fea569;background:#fff6f0;color:#aa4d0e}"
+      "name": "One of a few, words only",
+      "kind": "custom",
+      "refersTo": "switch",
+      "description": "The same switch for periods: words only, 40 px high, round ends.",
+      "html": "<div class=\"ds-switch-words\" role=\"group\" aria-label=\"When\"><button type=\"button\" class=\"ds-word ds-word-on\" aria-pressed=\"true\">This week</button><button type=\"button\" class=\"ds-word\" aria-pressed=\"false\">This month</button><button type=\"button\" class=\"ds-word\" aria-pressed=\"false\">All time</button></div>",
+      "css": ".ds-switch-words{display:flex;padding:3px;border-radius:999px;background:#f3f5f9}.ds-word{font-family:Rubik,sans-serif;position:relative;display:flex;flex:1 1 auto;align-items:center;justify-content:center;box-sizing:border-box;margin:0;border:0;background:none;color:#4b566b;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;transition:background-color .15s ease,box-shadow .15s ease,color .15s ease;min-height:40px;padding:0 .4rem;border-radius:999px;font-size:.875rem}.ds-word:hover{color:#2b3445}.ds-word:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-word-on{background:#fff;color:#2b3445;box-shadow:inset 0 0 0 2px #fe696a, 0 1px 2px rgba(43,52,69,.16), 0 5px 12px rgba(43,52,69,.2)}"
     },
     {
-      "name": "Text field",
-      "kind": "input",
-      "description": "Label above, hint below.",
-      "html": "<label class=\"ds-field\">Puzzle name<input placeholder=\"Name, code, EAN\"></label>",
-      "css": ".ds-field{font-family:Rubik,sans-serif;display:block;font-size:.875rem;color:#373f50}.ds-field input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:.25rem;padding:.625rem 1rem;border:1px solid #dae1e7;border-radius:8px;font:inherit;font-size:1rem;color:#4b566b}.ds-field input::placeholder{color:#7d879c}.ds-field input:focus-visible{outline:none;border-color:#fe696a}"
+      "name": "Links",
+      "kind": "custom",
+      "description": "Two kinds, never a third: one that leads further, and the quiet one beside facts.",
+      "html": "<p class=\"ds-links\">See <a class=\"ds-link\" href=\"#\">how the times are counted</a>. <a class=\"ds-link-quiet\" href=\"#\">Puzzle page</a></p>",
+      "css": ".ds-links{font-family:Rubik,sans-serif;margin:0;color:#4b566b;font-size:1rem;line-height:1.5}.ds-link{color:#c7393b;text-decoration:underline;text-underline-offset:.2em;transition:color .25s ease-in-out}.ds-link:hover{color:#a02d2f}.ds-link-quiet{color:#2b3445;text-decoration:underline;text-underline-offset:3px;transition:color .25s ease-in-out}.ds-link-quiet:hover{color:#c7393b}.ds-link:focus-visible,.ds-link-quiet:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}"
+    },
+    {
+      "name": "Puzzle line",
+      "kind": "custom",
+      "description": "Picture, name, pieces and brand, one line of facts with icons; solved on the picture's upper corner, the difficulty on the lower one.",
+      "html": "<div class=\"ds-puzzle\"><a class=\"ds-picture\" href=\"#\" aria-label=\"Old Harbour\"><span class=\"ds-solved\" role=\"img\" aria-label=\"Solved\"><svg class=\"ds-disc-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z\"/></svg></span><span class=\"ds-difficulty\" role=\"img\" aria-label=\"Difficulty: Average\"><svg class=\"ds-disc-i ds-difficulty-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"currentColor\" stroke=\"none\"/></svg></span></a><div class=\"ds-puzzle-body\"><a class=\"ds-puzzle-name\" href=\"#\">Old Harbour</a><div class=\"ds-puzzle-meta\"><span class=\"ds-pieces\">500 pieces</span> · Ravensburger</div><div class=\"ds-facts\"><span class=\"ds-fact ds-fact-you\"><svg class=\"ds-fact-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"13.5\" r=\"7.75\"/><path d=\"M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9\"/><path d=\"M12 9.25v4.25H8.5\"/></svg>You 35:00</span><span class=\"ds-fact\"><svg class=\"ds-fact-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 7.5h2.7a2.6 2.6 0 1 1 4.6 0H15a1.75 1.75 0 0 1 1.75 1.75v2.7a2.6 2.6 0 1 1 0 4.6v2.7A1.75 1.75 0 0 1 15 21H5a1.75 1.75 0 0 1-1.75-1.75v-10A1.75 1.75 0 0 1 5 7.5z\"/><path d=\"M6.75 14.4l2.35 2.35 4.15-4.6\" stroke-width=\"1.75\"/></svg>12×</span></div></div></div>",
+      "css": ".ds-puzzle{font-family:Rubik,sans-serif;display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:.875rem;align-items:center;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-picture{position:relative;display:block;height:60px;border-radius:8px;background:#e9edf2;box-shadow:0 3px 6px rgba(43,52,69,.22)}.ds-solved,.ds-difficulty{position:absolute;right:-6px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(43,52,69,.2), 0 3px 8px rgba(43,52,69,.22)}.ds-solved{top:-6px;color:#fe696a;font-size:.8125rem}.ds-difficulty{bottom:-6px;color:#a88f00;font-size:1rem}.ds-disc-i{display:block}.ds-difficulty-i{stroke-width:1.8}.ds-puzzle-body{min-width:0}.ds-puzzle-name{display:block;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.25;text-decoration:none}.ds-puzzle-name:hover{text-decoration:underline}.ds-picture:focus-visible,.ds-puzzle-name:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-puzzle-meta{margin-top:.1rem;color:#5b6478;font-size:.8125rem;line-height:1.5}.ds-pieces{color:#2b3445;font-weight:500}.ds-facts{display:flex;flex-wrap:wrap;gap:.1rem .75rem;margin-top:.3rem;color:#4b566b;font-size:.8125rem;line-height:1.5}.ds-fact{display:inline-flex;align-items:center;gap:.3rem;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-fact-i{flex:none;color:#5b6478;font-size:1rem}.ds-fact-you{color:#c7393b;font-weight:500}.ds-fact-you .ds-fact-i{color:#fe696a}"
+    },
+    {
+      "name": "List of times",
+      "kind": "custom",
+      "description": "Who, how fast, how far behind: two lines on a phone, your row pale coral with \"You\".",
+      "html": "<ol class=\"ds-times\"><li class=\"ds-time\"><span class=\"ds-place\">1</span><span class=\"ds-face\" aria-hidden=\"true\">A</span><a class=\"ds-who\" href=\"#\">Player one</a><a class=\"ds-clock\" href=\"#\">00:39:32</a><span class=\"ds-under\"><span class=\"ds-try\"><svg class=\"ds-try-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\"/></svg>1st try</span>7 Dec</span></li><li class=\"ds-time ds-time-own\"><span class=\"ds-place\">2</span><span class=\"ds-face\" aria-hidden=\"true\">B</span><a class=\"ds-who\" href=\"#\">Player two</a><span class=\"ds-you\">You</span><a class=\"ds-clock\" href=\"#\">00:39:56</a><span class=\"ds-under\">24 Nov</span></li></ol>",
+      "css": ".ds-times{font-family:Rubik,sans-serif;margin:0;padding:0;list-style:none;border-block:1px solid #e3e9ef;background:#fff;color:#4b566b;font-size:.75rem;font-variant-numeric:tabular-nums}.ds-time{position:relative;display:flex;flex-wrap:wrap;align-items:center;column-gap:.5rem;padding:.4375rem 10px .4375rem 74px}.ds-time+.ds-time{border-top:1px solid #e3e9ef}.ds-time-own{background:#ffeded;box-shadow:inset 4px 0 #fe696a}.ds-place{position:absolute;top:.4375rem;left:10px;color:#2b3445;font-size:.9375rem;line-height:22px}.ds-face{position:absolute;top:14px;left:38px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e9edf2;color:#5b6478;font-size:.8125rem;font-weight:600}.ds-who{color:#2b3445;font-size:.9375rem;font-weight:500;line-height:22px;text-decoration:none}.ds-you{box-sizing:border-box;padding:1px 7px;border:1px solid #ffb4b5;border-radius:14px;background:#fff;color:#c7393b;font-size:.6875rem;font-weight:500;line-height:1.25}.ds-clock{margin-left:auto;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:22px;text-decoration:none}.ds-who:hover,.ds-clock:hover{text-decoration:underline}.ds-who:focus-visible,.ds-clock:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}.ds-under{display:flex;flex:0 0 100%;align-items:center;gap:.5rem;height:20px}.ds-try{display:inline-flex;align-items:center;gap:3px;box-sizing:border-box;height:18px;padding:0 6px;border:1.5px solid #69b3fe;border-radius:999px;background:#f0f7ff;color:#0f65bd;font-size:.6875rem;font-weight:500}.ds-try-i{flex:none}"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "description": "At most one, right under the title: dark words, only the icon on its round plate has a colour.",
+      "html": "<div class=\"ds-notice\"><span class=\"ds-notice-icon\"><svg class=\"ds-notice-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z\"/><path d=\"M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z\"/></svg></span><div class=\"ds-notice-main\"><p class=\"ds-notice-title\">Confirm your e-mail</p><p class=\"ds-notice-text\">We sent you a link.</p><div class=\"ds-notice-actions\"><button type=\"button\" class=\"ds-notice-button\">Send it again</button><a class=\"ds-notice-link\" href=\"#\">Change the address</a></div></div></div>",
+      "css": ".ds-notice{font-family:Rubik,sans-serif;display:flex;align-items:flex-start;gap:.75rem;padding:.875rem;border-radius:14px;background:#fff;color:#4b566b;font-size:.9375rem;line-height:1.4;box-shadow:0 0 0 1px rgba(43,52,69,.05), 0 1px 2px rgba(43,52,69,.1), 0 5px 14px rgba(43,52,69,.1)}.ds-notice-icon{display:grid;flex:none;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff1e6;color:#aa4d0e;font-size:1.25rem}.ds-notice-i{display:block}.ds-notice-main{flex:1 1 auto;min-width:0}.ds-notice-title{margin:0;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.3}.ds-notice-text{margin:.125rem 0 0}.ds-notice-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .875rem;margin-top:.5rem}.ds-notice-button{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-notice-button:hover,.ds-notice-button:focus-visible{background:#f3f5f9}.ds-notice-button:active{background:#f3f5f9}.ds-notice-button:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-notice-link{display:inline-flex;align-items:center;min-height:44px;color:#2b3445;font-weight:500;text-decoration:underline;text-underline-offset:3px}.ds-notice-link:hover{color:#c7393b}.ds-notice-link:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}"
+    },
+    {
+      "name": "Floating message",
+      "kind": "custom",
+      "description": "Something left the screen or can be undone: dark, bottom centre, one at a time, one action at most.",
+      "html": "<div class=\"ds-message\" role=\"status\"><svg class=\"ds-message-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z\"/></svg><p class=\"ds-message-text\">Added to your wishlist</p><button type=\"button\" class=\"ds-undo\">Undo</button></div>",
+      "css": ".ds-message{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.625rem;box-sizing:border-box;min-height:52px;padding:.5rem .5rem .5rem .875rem;border-radius:14px;background:#2b3445;color:#fff;font-size:.9375rem;line-height:1.35;box-shadow:0 0 0 1px rgba(255,255,255,.36), 0 2px 6px rgba(0,0,0,.16), 0 12px 28px rgba(0,0,0,.24)}.ds-message-i{flex:none;color:#7fe3b8;font-size:1.375rem}.ds-message-text{flex:1 1 auto;min-width:0;margin:0;padding-right:.5rem}.ds-undo{font-family:Rubik,sans-serif;min-height:44px;padding:0 .75rem;border:0;border-radius:999px;background:none;color:#ffb3b3;font-size:.9375rem;font-weight:500;cursor:pointer}.ds-undo:hover,.ds-undo:active{background:rgba(255,255,255,.1)}.ds-undo:focus-visible{outline:2px solid #fff;outline-offset:-2px}"
+    },
+    {
+      "name": "Progress",
+      "kind": "custom",
+      "description": "One 10 px bar with its number beside it in words: coral when it is about you, grey when it is not.",
+      "html": "<div class=\"ds-progress\"><div class=\"ds-progress-head\"><span class=\"ds-progress-name\">Gold</span><span class=\"ds-progress-number\">42 / 50</span></div><div class=\"ds-track\" role=\"progressbar\" aria-label=\"Gold\" aria-valuenow=\"42\" aria-valuemin=\"0\" aria-valuemax=\"50\"><div class=\"ds-fill\"></div></div></div>",
+      "css": ".ds-progress{font-family:Rubik,sans-serif;min-width:16rem;font-size:1rem;line-height:1.5}.ds-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:0 .75rem;margin-bottom:.375rem}.ds-progress-name{color:#2b3445;font-weight:500}.ds-progress-number{color:#4b566b;font-size:.9375em;font-variant-numeric:tabular-nums}.ds-track{height:10px;overflow:hidden;border-radius:99px;background:#e3e8ef}.ds-fill{width:84%;height:100%;border-radius:inherit;background:#fe696a}"
+    },
+    {
+      "name": "Fold",
+      "kind": "custom",
+      "description": "What opens on a tap: a line of at least 48 px with an arrow that turns up; several are one list with lines between them.",
+      "html": "<div class=\"ds-folds\"><details class=\"ds-fold\"><summary class=\"ds-fold-line\"><span class=\"ds-fold-title\">How are times counted?</span><span class=\"ds-fold-count\">3</span><svg class=\"ds-fold-arrow\" viewBox=\"0 0 16 16\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3.5 6 4.5 4.5L12.5 6\"/></svg></summary><div class=\"ds-fold-body\">From the first piece to the last one.</div></details><details class=\"ds-fold\" open><summary class=\"ds-fold-line\"><span class=\"ds-fold-title\">Can I change a result?</span><svg class=\"ds-fold-arrow\" viewBox=\"0 0 16 16\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3.5 6 4.5 4.5L12.5 6\"/></svg></summary><div class=\"ds-fold-body\">Yes, at any time.</div></details></div>",
+      "css": ".ds-folds{font-family:Rubik,sans-serif;border-top:1px solid #e3e9ef}.ds-fold{border-bottom:1px solid #e3e9ef}.ds-fold-line{display:flex;align-items:flex-start;gap:.75rem;box-sizing:border-box;min-height:48px;padding:.75rem 0;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.5;list-style:none;cursor:pointer}.ds-fold-line::-webkit-details-marker{display:none}.ds-fold-line:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}.ds-fold-title{flex:1;min-width:0}.ds-fold-count{flex:none;color:#4b566b;font-size:.875rem;font-weight:400;line-height:1.7143}.ds-fold-arrow{flex:none;padding:3px;color:#4b566b;transition:transform .2s ease}.ds-fold[open] .ds-fold-arrow{transform:rotate(180deg)}.ds-fold-body{padding:0 2.25rem 1rem 0;color:#4b566b;font-size:1rem;line-height:1.5}"
+    },
+    {
+      "name": "Show more",
+      "kind": "custom",
+      "description": "Under a list that goes on: how many come, how many there are, and everything at once.",
+      "html": "<div class=\"ds-more\"><button type=\"button\" class=\"ds-more-button\">Show 50 more</button><p class=\"ds-more-count\">50 of 189. <button type=\"button\" class=\"ds-more-all\">Show all</button></p></div>",
+      "css": ".ds-more{font-family:Rubik,sans-serif;text-align:center}.ds-more-button{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-more-button:hover,.ds-more-button:focus-visible{background:#f3f5f9}.ds-more-button:active{background:#f3f5f9}.ds-more-button:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-more-button{width:100%;min-height:48px;line-height:1.2}.ds-more-count{margin:.375rem 0 0;color:#5b6478;font-size:.9375rem;line-height:1.5}.ds-more-all{font-family:Rubik,sans-serif;min-height:44px;padding:0 .25rem;border:0;background:none;color:#2b3445;font-size:.9375rem;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ds-more-all:hover{color:#c7393b}.ds-more-all:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}"
+    },
+    {
+      "name": "Nothing here",
+      "kind": "custom",
+      "description": "An empty list shows a faint drawing of its rows, invites with one sentence and has one button that helps.",
+      "html": "<div class=\"ds-empty\"><div class=\"ds-ghosts\" aria-hidden=\"true\"><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div></div><div class=\"ds-empty-words\"><p class=\"ds-empty-title\">Which puzzle would you love to have?</p><p class=\"ds-empty-text\">Tap the heart on a puzzle.</p><button type=\"button\" class=\"ds-empty-button\">Find a puzzle</button></div></div>",
+      "css": ".ds-empty{font-family:Rubik,sans-serif;}.ds-ghosts{-webkit-mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent);mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent)}.ds-ghost{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-ghost-picture{flex:none;box-sizing:border-box;width:56px;height:56px;border:1.5px dashed #cfd7e2;border-radius:10px}.ds-ghost-words{flex:1;min-width:0}.ds-bar{display:block;width:72%;height:10px;margin:.45rem 0;border-radius:5px;background:#e9edf2}.ds-bar-short{width:50%}.ds-empty-words{position:relative;max-width:460px;margin:-1.5rem auto 0;color:#4b566b;font-size:1rem;line-height:1.45;text-align:center}.ds-empty-title{margin:0;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:1.3}.ds-empty-text{margin:.25rem 0 0}.ds-empty-button{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:1.75rem;background:#fe696a;color:#fff;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-empty-button:hover,.ds-empty-button:focus-visible{background:#fe4042;border-color:#fe4042}.ds-empty-button:active{background:#fe4042;border-color:#fe4042}.ds-empty-button:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-empty-button{width:100%;min-height:44px;margin-top:.875rem;line-height:1.2}"
+    },
+    {
+      "name": "List behind the three dots",
+      "kind": "custom",
+      "description": "Every line has its icon; what deletes comes last, after a divider, and is the only one with a colour. On a phone it comes from the bottom.",
+      "html": "<ul class=\"ds-list\"><li class=\"ds-line-item\"><button type=\"button\" class=\"ds-line\"><span class=\"ds-line-icon\"><svg class=\"ds-line-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z\"/><path d=\"M13.5 6.5l4 4\"/></svg></span>Edit</button></li><li class=\"ds-line-item\"><button type=\"button\" class=\"ds-line\"><span class=\"ds-line-icon\"><svg class=\"ds-line-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path fill=\"none\" d=\"M8 6.5l1.3-2a1.5 1.5 0 0 1 1.25-.7h2.9a1.5 1.5 0 0 1 1.25.7l1.3 2h2.75a2.5 2.5 0 0 1 2.5 2.5v8.75a2.5 2.5 0 0 1-2.5 2.5H5.25a2.5 2.5 0 0 1-2.5-2.5V9a2.5 2.5 0 0 1 2.5-2.5z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg></span>Add a photo</button></li><li class=\"ds-divider\" role=\"separator\"></li><li class=\"ds-line-item\"><button type=\"button\" class=\"ds-line ds-line-delete\"><span class=\"ds-line-icon\"><svg class=\"ds-line-bin\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z\"/><path d=\"M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z\"/></svg></span>Delete</button></li></ul>",
+      "css": ".ds-list{font-family:Rubik,sans-serif;box-sizing:border-box;width:max-content;min-width:200px;max-width:320px;margin:0;padding:.4rem 0;list-style:none;border-radius:14px;background:#fff;box-shadow:0 10px 34px rgba(43,52,69,.28)}.ds-line-item{margin:0}.ds-line{font-family:Rubik,sans-serif;display:flex;align-items:center;gap:.75rem;box-sizing:border-box;width:100%;min-height:38px;padding:.375rem .9rem;border:0;background:none;color:#2b3445;font-size:.9375rem;font-weight:400;line-height:1.25;text-align:start;cursor:pointer}.ds-line:hover,.ds-line:active,.ds-line:focus-visible{background:#f3f5f9}.ds-line:focus-visible{outline:2px solid #2b3445;outline-offset:-2px;border-radius:4px}.ds-line-icon{display:grid;flex:none;place-items:center;width:24px;height:24px;color:#4b566b}.ds-line-i{font-size:22px}.ds-line-bin{font-size:18px}.ds-divider{height:1px;margin:.3rem .9rem;background:#e3e9ef}.ds-line-delete,.ds-line-delete .ds-line-icon{color:#c7393b}"
+    },
+    {
+      "name": "Question",
+      "kind": "custom",
+      "description": "Asked before something is gone: the button says what it does, Cancel changes nothing, there is no cross.",
+      "html": "<div class=\"ds-question\" role=\"alertdialog\" aria-labelledby=\"ds-q1\" aria-describedby=\"ds-q2\"><h2 class=\"ds-question-title\" id=\"ds-q1\">Delete this result?</h2><p class=\"ds-question-text\" id=\"ds-q2\">The time and its photos will be gone.</p><div class=\"ds-question-buttons\"><button type=\"button\" class=\"ds-question-no\">Cancel</button><button type=\"button\" class=\"ds-question-yes\">Delete</button></div></div>",
+      "css": ".ds-question{font-family:Rubik,sans-serif;box-sizing:border-box;width:min(420px,100%);padding:1.5rem;border-radius:16px;background:#fff;color:#4b566b;box-shadow:0 12px 40px rgba(43,52,69,.35)}.ds-question-title{margin:0;color:#2b3445;font-size:1.25rem;font-weight:500;line-height:1.25}.ds-question-text{margin:.5rem 0 0;font-size:1rem;line-height:1.5}.ds-question-buttons{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:1.25rem}.ds-question-no{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-no:hover,.ds-question-no:focus-visible{background:#f3f5f9}.ds-question-no:active{background:#f3f5f9}.ds-question-no:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-yes{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-yes:hover,.ds-question-yes:focus-visible{background:#fbefef;border-color:#c7393b}.ds-question-yes:active{background:#f6dfe0;border-color:#c7393b}.ds-question-yes:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-no,.ds-question-yes{min-width:6.5rem}"
+    },
+    {
+      "name": "Quiet line",
+      "kind": "custom",
+      "description": "How a page or a small part stands right now: an icon, one sentence, at most one underlined way on.",
+      "html": "<div class=\"ds-status\"><svg class=\"ds-status-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.3 5.9c.9-.25 1.8-.4 2.7-.4 3.9 0 7.1 2.2 9.5 6.5a17 17 0 0 1-2.6 3.5M6.9 6.9A15 15 0 0 0 2.5 12c2.4 4.3 5.6 6.5 9.5 6.5 1.8 0 3.5-.5 5-1.5\"/><path d=\"M10 10a2.9 2.9 0 0 0 4 4\"/><path d=\"M4 4l16 16\"/></svg><div class=\"ds-status-words\">Only the people you chose see this page. <a class=\"ds-status-link\" href=\"#\">Change</a></div></div>",
+      "css": ".ds-status{font-family:Rubik,sans-serif;display:flex;gap:.5rem;color:#4b566b;font-size:.9375rem;line-height:1.4}.ds-status-i{flex:none;margin-top:.2em;color:#5b6478}.ds-status-words{min-width:0}.ds-status-link{color:#2b3445;font-weight:500;text-decoration:underline;text-underline-offset:.2em}.ds-status-link:hover{color:#c7393b}.ds-status-link:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}"
     }
   ],
   "narrative": {
     "northStar": "One glance, one tap",
-    "overview": "A puzzler opens a screen with one question. One glance answers it, one tap does the next thing; whatever does neither moves lower, folds away or goes.\n\nA quiet white page, dark words, air between groups and little inside them. The puzzle picture and the time stand out, and one coral shows what to do.\n\nThis is where we are going. A shared part changes for every page at once, a page moves when somebody works on it, and Jan sees every new look first (docs/design-system/page-review.md).",
+    "overview": "A puzzler opens a screen with one question: how fast was I, what do I solve next, is this puzzle good? One glance answers it, one tap does the next thing. Whatever does neither moves lower, folds away or goes.\n\nThe look follows: a quiet white page, dark words, air between groups and little inside them. The puzzle picture and the time stand out. Most of the site is built this way. Still waiting: the menu, the rest of the profile, and until March 2027 the organisers' pages and the online events. A page that waits moves here when we work on it, and only after it has been reviewed (`docs/design-system/page-review.md`). **Copy from:** Settings, Statistics; the order and density of the Home feed. The components are picks from the design lab, motion is our working rule. This page says what; why, and what was turned down, is in [`docs/design-system/decisions.md`](docs/design-system/decisions.md).",
     "keyCharacteristics": [
-      "White page, soft shadows, one accent colour",
-      "Real puzzle photos, never decoration in their place",
+      "A quiet white page, white cards with a soft shadow, one coral for what to do",
+      "The puzzle picture and the time stand out; real photos, never decoration in their place",
       "Lists and rows before grids of cards",
-      "Short plain sentences, names always readable in full",
+      "Short plain sentences; names wrap instead of being cut",
       "Native habits on iOS and Android"
     ],
     "rules": [
       {
+        "name": "The Familiar Rule",
+        "body": "People know our pages by heart. The names, the order and the places of the main things stay, unless one sentence says what gets easier. Calm a page down; do not reinvent it.",
+        "section": "overview"
+      },
+      {
+        "name": "The One Question Rule",
+        "body": "Write down the question the screen answers. The answer is in the first phone screen (390 x 700), above everything that explains, advertises or configures.",
+        "section": "overview"
+      },
+      {
+        "name": "The Say It Once Rule",
+        "body": "One fact, one control, one place per screen.",
+        "section": "overview"
+      },
+      {
         "name": "The Coral Points Rule",
-        "body": "Coral has four jobs: the main action and links, what is selected, you among others, and a small icon that leads or marks a win. White on coral, never dark text on coral, never a new red.",
+        "body": "Coral has four jobs: the main action and links, what is selected, *you* among others (your row, your bar, your time), and a small icon that leads a row or a button or marks a win. Never on table heads, ⋯ buttons, plain numbers or frames.",
+        "section": "colors"
+      },
+      {
+        "name": "The Link Rule",
+        "body": "Two kinds of links, never a third: - **Leads further:** `coral-ink`, darker under the mouse. This is every link that says nothing else (`$link-color`, never typed again). In running text it has a line under it, by itself (`_links.scss`); alone on its line it has none and gets `text-decoration-none`. Words outside a paragraph that stand in a sentence give theirs `link-underline`. - **The quiet link:** dark with a line: a side way beside facts or beside a red link, in a page head, a notice or a hint (\"Puzzle page\" in a round, \"Used at\", \"Report gallery\"). Never in running text. The part it stands in does it, or `.link-button--quiet`.",
         "section": "colors"
       },
       {
         "name": "The White Rule",
-        "body": "Cards stay white. No tints taken from puzzle pictures; only the glow of a big moment may carry a picture's colours.",
+        "body": "Cards stay white. No tints taken from puzzle pictures. The one place a picture's colours may spill is the glow of The Lift Rule.",
         "section": "colors"
       },
       {
+        "name": "The Few Sizes Rule",
+        "body": "Rubik only, in the sizes above. Unsure between two: the smaller one, heavier. Words that do not fit get fewer, never smaller. - `title`: a page's name, once (`title-wide` from 768 px). `window-title`: the name of a window and a question. - `heading`: sections and cards. `body`: sentences, fields and a puzzle's name in a list. - `row`: other lists and buttons (names 500). `control`: switches and filter pills. - `meta`: the second line. `tiny`: dates and axis labels. `pill`: result pills. - `number`: a time or a price. `number-big`: the one of a big moment. - Numbers use tabular figures: the numbers themselves, never a whole page or a sentence (Rubik then makes brackets as wide as a digit too).",
+        "section": "typography"
+      },
+      {
         "name": "The Full Name Rule",
-        "body": "Names of players, puzzles, brands and events, and piece counts, wrap. Only a puzzle's name in a list stops after three lines.",
+        "body": "Names of players, puzzles, brands and events, and piece counts, wrap; they do not end in \"…\". Only a puzzle's name in a list stops after three lines, and its page says it whole. In a list of times a name may end in \"…\" in two cases only: it is alone on its line and still longer than that, or it stands in a computer's one-line row and is longer than its column (22 letters fit). Two names share a line only when both fit whole. No room? Say something shorter that is whole: \"Used at 2 competitions\" instead of half a name.",
+        "section": "typography"
+      },
+      {
+        "name": "The Page Title Rule",
+        "body": "A page's name is its one `<h1>`, whole, no icon beside it. Always `templates/_page_head.html.twig` (how to use it: `docs/design-system/README.md` \"A page's title\"). - Its buttons: on phones a row of their own below it, on a computer beside it. Icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words do not fit, the last button becomes round. - One more button may stand in the title's own line on a phone, when it leads to the reader's own things and a row of its own would only push the list down: \"Manage my offers\" on the marketplace. - What else belongs to the name is small: a state (BETA, New, Default) right after it, facts (whose, how many, Private / Public) on one line under it. - A sentence or two under it has the size of normal words and at most about 65 characters in a line.",
         "section": "typography"
       },
       {
         "name": "The Plain Heading Rule",
-        "body": "Sentence case, no small label above it, no icon beside it.",
+        "body": "A section heading: one size (`heading`), sentence case, no small label above it, no icon beside it, at most one quiet thing on its right (\"Show all\"). No capitals for style. `templates/_part_head.html.twig`.",
         "section": "typography"
       },
       {
+        "name": "The Three Distances Rule",
+        "body": "`inside` a group, `between` neighbours, `section` between sections. `hair` and `row` are for the inside of a row, `chapter` for long pages. Between groups use only these.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Notice Rule",
+        "body": "At most one banner, hint or promotion above the content, right under the title. Floating messages do not count. The most important first, the next one when it is done: what doesn't work, what waits for you, tips and offers. The answer to what you just did goes before them for that one view; \"Confirm your e-mail\" gives way to a page's own trouble. On Home and on the own profile: one notice, and in its season one card under it (the month's or Puzzled, never both).",
+        "section": "layout"
+      },
+      {
+        "name": "The Edge to Edge Rule",
+        "body": "On a phone (below 576 px) every list runs from one side of the screen to the other: puzzles, results, times, offers. The rows and the lines between them reach both edges, the content stands 10 px from them, a small disc on a picture may hang out into that room. Forms, single cards, notices, headings and the buttons above a list keep the page's gap, and so does a list in a window or a sheet. Cards that have lines of their own inside (offers) stand apart by a grey gap instead of a line. In code: the mixin `list-edge-to-edge` (`assets/styles/_mixins.scss`; the gap is its `$gap`), never margins of a list's own.",
+        "section": "layout"
+      },
+      {
+        "name": "The Free View Rule",
+        "body": "At most one floating thing, and it never covers data: the list ends above it.",
+        "section": "layout"
+      },
+      {
         "name": "The Lift Rule",
-        "body": "A white card lifts softly, always dark blue. Only the picture of a big moment glows with itself, never the card.",
+        "body": "A card lifts softly off the page: a close shadow plus a wide faint one below, always our dark blue. Only the picture of a big moment has a glow: the picture itself, blurred behind it, over a faint dark blue shadow so a white box stands out too. Never around the card, never in a small row; no picture, no glow. The light never lies under words: it has faded out before the first line below or beside the picture.",
         "section": "elevation"
       },
       {
+        "name": "The One Box Rule",
+        "body": "A white card with `$shadow-card`, one that has to stand out with `$shadow-card-big`. Bootstrap's `.card` is that card by itself (`docs/design-system/README.md` \"Cards\"). - Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example, never one inside another). One thing and a plain explanation have no box and no indent. - No coloured frames and no boxes made by hand (`CardFrameGuardTest`). A field or a card with an error keeps its red frame. - A list of people or puzzles is one card, a line between its rows. Option cards on organiser pages stay cards. - Windows have `$shadow-window`, from the bottom `$shadow-sheet`. Menus keep today's shadow until they are decided. Buttons have none (The One Button Rule).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Made Of Components Rule",
+        "body": "A page is put together only from shared components: one partial and one style file each, used everywhere, no variant for a single page. One that nobody decided, or that does not fit, keeps today's look until choices are drawn and one is picked; then it changes everywhere at once. Before you design a new one: \"How we decide\" and \"A new component\" in [`docs/design-system/decisions.md`](docs/design-system/decisions.md); its entry there is part of the same change.",
+        "section": "components"
+      },
+      {
+        "name": "The Big Moment Rule",
+        "body": "A list of equals is dull. A fastest time (from `FeedWeight::MIN_SOLVERS_RECORD` puzzlers on) and every personal best (`pb_previous`: their fastest solo time at that piece count) get the big picture in its own light; other finishes stay one compact row. A finish with photos shows its photos, without the glow. The order stays newest first. The viewer's own time is on the card.",
+        "section": "components"
+      },
+      {
         "name": "The Icon Rule",
-        "body": "One icon, one meaning. Off: line with soft coral. On: solid red with white inner lines, always with a second sign. Line: only tells something.",
+        "body": "One icon, one meaning, on every page (dictionary: `docs/design-system/icons.md`). Three looks: *off* = line with soft coral, *on* = solid `icon-on` with white inner lines, *line* = plain, for what only tells something. \"On\" always has a second sign (a tick, an edge, a changed word). A heart or a star without a word is empty when off. The word stays beside an icon unless everybody knows it. 24 px where the icon is what you recognise, so it helps people with poor sight.",
+        "section": "components"
+      },
+      {
+        "name": "The Puzzle Line Rule",
+        "body": "Picture, name, pieces and brand, then one line of facts with icons (time, solves). Difficulty sits on the picture's lower corner, solved or the wishlist heart on the upper one. No difficulty for people without a membership.",
+        "section": "components"
+      },
+      {
+        "name": "The Offer Rule",
+        "body": "An offer is the puzzle line with its price, the seller's words, and the seller below: face, name, rating, Message.",
+        "section": "components"
+      },
+      {
+        "name": "The Player Card Rule",
+        "body": "Tap a player anywhere: the same card, and the name links to the profile. What you share (\"23 puzzles you've both solved\") and shortcuts, never best times side by side. The rating page shows the rating and its history in it.",
+        "section": "components"
+      },
+      {
+        "name": "The People Of A Result Rule",
+        "body": "The names of the people of one result, outside of a list (`lb-people`): face and name are one link, `ink`, medium weight, side by side where whole names fit, else under each other; a long one goes on on the next line. Their lines are 36 px high (40 in the Android app) without a gap, so they read as one team. That is less than the 44 (48) of everything else that is tapped, and only for these names and the quiet \"Team page\" right under them: not for buttons, switches, choices or rows that are tapped as a whole.",
+        "section": "components"
+      },
+      {
+        "name": "The Result Line Rule",
+        "body": "Our signature: the picture left in its own proportions (56-64 px), the name, one `meta` line of facts, the time right in `ink`. Pills stand under the name. The whole line opens; other actions wait behind one grey ⋯. Rankings put the place first and the player's face where the picture is.",
+        "section": "components"
+      },
+      {
+        "name": "The List Of Times Rule",
+        "body": "One table for who, how fast, how far behind (`templates/times/`, `docs/features/list-of-times.md`): two lines on a phone, columns on a computer, whose names stay under the menu. The crown = behind the fastest, the arrow up = behind the one above. A fact that does not fit is left out whole, the tap on the row has them all. Your row is pale coral with \"You\". Places 1 to 3 are gold, silver and bronze on the leaderboards and in a round's results; the cup is for the winner of a round's official results, whose rows open nothing and so leave nothing out.",
+        "section": "components"
+      },
+      {
+        "name": "The Prediction Rule",
+        "body": "One Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.",
+        "section": "components"
+      },
+      {
+        "name": "The One Button Rule",
+        "body": "One solid coral button per screen, for what most people came to do. The others are white with an `edge` line, dark words and at most a coral icon. The label says what happens. Round ends, no shadow, always one row: what does not fit on a phone is a round button with only its icon. A word in a sentence or a row that does something is a link (`.link-button`). - **A way out that changes nothing** (\"Not now\", \"Keep\", Cancel): plain text under the main button (`.btn-quiet`), white with an `edge` line beside another button. - **A message with a button** (a notice, an empty list, a page that says one thing) has one, and at most one quiet underlined way beside it. - **One exception to one coral button:** two of them for one and the same step. An event's \"Registration\" at the top only leads down to the card, where \"Register\" does it. - 44 px high (48 on Android), `row` at 500, 1.375rem at both ends (in a title's row on a phone .75rem), .375rem between buttons. - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first. - A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours never squeeze it. - Under the mouse and pressed the coral one is `coral-hover`, a white one with a coral icon turns coral with white words, a white one without coral gets the `ground`, a deleting one a very pale red and a `coral-ink` line. Switched off it is paler. A white one stays white while its list is open. Loading: The Loading Rule. - **A button that deletes,** turns somebody's work down (\"Reject\") or takes it back is white with `coral-ink` words (`.btn-delete`), never solid red: in a question, and on a page or in a window whose own answer it is (\"Remove from Wish List\"). Also for leaving, removing and taking out, when one more press does not bring it back. - The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are left, their numbers only fall. - On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).",
+        "section": "components"
+      },
+      {
+        "name": "The Focus Rule",
+        "body": "Who uses the keyboard sees where they are: a line of 2px in `ink`, 2px away from the part, the same for every button, pill, switch, ×, link, fold and card that can be pressed. Only for the keyboard, never after a tap or a click. Nothing moves. - It is seen on every ground: the 2px around a button are white, a white button has a white line outside as well, and on a dark ground (footer, the picture viewer) the line itself is white. - It stands inside where it would be cut off or lie over a neighbour: a line of a list, a row that is one link, ⋯ on a card, the ×. - It follows the part's own corners. No part draws a ring of its own colour; how: `docs/design-system/README.md` \"The keyboard's ring\". - A field keeps its edge. The clap and the comment under a result have no ring, they turn coral. - The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).",
+        "section": "components"
+      },
+      {
+        "name": "The Window Rule",
+        "body": "Every window has one frame (`_window.scss`): white, no edge, no line under the title, the page dimmed in our dark blue. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends.",
+        "section": "components"
+      },
+      {
+        "name": "The Show More Rule",
+        "body": "Under a list that goes on: a second button that says how many come (\"Show 50 more\"), under it \"50 of 1891\", and \"Show all\" while the whole list has at most 500 rows. When everything is shown nothing stands there. A total nobody counted is not said, and never counted for this. In code: `_show_more.html.twig`, however the list grows.",
+        "section": "components"
+      },
+      {
+        "name": "The Page Numbers Rule",
+        "body": "A list whose pages have addresses of their own (the catalogue, photos, a history) ends with \"‹ Page 3 of 24 ›\": two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.",
+        "section": "components"
+      },
+      {
+        "name": "The Loading Rule",
+        "body": "A part that comes after its page keeps its room and shows nothing for the first second. Then still grey shapes stand in the real rows' places, never a spinner and never a made-up chart. After ten seconds the last row gives way to \"This takes longer than usual. Try again\". A failed load says \"This did not load. Try again\" at once. In code: `_loading.html.twig` + `loading_place_controller.js`; the times are `$loading-wait` and `$loading-slow` in `_loading.scss`, for a button's \"Saving…\" too.",
+        "section": "components"
+      },
+      {
+        "name": "The Question Rule",
+        "body": "Before something is gone the website asks in its own small window: the question as the title, what happens as the text, the button says what it does (\"Delete\", \"Block\", never \"OK\"). The apps ask with the system's box.",
+        "section": "components"
+      },
+      {
+        "name": "The List Rule",
+        "body": "What can be done with a thing stands behind ⋯ (`action_list/`, `_action-list.scss`): every line has its icon and is tall enough for a finger, in `ink` with a `text` icon.",
+        "section": "components"
+      },
+      {
+        "name": "The One Look Per Choice Rule",
+        "body": "*One of a few* (Solo / Pair / Team, Week / Month): a grey track; the chosen one is a white plate with a coral edge and a soft shadow, on Android tinted in Material's joined shape. An icon above the word where one helps (solo, pair, team), never for periods.",
+        "section": "components"
+      },
+      {
+        "name": "The Tabs Rule",
+        "body": "A tab leads to a sister page (a player's profile, statistics, calendar; requests you sent and got): `_tabs.html.twig`, under the page's title. What shows the *same* page in another way is the switch above, right over what it changes; the two never look alike.",
+        "section": "components"
+      },
+      {
+        "name": "The Filter Rule",
+        "body": "The same everywhere (`filters/_bar.html.twig`, `docs/design-system/filters.md`): search on top (with the scanner where people look for a puzzle), under it one row of pills, \"Filters\" first, the order at the right of the count. A pill with a value is tinted and says it. On a phone \"Filters\" opens a sheet: short choices open, long ones as a line. A computer shows the same row. Kept on Back, empty on a fresh visit.",
+        "section": "components"
+      },
+      {
+        "name": "The One Thing Page Rule",
+        "body": "A private list, a dead link, a used voucher, an error (with its drawing instead of the icon): a big thin icon, what happened, one sentence what it means for you, one coral button that helps (a way out beside it: The One Button Rule; `_one_thing.html.twig`). In the middle, no card, no notice box, 460px wide on a computer. A tick is green, a warning orange; a fact worth keeping (how long a link works) is one small line. The words blame nobody and give nothing away. No way back: the apps have theirs.",
+        "section": "components"
+      },
+      {
+        "name": "The Fold Rule",
+        "body": "What opens on a tap is a line of at least 48px, 500, with an arrow at its end that turns up. The whole line opens it, an open one stays open. No link or button in the title. Always `_fold.html.twig`: a page writes no `<details>` of its own (what it can do, how wide it is and what is no fold: `docs/design-system/README.md` \"Folds\"). - Several are one list with lines between them, edge to edge on a phone, never a card each. - On a computer a page of questions is one column in the middle, and the text around the questions ends where they end. - A part of a page that folds is the same line, how much is in it quiet before the arrow. Inside a card it is \"tell me more\". - A whole card that folds opens by its first line; what it sums up stays seen while closed. Its way out stands beside the line. - An open line gets the light grey head only in a list of folds that each hold rows of their own (weeks, teams). - \"Tell me more\" inside a text: the words with the arrow right behind them, 44px high, never coral. \"More\" becomes \"Less\" while it is open, a question keeps its words.",
+        "section": "components"
+      },
+      {
+        "name": "The Nothing Here Rule",
+        "body": "An empty list shows what it will be: a faint drawing of its rows that fades out, over its end one sentence, one coral button that helps (a way out beside it: The One Button Rule). Dashed frames that stand still, never filled shapes: those say \"still loading\". The words invite (\"Which puzzle would you love to have?\"), they never say \"empty\". Somebody else's list says one sentence, no button. Where other lists follow on the same page the drawing is one row (`short`). `_nothing_here.html.twig`.",
         "section": "components"
       },
       {
         "name": "The Glass Rule",
-        "body": "Behind a members-only lock are made-up blurred shapes, never real data or readable numbers.",
+        "body": "Locked for members: made-up shapes, blurred, the words and one button below. Never real data behind it, never numbers one could read. One lock per section; in small places a lock and \"Members\". A person's own true count in plain words may invite. Use `members_only/_glass.html.twig`, which takes no data (`MembersOnlyCanaryTest`).",
+        "section": "components"
+      },
+      {
+        "name": "The Message Rule",
+        "body": "What the site says after you did something has three kinds: - *At the place*, when the thing is on the screen: a line beside or under it (\"Saved\", what is wrong with a field). - *Floating*, when it left the screen or can be undone: short, `ink` ground, white words, a green tick or a light coral triangle, bottom centre. One at a time, one action at most (`on-dark`). It stays 6 s, 10 s with an action or more than 60 characters, and waits while touched. A menu, window or sheet opened after it lies over it: it waits underneath with its time standing still and stays 4 s more at least. `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page. - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.",
+        "section": "components"
+      },
+      {
+        "name": "The Tap To Change Rule",
+        "body": "What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first and is named in the question - on the puzzle page and in the lists (`docs/features/undo.md`).",
         "section": "components"
       }
     ],
     "dos": [
-      "**Do** look for the shared partial first (`templates/_*.html.twig`) and extend it.",
-      "**Do** design with real content: the longest German label, a puzzle with two names, a player without a name, no photo, the first result ever.",
-      "**Do** give a number meaning: a comparison with last month or with others, not a bare tile.",
-      "**Do** cut words before shrinking type.",
-      "**Do** compare a redesign with the old page before replacing it. \"Clean\" must not lose what helped."
+      "**Do** take something away before you add something.",
+      "**Do** change a shared part for every page at once, never on one page only.",
+      "**Do** design with real content: long German, two names, no photo, no results yet, 500 results.",
+      "**Do** write like a friend who puzzles: short, warm, never blaming."
     ],
     "donts": [
-      "**Don't** build a page from equal cards of icon, heading and sentence.",
-      "**Don't** use gradient text, purple gradients, glow outside The Lift Rule, glass as decoration or floating blobs.",
-      "**Don't** put 3D props, invented scenes or jigsaw patterns behind the product. Show the real screen.",
-      "**Don't** open a page with a wall of text, or explain a control that explains itself.",
-      "**Don't** add a colour, font, corner size or shadow that is not in this file.",
-      "**Don't** write like an advert: no \"seamless\", \"elevate\", \"unlock\", no \"Not just X, but Y\"."
+      "**Don't** ship a visible change that is neither one of the picks nor reviewed before and after.",
+      "**Don't** lose what helped people on the old page.",
+      "**Don't** build a page of equal cards with icon, heading and sentence.",
+      "**Don't** decorate: no gradients, blobs, 3D props or jigsaw patterns; glow and glass only as The Lift Rule and The Glass Rule say.",
+      "**Don't** explain a control; make it clear."
     ]
   }
 }

@@ -14,7 +14,7 @@ Visual identity and style reference for MySpeedPuzzling.com.
 
 | Name | Hex | CSS Variable | Usage |
 |------|-----|-------------|-------|
-| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Links, buttons, badges, active navigation, CTA elements |
+| **Primary (Coral-salmon)** | `#fe696a` | `$primary` | Buttons, badges, active navigation, CTA elements |
 | **Accent (Indigo)** | `#4e54c8` | `$accent` | List markers, secondary interactive elements |
 | **Info (Sky blue)** | `#69b3fe` | `$info` | Informational badges, secondary accents |
 | **Success (Soft green)** | `#42d697` | `$success` | Success states, positive indicators |
@@ -72,7 +72,7 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 
 - **Headings**: `#373f50` (gray-800) - dark blue-gray, strong but not black
 - **Body text**: `#4b566b` (gray-700) - softer blue-gray for comfortable reading
-- **Links**: `#fe696a` (primary coral), no underline, darken 10% on hover
+- **Links**: `#c7393b` (`$link-color`, `coral-ink`), underlined in running text, darker under the mouse (`DESIGN.md` "The Link Rule")
 - **Captions/secondary**: `#5b6478` (`$text-soft`, `.text-muted`)
 
 ## Spacing & Layout
@@ -119,10 +119,42 @@ font-display: optional; // No FOUT - invisible text until font loads, falls back
 - A list that stands on its own is one card with lines between its rows: `class="card list-group list-group-flush"`
 - Help inside a card or a form is a grey tile: `class="grey-tile"` (`$gray-200`, 10 px corners, flat)
 - No coloured frames and no tinted ground on a card; `CardFrameGuardTest` holds the exceptions with their reason
+- Never the black `$box-shadow*` on a new card
+- `bg-light` is white here: never use it for a grey ground
 - No cards in cards: a `.card` inside a `.card` and a `.card.bg-light` lie flat with a thin line
 - A coloured frame (`.border-danger`, `.border-warning` …) only where the colour says something, never as decoration
 - Windows, menus, notices and the organisers' option cards are not cards and keep their own look
 - Settings groups (`.ns-group`) are cards on the web only; in the apps they follow the platform's own list
+
+### A page's title
+
+`templates/_page_head.html.twig` builds the name and everything beside it; its inputs are in its head comment.
+
+- `beside`: the one more button that may stand in the title's own line on a phone
+- `facts`: the line under the name (`.facts-line`). Where it wraps, no dot is left alone
+- The sentence or two under the name is `class="page-intro"`, never Bootstrap's `.lead`
+
+### Folds
+
+`templates/_fold.html.twig` builds every line that opens; its inputs are in its head comment. Several in a row stand in a
+`.fold-list`.
+
+- **How wide:** a page of questions is one column of 720 px in the middle, its name on one line and the button below it
+  (`.fold-page`). Questions on a wide page are 720 px under their title (`.fold-list--column`), beside a side column they fill their
+  own. Rows and cards inside a fold take the whole width (`wide`)
+- **What stands in the line:** how much is in it, quiet before the arrow (`count`); labels before the count (block `state`), on a phone
+  both on a line under the title
+- **A whole card that folds** (`card`): what it sums up is seen while closed, quiet words (`note`) or a bar (block `under`)
+- **"Tell me more"** inside a text (`more`; `less` = "Less" while it is open) is as large as the text it belongs to: `fs-sm` on it in small
+  text
+- A menu, a form and "Show 7 more" are not folds. They stand in `FoldGuardTest` with a reason
+
+### The keyboard's ring
+
+Links, buttons and folds have it by themselves (`assets/styles/components/_buttons.scss`). A part that needs it elsewhere takes
+`@include focus-ring` (`$inside: true` where it would be cut off) or `focus-ring-white` for what can stand on coral or on a photo
+(`_mixins.scss`), in `:focus-visible` only. It is a real `outline`, so nothing moves and it stays in the high contrast colours of
+Windows. It follows the part's own corners, 4 px where the part has none.
 
 ### A sheet from the bottom
 
@@ -170,7 +202,7 @@ ask before typing a new value. Always our dark blue; black only under the dark m
   corners when a long label wraps to two lines), words in weight 500
 - **Primary (filled)**: Coral-salmon `#fe696a` background, white text
 - **The second button** (`.btn-outline-primary`): white, a grey line (`$edge`), dark words, a coral icon, no shadow. Under the
-  mouse, pressed, chosen or open it is filled with the coral and its icon takes the colour of the words. The coral icon must be
+  mouse, pressed or chosen it is filled with the coral and its icon takes the colour of the words; while its list is open it stays white. The coral icon must be
   a direct child of the button. A page with a darker coral of its own sets `--btn-icon` on its root (events, organiser)
 - **`.btn-outline-secondary`**: the same button without coral - the icon has the words' colour, the filling is grey. Side by side
   the two weigh the same, so a row that needs a leader needs one `.btn-primary`
@@ -219,7 +251,8 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 ### Badges & Pills
 
 - **Competition badges**: Coral-salmon background, white text, rounded pill shape, small diamond/heart icon prefix (e.g., "WJPC 2024", "Australia National 2024")
-- **Status badges**: Small rounded pills - green for "1st try", coral for counts
+- **Status badges**: a thin grey line for a fact, a coral line for what is about you, solid coral for "New" ([labels.md](labels.md)).
+  Only a result's "1st try" (blue) and Unboxed (orange) keep a colour ([result-badges.md](../features/result-badges.md))
 - **"New" badge**: Coral pill on navigation items (e.g., Marketplace)
 - **Notification count**: Small circular coral badge on bell icon
 
@@ -262,19 +295,19 @@ Who solved it and how fast is the list of times (`docs/features/list-of-times.md
 ### Tabs
 
 - Clean underline style tabs
-- Active tab: coral text with coral underline
+- Active tab: dark words with a 3 px coral line under them
 - Inactive: gray text, no underline
-- Icons above tab text (e.g., solo/duo/team player icons)
+- No icons. Solo / Pair / Team with icons is the switch above ("One of a few")
 
 ### Filter/Piece Count Chips
 
-- Outlined rounded rectangles for piece count filters (e.g., "All", "500", "1000")
-- Active chip: coral border and text
-- Inactive: gray border and text
+- Round pills with a thin line for piece count filters (e.g., "All", "500", "1000"); 8 px corners in the Android app
+- Active pill: pale coral ground, a coral line, dark words
+- Inactive: white, a grey line, dark words. All of it: [filters.md](filters.md)
 
 ### Dropdown/Sort Controls
 
-- Outline style with coral text and small dropdown arrow
+- Outline style with dark words and small dropdown arrow
 - Consistent with the outline button aesthetic
 
 ## Logo

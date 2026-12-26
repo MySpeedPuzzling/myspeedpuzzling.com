@@ -834,7 +834,7 @@ final class MultiscanTrayTest extends WebTestCase
 
         // One of the two loans has a note, which goes with it: another button, one that asks
         $button = $tray->render()->crawler()->filter('#multiscan-apply-asks.multiscan-apply');
-        self::assertSame('Mark 2 puzzles as returned? 1 of these loans has a note, it is deleted. This can\'t be undone.', $button->attr('data-turbo-confirm'));
+        self::assertSame('Mark 2 puzzles as returned? 1 of these loans has a note, the note is deleted. This can\'t be undone.', $button->attr('data-turbo-confirm'));
         self::assertNotNull($button->attr('onclick'));
 
         $tray->call('apply');

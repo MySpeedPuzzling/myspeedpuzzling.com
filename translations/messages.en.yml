@@ -4652,7 +4652,7 @@ sell_swap_list:
         success: "Puzzle was added to your sell/swap list."
     remove:
         button: "Remove from Sell/Swap List"
-        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests for it close, and people who asked or wrote to you about it are told."
+        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told."
         confirm_button: "Remove"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
@@ -4772,7 +4772,6 @@ lend_borrow:
     flash:
         lent: "Puzzle was successfully lent."
         passed: "Puzzle was successfully passed."
-        returned: "Puzzle was successfully returned to owner."
         no_longer_available: "This puzzle is no longer yours to manage — it may have already been returned or passed on to someone else."
         borrowed: "Puzzle was marked as borrowed."
         settings_updated: "Lend & Borrow settings were successfully updated."
@@ -11296,7 +11295,7 @@ puzzle_selection:
             done: "Reservation removed from 1 listing.|Reservation removed from %count% listings."
         remove:
             title: "Remove 1 listing?|Remove %count% listings?"
-            message: "They leave your sell/swap list with their prices, conditions and photos - your collections keep the puzzles. Open requests for them close, and people who asked or wrote to you about them are told."
+            message: "They leave your sell/swap list with their prices, conditions and photos - your collections keep the puzzles. Open requests close, and whoever asked or wrote is told."
             submit: "Remove 1 listing|Remove %count% listings"
             done: "1 listing removed.|%count% listings removed."
     unsolved:
@@ -11310,7 +11309,7 @@ puzzle_selection:
             button: "Return"
             title: "Mark 1 puzzle as returned?|Mark %count% puzzles as returned?"
             message: "Puzzles you lent out are back with you, puzzles you borrowed go back to their owners."
-            notes: "1 of these loans has a note, it is deleted. This can't be undone.|%count% of these loans have a note, they are deleted. This can't be undone."
+            notes: "1 of these loans has a note, the note is deleted. This can't be undone.|%count% of these loans have a note, the notes are deleted. This can't be undone."
             submit: "Mark 1 as returned|Mark %count% as returned"
             done: "1 puzzle returned.|%count% puzzles returned."
 organization:

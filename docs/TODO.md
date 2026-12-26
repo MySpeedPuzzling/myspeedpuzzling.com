@@ -31,7 +31,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
 - [ ] The QR code window on a real iPhone and Android, of a puzzle and of a profile: Save, Share, the code read by another phone's camera - also with the phone on its side (the code is smaller there)
-- [ ] "Remove" in both apps (`docs/features/undo.md`): a puzzle with a comment leaves a collection - the phone's own box asks with the name first and what goes under it, all of it readable with the phone's larger text; a wish leaves the wishlist - the short tap in the hand on Undo, the card back in its place without a blink
+- [ ] "Remove" in both apps (`docs/features/undo.md`): a puzzle with a comment leaves a collection - the phone's own box asks with the name first and what goes under it, all of it readable with the phone's larger text; a wish leaves the wishlist - the short tap in the hand on Undo, the card back in its place without a blink; a loan with a note is returned and an offer removed - every sentence of the question readable in the phone's box
 - [ ] The QR code window and an entry of "Previously owned" (My data) with the phone's larger text: the buttons stay in view
 - [ ] "Scan the barcode" under a puzzle search that found nothing, in both apps as a member: the app's own scanner opens, the code goes into the search field
 - [ ] Fields above the keyboard (`docs/features/mobile-apps/keyboard.md`, 2026-12-25): a real iPhone, iOS 27, and the Android app: "My fields", a
@@ -4103,6 +4103,6 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 
-- [ ] The words of the questions that stay: an offer, a time, a loan with a note.
+- [x] The words of the questions that stay: an offer, a time, a loan with a note.
 - [ ] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
 - [ ] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.

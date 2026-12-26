@@ -104,7 +104,7 @@ final class ReturnPuzzleController extends AbstractController
                     'borrowed_count' => $borrowedCount,
                     'isOwnProfile' => true,
                     'player' => $loggedPlayer,
-                    'message' => $this->translator->trans('lend_borrow.flash.returned'),
+                    'message' => $this->translator->trans('puzzle_selection.lend_borrow.return.done', ['%count%' => 1]),
                 ]);
             }
 
@@ -115,7 +115,7 @@ final class ReturnPuzzleController extends AbstractController
                 'puzzle_id' => $puzzleId,
                 'puzzle_statuses' => $puzzleStatuses,
                 'action' => 'returned',
-                'message' => $this->translator->trans('lend_borrow.flash.returned'),
+                'message' => $this->translator->trans('puzzle_selection.lend_borrow.return.done', ['%count%' => 1]),
                 'context' => $context,
                 // Note: logged_user is provided by Twig global (RetrieveLoggedUserProfile service)
             ];
@@ -163,7 +163,7 @@ final class ReturnPuzzleController extends AbstractController
         }
 
         // Non-Turbo request: redirect with flash message
-        $this->addFlash('success', $this->translator->trans('lend_borrow.flash.returned'));
+        $this->addFlash('success', $this->translator->trans('puzzle_selection.lend_borrow.return.done', ['%count%' => 1]));
 
         return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
     }

@@ -237,7 +237,7 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
             '_token' => 'csrf-token',
             'puzzleIds' => $puzzleIds,
         ], server: self::FRAME)->text();
-        self::assertStringContainsString('1 of these loans has a note, it is deleted. This can\'t be undone.', $question(PuzzleFixture::PUZZLE_2000, PuzzleFixture::PUZZLE_3000));
+        self::assertStringContainsString('1 of these loans has a note, the note is deleted. This can\'t be undone.', $question(PuzzleFixture::PUZZLE_2000, PuzzleFixture::PUZZLE_3000));
         self::assertStringContainsString('The note about this loan is deleted.', $question(PuzzleFixture::PUZZLE_2000));
         self::assertStringNotContainsString('note', $question(PuzzleFixture::PUZZLE_3000));
 

@@ -4001,7 +4001,7 @@ badges:
     "success": "El puzzle fue añadido a tu lista de venta/intercambio."
   "remove":
     "button": "Eliminar de Lista de Venta/Intercambio"
-    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también. Las solicitudes abiertas se cierran, y quienes lo pidieron o te escribieron sobre él reciben un aviso."
+    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también. Las solicitudes abiertas se cierran y quien preguntó o escribió recibe un aviso."
     confirm_button: "Eliminar"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
@@ -4126,7 +4126,6 @@ badges:
   "flash":
     "lent": "El puzzle fue prestado exitosamente."
     "passed": "El puzzle fue pasado exitosamente."
-    "returned": "El puzzle fue devuelto exitosamente al propietario."
     "no_longer_available": "Ya no puedes gestionar este puzzle — puede que ya haya sido devuelto o pasado a otra persona."
     "borrowed": "El puzzle fue marcado como tomado prestado."
     "settings_updated": "La configuración de Préstamo y Devolución se actualizó correctamente."
@@ -10960,7 +10959,7 @@ puzzle_selection:
             done: "Reserva quitada de 1 anuncio.|Reserva quitada de %count% anuncios."
         remove:
             title: "¿Quitar 1 anuncio?|¿Quitar %count% anuncios?"
-            message: "Salen de tu lista de venta/intercambio con su precio, estado y fotos; tus colecciones conservan los puzzles. Las solicitudes abiertas se cierran, y quienes los pidieron o te escribieron sobre ellos reciben un aviso."
+            message: "Salen de tu lista de venta/intercambio con su precio, estado y fotos; tus colecciones conservan los puzzles. Las solicitudes abiertas se cierran y quien preguntó o escribió recibe un aviso."
             submit: "Quitar 1 anuncio|Quitar %count% anuncios"
             done: "1 anuncio quitado.|%count% anuncios quitados."
     unsolved:
@@ -10974,7 +10973,7 @@ puzzle_selection:
             button: "Devolver"
             title: "¿Marcar 1 puzzle como devuelto?|¿Marcar %count% puzzles como devueltos?"
             message: "Los puzzles que prestaste vuelven contigo, los que tomaste prestados vuelven a sus propietarios."
-            notes: "1 de estos préstamos tiene una nota; se elimina. No se puede deshacer.|%count% de estos préstamos tienen una nota; se eliminan. No se puede deshacer."
+            notes: "1 de estos préstamos tiene una nota; la nota se elimina. No se puede deshacer.|%count% de estos préstamos tienen una nota; las notas se eliminan. No se puede deshacer."
             submit: "Marcar 1 como devuelto|Marcar %count% como devueltos"
             done: "1 puzzle devuelto.|%count% puzzles devueltos."
 organization:

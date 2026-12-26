@@ -52,7 +52,7 @@
             <li><hr class="dropdown-divider"></li>
             <li>
                 {# A POST that asks first - one stray tap in the menu must never delete a result #}
-                <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ (time|default(null) is null ? 'edit_time.delete_named_result' : 'edit_time.delete_named')|trans({'%time%': time|default(''), '%puzzle%': puzzle_name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ delete_result_question(time|default(null), puzzle_name) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
                     <button type="submit" class="dropdown-item action-list-danger" data-testid="time-actions-delete">
                         {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
                     </button>

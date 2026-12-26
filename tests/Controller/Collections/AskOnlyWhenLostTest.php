@@ -266,9 +266,8 @@ final class AskOnlyWhenLostTest extends WebTestCase
 
             return $asks[0] === '' ? null : $asks[0];
         };
-        $name = $this->database->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_2000]);
-        self::assertIsString($name);
-        $asks = 'Return ' . $name . ' to its owner? The note about this loan is deleted. This can\'t be undone.';
+        // The lender is the owner: it comes back to them
+        $asks = 'Mark 1 puzzle as returned? The note about this loan is deleted. This can\'t be undone.';
 
         self::assertSame($asks, $question(PuzzleFixture::PUZZLE_2000, LentPuzzleFixture::LENT_01));
 
@@ -282,7 +281,15 @@ final class AskOnlyWhenLostTest extends WebTestCase
         // Borrowed: the note is theirs to read as well
         self::assertNull($question(PuzzleFixture::PUZZLE_3000, LentPuzzleFixture::LENT_06));
         $this->database->executeStatement("UPDATE lent_puzzle SET notes = 'One piece is missing' WHERE id = :id", ['id' => LentPuzzleFixture::LENT_06]);
-        self::assertStringEndsWith('The note about this loan is deleted. This can\'t be undone.', (string) $question(PuzzleFixture::PUZZLE_3000, LentPuzzleFixture::LENT_06));
+        $this->database->update('puzzle', ['name' => str_repeat('Weihnachtsmarkt ', 9)], ['id' => PuzzleFixture::PUZZLE_3000]);
+        self::assertSame(
+            'Return Weihnachtsmarkt Weihnachtsmarkt Weihnachtsmarkt Weihnachtsm… to its owner? The note about this loan is deleted. This can\'t be undone.',
+            $question(PuzzleFixture::PUZZLE_3000, LentPuzzleFixture::LENT_06),
+            'a long name is cut as in the messages',
+        );
+
+        // Said to the lender, who is the owner: true for both sides
+        self::assertSame('1 puzzle returned.', $this->said($this->send($list->filter('form[action$="' . LentPuzzleFixture::LENT_02 . '"][action*="return"]')->first())));
     }
 
     private function question(): string

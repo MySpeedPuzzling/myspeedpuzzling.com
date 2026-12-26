@@ -432,6 +432,7 @@
             {% if is_shareable %}
                 <twig:PuzzleStatusToggles
                     puzzleId="{{ puzzle.puzzleId }}"
+                    :puzzleName="puzzle.puzzleName"
                     :statuses="puzzle_statuses"
                     :collections="puzzle_collections"
                     :solveCount="solve_count"

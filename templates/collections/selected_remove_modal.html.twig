@@ -7,7 +7,7 @@
             {% embed '_question_window.html.twig' with {
                 id: 'selection',
                 title: 'collection_selection.remove_title'|trans({'%count%': selection.puzzleIds|length}),
-                texts: ['collection_selection.remove_message'|trans({'%collection%': selection.collectionName})],
+                texts: ['collection_selection.remove_message'|trans({'%collection%': selection.collectionName})]|merge(holds is null ? [] : [holds]),
                 form: {method: 'post', action: path('collection_selected_remove', {collectionId: selection.routeCollectionId}), 'data-turbo-frame': 'modal-frame', 'data-collection-selection-form': true},
                 yes: {words: 'collection_selection.remove_submit'|trans({'%count%': selection.puzzleIds|length}), danger: true, attributes: {'data-loading-text': 'forms.saving'|trans}},
             } %}

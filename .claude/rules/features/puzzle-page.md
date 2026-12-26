@@ -26,7 +26,8 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
   collection at one tap with Undo. **Never at one tap what an Undo could not bring back** - `BareCollectionItem` (SQL + PHP: no
   comment, copies, own values, photos, added by the player; one open item, no offer, no loan): a new thing an item can hold goes in
   there. What an add does on its own (wish removed, awaited lists finished) is read before it and undone by
-  `UndoPuzzleAddedToCollection` - a new side effect of an add needs its way back. The solve count is read once (page → XP + switch).
+  `UndoPuzzleAddedToCollection` - a new side effect of an add needs its way back. "Remove" in ⋯ and in the lists follows the same rule,
+  and its question names what goes (`ItemContents`, `RemovalWords`; `docs/features/undo.md`). The solve count is read once (page → XP + switch).
 - **One Solo · Pair · Team switch** for the prediction and the times, in `PuzzleTimes` (`insights/estimates.md` "One switch"):
   the card is handed over at mount, stands in `#puzzle-estimate` (`data-live-ignore`) and is never built by a re-render; the
   switch changes it as a form into its frame. Never a second switch on the card.

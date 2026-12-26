@@ -2,9 +2,12 @@
     Unified turbo stream for library item operations.
 
     Parameters:
-    - action: 'remove' | 'replace' (required)
+    - action: 'remove' | 'replace' | 'take_off' | 'put_back' (required) - the last two: it left at one tap and may come back
+      with Undo, the page keeps the very card (docs/features/undo.md)
     - page_context: The page context (collection, wishlist, sell-swap, unsolved, lend-borrow-lent, lend-borrow-borrowed)
-    - puzzle_id: Required for 'remove' action
+    - puzzle_id: Required for all but 'replace'
+    - container: id around the list, for 'take_off' and 'put_back'; empty_state: what 'take_off' leaves there of a list with
+      nothing in it, null = there are more
 
     For 'replace' action, pass all parameters needed by _puzzle_library_item.html.twig:
     - item: Full item data object
@@ -22,6 +25,12 @@
 
 {% if action == 'remove' %}
 <turbo-stream action="remove" target="library-{{ page_context }}-{{ puzzle_id }}"></turbo-stream>
+
+{% elseif action == 'take_off' %}
+<turbo-stream action="take_off" target="library-{{ page_context }}-{{ puzzle_id }}"{% if empty_state|default(null) is not null %} empties="{{ container }}"{% endif %}><template>{{ empty_state|default(null) }}</template></turbo-stream>
+
+{% elseif action == 'put_back' %}
+<turbo-stream action="put_back" target="library-{{ page_context }}-{{ puzzle_id }}" within="{{ container }}"></turbo-stream>
 
 {% elseif action == 'replace' %}
 <turbo-stream action="replace" target="library-{{ page_context }}-{{ item.puzzleId }}">

@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Controller\Collections;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Message\RemovePuzzlesFromCollection;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
+use SpeedPuzzling\Web\Query\GetSelectedItemContents;
 use SpeedPuzzling\Web\Services\CollectionSelectionResponder;
+use SpeedPuzzling\Web\Services\RemovalWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionSelection;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
@@ -32,6 +34,8 @@ final class RemoveSelectedPuzzlesController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private CollectionSelectionResponder $responder,
+        readonly private GetSelectedItemContents $getSelectedItemContents,
+        readonly private RemovalWords $words,
     ) {
     }
 
@@ -94,6 +98,10 @@ final class RemoveSelectedPuzzlesController extends AbstractController
 
         return $this->render('collections/selected_remove_modal.html.twig', [
             'selection' => $selection,
+            'holds' => $selection->puzzleIds === [] ? null : $this->words->selected(
+                $this->getSelectedItemContents->inCollection($player->playerId, $selection->collectionId, $selection->puzzleIds),
+                count($selection->puzzleIds),
+            ),
         ]);
     }
 }

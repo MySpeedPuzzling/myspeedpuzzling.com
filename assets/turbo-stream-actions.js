@@ -1,4 +1,5 @@
 import { StreamActions } from "@hotwired/turbo"
+import { putBack, takeOff } from "./taken_off.js"
 
 // Custom Turbo Stream action to add a CSS class to an element
 // Usage: <turbo-stream action="add_class" target="element-id" class-name="my-class"></turbo-stream>
@@ -29,5 +30,21 @@ StreamActions.visit = function() {
     const url = this.getAttribute("url") || ""
     if (url.startsWith("/") && !url.startsWith("//") && window.Turbo) {
         window.Turbo.visit(url)
+    }
+}
+
+// A card leaves its list at one tap and comes back with Undo (taken_off.js). `empties`: it was the last one, the template
+// is what the list says then.
+// Usage: <turbo-stream action="take_off" target="library-wishlist-…" [empties="wishlist-list-container"]>[<template>…</template>]</turbo-stream>
+StreamActions.take_off = function() {
+    const empties = this.getAttribute("empties")
+    takeOff(this.getAttribute("target"), { empties, emptyState: empties === null ? null : this.templateContent })
+}
+
+// Usage: <turbo-stream action="put_back" target="library-wishlist-…" within="wishlist-list-container"></turbo-stream>
+StreamActions.put_back = function() {
+    // The list is here, but was drawn anew without the card: the server knows it. On another page there is nothing to do
+    if (putBack(this.getAttribute("target")) === false && document.getElementById(this.getAttribute("within")) !== null && window.Turbo) {
+        window.Turbo.visit(window.location.href, { action: "replace" })
     }
 }

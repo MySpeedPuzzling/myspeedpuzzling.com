@@ -17,10 +17,10 @@ registerHooks({
 });
 
 const kinds = readFileSync(0, 'utf8');
-const dom = new JSDOM(`<!doctype html><html><body data-controller="toast"><input id="field"><div id="toast-container" data-toast-target="container" data-action="pointerdown->toast#swipeStart"></div><template id="floating-message-template">${kinds}</template></body></html>`, { pretendToBeVisual: true });
+const dom = new JSDOM(`<!doctype html><html><body data-controller="toast"><input id="field"><div id="toast-container" data-undo-failed="Not undone" data-toast-target="container" data-action="pointerdown->toast#swipeStart"></div><template id="floating-message-template">${kinds}</template></body></html>`, { pretendToBeVisual: true });
 const { window } = dom;
 
-for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
 
@@ -158,6 +158,21 @@ await pass(15000);
 facts.undoes.push(shown());
 document.querySelector('.floating-message form').removeAttribute('aria-busy');
 await stays();
+
+// An Undo that is refused: the error page never takes the page's place, and it is said. A switch of the puzzle page says it itself
+facts.refused = [];
+for (const attributes of ['data-undo', 'data-undo data-puzzle-toggle="wish"']) {
+    for (const succeeded of [false, true]) {
+        await append('Off wishlist', `<div data-floating-message-action><form ${attributes} data-action="turbo:submit-end->toast#used"></form></div>`);
+        const form = document.querySelector('.floating-message form');
+        const answer = new CustomEvent('turbo:before-fetch-response', { bubbles: true, cancelable: true, detail: { fetchResponse: { succeeded } } });
+        form.dispatchEvent(answer);
+        form.dispatchEvent(new CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: succeeded } }));
+        await pass(700);
+        facts.refused.push([answer.defaultPrevented, shown()]);
+        await stays();
+    }
+}
 
 // It stands in an open dialog and is back on the page the moment that closes, not at the next look (jsdom knows no :modal)
 const dialog = document.createElement('dialog');

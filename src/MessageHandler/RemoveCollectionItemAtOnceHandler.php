@@ -53,14 +53,23 @@ readonly final class RemoveCollectionItemAtOnceHandler
             return;
         }
 
-        $item = $open[0];
-        $goes = $item->id->toString() === $message->collectionItemId && BareCollectionItem::goesAtOnce(
-            openItems: count($open),
-            isOwned: $item->countsAsOwned(),
-            isBare: BareCollectionItem::is($item, $this->copyPhotoRepository->ofCollectionItems([$item]) !== []),
-            isForSale: $this->sellSwapListItemRepository->findByPlayerAndPuzzle($player, $puzzle) !== null,
-            isLent: $this->lentPuzzleRepository->findByOwnerAndPuzzle($player, $puzzle) !== null,
-        );
+        $item = array_find($open, static fn (CollectionItem $item): bool => $item->id->toString() === $message->collectionItemId);
+
+        if ($item === null) {
+            // The line named one list, and it is off it already. The switch meant the only one there was: it is another now
+            if ($message->fromItsLine) {
+                return;
+            }
+
+            throw new CollectionItemHoldsMore();
+        }
+
+        $isBare = BareCollectionItem::is($item, $this->copyPhotoRepository->ofCollectionItems([$item]) !== []);
+        $isForSale = $this->sellSwapListItemRepository->findByPlayerAndPuzzle($player, $puzzle) !== null;
+        $isLent = $this->lentPuzzleRepository->findByOwnerAndPuzzle($player, $puzzle) !== null;
+        $goes = $message->fromItsLine
+            ? BareCollectionItem::leavesItsLineAtOnce($item->countsAsOwned(), $item->collection?->organization !== null, $isBare, $isForSale, $isLent)
+            : BareCollectionItem::goesAtOnce(count($open), $item->countsAsOwned(), $isBare, $isForSale, $isLent);
 
         if ($goes === false) {
             throw new CollectionItemHoldsMore();

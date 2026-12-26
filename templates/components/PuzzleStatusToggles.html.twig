@@ -40,7 +40,7 @@
             {% elseif wished %}
                 {# Wished for on a list of the player's own: which one it leaves is theirs to say #}
                 {{ _self.menu_button('wish', 'wish', true, words['data-word-on']) }}
-                <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: words['data-word-on']}, with_context = false) }}>{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}{{ include('puzzle/_dropdown_removals.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, kinds: ['collection'], context: 'detail'}, with_context = false) }}</ul>
+                <ul class="dropdown-menu action-list" {{ include('action_list/_attributes.html.twig', {title: words['data-word-on']}, with_context = false) }}>{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}{{ include('puzzle/_dropdown_removals.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, kinds: ['collection'], context: 'detail', puzzle_name: puzzleName}, with_context = false) }}</ul>
             {% elseif owned or borrowed %}
                 {# Nothing to wish for - it says so, as in the ⋯ menu it is not offered #}
                 <button type="button" class="puzzle-status-toggle" data-puzzle-toggles-target="switch" data-toggle="wish" aria-pressed="false"
@@ -69,7 +69,7 @@
                 </form>
             {% elseif owned %}
                 {{ _self.menu_button('collection', 'list', true, words['data-word-on']) }}
-                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: words['data-word-on']}, with_context = false) }}>{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}{{ include('puzzle/_dropdown_removals.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, kinds: ['collection'], context: 'detail'}, with_context = false) }}</ul>
+                <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: words['data-word-on']}, with_context = false) }}>{{ include('collections/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}{{ include('puzzle/_dropdown_removals.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, kinds: ['collection'], context: 'detail', puzzle_name: puzzleName}, with_context = false) }}</ul>
             {% elseif isInSharedBox %}
                 {{ _self.dialog('collection', 'list', path('collection_add', {puzzleId: puzzleId, context: 'detail'}), words['data-word-off']) }}
             {% else %}

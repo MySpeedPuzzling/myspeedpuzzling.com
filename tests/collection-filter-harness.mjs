@@ -50,6 +50,7 @@ const { Application } = await import(stimulusUrl);
 const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
 const { default: LoanController } = await import('../assets/controllers/organization_loan_controller.js');
 const { default: AddFormController } = await import('../assets/controllers/puzzle_collection_form_controller.js');
+const { putBack, takeOff } = await import('../assets/taken_off.js');
 const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
 
 let updates = 0;
@@ -205,6 +206,110 @@ const seen = () => [...document.querySelectorAll('#list > *')]
     .map(({ item }) => item.dataset.puzzleId ?? item.dataset.name);
 
 const scenarios = {
+    // A card taken off at one tap and put back with Undo (assets/taken_off.js, docs/features/undo.md)
+    async undo() {
+        window.localStorage.clear();
+        const count = () => document.querySelector('[data-collection-filter-target="visibleCount"]').textContent;
+        const inTheDom = () => [...document.querySelectorAll('#list > *')].map((item) => item.dataset.puzzleId ?? item.dataset.name);
+        const focus = () => document.activeElement.closest('[data-puzzle-id]')?.dataset.puzzleId ?? (document.activeElement.id || 'body');
+        const start = async (cards, options = {}) => {
+            await mount(cards, options);
+            document.querySelectorAll('#list > *').forEach((item) => {
+                item.id = `card-${item.dataset.puzzleId}`;
+                item.querySelector('span').outerHTML = `<a class="puzzle-row-name" href="#">${item.dataset.name}</a><button type="button" class="puzzle-row-menu-button">more</button>`;
+            });
+            const container = document.createElement('div');
+            container.id = 'container';
+            document.getElementById('list').before(container);
+            container.append(document.getElementById('list'));
+            await settle();
+        };
+        const off = async (id, options) => { takeOff(`card-${id}`, options); await settle(); };
+        const back = async (id) => { const answer = putBack(`card-${id}`); await settle(); return answer; };
+        const facts = {};
+
+        await start(CARDS, { selection: true });
+        document.querySelector('#card-p2 button').focus();
+        document.querySelector('#card-p2 input').click();
+        const card = document.getElementById('card-p2');
+        await off('p2');
+        facts.off = { seen: seen(), count: count(), focus: focus() };
+        document.activeElement.blur();
+        facts.answer = await back('p2');
+        facts.back = { seen: seen(), dom: inTheDom(), count: count(), focus: focus(), same: document.getElementById('card-p2') === card, ticked: card.querySelector('input').checked };
+        facts.again = [await back('p2'), seen()];
+        facts.unknown = await back('p9');
+
+        // Two, one after the other: each comes back as itself, in any order
+        await off('p2');
+        await off('p3');
+        await back('p2');
+        facts.firstOfTwo = seen();
+        await back('p3');
+        facts.bothOfTwo = seen();
+
+        // Sorted by name; the sort is changed before the Undo; a filter that hides it now
+        sortBy('name');
+        await reconciled();
+        facts.sorted = seen();
+        await off('p4');
+        await back('p4');
+        document.activeElement.blur();
+        facts.sortedBack = seen();
+        await off('p4');
+        sortBy('pieces_desc');
+        await back('p4');
+        facts.otherSort = seen();
+        // The focus is on the card that is back: the rest waits until it has left the list
+        document.activeElement.blur();
+        await reconciled();
+        facts.otherSortInTheDom = inTheDom();
+        sortBy('');
+        await reconciled();
+        await off('p4');
+        pick('solved', '0');
+        await back('p4');
+        facts.hiddenNow = seen();
+        pick('solved', '');
+        facts.shownAgain = seen();
+
+        // The only one
+        await start([CARDS[0]]);
+        document.querySelector('#card-p1 button').focus();
+        const nothing = document.createElement('p');
+        nothing.id = 'nothing';
+        await off('p1', { empties: 'container', emptyState: nothing });
+        facts.empty = { inside: [...document.getElementById('container').children].map((child) => child.id), focus: focus() };
+        await back('p1');
+        facts.filled = { inside: [...document.getElementById('container').children].map((child) => child.id), seen: seen(), count: count(), focus: focus() };
+
+        // One of a box
+        await start(CARDS);
+        putBox('happy days', ['p4', 'p2']);
+        await settle();
+        facts.box = seen();
+        await off('p4');
+        facts.boxApart = seen();
+        await back('p4');
+        facts.boxAgain = [seen(), inTheDom()];
+
+        // Long: what was opened stays open
+        const many = Array.from({ length: 120 }, (_, index) => ({ id: `n${index + 1}`, name: `puzzle ${index}`, brand: '', pieces: 500, solved: '1', lent: '0', added: null, ean: '', score: '' }));
+        await start(many, { steps: true });
+        document.querySelector('[data-action="collection-filter#showMore"]').click();
+        await off('n70');
+        const without = [seen().length, seen().at(-1)];
+        await back('n70');
+        facts.steps = { without, back: [seen().length, seen().at(-1), seen()[69]] };
+
+        // Another page in between
+        await off('n70');
+        document.dispatchEvent(new Event('turbo:before-render'));
+        facts.otherPage = await back('n70');
+
+        return facts;
+    },
+
     // A full box: one card, its puzzles behind it (docs/features/multi-box/README.md)
     async box() {
         window.localStorage.clear();

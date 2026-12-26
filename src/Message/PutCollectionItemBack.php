@@ -19,6 +19,8 @@ readonly final class PutCollectionItemBack
         // Null = the main collection
         public null|string $collectionId,
         public DateTimeImmutable $addedAt,
+        // CollectionItem::$openSince
+        public null|DateTimeImmutable $openSince = null,
     ) {
     }
 }

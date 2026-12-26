@@ -65,8 +65,10 @@ refused).
 
 **Undo gives back what the change did on its own.** An add also removes the wish and finishes Ordered / To do lists that
 waited; both are read *before* the add and carried by the Undo form (`UndoPuzzleAddedToCollection`). A removed item comes back
-with its id and date and without the "added" event (`PutCollectionItemBack`), a removed wish with its date and its "remove when
-I add it". Every value of an Undo comes from the page: the handlers check that each id is the player's own and of this puzzle.
+with its id and date and without the "added" event (`PutCollectionItemBack`), a removed wish with its id, its date and its
+"remove when I add it" (`PutWishBack`). Every value of an Undo comes from the page: the handlers check that each id is the
+player's own and of this puzzle, and the form names the player it was made for. The same rule in the ⋯ list and in the lists
+of puzzles: `undo.md`.
 
 The other ways to change something (⋯, dialogs) draw the switches and pills anew too: `puzzle/_status_toggles_stream` in the four
 `_stream` templates, aimed at the classes `.puzzle-toggles-<id>` / `.puzzle-pills-<id>` that only this page has.

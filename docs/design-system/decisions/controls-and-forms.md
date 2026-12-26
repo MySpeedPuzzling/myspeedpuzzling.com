@@ -32,10 +32,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Removing something (`undo`, 26 December, being built)
 
 - **What:** at once with Undo when nothing is lost (a wish, a favourite, a bare entry in a collection); a question that says
-  what goes when something is; always a question for a gallery, a league, an account.
+  what goes when something is; always a question for a gallery, a league, an account. [undo.md](../../features/undo.md)
 - **The problem:** nearly everything asked, but the same thing on the puzzle page did not.
-- **Why this one:** ours. Quick where it can't hurt, careful where it can (11). Several ticked wishes at once still ask:
-  Jan's earlier wish.
+- **Why this one:** ours. Quick where it can't hurt, careful where it can (11). Several ticked at once still ask:
+  Jan's earlier wish. In a collection the question then says how many of them hold something.
+- **Undo puts the card back where it was**, ours: a list drawn anew would lose the place, the filter and the rows opened with
+  "Show more", and flash white in the apps.
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
 

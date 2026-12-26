@@ -532,10 +532,22 @@ final class YourCopyTest extends WebTestCase
         // + 1 since 2026-12-23: the viewer's own best solo times on the rows, one statement for the whole list
         $this->assertQueryCountAtMost($browser, 14, 'The owner\'s collection page');
 
+        $statusesQueries = 0;
+
         foreach ($this->executedSql($browser) as $sql) {
             self::assertStringNotContainsString('also_in', $sql);
+
+            // The one statement of GetUserPuzzleStatuses: what goes with an item is needed when the page is drawn, for the question before removing
+            if (str_contains($sql, "'solved' as status") && str_contains($sql, "'wishlist' as status")) {
+                $statusesQueries++;
+
+                continue;
+            }
+
             self::assertStringNotContainsString('copy_photo', $sql);
         }
+
+        self::assertSame(1, $statusesQueries);
     }
 
     public function testAddingToACollectionOffersAddDetailsInTheToast(): void

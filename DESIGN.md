@@ -470,7 +470,7 @@ Nothing floats on a page used live during a round (compete, stage, studio, contr
 Trouble floats only as "Couldn't save, try again". Never rely on the colour: the icon and the words say it.
 
 **The Tap To Change Rule.** What a puzzle is to you (solved, wishlist, collection, sell or lend) are four round toggles under
-its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first.
+its facts. Wishlist and collection change at once, with Undo; what Undo could not bring back (notes, photos, an offer) asks first and is named in the question - on the puzzle page and in the lists (`docs/features/undo.md`).
 
 - **Labels** say what a thing is, in one or two words: for sale, waiting, reserved, private (`_label.html.twig`,
   `docs/design-system/labels.md`). A grey line is a fact, a coral line is about you, solid coral is new for you. No green,

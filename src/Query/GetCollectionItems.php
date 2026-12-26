@@ -61,7 +61,7 @@ FROM collection_item ci
 JOIN puzzle p ON ci.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
 WHERE ci.player_id = :playerId AND {$collectionCondition} AND {$open}
-ORDER BY {$addedAt} DESC
+ORDER BY {$addedAt} DESC, ci.id DESC
 SQL;
 
         $data = $this->database

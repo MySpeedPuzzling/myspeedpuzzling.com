@@ -421,9 +421,9 @@ $puzzle-rows-compact-narrow: 312px;
     overflow-wrap: anywhere;
     text-decoration: none;
 
-    // A name without a link stands still under a mouse
+    // A name without a link stands still under a mouse, and one that a script gave the focus after a tap (assets/taken_off.js)
     &:not(span):hover,
-    &:focus {
+    &:focus-visible {
         color: $gray-900;
         text-decoration: underline;
     }

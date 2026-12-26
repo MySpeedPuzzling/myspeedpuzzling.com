@@ -102,6 +102,7 @@ final class FloatingMessageTest extends KernelTestCase
             'newer' => ['done: second'],
             'sameAnswer' => [['done: Saved'], ['done: Not moved']],
             'undoes' => [['done: Off wishlist'], [], ['done: On wishlist']],
+            'refused' => [[true, ['trouble: Not undone']], [false, []], [false, []], [false, []]],
             'dialog' => ['dialog, fades in', 'page, still', ['done: Saved']],
             'afterDialog' => 6250,
             // Before the menu, opened, a minute later (still there), closed (the same element)

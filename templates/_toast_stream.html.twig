@@ -12,7 +12,7 @@
 {% set action = null %}
 {% if undo|default(null) is not null %}
     {% set action %}
-        <form action="{{ undo.url }}" method="post" data-turbo="true" data-puzzle-toggle="{{ undo.toggle }}" data-undo data-action="turbo:submit-end->toast#used">
+        <form action="{{ undo.url }}" method="post" data-turbo="true"{% if undo.toggle is not null %} data-puzzle-toggle="{{ undo.toggle }}"{% endif %} data-undo data-action="turbo:submit-end->toast#used">
             {% for name, value in undo.fields %}
                 {% if value is iterable %}
                     {% for one in value %}<input type="hidden" name="{{ name }}[]" value="{{ one }}">{% endfor %}

@@ -51,7 +51,6 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
-        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and update the count
         $expectedCount = (string) ($initialCount - 1);
@@ -63,6 +62,11 @@ final class UnsolvedListTest extends AbstractPantherTestCase
         // Verify the count is updated
         $newCount = $client->getCrawler()->filter('#unsolved-count')->text();
         self::assertEquals($expectedCount, (int) $newCount, 'Unsolved count should decrease after removing from collection');
+
+        // Nothing was lost, so nothing was asked - and Undo brings the card back
+        $client->getCrawler()->filter('.floating-message form[data-undo] button')->click();
+        $client->waitForElementToContain('#unsolved-count', (string) $initialCount);
+        self::assertSelectorExists($puzzleCardSelector);
     }
 
     public function testOwnerCanRemoveItemFromOneOfTwoCollectionsViaTurboStream(): void
@@ -103,7 +107,6 @@ final class UnsolvedListTest extends AbstractPantherTestCase
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/collections/"] button')
             ->first()
             ->click();
-        self::acceptQuestion($client);
 
         // Wait a moment for Turbo Stream to process
         self::waitForDoneMessage($client);

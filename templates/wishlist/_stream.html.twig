@@ -5,59 +5,32 @@
     - puzzle_id: The puzzle ID
     - puzzle_statuses: UserPuzzleStatuses object
     - message: Toast message, null = none (the Undo of a tap on the puzzle page's heart)
-    - undo: UndoOffer after such a tap, else null
+    - undo: UndoOffer or null
+    - item: the card's puzzle for the three list contexts, null = it left that list since
     - context: 'detail' (puzzle detail page), 'collection-detail' (collection page), 'unsolved-detail' (unsolved page),
       'solved-detail' (solved page) or 'wishlist-toggle' (a visitor's heart on somebody else's collection page)
 
-    For collection-detail context, additional parameters:
-    - item: CollectionItemOverview - full item data for card replacement
-    - logged_user: Current logged user
+    For collection-detail context:
     - collection_id: Collection ID
-
-    For unsolved-detail context, additional parameters:
-    - item: UnsolvedPuzzleItem - full item data for card replacement
-    - logged_user: Current logged user
-
-    For solved-detail context, additional parameters:
-    - item: SolvedPuzzleOverview - full item data for card replacement
-    - logged_user: Current logged user
 #}
 
 {{ include('_modal_close_stream.html.twig') }}
 
-{% if context|default('detail') == 'collection-detail' %}
-    {# Collection detail page: replace the whole card #}
-    {% set coll_id = collection_id|default('__system_collection__') %}
-    {{ include('_library_item_stream.html.twig', {
-        action: 'replace',
-        page_context: 'collection',
-        item: item,
-        puzzle_statuses: puzzle_statuses,
-        logged_user: logged_user,
-        isOwnProfile: true,
-        source_collection_id: coll_id,
-        currentCollectionId: coll_id,
-    }) }}
-{% elseif context|default('detail') == 'unsolved-detail' %}
-    {# Unsolved puzzles page: replace the whole card #}
-    {{ include('_library_item_stream.html.twig', {
-        action: 'replace',
-        page_context: 'unsolved',
-        item: item,
-        puzzle_statuses: puzzle_statuses,
-        logged_user: logged_user,
-        isOwnProfile: true,
-    }) }}
-{% elseif context|default('detail') == 'solved-detail' %}
-    {# Solved puzzles page: replace the whole card #}
-    {{ include('_library_item_stream.html.twig', {
-        action: 'replace',
-        page_context: 'solved',
-        item: item,
-        puzzle_statuses: puzzle_statuses,
-        logged_user: logged_user,
-        isOwnProfile: true,
-    }) }}
+{% set page = {'collection-detail': 'collection', 'unsolved-detail': 'unsolved', 'solved-detail': 'solved'}[context|default('detail')] ?? null %}
+{% if page is not null %}
+    {# A page of cards: the whole card anew #}
+    {% if item is not null %}
+        {{ include('_library_item_stream.html.twig', {
+            action: 'replace',
+            page_context: page,
+            item: item,
+            puzzle_statuses: puzzle_statuses,
+            logged_user: logged_user,
+            isOwnProfile: true,
+            source_collection_id: page == 'collection' ? collection_id : null,
+            currentCollectionId: page == 'collection' ? collection_id : null,
+        }) }}
+    {% endif %}
 {% elseif context|default('detail') == 'wishlist-toggle' %}
     {# Somebody else's collection page: only the visitor's own heart changes #}
     <turbo-stream action="replace" target="wishlist-toggle-{{ puzzle_id }}">

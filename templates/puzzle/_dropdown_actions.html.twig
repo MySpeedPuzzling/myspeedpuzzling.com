@@ -4,7 +4,7 @@
 
     Required variables: puzzle_id, puzzle_statuses
     Optional variables: source_collection_id, context, currentCollectionId, tab, offer_counts, puzzle_name (for the way back from
-    the offers)
+    the offers and the question before it leaves a list)
 #}
 {% set context = context|default('detail') %}
 {# A class, not an id: one puzzle's menu can be on a page twice (the puzzle page's header and its scrolled bar) and the
@@ -81,6 +81,7 @@
         logged_user: logged_user,
         context: context,
         currentCollectionId: currentCollectionId|default(null),
+        puzzle_name: puzzle_name|default(null),
     }, with_context = false) }}
 {% endif %}
 </div>

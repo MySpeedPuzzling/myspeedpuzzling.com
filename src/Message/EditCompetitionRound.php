@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 
@@ -70,6 +71,8 @@ readonly final class EditCompetitionRound implements SerializedByLock
         // Null = as the round has it under the handler's lock (every caller that does not set it). Ignored while
         // `startsAt` is kept
         public null|bool $dayKnown = null,
+        // What $name says when we made it ourselves (the event wizard), null = somebody typed it or it is not changed
+        public null|GeneratedRoundName $generatedName = null,
     ) {
     }
 

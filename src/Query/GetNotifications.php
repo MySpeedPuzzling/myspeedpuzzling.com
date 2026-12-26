@@ -370,6 +370,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         CASE WHEN notification.type IN ('EventResultClaimed', 'EventResultClaimRemoved') THEN (SELECT competition.name FROM competition WHERE competition.id = puzzle_solving_time.competition_id) END AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -572,6 +573,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -723,6 +725,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -864,6 +867,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1012,6 +1016,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1157,6 +1162,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1300,6 +1306,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1441,6 +1448,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1583,6 +1591,7 @@ SELECT * FROM (
         -- Official results fields
         competition_round.id AS round_id,
         competition_round.name AS round_name,
+        competition_round.generated_name AS round_generated_name,
         competition_round.slug AS round_slug,
         competition.name AS round_competition_name,
         competition.slug AS round_competition_slug,
@@ -1725,6 +1734,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -1867,6 +1877,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2011,6 +2022,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2159,6 +2171,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2310,6 +2323,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2455,6 +2469,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2604,6 +2619,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2761,6 +2777,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -2912,6 +2929,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,
@@ -3053,6 +3071,7 @@ SELECT * FROM (
         -- Official results fields (NULL)
         NULL::uuid AS round_id,
         NULL::varchar AS round_name,
+        NULL::jsonb AS round_generated_name,
         NULL::varchar AS round_slug,
         NULL::varchar AS round_competition_name,
         NULL::varchar AS round_competition_slug,

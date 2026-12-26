@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 /**
@@ -225,7 +226,7 @@ SELECT
             WHERE (chooser.player ->> 'player_id') = CAST(:viewerId AS VARCHAR)
         ))
     THEN (
-        SELECT JSON_AGG(JSON_BUILD_OBJECT('id', candidate_round.id, 'name', candidate_round.name, 'current', candidate_round.id IS NOT DISTINCT FROM pst.competition_round_id) ORDER BY candidate_round.starts_at, candidate_round.name)
+        SELECT JSON_AGG(JSON_BUILD_OBJECT('id', candidate_round.id, 'name', candidate_round.name, 'generated', candidate_round.generated_name, 'current', candidate_round.id IS NOT DISTINCT FROM pst.competition_round_id) ORDER BY candidate_round.starts_at, candidate_round.name)
         FROM competition_round candidate_round
         WHERE candidate_round.competition_id = pst.competition_id
             AND candidate_round.category = pst.puzzling_type
@@ -662,7 +663,7 @@ SQL;
      * The rounds the viewer may place the time in - only when there are several (with one, the rule places it itself);
      * `current` = the round the rule linked it to (a player may correct it)
      *
-     * @return list<array{id: string, name: string, current: bool}>
+     * @return list<array{id: string, name: string, generatedName: null|GeneratedRoundName, current: bool}>
      */
     private static function roundChoices(null|string $json): array
     {
@@ -675,7 +676,7 @@ SQL;
 
         foreach (is_array($rounds) ? $rounds : [] as $round) {
             if (is_array($round) && is_string($round['id'] ?? null) && is_string($round['name'] ?? null)) {
-                $choices[] = ['id' => $round['id'], 'name' => $round['name'], 'current' => ($round['current'] ?? false) === true];
+                $choices[] = ['id' => $round['id'], 'name' => $round['name'], 'generatedName' => GeneratedRoundName::fromStored($round['generated'] ?? null), 'current' => ($round['current'] ?? false) === true];
             }
         }
 

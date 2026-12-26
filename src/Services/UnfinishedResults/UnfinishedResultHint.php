@@ -16,8 +16,10 @@ use SpeedPuzzling\Web\Exceptions\UnfinishedResultNeedsTimeLimit;
 use SpeedPuzzling\Web\Exceptions\UnfinishedResultRoundNotIdentified;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\UnfinishedRoundHint;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\CompetitionPick;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -57,6 +59,7 @@ readonly final class UnfinishedResultHint
         private ClockInterface $clock,
         private Connection $database,
         private LoggerInterface $logger,
+        private RoundNames $roundNames,
         #[Autowire(param: 'unfinishedResultsForm')]
         private bool $enabled,
     ) {
@@ -157,7 +160,7 @@ readonly final class UnfinishedResultHint
 
         // The round's limit may be unknown - the form asks it then (a round without a limit, or no round at all)
         return new UnfinishedRoundHint(
-            name: $event->round?->name,
+            name: $event->round !== null ? $this->roundNames->shown($event->round->name, $event->round->generatedName) : null,
             minutesLimit: $event->minutesLimit(),
             category: $event->round !== null ? $event->round->category->value : PuzzlingType::fromPuzzlersCount(max(1, $puzzlersCount))->value,
         );
@@ -172,10 +175,10 @@ readonly final class UnfinishedResultHint
         $hidden = RoundPuzzleReveal::sqlHidden('crp', 'cr');
         $entirely = PuzzleHideMode::Entirely->value;
 
-        /** @var list<array{name: string, minutes_limit: null|int|string, hides: bool}> $rounds */
+        /** @var list<array{name: string, generated_name: null|string, minutes_limit: null|int|string, hides: bool}> $rounds */
         $rounds = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cr.name, cr.minutes_limit, (COALESCE(crp.hide_mode, '{$entirely}') = '{$entirely}' AND {$hidden}) AS hides
+SELECT cr.name, cr.generated_name, cr.minutes_limit, (COALESCE(crp.hide_mode, '{$entirely}') = '{$entirely}' AND {$hidden}) AS hides
 FROM competition_round cr
 INNER JOIN competition_round_puzzle crp ON crp.round_id = cr.id AND crp.puzzle_id = :puzzleId
 WHERE cr.competition_id = :competitionId
@@ -198,7 +201,7 @@ SQL,
         }
 
         return new UnfinishedRoundHint(
-            name: implode(' / ', array_map(static fn (array $round): string => $round['name'], $rounds)),
+            name: implode(' / ', array_map(fn (array $round): string => $this->roundNames->shown($round['name'], GeneratedRoundName::fromJson($round['generated_name'])), $rounds)),
             minutesLimit: $limit,
             category: $puzzlingType->value,
         );

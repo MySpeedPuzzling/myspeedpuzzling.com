@@ -34,7 +34,7 @@
         {% set explains = not explained and gaps|filter(gap => not gap.isNone) is not empty %}{% set explained = explained or explains %}
         <div class="times-list times-list-event mb-2">
             <table class="times-table" role="table" style="--times-digits: {{ ranking.rankedCount|plain_number|length }}">
-                <caption class="visually-hidden">{{ official.bySections ? 'round_results.division.caption'|trans({'%round%': round.name, '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round.name}) }}</caption>
+                <caption class="visually-hidden">{{ official.bySections ? 'round_results.division.caption'|trans({'%round%': round_name(round.name, round.generatedName), '%division%': ranking.division is not null ? ranking.division.name : 'round_results.division.without'|trans}) : 'round_results.official.caption'|trans({'%round%': round_name(round.name, round.generatedName)}) }}</caption>
                 {{ include('times/_head.html.twig', {explains: explains, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.column_result'|trans}, with_context = false) }}
                 <tbody role="rowgroup">
                 {% for entry in ranking.entries %}

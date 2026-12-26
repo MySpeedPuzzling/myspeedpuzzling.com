@@ -704,6 +704,7 @@ final class EventWizardStructureController extends AbstractController
             category: $round->category,
             revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
             teamSize: $round->teamSize,
+            generatedName: $name === $round->name ? $round->generatedName : null,
         );
     }
 

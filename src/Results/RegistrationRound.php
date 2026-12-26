@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -33,6 +34,8 @@ readonly final class RegistrationRound
         public int $waiting,
         /** @var list<RoundDivision> the divisions the round uses */
         public array $divisions,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $generatedName = null,
     ) {
     }
 

@@ -60,7 +60,7 @@
                                 {% for round in choice.rounds %}
                                     {% if round.id in view.roundIds %}
                                         <li>
-                                            <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
+                                            <span class="rr-main"><span class="rr-name">{{ round_name(round.name, round.generatedName) }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
                                             {% if not round.isOffered %}
                                                 {{ include('_label.html.twig', {kind: 'closed', label: 'guest_registration.link.round_gone'|trans}, with_context: false) }}
                                             {% elseif round.isFull or registration.isFull %}

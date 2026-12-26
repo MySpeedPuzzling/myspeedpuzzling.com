@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PartnerKind;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -87,6 +88,8 @@ readonly final class PlayerNotification
         // OfficialResultPublished: the round, and what its page URL is built from (a series edition's or an event's)
         public null|string $roundId = null,
         public null|string $roundName = null,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $roundGeneratedName = null,
         public null|string $roundSlug = null,
         public null|string $roundCompetitionName = null,
         public null|string $roundCompetitionSlug = null,
@@ -292,6 +295,7 @@ readonly final class PlayerNotification
             guestLinkGuestName: is_string($row['guest_link_guest_name'] ?? null) ? $row['guest_link_guest_name'] : null,
             roundId: is_string($row['round_id'] ?? null) ? $row['round_id'] : null,
             roundName: is_string($row['round_name'] ?? null) ? $row['round_name'] : null,
+            roundGeneratedName: GeneratedRoundName::fromJson(is_string($row['round_generated_name'] ?? null) ? $row['round_generated_name'] : null),
             roundSlug: is_string($row['round_slug'] ?? null) ? $row['round_slug'] : null,
             roundCompetitionName: is_string($row['round_competition_name'] ?? null) ? $row['round_competition_name'] : null,
             roundCompetitionSlug: is_string($row['round_competition_slug'] ?? null) ? $row['round_competition_slug'] : null,

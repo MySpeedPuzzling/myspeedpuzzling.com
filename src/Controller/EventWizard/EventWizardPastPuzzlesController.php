@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -156,8 +157,11 @@ final class EventWizardPastPuzzlesController extends AbstractController
             $category = $row['category'];
             $name = $this->defaults->roundName($category);
 
+            $generatedName = GeneratedRoundName::category($category);
+
             if (($perCategory[$category->value] ?? 0) > 1) {
                 $name .= ' - ' . $row['name'];
+                $generatedName = null;
             }
 
             $setUps[] = [
@@ -172,6 +176,7 @@ final class EventWizardPastPuzzlesController extends AbstractController
                     badgeTextColor: null,
                     category: $category,
                     startTimeKnown: false,
+                    generatedName: $generatedName,
                 ),
                 'puzzle' => new AddPuzzleToCompetitionRound(
                     roundPuzzleId: Uuid::uuid7(),

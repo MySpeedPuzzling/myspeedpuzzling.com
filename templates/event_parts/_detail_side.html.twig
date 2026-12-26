@@ -15,7 +15,7 @@
             <dd>{% if timeline.start %}{{ events_date_range(timeline.start, timeline.end, 'yMMMd') }}{% else %}{{ 'edition.date_not_set'|trans }}{% endif %}</dd>
             {% if next %}
                 <dt>{{ 'event_rounds.side.next_round'|trans }}</dt>
-                <dd><a href="#round-{{ next.round.id }}">{{ next.round.name }}</a><br>{{ next.round.dayKnown ? next.leaf.from|events_date('yMMMEd') : week_of(next.round.startsAt, next.round.timezone) }}{% if next.time %} · {{ event_time(next.time) }}{% endif %}</dd>
+                <dd><a href="#round-{{ next.round.id }}">{{ round_name(next.round.name, next.round.generatedName) }}</a><br>{{ next.round.dayKnown ? next.leaf.from|events_date('yMMMEd') : week_of(next.round.startsAt, next.round.timezone) }}{% if next.time %} · {{ event_time(next.time) }}{% endif %}</dd>
             {% endif %}
             {% if event_place.isOnline or event_place.city or event_place.country %}
                 <dt>{{ 'event_detail.side.place'|trans }}</dt>

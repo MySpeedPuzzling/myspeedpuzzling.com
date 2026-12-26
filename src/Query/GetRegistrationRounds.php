@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\RegistrationRound;
 use SpeedPuzzling\Web\Results\RoundDivision;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundRegistrationState;
 use SpeedPuzzling\Web\Value\RoundStartWindow;
@@ -38,12 +39,13 @@ readonly final class GetRegistrationRounds
         $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'wp');
         $divisions = RoundDivisionsJson::sql('cr.id');
 
-        /** @var list<array{id: string, name: string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, waiting: int, divisions: null|string}> $rows */
+        /** @var list<array{id: string, name: string, generated_name: null|string, category: string, starts_at: string, timezone: null|string, start_time_known: bool, day_known: bool, stopwatch_status: null|string, stopwatch_started_at: null|string, registration_capacity: null|int, registration_left_out: bool, country_code: null|string, series_country_code: null|string, place: null|string, taken: int, waiting: int, divisions: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 SELECT
     cr.id,
     cr.name,
+    cr.generated_name,
     cr.category,
     cr.starts_at,
     cr.timezone,
@@ -96,6 +98,7 @@ SQL,
             $rounds[$id] = new RegistrationRound(
                 id: $id,
                 name: $row['name'],
+                generatedName: GeneratedRoundName::fromJson($row['generated_name']),
                 category: RoundCategory::from($row['category']),
                 startsAt: $startsAt,
                 localStart: RoundTimezone::toLocal($startsAt, $timezone),

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenUntilLabel;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenResultReturn;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundNames;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,7 @@ final class ChangeHiddenResultTimeController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private HiddenResultReturn $hiddenResultReturn,
+        readonly private RoundNames $roundNames,
     ) {
     }
 
@@ -98,7 +100,7 @@ final class ChangeHiddenResultTimeController extends AbstractController
                 roundId: $row->roundId,
                 at: $row->roundId !== null ? '' : $local->format('Y-m-d\TH:i'),
                 timezone: $row->roundId !== null ? ($profile->timezone ?? '') : $row->timezone,
-                roundLabel: $row->roundId !== null ? $row->competitionName . ' – ' . $row->roundName . ' · ' . $this->hiddenUntilLabel->format($row->releaseAt, $row->timezone) : null,
+                roundLabel: $row->roundId !== null ? $row->competitionName . ' – ' . $this->roundNames->shown((string) $row->roundName, $row->roundGeneratedName) . ' · ' . $this->hiddenUntilLabel->format($row->releaseAt, $row->timezone) : null,
             );
         }
 

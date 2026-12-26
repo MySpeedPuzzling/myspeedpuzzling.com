@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
@@ -54,6 +55,8 @@ readonly final class SolvedPuzzleDetail
         public null|int $finishedLaterSeconds = null,
         // The competition round of the result, when its event is public - "See round results" on the recap
         public null|string $roundName = null,
+        // What the name says when we made it ourselves (RoundNames)
+        public null|GeneratedRoundName $roundGeneratedName = null,
         public null|string $roundSlug = null,
         public null|string $roundCompetitionSlug = null,
         public null|string $roundSeriesSlug = null,
@@ -109,6 +112,7 @@ readonly final class SolvedPuzzleDetail
      *     time_limit_typed?: null|bool,
      *     kept_going_seconds?: null|int,
      *     round_name?: null|string,
+     *     round_generated_name?: null|string,
      *     round_slug?: null|string,
      *     round_competition_slug?: null|string,
      *     round_series_slug?: null|string,
@@ -155,6 +159,7 @@ readonly final class SolvedPuzzleDetail
             secondsSpent: isset($row['seconds_spent']) ? (int) $row['seconds_spent'] : null,
             finishedLaterSeconds: isset($row['finished_later_seconds']) ? (int) $row['finished_later_seconds'] : null,
             roundName: $row['round_name'] ?? null,
+            roundGeneratedName: GeneratedRoundName::fromJson($row['round_generated_name'] ?? null),
             roundSlug: $row['round_slug'] ?? null,
             roundCompetitionSlug: $row['round_competition_slug'] ?? null,
             roundSeriesSlug: $row['round_series_slug'] ?? null,

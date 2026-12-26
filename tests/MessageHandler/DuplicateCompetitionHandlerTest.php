@@ -51,7 +51,7 @@ final class DuplicateCompetitionHandlerTest extends KernelTestCase
             "UPDATE competition SET description = 'Bring a pen.', results_link = 'https://example.com/results', registration_link = 'https://example.com/register' WHERE id = :id",
             ['id' => $source],
         );
-        $this->database->executeStatement("UPDATE competition_round SET results_link = 'https://example.com/round' WHERE competition_id = :id", ['id' => $source]);
+        $this->database->executeStatement("UPDATE competition_round SET results_link = 'https://example.com/round', generated_name = '{\"kind\": \"group\", \"category\": null, \"numbers\": [1]}' WHERE competition_id = :id", ['id' => $source]);
 
         $copy = $this->duplicate($source, PlayerFixture::PLAYER_WITH_STRIPE);
 
@@ -72,6 +72,7 @@ final class DuplicateCompetitionHandlerTest extends KernelTestCase
         self::assertNull($row['series_id']);
 
         self::assertSame($this->rounds($source), $this->rounds($copy));
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id AND generated_name IS NULL', $copy));
         self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id AND results_link IS NOT NULL', $copy));
         self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id AND results_published_at IS NOT NULL', $copy));
         self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM competition_round_puzzle crp JOIN competition_round cr ON cr.id = crp.round_id WHERE cr.competition_id = :id', $copy));

@@ -26,8 +26,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -73,6 +75,26 @@ final class SetUpOnlineEveningHandlerTest extends KernelTestCase
         self::assertSame(0, $this->rows('SELECT COUNT(*) FROM competition_round WHERE competition_id = :id', $competitionId));
     }
 
+    /**
+     * The round keeps the name it was sent with; the mark of a name we made (RoundNames) stays only while it is our text
+     */
+    public function testANameWeSuggestedIsMarkedAndAChangedOneIsNot(): void
+    {
+        self::bootKernel();
+        $startsAt = TestClock::now()->modify('+5 days')->setTime(18, 0);
+        $reveal = RoundPuzzleReveal::automaticRevealAt($startsAt, RoundPuzzleReveal::DEFAULT_DELAY_MINUTES);
+
+        foreach (['Solo' => true, 'Solo by candlelight' => false] as $name => $marked) {
+            $competitionId = Uuid::uuid7()->toString();
+            self::assertTrue($this->dispatch(self::evening($competitionId, $startsAt, $reveal, $name, GeneratedRoundName::category(RoundCategory::Solo))));
+
+            self::assertSame(1, $this->rows(
+                "SELECT COUNT(*) FROM competition_round WHERE competition_id = :id AND name = '{$name}' AND generated_name IS " . ($marked ? 'NOT NULL' : 'NULL'),
+                $competitionId,
+            ), $name);
+        }
+    }
+
     private function dispatch(SetUpOnlineEvening $message): bool
     {
         $stamp = self::getContainer()->get(MessageBusInterface::class)->dispatch($message)->last(HandledStamp::class);
@@ -91,7 +113,7 @@ final class SetUpOnlineEveningHandlerTest extends KernelTestCase
         return (int) $count;
     }
 
-    public static function evening(string $competitionId, DateTimeImmutable $startsAt, DateTimeImmutable $shownAutomaticRevealAt): SetUpOnlineEvening
+    public static function evening(string $competitionId, DateTimeImmutable $startsAt, DateTimeImmutable $shownAutomaticRevealAt, string $roundName = 'Solo', null|GeneratedRoundName $generatedName = null): SetUpOnlineEvening
     {
         $roundId = Uuid::uuid7();
         $roundPuzzleId = Uuid::uuid7();
@@ -121,12 +143,13 @@ final class SetUpOnlineEveningHandlerTest extends KernelTestCase
             rounds: [new AddCompetitionRound(
                 roundId: $roundId,
                 competitionId: $competitionId,
-                name: 'Solo',
+                name: $roundName,
                 minutesLimit: 60,
                 startsAt: $startsAt,
                 timezone: 'America/New_York',
                 badgeBackgroundColor: null,
                 badgeTextColor: null,
+                generatedName: $generatedName,
             )],
             puzzles: [new AddPuzzleToCompetitionRound(
                 roundPuzzleId: $roundPuzzleId,

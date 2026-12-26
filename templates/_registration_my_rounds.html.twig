@@ -4,7 +4,7 @@
     {% for mine in registrants %}
         {% set round = choice.rounds[mine.roundId] %}
         <li data-my-round="{{ mine.status.value }}">
-            <span class="rr-main"><span class="rr-name">{{ round.name }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
+            <span class="rr-main"><span class="rr-name">{{ round_name(round.name, round.generatedName) }}</span><span class="rr-facts">{{ [round.dayKnown ? round.localStart|events_date('MMMEd') : week_of(round.startsAt, round.timezone, 'MMMd'), round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null, round.place]|filter(fact => fact)|join(' · ') }}</span></span>
             {% if mine.isWaiting %}
                 {{ include('_label.html.twig', {kind: 'waiting', label: 'round_registration.state.waiting'|trans({'%position%': mine.waitlistPosition})}, with_context: false) }}
             {% else %}

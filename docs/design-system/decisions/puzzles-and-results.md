@@ -60,7 +60,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   place, so it stays there. When we expect you to stay at your best, the prediction still shows it.
 - **Turned down:** once in the prediction: the row with your place would go.
 
-### The times chart (`dtc`, 25 December, being built)
+### The times chart (`dtc`, 25 December, live)
 
 - **What:** the chart keeps its look. It stands in a white card with a title, and its switch no longer lies on it.
 - **Why this one:** Jan finds the chart itself well made, so only its frame was asked. Ours for the frame: the title says
@@ -156,7 +156,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan kept green and red, which the drawings had dropped: they tell him something at once (2).
 - **Turned down:** no card (light, but lost between two cards); a list, one per line (never tight, but the tallest).
 
-### The four "Records" on Statistics (`rcds`, 25 December, being built)
+### The four "Records" on Statistics (`rcds`, 25 December, live)
 
 - **What:** no grey tiles, thin lines between, as the numbers above. **Why this one:** ours: one look for one job on one page
   (4).

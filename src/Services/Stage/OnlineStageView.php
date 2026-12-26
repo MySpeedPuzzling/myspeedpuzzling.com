@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Value\StageOnAir;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use SpeedPuzzling\Web\Value\StageSourceKind;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The stage of an event day as the pages see it (docs/features/online-competitions/venue-parts.md §3) -
@@ -65,27 +66,36 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, cameraOff?: bool, away?: bool, _player?: string}
  * @phpstan-type StageAnswer array{id: string, kind: string, version: int, label: null|string, scene: null|string, layout: null|string, chosen: string, live: bool, overlays?: array<string, mixed>, voices?: list<string>, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
-final readonly class OnlineStageView
+final class OnlineStageView implements ResetInterface
 {
     public const string KEY_PREFIX = 'online_stage.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_stage_generation.';
     public const int TTL_SECONDS = 1;
 
+    /**
+     * The answers this request already has, by their key: one request sees one stage. The picture (forViewer()) and the
+     * voices (ApiStageController::voicesOf()) both ask of(); a second build between them, after the answer's one second
+     * passed, could give voices of a newer stage than the picture, and costs the build twice
+     *
+     * @var array<string, null|StageAnswer>
+     */
+    private array $answers = [];
+
     public function __construct(
-        private SharedAnswers $sharedAnswers,
-        private OnlineStageRepository $onlineStageRepository,
-        private LiveVideoHostRepository $liveVideoHostRepository,
-        private LiveVideoKeys $liveVideoKeys,
-        private LiveVideoSettings $liveVideoSettings,
-        private StagePresence $stagePresence,
-        private OnlineSlideFiles $slideFiles,
-        private StageDays $stageDays,
-        private AdvanceCamera $advanceCamera,
-        private ImageThumbnailTwigExtension $thumbnails,
-        private ClockInterface $clock,
-        private StageGuests $stageGuests,
-        private CompetitionParticipantRepository $participantRepository,
-        private OnlineBroadcastSeatRepository $seatRepository,
+        private readonly SharedAnswers $sharedAnswers,
+        private readonly OnlineStageRepository $onlineStageRepository,
+        private readonly LiveVideoHostRepository $liveVideoHostRepository,
+        private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly StagePresence $stagePresence,
+        private readonly OnlineSlideFiles $slideFiles,
+        private readonly StageDays $stageDays,
+        private readonly AdvanceCamera $advanceCamera,
+        private readonly ImageThumbnailTwigExtension $thumbnails,
+        private readonly ClockInterface $clock,
+        private readonly StageGuests $stageGuests,
+        private readonly CompetitionParticipantRepository $participantRepository,
+        private readonly OnlineBroadcastSeatRepository $seatRepository,
     ) {
     }
 
@@ -99,8 +109,14 @@ final readonly class OnlineStageView
         // The day was read before the generation, so what the stage takes from it is part of the key (its rounds' clocks: a slide held
         // back until the start). Its own rows are read here for the first time in the request (ApiStageController). One
         // generation for both kinds: forget() after any write of the day
-        return $this->sharedAnswers->get(
-            self::KEY_PREFIX . $kind->value . '.' . self::cacheKey($day->scope) . '.' . $day->stateHash(),
+        $key = self::KEY_PREFIX . $kind->value . '.' . self::cacheKey($day->scope) . '.' . $day->stateHash();
+
+        if (array_key_exists($key, $this->answers)) {
+            return $this->answers[$key];
+        }
+
+        return $this->answers[$key] = $this->sharedAnswers->get(
+            $key,
             self::TTL_SECONDS,
             [self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope)],
             fn (): null|array => $this->compute($day, $kind),
@@ -376,7 +392,13 @@ final readonly class OnlineStageView
 
     public function forget(string $scope): void
     {
+        $this->answers = [];
         $this->sharedAnswers->changed(self::GENERATION_KEY_PREFIX . self::cacheKey($scope));
+    }
+
+    public function reset(): void
+    {
+        $this->answers = [];
     }
 
     /**

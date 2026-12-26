@@ -125,7 +125,7 @@ something:
 - **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
 - **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
 
-### Adding what you solved (`wrd` addtime, 26 December, being built)
+### Adding what you solved (`wrd` addtime, 26 December, live)
 
 - **What:** his pick: "Add a time" everywhere, "Add another time" after a saved one, "Done! Add a time" on the own stopwatch.
   One everyday wording in each language too (`.claude/rules/translations.md`).
@@ -137,7 +137,7 @@ something:
   empty list (its line says "With a time or without"), "Add to my profile" (takes over an official result), the conditions of
   achievements. The apps' own texts follow with a release (their `CHANGELOG.md`).
 
-### People you follow (`wrd` follow, 26 December, being built)
+### People you follow (`wrd` follow, 26 December, live)
 
 - **What:** his pick: "Follow", "Following" when it is on and as the filter, "People you follow" for the page and the menu. The
   star stays.
@@ -164,7 +164,7 @@ something:
 - **Why this one:** Jan's own rule from October, and his change for the rounded ones; why no comma: reason not recorded.
 - Prices too: "€1200", two decimals or none; how they are written is the next entry.
 
-### How a price is written (`pric`, 26 December, being built)
+### How a price is written (`pric`, 26 December, live)
 
 - **What:** the currency's sign everywhere, where the reader's language puts it: "€25" in English, "25 €" in German, "25 Kč" in
   Czech. A currency without a sign in that language keeps its letters: "CZK 25" in English. `Value\PriceText`, in Twig `|price_in`.

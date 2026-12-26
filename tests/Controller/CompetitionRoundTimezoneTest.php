@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use DateTimeZone;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * An organiser in Wisconsin picks America/Chicago and types the local start - the round must keep
@@ -44,8 +46,8 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         // Only zones that can be printed later
-        $offered = array_filter($browser->getCrawler()->filter('select[name="competition_round_form[timezone]"] option')->extract(['value']));
-        self::assertSame([], array_diff($offered, TimezoneIdentifier::all()));
+        $offered = array_filter($browser->getCrawler()->filter('select[name="competition_round_form[timezone]"] option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+        self::assertSame([], array_values(array_diff($offered, TimezoneIdentifier::all())));
         self::assertGreaterThan(400, count($offered));
 
         $browser->submitForm('Add round', [
@@ -69,6 +71,51 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
         self::assertSame('2026-10-24T15:05:00+00:00', $this->utc($this->roundNamed('Chicago Solo')->startsAt));
 
         $this->assertEditFormShows($browser, $roundId, 'competition_round_form[startsAt]', '24.10.2026 10:05');
+    }
+
+    /**
+     * A round whose stored zone the list does not have: one ICU may not know yet is read in the zone of the same clock,
+     * an old name in the country's own as ever. Its pages open, and saving another field is not refused and moves nothing.
+     */
+    public function testARoundWithAStoredZoneTheListDoesNotHaveIsShownAndSaved(): void
+    {
+        $browser = self::createClient();
+        $this->moveEventToUnitedStates(singleDay: false);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/en/add-event-round/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+        $browser->submitForm('Add round', [
+            'competition_round_form[name]' => 'Old zone Solo',
+            'competition_round_form[minutesLimit]' => '90',
+            'competition_round_form[startsAt]' => '24.10.2026 10:05',
+            'competition_round_form[timezone]' => 'America/Chicago',
+        ]);
+        $this->assertResponseRedirects();
+        $round = $this->roundNamed('Old zone Solo');
+        $minutes = 90;
+
+        foreach (['America/Coyhaique', 'America/Ciudad_Juarez', 'US/Eastern'] as $stored) {
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'UPDATE competition_round SET timezone = :zone WHERE id = :id',
+                ['zone' => $stored, 'id' => $round->id->toString()],
+            );
+            $shown = TimezoneIdentifier::known($stored) ?? 'America/New_York';
+
+            $browser->request('GET', '/en/manage-event-rounds/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+            $this->assertResponseIsSuccessful();
+
+            $crawler = $browser->request('GET', '/en/edit-event-round/' . $round->id->toString());
+            $this->assertResponseIsSuccessful();
+            self::assertSame($shown, $this->selectedTimezone($crawler), $stored);
+
+            $browser->submitForm('Save changes', ['competition_round_form[minutesLimit]' => (string) ++$minutes]);
+            $this->assertResponseRedirects();
+
+            $saved = $this->roundNamed('Old zone Solo');
+            self::assertSame($minutes, $saved->minutesLimit);
+            self::assertSame($shown, $saved->displayTimezone());
+            self::assertSame('2026-10-24T15:05:00+00:00', $this->utc($saved->startsAt), $stored);
+        }
     }
 
     public function testSingleDayEventRoundRoundTripsInChosenTimezone(): void

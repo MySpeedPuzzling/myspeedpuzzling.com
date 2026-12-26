@@ -17,8 +17,16 @@ final class RoundTimezoneSqlTest extends KernelTestCase
     {
         self::bootKernel();
         $database = self::getContainer()->get(Connection::class);
-        $stored = [null, 'America/Chicago', 'America/Coyhaique', 'America/Ciudad_Juarez', 'Europe/Kiev', 'Not/AZone'];
+        // Canada's, two young ones ICU may not know, old names and one that is none: those are not followed, the country counts
+        $canadian = ['America/Toronto', 'America/Vancouver', 'America/Edmonton', 'America/Winnipeg', 'America/Halifax', 'America/St_Johns', 'America/Regina'];
+        $stored = [null, ...$canadian, 'America/Coyhaique', 'America/Ciudad_Juarez', 'Europe/Kiev', 'US/Eastern', 'Not/AZone'];
         $sql = 'SELECT ' . RoundTimezone::sqlResolve('CAST(:zone AS TEXT)', 'CAST(:event AS TEXT)', 'CAST(:series AS TEXT)');
+
+        foreach ($canadian as $zone) {
+            self::assertSame($zone, RoundTimezone::resolve($zone, 'us'));
+        }
+
+        self::assertSame('Europe/Berlin', RoundTimezone::resolve('US/Eastern', 'de'));
 
         foreach ($stored as $zone) {
             foreach ([[null, null], ['mx', null], [null, 'cl'], ['xx', 'us']] as [$event, $series]) {

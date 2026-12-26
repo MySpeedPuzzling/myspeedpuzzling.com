@@ -180,6 +180,50 @@
     }
 }
 
+// ---- One of them in the title's own line on a phone -------------------------------------------------------------------------
+
+.page-head--beside {
+    @include media-breakpoint-down($title-wide-from) {
+        display: grid;
+        // The title gives nothing up but the room between its words; the button's words go on in a second line
+        grid-template-columns: minmax(min-content, 1fr) auto;
+        column-gap: .75rem;
+
+        > :not(.page-head-text, .page-head-beside) {
+            grid-column: 1 / -1;
+            // They take the head's width and never widen a column
+            width: 0;
+            min-width: 100%;
+        }
+    }
+
+    // One row of buttons, as far from each other as in a row of their own
+    @include media-breakpoint-up($title-wide-from) {
+        column-gap: .375rem;
+
+        > .page-head-text {
+            flex-basis: auto;
+            margin-right: 1.125rem;
+        }
+    }
+}
+
+.page-head-beside {
+    flex: none;
+
+    // Lower than the row below, 44 px to hit (.btn-hit): the title's line stays a line of words
+    @include media-breakpoint-down($title-wide-from) {
+        > .btn {
+            min-height: 36px;
+
+            > .page-head-word {
+                overflow: visible;
+                line-height: 1.15;
+            }
+        }
+    }
+}
+
 .page-head-word {
     overflow: hidden;
     text-overflow: ellipsis;

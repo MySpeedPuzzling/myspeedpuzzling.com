@@ -18854,6 +18854,7 @@ analytics_studio:
 finished_missing:
     export_column: "Fehlende Teile (fertig)"
     missing_short: "{1}1 Teil fehlt|[0,Inf[%count% Teile fehlen"
+    missing_in_list: "{1}1 fehlt|[0,Inf[%count% fehlen"
     standing:
         breakdown: "%time% · %missing%"
         breakdown_penalised: "%time% + %penalty% Strafe · %missing%"

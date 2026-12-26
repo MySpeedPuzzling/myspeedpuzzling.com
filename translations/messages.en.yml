@@ -411,7 +411,7 @@ puzzle_result:
     meta_title: "Results on %puzzle%"
     close: "Close"
     team_page: "Team page"
-    best_time: "Best time"
+    best_time: "Personal best"
     chart:
         fastest: "Fastest"
         median: "Median"
@@ -428,7 +428,7 @@ puzzle_result:
         first_time_of_others: "<b>The first time is in.</b>"
     attempts: "1 attempt|%count% attempts"
     compared: "compared with the one before"
-    best: "Best"
+    best: "Personal best"
     delta:
         faster: "%time% faster"
         slower: "%time% slower"
@@ -1834,7 +1834,7 @@ puzzle_box:
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
-        meta_description: "{1}%name%: 1 puzzle that comes in one box. See its picture and the best times.|[0,Inf[%name%: %count% puzzles that come in one box. See each picture and the best times."
+        meta_description: "{1}%name%: 1 puzzle that comes in one box. See its picture and the fastest times.|[0,Inf[%name%: %count% puzzles that come in one box. See each picture and the fastest times."
         pieces_each: "%count% pieces each"
         progress: "%solved% of %count% solved"
         add: "Add the box to my collection"
@@ -2078,7 +2078,7 @@ players:
             instagram: "On Instagram"
         count: "{0}No puzzlers|{1}1 puzzler|]1,Inf[%number% puzzlers"
         card:
-            best500: "best 500"
+            best500: "fastest 500"
             favorites: "follower|followers"
             events: "Events"
             swaps: "Swaps"
@@ -2329,12 +2329,12 @@ statistics:
             so_far: "so far"
         sizes:
             title: "Puzzle sizes"
-            times: "best · average"
-            times_solo: "best · average of solo times"
+            times: "fastest · average"
+            times_solo: "fastest · average of solo times"
             size: "Size"
             solves: "Solves"
             relax: "Relax"
-            best: "Best"
+            best: "Fastest"
             average: "Average"
             pieces: "Pieces"
             no_time: "relax only"
@@ -2365,7 +2365,7 @@ statistics:
             different: "Different puzzles"
             solved_again: "%number% solved again|%number% solved again"
         locks:
-            sizes: "Best and average time of the size|Best and average times of all %number% sizes"
+            sizes: "Fastest and average time of the size|Fastest and average times of all %number% sizes"
             brands: "All %number% brands|All %number% brands"
         upsell:
             title: "More with membership"
@@ -2763,7 +2763,7 @@ badges:
             tier_of: "tier %number% of 5"
             not_yet: "not earned yet"
             progress: "%current% of %target% toward %tier%"
-            progress_time: "best time %current%, %target% needed for %tier%"
+            progress_time: "fastest time %current%, %target% needed for %tier%"
         explainer:
             share: "“% of puzzlers” counts everybody who has logged at least one puzzle."
             step_back: "A tier can step back when a time is removed or waits for verification, and it returns with the time."
@@ -2811,7 +2811,7 @@ badges:
         serial_of: "No. %serial% of %total%"
         share: "Held by 1 puzzler (%percent%)|Held by %count% puzzlers (%percent%)"
         share_below: "Held by 1 puzzler (< %percent%)|Held by %count% puzzlers (< %percent%)"
-        player_best: "%name%'s best: %value%"
+        player_best: "%name%'s fastest: %value%"
         explain_share: "The % counts everyone who has logged at least one puzzle."
         explain_step_back: "A tier can step back when a time is removed or waits for verification, and returns with it."
         explain_lapsed: "Your achievements are kept and come back with membership."
@@ -4315,7 +4315,7 @@ collections:
         not_owned: "That list is not for puzzles you have. Pick another collection."
     practice:
         none: "No attempt yet"
-        best: "Best time %time%"
+        best: "Fastest %time%"
         attempts: "%count% attempt|%count% attempts"
     sold:
         add_to: "Also add it to %collection%"
@@ -9055,8 +9055,8 @@ puzzling_team:
     stats_since: "Since"
     stats_synergy: "Compared with your solo paces"
     pick_puzzle: "Pick a puzzle"
-    stats_best: "Best times"
-    stats_members_only: "How much they solved together and their best times are part of the membership."
+    stats_best: "Fastest times"
+    stats_members_only: "How much they solved together and their fastest times are part of the membership."
     results_title: "Solved together"
     pair_page: "Pair page"
     team_page: "Team page"
@@ -16973,7 +16973,7 @@ my_data:
         no_time: "No time"
         needs_verification: "Needs verification"
         solved: "Solved %count%×"
-        best: "best %time%"
+        best: "fastest %time%"
         not_solved: "Not solved yet"
         lent: "Lent out"
     summary:
@@ -19103,6 +19103,7 @@ analytics_studio:
 finished_missing:
     export_column: "Pieces missing (finished)"
     missing_short: "{0}No pieces missing|{1}1 piece missing|]1,Inf[%count% pieces missing"
+    missing_in_list: "%count% missing"
     standing:
         breakdown: "%time% · %missing%"
         breakdown_penalised: "%time% + %penalty% penalty · %missing%"
@@ -23700,7 +23701,7 @@ puzzle_qa:
 
 records:
   heading:
-  subtitle: "Everyone's best time, fastest first. Pick a piece count and a period to find the record you are after."
+  subtitle: "Everyone's fastest time. Pick a piece count and a period to find the record you are after."
   filters:
     type: "Solo, pairs or teams"
     pieces: "Pieces"

@@ -49,9 +49,10 @@
         <div class="lg-head-main">
             <h1 class="page-title mb-2" data-league-title>
                 {{ head.name }}
-                {# the category only when the league's own name does not say it already (like the event standing page) #}
+                {# the category only when the league's own name does not say it already, in the reader's language or in English #}
                 {% set category_label = ('competition.round.category.' ~ head.category.value)|trans %}
-                {% if category_label|lower not in head.name|lower %}{{ include('_label.html.twig', {label: category_label, attributes: {'data-league-category': ''}}, with_context = false) }}{% endif %}
+                {% set category_in_english = ('competition.round.category.' ~ head.category.value)|trans({}, 'messages', 'en') %}
+                {% if category_label|lower not in head.name|lower and category_in_english|lower not in head.name|lower %}{{ include('_label.html.twig', {label: category_label, attributes: {'data-league-category': ''}}, with_context = false) }}{% endif %}
             </h1>
             {% if can_manage %}<p class="small mb-2"><a class="text-decoration-none" href="{{ path('league_manage', {leagueId: head.id}) }}" data-league-manage-link><i class="bi bi-gear me-1" aria-hidden="true"></i>{{ 'league_public.manage'|trans }}</a></p>{% endif %}
 

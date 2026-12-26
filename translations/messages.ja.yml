@@ -5078,7 +5078,7 @@ puzzle_intelligence:
         prediction_statistical_title: "初回予測（初めて解くパズル）"
         prediction_statistical_desc: "まだ解いたことのないパズルでは、あなたのペースとパズルの難易度から出発し、あなたについてわかっていることで微調整します："
         prediction_statistical_parts: "<strong>あなたのペース</strong>は、このピース数での最近の初回のタイムを、ほかのピース数の記録や、サイズが変わるとパズラーのペースが通常どう変わるかと合わせて求めます。このサイズでの初回が少ない、またはない場合はほかのサイズが支えるので、予測は早くから始まります。解いたパズルの難しさも考慮して補正します。<br><strong>パズルの難易度</strong>は、そのパズルを解いた人のタイムで測ります。解いた人が少ないうちは出発点に頼ります。箱の絵（すでに測定済みのパズルから学習）、それがなければ同じブランド・同じサイズのパズルです。<br><strong>あなたの好み</strong>：写真が速い人もいれば、イラストや大きいパズルが速い人もいます。あなた自身の初回のタイムから、どんな絵が合っているか、難しいパズルでどうかがわかります。解くほど、これが効いてきます。<br><strong>状況</strong>：箱の絵なしでの完成には専用の補正があり、大会ではイベントでのあなたのいつもの差が加わります。<br>毎晩実際の結果で調整される小さな補正が、予測の中心をずれないように保ちます。"
-        prediction_statistical_example_baseline: "あなたの500pcのペース："
+        prediction_statistical_example_baseline: "あなたの500ピースのペース："
         prediction_statistical_example_difficulty: "パズル難易度："
         prediction_statistical_example_predicted: "微調整の前："
         prediction_statistical_range: "範囲は「ありそうな幅」で、完成の半分がこの中に入ります。幅は、最近のタイムの安定度、あなたのペースとパズルの難易度についての確かさ、プレイヤーによってこのパズルの感じ方がどれだけ違うか、あなたの好みがどれだけわかっているか、これまでのあなたへの予測がどれだけ当たっていたか、パズルからどれだけ離れていたか、そしてまだ誰も解いていないパズルではピースがどれだけ似て見えるかで決まります。大会や箱の絵なしの完成には、それぞれ専用に調整された幅があります。毎晩、実際の完成の半分が本当にこの中に入るよう調整されます。表示は丸めています。3分未満の予測は10秒単位、それ以外は1分単位で、幅が20分以上なら5分単位、1時間以上の予測では10分単位です。"
@@ -5150,7 +5150,7 @@ puzzle_intelligence:
         tier_label: "スキルティア"
         percentile_label: "上位%percent%"
         faster_than_label: "プレイヤーの%percent%より速い"
-        not_enough_data: "%pieces%pcのデータが不足しています"
+        not_enough_data: "%pieces%ピースのデータが不足しています"
         need_more_puzzles: "あと%count%個の対象パズルが必要です"
         your_baseline: "あなたの平均"
         target_baseline: "目標"
@@ -18846,6 +18846,7 @@ analytics_studio:
 finished_missing:
     export_column: "欠けたピース（完成）"
     missing_short: "{1}欠けたピース1個|[0,Inf[欠けたピース%count%個"
+    missing_in_list: "{1}欠けたピース1個|[0,Inf[欠けたピース%count%個"
     standing:
         breakdown: "%time% · %missing%"
         breakdown_penalised: "%time% + ペナルティ %penalty% · %missing%"

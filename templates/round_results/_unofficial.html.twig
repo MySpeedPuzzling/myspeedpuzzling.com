@@ -21,7 +21,7 @@
                     {%- set first = {playerId: result.playerId, playerName: result.playerName, playerCode: result.playerCode, playerCountry: result.playerCountry} -%}
                 {%- endif -%}
                 {%- set facts -%}
-                    {%- if result.missingPieces is not null %}<span class="times-fact">{{ own_icon('missing', 'line', 'bi') }}{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</span>{% endif -%}
+                    {%- if result.missingPieces is not null %}<span class="times-fact">{{ own_icon('missing', 'line', 'bi') }}<span aria-hidden="true">{{ 'finished_missing.missing_in_list'|trans({'%count%': result.missingPieces}) }}</span><span class="visually-hidden">{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</span></span>{% endif -%}
                 {%- endset %}
                 {{ include('round_results/_list_row.html.twig', {
                     attributes: {'data-unofficial-result': ''},

@@ -54,6 +54,10 @@ final class OfficialRoundResultsPageTest extends WebTestCase
     public function testThePublishedResultsLeadThePageWithTheOfficialPlaces(): void
     {
         $browser = self::createClient();
+        $this->database()->executeStatement(
+            'UPDATE competition_participant_round SET result_missing_pieces = 3 WHERE round_id = :round AND participant_id IN (SELECT id FROM competition_participant WHERE name = :name)',
+            ['round' => OfficialResultsFixture::ROUND_GROUP_A, 'name' => 'Cara Tied'],
+        );
 
         $crawler = $browser->request('GET', self::GROUP_A_URL);
 
@@ -69,6 +73,8 @@ final class OfficialRoundResultsPageTest extends WebTestCase
             $rows->each(static fn (Crawler $row): string => $row->filter('.lb-time-value, .times-pieces-words')->last()->text()),
         );
         self::assertStringContainsString('150 missing', $rows->eq(3)->filter('.times-facts')->text());
+        // Finished with pieces missing: short for the eye, with its noun for a screen reader
+        self::assertSame(['3 missing', '3 pieces missing'], $rows->eq(2)->filter('[data-official-missing] > span')->each(static fn (Crawler $words): string => $words->text()));
 
         // The podium, the two qualified with the legend
         self::assertCount(3, $crawler->filter('[data-official-results] .lb-rank-podium'));

@@ -2390,7 +2390,7 @@ competition_referees:
     "santa_claus": "Père Noël"
     "puzzles_solved": "Explorateur de puzzles"
     "pieces_solved": "Croqueur de pièces"
-    "speed_500_pieces": "Démon de vitesse (500 pcs)"
+    "speed_500_pieces": "Démon de vitesse (500 pièces)"
     "streak": "En feu"
     "team_player": "Esprit d'équipe"
     "zen_puzzler": "Puzzleur zen"
@@ -2401,7 +2401,7 @@ competition_referees:
     "photographer": "Photographe"
     "steady_hands": "Mains sûres"
     "librarian": "Bibliothécaire"
-    "speed_1000_pieces": "Démon de vitesse (1000 pcs)"
+    "speed_1000_pieces": "Démon de vitesse (1000 pièces)"
     "weekend_puzzler": "Puzzleur du week-end"
     "cataloger": "Catalogueur"
     "muscle_memory": "Mémoire musculaire"
@@ -8064,7 +8064,7 @@ comparison_charts:
     pace:
         title: "Rythme par nombre de pièces"
         summary: "Rythme médian par rapport à la médiane de la sélection, par nombre de pièces (%buckets%). À gauche de zéro, c'est plus rapide ; à droite, plus lent."
-        bucket: "%pieces% pcs"
+        bucket: "%pieces% pièces"
         faster: "%name% : %percent% % plus rapide que la médiane de la sélection"
         slower: "%name% : %percent% % plus lent que la médiane de la sélection"
         even: "%name% : au niveau de la médiane de la sélection"
@@ -18850,6 +18850,7 @@ analytics_studio:
 finished_missing:
     export_column: "Pièces manquantes (terminé)"
     missing_short: "[0,1]%count% pièce manquante|]1,Inf[%count% pièces manquantes"
+    missing_in_list: "[0,1]%count% manquante|]1,Inf[%count% manquantes"
     standing:
         breakdown: "%time% · %missing%"
         breakdown_penalised: "%time% + %penalty% de pénalité · %missing%"
@@ -23674,7 +23675,7 @@ result_page:
     next:
         label: "Et maintenant"
         add: "Ajouter un autre temps"
-        again: "Refait encore une fois"
+        again: "Encore une fois"
         all: "Tous les résultats"
         edit: "Modifier ce résultat"
     board:

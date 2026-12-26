@@ -34,7 +34,7 @@ because the first of Chile's zones by name, `America/Coyhaique` (2025), is unkno
 - **A zone younger than ICU is replaced by one with the same clock** (`SAME_CLOCK`: Coyhaique → Punta Arenas, Ciudad
   Juárez → Denver, the only listed clock like it - no other Mexican zone follows the daylight saving of the USA). Only
   while ICU does not know the name: after an ICU update the real name is stored and shown by itself. A new young zone
-  without an entry is simply not offered; add it here once its rules are known. `ofCountry()` lists the lent zone among
+  without an entry fails `TimezoneIdentifierTest` (a newer PHP image brings it): add it with an older one of its clock. `ofCountry()` lists the lent zone among
   the country's own, so an organiser in Ciudad Juárez can choose their clock in the event and league wizards.
 - **Reading a stored one**: `known()` (rounds, registration - the zone itself or the one of the same clock, never the
   country's default, which could be another time) and `normalize()` (players - old names too). `PlayerProfile::$timezone`

@@ -131,6 +131,18 @@ final class TimezoneIdentifierTest extends TestCase
         }
     }
 
+    /**
+     * Contained, not equal: with an ICU that knows them all nothing is left over
+     */
+    public function testEveryZoneOnlyPhpKnowsHasOneOfTheSameClock(): void
+    {
+        self::assertSame(
+            [],
+            array_values(array_diff(\DateTimeZone::listIdentifiers(), TimezoneIdentifier::all(), array_keys(TimezoneIdentifier::newerThanIcu()))),
+            'PHP lists these zones and the ICU of this image does not know them, so a player or a round there would quietly get the main zone of the country. Add each to TimezoneIdentifier::SAME_CLOCK with an older zone that keeps the same clock.',
+        );
+    }
+
     public function testAYoungZoneKeepsItsOwnCountry(): void
     {
         $countries = TimezoneIdentifier::countryCodes();

@@ -8,11 +8,13 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\ResultDateFormatter;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\ComparisonSubjectFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -327,11 +329,11 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(1, $row);
         $cells = $row->filter('td');
         // Line-up order: herself, PLAYER_ADMIN, PLAYER_REGULAR
-        self::assertSame('00:30:00 fastest Sep 21', self::squash($cells->eq(0)->text()), 'Her best of three: how many is behind the tap');
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2026-09-21'), self::squash($cells->eq(0)->text()), 'Her best of three: how many is behind the tap');
         self::assertCount(1, $row->filter('td.is-win'));
         self::assertStringContainsString('is-self', (string) $cells->eq(0)->attr('class'));
         self::assertCount(1, $crawler->filter('thead th.is-self'), 'One pink column, its head too');
-        self::assertSame('00:31:40 1st try Sep 20', self::cellWithoutItsGap($cells->eq(1), '1:40'));
+        self::assertSame('00:31:40 1st try ' . self::shownDay('2026-09-20'), self::cellWithoutItsGap($cells->eq(1), '1:40'));
         self::assertSame('2026-09-20', $cells->eq(1)->filter('time')->attr('datetime'));
         self::assertCount(1, $cells->eq(1)->filter('.cmp-first-sign .visually-hidden'));
         self::assertSame('–Not solved', self::squash($cells->eq(2)->text()));
@@ -341,7 +343,7 @@ final class ComparisonControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=first');
         self::assertSame('Each time is their first try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
-        self::assertSame('00:40:00 Sep 1', self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'), 'Every time is a first try: no sign for it');
+        self::assertSame('00:40:00 ' . self::shownDay('2026-09-01'), self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'), 'Every time is a first try: no sign for it');
         self::assertSame('behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
 
         // Members: the tier on the thumbnail's corner, with its name
@@ -375,12 +377,12 @@ final class ComparisonControllerTest extends WebTestCase
             ->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $name))->filter('td');
 
         $shared = $row('Shared first');
-        self::assertSame('00:30:00 fastest Sep 21, 2025', self::squash($shared->eq(0)->text()));
-        self::assertSame('00:30:00 fastest Sep 21, 2025', self::squash($shared->eq(1)->text()));
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2025-09-21'), self::squash($shared->eq(0)->text()));
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2025-09-21'), self::squash($shared->eq(1)->text()));
         self::assertCount(2, $shared->filter('td.is-win'));
 
         $only = $row('Only hers');
-        self::assertSame('00:30:00 1st try Sep 2025', self::squash($only->eq(0)->text()));
+        self::assertSame('00:30:00 1st try ' . self::shownDay('2025-09-01', DatePrecision::Month), self::squash($only->eq(0)->text()));
         self::assertCount(0, $only->eq(0)->filter('.cmp-first-sign .visually-hidden'), 'Alone it is said in words');
         self::assertCount(0, $only->filter('td.is-win'));
     }
@@ -468,6 +470,15 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame($gap . ' behind the fastest', self::squash($cell->filter('.cmp-table__delta > .visually-hidden')->text()));
 
         return self::squash(str_replace($cell->filter('.cmp-table__delta')->text(), ' ', $cell->text()));
+    }
+
+    /**
+     * A day the way the page writes it, in English
+     */
+    private static function shownDay(string $day, DatePrecision $precision = DatePrecision::Day): string
+    {
+        return self::getContainer()->get(ResultDateFormatter::class)
+            ->format(new DateTimeImmutable($day . ' 12:00:00'), $precision, ResultDateFormatter::STYLE_COMPACT, 'en');
     }
 
     private static function squash(string $text): string

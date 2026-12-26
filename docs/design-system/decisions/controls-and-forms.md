@@ -55,6 +55,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
 
+### Start and Stop of the stopwatch (`swc`, 26 December, being built)
+
+- **What:** Start green, Stop red as before, both darker (`$success-button`, `$danger-button`): the two colours of the drawing
+  he picked. Your own stopwatch only: the pages of an online event and the organisers' round stopwatch follow in March.
+- **The problem:** the white word was hard to read, 1.9 to 1 on the light green (now 4.6) and 3.5 to 1 on the pink red (now 5.6),
+  which is also close to our coral.
+- **Why this one:** ours. You know what a tap will do before you read the word.
+- **Turned down:** Start coral, Stop dark: the colour no longer says go or stop. As before: two strong colours of their own, with
+  a hard-to-read word.
+
 ### Reset of the stopwatch (`rst`, 26 December, being built)
 
 - **What:** Reset asks first, in our own window on the web, in the system's box in the apps, with the same words.

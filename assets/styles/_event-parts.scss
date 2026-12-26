@@ -17,7 +17,7 @@ $ev-coral-soft: $primary-tint;
 // What happens in a place, not online ($ev-sky-ink): the calendar's dots and a card's edge - a meaning, not an accent
 $ev-in-person: $primary-ink;
 $ev-danger-ink: $danger-ink; // words
-$ev-danger-button: #c8213f; // buttons and their frame
+$ev-danger-button: $danger-button; // buttons and their frame
 $ev-sky-ink: $info-ink;
 $ev-amber-ink: $warning-ink;
 $ev-amber-soft: $warning-tint;

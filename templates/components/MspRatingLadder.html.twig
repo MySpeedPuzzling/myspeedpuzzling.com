@@ -88,7 +88,7 @@
                         <tr id="{{ this.rowId(entry) }}" class="times-row board-row lb-row-card{{ is_current_player ? ' is-own' }}" role="row" tabindex="-1"{{ player_card(entry.playerId, hidden: false, rating: true) }}>
                             <td class="board-place" role="cell"><span class="lb-rank{{ entry.rank <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ entry.rank }}">{{ entry.rank|plain_number }}</span>{{ include('leaderboards/_rating_move.html.twig', {move: entry.move, part: 'places'}) }}</td>
                             <td class="board-who" role="cell">
-                                {# The Skill tier is the icon after the name, like on the other boards (members; a lock for others) #}
+                                {# The Skill tier is the icon after the name, like on the other boards (members only) #}
                                 {{ include('_leaderboard_player.html.twig', {
                                     player: entry,
                                     highlight_query: this.search|trim,

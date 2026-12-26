@@ -136,7 +136,7 @@ readonly final class ComparisonChartsFactory
                     $this->timeOf($b['name'], $bar['bSeconds']),
                     $this->trans('lead_lag.faster_by', [
                         '%name%' => ($aFaster ? $a : $b)['name'],
-                        '%time%' => $this->shortTime(abs($bar['deltaSeconds'])),
+                        '%time%' => $this->gap(abs($bar['deltaSeconds'])),
                     ]),
                 ],
             ];
@@ -155,11 +155,11 @@ readonly final class ComparisonChartsFactory
         $last = count($values) - 1;
 
         if ($values[0] < 0) {
-            $valueLabels[] = ['datasetIndex' => 0, 'index' => 0, 'text' => $this->shortTime(abs($values[0]))];
+            $valueLabels[] = ['datasetIndex' => 0, 'index' => 0, 'text' => $this->gap(abs($values[0]))];
         }
 
         if ($values[$last] > 0) {
-            $valueLabels[] = ['datasetIndex' => 0, 'index' => $last, 'text' => $this->shortTime($values[$last])];
+            $valueLabels[] = ['datasetIndex' => 0, 'index' => $last, 'text' => $this->gap($values[$last])];
         }
 
         $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
@@ -256,7 +256,7 @@ readonly final class ComparisonChartsFactory
 
         // The noun goes with the total: "on 1 of 1 puzzle", "on 37 of 53 puzzles"
         $lead = $this->subjectTrans('lead_lag.takeaway', $leader, ['%wins%' => $count, '%count%' => $total]);
-        $time = $this->shortTime(abs($bar['deltaSeconds']));
+        $time = $this->gap(abs($bar['deltaSeconds']));
         $biggest = $bar['puzzleName'] !== null
             ? $this->trans('lead_lag.takeaway.biggest_on', ['%time%' => $time, '%puzzle%' => $bar['puzzleName']])
             : $this->trans('lead_lag.takeaway.biggest', ['%time%' => $time]);
@@ -1246,11 +1246,11 @@ readonly final class ComparisonChartsFactory
     }
 
     /**
-     * "36:32", or with hours "01:02:05" - the leaderboard's gap format without its plus
+     * "0:47", "36:32", "1:02:05" - the short form of a gap, as everywhere
      */
-    private function shortTime(int $seconds): string
+    private function gap(int $seconds): string
     {
-        return ltrim($this->timeFormatter->gapTime($seconds), '+');
+        return $this->timeFormatter->plainTime($seconds);
     }
 
     /**

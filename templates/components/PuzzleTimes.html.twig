@@ -190,7 +190,10 @@
                     {% set my_last = this.myLastAttempt %}
                     {% set last_day %}{% if my_last is not null and my_last.finishedAt is not null %}{{ result_date(my_last.finishedAt, my_last.datePrecision, 'compact') }}{% endif %}{% endset %}
                     {% set newest %}
-                        {%- if timed_count > 1 -%}
+                        {%- if timed_count > 1 and last_day != '' and my_last.time == my_best.time -%}
+                            {#- The time stands right above as their best -#}
+                            {{ 'puzzle_times.my_attempts.latest'|trans({'%time%': last_day}) }}
+                        {%- elseif timed_count > 1 -%}
                             {{ 'puzzle_times.my_attempts.latest'|trans({'%time%': my_last.time|puzzlingTime}) }}{% if last_day != '' %}<span class="puzzle-me__day">, {{ last_day }}</span>{% endif -%}
                         {%- elseif attempts_count == 1 -%}
                             {{ last_day }}
@@ -208,9 +211,9 @@
                         {% if this.myTargetRank is not null %}
                             <p class="fs-sm mb-2" data-testid="my-next-goal">
                                 {%- if this.myTargetRank == 1 -%}
-                                    {{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|puzzlingTime}) }}
+                                    {{ 'puzzle_times.my_attempts.behind_fastest'|trans({'%time%': this.myTargetGap|plainTime}) }}
                                 {%- else -%}
-                                    {{ 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|puzzlingTime, '%rank%': this.myTargetRank}) }}
+                                    {{ 'puzzle_times.my_attempts.behind_top'|trans({'%time%': this.myTargetGap|plainTime, '%rank%': this.myTargetRank}) }}
                                 {%- endif -%}
                             </p>
                         {% endif %}
@@ -265,11 +268,11 @@
                                                 <div>
                                                     <i class="bi bi-arrow-return-left text-muted me-1"></i>
                                                     {% if delta < 0 %}
-                                                        <span class="text-success tabular-nums">-{{ (delta|abs)|puzzlingTime }}</span>
+                                                        <span class="text-success tabular-nums">-{{ delta|plainTime }}</span>
                                                     {% elseif delta > 0 %}
-                                                        <span class="text-danger tabular-nums">+{{ delta|puzzlingTime }}</span>
+                                                        <span class="text-danger tabular-nums">+{{ delta|plainTime }}</span>
                                                     {% else %}
-                                                        <span class="text-muted tabular-nums">+00:00:00</span>
+                                                        <span class="text-muted tabular-nums">+0:00</span>
                                                     {% endif %}
                                                 </div>
                                             {% endif %}
@@ -278,7 +281,7 @@
                                                 {% set delta_best = row.attempt.time - my_best.time %}
                                                 <div>
                                                     {{ own_icon('best', 'line', 'bi text-muted me-1') -}}
-                                                    <span class="text-danger tabular-nums">+{{ delta_best|puzzlingTime }}</span>
+                                                    <span class="text-danger tabular-nums">+{{ delta_best|plainTime }}</span>
                                                 </div>
                                             {% endif %}
                                         </div>

@@ -36,7 +36,7 @@
                         })|raw }}
                     {%- elseif finding.code.value == 'close_call' -%}
                         {{ (finding.rank == 1 ? 'insights.finding.close_call.text_first' : 'insights.finding.close_call.text')|trans({
-                            '%gap%': '<b>' ~ (finding.seconds ?? 0)|puzzlingTime ~ '</b>',
+                            '%gap%': '<b>' ~ (finding.seconds ?? 0)|plainTime ~ '</b>',
                             '%rank%': finding.rank,
                             '%puzzle%': (puzzle ? puzzle.name : '')|e,
                         })|raw }}

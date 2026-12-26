@@ -38,7 +38,13 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
 
         $html = $component->render()->toString();
 
-        self::assertStringContainsString('latest 00:28:20', $html);
+        // The latest is the best: its time stands once, above
+        $card = new Crawler($html)->filter('[data-testid="puzzle-me"]');
+        self::assertStringContainsString('00:28:20', $card->filter('[data-testid="my-best"]')->text());
+        self::assertMatchesRegularExpression('/^latest \d{1,2} \w+/', $card->filter('[data-testid="my-latest"]')->text());
+        self::assertStringNotContainsString('00:28:20', $card->filter('[data-testid="my-latest"]')->text());
+        // Only a gap is written short
+        self::assertStringContainsString('-3:20', $card->filter('.attempts-history-list')->text());
         self::assertStringContainsString('All my times (3)', $html);
         self::assertStringContainsString('Jump to me', $html);
         self::assertStringContainsString('leaderboard-row-', $html);

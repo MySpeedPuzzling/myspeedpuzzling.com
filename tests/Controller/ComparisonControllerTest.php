@@ -117,6 +117,10 @@ final class ComparisonControllerTest extends WebTestCase
             static fn (Crawler $button): string => trim($button->text()),
         ));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-duel-rows"]'));
+        // Pieces first, as everywhere; a gap is written short, with no zero before it
+        self::assertMatchesRegularExpression('/^\d+\s+pieces/u', trim($crawler->filter('[data-testid="comparison-row"] .cmp-puzzle__meta')->first()->text()));
+        $gap = $crawler->filter('[data-testid="comparison-duel-rows"] .cmp-gap:not(.cmp-gap--tie)')->first();
+        self::assertMatchesRegularExpression('/faster by [1-9]?\d(:\d\d){1,2}$/', trim($gap->text()));
         self::assertSame('Each time is their fastest on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         // No tier for free players - not on the picture, not after the pieces
         self::assertCount(0, $crawler->filter('[data-testid="difficulty-corner"]'));

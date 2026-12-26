@@ -1,5 +1,5 @@
 {# Exactly two subjects: side-by-side rows (A left, B right) - the gap pill points at whoever was faster, so it shows the
-   gap without the leaderboard's "+" ("00:07", "12:05", "01:02:05"). Lists what "puzzles to show" says. #}
+   gap without a sign ("0:07", "12:05", "1:02:05"). Lists what "puzzles to show" says. #}
 {% set result = this.result %}
 {% set a = result.highlightA %}
 {% set b = result.highlightB %}
@@ -21,7 +21,7 @@
                         {% if side == 'b' %}
                             {% if cell_a is not null and cell_b is not null and cell_a.seconds != cell_b.seconds %}
                                 {% set a_wins = cell_a.seconds < cell_b.seconds %}
-                                {% set gap = (cell_a.seconds - cell_b.seconds)|gapTime|slice(1) %}
+                                {% set gap = (cell_a.seconds - cell_b.seconds)|plainTime %}
                                 {% set faster_by = 'comparison.cell.faster_by'|trans({'%name%': this.labelOf(a_wins ? a : b)}) %}
                                 <span class="cmp-gap cmp-gap--{{ a_wins ? 'a' : 'b' }}" title="{{ faster_by }} {{ gap }}">
                                     {%- if a_wins %}<i class="bi bi-chevron-left" aria-hidden="true"></i>{% endif -%}

@@ -9,7 +9,7 @@
       - ranked (bool): the list has places; place (markup, optional): round_results/_place.html.twig
       - own (bool): one of the viewer's own
       - people (list): the result's people, those nobody has claimed yet among them (anonymousSlot); team_name (null|string)
-      - show_tier (bool, optional): false = without the skill tiers; with_card (bool, optional): false = a name opens no card
+      - show_tier (bool, optional): false = without the skill tiers; lock_tier (bool, optional): _leaderboard_player; with_card (bool, optional): false = a name opens no card
       - facts (markup): a `times-fact` each
       - puzzles (markup, optional): the puzzles a pick round's entry chose; actions (markup, optional): buttons
       - gap (null|TimeGap): null = nobody is behind anybody here, pieces placed for example
@@ -28,7 +28,7 @@
 
     <td class="times-people" role="cell">
         {%- for person in named -%}
-            <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, with_card: with_card ?? true, wraps: true}, with_context = false) }}</span>
+            <span class="times-line">{{ include('_leaderboard_player.html.twig', {player: person, small: several, says_you: true, show_tier: show_tier ?? true, lock_tier: lock_tier ?? false, with_card: with_card ?? true, wraps: true}, with_context = false) }}</span>
         {%- endfor -%}
         {%- if nobody_claimed -%}
             <span class="times-line">{{ include('_anonymous_puzzlers.html.twig', {players: people, team_name: team_name|default(null)}, with_context = false) }}</span>

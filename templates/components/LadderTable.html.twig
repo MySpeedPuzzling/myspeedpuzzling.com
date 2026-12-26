@@ -10,7 +10,7 @@
         {{ include('leaderboards/_position_line.html.twig', {
             position: viewer_position,
             scope: country is not null ? 'leaderboards.position.in_country'|trans({'%country%': country.name|country_label}) : null,
-            gap_text: viewer_position.targetGap is not null ? viewer_position.targetGap|puzzlingTime : null,
+            gap_text: viewer_position.targetGap is not null ? viewer_position.targetGap|plainTime : null,
             goal_key: 'leaderboards.times.goal',
             jump_href: this.ownRowBelowFirstScreen ? '#' ~ constant('SpeedPuzzling\\Web\\Component\\LadderTable::OWN_ROW_ANCHOR') : null,
         }) }}

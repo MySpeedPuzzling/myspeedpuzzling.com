@@ -896,6 +896,12 @@ $cmp-field-room: .3125rem;
         max-width: 135px;
         padding-left: $cmp-bleed !important;
 
+        // On a computer it takes the room the times leave: a share, so it gives way again when more people come
+        @include media-breakpoint-up(md) {
+            width: 36%;
+            max-width: none;
+        }
+
         @include media-breakpoint-up(sm) {
             padding-left: .375rem !important;
         }
@@ -923,13 +929,13 @@ $cmp-field-room: .3125rem;
         min-width: 0;
     }
 
-    // Two lines, a word longer than the column ends in "…" like the end of a long name
+    // Three lines, a word longer than the column ends in "…" like the end of a long name
     &__puzzle-name {
         display: -webkit-box;
         overflow: hidden;
         text-overflow: ellipsis;
         line-height: 1.25;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 3;
         -webkit-box-orient: vertical;
     }
 
@@ -941,6 +947,11 @@ $cmp-field-room: .3125rem;
     &__subject {
         min-width: 84px;
         text-align: right;
+
+        // The flags stay on one line beside a name of two
+        thead & {
+            vertical-align: top;
+        }
     }
 
     // Ends on the line of the times under it
@@ -961,6 +972,15 @@ $cmp-field-room: .3125rem;
         font-size: .6875rem;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        // The puzzles take room there, so a long name goes on a second line
+        @include media-breakpoint-up(md) {
+            display: -webkit-box;
+            line-height: 1.25;
+            white-space: normal;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
     }
 
     // Three people fit on a phone of 390

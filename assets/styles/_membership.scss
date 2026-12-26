@@ -148,7 +148,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   align-items: center;
   gap: .375rem .875rem;
   padding: .875rem 1rem;
-  border: 1.5px solid $gray-300;
+  border: 1px solid $gray-300;
   border-radius: .75rem;
   background: $white;
   cursor: pointer;
@@ -160,9 +160,8 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   }
 
   &:has(input:checked) {
-    border-color: $primary;
+    @include line-chosen;
     background: lighten($primary, 30%);
-    box-shadow: 0 0 0 3px rgba($primary, .12);
   }
 
   &:has(input:focus-visible) {

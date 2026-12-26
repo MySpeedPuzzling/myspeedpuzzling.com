@@ -21,6 +21,9 @@ readonly final class BroadcastWatchDay
         public bool $isPublic,
         // The Broadcast's stream: null = the Broadcast is off or has no YouTube link - no page at all
         public null|YoutubeVideoId $video,
+        // False = the stream's owner turned off "Allow embedding" (YouTube's oEmbed when the link was saved): the page
+        // links out to YouTube instead of a player that would only say "Video unavailable"
+        public bool $embeddable = true,
     ) {
     }
 

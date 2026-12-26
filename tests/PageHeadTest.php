@@ -39,6 +39,18 @@ final class PageHeadTest extends KernelTestCase
         self::assertCount(0, $head->filter('.page-head-more'));
     }
 
+    public function testOneMoreButtonStandsBesideTheTitleBeforeTheOthers(): void
+    {
+        $head = $this->render("{{ include('_page_head.html.twig', {
+            title: 'Offers',
+            beside: {label: 'Manage', attr: {'data-bs-toggle': 'modal'}},
+            buttons: [{label: 'How', icon: ['help'], url: '/how'}],
+        }, with_context = false) }}");
+
+        self::assertSame(['Manage', 'How'], $head->filter('.page-head--beside .page-head-buttons .btn')->each(static fn (Crawler $button): string => $button->text()));
+        self::assertCount(1, $head->filter('.page-head-text + .page-head-beside > button.btn-hit[data-bs-toggle="modal"]'));
+    }
+
     public function testAHiddenTitleIsStillTheOneH1(): void
     {
         $head = $this->render("{% set more %}<li>Import</li>{% endset %}{{ include('_page_head.html.twig', {title: 'Library', title_hidden: true, menu: more}, with_context = false) }}");

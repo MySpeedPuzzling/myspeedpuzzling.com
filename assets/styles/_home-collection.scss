@@ -598,7 +598,7 @@
     .listing-photo-picker-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.5rem;
+        gap: 0.75rem; // room for the line round two chosen ones side by side
 
         @include media-breakpoint-up(sm) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -614,8 +614,6 @@
         overflow: hidden;
         background: $gray-100;
         cursor: pointer;
-        outline: 2px solid transparent;
-        outline-offset: -2px;
 
         img {
             width: 100%;
@@ -637,7 +635,7 @@
         }
 
         &:has(input:checked) {
-            outline-color: var(--#{$prefix}primary);
+            box-shadow: $ring-chosen;
 
             img {
                 opacity: 1;

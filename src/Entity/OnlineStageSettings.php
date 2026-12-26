@@ -27,7 +27,10 @@ use SpeedPuzzling\Web\Value\StageSwitches;
  * - `stageScreenShare`: "Screen share on the stage" - off = no Share on the Stage (StageActPolicy);
  * - `programTokenHash` / `programTokenCreatedAt`: the program page's link for OBS - only the hash of its 32 random bytes,
  *   made by RegenerateProgramToken while the Broadcast is on, gone when it is turned off;
- * - `youtubeUrl`: the organiser's YouTube watch link (never a stream key) - it makes "Watch the broadcast" exist.
+ * - `youtubeUrl`: the organiser's YouTube watch link (never a stream key) - it makes "Watch the broadcast" exist;
+ * - `youtubeEmbeddable`: what YouTube's oEmbed said of that link when it was saved (YoutubeEmbedCheck::embeddable()):
+ *   false = its owner turned off "Allow embedding" - the watch page links out to YouTube instead of a player that cannot
+ *   play; null = no verdict (private, YouTube not reached, a link saved before the check existed).
  * Changed only through ChangeOnlineStageSettings / RegenerateProgramToken; "Duplicate" copies the three switches only.
  */
 #[Entity]
@@ -53,6 +56,9 @@ class OnlineStageSettings
 
     #[Column(length: 255, nullable: true)]
     public null|string $youtubeUrl = null;
+
+    #[Column(type: Types::BOOLEAN, nullable: true)]
+    public null|bool $youtubeEmbeddable = null;
 
     #[Column(type: Types::DATETIME_IMMUTABLE)]
     public DateTimeImmutable $changedAt;
@@ -108,11 +114,18 @@ class OnlineStageSettings
 
     /**
      * The organiser's YouTube stream - a plain watch link (YoutubeVideoId::watchUrl()) or null; it makes "Watch the
-     * broadcast" exist while the Broadcast is on. Kept when the Broadcast goes off: turned on again, the page is back
+     * broadcast" exist while the Broadcast is on. Kept when the Broadcast goes off: turned on again, the page is back.
+     * `$embeddable` = YouTube's verdict of this save (null = none): the same link saved again without a verdict keeps the
+     * one it had (YouTube unreachable says nothing new), another link or none starts without one
      */
-    public function youtubeStream(null|string $watchUrl, null|Player $by, DateTimeImmutable $now): void
+    public function youtubeStream(null|string $watchUrl, null|bool $embeddable, null|Player $by, DateTimeImmutable $now): void
     {
+        if ($embeddable === null && $watchUrl !== null && $watchUrl === $this->youtubeUrl) {
+            $embeddable = $this->youtubeEmbeddable;
+        }
+
         $this->youtubeUrl = $watchUrl;
+        $this->youtubeEmbeddable = $watchUrl === null ? null : $embeddable;
         $this->changed($by, $now);
     }
 

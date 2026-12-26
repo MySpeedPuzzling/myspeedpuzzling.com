@@ -42,6 +42,8 @@ readonly final class EventResultClaimContext
         // A relay team (solo-and-relays.md §2): its total of all its puzzles - $seconds is null, $timeId its first result
         public null|int $relayTotalSeconds = null,
         public array $relayPuzzleNames = [],
+        // The round's time limit - never the time solved into its extra time
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 

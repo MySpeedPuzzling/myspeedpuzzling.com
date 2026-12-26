@@ -202,7 +202,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 // The quietest button: plain words. Only for a way out that changes nothing ("Not now", "Keep") beside or under another
-// button, and for "Select all"; Cancel beside another button is white (`btn-outline-secondary`), what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
+// button, for "Select all", and for "Back to top" under a long list; Cancel beside another button is white (`btn-outline-secondary`), what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
 .btn-quiet {
   --#{$prefix}btn-color: #{$gray-900};
   --#{$prefix}btn-hover-color: #{$gray-900};
@@ -255,7 +255,8 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 // The keyboard's focus. The theme leaves Bootstrap's shadows empty, one empty one hides them all.
-// The organiser pages and the pages around a live round keep the coral rings they were walked with (docs/TODO.md)
+// The organiser pages and the pages around a live round keep the coral rings they were walked with (docs/TODO.md), and the
+// flags' grey shadow (.shadow-custom in app.scss)
 
 $focus-kept-pages: '.mng, .participants-sheet, .lr, .compete, .online-join, .online-rounds-page, .online-stage, .online-stage-tabs, .online-stage-leave, .online-venue-frame, .online-watch, .display-editor';
 $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';

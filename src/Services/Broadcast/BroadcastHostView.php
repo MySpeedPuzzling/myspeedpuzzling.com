@@ -131,9 +131,10 @@ final readonly class BroadcastHostView
 
     /**
      * The YouTube stream's card: the organiser's watch link and, while the Broadcast is on with one, the address of
-     * "Watch the broadcast" (`online_broadcast_watch`) - null for either when there is none
+     * "Watch the broadcast" (`online_broadcast_watch`) - null for either when there is none; `embeddable` = YouTube's
+     * verdict when the link was saved (false = "Allow embedding" is off: the card says how to turn it on), null = none
      *
-     * @return array{url: null|string, watchUrl: null|string}
+     * @return array{url: null|string, watchUrl: null|string, embeddable: null|bool}
      */
     public function youtube(string $competitionId): array
     {
@@ -145,6 +146,7 @@ final readonly class BroadcastHostView
             'watchUrl' => $video !== null && $settings?->broadcastEnabled === true
                 ? $this->urlGenerator->generate('online_broadcast_watch', ['competitionId' => $competitionId])
                 : null,
+            'embeddable' => $video !== null ? $settings?->youtubeEmbeddable : null,
         ];
     }
 

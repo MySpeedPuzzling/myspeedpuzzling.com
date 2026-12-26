@@ -223,7 +223,7 @@
                             {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1">{{ own_icon('best', 'line', 'bi') }}{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
                         {% endset %}
                         {% set pills %}<div class="result-pills mt-1">{{ marks }}</div>{% endset %}
-                        {% set unfinished %}{% if result.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount}) }}{% endif %}{% endset %}
+                        {% set unfinished %}{% if result.piecesPlaced is not null %}{{ include('_unfinished_result_badge.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, time_limit: result.timeLimitSeconds}) }}{% endif %}{% endset %}
                         <li data-testid="my-activity-result">
                             {{ include('puzzle/_row_compact.html.twig', {
                                 puzzle_id: result.puzzleId,

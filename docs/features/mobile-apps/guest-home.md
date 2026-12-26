@@ -14,22 +14,22 @@ seconds.
 1. **The puzzle wall**: four tilted rows of real puzzle covers drifting sideways, fading to white where the text
    starts. The rows behind the text are quieter so nothing competes with it (Jan on the emulator, 2026-12-07: full opacity
    was too busy, 30 % too faint): the third (behind the title and subline) and the fourth (Jan's round 2) at 65 %. Decorative (`aria-hidden`).
-2. **The numbers pill**: the mascot + "49,000+ puzzles · 12,500+ puzzlers" - every approved puzzle of the catalogue but a secret
+2. **The numbers pill**: the mascot + "49 000+ puzzles · 12 500+ puzzlers" - every approved puzzle of the catalogue but a secret
    one (`hide_until`, `CatalogueNumbersProvider`) and the registered players, rounded down to the nearest 500 (`RoundedDownCount`, Twig
-   `|rounded_down`) and written with the locale's thousands separator like the store listings (en 12,500 · cs/fr
-   12 500 · de/es 12.500); below 1,000 as it is. It never counts up (the page is loaded fresh on every Home tap).
+   `|rounded_down`), with a no-break space between the thousands in every language (Jan, 2026-12-26: a space instead of
+   the comma); below 1,000 as it is. It never counts up (the page is loaded fresh on every Home tap).
 3. **Title + subline**: "Your puzzles, all in one place" / "Keep every puzzle you finish, at your own pace or against
    the clock, and see what puzzlers around the world are doing." Not "Your puzzle times": that spoke to speed puzzlers
    only and turned relaxed puzzlers away (Jan). Never "compete" or times alone.
 4. **Sign in** (filled - most installs at launch are web players, Jan) and **Create an account** (outline), both with
    `return=/native/after-sign-in`; "Browse puzzles without an account" → the Puzzles tab (`tab-links`) or the list.
-5. **Today in the community**: "1 271 puzzles finished by 640 puzzlers" and the three latest solves (cover, puzzle,
+5. **Today in the community**: "1271 puzzles finished by 640 puzzlers" and the three latest solves (cover, puzzle,
    player · pieces, the time small on the right - "38:12" under an hour, `|shortTime` - with "x min ago"; a relax
    solve has no time), each a link to the
    puzzle; "See what everyone is puzzling" → the live feed `recent_activity` (public; the page the home-screen widget
    opens too). Left out when nobody can be named from the last 24 hours. It refreshes on every Home tap (the page is
-   never kept), not when the app comes back to the foreground - accepted for now (docs/TODO.md). Its counts are written like the pill's
-   (`|locale_number`). A soft shadow lifts the card off the white page.
+   never kept), not when the app comes back to the foreground - accepted for now (docs/TODO.md). Its counts are written as everywhere
+   (`|plain_number`: "1271"). A soft shadow lifts the card off the white page.
 
 The account-deleted notice (`AccountDeletedNoticeCookie`, account.md) floats over the wall, so nothing moves when it
 goes.

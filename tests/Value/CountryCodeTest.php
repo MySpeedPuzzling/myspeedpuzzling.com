@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Value;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Value\CountryCode;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Intl\Countries;
 
 /**
  * Pins CountryCode::fromCode() to the behaviour of its original linear scan (kept below as the reference): matched by
@@ -22,6 +24,40 @@ final class CountryCodeTest extends TestCase
             self::assertSame($case, CountryCode::fromCode(ucfirst($case->name)));
             self::assertSame($case, CountryCode::fromCode(lcfirst(strtoupper($case->name))));
         }
+    }
+
+    public function testFourNamesAreShorterInEnglishAndEveryOtherIsTheStandardList(): void
+    {
+        $differ = [];
+
+        foreach (CountryCode::cases() as $country) {
+            $code = strtoupper($country->name);
+
+            if (Countries::exists($code) && $country->localizedName('en') !== Countries::getName($code, 'en')) {
+                $differ[] = $country->localizedName('en');
+            }
+        }
+
+        sort($differ);
+        self::assertSame(['Hong Kong', 'Macao', 'Myanmar', 'Palestine'], $differ);
+        self::assertSame(Countries::getName('HK', 'de'), CountryCode::hk->localizedName('de'), 'only the English ones are ours');
+    }
+
+    /** A page prints a country with CountryCode::localizedName() or `|country_label`, never past them */
+    public function testNobodyAsksTheStandardListPastOurNames(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(dirname(__DIR__, 2) . '/templates')->name('*.twig')->contains('~\|\s*country_name\b~') as $file) {
+            $found[] = $file->getRelativePathname();
+        }
+
+        foreach (new Finder()->files()->in(dirname(__DIR__, 2) . '/src')->name('*.php')->contains('~Countries::getNames?\(~') as $file) {
+            $found[] = $file->getRelativePathname();
+        }
+
+        sort($found);
+        self::assertSame(['Value/CountryCode.php', 'Value/LanguageTag.php'], $found);
     }
 
     public function testChoicesAreInTheLanguageAndSortedAsItSortsThem(): void

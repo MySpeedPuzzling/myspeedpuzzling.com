@@ -100,7 +100,7 @@
         {% endif %}
     {% endfor %}
     {% if not any %}
-        {{ include('organizer/_empty.html.twig', {icon: 'bi-camera-reels', title: 'online_advance.hosts.empty_title'|trans, text: 'online_advance.hosts.empty'|trans}, with_context: false) }}
+        {{ include('organizer/_empty.html.twig', {icon: 'recording', title: 'online_advance.hosts.empty_title'|trans, text: 'online_advance.hosts.empty'|trans}, with_context: false) }}
     {% endif %}
 </div>
 {% endblock %}

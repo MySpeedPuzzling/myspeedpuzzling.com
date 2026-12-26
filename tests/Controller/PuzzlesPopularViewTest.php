@@ -188,6 +188,8 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'), 'All time appends the most-solved pages as always');
         self::assertCount(1, $crawler->filter('[data-testid="popular-strip-trending"]'), 'The strips stay in every window');
         self::assertCount(1, $crawler->filter('.filter-sort'), 'All time keeps its sort');
+        self::assertCount(1, $crawler->filter('a[href="#top"]'), 'A long list ends with the way back up');
+        self::assertCount(0, $crawler->filter('[data-puzzle-load-more-target="footer"] a[href="#top"]'), 'Not in the footer: it is emptied with the last page');
 
         // A term or a filter: deferred as before, the window ignored
         $crawler = $this->browser->request('GET', '/en/puzzle?period=month&search=Popular');

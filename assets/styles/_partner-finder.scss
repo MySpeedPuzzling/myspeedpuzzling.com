@@ -484,7 +484,7 @@ a.pf-listing-name {
     }
 
     .pf-choice-input:checked + span {
-        border-color: $primary;
+        @include line-chosen;
         background: $pf-coral-soft;
         color: $pf-coral-ink;
 

@@ -21,11 +21,14 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
  *   off or has no stream any more: the player goes, the page says so, nothing is read again.
  * - The organiser changed the stream: a page not playing yet shows the new still; a playing one keeps its video until a
  *   tap on the new still (never a video swapped under somebody watching).
+ * - **"Allow embedding" off on YouTube** (`embeddable` false, YouTube's oEmbed when the link was saved): the still is a
+ *   link out to the stream on YouTube (`out`), the player is never built - it could only say "Video unavailable". The
+ *   state says when that changes (the organiser saved the link again); a page not playing follows it at once.
  */
 export default class extends Controller {
-    static targets = ['box', 'facade', 'still', 'gone', 'side', 'results', 'clockRound', 'clockLabel'];
+    static targets = ['box', 'facade', 'out', 'still', 'gone', 'side', 'results', 'clockRound', 'clockLabel'];
 
-    static values = { urls: Object, topics: Array, mercureUrl: String, video: String, clock: Object, texts: Object };
+    static values = { urls: Object, topics: Array, mercureUrl: String, video: String, embeddable: { type: Boolean, default: true }, clock: Object, texts: Object };
 
     connect() {
         this.closed = false;
@@ -34,6 +37,7 @@ export default class extends Controller {
         this.readTimer = null;
         this.offsetMs = 0;
         this.video = YOUTUBE_ID.test(this.videoValue) ? this.videoValue : null;
+        this.embeddable = this.embeddableValue !== false;
         this.playing = null;
         this.clockState = this.hasClockValue && typeof this.clockValue?.status === 'string' ? this.clockValue : null;
         this.onVisibility = () => {
@@ -68,7 +72,7 @@ export default class extends Controller {
     play(event) {
         event?.preventDefault();
 
-        if (this.video === null || this.gone) {
+        if (this.video === null || this.gone || !this.embeddable) {
             return;
         }
 
@@ -139,6 +143,29 @@ export default class extends Controller {
         this.renderClock();
         this.drawResults(Array.isArray(data.results) ? data.results : []);
         this.videoChanged(typeof data.video === 'string' && YOUTUBE_ID.test(data.video) ? data.video : null);
+        this.embeddableChanged(data.embeddable !== false);
+    }
+
+    /** "Allow embedding" turned on or off on YouTube (the organiser saved the link again): a page not playing follows */
+    embeddableChanged(embeddable) {
+        if (embeddable === this.embeddable) {
+            return;
+        }
+
+        this.embeddable = embeddable;
+
+        if (this.playing === null) {
+            this.showFacade();
+        }
+    }
+
+    /** The Play button while the stream plays here, else the link out to YouTube */
+    showFacade() {
+        this.facadeTarget.hidden = !this.embeddable;
+
+        if (this.hasOutTarget) {
+            this.outTarget.hidden = this.embeddable;
+        }
     }
 
     videoChanged(video) {
@@ -149,9 +176,13 @@ export default class extends Controller {
         this.video = video;
         this.stillTarget.src = `https://i.ytimg.com/vi/${video}/hqdefault.jpg`;
 
+        if (this.hasOutTarget) {
+            this.outTarget.href = `https://www.youtube.com/watch?v=${video}`;
+        }
+
         // Playing: the video keeps playing (the new stream comes with the next visit); not playing: the new still to tap
         if (this.playing === null) {
-            this.facadeTarget.hidden = false;
+            this.showFacade();
         }
     }
 
@@ -164,6 +195,12 @@ export default class extends Controller {
         this.eventSource = null;
         this.boxTarget.querySelector('.broadcast-watch-player')?.remove();
         this.facadeTarget.hidden = true;
+
+        if (this.hasOutTarget) {
+            this.outTarget.hidden = true;
+        }
+
+        this.stillTarget.hidden = true;
         this.goneTarget.hidden = false;
         this.sideTarget.hidden = true;
     }

@@ -53,6 +53,8 @@ readonly final class RecentActivityItem
         // pieces placed when the round's time ran out - no time, and no relax solve
         public null|int $piecesPlaced = null,
         public null|int $finishedLaterSeconds = null,
+        // The round's time limit - never the time solved into its extra time
+        public null|int $timeLimitSeconds = null,
         // An imported event result (docs/features/event-results-import/README.md "Gates"): the event's - never edited
         // nor deleted, its people may only remove it from their profile
         public bool $importedFromEvent = false,
@@ -127,6 +129,7 @@ readonly final class RecentActivityItem
      *     suspicious?: bool,
      *     pieces_placed?: null|int,
      *     finished_later_seconds?: null|int,
+     *     time_limit_seconds?: null|int,
      *     imported_from_event?: bool,
      *     relay_total_seconds?: null|int,
      *     relay_puzzle_count?: null|int,
@@ -184,6 +187,7 @@ readonly final class RecentActivityItem
             datePrecision: DatePrecision::ofStored($row['finished_at_precision'] ?? null),
             piecesPlaced: isset($row['pieces_placed']) ? (int) $row['pieces_placed'] : null,
             finishedLaterSeconds: isset($row['finished_later_seconds']) ? (int) $row['finished_later_seconds'] : null,
+            timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
             relayTotalSeconds: isset($row['relay_total_seconds']) ? (int) $row['relay_total_seconds'] : null,
             relayPuzzleCount: isset($row['relay_puzzle_count']) ? (int) $row['relay_puzzle_count'] : 0,

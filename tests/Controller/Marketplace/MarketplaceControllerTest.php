@@ -132,6 +132,20 @@ final class MarketplaceControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testTheWayToTheOwnOffersStandsBesideTheTitle(): void
+    {
+        $browser = self::createClient();
+        self::assertCount(0, $browser->request('GET', '/en/marketplace')->filter('.page-head-beside'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $forMembers = $browser->request('GET', '/en/marketplace')->filter('.page-head-beside > button[data-bs-target="#membersExclusiveModal"]');
+        self::assertSame('Manage my offers', $forMembers->text());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $link = $browser->request('GET', '/en/marketplace')->filter('.page-head-beside > a');
+        self::assertStringStartsWith('/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return=/en/marketplace', (string) $link->attr('href'));
+    }
+
     public function testPageContainsMarketplaceContent(): void
     {
         $browser = self::createClient();

@@ -51,7 +51,7 @@ final class EmptyListStreamTemplatesTest extends KernelTestCase
     {
         yield 'sell/swap: marked as sold' => ['sell-swap/_mark_sold_stream.html.twig', [], 'Which puzzle could go to somebody else?'];
         yield 'sell/swap: removed' => ['sell-swap/_remove_from_list_stream.html.twig', [], 'Which puzzle could go to somebody else?'];
-        yield 'wish list: removed' => ['wishlist/_remove_from_list_stream.html.twig', [], 'Which puzzle would you love to have?'];
+        yield 'wish list: removed' => ['wishlist/_list_stream.html.twig', ['is_wished' => false, 'count' => 0, 'undo' => null], 'Which puzzle would you love to have?'];
         yield 'wish list: borrowed' => ['lend-borrow/_stream.html.twig', [], 'Which puzzle would you love to have?'];
         yield 'wish list: added to a collection' => [
             'collections/_stream.html.twig',

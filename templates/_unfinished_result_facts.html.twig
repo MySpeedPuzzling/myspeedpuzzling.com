@@ -1,11 +1,14 @@
 {#-
-    What else is known of an unfinished result, as facts of a row (times/_facts.html.twig): when they finished later, the pace
-    within the time limit, without a later finish the estimated one. The pieces themselves: _unfinished_result_badge.html.twig.
+    What else is known of an unfinished result, as facts of a row (times/_facts.html.twig): the round's time limit, when they
+    finished later or - without that - the estimated finish, the pace within the limit. A narrow line leaves out the last
+    ones: the estimate can be compared with the times around it, the pace is the first to go.
+    The pieces themselves: _unfinished_result_badge.html.twig.
     Inputs: placed, total (int), finished_later, limit_seconds (null|int), people (int), kept_going (bool, optional:
-    limit_seconds is the time solved into the extra time - the tooltips say so)
+    limit_seconds is the time solved into the extra time - the tooltips say so), time_limit (null|int: the round's limit itself)
 -#}
+{{- include('_unfinished_result_limit.html.twig', {time_limit: time_limit|default(null)}, with_context = false) -}}
 {%- if finished_later is not null -%}<span class="result-fact">{{ 'unfinished_result.finished_later'|trans({'%time%': finished_later|puzzlingTime}) }}</span>{%- endif -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
-    <span class="result-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people, kept_going: kept_going|default(false)}, with_context = false) }}</span>
     {%- if finished_later is null -%}<span class="result-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds, kept_going: kept_going|default(false)}, with_context = false) }}</span>{%- endif -%}
+    <span class="result-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people, kept_going: kept_going|default(false)}, with_context = false) }}</span>
 {%- endif -%}

@@ -16769,6 +16769,7 @@ unfinished_result:
     ppm_title_kept_going: "Teile pro Minute über die ganze gepuzzelte Zeit, auch in der Nachspielzeit nach dem Limit"
     estimate_title_kept_going: "Geschätzte Endzeit nach dem Tempo über die ganze gepuzzelte Zeit, auch in der Nachspielzeit nach dem Limit - die letzten Teile gehen meist schneller"
     title: "Nicht innerhalb des Zeitlimits fertig geworden"
+    limit: "Zeitlimit"
     finished_later: "fertig in %time%"
     section: "Nicht innerhalb des Zeitlimits fertig geworden"
     your_result: "Dein Ergebnis"

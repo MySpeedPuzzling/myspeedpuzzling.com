@@ -16761,6 +16761,7 @@ unfinished_result:
     ppm_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体での1分あたりのピース数"
     estimate_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体のペースから推定した完成時間です。最後のピースは通常より速く進みます"
     title: "制限時間内に完成できなかった"
+    limit: "制限時間"
     finished_later: "%time% で完成"
     section: "制限時間内に完成できなかった"
     your_result: "あなたの結果"

@@ -189,6 +189,7 @@ SELECT
     CASE WHEN pz.hide_image_until IS NOT NULL AND pz.hide_image_until > CAST(:now AS TIMESTAMP) THEN NULL ELSE pz.image END AS puzzle_image,
     pst.seconds_to_solve,
     pst.pieces_placed,
+    pst.time_limit_seconds,
     pst.seconds_spent,
     COALESCE(pst.finished_at, pst.tracked_at) AS solved_at,
     pst.puzzling_type,
@@ -233,7 +234,7 @@ WHERE (
 ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id DESC
 SQL;
 
-        /** @var list<array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: string, pieces_count: int|string, puzzle_image: null|string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, seconds_spent: null|int|string, solved_at: string, puzzling_type: string, puzzlers_count: null|int|string, first_attempt: bool, suspicious: bool, xp: int|string, personal_best: null|bool}> $rows */
+        /** @var list<array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: string, pieces_count: int|string, puzzle_image: null|string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, time_limit_seconds: null|int|string, seconds_spent: null|int|string, solved_at: string, puzzling_type: string, puzzlers_count: null|int|string, first_attempt: bool, suspicious: bool, xp: int|string, personal_best: null|bool}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'playerId' => $playerId,
             'periodStart' => $period->startUtc(),
@@ -258,6 +259,7 @@ SQL;
             xp: (int) $row['xp'],
             piecesPlaced: $row['pieces_placed'] === null ? null : (int) $row['pieces_placed'],
             secondsSpent: $row['seconds_spent'] === null ? null : (int) $row['seconds_spent'],
+            timeLimitSeconds: $row['time_limit_seconds'] === null ? null : (int) $row['time_limit_seconds'],
         ), $rows);
     }
 

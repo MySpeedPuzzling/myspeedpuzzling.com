@@ -16768,6 +16768,7 @@ unfinished_result:
     ppm_title_kept_going: "Dílků za minutu za celý čas skládání, i v prodloužení po limitu"
     estimate_title_kept_going: "Odhad dokončení podle tempa za celý čas skládání, i v prodloužení po limitu - poslední dílky obvykle jdou rychleji"
     title: "Nedokončeno v časovém limitu"
+    limit: "Časový limit"
     finished_later: "dokončeno za %time%"
     section: "Nedokončili v časovém limitu"
     your_result: "Tvůj výsledek"

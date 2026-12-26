@@ -140,11 +140,14 @@ final class LendBorrowListTest extends AbstractPantherTestCase
         // Wait for dropdown to open
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
-        // Click the "Return to owner" button (it's a form submit button)
+        // Click the line that returns it (it's a form submit button)
         $client->getCrawler()
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/return-puzzle/"] button')
             ->first()
             ->click();
+
+        // LENT_01 has a note, which is deleted with the loan (docs/features/undo.md)
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and remove the card
         $client->waitForElementToContain('#lent-tab-count', '3');
@@ -198,11 +201,14 @@ final class LendBorrowListTest extends AbstractPantherTestCase
         // Wait for dropdown to open
         $client->waitForVisibility($puzzleCardSelector . ' .dropdown-menu');
 
-        // Click the "Return to owner" button (it's a form submit button)
+        // Click the line that returns it (it's a form submit button)
         $client->getCrawler()
             ->filter($puzzleCardSelector . ' .dropdown-menu form[action*="/return-puzzle/"] button')
             ->first()
             ->click();
+
+        // LENT_01 has a note, which is deleted with the loan (docs/features/undo.md)
+        self::acceptQuestion($client);
 
         // Wait for Turbo Stream to process and remove the card
         $client->waitForElementToContain('#borrowed-tab-count', '0');

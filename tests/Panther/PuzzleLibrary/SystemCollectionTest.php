@@ -575,6 +575,9 @@ final class SystemCollectionTest extends AbstractPantherTestCase
             ->first()
             ->click();
 
+        // LENT_01 has a note, which is deleted with the loan (docs/features/undo.md)
+        self::acceptQuestion($client);
+
         // Wait for Turbo Stream
         self::waitForDoneMessage($client);
 

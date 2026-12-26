@@ -51,7 +51,7 @@
             <div class="ev-next-actions">
                 {% if going_action %}
                     {% if next.registrationManaged %}
-                        {{ include('event_parts/_registration_button.html.twig', {step: next.registrationStep, href: page_url ~ '#registration'}, with_context = false) }}
+                        {{ include('event_parts/_registration_button.html.twig', {step: next.registrationStep, open: next.registrationOpen, href: page_url ~ '#registration'}, with_context = false) }}
                     {% elseif next.isGoing %}
                         <a class="btn btn-outline-secondary" href="{{ page_url }}#taking-part"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'competition.join.you_are_going'|trans }}</a>
                     {% else %}

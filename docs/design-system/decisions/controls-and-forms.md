@@ -23,6 +23,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** coral only in the card: always the one that really does it, but at the top nothing calls you to register.
   As before: two coral ones and an orange one, and the top one stayed coral even when you were registered.
 
+### "Registration" while nobody can register (`regc`, 26 December, being built)
+
+- **What:** the same word at the same place, only white: before registration opens, after it closes, and where no round is
+  on offer. On the day it opens it turns coral. The series' next date too, for events online and in person.
+- **The problem:** always coral, it called you to do something you could not do yet, or any more.
+- **Why this one:** ours. Coral then always means: you can do it now. The button stays, because the card it leads to says when
+  registration opens.
+- **Turned down:** coral all the time, as before.
+
 ### A button that deletes (`del`, 23 December, live)
 
 - **What:** white with red words.

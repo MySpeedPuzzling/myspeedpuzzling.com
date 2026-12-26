@@ -127,10 +127,11 @@ final class SeriesPageBuilderTest extends TestCase
     public function testTheNextDatesButtonIsCoralUntilTheViewerIsIn(): void
     {
         $next = $this->build([$this->edition('Session 1', '2026-07-01')])->next ?? self::fail('No next date');
-        $isCoral = static fn (bool $managed, RegistrationStep $step, bool $going): bool => new SeriesNextCard($next->row, $next->competitionId, $going, $managed, $step, null, true)->hasMainButton();
+        $isCoral = static fn (bool $managed, RegistrationStep $step, bool $going, bool $open = true): bool => new SeriesNextCard($next->row, $next->competitionId, $going, $managed, $step, $managed && $open, null, true)->hasMainButton();
 
         self::assertTrue($isCoral(true, RegistrationStep::Register, false));
         self::assertTrue($isCoral(true, RegistrationStep::Register, true), 'In, but in no round yet');
+        self::assertFalse($isCoral(true, RegistrationStep::Register, false, open: false), 'Nobody can register');
         self::assertFalse($isCoral(true, RegistrationStep::Registered, true));
         self::assertFalse($isCoral(true, RegistrationStep::Waitlisted, false));
         self::assertTrue($isCoral(false, RegistrationStep::Register, false));

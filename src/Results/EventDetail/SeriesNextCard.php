@@ -19,6 +19,8 @@ readonly final class SeriesNextCard
         public bool $isGoing,
         public bool $registrationManaged,
         public RegistrationStep $registrationStep,
+        // Managed here and open now
+        public bool $registrationOpen,
         // external, only while registration is not managed here
         public null|string $registrationLink,
         public bool $isPublic,
@@ -26,10 +28,11 @@ readonly final class SeriesNextCard
     }
 
     /**
-     * "I'm going!" or "Registration" stands on the card (series/_next.html.twig): the coral button of the screen - white once they are in
+     * "I'm going!" or "Registration" stands on the card (series/_next.html.twig): the coral button of the screen - white while
+     * nobody can register, and once they are in
      */
     public function hasMainButton(): bool
     {
-        return $this->isPublic && $this->row->url !== null && ($this->registrationManaged ? $this->registrationStep === RegistrationStep::Register : !$this->isGoing);
+        return $this->isPublic && $this->row->url !== null && ($this->registrationManaged ? $this->registrationOpen && $this->registrationStep === RegistrationStep::Register : !$this->isGoing);
     }
 }

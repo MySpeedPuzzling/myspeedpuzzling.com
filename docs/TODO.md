@@ -66,6 +66,10 @@ that would otherwise be forgotten. Newest section on top.
   at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the
   line "Saved: ..." in an open editor may begin or end with its dot when it wraps
 
+## "Registration" is white while nobody can register (`docs/features/competitions-management/registration.md`, 2026-12-26)
+- [ ] The series' next date knows only whether registration is open: where people choose their rounds and none is on offer it stays
+  coral, the event's own page is white
+
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
 

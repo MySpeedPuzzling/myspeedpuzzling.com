@@ -769,7 +769,7 @@ comparison:
         count: "%count% / %cap%"
         clear: "Clear"
         clear_title: "Empty this line-up"
-        clear_confirm: "Remove 1 from the line-up? Their results stay as they are.|Remove all %count% from the line-up? Their results stay as they are."
+        clear_confirm: "Remove 1 from your comparison? This can't be undone. Their results stay as they are.|Remove all %count% from your comparison? This can't be undone. Their results stay as they are."
         clear_yes: "Remove"
     notice:
         not_available: "This one can't be compared."
@@ -779,7 +779,7 @@ comparison:
         preview_added_full: "Added to your line-up: %count% - now it is full."
         preview_full: "Your line-up is full - nothing was added."
         preview_nothing_new: "They are all in your line-up already."
-        clear_failed: "The line-up could not be cleared. Please try again."
+        clear_failed: "Your comparison could not be cleared. Please try again."
         changed_since: "Something changed since. Please tap Clear once more."
     empty:
         solo:
@@ -9662,7 +9662,7 @@ comparison_entry:
         added_unnamed: "Added to your comparison."
         added_pair: "Pair added to your comparison."
         added_team: "Team added to your comparison."
-        removed: "Removed from your comparison."
+        removed: "Removed from your comparison"
         not_available: "This puzzler or team is not available for comparing."
         cannot_remove_yourself: "You stay in your own comparison - removing yourself is for members."
         try_again: "Something went wrong, please try again."
@@ -27195,5 +27195,5 @@ removal:
         back_in_favorites: "%name% is back in your favorites"
         left_comparison: "%name% is no longer in your comparison"
         back_in_comparison: "%name% is back in your comparison"
-        comparison_cleared: "The line-up is empty again"
-        all_back_in_comparison: "Everybody is back in the line-up"
+        comparison_cleared: "Your comparison is empty again"
+        all_back_in_comparison: "Everybody is back in your comparison"

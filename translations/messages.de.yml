@@ -706,7 +706,7 @@ loading_place:
     "count": "%count% / %cap%"
     "clear": "Leeren"
     "clear_title": "Diese Aufstellung leeren"
-    "clear_confirm": "1 aus der Aufstellung entfernen? Die Ergebnisse bleiben, wie sie sind.|Alle %count% aus der Aufstellung entfernen? Die Ergebnisse bleiben, wie sie sind."
+    "clear_confirm": "1 aus deinem Vergleich entfernen? Das lässt sich nicht rückgängig machen. Die Ergebnisse bleiben, wie sie sind.|Alle %count% aus deinem Vergleich entfernen? Das lässt sich nicht rückgängig machen. Die Ergebnisse bleiben, wie sie sind."
     "clear_yes": "Entfernen"
   "notice":
     "not_available": "Das lässt sich nicht vergleichen."
@@ -716,7 +716,7 @@ loading_place:
     "preview_added_full": "Zu deiner Aufstellung hinzugefügt: %count% – jetzt ist sie voll."
     "preview_full": "Deine Aufstellung ist voll – nichts wurde hinzugefügt."
     "preview_nothing_new": "Alle sind bereits in deiner Aufstellung."
-    "clear_failed": "Die Aufstellung konnte nicht geleert werden. Bitte versuche es erneut."
+    "clear_failed": "Dein Vergleich konnte nicht geleert werden. Bitte versuche es erneut."
     "changed_since": "Inzwischen hat sich etwas geändert. Bitte tippe noch einmal auf Leeren."
   "empty":
     "solo":
@@ -9156,7 +9156,7 @@ comparison_entry:
         added_unnamed: "Zu deinem Vergleich hinzugefügt."
         added_pair: "Paar zu deinem Vergleich hinzugefügt."
         added_team: "Team zu deinem Vergleich hinzugefügt."
-        removed: "Aus deinem Vergleich entfernt."
+        removed: "Aus deinem Vergleich entfernt"
         not_available: "Dieser Puzzler oder dieses Team kann nicht verglichen werden."
         cannot_remove_yourself: "Du bleibst in deinem eigenen Vergleich – sich selbst entfernen können nur Mitglieder."
         try_again: "Etwas ist schiefgelaufen, bitte versuche es erneut."
@@ -26934,5 +26934,5 @@ removal:
         back_in_favorites: "%name% ist wieder in deinen Favoriten"
         left_comparison: "%name% ist nicht mehr in deinem Vergleich"
         back_in_comparison: "%name% ist wieder in deinem Vergleich"
-        comparison_cleared: "Die Aufstellung ist wieder leer"
-        all_back_in_comparison: "Alle sind wieder in der Aufstellung"
+        comparison_cleared: "Dein Vergleich ist wieder leer"
+        all_back_in_comparison: "Alle sind wieder in deinem Vergleich"

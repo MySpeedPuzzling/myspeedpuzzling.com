@@ -58,7 +58,7 @@ limits and owner are the handler's). Where it would be refused there is no Undo 
 | Somebody of the line-up is not visible any more | Refused, all or none |
 
 **Words** (`Services\PeopleWords`, `removal.person.*`): the name as the row says it, a hidden person as "Hidden puzzler #ABC123"
-(`person_on_list()` in Twig is the same helper). Who was not on the list, or is hidden from the player, is not named. A refused Undo
+(`person_on_list()` in Twig is the same helper). Who was not on the list, or is hidden from the player, is not named; neither is a pair or a team without a name of its own. A refused Undo
 is an empty 409: the page says "That could not be undone." and names nobody.
 
 **"Who can see …"**: `PeopleListResponder` answers with `take_off` / `put_back` for the row and the new number. The favourites offered

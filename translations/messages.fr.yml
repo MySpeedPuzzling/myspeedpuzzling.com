@@ -753,7 +753,7 @@ loading_place:
     "count": "%count% / %cap%"
     "clear": "Vider"
     "clear_title": "Vider cette sélection"
-    "clear_confirm": "Retirer 1 de la sélection ? Les résultats restent tels quels.|Retirer les %count% de la sélection ? Les résultats restent tels quels."
+    "clear_confirm": "Retirer 1 de votre comparaison ? C'est irréversible. Les résultats restent tels quels.|Retirer les %count% de votre comparaison ? C'est irréversible. Les résultats restent tels quels."
     "clear_yes": "Retirer"
   "notice":
     "not_available": "Celui-ci ne peut pas être comparé."
@@ -763,7 +763,7 @@ loading_place:
     "preview_added_full": "Ajoutés à votre sélection : %count% - elle est maintenant complète."
     "preview_full": "Votre sélection est complète - rien n'a été ajouté."
     "preview_nothing_new": "Ils sont déjà tous dans votre sélection."
-    "clear_failed": "La sélection n'a pas pu être vidée. Veuillez réessayer."
+    "clear_failed": "Votre comparaison n'a pas pu être vidée. Veuillez réessayer."
     "changed_since": "Quelque chose a changé entre-temps. Veuillez appuyer encore une fois pour vider."
   "empty":
     "solo":
@@ -9228,7 +9228,7 @@ comparison_entry:
         added_unnamed: "Ajouté à votre comparaison."
         added_pair: "Duo ajouté à votre comparaison."
         added_team: "Équipe ajoutée à votre comparaison."
-        removed: "Retiré de votre comparaison."
+        removed: "Retiré de votre comparaison"
         not_available: "Ce puzzleur ou cette équipe ne peut pas être comparé."
         cannot_remove_yourself: "Vous restez dans votre propre comparaison - vous en retirer est réservé aux membres."
         try_again: "Une erreur s'est produite, veuillez réessayer."
@@ -26930,5 +26930,5 @@ removal:
         back_in_favorites: "%name% est de retour dans vos favoris"
         left_comparison: "%name% n'est plus dans votre comparaison"
         back_in_comparison: "%name% est de retour dans votre comparaison"
-        comparison_cleared: "La sélection est de nouveau vide"
-        all_back_in_comparison: "Tout le monde est de retour dans la sélection"
+        comparison_cleared: "Votre comparaison est de nouveau vide"
+        all_back_in_comparison: "Tout le monde est de retour dans votre comparaison"

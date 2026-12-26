@@ -132,10 +132,15 @@ final class PutPeopleBackHandlersTest extends KernelTestCase
 
         $this->messageBus->dispatch($this->toProfile());
         $this->messageBus->dispatch($this->toCollection(self::COLLECTION, CollectionLevel::See));
+        $this->messageBus->dispatch($this->toGallery($this->album()));
         $this->messageBus->dispatch(new PutFavoritePlayerBack(self::OWNER, self::PERSON));
 
         self::assertCount(1, $this->rows('SELECT viewer_id FROM private_profile_viewer WHERE owner_id = :owner'));
         self::assertCount(1, $this->rows('SELECT viewer_id FROM collection_viewer WHERE owner_id = :owner'));
+        self::assertCount(1, $this->rows('SELECT v.viewer_id FROM gallery_viewer v JOIN gallery g ON g.id = v.gallery_id WHERE g.owner_id = :owner'));
+        $favorites = $this->database->fetchOne('SELECT favorite_players FROM player WHERE id = :owner', ['owner' => self::OWNER]);
+        self::assertIsString($favorites);
+        self::assertStringContainsString(self::PERSON, $favorites);
     }
 
     public function testAFullListTakesNobodyBack(): void

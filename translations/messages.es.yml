@@ -708,7 +708,7 @@ loading_place:
     "count": "%count% / %cap%"
     "clear": "Vaciar"
     "clear_title": "Vaciar esta selección"
-    "clear_confirm": "¿Quitar 1 de la selección? Sus resultados se quedan como están.|¿Quitar a los %count% de la selección? Sus resultados se quedan como están."
+    "clear_confirm": "¿Quitar 1 de tu comparación? No se puede deshacer. Sus resultados se quedan como están.|¿Quitar a los %count% de tu comparación? No se puede deshacer. Sus resultados se quedan como están."
     "clear_yes": "Quitar"
   "notice":
     "not_available": "Esto no se puede comparar."
@@ -718,7 +718,7 @@ loading_place:
     "preview_added_full": "Añadidos a tu selección: %count% - ya está completa."
     "preview_full": "Tu selección está completa - no se ha añadido nada."
     "preview_nothing_new": "Ya están todos en tu selección."
-    "clear_failed": "No se ha podido vaciar la selección. Inténtalo de nuevo."
+    "clear_failed": "No se ha podido vaciar tu comparación. Inténtalo de nuevo."
     "changed_since": "Algo ha cambiado entretanto. Toca otra vez para vaciar."
   "empty":
     "solo":
@@ -9159,7 +9159,7 @@ comparison_entry:
         added_unnamed: "Añadido a tu comparación."
         added_pair: "Pareja añadida a tu comparación."
         added_team: "Equipo añadido a tu comparación."
-        removed: "Quitado de tu comparación."
+        removed: "Quitado de tu comparación"
         not_available: "Este puzzlero o equipo no está disponible para comparar."
         cannot_remove_yourself: "Sigues en tu propia comparación - quitarte es para miembros."
         try_again: "Algo salió mal, inténtalo de nuevo."
@@ -26937,5 +26937,5 @@ removal:
         back_in_favorites: "%name% vuelve a estar en tus favoritos"
         left_comparison: "%name% ya no está en tu comparación"
         back_in_comparison: "%name% vuelve a estar en tu comparación"
-        comparison_cleared: "La selección vuelve a estar vacía"
-        all_back_in_comparison: "Todos vuelven a estar en la selección"
+        comparison_cleared: "Tu comparación vuelve a estar vacía"
+        all_back_in_comparison: "Todos vuelven a estar en tu comparación"

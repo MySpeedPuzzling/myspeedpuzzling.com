@@ -1402,13 +1402,16 @@ final class Comparison
     }
 
     /**
-     * As the chip says it; null = the player themselves, or somebody they may not see any more: the message names nobody.
+     * As the chip says it; null = the player themselves, somebody they may not see any more, or a pair or team without a name of
+     * its own ("You & Anna is no longer …"): the message names nobody.
      */
     private function nameInRow(string $playerId, ComparisonSubjectRef $ref): null|string
     {
         $subject = $this->getComparisonSubjects->byRefs([$ref], $playerId)[0] ?? null;
 
-        return $subject === null || $subject->isAvailable === false || $subject->isViewer ? null : $this->label($subject);
+        return $subject === null || $subject->isAvailable === false || $subject->isViewer || ($subject->isTeam() && trim((string) $subject->teamName) === '')
+            ? null
+            : $this->label($subject);
     }
 
     private function say(string $message, null|UndoOffer $undo): void

@@ -233,6 +233,8 @@ final class PeopleUndoTest extends WebTestCase
         self::assertSame('John Doe is back in your favorites', $this->said($page));
         self::assertGreaterThan(0, $page->filter('.player-head-actions a[href*="/en/remove-player-from-favorites/"]')->count());
 
+        // From a foreign page: its origin alone, not the address the test's browser came from
+        $this->browser->getHistory()->clear();
         $this->post($undo, ['HTTP_ORIGIN' => 'https://evil.example']);
         self::assertResponseStatusCodeSame(409);
     }
@@ -301,11 +303,8 @@ final class PeopleUndoTest extends WebTestCase
     private function post(Crawler $form, array $server = []): Crawler
     {
         self::assertCount(1, $form);
-        $fields = [];
-
-        foreach ($form->filter('input[type="hidden"]')->each(static fn (Crawler $input): array => [(string) $input->attr('name'), (string) $input->attr('value')]) as [$name, $value]) {
-            str_ends_with($name, '[]') ? $fields[substr($name, 0, -2)][] = $value : $fields[$name] = $value;
-        }
+        $pairs = $form->filter('input[type="hidden"]')->each(static fn (Crawler $input): string => rawurlencode((string) $input->attr('name')) . '=' . rawurlencode((string) $input->attr('value')));
+        parse_str(implode('&', $pairs), $fields);
 
         return $this->browser->request('POST', (string) $form->attr('action'), $fields, server: $server + self::STREAM);
     }

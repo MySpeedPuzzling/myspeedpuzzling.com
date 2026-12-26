@@ -757,7 +757,7 @@ comparison:
         count: "%count% / %cap%"
         clear: "Vyprázdnit"
         clear_title: "Vyprázdnit tuto sestavu"
-        clear_confirm: "Odebrat 1 ze sestavy? Výsledky zůstanou, jak jsou.|Odebrat všechny %count% ze sestavy? Výsledky zůstanou, jak jsou.|Odebrat všech %count% ze sestavy? Výsledky zůstanou, jak jsou."
+        clear_confirm: "Odebrat 1 z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou.|Odebrat všechny %count% z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou.|Odebrat všech %count% z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou."
         clear_yes: "Odebrat"
     notice:
         not_available: "Tohle porovnat nejde."
@@ -767,7 +767,7 @@ comparison:
         preview_added_full: "Přidáno do tvé sestavy: %count% – teď je plná."
         preview_full: "Tvoje sestava je plná – nic se nepřidalo."
         preview_nothing_new: "Všichni už ve tvé sestavě jsou."
-        clear_failed: "Sestavu se nepodařilo vyprázdnit. Zkus to prosím znovu."
+        clear_failed: "Porovnání se nepodařilo vyprázdnit. Zkus to prosím znovu."
         changed_since: "Mezitím se něco změnilo. Klepni prosím na vymazání ještě jednou."
     empty:
         solo:
@@ -9236,7 +9236,7 @@ comparison_entry:
         added_unnamed: "Přidáno do tvého porovnání."
         added_pair: "Dvojice přidána do tvého porovnání."
         added_team: "Tým přidán do tvého porovnání."
-        removed: "Odebráno z tvého porovnání."
+        removed: "Odebráno z tvého porovnání"
         not_available: "Tohoto puzzlera nebo tým teď porovnat nejde."
         cannot_remove_yourself: "Ve svém porovnání zůstáváš – odebrat se z něj mohou jen členové."
         try_again: "Něco se pokazilo, zkus to prosím znovu."
@@ -26934,5 +26934,5 @@ removal:
         back_in_favorites: "%name% je zpátky v tvých oblíbených"
         left_comparison: "%name% už není ve tvém porovnání"
         back_in_comparison: "%name% je zpátky ve tvém porovnání"
-        comparison_cleared: "Sestava je zase prázdná"
-        all_back_in_comparison: "Všichni jsou zpátky v sestavě"
+        comparison_cleared: "Tvoje porovnání je zase prázdné"
+        all_back_in_comparison: "Všichni jsou zpátky ve tvém porovnání"

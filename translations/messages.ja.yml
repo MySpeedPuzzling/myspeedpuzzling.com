@@ -1387,7 +1387,7 @@ competition_referees:
     "count": "%count% / %cap%"
     "clear": "クリア"
     "clear_title": "この比較リストを空にする"
-    "clear_confirm": "%count%件をすべて比較リストから外しますか？記録はそのまま残ります。"
+    "clear_confirm": "%count%件をすべて比較から外しますか？元に戻すことはできません。記録はそのまま残ります。"
     "clear_yes": "外す"
   "notice":
     "not_available": "これは比較できません。"
@@ -1397,7 +1397,7 @@ competition_referees:
     "preview_added_full": "%count%件を比較リストに追加しました。これで上限です。"
     "preview_full": "比較リストがいっぱいのため、何も追加されませんでした。"
     "preview_nothing_new": "すべてすでに比較リストに入っています。"
-    "clear_failed": "比較リストをクリアできませんでした。もう一度お試しください。"
+    "clear_failed": "比較を空にできませんでした。もう一度お試しください。"
     "changed_since": "その間に変更がありました。もう一度クリアをタップしてください。"
   "empty":
     "solo":
@@ -9147,7 +9147,7 @@ comparison_entry:
         added_unnamed: "比較に追加しました。"
         added_pair: "ペアを比較に追加しました。"
         added_team: "チームを比較に追加しました。"
-        removed: "比較から外しました。"
+        removed: "比較から外しました"
         not_available: "このパズラーまたはチームは比較できません。"
         cannot_remove_yourself: "自分は比較から外せません。自分を外せるのはメンバーのみです。"
         try_again: "問題が発生しました。もう一度お試しください。"
@@ -26926,5 +26926,5 @@ removal:
         back_in_favorites: "%name%さんをお気に入りに戻しました"
         left_comparison: "%name%を比較から外しました"
         back_in_comparison: "%name%を比較に戻しました"
-        comparison_cleared: "比較リストを空にしました"
-        all_back_in_comparison: "全員を比較リストに戻しました"
+        comparison_cleared: "比較を空にしました"
+        all_back_in_comparison: "全員を比較に戻しました"

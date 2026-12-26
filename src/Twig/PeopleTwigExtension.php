@@ -9,7 +9,7 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `person_on_list(name, code, is_private)` - a person on one of the player's own lists as text ("Hidden Puzzler #CODE" when they
+ * `person_on_list(name, code, isPrivate)` - a person on one of the player's own lists as text ("Hidden Puzzler #CODE" when they
  * are private to the player): the same words the message says when they leave it (PeopleWords).
  */
 final class PeopleTwigExtension extends AbstractExtension

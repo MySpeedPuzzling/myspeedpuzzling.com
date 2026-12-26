@@ -61,7 +61,9 @@ readonly final class PeopleWords
     {
         try {
             if ($ref->isPlayer() === false) {
-                return $this->getPuzzlingTeamDetail->byId($ref->id, $viewerId)->name;
+                $name = trim((string) $this->getPuzzlingTeamDetail->byId($ref->id, $viewerId)->name);
+
+                return $name === '' ? null : $name;
             }
 
             $player = $this->getPlayerProfile->byId($ref->id);

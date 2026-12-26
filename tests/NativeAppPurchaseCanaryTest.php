@@ -646,8 +646,8 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             $translator->trans('menu.referral_program', [], null, 'en'),
             $translator->trans('referral.know_someone', [], null, 'en'),
             // Prices (6 EUR / 60 EUR a year, 150 / 1 500 CZK)
-            $translator->trans('membership.price_per_month', ['%price%' => '6.00'], null, 'en'),
-            $translator->trans('membership.price_per_year', ['%price%' => '60.00'], null, 'en'),
+            $translator->trans('membership.price_per_month', ['%price%' => '€6.00'], null, 'en'),
+            $translator->trans('membership.price_per_year', ['%price%' => '€60.00'], null, 'en'),
             ] as $marker
         ) {
             self::assertStringNotContainsString($marker, $html);

@@ -4,14 +4,23 @@
  */
 const GROUPING_FROM = 100000;
 
+/** Value\PriceText::WITH_SIGN; anything else is a seller's own words */
+const WITH_SIGN = ['USD', 'EUR', 'GBP', 'CZK', 'PLN'];
+
 export function plainNumber(value) {
     return written(value, {});
 }
 
-/** A price as Value\PriceText::of() writes it: "1200 CZK", "1250.50 EUR", with two decimals or none */
+/** A price as Value\PriceText writes it: "€1200", "1250,50 €", a typed currency after the number; two decimals or none */
 export function plainPrice(value, currency) {
     const decimals = Number.isInteger(value) ? 0 : 2;
-    const number = written(value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const options = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+
+    if (WITH_SIGN.includes(currency)) {
+        return written(value, { ...options, style: 'currency', currency });
+    }
+
+    const number = written(value, options);
 
     return currency === '' ? number : `${number}\u00A0${currency}`;
 }

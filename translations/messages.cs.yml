@@ -2736,8 +2736,8 @@ recap_progress:
   "membership_active_until": "Platnost členství do"
   "payment_portal_button": "Upravit předplatné (platební portál)"
   "choose_your_subscription": "Vyber si předplatné"
-  "price_per_month": "%price% Kč / měsíc"
-  "price_per_year": "%price% Kč / rok"
+  "price_per_month": "%price% / měsíc"
+  "price_per_year": "%price% / rok"
   "billing_portal_info": "Na platebním portále můžeš měnit své platební údaje, zrušit členství, stáhnout faktury nebo účtenky."
   "plan_switch":
     "monthly": "Měsíční plán"

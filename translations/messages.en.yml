@@ -3205,8 +3205,8 @@ membership:
     lifetime_subscription_stopped_info: "Your subscription has been cancelled, you will not be charged again."
     payment_portal_button: "Manage subscription (payment portal)"
     choose_your_subscription: "Choose your subscription"
-    price_per_month: "€%price% / month"
-    price_per_year: "€%price% / year"
+    price_per_month: "%price% / month"
+    price_per_year: "%price% / year"
     billing_portal_info: "In the payment portal, you can update your payment details, cancel your membership, or download invoices or receipts."
     plan_switch:
       monthly: "Monthly plan"

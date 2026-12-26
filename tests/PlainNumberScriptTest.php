@@ -31,7 +31,7 @@ final class PlainNumberScriptTest extends TestCase
                 $onTheServer['written'][$locale][] = PlainNumber::format($number, $locale);
             }
 
-            foreach ([[25, 'EUR'], [1200, 'CZK'], [1250.5, 'EUR'], [120000, 'JPY'], [20, '']] as [$price, $currency]) {
+            foreach ([[25, 'EUR'], [1200, 'CZK'], [1250.5, 'EUR'], [120000, 'GBP'], [9.9, 'USD'], [30, 'PLN'], [120000, 'JPY'], [20, 'eggs'], [20, '']] as [$price, $currency]) {
                 $onTheServer['prices'][$locale][] = PriceText::of($price, $currency, $locale);
             }
         }

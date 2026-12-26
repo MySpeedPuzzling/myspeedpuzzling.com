@@ -92,7 +92,7 @@ final class ListingRequestControllersTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('Ships to you', $content);
         // Two listings of 10 EUR from Anna
-        self::assertStringContainsString("20\u{00A0}EUR", $content);
+        self::assertStringContainsString('<strong>€20</strong>', $content);
 
         $this->browser->request('POST', '/en/sell-swap-requests/send', [
             '_token' => 'csrf-token',

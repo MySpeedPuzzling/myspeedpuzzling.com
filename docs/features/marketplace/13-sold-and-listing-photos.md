@@ -36,7 +36,7 @@ listing type and `sold_at` it copies from the listing:
 - `currency` (2026-12-26, Jan's pick `scur` b) - the currency of the seller's list at that moment, next to a price only:
   `SellSwapListSettings::shownCurrency()`, what the seller typed before what they chose, as on the marketplace. The migration
   gave the sales from before the currency their seller used that day (it can be wrong for somebody who changed it); a seller
-  with none set, or a deleted account = null, a bare number. Shown as "20 EUR" (`|price_in`) in "Previously owned" and the
+  with none set, or a deleted account = null, a bare number. Shown as "€20" (`|price_in`) in "Previously owned" and the
   history of sales, and in the data export. The AI export still reads the seller's setting of today.
 
 `listed_at` and `condition` are nullable: sales recorded before 2026-12-12 stay null (their listings are gone, nothing to

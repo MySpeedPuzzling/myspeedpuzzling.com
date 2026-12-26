@@ -76,7 +76,7 @@ final class ThousandsGuardTest extends TestCase
 
     /**
      * Twig's `format_currency` writes "€1,200", and a price put together by hand ("1250.5 EUR") has the decimal sign of no
-     * language. The prices of vouchers (gift_membership) come written from GiftVoucherCurrency, those of memberships from Stripe.
+     * language. What a gift voucher and a membership cost comes written from their controllers, also through PriceText.
      */
     public function testEveryPriceOfAnOfferIsWrittenInOnePlace(): void
     {

@@ -830,8 +830,8 @@ loading_place:
   "membership_active_until": "メンバーシップ有効期限"
   "payment_portal_button": "登録管理（支払いポータル）"
   "choose_your_subscription": "登録を選択"
-  "price_per_month": "€%price% / 月"
-  "price_per_year": "€%price% / 年"
+  "price_per_month": "%price% / 月"
+  "price_per_year": "%price% / 年"
   "billing_portal_info": "支払いポータルでは、支払い詳細の更新、メンバーシップのキャンセル、請求書や領収書のダウンロードができます。"
   "plan_switch":
     "monthly": "月額プラン"

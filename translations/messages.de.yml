@@ -2648,8 +2648,8 @@ badges:
   "membership_active_until": "Mitgliedschaft aktiv bis"
   "payment_portal_button": "Abonnement verwalten (Zahlungsportal)"
   "choose_your_subscription": "Wähle dein Abonnement"
-  "price_per_month": "€%price% / Monat"
-  "price_per_year": "€%price% / Jahr"
+  "price_per_month": "%price% / Monat"
+  "price_per_year": "%price% / Jahr"
   "billing_portal_info": "Im Zahlungsportal kannst du deine Zahlungsdetails aktualisieren, deine Mitgliedschaft kündigen oder Rechnungen oder Belege herunterladen."
   "plan_switch":
     "monthly": "Monatlicher Tarif"

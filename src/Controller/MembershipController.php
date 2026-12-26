@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Services\StoreBilling\InAppPaywall;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreMembershipCatalogue;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreTrialEligibility;
 use SpeedPuzzling\Web\Value\AppMetric;
+use SpeedPuzzling\Web\Value\PriceText;
 use SpeedPuzzling\Web\Value\StoreKind;
 use DateTimeImmutable;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -98,13 +99,14 @@ final class MembershipController extends AbstractController
             return $this->renderInApp($player, $membership, $now, StoreMembershipCatalogue::planOrNull($request->query->get('plan')), PlatformDetector::appVersion((string) $request->headers->get('User-Agent', '')));
         }
 
-        $isCzk = $request->getLocale() === 'cs';
+        $locale = $request->getLocale();
+        $isCzk = $locale === 'cs';
         $baseMonthly = $isCzk ? 150 : 6;
         $baseYearly = $isCzk ? 1500 : 60;
-        $decimals = $isCzk ? 0 : 2;
+        $written = static fn (int|float $price): string => PriceText::of($price, $isCzk ? 'CZK' : 'EUR', $locale, decimals: $isCzk ? 0 : 2);
 
-        $monthlyPrice = number_format($baseMonthly, $decimals, '.', '');
-        $yearlyPrice = number_format($baseYearly, $decimals, '.', '');
+        $monthlyPrice = $written($baseMonthly);
+        $yearlyPrice = $written($baseYearly);
 
         $discountedMonthlyPrice = null;
         $discountedYearlyPrice = null;
@@ -113,8 +115,8 @@ final class MembershipController extends AbstractController
         if ($player->claimedDiscountVoucher !== null && !$player->claimedDiscountVoucher->isExpired($now)) {
             $discount = $player->claimedDiscountVoucher->percentageDiscount;
 
-            $discountedMonthlyPrice = number_format($baseMonthly * (100 - $discount) / 100, $decimals, '.', '');
-            $discountedYearlyPrice = number_format($baseYearly * (100 - $discount) / 100, $decimals, '.', '');
+            $discountedMonthlyPrice = $written($baseMonthly * (100 - $discount) / 100);
+            $discountedYearlyPrice = $written($baseYearly * (100 - $discount) / 100);
             $yearlyPaid = $baseYearly * (100 - $discount) / 100;
         }
 
@@ -129,7 +131,7 @@ final class MembershipController extends AbstractController
             'discountedMonthlyPrice' => $discountedMonthlyPrice,
             'discountedYearlyPrice' => $discountedYearlyPrice,
             // "Works out at €5 / month" under the yearly plan
-            'yearlyPerMonthPrice' => number_format($yearlyPaid / 12, $decimals, '.', ''),
+            'yearlyPerMonthPrice' => $written($yearlyPaid / 12),
             'plan_switch_available' => $this->membershipPlanSwitching->isAvailable(),
             'voucher_free_periods' => $membership !== null ? $this->getVoucherFreePeriods->notEndedForPlayer($profile->playerId, $now) : [],
             // A payment problem, or an in-app store subscription that bills nothing here but matters (H §13.2)

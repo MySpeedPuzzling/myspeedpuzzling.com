@@ -46,7 +46,7 @@ the race backstop). A buyer whose messaging is paused cannot ask (`MessagingMute
   faster than collections), `replied_at` (the seller opened a chat from it).
 - `listing_request_item`: request, buyer + seller copied, `listing_id` (**ON DELETE SET NULL** - the item stays as history
   when the listing is sold or removed), `puzzle_id` (merges move it), and **a copy of the listing as asked**: type,
-  price, currency label (`customCurrency ?? currency`), condition - the detail page shows "now 25 EUR" when the price
+  price, currency label (`customCurrency ?? currency`), condition - the detail page shows "now €25" when the price
   moved. `status`, `answered_at`, `closed_at`, `reserved_by_request` (only a reservation the request made is ever taken
   back by it).
 - `listing_request_offer`: request, the buyer's listing (SET NULL) + puzzle, type and condition copied. Offers reserve

@@ -62,13 +62,13 @@ final class ConversationsListControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $id = ConversationFixture::CONVERSATION_MARKETPLACE;
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $price = $browser->request('GET', '/en/messages/' . $id)->filter('.conversation-puzzle-offer strong')->text();
+        $price = $browser->request('GET', '/cs/messages/' . $id)->filter('.conversation-puzzle-offer strong')->text();
         // A price never breaks between its number and its currency: a no-break space
-        self::assertMatchesRegularExpression('/^\d+\x{00A0}\S+$/u', $price);
+        self::assertSame("25\u{00A0}£", $price);
 
         foreach (['pending' => ['requests', '#request-'], 'ignored' => ['ignored', '#ignored-']] as $status => [$tab, $place]) {
             $database->executeStatement('UPDATE conversation SET status = :status WHERE id = :id', ['status' => $status, 'id' => $id]);
-            $card = $browser->request('GET', '/en/messages?tab=' . $tab)->filter($place . $id);
+            $card = $browser->request('GET', '/cs/messages?tab=' . $tab)->filter($place . $id);
             self::assertSame($price, $card->filter('.conversation-puzzle-offer strong')->text(), $status);
             self::assertSame(1, substr_count($card->text(), $card->filter('.puzzle-row-name')->text()), $status);
         }

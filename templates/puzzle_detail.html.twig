@@ -399,7 +399,7 @@
                                        on the page. Never compared across currencies: one price per currency. #}
                                     {%- set offer_prices = [] -%}
                                     {%- for currency, price in lowest_offer_prices -%}
-                                        {%- set offer_prices = offer_prices|merge([price|price_in(currency, sign: true)]) -%}
+                                        {%- set offer_prices = offer_prices|merge([price|price_in(currency)]) -%}
                                     {%- endfor -%}
                                     {{ 'puzzler_offers.badge_from'|trans({'%count%': offers_count, '%price%': offer_prices|join(' / ')}) }}
                                 {%- else -%}

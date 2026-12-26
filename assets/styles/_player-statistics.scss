@@ -287,11 +287,11 @@ $pstats-soft: $primary-tint;
 
 .pstats-size {
     display: grid;
-    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-columns: minmax(5.125rem, max-content) minmax(0, 1fr); // only "13200 pièces" is wider
     grid-template-areas:
         "pieces solves"
         ". times";
-    column-gap: .75rem;
+    column-gap: .375rem;
     padding: .5rem 0;
     border-top: 1px solid $pstats-line;
     font-size: .875rem;
@@ -306,12 +306,18 @@ $pstats-soft: $primary-tint;
     }
 
     @include media-breakpoint-up(md) {
-        // Fixed floors, never the content's width: every row lines up with the head, and a time like 01:05:10 fits
-        // (the floors fit the half-width card next to Brands on a laptop, 1,000 px wide)
-        grid-template-columns: 4.25rem minmax(4.5rem, 1.6fr) 2.75rem minmax(4rem, 1fr) minmax(4rem, 1fr) 3.5rem;
+        // Fixed floors, not the content's width: every row lines up with the head, and a time like 01:05:10 fits. The sizes are
+        // as wide as the longest of them (.pstats-size__room), the bar gives way
+        grid-template-columns: max-content minmax(3.5rem, 1.6fr) 2.75rem minmax(4rem, 1fr) minmax(4rem, 1fr) 3.5rem;
         grid-template-areas: none;
         column-gap: .625rem;
         align-items: center;
+    }
+
+    // The half-width card next to Brands on a laptop, 1,000 px wide: "13200 pièces" and two times over an hour fit
+    @include media-breakpoint-between(lg, xl) {
+        grid-template-columns: max-content minmax(3.5rem, 1.6fr) 2.25rem minmax(4rem, 1fr) minmax(4rem, 1fr) 3.125rem;
+        column-gap: .5rem;
     }
 }
 
@@ -339,6 +345,26 @@ $pstats-soft: $primary-tint;
 
     @include media-breakpoint-up(md) {
         grid-area: auto;
+    }
+}
+
+// Every row is a grid of its own: each one, the head too, holds the longest size unseen, so the first column is as wide in all
+// of them - "13200 pièces" needs more than "13200 pcs". In the letters of the rows, its digits the widest there are
+.pstats-size__room {
+    @include media-breakpoint-up(md) {
+        min-width: 4.25rem;
+
+        &::after {
+            content: attr(data-longest);
+            display: block;
+            height: 0;
+            overflow: hidden;
+            font-size: .875rem;
+            font-weight: $font-weight-medium;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            visibility: hidden;
+        }
     }
 }
 
@@ -380,40 +406,47 @@ $pstats-soft: $primary-tint;
     background: $primary;
 }
 
-// On a phone best · average sit on the second line, under the bar
+// On a phone fastest and average sit on the second line, under the bar. The averages stand under each other: the first fact
+// keeps the room of the longest one ("Bestzeit 01:16:28"). A longer one pushes the average on, and an average without room
+// beside it goes under it - in any language, at any width. From md up both are cells of the table
+.pstats-size__times {
+    grid-area: times;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .75rem;
+
+    @include media-breakpoint-up(md) {
+        display: contents;
+    }
+}
+
 .pstats-size__best,
 .pstats-size__average {
-    grid-area: times;
     color: $pstats-muted;
     font-size: .8125rem;
     font-variant-numeric: tabular-nums;
 
     @include media-breakpoint-up(md) {
-        grid-area: auto;
         color: $pstats-ink-2;
         font-size: .875rem;
         text-align: right;
     }
 }
 
-.pstats-size__average {
+.pstats-size__best {
     @include media-breakpoint-down(md) {
-        grid-column: 2;
-        grid-row: 2;
-        margin-left: 6.5rem;
-    }
-
-    // No room beside the best time ("Durchschnitt 1:05:29"): under it
-    @media (max-width: 389.98px) {
-        grid-row: 3;
-        margin-left: 0;
+        min-width: 6.75rem;
     }
 }
 
-.pstats-size__best {
-    @include media-breakpoint-down(md) {
-        grid-column: 2;
-        grid-row: 2;
+// The average and "1 relax" are a line of facts on a phone, plain text in the table
+.pstats-size__average > .facts-line {
+    @include media-breakpoint-up(md) {
+        &,
+        > :not(.pstats-size__phone-note) {
+            display: contents;
+        }
     }
 }
 

@@ -169,6 +169,32 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertStringContainsString('data-testid="time-relax-note"', $html);
     }
 
+    /**
+     * "relax only" and "1 relax" beside it said one thing twice; next to an average the count is news
+     */
+    public function testASizeSolvedOnlyRelaxSaysItOnce(): void
+    {
+        $client = self::createClient();
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_3000);
+        $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_1000_02);
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->statistics($client, PlayerFixture::PLAYER_REGULAR);
+        $component->set('showAll', true);
+        $rows = [];
+        $component->render()->crawler()->filter('.pstats-size:not(.pstats-size--head)')->each(static function (Crawler $row) use (&$rows): void {
+            $rows[$row->filter('.pstats-size__pieces')->text()] = $row;
+        });
+
+        self::assertSame('relax only', $rows['3000 pcs']->filter('.pstats-size__best')->text());
+        self::assertCount(0, $rows['3000 pcs']->filter('.pstats-size__phone-note'));
+        self::assertStringEndsWith('1 relax', $rows['1000 pcs']->filter('.pstats-size__phone-note')->text());
+        // Every row and the head keep the room of the longest size
+        $rooms = $component->render()->crawler()->filter('.pstats-size > .pstats-size__room')->each(static fn (Crawler $room): string => (string) $room->attr('data-longest'));
+        self::assertCount(count($rows) + 1, $rooms);
+        self::assertSame(['3000 pcs'], array_values(array_unique($rooms)));
+    }
+
     public function testPeriodSwitchAndStepper(): void
     {
         $client = self::createClient();

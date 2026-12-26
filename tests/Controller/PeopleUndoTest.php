@@ -223,14 +223,14 @@ final class PeopleUndoTest extends WebTestCase
         $this->browser->request('GET', '/en/remove-player-from-favorites/' . PlayerFixture::PLAYER_REGULAR . '?return=' . rawurlencode($profile));
         self::assertResponseRedirects($profile);
         $page = $this->browser->followRedirect();
-        self::assertSame('John Doe is no longer in your favorites', $this->said($page));
+        self::assertSame('You no longer follow John Doe', $this->said($page));
         self::assertGreaterThan(0, $page->filter('.player-head-actions a[href*="/en/add-player-to-favorites/"]')->count());
 
         $undo = $page->filter(self::UNDO);
         $this->post($undo, ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseRedirects($profile);
         $page = $this->browser->followRedirect();
-        self::assertSame('John Doe is back in your favorites', $this->said($page));
+        self::assertSame('You follow John Doe again', $this->said($page));
         self::assertGreaterThan(0, $page->filter('.player-head-actions a[href*="/en/remove-player-from-favorites/"]')->count());
 
         // From a foreign page: its origin alone, not the address the test's browser came from

@@ -31,7 +31,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertSame($known, $actions->children()->each(
             static fn (Crawler $child): string => array_values(array_intersect($known, explode(' ', (string) $child->attr('class'))))[0] ?? '?',
         ));
-        self::assertSame('Favorite', trim($actions->filter('.player-head-favorite .player-head-favorite-label')->text()));
+        self::assertSame('Follow', trim($actions->filter('.player-head-favorite .player-head-favorite-label')->text()));
 
         // Favorites are personal: not a tab on someone else's pages; a member's achievements are public
         self::assertSame(['Profile', 'Statistics', 'Calendar', 'Achievements', 'Library'], $this->tabLabels($crawler));
@@ -65,7 +65,7 @@ final class PlayerHeaderTest extends WebTestCase
 
         $button = $crawler->filter('.player-head-actions a.btn-primary[href*="/en/remove-player-from-favorites/' . PlayerFixture::PLAYER_REGULAR . '"]');
         self::assertCount(1, $button);
-        self::assertSame('Remove from favorites', $button->attr('aria-label'));
+        self::assertSame('Following, Unfollow', $button->attr('aria-label'));
         self::assertCount(1, $crawler->filter('.player-head .dropdown-menu a[href*="/en/remove-player-from-favorites/"]'));
     }
 
@@ -95,7 +95,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[href*="/en/add-player-to-favorites/"]'));
         self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
 
-        self::assertSame(['Profile', 'Statistics', 'Insights', 'Calendar', 'Achievements', 'Library', 'Favorites'], $this->tabLabels($crawler));
+        self::assertSame(['Profile', 'Statistics', 'Insights', 'Calendar', 'Achievements', 'Library', 'Following'], $this->tabLabels($crawler));
 
         $menu = $crawler->filter('.player-head .dropdown-menu');
         self::assertCount(1, $menu->filter('a[href="/en/export-puzzler-data/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));

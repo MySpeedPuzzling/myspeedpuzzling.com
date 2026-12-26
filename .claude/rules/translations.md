@@ -35,6 +35,10 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - **Never "rival"** for the compare feature or "Someone at your speed" (players.md, Compare).
 - **"Someone was faster than you"** in Home's feed and its notification (`home_feed.card.beat_your_time*`, `home_feed.settings.kind.beat_your_time`, `notifications.faster.*`, `native_app.push.title.faster`, `native_app.push.categories.faster.*`, `native_app.push.faster_body*`, `edit_profile.notify_faster`, home-feed.md): neutral, "was
   faster than you on …" - never "defeated" / "beat you" (cs never "porazil": "byl/a rychlejší než ty").
+- **"Add a time"** is the one name of the button that opens the add form (Jan 2026-12-26: Přidat čas, Zeit hinzufügen, Añadir un
+  tiempo, Ajouter un temps, タイムを追加) - never "Add solving", "Add my time"; "Add another time" after a saved one.
+- **"Follow"**, never "favorite", for people (Jan 2026-12-26): the button Follow / Following, the filter Following, the page and
+  menu "People you follow". One list as before: code, addresses and the API keep `favorite`. Pages of online events never had it.
 - **Leagues** (`league*` blocks, leagues.md): people read team, player, week (or **round** - a league's own word for one date, its texts in `league_round.*`, league-divisions.md; event rounds stay "nights"), night, league, division, **side** (a team-of-teams group - never "group" except the wizard's "Do teams play in different groups?") - never "edition", "leg", "entrant", "standing" or "rival" (the one exemption: the wizard card's "… add up to a final standing"). "The ticketing export", never a vendor's name.
 - The puzzle code field is called **Brand code** in every locale (catalogue.md, puzzle names and codes).
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).

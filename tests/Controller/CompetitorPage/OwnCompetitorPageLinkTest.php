@@ -38,7 +38,7 @@ final class OwnCompetitorPageLinkTest extends WebTestCase
         self::assertSame(self::OWN_PAGE, $taking->attr('href'));
         self::assertStringContainsString('Your competitor page', $taking->text());
         self::assertSame(self::OWN_PAGE, $page->filter('[data-event-standings] [data-own-competitor-page-link]')->attr('href'));
-        self::assertSame(['Add my time'], $this->solidButtons($page), 'Over: the one solid button is the header\'s');
+        self::assertSame(['Add a time'], $this->solidButtons($page), 'Over: the one solid button is the header\'s');
 
         // While it runs the header says "You're going!" in white, so their page is the main thing
         $browser->getContainer()->get(Connection::class)->executeStatement(

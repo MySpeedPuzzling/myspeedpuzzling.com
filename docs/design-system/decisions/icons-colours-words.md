@@ -125,6 +125,27 @@ something:
 - **What:** informal in Czech and German on every page. E-mails and legal texts stay formal, French stays "vous".
 - **Why this one:** ours: most pages did it already and a few mixed both. **Turned down:** formal for organisers.
 
+### Adding what you solved (`wrd` addtime, 26 December, being built)
+
+- **What:** his pick: "Add a time" everywhere, "Add another time" after a saved one, "Done! Add a time" on the own stopwatch.
+  One everyday wording in each language too (`.claude/rules/translations.md`).
+- **The problem:** one button had seven names ("Add solving", "Add my time", "Add time" …). **Why this one:** short, and
+  everybody understands it. **Known weak side:** a relaxed solve has no time, but the same button leads there.
+- **Turned down:** "Add a result" (right for relaxed solves, but sounds like a competition), "Track" (alone on a button it could
+  mean "start the clock now", and other languages have no short word), keeping all names.
+- **Stay:** "Add" in the top bar and "Add a puzzle" on the front page (the whole form, collection too), "Add to my profile" (takes
+  over an official result), the conditions of achievements. The apps' own texts follow with a release (their `CHANGELOG.md`).
+
+### People you follow (`wrd` follow, 26 December, being built)
+
+- **What:** his pick: "Follow", "Following" when it is on and as the filter, "People you follow" for the page and the menu. The
+  star stays.
+- **The problem:** one list had two words, "favorites" and "following". **Why this one:** it says what it really does, and it
+  is the word most apps use; the feed and the notifications had it already. **Turned down:** "Favorite" (warm, but "New times
+  from your favorites" says less).
+- **Only words:** still one list, so who may see, write to or ask whom is as before. Addresses, code and the API say
+  "favorite". A split into two lists would be a task of its own.
+
 ### Dates and the time of day (`wrd`, 26 December, live)
 
 - **What:** his pick: "8 Oct 2026", this year "8 Oct"; "19:30". A full month stays full: "8 October 2026". In lists of

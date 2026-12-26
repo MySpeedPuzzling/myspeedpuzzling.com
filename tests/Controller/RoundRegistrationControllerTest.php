@@ -59,8 +59,11 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('GET', '/en/join-event/' . self::NATIONALS);
         self::assertResponseRedirects(self::CHOOSE);
 
+        $event->executeStatement('UPDATE competition SET registration_closes_at = :closes WHERE id = :id', ['closes' => TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s'), 'id' => self::NATIONALS]);
         $crawler = $browser->request('GET', self::CHOOSE);
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-registration-closes]', 'Registration closes');
+        self::assertSelectorTextNotContains('.rr-bar', 'Registration closes');
         self::assertSelectorTextContains('[data-round-row="' . self::ROUND . '"]', '5 places left');
         self::assertSame(0, $this->people(), 'Opening the page registers nobody');
         self::assertCount(1, $crawler->filter('.rr-tick[checked]'), 'The only round there is comes ticked');

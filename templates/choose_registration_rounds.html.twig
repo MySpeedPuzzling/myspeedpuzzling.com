@@ -28,6 +28,9 @@
         {% if not_on_list %}
             <p class="mb-3" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</p>
         {% endif %}
+        {% if registration.closesAt and registration.isOpen %}
+            <p class="small {{ registration.entryFeeText ? 'mb-1' : 'mb-3' }}" data-registration-closes>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
+        {% endif %}
         {% if registration.entryFeeText %}
             <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>
             <p class="small text-muted mb-3">{{ 'competition_registration.card.no_payment_processing'|trans }}</p>
@@ -54,7 +57,6 @@
                 {{ include('_registration_rounds_paid_question.html.twig', {choice: choice}, with_context: false) }}
                 <span class="rr-bar-text">
                     <span data-round-choice-target="summary" role="status">{{ (registration.isRegistered ? 'round_registration.page.hint_change' : 'round_registration.page.hint')|trans }}</span>
-                    {% if registration.closesAt and registration.isOpen %}<small>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</small>{% endif %}
                 </span>
                 <button type="submit" class="btn btn-primary" data-round-choice-target="submit">{{ (registration.isRegistered ? 'round_registration.page.save' : 'competition_registration.card.register')|trans }}</button>
             </div>

@@ -201,6 +201,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the two buttons at the end, as when you add a time: nothing is covered, but on a phone nothing tells you
   that Continue is further down.
 
+### The bar of "Choose your rounds" (`chrb`, 26 December, live)
+
+- **What:** the bar with Save only says what the button will do; when registration closes stands above, at the entry fee. On
+  the narrowest phones (under 360px) the button goes under the words, over the whole width. The form without an account and
+  its personal page have the same bar.
+- **The problem:** beside the button the words got a few letters a line: in German at 320px the bar covered two fifths of
+  the screen, most of it for a date that never changes while you choose.
+- **Why this one:** ours. It stays on the screen because the list of rounds can be long (as `wbar`).
+- **Not under each other on every phone:** from 360px short words fit beside the button and the bar stays lower that way.
+- **Turned down:** as before, with the closing date in the bar.
+
 ### Cancel when you edit a time (`sms`, 26 December, live)
 
 - **What:** on the website yes, in the apps no. **Why this one:** ours: in the apps it would be a second Back. In a window

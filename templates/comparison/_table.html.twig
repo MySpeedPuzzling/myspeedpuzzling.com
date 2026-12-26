@@ -12,6 +12,8 @@
 <p class="cmp-key" data-testid="comparison-table-key">
     {% if with_first_sign %}<span>{{ own_icon('first', 'line', 'bi cmp-first-sign') }}{{ 'first_attempt'|trans }}</span>{% endif %}
     <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ 'comparison.table.behind_fastest'|trans }}</span>
+    {# A phone has no tooltip, so the "–" of a picked try is explained here #}
+    {% if not with_first_sign %}<span><span aria-hidden="true">– </span>{{ 'comparison.table.no_such_try'|trans }}</span>{% endif %}
 </p>
 {# The id: Live never removes an ignored element, so without it the pinned strip stayed and what follows the table (the
    empty place) was left out; a block with an id goes as a whole #}

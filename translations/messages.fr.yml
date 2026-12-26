@@ -822,7 +822,7 @@ loading_place:
     "puzzles": "Puzzles"
     "charts": "Graphiques"
   "times":
-    "best": "Le plus rapide"
+    "best": "Le meilleur"
     "second": "2e essai"
     "third": "3e essai"
     "repeats": "Répétitions seulement"
@@ -864,8 +864,8 @@ loading_place:
   "cell":
     "not_solved": "Non résolu"
     "not_solved_by": "Non résolu : %names%"
-    "no_such_try": "Sans cet essai"
-    "no_such_try_by": "Sans cet essai : %names%"
+    "no_such_try": "Aucun essai de ce type connu"
+    "no_such_try_by": "Aucun essai de ce type connu : %names%"
     "faster_by": "%name% plus rapide de"
     "tie": "Égalité"
     "solved_of": "Résolu par %count% sur %total%"
@@ -874,6 +874,7 @@ loading_place:
   "table":
     "puzzle": "Puzzle"
     "behind_fastest": "derrière le meilleur"
+    "no_such_try": "aucun essai de ce type connu"
   "charts_locked":
     "inside": "Au programme : qui mène puzzle par puzzle · votre temps contre le leur · rythme par nombre de pièces · par difficulté · forme au fil du temps · grille des face-à-face"
   "add":
@@ -2822,7 +2823,7 @@ competition_referees:
         "text": "Records par pays, premiers essais uniquement, sans boîte uniquement et sur les dates de votre choix."
       "compare":
         "title": "Comparez jusqu'à 10 personnes"
-        "text": "Au lieu de 2, avec des graphiques, l'essai de votre choix, plus de filtres et des suggestions de puzzleurs à votre rythme."
+        "text": "Au lieu de 2, avec des graphiques, plus de filtres (aussi par 2e ou 3e essai) et des suggestions de puzzleurs à votre rythme."
         "short": "Jusqu'à 10 personnes"
       "partner_speed":
         "title": "Un partenaire à votre rythme"

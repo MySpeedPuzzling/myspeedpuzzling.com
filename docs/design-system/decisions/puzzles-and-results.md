@@ -207,8 +207,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** one filter for members: Fastest, 1st try, 2nd try, 3rd try, Repeats only. A sentence above the list says which one
   every time is; "–" where somebody has no such try or we do not know its number.
 - **The problem:** Compare knew only the fastest times or first tries, a switch.
-- **Why this one:** Jan picked it, his reason is not recorded. A number is never guessed: an old result added later or known
-  only to its month would make a wrong "2nd try" look like a fact.
+- **Why this one:** Jan's own wish of 25 December: compare only the 2nd or 3rd tries, not the first. A number is never
+  guessed: an old result added later or known only to its month would make a wrong "2nd try" look like a fact.
 - **Turned down:** the switch as it was.
 - **Without a membership:** the locked line stays, only its name changed. No preview with made-up times.
 

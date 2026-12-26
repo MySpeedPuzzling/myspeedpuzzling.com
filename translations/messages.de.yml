@@ -756,8 +756,8 @@ loading_place:
   "summary":
     "best_times": "Bestzeiten"
     "first_tries": "Erstversuche"
-    "second_tries": "Zweitversuche"
-    "third_tries": "Drittversuche"
+    "second_tries": "Zweite Versuche"
+    "third_tries": "Dritte Versuche"
     "repeats": "Nur Wiederholungen"
   "period":
     "all": "Gesamter Zeitraum"
@@ -817,8 +817,8 @@ loading_place:
   "cell":
     "not_solved": "Nicht gelöst"
     "not_solved_by": "Nicht gelöst: %names%"
-    "no_such_try": "Kein solcher Versuch"
-    "no_such_try_by": "Kein solcher Versuch: %names%"
+    "no_such_try": "Kein solcher Versuch bekannt"
+    "no_such_try_by": "Kein solcher Versuch bekannt: %names%"
     "faster_by": "%name% schneller um"
     "tie": "Gleichstand"
     "solved_of": "%count% von %total% gelöst"
@@ -827,6 +827,7 @@ loading_place:
   "table":
     "puzzle": "Puzzle"
     "behind_fastest": "Rückstand auf die Bestzeit"
+    "no_such_try": "kein solcher Versuch bekannt"
   "charts_locked":
     "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · deine Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
   "add":
@@ -2742,7 +2743,7 @@ badges:
         "text": "Rekorde nach Land, nur erste Versuche, nur blind gelegt und für beliebige Zeiträume."
       "compare":
         "title": "Bis zu 10 Personen vergleichen"
-        "text": "Statt 2, mit Diagrammen, jedem Versuch, mehr Filtern und Vorschlägen für Puzzler in deinem Tempo."
+        "text": "Statt 2, mit Diagrammen, mehr Filtern (auch nach 2. oder 3. Versuch) und Vorschlägen für Puzzler in deinem Tempo."
         "short": "Bis zu 10 Personen"
       "partner_speed":
         "title": "Ein Partner in deinem Tempo"

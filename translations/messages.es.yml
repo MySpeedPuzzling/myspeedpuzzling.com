@@ -777,7 +777,7 @@ loading_place:
     "puzzles": "Puzzles"
     "charts": "Gráficos"
   "times":
-    "best": "El más rápido"
+    "best": "El mejor"
     "second": "2.º intento"
     "third": "3er intento"
     "repeats": "Solo repeticiones"
@@ -819,8 +819,8 @@ loading_place:
   "cell":
     "not_solved": "Sin resolver"
     "not_solved_by": "Sin resolver: %names%"
-    "no_such_try": "Sin ese intento"
-    "no_such_try_by": "Sin ese intento: %names%"
+    "no_such_try": "No consta ese intento"
+    "no_such_try_by": "No consta ese intento: %names%"
     "faster_by": "Más rápido: %name%, por"
     "tie": "Empate"
     "solved_of": "Resuelto por %count% de %total%"
@@ -829,6 +829,7 @@ loading_place:
   "table":
     "puzzle": "Puzzle"
     "behind_fastest": "por detrás del mejor"
+    "no_such_try": "no consta ese intento"
   "charts_locked":
     "inside": "Incluye: quién va por delante puzzle a puzzle · tu tiempo frente al suyo · ritmo por número de piezas · por dificultad · forma a lo largo del tiempo · cuadro cara a cara"
   "add":
@@ -2752,7 +2753,7 @@ badges:
         "text": "Récords por país, solo primeros intentos, solo sin caja y en las fechas que elijas."
       "compare":
         "title": "Compara hasta 10 personas"
-        "text": "En lugar de 2, con gráficos, cualquier intento, más filtros y sugerencias de puzzleros a tu ritmo."
+        "text": "En lugar de 2, con gráficos, más filtros (también por 2.º o 3er intento) y sugerencias de puzzleros a tu ritmo."
         "short": "Hasta 10 personas"
       "partner_speed":
         "title": "Un compañero a tu ritmo"

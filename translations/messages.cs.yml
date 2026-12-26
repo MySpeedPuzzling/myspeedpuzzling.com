@@ -826,7 +826,7 @@ comparison:
         puzzles: "Puzzle"
         charts: "Grafy"
     times:
-        best: "Nejrychlejší"
+        best: "Nejlepší"
         second: "2. pokus"
         third: "3. pokus"
         repeats: "Jen opakování"
@@ -868,8 +868,8 @@ comparison:
     cell:
         not_solved: "Nesloženo"
         not_solved_by: "Nesloženo: %names%"
-        no_such_try: "Bez takového pokusu"
-        no_such_try_by: "Bez takového pokusu: %names%"
+        no_such_try: "Takový pokus neznáme"
+        no_such_try_by: "Takový pokus neznáme: %names%"
         faster_by: "%name% rychlejší o"
         tie: "Remíza"
         solved_of: "Složilo %count% z %total%"
@@ -878,6 +878,7 @@ comparison:
     table:
         puzzle: "Puzzle"
         behind_fastest: "ztráta na nejlepšího"
+        no_such_try: "takový pokus neznáme"
     charts_locked:
         inside: "Uvnitř: kdo vede puzzle po puzzle · tvůj čas vs. jejich · tempo podle počtu dílků · podle obtížnosti · forma v čase · tabulka vzájemné bilance"
     add:
@@ -2830,7 +2831,7 @@ recap_progress:
         "text": "Rekordy podle země, jen první pokusy, jen složené naslepo a za libovolné období."
       "compare":
         "title": "Porovnání až 10 lidí"
-        "text": "Místo 2, s grafy, kterýmkoli pokusem, dalšími filtry a tipy na skládače tvé rychlosti."
+        "text": "Místo 2, s grafy, dalšími filtry (i podle 2. nebo 3. pokusu) a tipy na skládače tvé rychlosti."
         "short": "Až 10 lidí"
       "partner_speed":
         "title": "Parťák tvé rychlosti"

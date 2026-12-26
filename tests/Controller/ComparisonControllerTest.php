@@ -133,7 +133,7 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Applied: the free filter (pieces) only - the URL says so
         self::assertSame('/en/compare?kind=solo&pieces=500', $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
-        self::assertStringContainsString('Best times', $crawler->filter('[data-testid="comparison-head-to-head"]')->text());
+        self::assertStringContainsString('Fastest times', $crawler->filter('[data-testid="comparison-head-to-head"]')->text());
 
         // A shared address with a try falls back to the fastest, and the sentence says so
         $crawler = $browser->request('GET', '/en/compare?kind=solo&times=second');
@@ -352,7 +352,7 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame('Each time is their first try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
         self::assertSame('00:40:00 ' . self::shownDay('2026-09-01'), self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'), 'Every time is a first try: no sign for it');
-        self::assertSame('behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
+        self::assertSame('behind the fastest – no such try known', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
 
         // Members: the tier on the thumbnail's corner, with its name
         $corner = $crawler->filter('[data-testid="comparison-row"] [data-testid="difficulty-corner"]');
@@ -387,11 +387,11 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Each time is their 2nd try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         self::assertStringContainsString('Second tries', $crawler->filter('[data-testid="comparison-league"]')->text());
-        self::assertSame('behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
+        self::assertSame('behind the fastest – no such try known', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
         $cells = $rowOf($crawler)->filter('td');
         self::assertSame('00:33:20 ' . self::shownDay('2025-09-11'), self::cellWithoutItsGap($cells->eq(0), '1:40'));
         self::assertSame('00:31:40 fastest ' . self::shownDay('2025-09-20'), self::squash($cells->eq(1)->text()));
-        self::assertSame('–No such try', self::squash($cells->eq(2)->text()));
+        self::assertSame('–No such try known', self::squash($cells->eq(2)->text()));
 
         $this->comparisonDatabase()->executeStatement("UPDATE player SET comparison_view = 'cards' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
@@ -399,7 +399,7 @@ final class ComparisonControllerTest extends WebTestCase
             $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=' . $times);
             self::assertStringContainsString($word, $crawler->filter('[data-testid="comparison-explain"]')->text());
             $card = self::squash($rowOf($crawler)->text());
-            self::assertStringContainsString('No such try: ', $card);
+            self::assertStringContainsString('No such try known: ', $card);
 
             foreach (['1st try', 'tries', 'solved'] as $untrue) {
                 self::assertStringNotContainsStringIgnoringCase($untrue, $card, $times);

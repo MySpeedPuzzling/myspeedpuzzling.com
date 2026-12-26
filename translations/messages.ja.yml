@@ -929,7 +929,7 @@ loading_place:
         "text": "国別、初挑戦のみ、箱なしのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
-        "text": "2人ではなく最大10人と、グラフ、何回目のタイムかの選択、さらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
+        "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター（2回目や3回目のタイムでも）、同じくらいのスピードのパズラーの提案つきで。"
         "short": "最大10人"
       "partner_speed":
         "title": "同じペースのパートナー"
@@ -1498,8 +1498,8 @@ competition_referees:
   "cell":
     "not_solved": "未完成"
     "not_solved_by": "未完成：%names%"
-    "no_such_try": "該当する回なし"
-    "no_such_try_by": "該当する回なし：%names%"
+    "no_such_try": "該当する回は不明"
+    "no_such_try_by": "該当する回は不明：%names%"
     "faster_by": "%name%の方が速い："
     "tie": "同タイム"
     "solved_of": "%count%/%total%が完成"
@@ -1508,6 +1508,7 @@ competition_referees:
   "table":
     "puzzle": "パズル"
     "behind_fastest": "最速との差"
+    "no_such_try": "該当する回は不明"
   "charts_locked":
     "inside": "内容：パズルごとのリード · あなたと相手のタイム · ピース数別のペース · 難易度別 · 調子の推移 · 対戦成績表"
   "add":

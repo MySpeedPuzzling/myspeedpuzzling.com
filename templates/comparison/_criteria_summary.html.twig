@@ -1,4 +1,4 @@
-{# "Best times · last 12 months" - what the numbers next to it are counted over. Input: criteria (ComparisonCriteria) #}
+{# "Fastest times · last 12 months" - what the numbers next to it are counted over. Input: criteria (ComparisonCriteria) #}
 {{- {best: 'comparison.summary.best_times', first: 'comparison.summary.first_tries', second: 'comparison.summary.second_tries', third: 'comparison.summary.third_tries', repeats: 'comparison.summary.repeats'}[criteria.times.value]|trans }} · {% if criteria.period.value == 'custom' -%}
     {{- criteria.customFrom ? criteria.customFrom|format_date('medium') : '…' }} – {{ criteria.customTo ? criteria.customTo|format_date('medium') : '…' -}}
 {%- else -%}

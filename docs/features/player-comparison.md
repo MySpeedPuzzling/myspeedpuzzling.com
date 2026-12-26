@@ -114,7 +114,8 @@ address with `times=…` shows the fastest and says so.
    is the first one however little is known of its day.
 4. "1st try" is the time marked as one, the earliest of several, also when an earlier unmarked time exists.
 5. "Repeats only" is the fastest of all but the first; when the number is not known, the fastest one not marked as a 1st try.
-6. Without such a try "–" ("No such try", not "Not solved": they may have solved it), and the person does not count as a
+6. Without such a try "–": "no such try known" in the line of signs, never "Not solved" (they may have solved it,
+   and may have the try without us knowing its number), and the person does not count as a
    solver of that puzzle, so "Puzzles to show" lists only puzzles enough of them have that try on.
 7. The numbers count only what the viewer may see: the same conditions in the same statement. A 1st try that waits for
    verification or is hidden until later leaves the next one without a number; one missing in between is not told, the next

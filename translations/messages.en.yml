@@ -817,7 +817,7 @@ comparison:
         legend: "Wins – the fastest of the line-up on a puzzle. Gap – how far behind the fastest each one typically is (median)."
         ties: "1 puzzle had a shared fastest time - nobody won it.|%count% puzzles had a shared fastest time - nobody won them."
     summary:
-        best_times: "Best times"
+        best_times: "Fastest times"
         first_tries: "First tries"
         second_tries: "Second tries"
         third_tries: "Third tries"
@@ -880,8 +880,8 @@ comparison:
     cell:
         not_solved: "Not solved"
         not_solved_by: "Not solved: %names%"
-        no_such_try: "No such try"
-        no_such_try_by: "No such try: %names%"
+        no_such_try: "No such try known"
+        no_such_try_by: "No such try known: %names%"
         faster_by: "%name% faster by"
         tie: "Tie"
         solved_of: "%count% of %total% solved"
@@ -890,6 +890,7 @@ comparison:
     table:
         puzzle: "Puzzle"
         behind_fastest: "behind the fastest"
+        no_such_try: "no such try known"
     charts_locked:
         inside: "Inside: who's ahead puzzle by puzzle · your time vs theirs · pace by piece count · by difficulty · form over time · head-to-head grid"
     add:
@@ -3299,7 +3300,7 @@ membership:
                 text: "Records by country, first tries only, unboxed only and any dates you pick."
             compare:
                 title: "Compare up to 10 people"
-                text: "Instead of 2, with charts, any try, more filters and suggestions of puzzlers at your speed."
+                text: "Instead of 2, with charts, more filters (also by 2nd or 3rd try) and suggestions of puzzlers at your speed."
                 short: "Up to 10 people"
             partner_speed:
                 title: "A partner at your speed"

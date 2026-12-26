@@ -40,6 +40,7 @@ readonly final class CompetitionChoicesBuilder
         private TranslatorInterface $translator,
         private CompetitionPickerDate $dates,
         private ClockInterface $clock,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -175,10 +176,14 @@ readonly final class CompetitionChoicesBuilder
             $parts[] = $location;
         }
 
+        $roundName = $this->roundNames->shown($round->roundName, $round->roundGeneratedName);
+
         return [
             'value' => $round->roundId,
-            'text' => $this->card($round->logo, $round->roundName, self::escape($startLabel), false, $parts),
+            'text' => $this->card($round->logo, $roundName, self::escape($startLabel), false, $parts),
             'keywords' => self::joinKeywords([
+                $roundName,
+                // Also as it was typed or first written
                 $round->roundName,
                 $round->competitionName,
                 $round->competitionShortcut,

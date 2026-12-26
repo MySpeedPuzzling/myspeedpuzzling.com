@@ -50,6 +50,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardPath;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStructureTemplate;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\OrganizationItemKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
@@ -555,6 +556,7 @@ final class EventWizardBasicsController extends AbstractController
             badgeTextColor: null,
             category: RoundCategory::Solo,
             revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
+            generatedName: GeneratedRoundName::category(RoundCategory::Solo),
         );
     }
 

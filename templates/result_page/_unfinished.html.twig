@@ -17,7 +17,7 @@
             {% if estimate is not null %}<p class="mt-3 mb-0" data-testid="recap-unfinished-estimate">{% set low = estimate.lowSeconds|hoursMinutes %}{% set high = estimate.highSeconds|hoursMinutes %}{{ 'result_page.unfinished.estimate'|trans({'%low%': low starts with '0' ? low|slice(1) : low, '%high%': high starts with '0' ? high|slice(1) : high}) }}</p>{% endif %}
         {% endif %}
         {% if solved_puzzle.roundSlug is not null and solved_puzzle.roundCompetitionSlug is not null %}
-            <p class="small mt-3 mb-0">{{ solved_puzzle.roundName }}</p>
+            <p class="small mt-3 mb-0">{{ round_name(solved_puzzle.roundName, solved_puzzle.roundGeneratedName) }}</p>
             <a class="rp-more"
                href="{{ solved_puzzle.roundSeriesSlug is not null
                    ? path('edition_round_results', {seriesSlug: solved_puzzle.roundSeriesSlug, editionSlug: solved_puzzle.roundCompetitionSlug, roundSlug: solved_puzzle.roundSlug})

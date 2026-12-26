@@ -53,6 +53,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
@@ -397,6 +398,7 @@ final class EventWizardOnlineEveningController extends AbstractController
                 revealDelayMinutes: RoundPuzzleReveal::DEFAULT_DELAY_MINUTES,
                 teamSize: $row->teamSizeOfRound(),
                 stopwatchRevealDelayMinutes: 0,
+                generatedName: GeneratedRoundName::category($category, $numbers[$category->value] ?? null),
             );
 
             // Secret until its stopwatch starts: added with the automatic reveal of the round just made (the contract of

@@ -44,7 +44,7 @@
                 <input type="hidden" name="round_id" value="{{ round.id }}">
                 <input type="hidden" name="back" value="{{ app.request.requestUri }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('choose_solving_time_round_' ~ linkable_time_id) }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round.name}) }}</button>
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'shared_round.link_to_round'|trans({'%round%': round_name(round.name, round.generatedName)}) }}</button>
             </form>
         {% else %}
             <span class="small text-success" data-official-on-profile><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'round_results.official.on_profile'|trans }}</span>

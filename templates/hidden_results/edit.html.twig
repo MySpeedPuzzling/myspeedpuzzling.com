@@ -21,7 +21,7 @@
                 ? 'hidden_results.block.until_reveal'|trans({'%moment%': hidden_until_moment(row.revealsAt, row.revealTimezone)})
                 : 'hidden_results.block.until_reveal_manual'|trans -}}
         {%- elseif row.roundId is not null -%}
-            {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ row.roundName, '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
+            {{- 'hidden_results.block.until_round'|trans({'%event%': row.competitionName ~ ' – ' ~ round_name(row.roundName, row.roundGeneratedName), '%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
         {%- else -%}
             {{- 'hidden_results.block.until'|trans({'%moment%': hidden_until_moment(row.releaseAt, row.timezone)}) -}}
         {%- endif -%}

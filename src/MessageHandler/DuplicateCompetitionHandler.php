@@ -244,6 +244,8 @@ readonly final class DuplicateCompetitionHandler
             dayKnown: $round->dayKnown,
         );
 
+        $roundCopy->nameGeneratedAs($round->generatedName);
+
         // "Unboxed" (world-series-rules.md §7) - the copy has no puzzles and no results yet, so nothing to re-sync
         if ($round->unboxed) {
             $roundCopy->changeUnboxed(true);

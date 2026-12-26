@@ -265,6 +265,7 @@ SELECT
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
     -- Its round, while its event is public: the recap of an unfinished result links the round's results
     CASE WHEN {$publicCompetition} THEN round.name END AS round_name,
+    CASE WHEN {$publicCompetition} THEN round.generated_name END AS round_generated_name,
     CASE WHEN {$publicCompetition} THEN round.slug END AS round_slug,
     CASE WHEN {$publicCompetition} THEN c.name END AS round_competition_name,
     CASE WHEN {$publicCompetition} THEN c.slug END AS round_competition_slug,

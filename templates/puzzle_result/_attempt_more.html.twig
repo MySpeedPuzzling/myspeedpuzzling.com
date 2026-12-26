@@ -42,11 +42,11 @@
         {% if round_choice_refusal is not null and attempt.timeId == result.focusTimeId %}
             <p class="small text-danger mb-1" role="alert" data-round-choice-refused>{{ round_choice_refusal|trans }}</p>
         {% endif %}
-        <label class="pr-note" for="round-choice-{{ attempt.timeId }}">{{ own_icon('faq', 'line', 'bi me-1') }}{{ current_round is not null ? 'shared_round.change'|trans({'%round%': current_round}) : 'shared_round.not_identified'|trans }}</label>
+        <label class="pr-note" for="round-choice-{{ attempt.timeId }}">{{ own_icon('faq', 'line', 'bi me-1') }}{{ current_round is not null ? 'shared_round.change'|trans({'%round%': round_name(current_round.name, current_round.generatedName)}) : 'shared_round.not_identified'|trans }}</label>
         <div class="d-flex gap-2">
             <select class="form-select" name="round_id" id="round-choice-{{ attempt.timeId }}" required>
                 {% for choice in attempt.roundChoices %}
-                    <option value="{{ choice.id }}"{% if choice.current %} selected{% endif %}>{{ choice.name }}</option>
+                    <option value="{{ choice.id }}"{% if choice.current %} selected{% endif %}>{{ round_name(choice.name, choice.generatedName) }}</option>
                 {% endfor %}
             </select>
             <input type="hidden" name="back" value="{{ path('puzzle_result_detail', {timeId: result.focusTimeId}) }}">

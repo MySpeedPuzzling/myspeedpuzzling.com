@@ -8,7 +8,7 @@
     {{ include('_part_head.html.twig', {title: 'unofficial_results.public.heading'|trans, note: 'unofficial_results.public.explanation'|trans, id: 'unofficial-results-heading'}, with_context = false) }}
     <div class="times-list times-list-event times-list-unranked mb-2">
         <table class="times-table" role="table">
-            <caption class="visually-hidden">{{ 'unofficial_results.public.caption'|trans({'%round%': round.name}) }}</caption>
+            <caption class="visually-hidden">{{ 'unofficial_results.public.caption'|trans({'%round%': round_name(round.name, round.generatedName)}) }}</caption>
             {{ include('times/_head.html.twig', {explains: false, ranked: false, date: false, who: ('round_results.official.entrant.' ~ round.category.value)|trans, value: 'round_results.column_result'|trans}, with_context = false) }}
             <tbody role="rowgroup">
             {%- for result in page.unofficialResults %}

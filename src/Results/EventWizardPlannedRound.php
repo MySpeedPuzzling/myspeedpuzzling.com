@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -23,6 +24,8 @@ readonly final class EventWizardPlannedRound
         // "Challenges 3 + 4", back to back); empty for the other templates
         /** @var list<int> */
         public array $challengeNumbers = [],
+        // What $name says - null when the organiser typed the stage's name
+        public null|GeneratedRoundName $generatedName = null,
     ) {
     }
 }

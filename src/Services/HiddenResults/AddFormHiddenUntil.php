@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Results\HiddenUntilCheck;
 use SpeedPuzzling\Web\Results\HiddenUntilFormState;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\HiddenResultLimits;
 use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\SolvingTime;
@@ -44,6 +45,7 @@ readonly final class AddFormHiddenUntil
         private LoggerInterface $logger,
         private HiddenUntilLabel $hiddenUntilLabel,
         private CompetitionRoundRepository $competitionRoundRepository,
+        private RoundNames $roundNames,
         #[Autowire(param: 'hiddenResults')]
         private bool $enabled,
     ) {
@@ -216,7 +218,7 @@ readonly final class AddFormHiddenUntil
                 $round = $this->competitionRoundRepository->get($hiddenUntil->roundId);
 
                 return $this->translator->trans('hidden_results.flash.saved_round', [
-                    '%round%' => $round->competition->name . ' – ' . $round->name,
+                    '%round%' => $round->competition->name . ' – ' . $this->roundNames->shown($round->name, $round->generatedName),
                 ]);
             } catch (\Throwable $exception) {
                 $this->logger->info('The round of a saved hidden result could not be named - the flash names the time', [

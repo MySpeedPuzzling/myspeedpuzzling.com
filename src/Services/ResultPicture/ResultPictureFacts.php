@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SolvingTime;
@@ -47,6 +48,7 @@ readonly final class ResultPictureFacts
         private PuzzlingTimeFormatter $timeFormatter,
         private ResultDateFormatter $resultDateFormatter,
         private TranslatorInterface $translator,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -76,7 +78,7 @@ readonly final class ResultPictureFacts
         $facts = [];
         $tiles = [];
 
-        ['event' => $event, 'round' => $round] = $this->getResultEventName->byTimeId($result->timeId);
+        ['event' => $event, 'round' => $round, 'roundGeneratedName' => $generatedName] = $this->getResultEventName->byTimeId($result->timeId);
 
         if ($event !== null) {
             $facts['event'] = $event;
@@ -85,6 +87,7 @@ readonly final class ResultPictureFacts
         }
 
         if ($round !== null) {
+            $round = $this->roundNames->shown($round, $generatedName, $locale);
             $facts['round'] = $round;
             $tiles['round'] = [$round, $this->text('tile.round')];
         }

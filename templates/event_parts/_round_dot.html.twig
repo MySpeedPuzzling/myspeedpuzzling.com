@@ -1,6 +1,6 @@
 {#
     A round where many are named (a list of people, a menu): a small dot of its colour, then its name in the words around it.
     Styles: .round-dot (assets/styles/_event-parts.scss).
-    Variables: round ({name, color})
+    Variables: round ({name, generatedName (optional), color})
 #}
-<span class="round-dot" style="background-color: {{ round.color }};" aria-hidden="true"></span>{{ round.name -}}
+<span class="round-dot" style="background-color: {{ round.color }};" aria-hidden="true"></span>{{ round_name(round.name, round.generatedName|default(null)) -}}

@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlePiecesCounts;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultsFollowRoundLimit;
@@ -60,6 +61,7 @@ readonly final class EditCompetitionRoundHandler
         private OnlineCheckInRequestRepository $checkInRequestRepository,
         private NextRoundTaps $nextRoundTaps,
         private LoggerInterface $logger,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -197,6 +199,7 @@ readonly final class EditCompetitionRoundHandler
             // A kept start stays as known as it was
             startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : $message->startTimeKnown,
             dayKnown: $dayKnown,
+            generatedName: $keep('name') ? null : $this->roundNames->counted($message->name, $message->generatedName),
         );
         $round->changeRevealDelay($revealDelayMinutes);
         $round->changeStopwatchRevealDelay($stopwatchRevealDelayMinutes);

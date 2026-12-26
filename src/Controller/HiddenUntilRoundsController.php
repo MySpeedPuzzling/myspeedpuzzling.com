@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetHiddenUntilRounds;
 use SpeedPuzzling\Web\Services\CompetitionChoicesBuilder;
 use SpeedPuzzling\Web\Services\HiddenResults\HiddenUntilLabel;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\RoundNames;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,6 +31,7 @@ final class HiddenUntilRoundsController extends AbstractController
         readonly private HiddenUntilLabel $hiddenUntilLabel,
         readonly private ClockInterface $clock,
         readonly private CompetitionChoicesBuilder $competitionChoicesBuilder,
+        readonly private RoundNames $roundNames,
     ) {
     }
 
@@ -47,19 +49,20 @@ final class HiddenUntilRoundsController extends AbstractController
         $options = [];
         $optgroups = [];
         foreach ($rounds as $round) {
+            $roundName = $this->roundNames->shown($round->roundName, $round->roundGeneratedName);
             $start = $this->hiddenUntilLabel->format($round->startsAt, $round->timezone);
 
             $events[$round->competitionId] ??= ['name' => $round->competitionName, 'rounds' => []];
             $events[$round->competitionId]['rounds'][] = [
                 'id' => $round->roundId,
-                'label' => $round->roundName . ' · ' . $start,
+                'label' => $roundName . ' · ' . $start,
                 'startsAt' => $round->startsAt->format(DATE_ATOM),
             ];
 
             // The searchable picker (the event picker's cards); `label` = the words a refused submit shows again
             $options[] = [
                 ...$this->competitionChoicesBuilder->roundOption($round, $start),
-                'label' => $round->competitionName . ' – ' . $round->roundName . ' · ' . $start,
+                'label' => $round->competitionName . ' – ' . $roundName . ' · ' . $start,
             ];
             $optgroups[$round->competitionId] ??= $this->competitionChoicesBuilder->roundOptgroup($round);
         }

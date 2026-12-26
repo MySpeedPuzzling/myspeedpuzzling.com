@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Results\PublishedRoundEntrant;
 use SpeedPuzzling\Web\Results\PublishedRoundEntry;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
+use SpeedPuzzling\Web\Services\RoundNames;
 use SpeedPuzzling\Web\Value\OfficialEntryProfileState;
 use SpeedPuzzling\Web\Value\Puzzler;
 use SpeedPuzzling\Web\Value\PuzzlersGroup;
@@ -55,6 +56,7 @@ readonly final class OfficialEntryTimePrefill
         private GetPublishedRoundResults $getPublishedRoundResults,
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
+        private RoundNames $roundNames,
     ) {
     }
 
@@ -139,7 +141,7 @@ readonly final class OfficialEntryTimePrefill
             finishedAt: self::roundDay($round),
             groupPlayers: $groupPlayers,
             teamName: $entry->isTeam ? $this->teamNameTheFormMaySet($entry, $groupPlayers, $viewerPlayerId) : null,
-            roundName: $round->name,
+            roundName: $this->roundNames->shown($round->name, $round->generatedName),
             competitionName: $entryRound['competition_name'],
             // A pair/team row of a round whose category says solo cannot exist - but never a solo form for a team row
             category: $entry->isTeam && $category === RoundCategory::Solo ? RoundCategory::Team : $category,

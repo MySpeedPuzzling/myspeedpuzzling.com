@@ -40,11 +40,6 @@ final class OrganisersInformalTest extends TestCase
                 $texts = $messages[$block] ?? null;
                 self::assertIsArray($texts, "The block {$block} is gone: take it out here");
 
-                // The stopwatch changes its voice together with the online event pages
-                if ($block === 'competition') {
-                    unset($texts['stopwatch']);
-                }
-
                 array_walk_recursive($texts, static function (mixed $text, int|string $key) use ($formal, $block, &$found): void {
                     if (is_string($text) && preg_match($formal, $text) === 1) {
                         $found[] = "{$block} … {$key}: {$text}";

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CompetitionRoundInfo;
+use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 
@@ -26,6 +27,7 @@ readonly final class GetCompetitionRounds
 SELECT
     id,
     name,
+    generated_name,
     badge_background_color,
     -- Colour by schedule position, like the round's pill on the event pages, while the chips stay sorted by name
     ROW_NUMBER() OVER (ORDER BY starts_at, id) - 1 AS schedule_position
@@ -47,6 +49,7 @@ SQL;
              * @var array{
              *     id: string,
              *     name: string,
+             *     generated_name: null|string,
              *     badge_background_color: null|string,
              *     schedule_position: int|string,
              * } $row
@@ -57,6 +60,7 @@ SQL;
             $results[$row['id']] = new CompetitionRoundInfo(
                 id: $row['id'],
                 name: $row['name'],
+                generatedName: GeneratedRoundName::fromJson($row['generated_name']),
                 textColor: RoundBadgeColor::text($color),
                 color: $color,
             );

@@ -70,20 +70,18 @@
     {% if form.visibility is defined %}
     <fieldset class="field">
         {{ include('form/_label.html.twig', {tag: 'legend', words: 'collections.form.who_sees'|trans}, with_context: false) }}
-        <div class="collection-visibility-cards">
-            {% for choice in form.visibility %}
-                {% set value = choice.vars.value %}
-                <label class="collection-type-card">
-                    <input type="radio" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ value }}"
-                           class="form-check-input" {{ choice.vars.checked ? 'checked' }}
-                           data-collection-form-target="visibility" data-action="change->collection-form#visibilityChanged">
-                    <span class="min-w-0">
-                        <span class="d-block fw-medium" data-collection-form-target="visibilityName"><i class="bi bi-{{ value == 'private' ? 'lock' : (value == 'public' ? 'eye' : 'people') }} me-1" aria-hidden="true"></i>{{ (organization_name is null ? choice.vars.label : 'organization_collection.visibility.' ~ value)|trans }}</span>
-                    </span>
-                </label>
-                {% do choice.setRendered %}
-            {% endfor %}
-        </div>
+        {% for choice in form.visibility %}
+            {{ include('form/_choice.html.twig', {
+                kind: 'circle',
+                id: choice.vars.id,
+                name: choice.vars.full_name,
+                value: choice.vars.value,
+                checked: choice.vars.checked,
+                words: (organization_name is null ? choice.vars.label : 'organization_collection.visibility.' ~ choice.vars.value)|trans,
+                input_attributes: {'data-collection-form-target': 'visibility', 'data-action': 'change->collection-form#visibilityChanged'},
+            }, with_context: false) }}
+            {% do choice.setRendered %}
+        {% endfor %}
         {{ form_errors(form.visibility) }}
 
         {% if form.players is defined %}

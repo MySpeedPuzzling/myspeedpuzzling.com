@@ -14292,7 +14292,7 @@ partner_finder:
         looking_for: "Co hledáš"
         looking_for_pair: "Parťáka do dvojice"
         looking_for_team: "Tým, ke kterému se přidat"
-        teams_of: "týmy po %size%"
+        teams_of: "Týmy po %size%."
         group_pair_hint: "Skupina hledá tým - dva už jsou dvojice."
         goal: "Jde mi o"
         strengths: "Silné stránky"

@@ -81,7 +81,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Use something else when:** it leads to another page (tabs), narrows a list (a filter), or the words are long (marks).
 - Periods have no icon: the same calendar three times tells nobody anything.
 
-### Choices in a form (`chl`, 26 December, being built)
+### Choices in a form (`chl`, 26 December, live)
 
 - **What:** big marks, one under another; round for one, square for several; the whole line can be tapped.
 - **Why this one:** ours: all answers are seen at once and are easy to hit.
@@ -89,6 +89,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   answer is right: the kinds of event in the wizard. Few of them, on a page, and the answer decides what comes next.
 - **The same question has one look:** ours: "who can see it" is big marks everywhere, also where two short words would fit the
   switch.
+- **The kinds of a collection stay boxes, in its window too:** it is the same question as on the page.
 - **Turned down:** boxes everywhere (tall, and in a window a box in a box); a field that opens a list (answers seen only
   after a tap, right for more than about eight); small buttons side by side (long German answers make an untidy pile).
 

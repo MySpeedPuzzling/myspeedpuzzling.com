@@ -18,23 +18,23 @@
             {{ include('form/_label.html.twig', {tag: 'legend', words: 'marketplace_events.form.field_label'|trans}, with_context: false) }}
             {% for choice in form.eventIds %}
                 {% set marketplace_event = events_by_id[choice.vars.value] ?? null %}
-                <div class="marketplace-events-form-check form-check">
-                    <input type="checkbox"
-                           class="form-check-input"
-                           id="{{ choice.vars.id }}"
-                           name="{{ choice.vars.full_name }}"
-                           value="{{ choice.vars.value }}"
-                           {% if choice.vars.checked %}checked{% endif %}>
-                    <label class="form-check-label" for="{{ choice.vars.id }}">
-                        <span class="marketplace-events-form-name">{{ choice.vars.label }}</span>
+                {% embed 'form/_choice.html.twig' with {
+                    id: choice.vars.id,
+                    name: choice.vars.full_name,
+                    value: choice.vars.value,
+                    checked: choice.vars.checked,
+                    words: choice.vars.label,
+                    marketplace_event: marketplace_event,
+                } only %}
+                    {% block more %}
                         {% if marketplace_event is not null %}
                             <span class="marketplace-events-form-meta">
                                 {{ event_dates(marketplace_event.dateFrom, marketplace_event.dateTo) }}
                                 {%- if marketplace_event.location %} · {% if marketplace_event.countryCode %}<span class="shadow-custom fi fi-{{ marketplace_event.countryCode.name }} me-1"></span>{% endif %}{{ marketplace_event.location }}{% endif %}
                             </span>
                         {% endif %}
-                    </label>
-                </div>
+                    {% endblock %}
+                {% endembed %}
                 {% do choice.setRendered() %}
             {% endfor %}
             {{ form_errors(form.eventIds) }}

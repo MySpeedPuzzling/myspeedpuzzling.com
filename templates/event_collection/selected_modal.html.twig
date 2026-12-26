@@ -14,10 +14,10 @@
                 {{ include('puzzle_selection/_hidden_inputs.html.twig', {selection: selection}, with_context: false) }}
                 <input type="hidden" name="confirmed" value="1">
                 {% if error %}<div class="mb-3" role="alert">{{ include('_notice.html.twig', {kind: 'problem', inside: true, text: error}, with_context = false) }}</div>{% endif %}
-                <fieldset class="ec-choices">
+                <fieldset class="field">
                     <legend class="visually-hidden">{{ 'event_collection.selected.choose'|trans }}</legend>
                     {% for collection in collections %}
-                        <label class="ec-choice"><input type="radio" class="form-check-input" name="eventCollection" value="{{ collection.collectionId }}" required{{ collection.collectionId == chosen_id ? ' checked' }}><span>{{ collection.home.displayName }}</span></label>
+                        {{ include('form/_choice.html.twig', {kind: 'circle', id: 'event-collection-' ~ collection.collectionId, name: 'eventCollection', value: collection.collectionId, checked: collection.collectionId == chosen_id, required: true, words: collection.home.displayName}, with_context: false) }}
                     {% endfor %}
                 </fieldset>
                 <p class="text-muted small">{{ 'event_collection.selected.help'|trans }}</p>

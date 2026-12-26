@@ -14,17 +14,19 @@
 {% elseif boxes is not empty %}
     <fieldset class="box-choice mb-3" data-action="change->puzzle-collection-form#boxPicked">
         {{ include('form/_label.html.twig', {tag: 'legend', words: question|trans}, with_context: false) }}
-        <label class="box-choice-option">
-            <input type="radio" class="form-check-input" name="box" value="" {{ chosen is null ? 'checked' }}>
-            <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true"></span>
-            <span class="box-choice-text"><b>{{ 'puzzle_box.choice.just_this'|trans }}</b><span>{{ puzzle.puzzleName }}</span></span>
-        </label>
+        {% embed 'form/_choice.html.twig' with {kind: 'circle', class: 'box-choice-line', id: 'box-choice-one', name: 'box', value: '', checked: chosen is null, puzzle: puzzle} only %}
+            {% block words %}
+                <span class="box-choice-picture"{% if puzzle.puzzleImage is not null %} style="background-image: url('{{ puzzle.puzzleImage|thumbnail('puzzle_small')|e('css') }}')"{% endif %} aria-hidden="true"></span>
+                <span class="box-choice-text"><b>{{ 'puzzle_box.choice.just_this'|trans }}</b> <span>{{ puzzle.puzzleName }}</span></span>
+            {% endblock %}
+        {% endembed %}
         {% for box in boxes %}
-            <label class="box-choice-option">
-                <input type="radio" class="form-check-input" name="box" value="{{ box.boxId }}" {{ chosen is not null and chosen.boxId == box.boxId ? 'checked' }}>
-                {{ include('puzzle/_box_mini.html.twig', {box: box}, with_context = false) }}
-                <span class="box-choice-text"><b>{{ 'puzzle_box.choice.whole'|trans }}</b><span>{{ box.name }}, {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span></span>
-            </label>
+            {% embed 'form/_choice.html.twig' with {kind: 'circle', class: 'box-choice-line', id: 'box-choice-' ~ box.boxId, name: 'box', value: box.boxId, checked: chosen is not null and chosen.boxId == box.boxId, box: box} only %}
+                {% block words %}
+                    {{ include('puzzle/_box_mini.html.twig', {box: box}, with_context = false) }}
+                    <span class="box-choice-text"><b>{{ 'puzzle_box.choice.whole'|trans }}</b> <span>{{ box.name }}, {{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span></span>
+                {% endblock %}
+            {% endembed %}
         {% endfor %}
     </fieldset>
 {% endif %}

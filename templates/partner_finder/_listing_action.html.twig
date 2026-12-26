@@ -79,14 +79,17 @@
                     <input type="hidden" name="return" value="{{ finder_url }}">
 
                     {% if row.lookingFor|length > 1 %}
-                        <fieldset class="pf-contact-kinds">
+                        <fieldset class="mb-2">
                             {{ include('form/_label.html.twig', {tag: 'legend', words: 'partner_finder.listing.contact_as'|trans}, with_context: false) }}
+                            {% set kind_options = [] %}
                             {% for kind in row.lookingFor %}
-                                <label class="pf-contact-kind">
-                                    <input type="radio" class="form-check-input" name="kind" value="{{ kind.value }}"{{ loop.first ? ' checked' }}>
-                                    <span>{{ ('partner_finder.listing.contact_as_' ~ kind.value)|trans }}</span>
-                                </label>
+                                {% set kind_options = kind_options|merge([{
+                                    label: ('partner_finder.listing.contact_as_' ~ kind.value)|trans,
+                                    selected: loop.first,
+                                    input: {id: 'pf-kind-' ~ row.listingId ~ '-' ~ kind.value, name: 'kind', value: kind.value},
+                                }]) %}
                             {% endfor %}
+                            {{ include('_seg_switch.html.twig', {role: false, wide: true, options: kind_options}, with_context = false) }}
                         </fieldset>
                     {% else %}
                         <input type="hidden" name="kind" value="{{ (row.lookingFor|first).value }}">

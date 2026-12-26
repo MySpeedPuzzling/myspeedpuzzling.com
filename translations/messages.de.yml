@@ -14293,7 +14293,7 @@ partner_finder:
         looking_for: "Gesucht"
         looking_for_pair: "Ein Paar-Partner"
         looking_for_team: "Ein Team zum Mitmachen"
-        teams_of: "%size%er-Teams"
+        teams_of: "%size%er-Teams."
         group_pair_hint: "Eine Gruppe sucht ein Team - zu zweit seid ihr schon ein Paar."
         goal: "Mein Ziel"
         strengths: "Stärken"

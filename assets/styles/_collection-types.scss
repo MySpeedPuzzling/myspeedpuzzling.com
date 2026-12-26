@@ -73,16 +73,10 @@
 }
 
 // Two columns also at 375 px; seven cards fit (the Wishlist comes second, step 1c)
-.collection-type-cards,
-.collection-visibility-cards {
+.collection-type-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .5rem;
-}
-
-.collection-visibility-cards {
-    // One under the other: side by side "Only people I choose" wraps to three lines in the modal
-    grid-template-columns: minmax(0, 1fr);
 }
 
 .collection-type-card {

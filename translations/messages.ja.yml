@@ -14284,7 +14284,7 @@ partner_finder:
         looking_for: "探しているもの"
         looking_for_pair: "ペアのパートナー"
         looking_for_team: "参加できるチーム"
-        teams_of: "%size%人チーム"
+        teams_of: "%size%人チーム。"
         group_pair_hint: "グループはチームを探します。2人のグループはすでにペアです。"
         goal: "目標"
         strengths: "得意なこと"

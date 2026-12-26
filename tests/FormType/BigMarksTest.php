@@ -57,13 +57,13 @@ final class BigMarksTest extends KernelTestCase
         'PuzzleRecordFormType',
     ];
 
-    // Groups of a player's form written by hand in their templates. A new group gets `'big_marks' => true`
+    // Groups written by hand in their templates, there with form/_choice.html.twig. A new group gets `'big_marks' => true`
     private const array BY_HAND = [
         'AddToSellSwapListFormType' => 1, // the events of an offer
-        'CollectionFormType' => 4, // its kind, look and who can see it
+        'CollectionFormType' => 4, // its kind (boxes), icon, colour, and who can see it
         'GalleryFormType' => 1, // who can see it
         'MessagingSettingsFormType' => 1, // big marks from push/_settings_macros.html.twig
-        'PartnerListingFormType' => 4,
+        'PartnerListingFormType' => 3, // a switch, big marks, and the strengths as chips
     ];
 
     public function testEveryGroupOfAPlayersFormHasBigMarks(): void

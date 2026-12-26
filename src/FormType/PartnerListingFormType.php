@@ -89,6 +89,7 @@ final class PartnerListingFormType extends AbstractType
             'label' => 'partner_finder.form.goal',
             'field_mark' => FieldMark::Optional,
             'expanded' => true,
+            'big_marks' => true,
             'required' => false,
             'placeholder' => false,
             'choice_label' => static fn (PartnerGoal $goal): string => $goal->translationKey(),

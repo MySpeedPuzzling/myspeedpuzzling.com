@@ -1,7 +1,7 @@
 {#
     The listing form's fields (docs/features/partner-finder.md, "Listing yourself") - shared by the modal and the full
-    page. Choices render as chips / a segmented control on real radio and checkbox inputs, so the form works without
-    JavaScript; partner_listing_form_controller.js shows the group fields only for a group, keeps "a pair partner" off for
+    page. "I am" is a switch, "looking for" and "goal" are big marks, the strengths chips - all on real radio and
+    checkbox inputs, so the form works without JavaScript; partner_listing_form_controller.js shows the group fields only for a group, keeps "a pair partner" off for
     a group and counts the note; partner_strengths_controller.js turns "your own" into chips; partner_co_members_controller.js
     is the group's "Who's with you" picker.
     Inputs: form, offer (PartnerFinderOffer), editing (bool), registration_managed (bool), custom_suggestions (list<string>),
@@ -85,19 +85,22 @@
 
     <fieldset class="field" id="{{ form.lookingFor.vars.id }}"{% if form.lookingFor.vars.errors|length > 0 %} aria-describedby="{{ _self.wrong(form.lookingFor) }}"{% endif %}>
         {{ form_label(form.lookingFor) }}
-        <div class="pf-choices">
-            {% for child in form.lookingFor %}
-                <label class="pf-choice">
-                    <input type="checkbox" class="pf-choice-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{{ child.vars.checked ? ' checked' }}
-                        data-partner-listing-form-target="kind" data-kind="{{ child.vars.value }}">
-                    <span>
-                        {{- child.vars.label|trans -}}
-                        {%- if child.vars.value == 'team' and team_size %} <small>· {{ 'partner_finder.form.teams_of'|trans({'%size%': team_size}) }}</small>{% endif -%}
-                    </span>
-                </label>
-                {% do child.setRendered %}
-            {% endfor %}
-        </div>
+        {% for child in form.lookingFor %}
+            {{ include('form/_choice.html.twig', {
+                id: child.vars.id,
+                name: child.vars.full_name,
+                value: child.vars.value,
+                checked: child.vars.checked,
+                words: child.vars.label|trans,
+                help: child.vars.value == 'team' and team_size ? 'partner_finder.form.teams_of'|trans({'%size%': team_size}) : null,
+                input_attributes: {
+                    class: form.lookingFor.vars.errors|length > 0 ? ['is-invalid'] : [],
+                    'data-partner-listing-form-target': 'kind',
+                    'data-kind': child.vars.value,
+                },
+            }, with_context: false) }}
+            {% do child.setRendered %}
+        {% endfor %}
         {% do form.lookingFor.setRendered %}
         {% if has_group %}
             <p class="form-text mb-0" data-partner-listing-form-target="pairHint" hidden>{{ 'partner_finder.form.group_pair_hint'|trans }}</p>
@@ -105,20 +108,7 @@
         {{ form_errors(form.lookingFor) }}
     </fieldset>
 
-    <fieldset class="field" id="{{ form.goal.vars.id }}">
-        {{ form_label(form.goal) }}
-        <div class="pf-choices">
-            {% for child in form.goal %}
-                <label class="pf-choice">
-                    <input type="radio" class="pf-choice-input" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" value="{{ child.vars.value }}"{{ child.vars.checked ? ' checked' }}>
-                    <span>{{ child.vars.label|trans }}</span>
-                </label>
-                {% do child.setRendered %}
-            {% endfor %}
-        </div>
-        {% do form.goal.setRendered %}
-        {{ form_errors(form.goal) }}
-    </fieldset>
+    {{ form_row(form.goal) }}
 
     <fieldset class="field" id="{{ form.strengths.vars.id }}" data-controller="partner-strengths"
         data-partner-strengths-max-presets-value="{{ constant('SpeedPuzzling\\Web\\Results\\PartnerStrengthsNormalized::MAX_PRESETS') }}"

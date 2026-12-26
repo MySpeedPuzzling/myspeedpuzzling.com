@@ -309,33 +309,6 @@
     }
 }
 
-.ec-choices {
-    display: grid;
-    gap: .25rem;
-    margin-bottom: .75rem;
-}
-
-.ec-choice {
-    display: flex;
-    align-items: center;
-    gap: .625rem;
-    min-height: 44px;
-    padding: .375rem .75rem;
-    border: 1px solid $ev-line;
-    border-radius: .625rem;
-    cursor: pointer;
-
-    > .form-check-input {
-        flex: none;
-        margin: 0;
-    }
-
-    &:has(:checked) {
-        @include line-chosen;
-        background: $ev-coral-soft;
-    }
-}
-
 .ec-picker-from {
     display: flex;
     gap: .5rem;

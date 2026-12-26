@@ -48,7 +48,7 @@ final class SellSwapListingEventFieldTest extends WebTestCase
         // The same locale-aware date as every other marketplace-at-events label (event_dates())
         $fair = self::getContainer()->get(GetMarketplaceEvents::class)->byId(MarketplaceEventFixture::COMPETITION_SWAP_FAIR);
         $fairDates = self::getContainer()->get(EventDateFormatter::class)->format($fair->dateFrom, $fair->dateTo, 'en');
-        $fairMeta = $crawler->filter(sprintf('%s[value="%s"]', self::FIELD, MarketplaceEventFixture::COMPETITION_SWAP_FAIR))->closest('.form-check')?->filter('.marketplace-events-form-meta');
+        $fairMeta = $crawler->filter(sprintf('%s[value="%s"]', self::FIELD, MarketplaceEventFixture::COMPETITION_SWAP_FAIR))->closest('.field-choice')?->filter('.marketplace-events-form-meta');
         self::assertNotNull($fairMeta);
         self::assertStringStartsWith($fairDates . ' · ', trim(preg_replace('/\s+/', ' ', $fairMeta->text()) ?? ''));
         self::assertStringContainsString('Going somewhere else too?', $crawler->filter('.marketplace-events-form-hint')->text());

@@ -763,6 +763,7 @@ loading_place:
     "preview_full": "Votre sélection est complète - rien n'a été ajouté."
     "preview_nothing_new": "Ils sont déjà tous dans votre sélection."
     "clear_failed": "La sélection n'a pas pu être vidée. Veuillez réessayer."
+    "changed_since": "Quelque chose a changé entre-temps. Veuillez appuyer encore une fois pour vider."
   "empty":
     "solo":
       "title": "Avec qui voulez-vous vous comparer ?"
@@ -8391,7 +8392,6 @@ private_profile_viewers:
     empty: "Personne n’est encore sur la liste"
     remove: "Retirer"
     added: "C'est fait. Ils voient maintenant votre profil et vos résultats."
-    removed: "Retiré. Ils vous voient à nouveau comme un Puzzleur masqué."
     limit_reached: "Vous pouvez permettre à %limit% joueurs au maximum de voir votre profil privé."
     manage: "Choisir qui peut me voir"
     manage_help: "Laissez des amis choisis voir votre nom, votre profil et vos résultats tout en restant masqué pour les autres."
@@ -10961,7 +10961,6 @@ collection_sharing:
     private_profile_link: "Qui peut voir mon profil"
     remove: "Retirer"
     remove_label: "Retirer %name%"
-    removed: "Retiré. Cette personne ne peut plus ouvrir cette collection."
     shared_with_you: "Partagée avec vous"
     short_title: "Qui peut la voir"
     status:
@@ -22026,7 +22025,6 @@ gallery_sharing:
     private_profile: "Votre profil est privé. Les personnes ici n’ouvrent cette galerie que si elles sont aussi sur la liste de qui peut voir votre profil."
     add_help: "Cherchez par nom ou code de joueur. Personne n’est prévenu."
     added: "Ajouté à la liste."
-    removed: "Retiré. Cette personne ne peut plus ouvrir cette galerie."
     limit_reached: "Cette galerie est partagée avec %limit% personnes, le maximum possible. Retirez quelqu’un pour en ajouter un autre."
     limit_note: "Une galerie peut être partagée avec %limit% personnes au plus."
     wont_see: "%name% ne la verra pas : votre profil est privé et %name% n’est pas sur votre liste."
@@ -26906,3 +26904,14 @@ removal:
         photos: "des photos"
         copies: "plusieurs exemplaires"
         own_fields: "des informations dans vos propres champs"
+    person:
+        left_list: "%name% n'est plus sur la liste"
+        left_list_unnamed: "Retiré de la liste"
+        back_on_list: "%name% est de retour sur la liste"
+        back_unnamed: "C'est fait, tout est comme avant"
+        left_favorites: "%name% n'est plus dans vos favoris"
+        back_in_favorites: "%name% est de retour dans vos favoris"
+        left_comparison: "%name% n'est plus dans votre comparaison"
+        back_in_comparison: "%name% est de retour dans votre comparaison"
+        comparison_cleared: "La sélection est de nouveau vide"
+        all_back_in_comparison: "Tout le monde est de retour dans la sélection"

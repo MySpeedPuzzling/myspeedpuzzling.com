@@ -59,14 +59,16 @@
         <span class="cmp-capline__count" data-testid="comparison-cap">{{ 'comparison.line_up.count'|trans({'%count%': this.lineUpCount, '%cap%': this.cap}) }}</span>
         {% if this.clearableCount > 0 and not this.isPreview %}
             <span aria-hidden="true">·</span>
-            {# Asks first, in the site's own question (assets/question.js) #}
+            {# At once, with Undo in the message; asks first (assets/question.js) when somebody could not come back #}
             <button type="button" class="link-button link-button--quiet" title="{{ 'comparison.line_up.clear_title'|trans }}"
                 data-action="live#action" data-live-action-param="clear"
+                {%- if this.clearAsking %}
+                data-live-asked-param="true"
                 data-turbo-confirm="{{ 'comparison.line_up.clear_confirm'|trans({'%count%': this.clearableCount}) }}"
                 data-native-confirm-button="{{ 'comparison.line_up.clear_yes'|trans }}"
                 data-native-confirm-style="destructive"
                 onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()"
-                data-testid="comparison-clear">
+                {%- elseif is_native_app() %} data-native-haptic="light"{% endif %} data-testid="comparison-clear">
                 {{- 'comparison.line_up.clear'|trans -}}
             </button>
         {% endif %}

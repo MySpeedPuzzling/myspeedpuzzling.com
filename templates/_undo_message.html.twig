@@ -1,0 +1,11 @@
+{#
+    The floating message with Undo as plain markup, for a Live component: it hands it to the page with the browser event `toast:show`
+    ({html: …}, toast_controller.js). A Turbo Stream includes _toast_stream.html.twig instead.
+
+    Parameters: message, undo (null|UndoOffer)
+#}
+{% set action = null %}
+{% if undo is not null %}
+    {% set action %}{{ include('_undo_form.html.twig', {undo: undo}, with_context = false) }}{% endset %}
+{% endif %}
+{{ include('_floating_message.html.twig', {message: message, type: 'success', action: action}, with_context = false) }}

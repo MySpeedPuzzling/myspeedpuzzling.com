@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\ComparisonSubject;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\ComparisonSubjectNotFound;
@@ -61,6 +62,18 @@ readonly final class ComparisonSubjectRepository
             ->getResult();
 
         return $subjects;
+    }
+
+    /**
+     * A row that comes back keeps its old id (the line-up is sorted by the day and the id) - a new one when it is taken.
+     */
+    public function freeId(string $oldId): UuidInterface
+    {
+        if (Uuid::isValid($oldId) === false || $this->entityManager->find(ComparisonSubject::class, $oldId) !== null) {
+            return Uuid::uuid7();
+        }
+
+        return Uuid::fromString($oldId);
     }
 
     public function save(ComparisonSubject $subject): void

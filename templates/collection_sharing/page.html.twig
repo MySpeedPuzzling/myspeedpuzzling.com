@@ -90,10 +90,11 @@
         {% endif %}
     </div>
 
-    {{ include('_part_head.html.twig', {title: 'collection_sharing.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
+    <div id="people-list-head">{{ include('people_list/_head.html.twig', {list: 'collection', count: viewers|length}, with_context = false) }}</div>
 
+    <div id="people-list">
     {% if viewers is empty %}
-        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'collection-sharing-empty'}, with_context = false) }}
+        {{ include('people_list/_empty.html.twig', {list: 'collection'}, with_context = false) }}
     {% else %}
         {% if collection_id is not null %}
             <p class="fs-sm text-muted mb-2" data-testid="collection-sharing-level-help">{{ (can_add ? 'collection_sharing.level.help' : 'collection_sharing.level.paused')|trans }}</p>
@@ -101,9 +102,9 @@
         <ul class="card list-group list-group-flush" data-testid="collection-sharing-list">
             {% for viewer in viewers %}
                 {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
-                {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
+                {% set viewer_name = person_on_list(viewer.playerName, viewer.playerCode, viewer.isPrivate) %}
                 {% set note %}{% if not viewer.seesProfile %}<span class="player-line__warning" data-testid="collection-sharing-not-on-profile-list">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'collection_sharing.not_on_profile_list'|trans }}</span>{% endif %}{% endset %}
-                <li class="list-group-item d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between pt-2 pb-3 pb-sm-2 gap-2">
+                <li id="person-{{ viewer.playerId }}" class="list-group-item d-flex flex-wrap flex-sm-nowrap align-items-center justify-content-between pt-2 pb-3 pb-sm-2 gap-2">
                     {{ include('_player_line.html.twig', {player: viewer, link_hidden: false, hidden_testid: 'collection-sharing-masked', note: note, class: 'collection-sharing-person'}, with_context = false) }}
                     {% if collection_id is not null %}
                         {# What the person may do (docs/features/collections/types-and-look.md "Adding together"); without a membership only taking it back #}
@@ -126,5 +127,6 @@
         </ul>
         <p class="fs-xs text-muted mt-2">{{ 'collection_sharing.limit_note'|trans({'%limit%': limit}) }}</p>
     {% endif %}
+    </div>
 </div>
 {% endblock %}

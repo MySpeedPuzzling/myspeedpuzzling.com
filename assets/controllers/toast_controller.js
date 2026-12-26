@@ -36,10 +36,17 @@ const openLayers = () => [...document.querySelectorAll(LAYERS)].filter((layer) =
 // An Undo in a list. The one of the puzzle page's switches is theirs (puzzle_toggles_controller.js)
 const isUndo = (form) => form instanceof HTMLFormElement && form.matches('form[data-undo]:not([data-puzzle-toggle])');
 
+const drawn = (html) => {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+
+    return template.content;
+};
+
 /**
  * The one floating message of the page (DESIGN.md "The Message Rule", templates/_floating_message.html.twig): on <body>,
  * the messages arrive in #toast-container from a Turbo Stream (_toast_stream.html.twig), from say() (floating_message.js),
- * as a `toast:show` event ({message, type}) or with the page (a flash message, base.html.twig).
+ * as a `toast:show` event ({message, type}, or {html}: drawn by the server, with Undo) or with the page (a flash message, base.html.twig).
  *
  * - One at a time: a newer message takes the place of the older one. One that offers Undo never waits for its turn: by then
  *   the Undo on the screen would be of the change before.
@@ -62,7 +69,7 @@ export default class extends Controller {
         this.current = null;
         this.waiting = [];
         this.broughtByPage = [];
-        this.onShow = (event) => this.containerTarget.append(buildMessage(event.detail.message, event.detail.type));
+        this.onShow = ({ detail }) => this.containerTarget.append(detail.html ? drawn(detail.html) : buildMessage(detail.message, detail.type));
         // A page kept by the browser or by the apps' page cache must not say it again on Back
         this.onLeave = () => this.clear();
         // On the window: a mouse pressed on the message can be let go beside it

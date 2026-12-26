@@ -9,10 +9,8 @@ use SpeedPuzzling\Web\Message\ShareCollectionWith;
 use SpeedPuzzling\Web\Message\StopSharingCollectionWith;
 use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Results\CollectionViewerOverview;
-use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The people of "Only people I choose" right in the collection form (docs/features/collections/types-and-look.md,
@@ -24,7 +22,7 @@ readonly final class CollectionPeople
     public function __construct(
         private GetCollectionViewers $getCollectionViewers,
         private MessageBusInterface $messageBus,
-        private TranslatorInterface $translator,
+        private PeopleWords $peopleWords,
     ) {
     }
 
@@ -38,9 +36,7 @@ readonly final class CollectionPeople
     {
         return array_map(fn (CollectionViewerOverview $viewer): array => [
             'value' => $viewer->playerId,
-            'text' => '<span>' . htmlspecialchars($viewer->isPrivate
-                ? $this->translator->trans('secret_puzzler_name') . ' #' . strtoupper($viewer->playerCode)
-                : PlayerDisplayName::of($viewer->playerName, $viewer->playerCode)) . '</span>',
+            'text' => '<span>' . htmlspecialchars($this->peopleWords->onList($viewer->playerName, $viewer->playerCode, $viewer->isPrivate)) . '</span>',
         ], $this->getCollectionViewers->of($ownerId, $collectionId));
     }
 

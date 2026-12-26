@@ -716,6 +716,7 @@ loading_place:
     "preview_full": "Deine Aufstellung ist voll – nichts wurde hinzugefügt."
     "preview_nothing_new": "Alle sind bereits in deiner Aufstellung."
     "clear_failed": "Die Aufstellung konnte nicht geleert werden. Bitte versuche es erneut."
+    "changed_since": "Inzwischen hat sich etwas geändert. Bitte tippe noch einmal auf Leeren."
   "empty":
     "solo":
       "title": "Mit wem möchtest du dich vergleichen?"
@@ -8319,7 +8320,6 @@ private_profile_viewers:
     empty: "Noch steht niemand auf der Liste"
     remove: "Entfernen"
     added: "Erledigt. Diese Spieler sehen jetzt dein Profil und deine Ergebnisse."
-    removed: "Entfernt. Für diesen Spieler bist du wieder ein Versteckter Puzzler."
     limit_reached: "Du kannst dein privates Profil höchstens %limit% Spielern zeigen."
     manage: "Auswählen, wer mich sehen kann"
     manage_help: "Lass ausgewählte Freunde deinen Namen, dein Profil und deine Ergebnisse sehen, während du für alle anderen verborgen bleibst."
@@ -10874,7 +10874,6 @@ collection_sharing:
     private_profile_link: "Wer mein Profil sehen kann"
     remove: "Entfernen"
     remove_label: "%name% entfernen"
-    removed: "Entfernt. Diese Person kann die Sammlung nicht mehr öffnen."
     shared_with_you: "Mit dir geteilt"
     short_title: "Wer sie sehen kann"
     status:
@@ -22030,7 +22029,6 @@ gallery_sharing:
     private_profile: "Dein Profil ist privat. Die Personen hier öffnen diese Galerie nur, wenn sie auch auf der Liste stehen, wer dein Profil sehen darf."
     add_help: "Suche nach Name oder Spielercode. Niemand wird benachrichtigt."
     added: "Zur Liste hinzugefügt."
-    removed: "Entfernt. Die Galerie lässt sich für diese Person nicht mehr öffnen."
     limit_reached: "Diese Galerie ist mit %limit% Personen geteilt, mehr geht nicht. Entferne jemanden, um jemand anderen hinzuzufügen."
     limit_note: "Eine Galerie kann mit bis zu %limit% Personen geteilt werden."
     wont_see: "%name% sieht sie nicht: Dein Profil ist privat und %name% steht nicht auf deiner Liste."
@@ -26910,3 +26908,14 @@ removal:
         photos: "Fotos"
         copies: "mehrere Exemplare"
         own_fields: "eigene Felder"
+    person:
+        left_list: "%name% ist nicht mehr auf der Liste"
+        left_list_unnamed: "Von der Liste entfernt"
+        back_on_list: "%name% ist wieder auf der Liste"
+        back_unnamed: "Erledigt, alles ist wie vorher"
+        left_favorites: "%name% ist nicht mehr in deinen Favoriten"
+        back_in_favorites: "%name% ist wieder in deinen Favoriten"
+        left_comparison: "%name% ist nicht mehr in deinem Vergleich"
+        back_in_comparison: "%name% ist wieder in deinem Vergleich"
+        comparison_cleared: "Die Aufstellung ist wieder leer"
+        all_back_in_comparison: "Alle sind wieder in der Aufstellung"

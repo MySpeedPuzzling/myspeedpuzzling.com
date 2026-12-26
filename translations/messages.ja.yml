@@ -1397,6 +1397,7 @@ competition_referees:
     "preview_full": "比較リストがいっぱいのため、何も追加されませんでした。"
     "preview_nothing_new": "すべてすでに比較リストに入っています。"
     "clear_failed": "比較リストをクリアできませんでした。もう一度お試しください。"
+    "changed_since": "その間に変更がありました。もう一度クリアをタップしてください。"
   "empty":
     "solo":
       "title": "誰と比べますか？"
@@ -8309,7 +8310,6 @@ private_profile_viewers:
     empty: "リストにはまだ誰もいません"
     remove: "削除"
     added: "完了しました。相手にあなたのプロフィールと結果が表示されるようになりました。"
-    removed: "削除しました。相手には再び「秘密のパズラー」として表示されます。"
     limit_reached: "非公開プロフィールを見せられるのは最大%limit%人までです。"
     manage: "自分を見られる人を選ぶ"
     manage_help: "選んだ友達にだけ名前、プロフィール、結果を見せ、それ以外の人からは隠れたままにできます。"
@@ -10865,7 +10865,6 @@ collection_sharing:
     private_profile_link: "私のプロフィールを見られる人"
     remove: "削除"
     remove_label: "%name%を削除"
-    removed: "削除しました。相手はこのコレクションを開けなくなりました。"
     shared_with_you: "あなたと共有中"
     short_title: "見られる人"
     status:
@@ -22022,7 +22021,6 @@ gallery_sharing:
     private_profile: "プロフィールが非公開です。ここにいる人がこのギャラリーを開けるのは、プロフィールを見られる人のリストにも入っている場合だけです。"
     add_help: "名前またはプレイヤーコードで検索。通知は届きません。"
     added: "リストに追加しました。"
-    removed: "削除しました。このギャラリーはもう開けません。"
     limit_reached: "このギャラリーは上限の%limit%人と共有しています。追加するには誰かを削除してください。"
     limit_note: "ギャラリーは最大%limit%人と共有できます。"
     wont_see: "%name%さんには表示されません。プロフィールが非公開で、%name%さんがリストに入っていないためです。"
@@ -26902,3 +26900,14 @@ removal:
         photos: "写真"
         copies: "複数の所有数"
         own_fields: "自分の項目の内容"
+    person:
+        left_list: "%name%さんをリストから外しました"
+        left_list_unnamed: "リストから外しました"
+        back_on_list: "%name%さんをリストに戻しました"
+        back_unnamed: "元に戻しました"
+        left_favorites: "%name%さんをお気に入りから外しました"
+        back_in_favorites: "%name%さんをお気に入りに戻しました"
+        left_comparison: "%name%を比較から外しました"
+        back_in_comparison: "%name%を比較に戻しました"
+        comparison_cleared: "比較リストを空にしました"
+        all_back_in_comparison: "全員を比較リストに戻しました"

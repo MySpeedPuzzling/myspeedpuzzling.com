@@ -522,6 +522,11 @@
             {% for added in app.request.hasPreviousSession ? app.flashes(comparison_added_flash) : [] %}
                 {% set floating_flashes = floating_flashes|merge([{type: 'success', message: added.message, link_url: path('comparison', added.kind ? {kind: added.kind} : {}), link_label: 'comparison_entry.flash.open'|trans}]) %}
             {% endfor %}
+            {# "Kateřina is no longer in your favorites" + Undo, after a redirect (UndoOffer::flash()) #}
+            {% for gone in app.request.hasPreviousSession and app.request.isMethodSafe ? app.flashes(constant('SpeedPuzzling\\Web\\Value\\UndoOffer::FLASH')) : [] %}
+                {% set undo_form %}{{ include('_undo_form.html.twig', {undo: gone.undo}, with_context = false) }}{% endset %}
+                {% set floating_flashes = floating_flashes|merge([{type: 'success', message: gone.message, action: undo_form}]) %}
+            {% endfor %}
 
             {% block full_content %}
                 <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">

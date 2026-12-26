@@ -767,6 +767,7 @@ comparison:
         preview_full: "Tvoje sestava je plná – nic se nepřidalo."
         preview_nothing_new: "Všichni už ve tvé sestavě jsou."
         clear_failed: "Sestavu se nepodařilo vyprázdnit. Zkus to prosím znovu."
+        changed_since: "Mezitím se něco změnilo. Klepni prosím na vymazání ještě jednou."
     empty:
         solo:
             title: "S kým se chceš porovnat?"
@@ -8399,7 +8400,6 @@ private_profile_viewers:
     empty: "Na seznamu zatím nikdo není"
     remove: "Odebrat"
     added: "Hotovo. Teď vidí tvůj profil a výsledky."
-    removed: "Odebráno. Znovu tě vidí jako Utajeného Puzzlera."
     limit_reached: "Svůj soukromý profil můžeš zpřístupnit nejvýše %limit% hráčům."
     manage: "Vybrat, kdo mě vidí"
     manage_help: "Umožni vybraným přátelům vidět tvoje jméno, profil a výsledky, zatímco před ostatními zůstaneš v utajení."
@@ -10965,7 +10965,6 @@ collection_sharing:
     private_profile_link: "Kdo vidí můj profil"
     remove: "Odebrat"
     remove_label: "Odebrat hráče %name%"
-    removed: "Odebráno. Tuhle sbírku už neotevře."
     shared_with_you: "Sdíleno s tebou"
     short_title: "Kdo ji vidí"
     status:
@@ -22029,7 +22028,6 @@ gallery_sharing:
     private_profile: "Tvůj profil je soukromý. Lidé tady galerii otevřou, jen když jsou i na seznamu těch, kdo vidí tvůj profil."
     add_help: "Hledej podle jména nebo kódu hráče. Nikomu nepřijde upozornění."
     added: "Přidáno na seznam."
-    removed: "Odebráno. Galerii už neotevře."
     limit_reached: "Tahle galerie je sdílená s %limit% lidmi, víc to nejde. Někoho odeber, abys mohl(a) přidat dalšího."
     limit_note: "Galerii můžeš sdílet až s %limit% lidmi."
     wont_see: "%name% ji neuvidí: tvůj profil je soukromý a %name% není na tvém seznamu."
@@ -26910,3 +26908,14 @@ removal:
         photos: "fotky"
         copies: "víc kusů"
         own_fields: "vlastní pole"
+    person:
+        left_list: "%name% už na seznamu není"
+        left_list_unnamed: "Odebráno ze seznamu"
+        back_on_list: "%name% je zpátky na seznamu"
+        back_unnamed: "Hotovo, je to zase jako předtím"
+        left_favorites: "%name% už není v tvých oblíbených"
+        back_in_favorites: "%name% je zpátky v tvých oblíbených"
+        left_comparison: "%name% už není ve tvém porovnání"
+        back_in_comparison: "%name% je zpátky ve tvém porovnání"
+        comparison_cleared: "Sestava je zase prázdná"
+        all_back_in_comparison: "Všichni jsou zpátky v sestavě"

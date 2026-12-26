@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CanNotRemoveYourselfFromComparison;
+use Closure;
 use SpeedPuzzling\Web\Exceptions\ComparisonLineUpFull;
 use SpeedPuzzling\Web\Exceptions\ComparisonSubjectNotAvailable;
 use SpeedPuzzling\Web\Exceptions\ComparisonSubjectNotFound;
@@ -26,6 +27,8 @@ use SpeedPuzzling\Web\Results\ComparisonSubject;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleListInsights;
 use SpeedPuzzling\Web\Services\ComparisonBuilder;
+use SpeedPuzzling\Web\Services\ComparisonUndoOffer;
+use SpeedPuzzling\Web\Services\PeopleWords;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
@@ -44,6 +47,7 @@ use SpeedPuzzling\Web\Value\FilterPill;
 use SpeedPuzzling\Web\Value\KeptRows;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -54,9 +58,11 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
+use Twig\Environment;
 
 /**
  * The compare page (docs/features/player-comparison.md): the viewer's persistent line-up of one kind (Solo, Pairs or
@@ -82,6 +88,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class Comparison
 {
     use DefaultActionTrait;
+    use ComponentToolsTrait;
 
     public const string TAB_PUZZLES = 'puzzles';
 
@@ -268,6 +275,9 @@ final class Comparison
 
     private bool $loaded = false;
 
+    /** "Clear" was tapped, but somebody could not come back: this answer's button asks */
+    private bool $undoRefused = false;
+
     private null|string $viewerId = null;
 
     /** @var array<string, ComparisonSubject> */
@@ -289,6 +299,9 @@ final class Comparison
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly TranslatorInterface $translator,
         private readonly RequestedKeptRows $requestedKeptRows,
+        private readonly PeopleWords $peopleWords,
+        private readonly ComparisonUndoOffer $comparisonUndoOffer,
+        private readonly Environment $twig,
     ) {
         $this->criteria = ComparisonCriteria::fromUserInput(0, false);
     }
@@ -506,8 +519,17 @@ final class Comparison
             return;
         }
 
+        [$item, $lineUp] = $this->lineUpOf($profile->playerId, static fn (ComparisonLineUpItem $item): bool => $item->rowId === strtolower($rowId));
+
         try {
             $this->messageBus->dispatch(new RemoveComparisonSubject($profile->playerId, $rowId));
+
+            if ($item !== []) {
+                $this->say(
+                    $this->peopleWords->leftComparison($this->nameInRow($profile->playerId, $item[0]->ref)),
+                    $this->comparisonUndoOffer->of($profile->playerId, $item, $lineUp, returnUrl: null, onComparePage: true),
+                );
+            }
         } catch (CanNotRemoveYourselfFromComparison) {
             $this->notice = 'comparison.notice.cannot_remove_self';
         } catch (ComparisonSubjectNotFound) {
@@ -522,10 +544,11 @@ final class Comparison
     }
 
     /**
-     * Throws the shown line-up away (the active kind) - in Solo you stay, with nobody to compare with. The button asks first
+     * Throws the shown line-up away (the active kind) - in Solo you stay, with nobody to compare with. At once, with Undo; the button
+     * asks first when somebody could not come back (isClearAsking())
      */
     #[LiveAction]
-    public function clear(): void
+    public function clear(#[LiveArg] bool $asked = false): void
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
         $kind = ComparisonKind::tryFrom((string) $this->kind);
@@ -535,8 +558,25 @@ final class Comparison
             return;
         }
 
+        [$leaving, $lineUp] = $this->lineUpOf($profile->playerId, static fn (ComparisonLineUpItem $item): bool => $item->kind === $kind && ($kind !== ComparisonKind::Solo || $item->isSelf === false));
+
+        if ($leaving === []) {
+            return;
+        }
+
+        $undo = $this->comparisonUndoOffer->of($profile->playerId, $leaving, $lineUp, returnUrl: null, onComparePage: true);
+
+        if ($undo === null && $asked === false) {
+            // Somebody left the site or went private since the page was drawn: the button that is drawn now asks
+            $this->notice = 'comparison.notice.changed_since';
+            $this->undoRefused = true;
+
+            return;
+        }
+
         try {
             $this->messageBus->dispatch(new ClearComparisonLineUp($profile->playerId, $kind));
+            $this->say($this->peopleWords->comparisonCleared(), $undo);
             $this->swap = null;
             $this->highlightA = null;
             $this->highlightB = null;
@@ -623,6 +663,16 @@ final class Comparison
     }
 
     // --- Template helpers --------------------------------------------------------------------------------------------
+
+    /**
+     * "Clear" asks only when Undo could not bring everybody back (docs/features/undo.md)
+     */
+    public function isClearAsking(): bool
+    {
+        return $this->undoRefused
+            || $this->lineUpCount > $this->cap
+            || array_any($this->chips, static fn (array $chip): bool => $chip['subject']->isAvailable === false);
+    }
 
     public function labelOf(ComparisonSubjectRef $ref): string
     {
@@ -1335,6 +1385,37 @@ final class Comparison
 
             throw $exception;
         }
+    }
+
+    /**
+     * Those of the player's line-ups that are meant, and how many their line-up has altogether.
+     *
+     * @param Closure(ComparisonLineUpItem): bool $isMeant all of one kind
+     * @return array{list<ComparisonLineUpItem>, int}
+     */
+    private function lineUpOf(string $playerId, Closure $isMeant): array
+    {
+        $items = $this->getComparisonLineUp->forPlayer($playerId);
+        $meant = array_values(array_filter($items, $isMeant));
+
+        return [$meant, count(array_filter($items, static fn (ComparisonLineUpItem $item): bool => $meant !== [] && $item->kind === $meant[0]->kind))];
+    }
+
+    /**
+     * As the chip says it; null = the player themselves, or somebody they may not see any more: the message names nobody.
+     */
+    private function nameInRow(string $playerId, ComparisonSubjectRef $ref): null|string
+    {
+        $subject = $this->getComparisonSubjects->byRefs([$ref], $playerId)[0] ?? null;
+
+        return $subject === null || $subject->isAvailable === false || $subject->isViewer ? null : $this->label($subject);
+    }
+
+    private function say(string $message, null|UndoOffer $undo): void
+    {
+        $this->dispatchBrowserEvent('toast:show', [
+            'html' => $this->twig->render('_undo_message.html.twig', ['message' => $message, 'undo' => $undo]),
+        ]);
     }
 
     private function setOutcomeNotice(string $outcome): void

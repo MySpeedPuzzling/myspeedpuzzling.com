@@ -91,16 +91,17 @@
         {% endif %}
     </div>
 
-    {{ include('_part_head.html.twig', {title: 'collection_sharing.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
+    <div id="people-list-head">{{ include('people_list/_head.html.twig', {list: 'gallery', count: viewers|length}, with_context = false) }}</div>
 
+    <div id="people-list">
     {% if viewers is empty %}
-        {{ include('_nothing_here.html.twig', {rows: 'people', title: 'nothing_here.viewers.title'|trans, text: 'nothing_here.viewers.text'|trans, test_id: 'gallery-sharing-empty'}, with_context = false) }}
+        {{ include('people_list/_empty.html.twig', {list: 'gallery'}, with_context = false) }}
     {% else %}
         <ul class="card list-group list-group-flush" data-testid="gallery-sharing-list">
             {% for viewer in viewers %}
                 {# A person private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
-                {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
-                <li class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2" data-testid="gallery-sharing-person">
+                {% set viewer_name = person_on_list(viewer.playerName, viewer.playerCode, viewer.isPrivate) %}
+                <li id="person-{{ viewer.playerId }}" class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2" data-testid="gallery-sharing-person">
                     <div class="d-flex align-items-center min-width-0">
                         <div class="me-2 me-sm-3 flex-shrink-0">
                             {{ include('messaging/_avatar.html.twig', viewer.isPrivate ? {hidden: true, size: 44} : {player_id: viewer.playerId, name: viewer_name, avatar: viewer.playerAvatar, country: viewer.playerCountry ? viewer.playerCountry.name : null, size: 44}, with_context = false) }}
@@ -138,5 +139,6 @@
         </ul>
         <p class="fs-xs text-muted mt-2">{{ 'gallery_sharing.limit_note'|trans({'%limit%': limit}) }}</p>
     {% endif %}
+    </div>
 </div>
 {% endblock %}

@@ -1,0 +1,17 @@
+{#
+    Somebody left "Who can see …" or came back with Undo (Services\PeopleListResponder). The page keeps the very row
+    (assets/taken_off.js), so the reader keeps the place.
+
+    Parameters: list (Value\PeopleList as text), person_id, is_on, count, message, undo (null|UndoOffer)
+#}
+{% if is_on %}
+<turbo-stream action="put_back" target="person-{{ person_id }}" within="people-list"></turbo-stream>
+{% else %}
+<turbo-stream action="take_off" target="person-{{ person_id }}"{% if count == 0 %} empties="people-list"{% endif %}><template>{% if count == 0 %}{{ include('people_list/_empty.html.twig', {list: list}, with_context = false) }}{% endif %}</template></turbo-stream>
+{% endif %}
+
+<turbo-stream action="update" target="people-list-head">
+    <template>{{ include('people_list/_head.html.twig', {list: list, count: count}, with_context = false) }}</template>
+</turbo-stream>
+
+{{ include('_toast_stream.html.twig', {message: message, undo: undo}, with_context = false) }}

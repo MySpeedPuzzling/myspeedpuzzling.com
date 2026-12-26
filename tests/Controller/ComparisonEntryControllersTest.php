@@ -166,7 +166,7 @@ final class ComparisonEntryControllersTest extends WebTestCase
         );
 
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Removed from your comparison.', $crawler->filter(self::FLOATING . '[data-flash="success"]')->text());
+        self::assertStringContainsString('Admin User is no longer in your comparison', $crawler->filter(self::FLOATING . '[data-flash="success"]')->text());
 
         // Again (a double submit, another tab): nothing left to remove is the same outcome
         $this->post($browser, self::REMOVE, ['subject' => 'p-' . PlayerFixture::PLAYER_ADMIN]);

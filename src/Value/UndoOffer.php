@@ -13,6 +13,9 @@ use Symfony\Component\HttpFoundation\Request;
  */
 readonly final class UndoOffer
 {
+    /** The flash of a message with Undo: it stands on the page that opens next (base.html.twig) */
+    public const string FLASH = 'undo';
+
     private const string FOR_PLAYER = 'undoFor';
 
     /** @var array<string, string|list<string>> */
@@ -29,6 +32,14 @@ readonly final class UndoOffer
         public null|string $toggle = null,
     ) {
         $this->fields = [self::FOR_PLAYER => $playerId, ...$fields];
+    }
+
+    /**
+     * @return array{message: string, undo: array{url: string, fields: array<string, string|list<string>>, toggle: null}}
+     */
+    public function flash(string $message): array
+    {
+        return ['message' => $message, 'undo' => ['url' => $this->url, 'fields' => $this->fields, 'toggle' => null]];
     }
 
     public static function isFor(Request $request, string $playerId): bool

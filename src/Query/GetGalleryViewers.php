@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\GalleryViewerOverview;
@@ -52,7 +53,8 @@ SELECT
             SELECT 1 FROM private_profile_viewer
             WHERE private_profile_viewer.owner_id = owner.id AND private_profile_viewer.viewer_id = viewer.id
         )
-    ) AS sees_profile
+    ) AS sees_profile,
+    gallery_viewer.added_at
 FROM gallery_viewer
 INNER JOIN player viewer ON viewer.id = gallery_viewer.viewer_id
 INNER JOIN player owner ON owner.id = gallery_viewer.owner_id
@@ -70,6 +72,7 @@ SQL;
          *     player_avatar: null|string,
          *     is_private: bool,
          *     sees_profile: bool,
+         *     added_at: string,
          * }> $rows
          */
         $rows = $this->database->fetchAllAssociative($query, [
@@ -85,6 +88,7 @@ SQL;
             playerAvatar: $row['player_avatar'],
             seesProfile: $row['sees_profile'],
             isPrivate: $row['is_private'],
+            addedAt: new DateTimeImmutable($row['added_at']),
         ), $rows);
     }
 }

@@ -13,6 +13,10 @@
             <div class="players-card-notice" role="status">{{ include('_notice.html.twig', {kind: kind, inside: true, text: message}, with_context = false) }}</div>
         {% endfor %}
     {% endfor %}
+    {# No Undo here: the star stands right below, one more tap brings the player back #}
+    {% for gone in app.flashes(constant('SpeedPuzzling\\Web\\Value\\UndoOffer::FLASH')) %}
+        <div class="players-card-notice" role="status">{{ include('_notice.html.twig', {kind: 'done', inside: true, text: gone.message}, with_context = false) }}</div>
+    {% endfor %}
     {% for added in app.flashes(comparison_added_flash) %}
         <div class="players-card-notice" role="status">
             {{ include('_notice.html.twig', {

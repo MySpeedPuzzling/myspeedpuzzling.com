@@ -1,6 +1,6 @@
 {# Inputs: row_id, label, self (bool) #}
 {% set remove_label = self|default(false) ? 'comparison.line_up.remove_self'|trans : 'comparison.line_up.remove'|trans({'%name%': label}) %}
-<button type="button" class="cmp-chip__remove"
+<button type="button" class="cmp-chip__remove" id="comparison-remove-{{ row_id }}"
     aria-label="{{ remove_label }}"
     title="{{ remove_label }}"
     data-action="live#action"

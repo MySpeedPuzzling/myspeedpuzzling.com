@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CountryCode;
 
@@ -24,6 +25,8 @@ readonly final class CollectionViewerOverview
         public bool $isPrivate = false,
         // What the owner lets them do (it counts for nothing while the owner has no membership - CollectionAccess)
         public CollectionLevel $level = CollectionLevel::See,
+        // What Undo gives back (docs/features/undo.md)
+        public null|DateTimeImmutable $addedAt = null,
     ) {
     }
 
@@ -37,6 +40,7 @@ readonly final class CollectionViewerOverview
      *     is_private?: bool,
      *     level?: string,
      *     sees_profile: bool,
+     *     added_at?: string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -50,6 +54,7 @@ readonly final class CollectionViewerOverview
             seesProfile: $row['sees_profile'],
             isPrivate: $row['is_private'] ?? false,
             level: CollectionLevel::tryFrom($row['level'] ?? '') ?? CollectionLevel::See,
+            addedAt: isset($row['added_at']) ? new DateTimeImmutable($row['added_at']) : null,
         );
     }
 }

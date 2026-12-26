@@ -779,6 +779,7 @@ comparison:
         preview_full: "Your line-up is full - nothing was added."
         preview_nothing_new: "They are all in your line-up already."
         clear_failed: "The line-up could not be cleared. Please try again."
+        changed_since: "Something changed since. Please tap Clear once more."
     empty:
         solo:
             title: "Who do you want to compare with?"
@@ -8824,7 +8825,6 @@ private_profile_viewers:
     empty: "Nobody is on the list yet"
     remove: "Remove"
     added: "Done. They now see your profile and results."
-    removed: "Removed. They see you as a Hidden Puzzler again."
     limit_reached: "You can let at most %limit% players see your private profile."
     manage: "Choose who can see me"
     manage_help: "Let selected friends see your name, profile and results while you stay hidden from everyone else."
@@ -11210,7 +11210,6 @@ collection_sharing:
     private_profile_link: "Who can see my profile"
     remove: "Remove"
     remove_label: "Remove %name%"
-    removed: "Removed. They can no longer open this collection."
     shared_with_you: "Shared with you"
     short_title: "Who can see it"
     status:
@@ -22283,7 +22282,6 @@ gallery_sharing:
     private_profile: "Your profile is private. The people here open this gallery only when they are also on the list of who can see your profile."
     add_help: "Search by name or player code. Nobody gets a notification."
     added: "Added to the list."
-    removed: "Removed. They can no longer open this gallery."
     limit_reached: "This gallery is shared with %limit% people, the most there can be. Remove somebody to add another."
     limit_note: "A gallery can be shared with up to %limit% people."
     wont_see: "%name% won’t see it: your profile is private and %name% is not on your list."
@@ -27171,3 +27169,14 @@ removal:
         photos: "photos"
         copies: "copies"
         own_fields: "own fields"
+    person:
+        left_list: "%name% is no longer on the list"
+        left_list_unnamed: "Removed from the list"
+        back_on_list: "%name% is back on the list"
+        back_unnamed: "Done, it is as it was"
+        left_favorites: "%name% is no longer in your favorites"
+        back_in_favorites: "%name% is back in your favorites"
+        left_comparison: "%name% is no longer in your comparison"
+        back_in_comparison: "%name% is back in your comparison"
+        comparison_cleared: "The line-up is empty again"
+        all_back_in_comparison: "Everybody is back in the line-up"

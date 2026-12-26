@@ -8,11 +8,13 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\ResultDateFormatter;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\ComparisonSubjectFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -293,8 +295,8 @@ final class ComparisonControllerTest extends WebTestCase
     }
 
     /**
-     * Table view (the default for 3+): every time with the day it was solved, "1st try" when it is the first try,
-     * "fastest of N tries" when it is the best of several; the header row is copied into the pinned strip by
+     * Table view (the default for 3+): the time, how far behind or "fastest", the day; "1st try" is a sign, in words only
+     * where nothing follows it; how many tries a time took is behind the tap. The header row is copied into the pinned strip by
      * comparison_table_controller.js, so the strip is server-rendered empty and kept away from re-renders
      */
     public function testTableCellsSayWhatEachTimeIs(): void
@@ -327,21 +329,62 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(1, $row);
         $cells = $row->filter('td');
         // Line-up order: herself, PLAYER_ADMIN, PLAYER_REGULAR
-        self::assertSame('00:30:00 Sep 21, 2026 fastest of 3 tries', self::squash($cells->eq(0)->text()));
-        self::assertSame('00:31:40 Sep 20, 2026 1st try', self::cellWithoutItsGap($cells->eq(1), '1:40'));
-        self::assertSame('— Not solved', self::squash($cells->eq(2)->text()));
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2026-09-21'), self::squash($cells->eq(0)->text()), 'Her best of three: how many is behind the tap');
+        self::assertCount(1, $row->filter('td.is-win'));
+        self::assertStringContainsString('is-self', (string) $cells->eq(0)->attr('class'));
+        self::assertCount(1, $crawler->filter('thead th.is-self'), 'One pink column, its head too');
+        self::assertSame('00:31:40 1st try ' . self::shownDay('2026-09-20'), self::cellWithoutItsGap($cells->eq(1), '1:40'));
+        self::assertSame('2026-09-20', $cells->eq(1)->filter('time')->attr('datetime'));
+        self::assertCount(1, $cells->eq(1)->filter('.cmp-first-sign .visually-hidden'));
+        self::assertSame('–Not solved', self::squash($cells->eq(2)->text()));
+        self::assertSame('1st try behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
 
         // First tries only (members): her first try, no "fastest of"
         $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=first');
         self::assertSame('Each time is their first try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
-        self::assertSame('00:40:00 Sep 1, 2026 1st try', self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'));
+        self::assertSame('00:40:00 ' . self::shownDay('2026-09-01'), self::cellWithoutItsGap($row->filter('td')->eq(0), '8:20'), 'Every time is a first try: no sign for it');
+        self::assertSame('behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
 
         // Members: the tier on the thumbnail's corner, with its name
         $corner = $crawler->filter('[data-testid="comparison-row"] [data-testid="difficulty-corner"]');
         self::assertGreaterThan(0, $corner->count());
         self::assertStringStartsWith('Difficulty: ', (string) $corner->first()->attr('aria-label'));
         self::assertNotSame('', (string) $corner->first()->attr('title'));
+    }
+
+    /**
+     * Equal fastest times are both the fastest; a puzzle only one of them solved has no fastest, there the first try is
+     * said in words; a day known only to its month says the month; pairs get the same cells
+     */
+    public function testTheFastestOfARowInTheTable(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $day = new DateTimeImmutable('2025-09-21 12:00:00');
+
+        $tie = $this->seedPuzzle(500, 'Shared first');
+        $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, $tie, 1800, $day);
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, $tie, 1800, $day);
+        $this->seedTime(PlayerFixture::PLAYER_REGULAR, $tie, 2000, $day);
+        $alone = $this->seedPuzzle(500, 'Only hers');
+        $hers = $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, $alone, 1800, $day->modify('first day of this month'), firstAttempt: true);
+        $this->comparisonDatabase()->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'month' WHERE id = :id", ['id' => $hers]);
+
+        $crawler = $browser->request('GET', '/en/compare?kind=solo&show=all&sort=name');
+        self::assertResponseIsSuccessful();
+        $row = static fn (string $name): Crawler => $crawler->filter('[data-testid="comparison-row"]')
+            ->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $name))->filter('td');
+
+        $shared = $row('Shared first');
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2025-09-21'), self::squash($shared->eq(0)->text()));
+        self::assertSame('00:30:00 fastest ' . self::shownDay('2025-09-21'), self::squash($shared->eq(1)->text()));
+        self::assertCount(2, $shared->filter('td.is-win'));
+
+        $only = $row('Only hers');
+        self::assertSame('00:30:00 1st try ' . self::shownDay('2025-09-01', DatePrecision::Month), self::squash($only->eq(0)->text()));
+        self::assertCount(0, $only->eq(0)->filter('.cmp-first-sign .visually-hidden'), 'Alone it is said in words');
+        self::assertCount(0, $only->filter('td.is-win'));
     }
 
     /**
@@ -427,6 +470,15 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame($gap . ' behind the fastest', self::squash($cell->filter('.cmp-table__delta > .visually-hidden')->text()));
 
         return self::squash(str_replace($cell->filter('.cmp-table__delta')->text(), ' ', $cell->text()));
+    }
+
+    /**
+     * A day the way the page writes it, in English
+     */
+    private static function shownDay(string $day, DatePrecision $precision = DatePrecision::Day): string
+    {
+        return self::getContainer()->get(ResultDateFormatter::class)
+            ->format(new DateTimeImmutable($day . ' 12:00:00'), $precision, ResultDateFormatter::STYLE_COMPACT, 'en');
     }
 
     private static function squash(string $text): string

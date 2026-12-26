@@ -37,6 +37,11 @@ final class AffiliateDashboardControllerTest extends WebTestCase
             ['1', '1.20 EUR', '0.60 EUR'],
             $crawler->filter('main .numbers .numbers__value')->each(static fn(Crawler $value): string => $value->text()),
         );
+
+        // Never a comma between the thousands, the decimal sign is the reader's
+        $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE affiliate_payout SET payout_amount_cents = payout_amount_cents + 123400');
+        self::assertStringStartsWith('2469.20 EUR', $browser->request('GET', '/en/referral-program')->filter('[data-testid="referral-earned"]')->text());
+        self::assertStringContainsString('2469,20 EUR', $browser->request('GET', '/de/referral-program')->filter('[data-testid="referral-earned"]')->text());
     }
 
     public function testASuspendedAffiliateReadsItInsteadOfTheirLink(): void

@@ -54,6 +54,8 @@ best the lightning.
 
 - The lists of times, a puzzle's and Records (`times/_pills`, `times/_facts`, `list-of-times.md`): only 1st try and Unboxed keep their pill, the
   other facts have no frame, attempts are "5×".
+- Compare's table (`player-comparison.md` "The table"): the 1st try is its target alone, explained once above the table; in words
+  only where nothing follows it in the line.
 - `_leaderboard_time_badges.html.twig` - recent activity, profile results (`_player_solvings`), the result detail. 1st try
   is the first pill of the row - no longer under the date in the time column. The profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts`, after
   the pills.

@@ -1,10 +1,17 @@
 {# Table view (3+): a column per subject. The puzzle column stays while the times scroll sideways inside the box, and the
    subjects' header stays on screen while the page scrolls: comparison_table_controller.js copies the real header row
    into the pinned strip above the box (aria-hidden - the real <thead> is what assistive tech reads) and keeps its
-   columns and its sideways offset in step with the table. #}
+   columns and its sideways offset in step with the table.
+   A cell says the time, how far behind (or that it is the fastest) and the day; how many tries it took stands behind the tap. #}
 {% set result = this.result %}
 {# Members: the difficulty tier on the thumbnail's corner #}
 {% set with_difficulty = this.insights is not null and this.insights.withDifficulty %}
+{# Every time a first try, as the line above says: no sign for it, neither here nor in the cells #}
+{% set with_first_sign = this.criteria.times.value != 'first' %}
+<p class="cmp-key" data-testid="comparison-table-key">
+    {% if with_first_sign %}<span>{{ own_icon('first', 'line', 'bi cmp-first-sign') }}{{ 'first_attempt'|trans }}</span>{% endif %}
+    <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ 'comparison.table.behind_fastest'|trans }}</span>
+</p>
 {# The id: Live never removes an ignored element, so without it the pinned strip stayed and what follows the table (the
    empty place) was left out; a block with an id goes as a whole #}
 <div class="cmp-table-block" id="comparison-table-block" data-controller="comparison-table" data-testid="comparison-table-block">
@@ -18,10 +25,10 @@
                     <th scope="col" class="cmp-table__puzzle">{{ 'comparison.table.puzzle'|trans }}</th>
                     {% for subject in this.compared %}
                         {% set label = this.labelOf(subject.ref) %}
-                        <th scope="col" class="cmp-table__subject">
+                        <th scope="col" class="cmp-table__subject{{ this.isSelf(subject.ref) ? ' is-self' }}">
                             <span class="cmp-table__who">
                                 {{ include('comparison/_subject_avatar.html.twig', {subject: subject, label: label, role: this.roleOf(subject.ref), size: 'sm'}) }}
-                                <span class="cmp-table__name">{{ label }}</span>
+                                <span class="cmp-table__name" title="{{ label }}">{{ label }}</span>
                             </span>
                         </th>
                     {% endfor %}
@@ -50,13 +57,24 @@
                             {% for subject in this.compared %}
                                 {% set cell = row.cell(subject.ref) %}
                                 {% set win = cell is not null and cell.rank == 1 and row.solvedBy > 1 %}
-                                <td class="cmp-table__cell{{ win ? (this.isSelf(subject.ref) ? ' is-win-self' : ' is-win') }}">
+                                <td class="cmp-table__cell{{ this.isSelf(subject.ref) ? ' is-self' }}{{ win ? ' is-win' }}">
                                     {% if cell is not null %}
-                                        {{ include('comparison/_time_link.html.twig', {cell: cell, win: win}) }}
-                                        {% if cell.deltaSeconds > 0 %}{{ include('comparison/_gap.html.twig', {seconds: cell.deltaSeconds, class: 'cmp-table__delta'}, with_context = false) }}{% endif %}
-                                        {{ include('comparison/_cell_meta.html.twig', {cell: cell, stacked: true}) }}
+                                        <div class="cmp-table__field">
+                                            {{ include('comparison/_time_link.html.twig', {cell: cell, win: win}) }}
+                                            {% set first_sign = with_first_sign and cell.isFirstTry %}
+                                            {% if win or first_sign or cell.deltaSeconds > 0 %}
+                                                {# The words of the first try only where nothing follows them, else a cell gets too wide for a phone #}
+                                                {% set first_try_in_words = not win and cell.deltaSeconds == 0 %}
+                                                <div class="cmp-table__standing">
+                                                    {%- if first_sign %}<span class="cmp-first-sign">{{ own_icon('first', 'line', 'bi') }}<span{% if not first_try_in_words %} class="visually-hidden"{% endif %}>{{ 'first_attempt'|trans }}</span></span> {% endif -%}
+                                                    {%- if win %}<span class="cmp-table__fastest">{{ own_icon('crown', 'line', 'bi own-icon--solid') }}{{ 'comparison.cell.fastest'|trans }}</span>
+                                                    {%- elseif cell.deltaSeconds > 0 %}{{ include('comparison/_gap.html.twig', {seconds: cell.deltaSeconds, class: 'cmp-table__delta'}, with_context = false) }}{% endif -%}
+                                                </div>
+                                            {% endif %}
+                                            <time class="cmp-table__date" datetime="{{ result_date_machine(cell.day, cell.dayPrecision) }}">{{ result_date(cell.day, cell.dayPrecision, 'compact') }}</time>
+                                        </div>
                                     {% else %}
-                                        <span class="cmp-table__none" title="{{ 'comparison.cell.not_solved'|trans }}">—<span class="visually-hidden"> {{ 'comparison.cell.not_solved'|trans }}</span></span>
+                                        <span class="cmp-table__none" title="{{ 'comparison.cell.not_solved'|trans }}"><span aria-hidden="true">–</span><span class="visually-hidden">{{ 'comparison.cell.not_solved'|trans }}</span></span>
                                     {% endif %}
                                 </td>
                             {% endfor %}
@@ -67,8 +85,3 @@
         </table>
     </div>
 </div>
-<p class="cmp-legend">
-    <span><span class="cmp-legend__swatch cmp-legend__swatch--self" aria-hidden="true"></span>{{ 'comparison.table.legend_self'|trans }}</span>
-    <span><span class="cmp-legend__swatch cmp-legend__swatch--other" aria-hidden="true"></span>{{ 'comparison.table.legend_other'|trans }}</span>
-    <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ 'comparison.table.legend_marks'|trans }}</span>
-</p>

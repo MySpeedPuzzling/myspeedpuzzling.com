@@ -1490,11 +1490,10 @@ competition_referees:
     "tie": "同タイム"
     "solved_of": "%count%/%total%が完成"
     "fastest_of": "%count%回中最速"
+    "fastest": "最速"
   "table":
     "puzzle": "パズル"
-    "legend_self": "あなたが最速"
-    "legend_other": "ほかの人が最速"
-    "legend_marks": "最速との差 · — 未完成"
+    "behind_fastest": "最速との差"
   "charts_locked":
     "inside": "内容：パズルごとのリード · あなたと相手のタイム · ピース数別のペース · 難易度別 · 調子の推移 · 対戦成績表"
   "add":

@@ -1,11 +1,10 @@
-{# Under a time: the day it was solved, "1st try" when the shown time is the subject's first try, and "fastest of N tries"
-   when it is the best of several (never with "first tries only": there the time is the first try, whatever came after).
-   Inline (cards, rows): a line of facts, no "·" at the start or the end of a line (_facts-line.scss; `end`: a line from the right).
-   Stacked (table cells): a token per line, aligned like the cell.
-   Inputs: cell (ComparisonCell), stacked (bool, optional), end (bool, optional) #}
-{% set stacked = stacked|default(false) %}
+{# Under a time in the cards and the side-by-side rows: the day it was solved, "1st try" when the shown time is the
+   subject's first try, and "fastest of N tries" when it is the best of several (never with "first tries only": there the
+   time is the first try, whatever came after). A line of facts, no "·" at the start or the end of a line
+   (_facts-line.scss; `end`: a line from the right). The table has cells of its own (_table.html.twig).
+   Inputs: cell (ComparisonCell), end (bool, optional) #}
 {% set show_tries = this.criteria.times.value != 'first' and cell.attempts > 1 %}
-<span class="cmp-meta {{ stacked ? 'cmp-meta--stacked' : 'facts-line facts-line--auto' }}{{ not stacked and end|default(false) ? ' cmp-meta--end' }}">
+<span class="cmp-meta facts-line facts-line--auto{{ end|default(false) ? ' cmp-meta--end' }}">
     <span>
         <span class="cmp-meta__token">{{ result_date(cell.day, cell.dayPrecision, 'medium') }}</span>
         {%- if cell.isFirstTry %} <span class="cmp-meta__token">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span>{% endif -%}

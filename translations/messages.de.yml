@@ -809,11 +809,10 @@ loading_place:
     "tie": "Gleichstand"
     "solved_of": "%count% von %total% gelöst"
     "fastest_of": "schnellste von %count% Versuchen"
+    "fastest": "Bestzeit"
   "table":
     "puzzle": "Puzzle"
-    "legend_self": "Du bist am schnellsten"
-    "legend_other": "Jemand anderes ist am schnellsten"
-    "legend_marks": "Rückstand auf die Bestzeit · — nicht gelöst"
+    "behind_fastest": "Rückstand auf die Bestzeit"
   "charts_locked":
     "inside": "Enthalten: wer Puzzle für Puzzle vorn liegt · deine Zeit gegen die der anderen · Tempo nach Teilezahl · nach Schwierigkeit · Form im Zeitverlauf · Direktvergleich-Raster"
   "add":

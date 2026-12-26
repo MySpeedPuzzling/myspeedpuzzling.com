@@ -53,17 +53,17 @@
                     </div>
                 </div>
 
-                {# Two currencies share a number: "12.00 EUR · 5.00 USD" #}
+                {# Two currencies share a number: "12.00 EUR · 5.00 USD", with the reader's decimal sign #}
                 {% set earned = [] %}
                 {% set pending = [] %}
                 {% for payout in supporters.payouts_by_currency %}
-                    {% set earned = earned|merge([(payout.total_earned_cents / 100)|number_format(2) ~ ' ' ~ payout.currency]) %}
-                    {% set pending = pending|merge([(payout.pending_payout_cents / 100)|number_format(2) ~ ' ' ~ payout.currency]) %}
+                    {% set earned = earned|merge([(payout.total_earned_cents / 100)|plain_number(2) ~ ' ' ~ payout.currency]) %}
+                    {% set pending = pending|merge([(payout.pending_payout_cents / 100)|plain_number(2) ~ ' ' ~ payout.currency]) %}
                 {% endfor %}
                 {{ include('_numbers.html.twig', {items: [
                     {label: 'referral.dashboard.supporters'|trans, value: supporters.total_count, testid: 'referral-supporters'},
-                    {label: 'referral.dashboard.total_earned'|trans, value: earned|join(' · ')|default('0.00'), testid: 'referral-earned'},
-                    {label: 'referral.dashboard.pending_payout'|trans, value: pending|join(' · ')|default('0.00'), testid: 'referral-pending'},
+                    {label: 'referral.dashboard.total_earned'|trans, value: earned|join(' · ')|default(0|plain_number(2)), testid: 'referral-earned'},
+                    {label: 'referral.dashboard.pending_payout'|trans, value: pending|join(' · ')|default(0|plain_number(2)), testid: 'referral-pending'},
                 ], big: true, class: 'mb-3'}, with_context = false) }}
 
                 {# Link clicks (docs/features/referral-program.md, "Link clicks") #}

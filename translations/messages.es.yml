@@ -811,11 +811,10 @@ loading_place:
     "tie": "Empate"
     "solved_of": "Resuelto por %count% de %total%"
     "fastest_of": "el más rápido de %count% intentos"
+    "fastest": "mejor"
   "table":
     "puzzle": "Puzzle"
-    "legend_self": "Tu tiempo, el mejor de la selección"
-    "legend_other": "Mejor tiempo de otra persona"
-    "legend_marks": "por detrás del más rápido · — sin resolver"
+    "behind_fastest": "por detrás del más rápido"
   "charts_locked":
     "inside": "Incluye: quién va por delante puzzle a puzzle · tu tiempo frente al suyo · ritmo por número de piezas · por dificultad · forma a lo largo del tiempo · cuadro cara a cara"
   "add":

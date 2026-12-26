@@ -161,20 +161,18 @@ final class PuzzleDetailController extends AbstractController
         // Crawlers come signed out, so they see exactly what a guest sees
         $showSeoSections = $user === null;
 
-        // "Help improve this puzzle" for signed-in players (docs/features/puzzles-needing-improvement.md) - one
-        // primary-key lookup; the wrong-picture mark only for admins and community moderators
-        $improvementHint = null;
-        if ($loggedPlayer !== null) {
-            $improvementHint = $this->getPuzzlesNeedingImprovement->hintForPuzzle(
-                $puzzleId,
-                $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS),
-            );
-        }
-
         // "Pending proposal" (and its link to the proposals) is moderation in progress - for signed-in players only
         // (a player profile, the same rule as the improvement list's "suggested" badges; Jan, 2026-12-04). Guests get
         // the page without it, the one a shared cache may keep (AnonymousCacheHeadersSubscriber)
         $hasPendingProposals = $loggedPlayer !== null && $this->getPendingPuzzleProposals->hasPendingForPuzzle($puzzleId);
+
+        // What the puzzle misses, for signed-in players (docs/features/puzzles-needing-improvement.md "Puzzle page hint") -
+        // one primary-key lookup, none while a suggestion waits; the wrong-picture mark only for admins and community
+        // moderators
+        $viewerModerates = $loggedPlayer !== null && $this->isGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS);
+        $improvementHint = $loggedPlayer !== null && $hasPendingProposals === false
+            ? $this->getPuzzlesNeedingImprovement->hintForPuzzle($puzzleId, $viewerModerates)
+            : null;
 
         // "Tips and questions" (docs/features/home-feed/phase-5-puzzle-qa.md): one statement while FEED_QA is visible to
         // the viewer and the puzzle is approved (D-unapproved) - otherwise null and the page is statement for statement
@@ -205,6 +203,7 @@ final class PuzzleDetailController extends AbstractController
             'marketplace_offers' => $marketplaceOffers,
             'lowest_offer_prices' => PuzzleMarketplaceOffer::lowestPricePerCurrency($marketplaceOffers),
             'has_pending_proposals' => $hasPendingProposals,
+            'viewer_moderates' => $viewerModerates,
             'is_image_hidden' => $isImageHidden,
             'is_shareable' => $isShareable,
             'puzzle_difficulty' => $puzzleDifficulty,

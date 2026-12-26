@@ -409,6 +409,11 @@ loading_place:
     "behind_fastest": "最速まであと%time%"
     "behind_top": "トップ%rank%まであと%time%"
     "relax_solve": "リラックス · タイムなし"
+    "with_others":
+      "pair": "ペアで · %time%"
+      "team": "チームで · %time%"
+      "show_pair": "ペアを表示"
+      "show_team": "チームを表示"
     "show_all_results": "自分のすべての結果（%count%）"
   "leaderboard":
     "show_more": "さらに%count%件表示"
@@ -1751,10 +1756,17 @@ competition_referees:
   "no_barcode_on_box": "箱にバーコードなし"
   "more_actions": "その他の操作"
   "improvement_hint":
-    "lead": "このパズルの改善にご協力ください："
-    "ean_missing": "EAN なし"
-    "better_image": "より良い画像を募集中"
-    "wrong_picture": "画像の確認"
+    "barcode":
+      "text": "バーコードがまだありません。"
+      "ask": "箱はお手元にありますか？"
+      "scan": "スキャンする"
+      "go": "追加する"
+    "picture":
+      "text": "画像が小さめです。"
+      "go": "もっと良い画像を送る"
+    "check":
+      "text": "この画像で合っていますか？"
+      "go": "確認する"
   "moderation":
     "heading": "モデレーション"
     "edit": "パズルを編集"

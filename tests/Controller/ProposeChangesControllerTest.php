@@ -44,6 +44,19 @@ final class ProposeChangesControllerTest extends WebTestCase
         self::assertSame(0, $this->changeRequestCount());
     }
 
+    public function testTheFormOpensAtTheFieldAskedFor(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04 . '/suggest-change';
+        $place = '[data-controller~="opens-here"]';
+
+        self::assertCount(1, $browser->request('GET', $url . '?field=ean')->filter($place . ' input[name="propose_puzzle_changes_form[eans][0]"]'));
+        self::assertCount(1, $browser->request('GET', $url . '?field=photo')->filter($place . ' input[name="propose_puzzle_changes_form[photo]"]'));
+        self::assertCount(0, $browser->request('GET', $url . '?field=x')->filter($place));
+        self::assertCount(0, $browser->request('GET', $url)->filter($place));
+    }
+
     public function testWhatIsNeededHasAStarAndSaysSoAtItsField(): void
     {
         $browser = self::createClient();

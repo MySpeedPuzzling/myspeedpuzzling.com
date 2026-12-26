@@ -535,6 +535,36 @@ $puzzle-head-gap: .75rem;
     overflow-wrap: anywhere;
 }
 
+// "The barcode is missing. Got the box? Scan it" (puzzle/_improvement_hint.html.twig)
+.puzzle-misses {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: .45rem;
+    min-height: 44px;
+    margin: .35rem 0 0;
+    color: $text-soft;
+    font-size: .875rem;
+    line-height: 1.35;
+
+    // In the middle of the first line
+    > i {
+        display: flex;
+        align-self: start;
+        margin-top: .09rem;
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .puzzle-misses__ask {
+        display: inline-block;
+    }
+
+    .link-button {
+        white-space: nowrap;
+    }
+}
+
 // On a phone and a tablet: the head, the switch and the card about the viewer (for a guest the numbers), then what there is
 // to see about the puzzle (the chips and what they open), then everybody's times, the tips of the apps last. The left column
 // and the times are two boxes in the page, so they give up their boxes here and their parts are put in order

@@ -249,7 +249,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 These keep today's look. They are no example for anything new.
 
 - the menu, the Me page, the bar at the bottom and the bar at the top
-- the order of the profile (`prof`), and the place of "Help improve this puzzle" (`himp`)
+- the order of the profile (`prof`)
 - what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
 - the word for adding what you solved, and one word for the people you follow (`wrd`)
 - the stopwatch's Start and Stop colours (`swc`), and whether Reset asks first (`rst`)

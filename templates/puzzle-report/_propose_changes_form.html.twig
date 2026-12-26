@@ -1,8 +1,9 @@
 {#
     Propose puzzle changes form - used in both modal and full page. A field another pending proposal changes is shown
     locked with what waits for review (locks: PendingProposalLocks, puzzle-report/_locked_field.html.twig); the names
-    are never locked.
+    are never locked. opens_at: null | 'ean' | 'photo' - the field to scroll to (puzzle/_improvement_hint.html.twig).
 #}
+{% set opens_at = opens_at|default(null) %}
 {% set in_modal = in_modal|default(false) %}
 {% set locks = locks|default(null) %}
 {% set locked_common = {puzzle_id: puzzle_id, in_modal: in_modal} %}
@@ -81,7 +82,7 @@
     {# "The box has no barcode (EAN)" - only while the puzzle has none and is not confirmed so: ticked, the EAN inputs are
        hidden and disabled, so nothing is sent with it (ean_absent_controller.js) #}
     {% set offers_ean_absent = puzzle.puzzleEan is empty and not puzzle.puzzleEanAbsent %}
-    <div {% if offers_ean_absent %}data-controller="ean-absent"{% endif %}>
+    <div {% if offers_ean_absent or opens_at == 'ean' %}data-controller="{{ [offers_ean_absent ? 'ean-absent' : null, opens_at == 'ean' ? 'opens-here' : null]|filter(name => name is not null)|join(' ') }}"{% endif %}>
     {# The scan button next to the first EAN input: a scanned code is added to the list (ean_scan_fill_controller.js) #}
     <div data-controller="barcode-scanner ean-scan-fill"
          {% if offers_ean_absent %}data-ean-absent-target="codes"{% endif %}
@@ -205,7 +206,7 @@
         {% do propose_form.pictureTurn.setRendered %}
     {% else %}
     {# Photo upload with collapsible help #}
-    <div class="field">
+    <div class="field"{% if opens_at == 'photo' %} data-controller="opens-here"{% endif %}>
         {{ form_label(propose_form.photo) }}
         {{ include('photo_stash/_photo_drop_area.html.twig', {
             field: propose_form.photo,

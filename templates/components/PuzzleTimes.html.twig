@@ -10,7 +10,7 @@
     {% if this.hasSwitch %}
     {% if this.cardHasKinds %}
         {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
-        <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
+        <form class="puzzle-category-form" id="puzzle-kind-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Estimates\\ChangeEstimateCardTabController::CSRF_TOKEN_ID')) }}">
     {% endif %}
     {% set kind_options = [] %}
@@ -47,11 +47,13 @@
     {% set my_best = this.myFastestAttempt %}
     {% set own_leads = this.ownBestLeads and my_best is not null and my_best.time is not null %}
     {% set prediction_locked = this.hasEstimateCard and not profile.activeMembership|default(false) %}
+    {# Only with others so far: their tab is one tap away #}
+    {% set with_others = profile is null or has_mine ? null : this.myBestWithOthers %}
     {# Nothing to predict from: the viewer's own result leads, the sentence about it stands under it #}
     {% set own_first = this.nothingToPredict and this.category == 'solo' and has_mine %}
     {# Nothing about the viewer that they may see: everybody's times lead, the numbers or - with a few times - the list itself.
        What is free comes before a lock (docs/features/puzzle-page.md "My card first") #}
-    {% set everybody_leads = not has_mine and (profile is null or prediction_locked) %}
+    {% set everybody_leads = not has_mine and with_others is null and (profile is null or prediction_locked) %}
     {% set list_leads = everybody_leads and this.hasFewTimes %}
 
     {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md), from a few times on: right under the switch
@@ -87,7 +89,7 @@
        prediction is never moved by one; how they follow each other on the page is told by the card's classes
        (_puzzle-me.scss). A result the viewer asked not to show yet (docs/features/hidden-results.md §17) gets its own row on top,
        on every tab, outside the count: it is no attempt yet - it counts from its moment #}
-    {% if this.hasEstimateCard or has_mine %}
+    {% if this.hasEstimateCard or has_mine or with_others is not null %}
         <div class="puzzle-me{{ own_leads ? ' puzzle-me--own-leads' }}{{ own_first ? ' puzzle-me--own-first' }}{{ prediction_locked ? ' puzzle-me--locked' }}{{ list_leads ? ' puzzle-after-list' }}{{ this.hasEstimateCard and not prediction_locked and not own_leads and not own_first and timed_count > 0 ? ' puzzle-me--two' }}" id="puzzle-me" data-nosnippet data-testid="puzzle-me">
             {# "Solved 3×" jumps here. An id on the card itself would come and go with the tab: the re-render then takes it for another
                card and the prediction in it is lost #}
@@ -155,6 +157,22 @@
                         {% endif %}
                         {% if my_newest.finishedAt is not null %}<span class="text-muted">({{ result_date(my_newest.finishedAt, my_newest.datePrecision, 'compact') }})</span>{% endif %}
                         {% if may_edit %}{{ include('_edit_time_button.html.twig', {timeId: my_newest.timeId, context: 'puzzle-detail'}) }}{% endif %}
+                    </div>
+                {% elseif with_others is not null %}
+                    {% set others = this.myBestWithOthersKind %}
+                    <div class="puzzle-me__line fs-sm" data-testid="my-result-with-others">
+                        <span class="text-muted">{{ 'unfinished_result.your_result'|trans }}</span>
+                        {# A tap on the switch above: the prediction goes along #}
+                        <button class="link-button link-button--quiet ms-1" {{ html_attr({
+                            type: 'button',
+                            'data-action': 'live#action',
+                            'data-live-action-param': 'changeResultsCategory',
+                            'data-live-category-param': others.timesCategory,
+                        }, this.cardHasKinds ? {type: 'submit', form: 'puzzle-kind-form', name: 'tab', value: others.value} : {}) }}>
+                            {{- own_icon({pair: 'pair', team: 'team'}[others.value], 'line', 'bi me-1') -}}
+                            {{ ('puzzle_times.my_attempts.with_others.' ~ others.value)|trans({'%time%': with_others.time|shortTime}) -}}
+                            <span class="visually-hidden">, {{ ('puzzle_times.my_attempts.with_others.show_' ~ others.value)|trans }}</span>
+                        </button>
                     </div>
                 {% endif %}
             </div>

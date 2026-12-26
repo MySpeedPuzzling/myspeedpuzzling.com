@@ -64,6 +64,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
+### What the puzzle page asks for (`himp`, 26 December, being built)
+
+- **What:** one quiet line under the chips for everybody signed in: "The barcode is missing. Got the box? Scan it". One thing at a
+  time, nothing while a suggestion waits.
+- **The problem:** Jan finds the question useful, but it need not be seen at first sight, and in Details it is quite hidden.
+- **Why this one:** Jan's wish above, drawn: it stands neither on the first screen nor in Details (1). Why this one of the
+  five, reason not recorded. Ours: the scanner opens on the spot, a phone in the hand beside the box needs no form.
+- **Turned down:** Details saying "barcode missing" from outside; asking only people who have the box, and once more after a saved
+  result; both together.
+
 ### A puzzle with one to four times (`few`, 26 December, being built)
 
 - **What:** only the times. No median, average, filters or chart until there are five.

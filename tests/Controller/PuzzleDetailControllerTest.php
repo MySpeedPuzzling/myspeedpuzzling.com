@@ -93,9 +93,15 @@ final class PuzzleDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter($badge), 'signed-in player');
+        self::assertCount(1, $crawler->filter('#puzzleDetails ' . $badge), 'a player finds it in Details');
         $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
         self::assertStringNotContainsString('public', $cacheControl);
         self::assertStringNotContainsString('s-maxage', $cacheControl);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $crawler->filter($badge), 'moderator');
+        self::assertCount(1, $crawler->filter('.puzzle-head-pills ' . $badge), 'a moderator has it in the head');
     }
 
     public function testPendingProposalsAreForSignedInPlayersOnly(): void

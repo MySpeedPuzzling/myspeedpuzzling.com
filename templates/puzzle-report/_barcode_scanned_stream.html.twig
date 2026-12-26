@@ -1,5 +1,5 @@
 {#
-    "Scan barcode" on "Puzzles needing improvement" (LinkScannedBarcodeController): the row's "EAN missing" badge becomes
+    "Scan barcode" on "Puzzles needing improvement" and "Scan it" on a puzzle's page (LinkScannedBarcodeController): the row's "EAN missing" badge becomes
     "Barcode added" (or "EAN suggested, waiting for review" when the puzzle got a code meanwhile and a moderator decides)
     and the scan button goes; a toast says so. A refused code only gets a toast - the row stays as it was.
 
@@ -20,4 +20,6 @@
         <template>{{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle_id, need: outcome == 'added' ? 'ean_added' : 'ean', proposed: outcome == 'proposed'}, with_context = false) }}</template>
     </turbo-stream>
     <turbo-stream action="remove" target="improvement-scan-{{ puzzle_id }}"></turbo-stream>
+    {# The puzzle's own page (puzzle/_improvement_hint.html.twig) #}
+    <turbo-stream action="remove" target="improvement-hint-{{ puzzle_id }}"></turbo-stream>
 {% endif %}

@@ -1,19 +1,37 @@
 {#
-    "Help improve this puzzle: EAN missing → Suggest a change", for signed-in players (docs/features/puzzles-needing-improvement.md).
-    Inputs: hint (null|PuzzleImprovementHint), puzzle_id
+    "The barcode is missing. Got the box? Scan it": the one thing this puzzle misses most, for signed-in players
+    (docs/features/puzzles-needing-improvement.md "Puzzle page hint"). A phone scans the box here, a computer opens "Suggest a
+    change" at the field; a scan or a suggestion takes the line away (its streams).
+    Inputs: hint (null|PuzzleImprovementHint - null while a suggestion waits), puzzle_id, puzzle_name
 #}
 {% if hint is not null and not hint.isEmpty() %}
-    {% set improvement_parts = [] %}
-    {% if hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
-    {% if hint.wrongPicture %}
-        {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
-    {% elseif hint.imageNeedsImprovement %}
-        {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
-    {% endif %}
-    <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-        {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
-        {{ improvement_parts|join(' · ') }}
-        <span aria-hidden="true">→</span>
-        <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle_id}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
-    </p>
+    {% set asks = hint.eanMissing ? 'barcode' : (hint.wrongPicture ? 'check' : 'picture') %}
+    {% set suggest = path('puzzle_suggest_change', {puzzleId: puzzle_id, field: asks == 'barcode' ? 'ean' : 'photo'}) %}
+    {# The scanner's window stays when the line goes: it is still closing then #}
+    <div {% if asks == 'barcode' %}{{ stimulus_controller('improvement-scan', {
+        url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__'}),
+        token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LinkScannedBarcodeController::CSRF_TOKEN_ID')),
+    }) }} data-action="barcode-scanner:scanned->improvement-scan#scanned"{% endif %}>
+        <p class="puzzle-misses" id="improvement-hint-{{ puzzle_id }}" data-nosnippet data-testid="improvement-hint">
+            {% if asks == 'barcode' %}<i class="bi bi-upc-scan" aria-hidden="true"></i>{% else %}{{ own_icon('photo') }}{% endif %}
+            <span>
+                {{ ('puzzle_detail.improvement_hint.' ~ asks ~ '.text')|trans }}
+                {# The link never stands alone on a line #}
+                <span class="puzzle-misses__ask">
+                {%- if asks == 'barcode' -%}
+                    {{ 'puzzle_detail.improvement_hint.barcode.ask'|trans }}
+                    <button type="button" class="link-button link-button--quiet d-lg-none" data-puzzle-id="{{ puzzle_id }}" data-puzzle-name="{{ puzzle_name }}" {{ stimulus_action('improvement-scan', 'open') }}>{{ 'puzzle_detail.improvement_hint.barcode.scan'|trans }}</button>
+                {% endif -%}
+                <a class="link-button link-button--quiet{{ asks == 'barcode' ? ' d-none d-lg-inline' }}" href="{{ suggest }}" rel="nofollow" data-turbo-frame="modal-frame"{% if asks == 'barcode' %} data-improvement-scan-target="typeLink"{% endif %}>{{ ('puzzle_detail.improvement_hint.' ~ asks ~ '.go')|trans }}</a></span>
+            </span>
+        </p>
+        {% if asks == 'barcode' %}
+            {{ include('_barcode_scanner_window.html.twig', {
+                id: 'improvement-scan-window',
+                attributes: {'data-improvement-scan-target': 'modal'},
+                puzzle_name: {'data-improvement-scan-target': 'puzzleName'},
+                type_instead: 'click->improvement-scan#typeInstead',
+            }, with_context = false) }}
+        {% endif %}
+    </div>
 {% endif %}

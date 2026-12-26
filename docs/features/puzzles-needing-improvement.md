@@ -153,11 +153,21 @@ anybody: no extra click, nothing that blocks**.
 
 ## Puzzle page hint
 
-Signed-in players see under the puzzle page's action buttons "Help improve this puzzle: EAN missing · better image
-wanted → Suggest a change" (only the parts that apply; "wrong picture" only for moderators; never "EAN missing" for a box
-confirmed to have no barcode). One statement
-(`GetPuzzlesNeedingImprovement::hintForPuzzle()`, primary-key lookups) for signed-in viewers only - pinned in
-`PuzzleDetailQueryBudgetTest`. Guests and crawlers get nothing.
+Signed-in players see one quiet line under the chips of the puzzle page and what they open (Jan, 2026-12-26;
+`puzzle/_improvement_hint.html.twig`): "The barcode is missing. Got the box? Scan it". **One thing at a time**: the barcode (never
+for a box confirmed to have none), then for moderators the picture that may be the wrong one ("Is this the right picture? Check
+it"), then the small picture ("The picture is small. Send a better one").
+
+- **"Scan it"** (below 992 px) opens the scanner's window right there, `improvement_scan_controller.js` as on the list above: the
+  code goes on the puzzle at once, the usual message thanks. **"Type the number instead"** in that window and **"Add it"** on a
+  computer open "Suggest a change" at the barcode field: a typed number is always a suggestion (`barcode-scanner/typed-barcode.md`).
+- The form opens at the field asked for: `?field=ean|photo` on `puzzle_suggest_change` → `opens_here_controller.js` scrolls there
+  once the window stands. A refused form comes back without it.
+- **Quiet while any suggestion for the puzzle waits**, moderators included: `has_pending_proposals` is known to the page before the
+  one statement (`GetPuzzlesNeedingImprovement::hintForPuzzle()`, primary-key lookups) and saves it (`PuzzleDetailQueryBudgetTest`). After a
+  scan or a suggestion the streams take `#improvement-hint-<puzzleId>` away without a reload; the window beside it stays, it is
+  still closing then. A refused code leaves the line.
+- Guests and crawlers get nothing.
 
 ## Performance
 

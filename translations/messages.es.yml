@@ -409,6 +409,11 @@ loading_place:
     "behind_fastest": "a %time% del más rápido"
     "behind_top": "a %time% del top %rank%"
     "relax_solve": "Relax · sin tiempo"
+    "with_others":
+      "pair": "En pareja · %time%"
+      "team": "En equipo · %time%"
+      "show_pair": "mostrar parejas"
+      "show_team": "mostrar equipos"
     "show_all_results": "Todos mis resultados (%count%)"
   "leaderboard":
     "show_more": "Mostrar %count% más"
@@ -1085,10 +1090,17 @@ loading_place:
   "no_barcode_on_box": "La caja no tiene código de barras"
   "more_actions": "Más acciones"
   "improvement_hint":
-    "lead": "Ayuda a mejorar este puzzle:"
-    "ean_missing": "falta el EAN"
-    "better_image": "se busca una imagen mejor"
-    "wrong_picture": "revisar la imagen"
+    "barcode":
+      "text": "Falta el código de barras."
+      "ask": "¿Tienes la caja?"
+      "scan": "Escanearlo"
+      "go": "Añadirlo"
+    "picture":
+      "text": "La imagen es pequeña."
+      "go": "Enviar una mejor"
+    "check":
+      "text": "¿Es la imagen correcta?"
+      "go": "Revisarla"
   "moderation":
     "heading": "Moderación"
     "edit": "Editar puzzle"

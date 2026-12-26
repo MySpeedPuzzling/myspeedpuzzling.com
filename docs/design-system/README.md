@@ -209,6 +209,8 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 - The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-checked`, `aria-selected`,
   a checked radio), so a
   controller changes the attribute and nothing else
+- `icons_only: true` writes no words (said to a screen reader, shown under a mouse): the small switch of a part's look in
+  its head, like the two charts on the puzzle page. A `glyph` with a colon is a drawing of `assets/icons`
 
 ### Badges & Pills
 

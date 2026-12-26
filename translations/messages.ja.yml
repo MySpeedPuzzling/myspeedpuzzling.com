@@ -415,6 +415,7 @@ loading_place:
     "result_detail": "結果の詳細：%time%"
     "attempts": "%count%回完成"
   "chart":
+    "title": "みんなの結果"
     "noun":
       "solo": "パズラー"
       "duo": "ペア"

@@ -473,6 +473,7 @@ puzzle_times:
         result_detail: "Result detail: %time%"
         attempts: "Solved %count%×"
     chart:
+        title: "How everybody did"
         noun:
             solo: "Puzzlers"
             duo: "Pairs"

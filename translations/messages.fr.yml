@@ -460,6 +460,7 @@ loading_place:
     "result_detail": "Détail du résultat : %time%"
     "attempts": "Résolu %count%×"
   "chart":
+    "title": "Les temps de tout le monde"
     "noun":
       "solo": "Puzzlers"
       "duo": "Duos"

@@ -186,10 +186,15 @@ $ns-ios-footnote: #6d6d72;
     border-right: 0;
     border-bottom: 0;
 
+    // Floated, a legend is an ordinary box: the row's line and its room come above the question, not below it
     > legend {
-        float: none;
-        width: auto;
+        float: left;
+        width: 100%;
         margin-bottom: 0;
+
+        + .field-choice {
+            clear: both;
+        }
     }
 }
 

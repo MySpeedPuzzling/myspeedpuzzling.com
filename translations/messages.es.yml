@@ -5858,7 +5858,7 @@ guest_registration:
         sign_in: "Inicia sesión e inscríbete con ella"
         mistakes: "Corrige esto:"
         asking_for: "Pides: %rounds%"
-        event_full: "El evento está lleno, así que estarás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
+        event_full: "El evento está completo, así que estarás en la lista de espera. Si la organización te da una plaza, te escribiremos un correo."
         name: "Tu nombre"
         name_why: "Aparece en la lista de participantes del evento."
         email: "Tu correo"
@@ -6104,7 +6104,7 @@ competition_registration:
   flash:
     settings_saved: "Los ajustes de inscripción se han guardado."
     registered: "¡Estás inscrito!"
-    waitlisted: "El evento está lleno, así que estás en la lista de espera (n.º %position%). Si el organizador te da una plaza, te lo comunicaremos por correo."
+    waitlisted: "El evento está completo, así que estás en la lista de espera (n.º %position%). Si el organizador te da una plaza, te lo comunicaremos por correo."
     not_open:
       not_yet_open: "La inscripción para este evento aún no está abierta."
       closed: "La inscripción para este evento está cerrada."
@@ -6135,8 +6135,8 @@ competition_registration:
       closed: "La inscripción está cerrada."
       not_public: "La inscripción se abre cuando el evento sea aprobado."
     leave_confirm:
-      reserved: "Tu plaza se libera para otra persona. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está lleno."
-      paid: "Pagaste esta plaza. Al cancelar, se libera para otra persona. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por un reembolso. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está lleno."
+      reserved: "Tu plaza se libera para otra persona. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
+      paid: "Pagaste esta plaza. Al cancelar, se libera para otra persona. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por un reembolso. Si te vuelves a inscribir más tarde, empiezas de cero: en la lista de espera si para entonces el evento está completo."
       waitlisted: "Sales de la lista de espera y pierdes tu puesto en ella."
       listed: "Tu cuenta se desconecta de tu nombre en la lista del organizador. El organizador conserva esa plaza."
       button_reserved: "Sí, cancelar mi inscripción"
@@ -6145,7 +6145,7 @@ competition_registration:
       button_listed: "Sí, salir"
   confirm:
     reserved: "Al inscribirte, reservas tu plaza de inmediato."
-    full: "El evento está lleno: pasarás a la lista de espera (n.º %position%). Si el organizador te da una plaza, te lo comunicaremos por correo."
+    full: "El evento está completo: pasarás a la lista de espera (n.º %position%). Si el organizador te da una plaza, te lo comunicaremos por correo."
     register_as: "Inscribirme como %name%"
     join_waitlist_as: "Unirme a la lista de espera como %name%"
   manage:
@@ -23246,7 +23246,7 @@ online_join:
             line: "No quedan plazas en esta ronda. Inscríbete en la página del evento para entrar en su lista de espera, o pregunta al organizador."
         registration_closed:
             title: "La inscripción está cerrada"
-            line: "El evento está lleno o la inscripción ha terminado. Pregunta al organizador."
+            line: "El evento está completo o la inscripción ha terminado. Pregunta al organizador."
         already_joined:
             title: "Ya estás en todas las rondas abiertas"
             line: "Ya te has inscrito en todas las rondas abiertas en este enlace. Tu enlace personal está en tu correo o guardado en este navegador."
@@ -23260,7 +23260,7 @@ online_join:
     joined:
         title: "¡Ya estás dentro!"
         waitlisted_title: "Estás en la lista de espera"
-        waitlisted_line: "El evento está lleno ahora mismo. El organizador te avisará cuando se abra una plaza; entonces recibirás tu enlace personal."
+        waitlisted_line: "El evento está completo ahora mismo. El organizador te avisará cuando se abra una plaza; entonces recibirás tu enlace personal."
         link_intro: "Este es tu enlace personal a la competición. Ábrelo en el dispositivo con el que vas a armar el puzzle."
         open: "Abrir mi página de la competición"
         qr_hint: "Escanéalo con el móvil que vas a usar."

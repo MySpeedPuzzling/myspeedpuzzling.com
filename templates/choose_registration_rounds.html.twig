@@ -29,7 +29,7 @@
             <p class="mb-3" data-not-on-list>{{ 'round_registration.page.not_on_list'|trans }}</p>
         {% endif %}
         {% if registration.closesAt and registration.isOpen %}
-            <p class="small {{ registration.entryFeeText ? 'mb-1' : 'mb-3' }}" data-registration-closes>{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
+            {{ include('event_parts/_registration_closes.html.twig', {registration: registration, class: registration.entryFeeText ? 'mb-1' : 'mb-3'}, with_context: false) }}
         {% endif %}
         {% if registration.entryFeeText %}
             <p class="small mb-1"><strong>{{ 'competition_registration.card.entry_fee'|trans }}</strong> {{ registration.entryFeeText }}</p>

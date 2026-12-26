@@ -202,11 +202,11 @@ competition_registration:
         content: "<p>Tu inscripción en <strong>%competitionName%</strong> está confirmada: tu plaza está reservada.</p>\n"
     waitlisted:
         subject: "Estás en la lista de espera de %competitionName%"
-        preheader: "%competitionName% está lleno: estás en su lista de espera."
+        preheader: "%competitionName% está completo: estás en su lista de espera."
         title: "Estás en la lista de espera"
         position: "Tu puesto en la lista de espera: n.º %position%"
         next: "Si el organizador te da una plaza, te lo comunicaremos por correo de inmediato."
-        content: "<p><strong>%competitionName%</strong> está lleno por el momento, así que estás en su lista de espera.</p>\n"
+        content: "<p><strong>%competitionName%</strong> está completo por el momento, así que estás en su lista de espera.</p>\n"
     paid:
         subject: "Pago confirmado para %competitionName%"
         preheader: "El organizador de %competitionName% ha confirmado tu pago."

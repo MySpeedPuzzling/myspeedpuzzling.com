@@ -1,0 +1,3 @@
+{# "Registration closes …", the same on the event's card, the page that confirms and "Choose your rounds".
+   Inputs: registration (EventRegistration, closesAt set), class (the room below) #}
+<p class="small text-muted {{ class }}" data-registration-closes>{{ own_icon('cal', 'line', 'bi me-1') }}{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>

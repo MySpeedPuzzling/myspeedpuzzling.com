@@ -23,9 +23,7 @@
         {% endif %}
 
         {% if registration.closesAt %}
-            <p class="small text-muted mb-3">
-                {{ own_icon('cal', 'line', 'bi me-1') }}{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}
-            </p>
+            {{ include('event_parts/_registration_closes.html.twig', {registration: registration, class: 'mb-3'}, with_context: false) }}
         {% endif %}
 
         <form method="post" action="{{ path('join_competition', {'competitionId': competition.id}) }}">

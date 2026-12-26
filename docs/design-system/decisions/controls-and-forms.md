@@ -206,7 +206,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** the bar with Save only says what the button will do; when registration closes stands above, at the entry fee. On
   the narrowest phones (under 360px) the button goes under the words, over the whole width. The form without an account and
-  its personal page have the same bar.
+  its personal page have the same bar. The closing date looks the same wherever it stands, with the calendar of every date.
 - **The problem:** beside the button the words got a few letters a line: in German at 320px the bar covered two fifths of
   the screen, most of it for a date that never changes while you choose.
 - **Why this one:** ours. It stays on the screen because the list of rounds can be long (as `wbar`).

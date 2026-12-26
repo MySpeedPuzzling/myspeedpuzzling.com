@@ -3772,6 +3772,7 @@ badges:
   "items_count": "%count% puzzle|%count% puzzles"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
+    "only_main": "Añadir a otras colecciones requiere una membresía. Lo que rellenaste sigue aquí: guarda otra vez y el puzzle irá a «%collection%»."
     "message": "¡Crea colecciones ilimitadas para organizar tus puzzles con la membresía!"
     "title": "Desbloquea colecciones ilimitadas"
     "toast": "Crear colecciones requiere una membresía activa."

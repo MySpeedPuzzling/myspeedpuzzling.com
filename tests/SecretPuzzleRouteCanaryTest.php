@@ -40,7 +40,6 @@ final class SecretPuzzleRouteCanaryTest extends KernelTestCase
         'puzzle_qr_code_image' => 'encodes the /p/{id} link only - reads nothing about the puzzle',
         'collection_remove' => 'removes the viewer\'s own collection item - none can be added before the reveal',
         'collection_remove_at_once' => 'removes the viewer\'s own collection item - none can be added before the reveal; its Undo is guarded',
-        'remove_puzzle_from_collection' => 'removes the viewer\'s own collection item - none can be added before the reveal',
         'remove_puzzle_from_wish_list' => 'removes the viewer\'s own wishlist item - none can be added before the reveal',
         'sellswap_remove' => 'removes the viewer\'s own listing - none can be added before the reveal',
         'speedpuzzling_web_internalapi_getpuzzletags__invoke' => 'internal API (admin token); a hidden image (hide_until / hide_image_until ahead) answers 404 - PuzzleTagsInternalApiTest',

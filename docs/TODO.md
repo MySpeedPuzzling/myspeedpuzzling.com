@@ -4109,4 +4109,4 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 
 - [x] The words of the questions that stay: an offer, a time, a loan with a note.
 - [ ] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
-- [ ] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.
+- [x] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.

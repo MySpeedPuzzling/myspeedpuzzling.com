@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
+use SpeedPuzzling\Web\Exceptions\WishIsAnotherOne;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromWishList;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -25,6 +26,7 @@ readonly final class RemovePuzzleFromWishListHandler
     /**
      * @throws PlayerNotFound
      * @throws PuzzleNotFound
+     * @throws WishIsAnotherOne
      */
     public function __invoke(RemovePuzzleFromWishList $message): void
     {
@@ -35,6 +37,10 @@ readonly final class RemovePuzzleFromWishListHandler
 
         if ($existingItem === null) {
             return;
+        }
+
+        if ($message->onlyWishId !== null && $existingItem->id->toString() !== $message->onlyWishId) {
+            throw new WishIsAnotherOne();
         }
 
         $this->wishListItemRepository->delete($existingItem);

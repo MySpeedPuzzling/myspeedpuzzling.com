@@ -83,6 +83,41 @@ final class PuzzleTogglesTest extends WebTestCase
         self::assertCount(1, $undone->filter(self::WISH . '[action$="/add"]'));
     }
 
+    /** Taken out and wished for again while the message still stands (another tab): the new wish is not the one it was made for */
+    public function testUndoOfAnAddedWishLeavesANewerWishAlone(): void
+    {
+        $added = $this->send($this->browser->request('GET', self::PAGE), self::WISH);
+        $wishId = 'SELECT id FROM wish_list_item WHERE player_id = :p AND puzzle_id = :z';
+        $first = $this->database->fetchOne($wishId, $this->ids());
+
+        $this->send($this->browser->request('GET', self::PAGE), self::WISH);
+        self::assertSame(0, $this->wishes());
+        $this->send($this->browser->request('GET', self::PAGE), self::WISH);
+        $second = $this->database->fetchOne($wishId, $this->ids());
+        self::assertNotSame($first, $second);
+
+        $answer = $this->send($added, '.floating-message form[data-undo]');
+
+        self::assertSame($second, $this->database->fetchOne($wishId, $this->ids()));
+        self::assertSame('That could not be undone.', trim($answer->filter('.floating-message [data-floating-message-text]')->text()));
+        self::assertCount(1, $answer->filter(self::WISH . '[action*="/remove-from-wish-list/"]'), 'the switch is on');
+
+        // Gone already: nothing to say
+        $this->database->delete('wish_list_item', ['id' => $second]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertCount(0, $this->send($added, '.floating-message form[data-undo]')->filter('.floating-message'));
+    }
+
+    /** An older page still offers to add what is wished for: that tap adds nothing, so it offers no Undo */
+    public function testATapThatAddsNoWishOffersNoUndo(): void
+    {
+        $page = $this->browser->request('GET', self::PAGE);
+        $this->seedWished(self::PLAYER, self::PUZZLE);
+
+        self::assertCount(0, $this->send($page, self::WISH)->filter('form[data-undo]'));
+        self::assertSame(1, $this->wishes());
+    }
+
     /** Undo brings the very same wish back: when it was made and "keep it when I add the puzzle" */
     public function testUndoOfARemovedWishKeepsWhatWasInIt(): void
     {

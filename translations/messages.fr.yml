@@ -1710,7 +1710,6 @@ competition_referees:
   "stopwatch_already_saved": "Ces chronomètres ont déjà été sauvegardés."
   "result_already_saved": "Ce résultat était déjà enregistré – le voici."
   "collection_not_found": "La collection que vous avez recherchée n'existe pas sur notre plateforme !"
-  "puzzle_removed_from_collection": "Le puzzle a été retiré de la collection."
   "puzzle_added_to_collection": "Le puzzle a été ajouté à la collection."
   "tracking_added": "Nous avons enregistré votre suivi de puzzle."
   "puzzle_needs_approve": "Les puzzles récemment ajoutés seront affichés publiquement après approbation par un administrateur. Cela peut prendre un peu de temps, mais nous faisons de notre mieux."

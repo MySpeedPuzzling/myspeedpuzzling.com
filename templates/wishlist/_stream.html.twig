@@ -5,6 +5,7 @@
     - puzzle_id: The puzzle ID
     - puzzle_statuses: UserPuzzleStatuses object
     - message: Toast message, null = none (the Undo of a tap on the puzzle page's heart)
+    - type: of the message, 'success' unless something could not be done
     - undo: UndoOffer or null
     - item: the card's puzzle for the three list contexts, null = it left that list since
     - context: 'detail' (puzzle detail page), 'collection-detail' (collection page), 'unsolved-detail' (unsolved page),
@@ -61,5 +62,5 @@
 {% endif %}
 
 {% if message is not null %}
-    {{ include('_toast_stream.html.twig', {message: message, undo: undo|default(null)}) }}
+    {{ include('_toast_stream.html.twig', {message: message, type: type, undo: undo|default(null)}) }}
 {% endif %}

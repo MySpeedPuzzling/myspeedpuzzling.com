@@ -216,7 +216,7 @@ editor badges those elements. `DisplayPreset::fits()` checks the kind, both in t
   - `top` is sorted by rank, `latest` by `enteredAtMs`.
 - **State JSON** (`CompetitionDisplayState` + payload): `displayId, kind, locale, designVersion, competition, round|null,
   stopwatch, puzzles, anyPuzzleRevealed, refreshAtMs, results, images {path: url}, followedRoundIds, texts, qr,
-  rendererBuild, mercure, serverNowMs`.
+  rendererBuild, mercure, serverNowMs` + `stillGoingUrl` only for an online round with extra time (below).
 - **QR codes** (`DisplayQrCodes`): for each shown `qr` element, the modules (`{size, rows}` of `0`/`1` strings,
   BaconQrCode, ECC M), cached 90 days per URL in the name-tag QR pool. The renderer draws one SVG path in the
   element's colours. Targets: `event_detail`/`edition_detail`, the round's public results page, or the custom
@@ -258,6 +258,21 @@ editor badges those elements. `DisplayPreset::fits()` checks the kind, both in t
     timers and DOM nodes constant).
 - Mercure goes through `official_results_events.js` as is (fetch SSE with a Bearer token, renewal from each state's
   `mercure`).
+
+## An online round's extra time (2026-12-25)
+
+For an online round with extra time after the limit (`online_round.extra_minutes`,
+`docs/features/online-competitions/extra-time.md` "As built: the displays") the clock does what the Stopwatch screen
+does: it keeps counting after the limit, the status element says "Extra time 1:48 · 3 still going" until the extra
+time's end, then "Time's up".
+- State: `stopwatch.extraEndsAtMs` (the public stopwatch payload's own, also in its pushes), `texts.extraTimeLeft`,
+  `texts.stillGoing` (raw plural message + locale) and `stillGoingUrl` - all only for such a round; every other answer is
+  unchanged.
+- `render.js`: `stopwatchExtra()` beside `stopwatchView()` in `context()`, the phase stays `times_up`; timer `auto` /
+  `elapsed` = the total time (frozen at the extra time's end), `remaining` = 0:00; the extra line beats an own times_up
+  text while it runs and always shrinks to fit its frame (the lower third's narrow status); a tick every second meanwhile.
+- `runtime.js`: `stillGoingUrl` asked at once, then every 5 s while the extra time runs (one slot, not while hidden,
+  rate limited or invalid); no reload during it.
 
 ## Live signals (D5)
 

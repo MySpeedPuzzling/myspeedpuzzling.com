@@ -71,6 +71,23 @@ final class NumbersTemplateTest extends KernelTestCase
         self::assertSame('/stat-icons-sprite.svg#stat-med', $card->filter('dt svg use')->attr('href'));
     }
 
+    public function testANumberAboutAThingHasItsPictureAndALinkOverTheWholeOfIt(): void
+    {
+        $card = $this->numbers(['items' => [
+            ['label' => 'Biggest', 'value' => '2,000 pieces'],
+            [
+                'label' => 'Most solved',
+                'value' => '7×',
+                'sub' => new Markup('<a class="numbers__link" href="/en/puzzle/1">Harbour Lights</a>', 'UTF-8'),
+                'picture' => new Markup('<img src="/box.webp" alt="">', 'UTF-8'),
+            ],
+        ]]);
+
+        self::assertCount(1, $card->filter('.numbers__picture'));
+        self::assertCount(1, $card->filter('dl > .has-picture > dt + .numbers__picture > img[alt=""]'));
+        self::assertSame('Harbour Lights', $card->filter('.has-picture > .numbers__sub > a.numbers__link')->text());
+    }
+
     public function testANumberThatIsAChangeItselfIsGreenOrRed(): void
     {
         $card = $this->numbers(['items' => [

@@ -364,8 +364,9 @@ final class PuzzleAddController extends AbstractController
         $collections = [];
         $systemCollectionName = $this->translator->trans('collections.system_name');
 
-        // In the library's order (null = the system collection)
-        $playerCollections = $this->getPlayerCollections->byPlayerId($userProfile->playerId);
+        // In the library's order (null = the system collection). Without a membership only the system one is offered - the
+        // others stay as they are, PuzzleAddFormType refuses them here
+        $playerCollections = $hasActiveMembership ? $this->getPlayerCollections->byPlayerId($userProfile->playerId) : [];
         foreach (CollectionOrder::withMain($playerCollections) as $collection) {
             $collections[$collection->name ?? $systemCollectionName] = $collection->collectionId ?? Collection::SYSTEM_ID;
         }

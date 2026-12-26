@@ -30,6 +30,7 @@ final class OwnIcons
     public const array DRAWINGS = [
         'puzzle' => '<path class="own-icon__tone" d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>',
         'pieces' => '<path class="own-icon__tone" d="M5.75 2.75H12V8.9a3.1 3.1 0 1 1 0 6.2v6.15H5.75a3 3 0 0 1-3-3V5.75a3 3 0 0 1 3-3z" stroke="none"/><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3"/><path d="M12 2.75V8.9a3.1 3.1 0 1 1 0 6.2v6.15"/>',
+        'missing' => '<path class="own-icon__tone" d="M12 2.75H5.75a3 3 0 0 0-3 3v12.5a3 3 0 0 0 3 3h12.5a3 3 0 0 0 3-3V12H15.1a3.1 3.1 0 1 1-3.1-3.1z"/><path d="M15.25 2.75h1.75M20.4 3.6a3 3 0 0 1 .85 1.9M21.25 8.25V9"/>',
         'solved' => '<circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M7.75 12.25l3 3 5.5-6" stroke-width="1.9"/>',
         'difficulty' => '<rect class="own-icon__tone" x="3" y="3" width="18" height="18" rx="3"/><path class="own-icon__in" d="M8 10l4-3.5 4 3.5M8 14l4 3.5 4-3.5"/>',
         'list' => '<rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/>',
@@ -42,6 +43,7 @@ final class OwnIcons
         'firstsmall' => '<circle class="own-icon__tone" cx="12" cy="12" r="8.75" stroke-width="2.5"/><circle class="own-icon__in" cx="12" cy="12" r="3.25" fill="currentColor" stroke="none"/>',
         'relax' => '<path class="own-icon__tone" d="M3.75 9.5h13V16a4.25 4.25 0 0 1-4.25 4.25H8A4.25 4.25 0 0 1 3.75 16z"/><path d="M16.75 11h1.25a3 3 0 0 1 0 6h-1.4M7.5 2.75c-.8 1.2.8 2.2 0 3.5M12.5 2.75c-.8 1.2.8 2.2 0 3.5"/>',
         'time' => '<circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/>',
+        'timeup' => '<circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M9.35 10.85l5.3 5.3M14.65 10.85l-5.3 5.3"/>',
         'period' => '<circle class="own-icon__tone" cx="12" cy="12" r="9.25" stroke="none"/><path d="M4.4 6.7A9.25 9.25 0 1 1 2.8 13M4 2.75V7h4.25"/><path class="own-icon__in" d="M12 7v5.25l3.5 2"/>',
         'place' => '<path class="own-icon__tone" d="M6.75 3h10.5v6a5.25 5.25 0 0 1-10.5 0z"/><path class="own-icon__tone" d="M8 21c0-1.9 1.5-3 4-3s4 1.1 4 3z"/><path d="M6.75 5H3.5v1.5A3.75 3.75 0 0 0 7.1 10.25M17.25 5h3.25v1.5a3.75 3.75 0 0 1-3.6 3.75M12 14.25V18"/>',
         'crown' => '<path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/>',

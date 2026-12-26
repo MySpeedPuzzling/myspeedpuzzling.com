@@ -119,7 +119,8 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
         @include own-icon-on;
     }
 
-    .bi {
+    .bi,
+    > svg {
         color: $icon-on;
     }
 }
@@ -192,6 +193,29 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
         .seg-switch-option {
             padding: .4rem .25rem;
         }
+    }
+}
+
+// Only the drawings, one line high: a small switch beside the title of the part it changes
+.seg-switch--icons-only {
+    flex: none;
+    width: fit-content;
+
+    .seg-switch-option {
+        min-width: 44px;
+        min-height: 40px;
+        padding: 0;
+    }
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    // The drawing stands alone in its plate
+    .part-head:has(> &) {
+        flex-wrap: nowrap;
+        align-items: center;
     }
 }
 

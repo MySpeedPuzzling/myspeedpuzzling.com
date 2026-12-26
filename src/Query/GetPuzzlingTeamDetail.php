@@ -76,6 +76,7 @@ SELECT
     time.id AS time_id,
     time.seconds_to_solve,
     time.pieces_placed,
+    time.time_limit_seconds,
     time.finished_later_seconds,
     COALESCE(time.finished_at, time.tracked_at) AS solved_at,
     time.finished_at_precision,
@@ -107,6 +108,7 @@ SQL;
          *     time_id: string,
          *     seconds_to_solve: null|int,
          *     pieces_placed: null|int,
+         *     time_limit_seconds: null|int,
          *     finished_later_seconds: null|int,
          *     solved_at: string,
          *     finished_at_precision: null|string,
@@ -145,6 +147,7 @@ SQL;
             finishedLaterSeconds: $row['finished_later_seconds'],
             relayTotalSeconds: $row['relay_total_seconds'],
             relayPuzzleCount: (int) $row['relay_puzzle_count'],
+            timeLimitSeconds: $row['time_limit_seconds'],
         ), $rows);
     }
 

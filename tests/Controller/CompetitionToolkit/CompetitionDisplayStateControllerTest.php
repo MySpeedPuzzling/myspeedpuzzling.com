@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\RegenerateCompetitionDisplayToken;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\CreatesCompetitionDisplays;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -240,6 +241,59 @@ final class CompetitionDisplayStateControllerTest extends WebTestCase
         $connection->executeStatement('UPDATE competition_display SET pinned_round_id = NULL WHERE token = :token', ['token' => $token]);
         [, $state] = self::displayState($browser, $token);
         self::assertSame('Group A', self::at($state, 'round.name'));
+    }
+
+    /**
+     * An online round's extra time after the limit (online-competitions/extra-time.md "As built: the displays"): the
+     * public stopwatch payload's own `extraEndsAtMs`, the stopwatch pages' line and the count's address - only for a round
+     * with extra time; without it the answer is exactly the one before.
+     */
+    public function testAnOnlineRoundWithExtraTimeCarriesItsEndTheLineAndTheCountsAddress(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $round = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+        $token = self::createDisplay(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [['type' => 'timer'], ['type' => 'status']], $round);
+        // 60-minute limit, started 65 minutes ago: 5 minutes into 10 minutes of extra time
+        $connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = " . TestClock::SQL_NOW . " - INTERVAL '65 minutes', minutes_limit = 60 WHERE id = :id",
+            ['id' => $round],
+        );
+        $connection->executeStatement('UPDATE online_round SET extra_minutes = 10 WHERE round_id = :id', ['id' => $round]);
+
+        [, $state] = self::displayState($browser, $token);
+        $pushed = self::getContainer()->get(GetRoundStopwatchState::class)->forRound($round)->jsonSerialize();
+        self::assertIsInt($pushed['extraEndsAtMs'] ?? null);
+        self::assertSame($pushed['extraEndsAtMs'], self::at($state, 'stopwatch.extraEndsAtMs'), 'the pushes\' own end');
+        $startedAtMs = self::at($state, 'stopwatch.startedAtMs');
+        self::assertIsInt($startedAtMs);
+        self::assertSame($startedAtMs + 70 * 60_000, self::at($state, 'stopwatch.extraEndsAtMs'));
+        self::assertSame('Extra time %time%', self::at($state, 'texts.extraTimeLeft'));
+        self::assertSame(['message' => '{1}1 still going|[0,Inf[%count% still going', 'locale' => 'en'], self::at($state, 'texts.stillGoing'));
+        self::assertSame('/round-stopwatch-still-going/' . $round, $state['stillGoingUrl'] ?? null);
+
+        // In the display's language
+        $connection->executeStatement("UPDATE competition_display SET locale = 'cs' WHERE token = :token", ['token' => $token]);
+        [, $czech] = self::displayState($browser, $token);
+        self::assertSame('Prodloužení %time%', self::at($czech, 'texts.extraTimeLeft'));
+        self::assertSame('cs', self::at($czech, 'texts.stillGoing.locale'));
+        $connection->executeStatement("UPDATE competition_display SET locale = 'en' WHERE token = :token", ['token' => $token]);
+
+        // Without extra time: exactly the answer without those additions, in the same order
+        $connection->executeStatement('UPDATE online_round SET extra_minutes = NULL WHERE round_id = :id', ['id' => $round]);
+        [$rawWithout, $without] = self::displayState($browser, $token);
+        self::assertStringNotContainsString('extraEndsAtMs', $rawWithout);
+        self::assertStringNotContainsString('stillGoing', $rawWithout);
+        self::assertStringNotContainsString('extraTimeLeft', $rawWithout);
+
+        $stopwatch = (array) $state['stopwatch'];
+        $texts = (array) $state['texts'];
+        unset($state['stillGoingUrl'], $stopwatch['extraEndsAtMs'], $texts['extraTimeLeft'], $texts['stillGoing']);
+        $state['stopwatch'] = $stopwatch;
+        $state['texts'] = $texts;
+        // The stream's token is new on every answer (issued at, id)
+        unset($state['mercure'], $without['mercure']);
+        self::assertSame(json_encode($without), json_encode($state), 'nothing else differs');
     }
 
     public function testADraftEventsDisplayWorksByItsToken(): void

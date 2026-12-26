@@ -410,22 +410,20 @@ $skill-legend: #1a1a2e;
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
         }
 
-        &--today {
-            border-color: $primary;
-            border-width: 2px;
-        }
-
         &--selected {
             background-color: rgba($primary, 0.08);
-            border-color: $primary;
-            box-shadow: 0 0 0 2px rgba(254, 64, 66, 0.2);
+
+            &,
+            &:hover {
+                @include line-chosen;
+            }
         }
 
         &--streak {
             background: linear-gradient(180deg, rgba($primary, 0.06), rgba($primary, 0.02));
         }
 
-        &--empty-day {
+        &--empty-day:not(#{&}--today) {
             opacity: 0.85;
         }
     }
@@ -437,12 +435,30 @@ $skill-legend: #1a1a2e;
         width: 100%;
         gap: 4px;
         min-width: 0;
+
+        // Today's circle and the flame side by side at 320 px
+        @include media-breakpoint-down(sm) {
+            gap: 1px;
+        }
     }
 
     &-cell-number {
         font-size: 0.75rem;
         font-weight: 600;
         color: $gray-800;
+
+        // Clear of the line of a chosen day, and the day stays as high as the others
+        [aria-current="date"] > .activity-calendar-cell-top > & {
+            @include today-number;
+            margin: -.0625rem 0 -.1875rem -.125rem;
+
+            @include media-breakpoint-down(sm) {
+                width: 1.125rem;
+                height: 1.125rem;
+                margin: 0;
+                font-size: .6875rem;
+            }
+        }
     }
 
     &-cell-streak-icon {

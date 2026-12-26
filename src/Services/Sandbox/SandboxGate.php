@@ -42,6 +42,11 @@ final class SandboxGate
     // token in the path
     private const string OPEN_DISPLAY_PATTERN = '#^/display/[A-Za-z0-9_-]{16,64}(/state|/design)?$#';
 
+    // The number a display asks for in an online round's extra time (online-competitions/extra-time.md "As built: the
+    // displays"), fetched without cookies like its state - closed, the line never said "N still going". A number only,
+    // public like the stopwatch screen
+    private const string OPEN_STILL_GOING_PATTERN = '#^/round-stopwatch-still-going/[0-9a-fA-F-]{36}$#';
+
     private const array OPEN_PATHS = [
         '/oauth2/token',
         '/robots.txt',
@@ -68,7 +73,7 @@ final class SandboxGate
             return true;
         }
 
-        if (preg_match(self::OPEN_JSON_PATTERN, $path) === 1 || preg_match(self::OPEN_DISPLAY_PATTERN, $path) === 1) {
+        if (preg_match(self::OPEN_JSON_PATTERN, $path) === 1 || preg_match(self::OPEN_DISPLAY_PATTERN, $path) === 1 || preg_match(self::OPEN_STILL_GOING_PATTERN, $path) === 1) {
             return true;
         }
 

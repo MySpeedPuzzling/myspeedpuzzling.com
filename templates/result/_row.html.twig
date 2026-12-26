@@ -120,6 +120,7 @@
         <div class="ps-tags">
             {%- if own -%}<span class="result-row-you-pill">{{ 'result_row.you'|trans }}</span>{%- endif -%}
             {% set row_facts %}
+                {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
                 {%- if rank|default(null) is not null -%}
                     <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers}) }}</span>
                 {%- endif -%}
@@ -159,8 +160,8 @@
                 {#- The last facts, before applause and comments: each only as a whole, and without those only while the line has room
                     (the results' own window has them) -#}
                 <span class="result-row-phone result-row-spare">
-                    <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
                     {%- if finish_estimate -%}{{ include('_unfinished_result_estimate.html.twig', {placed: result.piecesPlaced, total: result.piecesCount, limit_seconds: result.placedInSeconds, kept_going: result.keptGoingSeconds is not null}) }}{%- endif -%}
+                    <span>{{ ppm(pace.seconds, pace.pieces) }} PPM{% if result.players is not null %} ({{ people_count }}× {{ ppm(pace.seconds, pace.pieces, people_count) }}){% endif %}</span>
                 </span>
             {%- endif -%}
             {%- if relay_total is not null -%}

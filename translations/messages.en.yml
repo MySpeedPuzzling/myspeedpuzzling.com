@@ -473,6 +473,7 @@ puzzle_times:
         result_detail: "Result detail: %time%"
         attempts: "Solved %count%×"
     chart:
+        title: "How everybody did"
         noun:
             solo: "Puzzlers"
             duo: "Pairs"
@@ -4369,6 +4370,7 @@ collections:
         message: "Create unlimited collections to organize your puzzles with a membership!"
         toast: "Creating collections requires an active membership."
         help_text: "Want to organize puzzles into multiple collections?"
+        only_main: "Adding to other collections needs a membership. What you filled in is still here: save again and the puzzle goes to \"%collection%\"."
         unlock_link: "Unlock with membership"
     visibility:
         public: "Public"
@@ -17011,6 +17013,7 @@ unfinished_result:
     ppm_title_kept_going: "Pieces per minute over the time solved, into the extra time after the limit"
     estimate_title_kept_going: "Estimated finish time at the pace over the time solved, into the extra time after the limit - the last pieces usually go faster"
     title: "Didn't finish within the time limit"
+    limit: "Time limit"
     finished_later: "finished in %time%"
     section: "Didn't finish within the time limit"
     your_result: "Your result"

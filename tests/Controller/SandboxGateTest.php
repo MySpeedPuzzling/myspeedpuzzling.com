@@ -105,6 +105,14 @@ final class SandboxGateTest extends WebTestCase
             self::assertSelectorNotExists('[data-testid="sandbox-gate"]');
         }
 
+        // ...and the extra time's "N still going" it asks for, also without cookies - a number only
+        $client->request('GET', '/round-stopwatch-still-going/018d0000-0000-0000-0000-00000000ffff');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="sandbox-gate"]');
+        self::assertFalse(SandboxGate::isOpenPath('/round-stopwatch-still-going/018d0000-0000-0000-0000-00000000ffff/other'));
+        self::assertFalse(SandboxGate::isOpenPath('/en/round-stopwatch/018d0000-0000-0000-0000-00000000ffff'));
+
         self::assertFalse(SandboxGate::isOpenPath('/display/UnknownToken1234567890/other'));
         self::assertFalse(SandboxGate::isOpenPath('/en/display-editor/018d0000-0000-0000-0000-00000000ffff'));
 

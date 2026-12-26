@@ -252,7 +252,7 @@ SQL,
         /**
          * @var list<array{
          *     time_id: string, seconds_to_solve: null|int, solved_at: string, finished_at_precision: null|string, first_attempt: bool, unboxed: bool, suspicious: bool,
-         *     pieces_placed: null|int, finished_later_seconds: null|int,
+         *     pieces_placed: null|int, time_limit_seconds: null|int, finished_later_seconds: null|int,
          *     puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: string,
          *     relay_total_seconds: null|int, relay_puzzle_count: int,
          * }> $times
@@ -268,6 +268,7 @@ SELECT
     time.unboxed,
     time.suspicious,
     time.pieces_placed,
+    time.time_limit_seconds,
     time.finished_later_seconds,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
@@ -315,6 +316,7 @@ SQL,
             finishedLaterSeconds: $time['finished_later_seconds'],
             relayTotalSeconds: $time['relay_total_seconds'],
             relayPuzzleCount: $time['relay_puzzle_count'],
+            timeLimitSeconds: $time['time_limit_seconds'],
         ), $times);
     }
 

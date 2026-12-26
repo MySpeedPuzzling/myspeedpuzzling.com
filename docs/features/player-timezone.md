@@ -34,7 +34,8 @@ because the first of Chile's zones by name, `America/Coyhaique` (2025), is unkno
 - **A zone younger than ICU is replaced by one with the same clock** (`SAME_CLOCK`: Coyhaique → Punta Arenas, Ciudad
   Juárez → Denver, the only listed clock like it - no other Mexican zone follows the daylight saving of the USA). Only
   while ICU does not know the name: after an ICU update the real name is stored and shown by itself. A new young zone
-  without an entry is simply not offered; add it here once its rules are known.
+  without an entry is simply not offered; add it here once its rules are known. `ofCountry()` lists the lent zone among
+  the country's own, so an organiser in Ciudad Juárez can choose their clock in the event and league wizards.
 - **Reading a stored one**: `known()` (rounds, registration - the zone itself or the one of the same clock, never the
   country's default, which could be another time) and `normalize()` (players - old names too). `PlayerProfile::$timezone`
   is already normalized.
@@ -103,8 +104,9 @@ $zone = new \DateTimeZone($profile->timezone ?? $countryMainZone ?? 'UTC');
 $local = $trackedAt->setTimezone($zone);
 ```
 
-Fall back to the main zone of the player's country (`CountryCode::defaultTimezone()`; all of its zones:
-`TimezoneIdentifier::ofCountry()`), then to UTC. Never guess from the request (the
+Fall back to the main zone of the player's country (`TimezoneIdentifier::mainOf()`, as Home, the notifications and the
+wizards do: New York for the USA; never the first of `ofCountry()`, which is `America/Adak`), then to UTC. Not
+`CountryCode::defaultTimezone()` alone: it answers Prague for a country it does not name. Never guess from the request (the
 server sees no zone), and never store a converted time. In SQL, `tracked_at AT TIME ZONE 'UTC' AT TIME ZONE :zone`
 (the column is `timestamp without time zone` holding UTC).
 

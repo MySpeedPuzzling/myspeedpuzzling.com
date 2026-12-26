@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
@@ -64,20 +63,11 @@ final readonly class LeagueWizardTimezones
     }
 
     /**
-     * The zone an event of the country starts in unless the organiser picks another: its default (RoundTimezone), or
-     * its first zone when that default is not one of its own (Antarctica, Greenland…). Null for no country.
+     * The zone an event of the country starts in unless the organiser picks another: its main one. Null for no country.
      */
     public static function defaultOf(null|string $countryCode): null|string
     {
-        $zones = self::ofCountry($countryCode);
-
-        if ($zones === []) {
-            return null;
-        }
-
-        $default = RoundTimezone::resolve(null, $countryCode);
-
-        return in_array($default, $zones, true) ? $default : $zones[0];
+        return TimezoneIdentifier::mainOf($countryCode);
     }
 
     public static function isZone(string $zone): bool

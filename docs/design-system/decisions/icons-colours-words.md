@@ -32,17 +32,6 @@ something:
 | Check-in, participants | a list with a tick, a list of people | reason not recorded; we had suggested people in both |
 | Bring it to an event | the bag, as before | reason not recorded; the only one of that round that stayed against our suggestion |
 
-### Out of time, and pieces missing (`unfi`, 26 December, being built)
-
-- **What:** a stopwatch with a cross and the round's time limit beside it ("90 min"); a puzzle without its last corner where
-  pieces are missing or nobody knows the limit.
-- **Why this one:** ours: the hourglass means waiting, and this result waits for nothing. The limit belongs there: "412 / 500"
-  says little without the time they had.
-- **The order beside it:** limit, estimated finish, pieces per minute; a full line drops the last one first. The estimate can
-  be compared with the times around it, the pace cannot.
-- **Turned down:** one sign for both; a limit on a sum of results with different limits (none is better than a wrong one). The
-  time somebody went on solving after the limit is never shown as the limit.
-
 ### A recorded video (`vrec`, 26 December, being built)
 
 - **What:** a picture with a play sign: time-lapse videos, a solve filmed in advance. The camera means live video only.

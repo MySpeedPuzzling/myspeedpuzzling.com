@@ -80,6 +80,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: all answers are seen at once and are easy to hit.
 - **Jan added:** where the answer is a **way** and not a value, and needs an icon and an explanation, a box around each
   answer is right: the kinds of event in the wizard. Few of them, on a page, and the answer decides what comes next.
+- **The same question has one look:** ours: "who can see it" is big marks everywhere, also where two short words would fit the
+  switch.
 - **Turned down:** boxes everywhere (tall, and in a window a box in a box); a field that opens a list (answers seen only
   after a tap, right for more than about eight); small buttons side by side (long German answers make an untidy pile).
 

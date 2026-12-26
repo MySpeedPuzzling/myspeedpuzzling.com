@@ -30,6 +30,7 @@ final class AddToSellSwapListFormType extends AbstractType
             'label' => 'sell_swap_list.form.listing_type',
             'required' => true,
             'expanded' => true,
+            'big_marks' => true,
             'choices' => [
                 'sell_swap_list.listing_type.swap' => ListingType::Swap,
                 'sell_swap_list.listing_type.sell' => ListingType::Sell,

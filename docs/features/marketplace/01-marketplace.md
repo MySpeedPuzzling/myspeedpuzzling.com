@@ -30,6 +30,10 @@ a pill, "Filters" with all of them in one sheet (a small panel on a computer), t
 
 - The offer is Sell, Swap or Free. **An offer to sell or swap is found by both Sell and Swap** (`GetMarketplaceListings::filters()`);
   "Sell / Swap" is no choice of its own any more, and an old address with `listingType=both` shows every offer.
+- **The player's own filters come first** (2026-12-26): "On my wishlist", then "Ship to my country" (only with a country in the
+  profile, never under an event), then Pieces, Brand, Price … A guest's row starts with Pieces. "My offers" is a filter only
+  without a membership: members have "Manage my offers" beside the title, and an old address with `myOffers=1` shows them every offer.
+- The line about ticking puzzles of several sellers stands under the offers, for the signed-in, only while there are offers.
 - What the choices do not know (a brand without a published listing, a typed country) is dropped before the query
   (`MarketplaceListing::normalizePieces()`), so an address never gives an empty page without a visible reason.
 - Under an event the shipping filters are neither pills nor lines. "Clear all" leaves the search, the order and the one puzzle the

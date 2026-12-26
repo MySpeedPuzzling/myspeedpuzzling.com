@@ -72,23 +72,52 @@ final class MarketplaceListingFiltersTest extends WebTestCase
     {
         $component = $this->listing($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE));
 
-        foreach (['wishlist', 'mine'] as $filter) {
-            $component->call('toggleFilter', ['filter' => $filter]);
-        }
+        $pills = array_map(static fn (FilterPill $pill): string => $pill->key, $this->listingOf($component)->getFilterPills());
+        self::assertSame(['wishlist', 'ship', 'pieces', 'brand', 'price'], array_slice($pills, 0, 5), 'the own ones first');
+        self::assertNotContains('mine', $pills, '"Manage my offers" beside the title does it for members');
 
-        self::assertSame(['wishlist', 'mine'], $this->activeKeys($component));
+        $component->call('toggleFilter', ['filter' => 'wishlist']);
+        self::assertSame(['wishlist'], $this->activeKeys($component));
         $crawler = $component->render()->crawler();
         self::assertNotNull($crawler->filter('#onMyWishlistFilter')->attr('checked'));
-        self::assertNotNull($crawler->filter('#myOffersFilter')->attr('checked'));
-
-        $component->call('toggleFilter', ['filter' => 'mine']);
-        self::assertSame(['wishlist'], $this->activeKeys($component));
+        self::assertCount(0, $crawler->filter('#myOffersFilter'));
 
         self::ensureKernelShutdown();
         $crawler = $this->listing(self::createClient(), ['onMyWishlist' => true, 'myOffers' => true])->render()->crawler();
         self::assertCount(0, $crawler->filter('#onMyWishlistFilter, #myOffersFilter, .filter-pill-count'));
         // Without a country there is nothing to switch, only where to set it
         self::assertCount(1, $crawler->filter('.filter-part-note a'));
+    }
+
+    /**
+     * "Manage my offers" is locked without a membership, so the filter stays there; an old address of a member's shows every offer
+     */
+    public function testOwnOffersAreAFilterOnlyWithoutAMembership(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+        $component = $this->listing($browser);
+        $all = $this->cards($component->render()->crawler())->count();
+        $component->call('toggleFilter', ['filter' => 'mine']);
+        self::assertSame(['mine'], $this->activeKeys($component));
+        self::assertNotNull($component->render()->crawler()->filter('#myOffersFilter')->attr('checked'));
+
+        self::ensureKernelShutdown();
+        $component = $this->listing($this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE), ['myOffers' => true]);
+        self::assertCount($all, $this->cards($component->render()->crawler()));
+        self::assertSame([], $this->activeKeys($component));
+    }
+
+    /**
+     * How to ask several sellers at once stands under the offers, for those who can tick them
+     */
+    public function testTheLineAboutTickingStandsUnderTheOffers(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertCount(1, $this->listing($browser)->render()->crawler()->filter('.offer-grid')->closest('.ls-list')?->nextAll()->filter('[data-testid="marketplace-tick-hint"]') ?? []);
+        self::assertCount(0, $this->listing($browser, ['search' => 'Zyxwvut'])->render()->crawler()->filter('[data-testid="marketplace-tick-hint"]'));
+
+        self::ensureKernelShutdown();
+        self::assertCount(0, $this->listing(self::createClient())->render()->crawler()->filter('[data-testid="marketplace-tick-hint"]'));
     }
 
     /**

@@ -53,7 +53,6 @@
         {# Tick listings of several sellers and ask them all at once (docs/features/marketplace/12-listing-requests.md) - the
            controller sits outside the Live component, so its re-renders never reset it; the selection is in sessionStorage #}
         <div data-controller="listing-selection" {{ include('listing_requests/_selection_attributes.html.twig') }}>
-            <p class="fs-sm text-muted mb-2"><i class="bi bi-check2-square me-1"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
             <twig:MarketplaceListing :puzzleId="puzzle_id" :puzzleOverview="puzzle_overview" />
             {{ include('listing_requests/_selection_bar.html.twig') }}
         </div>

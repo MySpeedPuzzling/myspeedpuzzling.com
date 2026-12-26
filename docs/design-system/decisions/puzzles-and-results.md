@@ -296,6 +296,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. A line of its own pushed the first offer down. Where "Estimates for" does not fit whole (a very small
   phone, a long name, "Clear all") it has its own line under the count.
 
+### The marketplace's first screen (`lvlq`, 26 December, live)
+
+- **What:** "On my wishlist" and "Ship to my country" are the first filters. Members have no filter "My offers", because "Manage my
+  offers" beside the title shows the same; without a membership that button is locked, so there the filter stays. The line about
+  ticking puzzles stands under the offers, "How it works?" stays beside the title.
+- **Why this one:** ours. The two were out of view at the end of the row on a phone, and the offers start higher.
+- **Lost:** Pieces, Brand and Price need a small swipe on a phone, and fewer people will read the line about ticking.
+- **Turned down:** "How it works?" under the offers: it saves no room, and new people would find it only at the end of the list.
+
 ### Reserved (`smc`, 25 December, live)
 
 - **What:** grey for somebody else, coral for you. **Why this one:** ours. Before, the red word meant "not for you", the

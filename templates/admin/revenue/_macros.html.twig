@@ -1,18 +1,19 @@
 {# Money in the ledger is in haléře (CZK × 100) #}
 {% macro czk(value) -%}
-    {{ (value / 100)|round(0, 'common')|number_format(0, ',', ' ') }} Kč
+    {{ (value / 100)|round(0, 'common')|price_in('CZK') }}
 {%- endmacro %}
 
-{# Short form without the currency, for the platforms line of a card (its total says Kč): 950, 12.4k, 1.2M #}
+{# Short form without the currency, for the platforms line of a card (its total says CZK): 950, 12.4k, 1.2M #}
 {% macro amount_short(value) -%}
     {%- set czk = value / 100 -%}
-    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M
-    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k
-    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }}{%- endif -%}
+    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|plain_number(1) }}M
+    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|plain_number(1) }}k
+    {%- else -%}{{ czk|round(0, 'common')|plain_number }}{%- endif -%}
 {%- endmacro %}
 
+{# The same with the currency, for a help line: a small amount as every price, a big one "CZK 12.4k" #}
 {% macro czk_short(value) -%}
-    {{ _self.amount_short(value) }} Kč
+    {%- if (value / 100)|abs >= 10000 -%}{{ value < 0 ? '-' }}CZK {{ _self.amount_short(value|abs) }}{%- else -%}{{ _self.czk(value) }}{%- endif -%}
 {%- endmacro %}
 
 {% macro platform_icon(platform, colors) -%}

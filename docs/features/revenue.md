@@ -29,6 +29,8 @@ everything about revenue lives under the new section.
   list. The website's own free trial (`membership.trial_*`) is no subscription and is not here (Free trial tab).
 - Platform colours (checked for colour-blind separation in this stack order): vouchers `#d6589a`, web `#e8912a`,
   iOS `#4e54c8`, Android `#3aa76d`. The web's sign beside a number is darker, in the orange of words (`.text-warning`).
+- Amounts are written like every price and number (`|price_in`, `|plain_number`), shortened from 10000 in the help lines and the
+  platforms line (12.4k, 1.2M).
 
 ## Where the numbers come from - the page never calls Stripe
 

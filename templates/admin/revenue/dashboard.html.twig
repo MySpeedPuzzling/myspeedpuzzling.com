@@ -48,16 +48,17 @@
 
     {# What happened in the span, row by row: who started first, the money one tap away #}
     <div class="card shadow-sm overflow-hidden mb-4" data-testid="revenue-lists">
-        <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
-            <ul class="nav nav-pills gap-1 mb-0" role="tablist">
+        {# The tabs stand on the card's own line #}
+        <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between pt-2 pb-0">
+            <ul class="nav nav-tabs tv-tabs mb-0 border-0" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button type="button" class="nav-link active py-1 px-3" id="revenue-subscriptions-tab" data-bs-toggle="tab" data-bs-target="#revenue-subscriptions" role="tab" aria-controls="revenue-subscriptions" aria-selected="true">New subscriptions ({{ sum.new }})</button>
+                    <button type="button" class="nav-link py-2 px-2 px-md-3 fs-sm active" id="revenue-subscriptions-tab" data-bs-toggle="tab" data-bs-target="#revenue-subscriptions" role="tab" aria-controls="revenue-subscriptions" aria-selected="true">New subscriptions <span class="badge bg-secondary text-dark ms-1">{{ sum.new|plain_number }}</span></button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button type="button" class="nav-link py-1 px-3" id="revenue-payments-tab" data-bs-toggle="tab" data-bs-target="#revenue-payments" role="tab" aria-controls="revenue-payments" aria-selected="false">Payments ({{ sum.payments }})</button>
+                    <button type="button" class="nav-link py-2 px-2 px-md-3 fs-sm" id="revenue-payments-tab" data-bs-toggle="tab" data-bs-target="#revenue-payments" role="tab" aria-controls="revenue-payments" aria-selected="false">Payments <span class="badge bg-secondary text-dark ms-1">{{ sum.payments|plain_number }}</span></button>
                 </li>
             </ul>
-            <span class="fs-sm text-muted">{{ period.label }}</span>
+            <span class="fs-sm text-muted order-first order-md-last">{{ period.label }}</span>
         </div>
         <div class="tab-content">
             <div class="tab-pane show active" id="revenue-subscriptions" role="tabpanel" aria-labelledby="revenue-subscriptions-tab" tabindex="0" data-testid="revenue-subscriptions">
@@ -117,7 +118,7 @@
                                     <span class="text-nowrap">{{ payment.paid_at|format_datetime(pattern: 'd MMM, HH:mm', timezone: 'Europe/Prague') }}</span>
                                     <span class="text-body">{{ kinds[payment.kind] ?? payment.kind }}{% if payment.billing_interval %} · {{ payment.billing_interval == 'year' ? 'yearly' : 'monthly' }}{% endif %}</span>
                                     {% if payment.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: payment.player_registered_from}) }}</span>{% endif %}
-                                    {% if payment.currency != 'CZK' %}<span class="ms-auto text-nowrap">{% if payment.platform != 'web' and payment.currency in store_whole_currencies %}{{ payment.amount|number_format(0, '.', ' ') }}{% else %}{{ (payment.amount / 100)|number_format(2, '.', ' ') }}{% endif %} {{ payment.currency }}</span>{% endif %}
+                                    {% if payment.currency != 'CZK' %}<span class="ms-auto text-nowrap">{{ (payment.platform != 'web' and payment.currency in store_whole_currencies ? payment.amount : payment.amount / 100)|price_in(payment.currency) }}</span>{% endif %}
                                 </div>
                             </li>
                         {% endfor %}

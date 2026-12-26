@@ -77,6 +77,23 @@ html:has(.import-saved-notice) {
     }
 }
 
+// "Undo the ticked" stays at the bottom of the screen while the rows go by. On a phone its ground is as wide as they are, its
+// button and words keep the page's margin; the home indicator of a phone stays free
+.import-ticks-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-top: 1rem;
+    padding-block: .5rem calc(.5rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid $border-color;
+    background: $body-bg;
+
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+        padding-inline: calc(50vw - 50%);
+    }
+}
+
 // An answered group of "Rows we could not read" keeps its place until the player moves on, then gives it up slowly
 // (data_import_settle_controller.js) - the next card's button never comes to rest under the finger
 .import-settling {

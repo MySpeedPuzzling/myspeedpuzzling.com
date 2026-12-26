@@ -66,13 +66,10 @@
         </li>
     </ul>
 
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Where the vouchers come from">
-        {% for choice in [{value: 'all', label: 'All'}, {value: 'bought', label: 'Bought'}, {value: 'issued', label: 'Issued'}] %}
-            <a class="btn btn-sm rounded-pill {{ origin.value == choice.value ? 'btn-dark' : 'btn-outline-secondary' }}"
-               href="{{ path('admin_vouchers', {tab: active_tab, origin: choice.value}) }}"
-               {% if origin.value == choice.value %}aria-current="true"{% endif %}>{{ choice.label }}</a>
-        {% endfor %}
-    </div>
+    {{ include('filters/_one_of_few.html.twig', {
+        attributes: {class: 'mb-3', role: 'group', 'aria-label': 'Where the vouchers come from'},
+        pills: {all: 'All', bought: 'Bought', issued: 'Issued'}|map((words, value) => {words: words, url: path('admin_vouchers', {tab: active_tab, origin: value}), chosen: origin.value == value}),
+    }, with_context = false) }}
 
     {% if vouchers is empty %}
         <div class="alert alert-info">

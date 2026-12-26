@@ -69,6 +69,8 @@ that would otherwise be forgotten. Newest section on top.
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
   `links-as-before` in `assets/tom_select_cursor_room.js` and its case in `TomSelectCursorRoomScriptTest` go
+- [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
+  `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
   `name-link` (dark, no line), today they have the red of a link
 - [ ] After 28 February: English dates as on the rest of the site ("8 Oct 2026", "19:30") on the pages of online events, the displays,

@@ -139,6 +139,53 @@ const scenarios = {
         assert.equal(list.classList.contains('show'), true);
         assert.equal(list.hasAttribute('popover'), false);
     },
+    async 'a long list opens with the chosen line in sight, by a key at its first line'() {
+        // 20 lines of 50 px in a list 300 px high, the chosen one is number 11 and the page has nothing to do with it
+        const rect = (top) => ({ top, bottom: top + 50, height: 50 });
+        list.getBoundingClientRect = () => ({ top: 100, bottom: 400 });
+        Object.defineProperty(list, 'clientHeight', { get: () => parseInt(list.style.maxHeight, 10) || 300, configurable: true });
+        Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true });
+        Object.defineProperty(list, 'offsetHeight', { get: () => list.clientHeight, configurable: true });
+        $('#dots').getBoundingClientRect = () => ({ bottom: 96 });
+        $('#delete').setAttribute('aria-current', 'true');
+        $('#delete').getBoundingClientRect = () => rect(600 - list.scrollTop);
+        window.HTMLElement.prototype.scrollIntoView = window.scrollBy = window.scrollTo = () => assert.fail('the page moves');
+
+        tap($('#dots'));
+        assert.equal(list.scrollTop, 375, 'in the middle of the list');
+        tap($('#dots'));
+        list.scrollTop = 0;
+        await wait(CLOSING_MS + 50);
+
+        // On a computer the window ends in the middle of the list: it gets as short as the window
+        phone.matches = false;
+        window.innerHeight = 330;
+        tap($('#dots'));
+        assert.equal(list.style.maxHeight, '222px');
+        assert.equal(list.scrollTop, 414);
+        tap($('#dots'));
+        assert.equal(list.style.maxHeight, '');
+        list.scrollTop = 0;
+        window.document.body.classList.add('links-as-before');
+        tap($('#dots'));
+        assert.deepEqual([list.scrollTop, list.style.maxHeight], [0, ''], 'the pages of online events stay as they are');
+        tap($('#dots'));
+        window.document.body.classList.remove('links-as-before');
+        phone.matches = true;
+        window.innerHeight = 768;
+        list.scrollTop = 0;
+
+        $('#dots').focus();
+        key('Enter');
+        click($('#dots'), 0);
+        assert.equal(list.scrollTop, 0);
+        assert.equal(window.document.activeElement.id, 'edit');
+
+        $('#delete').removeAttribute('aria-current');
+        delete list.clientHeight;
+        delete list.scrollHeight;
+        delete list.offsetHeight;
+    },
     async 'other menus are left alone'() {
         tap($('#other'));
         assert.equal($('[popover], .action-list-head'), null);

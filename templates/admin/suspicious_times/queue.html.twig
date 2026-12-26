@@ -41,20 +41,13 @@
         </dl>
     </details>
 
-    <ul class="nav nav-tabs tv-tabs mb-3" role="tablist">
-        {% for tab_option in tabs %}
-            {% set tab_count = counts.of(tab_option) %}
-            {% set is_work_queue = tab_option.value in ['fast', 'slow', 'replied'] %}
-            <li class="nav-item{% if tab_option.value == 'marked' %} ms-lg-auto{% endif %}">
-                <a class="nav-link {% if tab_option == tab %}active{% endif %}"
-                   {% if tab_option == tab %}aria-current="page"{% endif %}
-                   href="{{ path('admin_time_verification', {tab: tab_option.value}) }}">
-                    {{ tab_option.label }}
-                    {% if tab_count is not null %}<span class="badge {{ tab_count > 0 and is_work_queue ? 'bg-warning text-dark' : 'bg-secondary' }} ms-1">{{ tab_count|plain_number }}</span>{% endif %}
-                </a>
-            </li>
-        {% endfor %}
-    </ul>
+    {# Work queues on the left, what waits there in coral; the records on the right #}
+    {{ include('_tabs.html.twig', {label: 'Time verification', attr: {'data-testid': 'time-verification-tabs'}, tabs: tabs|map(tab_option => {
+        label: tab_option.label,
+        url: path('admin_time_verification', {tab: tab_option.value}),
+        active: tab_option == tab,
+        class: tab_option.value == 'marked' ? 'ms-lg-auto' : '',
+    }|merge(tab_option.value in ['fast', 'slow', 'replied'] and counts.of(tab_option) > 0 ? {waiting: counts.of(tab_option)} : {count: counts.of(tab_option)}))}, with_context = false) }}
 
     <p class="small mb-3">{{ tab_intros[tab.value] }}</p>
 

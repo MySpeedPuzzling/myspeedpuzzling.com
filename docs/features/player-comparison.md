@@ -107,7 +107,8 @@ Lead/lag = highlighted A minus B.
 ### Which try (members, 2026-12-26)
 
 Wins, gaps, the league table and the charts follow the picked time. The league table's "Solved" is called "Puzzles" then: it
-counts the puzzles that have that try. Without a membership the filter is a locked line, and an
+counts the puzzles that have that try. For the same reason "Solved by both / everyone / 2+" reads "Times from both / everyone / 2+"
+(`Comparison::showLabel()`) and the head to head says "12 puzzles compared". Without a membership the filter is a locked line, and an
 address with `times=…` shows the fastest and says so.
 
 1. The number of a try is its place among **all** valid times of the person (or exactly that pair / team) on the puzzle, by

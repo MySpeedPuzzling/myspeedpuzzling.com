@@ -150,8 +150,7 @@ final class TimeVerificationControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/admin/time-verification?tab=' . $tab->value);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.nav-tabs .nav-link.active');
-        self::assertStringContainsString($tab->label(), $crawler->filter('.nav-tabs .nav-link.active')->text());
+        self::assertStringContainsString($tab->label(), $crawler->filter('[data-testid="time-verification-tabs"] [aria-current="page"]')->text());
         self::assertStringNotContainsStringIgnoringCase('suspic', $crawler->filter('main')->text());
         self::assertStringNotContainsStringIgnoringCase('suspect', $crawler->filter('main')->text());
     }

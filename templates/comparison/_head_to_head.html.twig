@@ -3,6 +3,8 @@
 {% set h2h = this.result.headToHead %}
 {% if h2h is not null %}
     {% set ties_text = h2h.ties > 0 ? 'comparison.h2h.ties'|trans({'%count%': h2h.ties}) : null %}
+    {# With a try picked it counts the puzzles both have that try of, not all they solved #}
+    {% set every_try = this.criteria.times.value == 'best' %}
     {% set label_a = this.labelOf(h2h.a) %}
     {% set label_b = this.labelOf(h2h.b) %}
     <section class="card cmp-card cmp-h2h" aria-labelledby="comparison-h2h-title" data-testid="comparison-head-to-head">
@@ -25,7 +27,7 @@
         </div>
 
         {% if h2h.winsA + h2h.winsB + h2h.ties > 0 %}
-            <div class="cmp-h2h__bar" role="img" aria-label="{{ 'comparison.h2h.bar_label'|trans({'%a%': label_a, '%wins_a%': h2h.winsA, '%b%': label_b, '%wins_b%': h2h.winsB, '%count%': h2h.shared}) }}{{ ties_text ? ', ' ~ ties_text }}">
+            <div class="cmp-h2h__bar" role="img" aria-label="{{ (every_try ? 'comparison.h2h.bar_label' : 'comparison.h2h.bar_compared')|trans({'%a%': label_a, '%wins_a%': h2h.winsA, '%b%': label_b, '%wins_b%': h2h.winsB, '%count%': h2h.shared}) }}{{ ties_text ? ', ' ~ ties_text }}">
                 {% if h2h.winsA > 0 %}<span class="cmp-h2h__bar-a" style="flex: {{ h2h.winsA }}"></span>{% endif %}
                 {% if h2h.ties > 0 %}<span class="cmp-h2h__bar-tie" style="flex: {{ h2h.ties }}"></span>{% endif %}
                 {% if h2h.winsB > 0 %}<span class="cmp-h2h__bar-b" style="flex: {{ h2h.winsB }}"></span>{% endif %}
@@ -33,7 +35,7 @@
         {% endif %}
 
         <p class="cmp-h2h__line">
-            <span>{{ 'comparison.h2h.shared'|trans({'%count%': h2h.shared}) }}</span>
+            <span>{{ (every_try ? 'comparison.h2h.shared' : 'comparison.h2h.compared')|trans({'%count%': h2h.shared}) }}</span>
             {# The grey of the bar, so the three numbers visibly add up to the puzzles both solved #}
             {% if ties_text %}<span data-testid="comparison-h2h-ties"><span class="cmp-h2h__tie-swatch" aria-hidden="true"></span>{{ ties_text }}</span>{% endif %}
             {%- if h2h.faster is not null and h2h.fasterPercent is not null %}

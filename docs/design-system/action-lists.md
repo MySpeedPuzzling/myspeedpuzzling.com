@@ -15,6 +15,8 @@ with a `text` icon.
   Wish List). No other line has a colour of its own, no icon either: one that is on is filled in the same grey.
 - *One of many* (the order of a list, the country): no icons, a coral tick before the chosen line, its words in
   medium; a flag stands at the end. A field ("Another country…") is the last line, on a phone the list stands on the keyboard.
+- A long list where one thing is chosen opens with that line in sight; the page does not move. On a computer it is never longer than the
+  window. Opened by a key it starts at its first line. The pages of online events follow after February 2027 (`docs/TODO.md`).
 - *Whose times* ("Estimates for", "Who's solving?"): one row for both lists (`insights/line_up/_choice_row.html.twig`): faces, the name, how
   often together, a thin line between rows, the coral tick at the end (Android a radio in front). Rows at least 52px; beside its
   button up to 380px wide and 25rem high, then it scrolls.

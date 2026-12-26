@@ -240,7 +240,7 @@ final class MonthRecapPagesTest extends WebTestCase
 
         /** @var array{solves: list<array{day: null|int}>, covers: list<array{small: string, solve: int}>, stats: array<string, array{line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}} $facts */
         $facts = self::value($crawler, 'facts');
-        self::assertSame(['3 puzzles', '1,500 pieces', '2 h 23 min'], [$facts['stats']['puzzles']['line'], $facts['stats']['pieces']['line'], $facts['stats']['hours']['line']]);
+        self::assertSame(['3 puzzles', '1500 pieces', '2 h 23 min'], [$facts['stats']['puzzles']['line'], $facts['stats']['pieces']['line'], $facts['stats']['hours']['line']]);
         self::assertSame([3, 4, 4], array_column($facts['solves'], 'day'));
         self::assertSame([0, 1], array_column($facts['covers'], 'solve'), 'a puzzle without a picture is in the numbers alone');
         self::assertSame([1, 31, 7], [$facts['calendar']['offset'], $facts['calendar']['days'], count($facts['calendar']['weekdays'])]);

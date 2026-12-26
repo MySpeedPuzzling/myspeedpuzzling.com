@@ -66,7 +66,7 @@
                     </a>
                 {% elseif isOwnProfile %}
                     <button type="button" class="btn btn-sm btn-outline-primary library-create" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal" data-testid="library-create">
-                        {{ own_icon('plus', 'line', 'bi d-md-none') }}{{ own_icon('lock', 'line', 'bi d-none d-md-inline-block') }}<span>{{ 'collections.create.button'|trans }}</span>
+                        {{ own_icon('plus', 'line', 'bi d-md-none') }}{{ own_icon('lock', 'line', 'bi d-none d-md-inline-block') }}<span>{{ 'collections.create.button'|trans }}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span></span>
                     </button>
                 {% endif %}
             {% endset %}

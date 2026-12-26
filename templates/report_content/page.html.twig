@@ -1,5 +1,7 @@
 {% extends 'base.html.twig' %}
 
+{% set hide_comparison_launcher = true %}
+
 {% block title %}{{ (photo|default(null) is not null ? 'content_report.title.photo' : 'content_report.title.' ~ subject_type.value)|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 

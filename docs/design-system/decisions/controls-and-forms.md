@@ -160,6 +160,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The player's pages already had it, and any number of tabs fits, in German too.
 - **Turned down:** small pills (look like filters: another page, or fewer things?); three and the rest under "More" (most
   pages hidden).
+- **The moderators' pages** have their own rows still (Bootstrap's `nav-tabs`), with the same colours: dark words, a coral line.
+  The light coral words they had were hard to read (2.8:1).
 
 ## Filters
 

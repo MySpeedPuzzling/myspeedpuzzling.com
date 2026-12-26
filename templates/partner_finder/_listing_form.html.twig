@@ -108,7 +108,15 @@
         {{ form_errors(form.lookingFor) }}
     </fieldset>
 
-    {{ form_row(form.goal) }}
+    {# A circle cannot be taken back by itself: "Clear selection" at the end of the line, once one is chosen. Needs the script, so it comes invisible; it keeps its room, the circles never move #}
+    <fieldset class="field" aria-labelledby="{{ form.goal.vars.id }}_name" data-partner-listing-form-target="goal" data-action="change->partner-listing-form#showClearGoal">
+        <div class="label-row">
+            {{ include('form/_label.html.twig', {words: form.goal.vars.label|trans, tag: 'span', mark: 'optional', attributes: {id: form.goal.vars.id ~ '_name'}}, with_context: false) }}
+            <button type="button" class="link-button link-button--quiet label-row__link invisible" data-partner-listing-form-target="clearGoal" data-action="partner-listing-form#clearGoal" aria-label="{{ 'collection_selection.clear'|trans }}: {{ form.goal.vars.label|trans }}">{{ 'collection_selection.clear'|trans }}</button>
+        </div>
+        {{ form_widget(form.goal) }}
+        {{ form_errors(form.goal) }}
+    </fieldset>
 
     <fieldset class="field" id="{{ form.strengths.vars.id }}" data-controller="partner-strengths"
         data-partner-strengths-max-presets-value="{{ constant('SpeedPuzzling\\Web\\Results\\PartnerStrengthsNormalized::MAX_PRESETS') }}"

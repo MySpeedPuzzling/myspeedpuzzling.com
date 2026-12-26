@@ -1,64 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-
-// Whether the line through the points runs through the box: looked at every few pixels, as straight between two points
-const crosses = (points, left, top, right, bottom) => points.some((point, index) => {
-    const next = points[index + 1] ?? point;
-    const steps = Math.max(1, Math.ceil((next.x - point.x) / 4));
-
-    return Array.from({ length: steps + 1 }, (_, step) => step / steps).some((part) => {
-        const x = point.x + (next.x - point.x) * part;
-        const y = point.y + (next.y - point.y) * part;
-
-        return x >= left && x <= right && y >= top && y <= bottom;
-    });
-});
-
-/*
- * Writes the caption of a reference line (a dataset with `referenceCaption`, e.g. "Median 00:53:28" from
- * PlayerPuzzleTimesChart) beside its line, in the line's colour: above it at the left, else at the right or below - where the
- * times' own line does not run through the words.
- */
-const referenceCaptionsPlugin = {
-    id: 'referenceCaptions',
-    afterDatasetsDraw(chart) {
-        const { ctx, chartArea } = chart;
-
-        chart.data.datasets.forEach((dataset, index) => {
-            const meta = chart.getDatasetMeta(index);
-
-            if (!dataset.referenceCaption || meta.hidden || meta.data.length === 0) {
-                return;
-            }
-
-            const lineY = meta.data[0].y;
-
-            if (lineY < chartArea.top || lineY > chartArea.bottom) {
-                return;
-            }
-
-            ctx.save();
-            ctx.font = '600 10px system-ui, -apple-system, "Segoe UI", sans-serif';
-            const height = 13;
-            const width = ctx.measureText(dataset.referenceCaption).width;
-            const times = chart.getDatasetMeta(0).data;
-
-            // The four places beside the line, the first one that the times' own line does not run through
-            const places = [
-                [chartArea.left + 4, lineY - height - 2],
-                [chartArea.right - width - 4, lineY - height - 2],
-                [chartArea.left + 4, lineY + 3],
-                [chartArea.right - width - 4, lineY + 3],
-            ].filter(([, y]) => y >= chartArea.top && y + height <= chartArea.bottom);
-            const [x, y] = places.find(([left, top]) => !crosses(times, left - 4, top - 2, left + width + 4, top + height + 2))
-                ?? places[0] ?? [chartArea.left + 4, lineY + 3];
-
-            ctx.fillStyle = dataset.referenceCaptionColor ?? dataset.borderColor;
-            ctx.textBaseline = 'top';
-            ctx.fillText(dataset.referenceCaption, x, y + 2);
-            ctx.restore();
-        });
-    },
-};
+import { referenceCaptions } from '../chart_reference_captions.js';
 
 export default class extends Controller {
     static targets = ['zoomButton'];
@@ -90,7 +31,7 @@ export default class extends Controller {
 
         // JSON cannot carry a plugin: reference lines (a dataset with `referenceCaption`) get their caption here
         if ((config.data?.datasets || []).some((dataset) => dataset.referenceCaption)) {
-            config.plugins = [...(config.plugins || []), referenceCaptionsPlugin];
+            config.plugins = [...(config.plugins || []), referenceCaptions];
         }
     }
 

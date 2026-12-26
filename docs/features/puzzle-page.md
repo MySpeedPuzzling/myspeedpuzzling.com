@@ -1,8 +1,8 @@
 # The puzzle page's top
 
 How `/puzzle/{id}` starts: the picture first, then what the puzzle is, what you can do and what there is to see. Jan chose
-"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the prediction (`insights/estimates.md` "One
-switch") and the rankings (`puzzle-leaderboard-chart.md`).
+"Picture first" on 2026-12-23. Below it stand one Solo · Pair · Team switch, the card about the viewer ("My card first" below)
+and everybody's times (`puzzle-leaderboard-chart.md`).
 
 ## The head
 
@@ -17,8 +17,8 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
    the artists.
 4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
    title), the offers.
-5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent) and "Pending
-   Proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
+5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
+   "Pending proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
 7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
    its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
@@ -34,10 +34,63 @@ beside it, or under it where the line is too short; how sure we are as one quiet
 (`_progress`, the macro `puzzle_trait`): small grey icon, name, its words with the figure at the end of their line, a grey bar, the
 explanation. The figures stay: the explanations speak about them ("Score from 0 to 1").
 
-**The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'").
+**The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'"), for players
+"Pending proposal" as the last line. The chip is there only when one of them is. The days of "Used at" are short there (`compact`:
+"7 Oct", the year only when it is another one); a guest reads them in full in "About this puzzle".
 
 Every link on the page is dark and underlined, never coral. The parts below ("More … puzzles", "About this puzzle") and the tips
 and questions are named by `_part_head`; on a phone the last one's name is only for screen readers, its chip says it.
+
+## My card first
+
+Jan chose it on 2026-12-26: what is likely for me, my best and all my times in one card, right under the switch. The levels:
+
+| | Member | Without a membership, solved | Without a membership, not solved | Guest |
+|---|---|---|---|---|
+| First screen of a phone | the prediction, my best with my place | my best with my place, all my times | Fastest, Median, Average | Fastest, Median, Average |
+| Short scroll | all my times; Insights, tips, Details; everybody's times | the locked prediction; the same | the locked prediction; the same | "Sign in to add your own time …"; Insights, Details; everybody's times |
+| One tap | each of my times with its day and pencil, my chart; what the prediction rests on; the filters | each of my times; the membership | the membership | a result |
+
+**What is free stands before a lock.** Where nothing of the viewer's is there to show, everybody's numbers lead (`.puzzle-first`)
+and do not stand again with the list; with a few times the list itself leads (`.puzzle-everybody--leads`), then the line about
+signing in or the lock, then the chips.
+
+**The switch** is there for members always, as they have a prediction for each kind. For everybody else only where a pair or a team
+has a result (`hasSwitch()`): with Solo only, or nobody, it would switch nothing. Where only pairs or only teams have a time their list
+comes up (Pair first), at the page's own render only: later the kind is the viewer's choice.
+
+**The card** (`.puzzle-me`, `components/PuzzleTimes.html.twig`, `_puzzle-me.scss`) has three parts, always in this order in the
+page: my best, the prediction (`#puzzle-estimate`, `data-live-ignore`), my times. **How they follow each other is CSS only**, by the
+card's classes: the prediction first; my best first where no better time is expected (`--own-leads`, the green box); the locked
+prediction last (`--locked`). The card is one `#puzzle-me` in every render; "Solved 3×" jumps to `#my-times` inside it. An id
+that comes and goes with the viewer's results makes the re-render take it for another card. Moving the parts in the markup instead would make a re-render lose the prediction. From 992 px my
+best and my times stand left, the prediction right (`--two`).
+
+- **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
+  filters: a filter never moves it. While one is on, the line above the list says the place in what is shown.
+- One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open. The way to the
+  next goal ("00:02:42 from the top 50") is the first line inside.
+- The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
+  sentence about the collection, are in the window a tap opens - the one of the lists.
+- Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
+  row above them. Where there is nothing to predict from, these and my best come first and "Not enough data …" stands under them
+  (Solo, `--own-first`; on Pair and Team the line-up's name leads).
+- Nothing in Solo, but a time with others: "Your result: In a pair · 38:20" (the best pair, else the best team, `$myBestWithOthers`)
+  stands there on the Solo tab. It is a button of the switch's own form, so the prediction goes along. It counts as a result of
+  one's own: the card then goes before everybody's times also without a membership.
+- Predictions switched off: no part for them, one quiet line at the end of the Insights panel. Nothing of the viewer's either: no card.
+
+**The order on a phone and a tablet** (`_puzzle-page-head.scss`, below 992 px): head, switch, my card (a guest: the numbers and the
+line about signing in), the box `.puzzle-more` (the chips, what they open, the line about what the puzzle
+misses, the moderators' row), everybody's times, in the apps the tips and questions. The two columns give up their boxes there (`display: contents`)
+and `order` sorts their parts; the markup is the same on every width. The line about what is missing: `puzzles-needing-improvement.md` "Puzzle page hint".
+
+**A few times**: with one to four of them (`PuzzleTimes::MANY_TIMES` = 5, counted before the filters) there is only the list - no
+median, average, filters or chart. A filter that leaves so few does the same (`hasNumbers()`), but it keeps its pills, so there is
+always a way out.
+
+**Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
+guest gets no filters. Without a membership the chart is a low locked card.
 
 ## The four switches
 
@@ -76,7 +129,9 @@ The other ways to change something (⋯, dialogs) draw the switches and pills an
 
 ## Guards
 
-`PuzzleTogglesTest` (every tap, Undo and refusal), `SecretPuzzleRoutesTest`,
+`PuzzleTogglesTest` (every tap, Undo and refusal), `PuzzleTimesLeaderboardLimitTest` (the place and the filters, a few times, the
+guest), `PersonalEstimatesDisplayTest` (whose best leads), `MembersOnlyCanaryTest` (no value behind a lock),
+`BlocklistCanaryTest` and `PrivateProfileCanaryTest` (who counts in the viewer's place), `SecretPuzzleRoutesTest`,
 `PuzzleDetailControllerTest`, `PuzzleDetailQueryBudgetTest` (the page's statements), `SharingButtonsTest`, `PuzzleQaTest`,
 `ResultPhotosGridTest`, `ProgressionPagesTest` (the XP). A guest's page is the same for every guest: the shared cache
 keeps it.

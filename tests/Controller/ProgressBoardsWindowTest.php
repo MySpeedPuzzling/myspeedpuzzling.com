@@ -347,7 +347,7 @@ final class ProgressBoardsWindowTest extends WebTestCase
         // Nothing this month: told how to get on the list
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/ladder/level?period=month');
-        self::assertStringContainsString('Log a solve this month', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
+        self::assertStringContainsString('Add a time this month', $crawler->filter('[data-testid="lb-not-on-board"]')->text());
     }
 
     public function testGuestsGetTheBoardsWithoutTheirOwnRowInAFewStatements(): void

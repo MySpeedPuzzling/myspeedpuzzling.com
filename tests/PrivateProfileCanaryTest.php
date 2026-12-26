@@ -1512,6 +1512,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The place in the viewer's card on the puzzle page (docs/features/puzzle-page.md "My card first") is counted before the
+     * filters, on its own: a private player is in neither number for a stranger, and in both for the friend who sees her
+     */
+    public function testAPrivatePlayerIsNotCountedInAStrangersPlaceOnThePuzzlePage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $puzzle = PuzzleFixture::PUZZLE_1000_04;
+        // The private player first, five others, then the two viewers. Only she and the viewers have a first try
+        $this->seedSoloTime($puzzle, self::OWNER, 1000, firstAttempt: true);
+        $this->seedSoloSolvers($puzzle, 5);
+        $this->seedSoloTime($puzzle, PlayerFixture::PLAYER_WITH_STRIPE, 6000, firstAttempt: true);
+        $this->seedSoloTime($puzzle, self::FRIEND, 6001, firstAttempt: true);
+        $connection->executeStatement(
+            "INSERT INTO membership (id, player_id, created_at, granted_until) VALUES (:id, :player, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . " + INTERVAL '1 year')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => self::FRIEND],
+        );
+
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE => ['#6 of 7', '2 times'], self::FRIEND => ['#8 of 8', '3 times']] as $viewer => [$place, $filtered]) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $component = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => $puzzle, 'piecesCount' => 1000], $browser);
+            $component->setRouteLocale('en');
+            self::assertSame($place, $component->render()->crawler()->filter('[data-testid="my-rank"]')->text(), $viewer);
+
+            $firstTries = $component->set('onlyFirstTries', true)->render()->crawler();
+            self::assertSame($filtered, $firstTries->filter('[data-testid="times-title"]')->text(), $viewer);
+            self::assertSame($place, $firstTries->filter('[data-testid="my-rank"]')->text(), "{$viewer}: the place is counted before the filter, over the same people");
+        }
+    }
+
+    /**
      * A public player on the board turns private after the snapshot was built: gone at once for everybody - the guest,
      * strangers and a friend on his own allow list (global rankings stay closed to private players, friends included) -
      * on the board and in the rows its "Show more" adds (LadderRowsController). The snapshot keeps his best time; who

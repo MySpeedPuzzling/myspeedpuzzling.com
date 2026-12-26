@@ -1,6 +1,6 @@
 {% if this.results|length > 1 and (logged_user.profile is null or not logged_user.profile.activeMembership) %}
     <div class="my-3">
-        {{ include('members_only/_glass.html.twig', {feature: 'puzzle_times', size: 'tall', testid: 'leaderboard-chart-locked'}, with_context = false) }}
+        {{ include('members_only/_glass.html.twig', {feature: 'puzzle_times', size: 'low', testid: 'leaderboard-chart-locked'}, with_context = false) }}
     </div>
 {% elseif this.results|length > 1 %}
     {# One white card, moved as a whole: the title, the switch beside it, the chart (Jan, 2026-12-25). The chart keeps the

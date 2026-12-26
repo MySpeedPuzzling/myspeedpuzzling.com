@@ -35,6 +35,8 @@ readonly final class LineUp
         public array $members,
         public int $resultsTogether,
         public null|DateTimeImmutable $lastTogetherAt,
+        // Kept out of the viewer's shortcuts: never offered, only found again when they pick its people themselves
+        public bool $archived = false,
     ) {
     }
 
@@ -50,6 +52,7 @@ readonly final class LineUp
         array $members,
         int $resultsTogether = 0,
         null|DateTimeImmutable $lastTogetherAt = null,
+        bool $archived = false,
     ): self {
         $playerIds = array_values(array_unique(array_map(strtolower(...), $playerIds)));
         sort($playerIds);
@@ -63,6 +66,7 @@ readonly final class LineUp
             members: $members,
             resultsTogether: $resultsTogether,
             lastTogetherAt: $lastTogetherAt,
+            archived: $archived,
         );
     }
 

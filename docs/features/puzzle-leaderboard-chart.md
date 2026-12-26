@@ -14,7 +14,9 @@ the chart became the line "#143 of 1,891 · top 7.6 % · My row"; "Show 100 more
 
 ## Update 2026-10-02: numbers strip and the puzzle header
 
-Jan's redesign of the puzzle page (mobile first, designs on a claude.ai canvas):
+Jan's redesign of the puzzle page (mobile first, designs on a claude.ai canvas). **Since 2026-12-26 one's own best, place, times and
+next goal stand in the card about the viewer** (`puzzle-page.md` "My card first"): the strip holds everybody's numbers only, "Your
+best" and the slim line of attempts left it, and one to four times have no strip, filters or chart.
 
 - Under the Solo / Pair / Team tabs (since 2026-12-23 with the prediction card between them - one switch for both,
   `insights/estimates.md` "One switch") the numbers **for the selected tab**: Your best (with
@@ -328,7 +330,9 @@ the reasoning of 2026-09-30.)*
 - No separate "load rows around me" control: ±2 rows answer "who is right around me"; the gap row, "Show more" and "Show all"
   reveal everything else.
 - **Position line** in the viewer's own card, for every signed-in player (it only restates the public table):
-  *"#600 of 1718 · top 35.0 %"* in the "Your best" cell, *"00:02:36 from the top 500"* in the line under the strip.
+  *"#600 of 1718 · top 35.0 %"* in the "Your best" cell, *"00:02:36 from the top 500"* as the first line of their open times.
+  - **Counted before the filters** (2026-12-26): the card's place and gap never move with one. The line above the list has only "My
+    row" then, and with a filter on the place in what is shown.
   - Rank: the same tie rule as the table (equal time = rank of the row above); it used to be the position, which could disagree.
   - **Rank share (feature request #281, 2026-10-20):** every rank on a puzzle - the "Your best" cell, the profile's results
     chip, the result detail's chip, the recap after adding a time - is followed by `_rank_share.html.twig`: a short bar

@@ -535,6 +535,90 @@ $puzzle-head-gap: .75rem;
     overflow-wrap: anywhere;
 }
 
+// "The barcode is missing. Got the box? Scan it" (puzzle/_improvement_hint.html.twig)
+.puzzle-misses {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: .45rem;
+    min-height: 44px;
+    margin: .35rem 0 0;
+    color: $text-soft;
+    font-size: .875rem;
+    line-height: 1.35;
+
+    // In the middle of the first line
+    > i {
+        display: flex;
+        align-self: start;
+        margin-top: .09rem;
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .puzzle-misses__ask {
+        display: inline-block;
+    }
+
+    .link-button {
+        white-space: nowrap;
+    }
+}
+
+// On a phone and a tablet: the head, the switch and the card about the viewer (for a guest the numbers), then what there is
+// to see about the puzzle (the chips and what they open), then everybody's times, the tips of the apps last. The left column
+// and the times are two boxes in the page, so they give up their boxes here and their parts are put in order
+@include media-breakpoint-down(lg) {
+    .puzzle-layout {
+        display: flex;
+        flex-direction: column;
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    .puzzle-aside,
+    .puzzle-main,
+    .puzzle-main > [data-controller~='live'] {
+        display: contents;
+    }
+
+    .puzzle-main > [data-controller~='live'] > *,
+    .puzzle-more,
+    .puzzle-everybody,
+    .puzzle-layout > .puzzle-qa {
+        min-width: 0;
+    }
+
+    // After the list where a few times lead: signing in, the lock
+    .puzzle-after-list {
+        order: 1;
+    }
+
+    .puzzle-more {
+        order: 2;
+        margin-top: .5rem;
+    }
+
+    .puzzle-everybody {
+        order: 3;
+    }
+
+    .puzzle-everybody--leads {
+        order: 0;
+    }
+
+    .puzzle-layout > .puzzle-qa {
+        order: 4;
+    }
+
+    // Nothing holds the tab between the buttons and the switch in the order of the page
+    .puzzle-main .puzzle-category-types {
+        margin-bottom: 0 !important;
+    }
+}
+
 @include media-breakpoint-up(lg) {
     .puzzle-layout {
         display: grid;
@@ -544,11 +628,20 @@ $puzzle-head-gap: .75rem;
     }
 
     // A column, so "Tips and questions" - open here all the time and long - stands last under the box
-    .puzzle-aside {
+    .puzzle-more {
         display: flex;
         flex-direction: column;
 
         > .puzzle-qa-collapse {
+            order: 1;
+        }
+    }
+
+    .puzzle-main > [data-controller~='live']:has(> .puzzle-everybody--leads) {
+        display: flex;
+        flex-direction: column;
+
+        > .puzzle-after-list {
             order: 1;
         }
     }

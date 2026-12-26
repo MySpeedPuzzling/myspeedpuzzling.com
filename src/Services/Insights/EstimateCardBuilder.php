@@ -63,14 +63,14 @@ readonly final class EstimateCardBuilder
             ?? $choices->defaultTabKind();
 
         if ($tab !== LineUpKind::Solo && $lineUp === null) {
-            $lineUp = self::ofKind($choices->byTeamId($teamId), $tab)
+            $lineUp = self::ofKind($choices->byTeamId($teamId) ?? $choices->archivedByTeamId($teamId), $tab)
                 ?? self::ofKind($choices->byTeamId($viewer->estimatesLineUp?->teamId), $tab)
                 ?? $choices->defaultOf($tab);
         }
 
         $lineUpEstimates = $lineUp !== null ? $this->resolveLineUpEstimates->forViewer($viewer, $lineUp, [$puzzleId]) : null;
 
-        return new EstimateCard($puzzleId, $piecesCount, $solo, $tab, $choices, $lineUp, $lineUpEstimates, $collectionContext);
+        return new EstimateCard($puzzleId, $piecesCount, $solo, $tab, $choices, $lineUp, $lineUpEstimates, $collectionContext, $viewer->hasLineUps);
     }
 
     private static function withSomethingToShow(null|LineUpKind $kind, ViewerLineUpChoices $choices): null|LineUpKind

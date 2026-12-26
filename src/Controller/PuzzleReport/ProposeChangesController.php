@@ -178,6 +178,8 @@ final class ProposeChangesController extends AbstractController
             'report_form' => $reportForm,
             'puzzle_id' => $puzzleId,
             'active_tab' => $activeTab,
+            // The puzzle page asks for one thing: the form opens at its field
+            'opens_at' => in_array($request->query->getString('field'), ['ean', 'photo'], true) ? $request->query->getString('field') : null,
             'locks' => $locks,
             'kept_photos' => $this->formPhotoStash->keep($proposeForm, $restoredPhotos, $loggedPlayer->playerId),
         ];

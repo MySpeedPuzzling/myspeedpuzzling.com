@@ -415,7 +415,8 @@
                         <div class="puzzle-head-badges puzzle-pills-{{ puzzle.puzzleId }}">
                             {{- include('puzzle/_status_pills.html.twig', {puzzle_id: puzzle.puzzleId, puzzle_statuses: puzzle_statuses}, with_context = false) -}}
                         </div>
-                        {% if has_pending_proposals %}
+                        {# Players find it in Details #}
+                        {% if has_pending_proposals and viewer_moderates %}
                             {{ include('_label.html.twig', {
                                 kind: 'waiting',
                                 url: path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}),
@@ -465,6 +466,12 @@
                or that still keeps this puzzle secret, never gets here (GetTags) #}
             {% set used_at_names = tags|filter(tag => tag.competition is null)|map(tag => tag.name) %}
             {% set has_used_at = used_at_lines is not empty or used_at_names is not empty %}
+            {# A moderator has it in the head #}
+            {% set has_waiting = has_pending_proposals and not viewer_moderates %}
+            {% set has_details = has_codes or has_other_names or has_used_at or has_waiting %}
+            {# From here on in one box: on a phone it stands after the card about the viewer, before everybody's times
+               (docs/features/puzzle-page.md "My card first", _puzzle-page-head.scss) #}
+            <div class="puzzle-more">
             {# What there is to see about it: a chip opens its panel below (Insights, tips and questions, Details) or leads to a page
                (photos; in the apps the tips and questions too). One line - on a phone it scrolls sideways #}
             <div class="puzzle-head-toggles{{ is_android() ? ' puzzle-head-toggles-android' }}" data-nosnippet {{ stimulus_controller('scroll-tabs') }} data-scroll-tabs-target="scroller">
@@ -494,7 +501,7 @@
                         <span class="qa-chip-label-{{ puzzle.puzzleId }}">{{ include('puzzle_qa/_chip_label.html.twig', {section: puzzle_qa}, with_context = false) }}</span>
                     </a>
                 {% endif %}
-                {% if has_codes or has_other_names or has_used_at %}
+                {% if has_details %}
                     <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleDetails" aria-expanded="false" aria-controls="puzzleDetails">
                         {{ own_icon('info') }}
                         {{ 'puzzle_detail.details'|trans }}
@@ -505,9 +512,10 @@
 
             {{ include('puzzle/_difficulty_section.html.twig', {
                 puzzle_difficulty: puzzle_difficulty,
+                predictions_off: estimates.optedOut|default(false),
             }) }}
 
-            {% if has_codes or has_other_names or has_used_at %}
+            {% if has_details %}
                 <div class="collapse" id="puzzleDetails">
                     <div class="puzzle-details-body">
                         {% if has_other_names %}
@@ -532,12 +540,25 @@
                         {% if has_used_at %}
                             <div class="puzzle-details-used-at small mt-1" data-puzzle-details-used-at>
                                 <span class="d-block text-muted">{{ 'puzzle_detail.summary.facts.used_at'|trans }}</span>
-                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_lines, names: used_at_names, more: show_seo_sections ? 0 : puzzle_summary.usedAtMore}, with_context = false) }}
+                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_lines, names: used_at_names, more: show_seo_sections ? 0 : puzzle_summary.usedAtMore, compact: true}, with_context = false) }}
+                            </div>
+                        {% endif %}
+                        {% if has_waiting %}
+                            <div class="mt-1">
+                                {{ include('_label.html.twig', {
+                                    kind: 'waiting',
+                                    url: path('puzzle_pending_proposals', {puzzleId: puzzle.puzzleId}),
+                                    label: 'pending_proposals.badge'|trans,
+                                    attributes: {rel: 'nofollow', 'data-turbo': 'true', 'data-turbo-frame': 'modal-frame'},
+                                }, with_context = false) }}
                             </div>
                         {% endif %}
                     </div>
                 </div>
             {% endif %}
+
+            {# Signed-in players: what this puzzle misses in the database #}
+            {{ include('puzzle/_improvement_hint.html.twig', {hint: improvement_hint, puzzle_id: puzzle.puzzleId, puzzle_name: puzzle.puzzleName}, with_context = false) }}
 
             {#- The wrapper stays outside #puzzle-qa, so a morph of the section (_changed.stream) keeps it open -#}
             {% if qa_in_aside and qa_shown %}
@@ -556,23 +577,6 @@
                     return_title: app.request.query.get('return_title'),
                 }, with_context = false) }}
             {% endfor %}
-
-            {# Signed-in players: what this puzzle misses in the database (docs/features/puzzles-needing-improvement.md) #}
-            {% if improvement_hint|default(null) is not null and not improvement_hint.isEmpty() %}
-                {% set improvement_parts = [] %}
-                {% if improvement_hint.eanMissing %}{% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.ean_missing'|trans]) %}{% endif %}
-                {% if improvement_hint.wrongPicture %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.wrong_picture'|trans]) %}
-                {% elseif improvement_hint.imageNeedsImprovement %}
-                    {% set improvement_parts = improvement_parts|merge(['puzzle_detail.improvement_hint.better_image'|trans]) %}
-                {% endif %}
-                <p class="fs-sm text-muted mt-2 mb-0" id="puzzle-improvement-hint" data-nosnippet>
-                    {{ own_icon('wrench', 'line', 'bi me-1') }}{{ 'puzzle_detail.improvement_hint.lead'|trans }}
-                    {{ improvement_parts|join(' · ') }}
-                    <span aria-hidden="true">→</span>
-                    <a class="link-button link-button--quiet" href="{{ path('puzzle_suggest_change', {puzzleId: puzzle.puzzleId}) }}" rel="nofollow" data-turbo-frame="modal-frame">{{ 'puzzle_report.dropdown.suggest_change'|trans }}</a>
-                </p>
-            {% endif %}
 
             {# Moderators and admins change the puzzle straight away and see who changed what (admin pages); on a phone only the words, so the three stand in one row #}
             {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
@@ -604,9 +608,10 @@
                     }, with_context = false) }}
                 </div>
             {% endif %}
+            </div>
         </aside>
 
-        <div class="puzzle-main" id="puzzle-times">
+        <div class="puzzle-main">
             {# One switch for your time on it (docs/features/insights/estimates.md) and for everybody's times #}
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" :estimateCard="estimate_card|default(null)" />
         </div>

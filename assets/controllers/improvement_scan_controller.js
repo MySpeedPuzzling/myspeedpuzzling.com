@@ -8,9 +8,11 @@ import * as Turbo from '@hotwired/turbo';
  * barcodes of your puzzles"): one scanner modal for the page. A row's button opens it for that puzzle; the first code
  * read (`barcode-scanner:scanned`) closes it and goes to LinkScannedBarcodeController, whose Turbo stream turns the
  * row's badge into "Barcode added" and shows a toast. Nothing else on the page changes - the list keeps its scroll.
+ * The puzzle's own page asks for its barcode the same way (puzzle/_improvement_hint.html.twig); there "Type the number
+ * instead" goes on to the change form: a typed number is a suggestion, a scanned one is written at once.
  */
 export default class extends Controller {
-    static targets = ['modal', 'puzzleName'];
+    static targets = ['modal', 'puzzleName', 'typeLink'];
 
     static values = {
         url: String,
@@ -49,6 +51,14 @@ export default class extends Controller {
         if (toggle && !toggle.classList.contains('active')) {
             toggle.click();
         }
+    }
+
+    // The form's window opens when this one is gone, one never lies over the other
+    typeInstead() {
+        const link = this.typeLinkTarget;
+
+        this.modalTarget.addEventListener('hidden.bs.modal', () => link.click(), { once: true });
+        bootstrap.Modal.getInstance(this.modalTarget)?.hide();
     }
 
     async scanned(event) {

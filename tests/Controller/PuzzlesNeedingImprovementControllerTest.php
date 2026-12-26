@@ -162,6 +162,7 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
 
         $namesOnly = $twig->render('puzzle-report/_stream.html.twig', ['puzzle_id' => $puzzleId, 'message' => 'ok', 'mark_improvement_row' => true]);
         self::assertStringContainsString('target="improvement-proposed-' . $puzzleId . '"', $namesOnly);
+        self::assertStringContainsString('action="remove" target="improvement-hint-' . $puzzleId . '"', $namesOnly, 'the line on the puzzle page');
     }
 
     public function testFooterLinksToThePage(): void
@@ -173,28 +174,41 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.footer-links a[href="/en/puzzles-needing-improvement"]'));
     }
 
-    public function testPuzzlePageHintsSignedInPlayers(): void
+    /**
+     * One thing at a time: the barcode, for a moderator the picture that may be the wrong one, the small picture
+     */
+    public function testThePuzzlePageAsksForTheOneThingMissing(): void
     {
         $browser = $this->client();
+        $hint = '[data-testid="improvement-hint"]';
+        $page = static fn (string $puzzleId): string => '/en/puzzle/' . $puzzleId;
+        $form = static fn (string $puzzleId, string $field): string => '/en/puzzle/' . $puzzleId . '/suggest-change?field=' . $field;
 
-        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000);
-        self::assertCount(0, $crawler->filter('#puzzle-improvement-hint'), 'guests and crawlers get none');
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_9000));
+        self::assertCount(0, $crawler->filter($hint . ', [data-controller~="improvement-scan"]'), 'guests and crawlers get none');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000);
-        self::assertStringContainsString('EAN missing', $crawler->filter('#puzzle-improvement-hint')->text());
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_9000));
+        self::assertStringContainsString('The barcode is missing. Got the box?', $crawler->filter($hint)->text());
+        self::assertSame(PuzzleFixture::PUZZLE_9000, $crawler->filter($hint . ' button')->attr('data-puzzle-id'));
+        self::assertSame($form(PuzzleFixture::PUZZLE_9000, 'ean'), $crawler->filter($hint . ' a')->attr('href'));
+        self::assertCount(1, $crawler->filter('[data-controller~="improvement-scan"] #improvement-scan-window [data-testid="type-instead"]'));
 
-        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_300);
-        self::assertStringContainsString('better image wanted', $crawler->filter('#puzzle-improvement-hint')->text());
-        self::assertStringNotContainsString('EAN missing', $crawler->filter('#puzzle-improvement-hint')->text());
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_300));
+        self::assertSame('The picture is small. Send a better one', $crawler->filter($hint)->text());
+        self::assertSame($form(PuzzleFixture::PUZZLE_300, 'photo'), $crawler->filter($hint . ' a')->attr('href'));
+        self::assertCount(0, $crawler->filter('#improvement-scan-window'));
 
-        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01);
-        self::assertCount(0, $crawler->filter('#puzzle-improvement-hint'), 'the wrong picture is for moderators');
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_1500_01));
+        self::assertCount(0, $crawler->filter($hint), 'the wrong picture is for moderators');
+
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_500_01));
+        self::assertCount(0, $crawler->filter($hint), 'no barcode, but a suggestion waits');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01);
-        self::assertStringContainsString('check the picture', $crawler->filter('#puzzle-improvement-hint')->text());
+        $crawler = $browser->request('GET', $page(PuzzleFixture::PUZZLE_1500_01));
+        self::assertSame('Is this the right picture? Check it', $crawler->filter($hint)->text());
     }
 
     /**

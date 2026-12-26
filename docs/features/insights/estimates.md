@@ -9,7 +9,7 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 
 | Where | What |
 |---|---|
-| Puzzle page | The card under the page's one Solo · Pair · Team switch (`insights/estimate/_card.html.twig`, see "One switch"): "Most likely for you", our prediction as the range on its zones ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds), the player's own best when they have one, what it rests on ("Your pace and 214 solves"), and a context line from the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The difficulty is not said again on the card: the page's line of facts has it, with the estimated tier ("Hard?", dashed) in place of "not enough data" |
+| Puzzle page | The card under the page's one Solo · Pair · Team switch (`insights/estimate/_card.html.twig`, see "One switch"), a part of the card about the viewer (`../puzzle-page.md` "My card first"): our prediction as the range on its zones, "Likely for you" ([`prediction-feel.md`](./prediction-feel.md), decision 15 - no single time, no odds). A tap opens the lists' sheet with what it rests on ("Your pace and 214 solves") and the line about the player's collection ("The 2nd-hardest 1000-piece puzzle in your collection"). The player's own best stands beside it in the same card. The difficulty is not said again on the card: the page's line of facts has it, with the estimated tier ("Hard?", dashed) in place of "not enough data" |
 | Collections (system + custom), wishlist, unsolved | One line under the pieces (`insights/estimate/_line.html.twig`): **the range in a small box ("53–58 min") · tier chip**; the player's own best with a trophy where the range is no better than it. It does not depend on the collections' "Display" menu (Off / My times - the "+ predictions" option was retired 2026-12-10, a stored value reads as "My times"). In selection mode a tap on the line opens the sheet and never ticks the card |
 | Puzzle Picker card | The same line in place of the card's prediction row. "Could beat your record by …" stays: measured from the raw prediction and said only from a rounding step (5 or 10 minutes) on, like "… slower than your best"; the line shows the range here even where the best time is faster (`PuzzlePickerCardEstimateTest`) |
 | Marketplace card | The same line under the puzzle's link; an estimated tier on the picture's corner (dashed ring + "?") |
@@ -18,8 +18,8 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 Free players: the puzzle page shows the shared lock "Your time for this puzzle" (`MembersOnlyFeature::Prediction`,
 docs/features/membership-page.md "How a lock looks"; opens `#membersExclusiveModal`); every other
 surface stays as it is today (its own lock where it has one: the list's locked difficulty icon, the Picker's locked
-prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
-on lists. Guests: nothing.
+prediction row). Members who switched time predictions off: a line with the settings link at the end of the puzzle
+page's Insights panel, nothing on its card or on lists. Guests: nothing.
 
 Pairs and teams: the same card, lines and sheet show a line-up's estimate when the member picks one (the switch on the
 puzzle page, "Estimates for" on lists) - `docs/features/pair-team-predictions/README.md` "As built: steps 4-5". A list
@@ -34,7 +34,7 @@ under it. Before, the card had tabs of its own and the two could disagree.
   only. The box around it, `#puzzle-estimate`, is `data-live-ignore`: a filter, "Show more" or another tab of the times never
   touches or rebuilds the card. Only the part under the card dims while the times load.
 - **The times open on the card's tab** (`LineUpKind::timesCategory()`; which tab that is: pair-team-predictions/README.md
-  "Which tab opens"). A guest, a free player and a member who switched predictions off start on Solo.
+  "Which tab opens"). A guest and a free player start on Solo, or on the kind that has times when Solo has none; a member who switched predictions off on Solo.
 - **A tap does two things**: the Live action re-renders the times, and the same button sends a form into the card's frame
   (`ChangeEstimateCardTabController`, which remembers the tab). Where the card knows no kinds the buttons only change the times.
 - A tab without results can be opened when the card has kinds (it may have a prediction, or say how to get one);
@@ -114,18 +114,18 @@ picture's tier where its gate passed (both dashed + "?").
   window's step ("≈ 53min"; "≈ 1h 5min" in a 1h 1min – 1h 9min window).
 - **The player's own best** (`Value\OwnBestOutlook`, prediction-feel.md decision 13): a puzzle solved before shows an
   encouraging sentence about the best time on it (`attempts.best_seconds`, unboxed ones included). Where the prediction,
-  raw or as shown, is no faster than it, the best time leads the card, the sheet and the list line, and our range stands
-  under it on the card. Otherwise the card has the sentence alone: the time stands in the player's own row of the numbers.
+  raw or as shown, is no faster than it, the best time leads the card about the viewer (the green box, `PuzzleTimes::ownBestLeads()`),
+  the sheet and the list line, and our range stands under it as "Our prediction". Otherwise the time stands in the player's own row
+  and the sentence is in the sheet.
 - **Windows**: Phase 3c's `PredictionWindow` / `PredictionWindowFormatter` (nearest step, ties inward); the 80 % range
   only in the sheet and on the card. Shown together, both go through one formatting decision
   (`PredictionWindowFormatter::ranges()`, Twig `prediction_window_ranges()`): minutes only when both qualify, else both
   in hours - "1h – 1h 9min" with "57min – 1h 14min", never next to "57–74 min".
 - **How sure** is the width of the range itself (decision 15; the words "Quite sure" and the certainty bar went with it).
 - **Estimated vs measured is never colour alone**: dashed outline + "?" after the tier + "(estimated)" in the accessible
-  name (chip, corner); the card's outline is dashed too and its title carries a hidden "(estimated)" (it already says
-  "for you"); the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
+  name (chip, corner); the card's outline is dashed too and a hidden "(estimated)" follows the range; the line's hidden text says "for you, estimated". The sheet gives the focus back to the line it was opened
   from.
-- **Context line** on the card: "The 2nd-hardest 1000-piece puzzle in your collection" on a measured tier, "Likely the
+- **Context line** in the sheet the card opens: "The 2nd-hardest 1000-piece puzzle in your collection" on a measured tier, "Likely the
   2nd-hardest …" on an estimated one.
 - **One line** (`.est-line`): `white-space: nowrap`, the time never shrinks, the chip's label is dropped by a container
   query once the line is narrower than the longest time + label needs (14.5 rem, German 16.5 rem - measured in all

@@ -49,6 +49,7 @@ final class LinkScannedBarcodeControllerTest extends WebTestCase
         self::assertStringContainsString('target="improvement-ean-' . PuzzleFixture::PUZZLE_1000_01 . '"', $stream);
         self::assertStringContainsString('Barcode added', $stream);
         self::assertStringContainsString('action="remove" target="improvement-scan-' . PuzzleFixture::PUZZLE_1000_01 . '"', $stream);
+        self::assertStringContainsString('action="remove" target="improvement-hint-' . PuzzleFixture::PUZZLE_1000_01 . '"', $stream, 'the line on the puzzle page');
         self::assertStringContainsString('Barcode ' . PuzzleFixture::EAN_UNKNOWN . ' is now on this puzzle', $stream);
 
         $connection = self::getContainer()->get(Connection::class);

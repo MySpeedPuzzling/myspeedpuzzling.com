@@ -64,6 +64,14 @@
             <a class="link-button link-button--quiet d-inline-block fs-sm mt-3" href="{{ path('methodology', {return: app.request.uri, return_title: 'puzzle_intelligence.insights.title'|trans}) }}">
                 {{ own_icon('help', 'line', 'bi me-1') }}{{ 'difficulty_ranking.methodology_link'|trans }}
             </a>
+
+            {# They chose it: said here, never on every puzzle's card (PuzzleTimes::startWithTheCard()) #}
+            {% if predictions_off|default(false) %}
+                <p class="fs-sm text-muted mt-3 mb-0" data-testid="predictions-off">
+                    {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
+                    <a class="link-button link-button--quiet" href="{{ path('settings_features') }}#feature-time-predictions">{{ 'statistics.change_in_settings'|trans }}</a>
+                </p>
+            {% endif %}
         </div>
     </div>
 </div>

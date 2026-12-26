@@ -19,7 +19,7 @@ menu:
     membership: "Membership"
     search: "Search"
     statistics: "Statistics"
-    favorite_puzzlers: "Favorite puzzlers"
+    favorite_puzzlers: "People you follow"
     edit_profile: "Edit profile"
     referral_program: "Referral Program"
     change_player_code: "Change player code"
@@ -109,7 +109,7 @@ page_head:
 puzzle_solved: "completed"
 puzzle_available: "available for loan"
 puzzle_not_available: "not available"
-add_solving: "Add solving"
+add_solving: "Add a time"
 start_solving: "Stopwatch"
 show_times: "Show times"
 fastest_time_short: "Top: %time%"
@@ -117,7 +117,7 @@ average_time_short: "Avg: %time%"
 fastest_time: "Fastest:"
 median_time: "Median:"
 average_time: "Average:"
-only_favorite_players_filter: "Favorite players"
+only_favorite_players_filter: "Following"
 only_my_pairs_filter: "My pairs"
 only_my_teams_filter: "My teams"
 filtered_out_puzzlers_count_info: "Hidden <strong>%count% puzzlers</strong> without 1st try info."
@@ -178,7 +178,7 @@ round_results:
     time_limit: "%minutes% min limit"
     all_rounds: "All rounds"
     official_results: "Official results"
-    add_my_time: "Add my time"
+    add_my_time: "Add a time"
     not_started: "This round starts %when%. Results appear here as soon as puzzlers add their times."
     not_started_week: "This round is played in the week of %date%. Results appear here as soon as puzzlers add their times."
     no_results: "No results yet"
@@ -443,6 +443,8 @@ puzzle_row:
     usual_time: "Usual solo time: %time%"
 
 puzzle_times:
+    list_title: "{1}%number% time|[0,Inf[%number% times"
+    sign_in: "Sign in to add your own time and see where you stand."
     stats:
         fastest: "Fastest"
         median: "Median"
@@ -459,11 +461,17 @@ puzzle_times:
         latest_is_fastest_note: "Your latest time is your fastest"
         rank: "Rank %rank% of %total%"
         jump_to_me: "Jump to me"
+        my_time_title: "My time"
+        latest: "latest %time%"
         show_all: "All my times (%count%)"
         behind_fastest: "%time% behind the fastest"
         behind_top: "%time% from the top %rank%"
         relax_solve: "Relax · no time"
-        relax_count: "%count%× relax"
+        with_others:
+            pair: "In a pair · %time%"
+            team: "In a team · %time%"
+            show_pair: "show pairs"
+            show_team: "show teams"
         show_all_results: "All my results (%count%)"
     leaderboard:
         show_more: "Show %count% more"
@@ -505,7 +513,7 @@ stopwatch:
     stop: "Stop"
     continue: "Continue"
     reset: "Reset"
-    finish: "Completed! Add time"
+    finish: "Done! Add a time"
     display_always_on: "Display always on"
     solved_times: "Solved %count% times"
     solved_time: "Solved %count% time"
@@ -596,14 +604,14 @@ puzzle_add:
     group_puzzling: "Puzzling in pair/group"
     competition_result: "Competition result"
     teamplayer: "Co-puzzler"
-    player_code_info: "Choose from favorites or enter the player's code (starts with #). If the puzzler does not have an account on myspeedpuzzling.com, please enter their name."
+    player_code_info: "Choose from the people you follow or enter the player's code (starts with #). If the puzzler does not have an account on myspeedpuzzling.com, please enter their name."
     mode:
         speed_puzzling: "Speed Puzzling"
         relax: "Relax (No Time)"
         to_collection: "Puzzle to Collection"
 
 forms:
-    choose_from_favorites: "- Choose from favorites -"
+    choose_from_favorites: "- Choose from people you follow -"
     drop_file: "Drag and drop a file here to upload"
     choose_file: "Or select a file"
     save: "Save"
@@ -904,18 +912,18 @@ comparison:
         search_placeholder_pairs: "Pair name, member name or #code"
         search_placeholder_teams: "Team name, member name or #code"
         no_results: "Nobody found"
-        no_suggestions_solo: "No favorites or puzzle partners here yet. Search by name or #code."
+        no_suggestions_solo: "Nobody you follow and no puzzle partners here yet. Search by name or #code."
         no_suggestions_pairs: "None of your pairs to add - search for any pair above."
         no_suggestions_teams: "None of your teams to add - search for any team above."
-        favorites_heading: "Your favorites"
-        favorites_filter: "Search your favorites"
+        favorites_heading: "People you follow"
+        favorites_filter: "Search people you follow"
         favorites_show_all: "Show all (%count%)"
-        favorites_no_match: "None of your favorites matches."
+        favorites_no_match: "Nobody you follow matches."
         co_puzzlers_heading: "People you puzzle with"
         added: "Added"
         suggestions_pairs: "Your pairs"
         suggestions_teams: "Your teams"
-        favorite: "Favorite"
+        favorite: "Following"
         together: "%count% result|%count% results"
         add_label: "Add"
         similar_locked: "Someone at your speed"
@@ -1040,7 +1048,7 @@ events:
     past_editions: "Past editions"
     edition_date: "Date"
     no_editions_yet: "No editions yet"
-    add_my_time: "Add my time from this event"
+    add_my_time: "Add a time"
     no_participants_message: "No participants list available yet"
     no_participants_text: "The organiser can add it, then you can compare yourself with the others."
 
@@ -1325,7 +1333,7 @@ event_rounds:
     picture_hidden: "Picture revealed when the round starts"
     picture_after_results: "Picture shown once the results are published"
     official_results: "Official results"
-    add_my_time: "Add my time"
+    add_my_time: "Add a time"
     more_puzzles: "More puzzles of this event"
     taking_part: "Taking part"
     competitors_link: "Competitors"
@@ -1646,7 +1654,7 @@ faq:
     answer_button_start_solving: |
         <p class="mb-0">Opens the stopwatch for the selected puzzles. Start it when you begin solving your real puzzle at home, and save the time to your profile once you finish. The puzzle itself is not solved on the website.</p>
 
-    question_button_add_my_time: What does the “Add my time” button do?
+    question_button_add_my_time: What does the “Add a time” button do?
     answer_button_add_my_time: |
         <p class="mb-0">Opens adding your time to selected puzzles - suitable if you use your own stopwatch and have just finished assembling. If you assembled in the past and want to record the time, you have the option to also specify the date you assembled.</p>
 
@@ -1681,8 +1689,8 @@ faq:
     answer_shared_computer: "<p class=\"mb-0\">Sign out when you are done: open the menu under your profile and choose <strong>Log out</strong>. Otherwise you stay signed in on that computer for 30 days.</p>"
 
 profile:
-    add_to_favorites: "Add to favorites"
-    remove_from_favorites: "Remove from favorites"
+    add_to_favorites: "Follow"
+    remove_from_favorites: "Unfollow"
     add_more: "Add more about you"
     about_me: "About me"
     location: "Location"
@@ -1785,7 +1793,7 @@ edit_profile:
         default_label: "Show new photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
-    notify_followed_times: "New times from puzzlers I follow"
+    notify_followed_times: "New times from people I follow"
     notify_followed_times_help: "Shown in the bell. Off = not on your phone either. They're always on Home under Following."
     notify_reactions: "Reactions to my results"
     notify_reactions_help: "Applause on your results"
@@ -1865,10 +1873,17 @@ puzzle_detail:
     no_barcode_on_box: "No barcode on the box"
     more_actions: "More actions"
     improvement_hint:
-        lead: "Help improve this puzzle:"
-        ean_missing: "EAN missing"
-        better_image: "better image wanted"
-        wrong_picture: "check the picture"
+        barcode:
+            text: "The barcode is missing."
+            ask: "Got the box?"
+            scan: "Scan it"
+            go: "Add it"
+        picture:
+            text: "The picture is small."
+            go: "Send a better one"
+        check:
+            text: "Is this the right picture?"
+            go: "Check it"
     moderation:
         heading: "Moderation"
         edit: "Edit puzzle"
@@ -1879,7 +1894,7 @@ puzzle_detail:
         title_with_local_name: "%brand% %name% (%local_name%) – %pieces% Piece Puzzle"
         name_with_local_name_description: "%name% / %local_name%"
         ean: " EAN %ean%."
-        description: "%brand% %name% (%pieces% pieces): no solve times yet – log yours and be the first.%ean%"
+        description: "%brand% %name% (%pieces% pieces): no solve times yet – add yours and be the first.%ean%"
         description_with_facts: "%brand% %name% (%pieces% pieces): %facts%. Compare your time.%ean%"
         facts_separator: "; "
         facts:
@@ -1903,8 +1918,8 @@ puzzle_detail:
             solo: "Solo"
             pairs: "Pairs"
             teams: "Teams"
-        no_times: "No solve times yet – <a href=\"%add_url%\" rel=\"nofollow\">log yours</a> and be the first on the leaderboard."
-        no_solo_times: "No solo times yet – <a href=\"%add_url%\" rel=\"nofollow\">log yours</a> and be the first on the solo leaderboard."
+        no_times: "No solve times yet – <a href=\"%add_url%\" rel=\"nofollow\">add yours</a> and be the first on the leaderboard."
+        no_solo_times: "No solo times yet – <a href=\"%add_url%\" rel=\"nofollow\">add yours</a> and be the first on the solo leaderboard."
     breadcrumb:
         database: "Jigsaw Puzzle Database"
         pieces: "%pieces% pieces"
@@ -1970,9 +1985,9 @@ players:
             active: "{0}Every puzzle logged here puts this country on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
         followed:
             title: "Most followed"
-            hint: "★ = in favorites"
+            hint: "★ = followers"
             value: "★ %count%"
-            empty: "Nobody here is in favorites yet."
+            empty: "Nobody here has followers yet."
         new_faces:
             title: "New faces"
             joined: "{0}joined today|{1}joined yesterday|]1,Inf[joined %count% days ago"
@@ -1995,7 +2010,7 @@ players:
             same_event: "Also at %event%"
             similar_time: "Similar 500 time (%time%)"
             puzzles_in_common: "%count% of the same puzzles"
-        favorite: "Favorite"
+        favorite: "Follow"
         compare: "Compare"
         in_comparison: "In comparison"
 
@@ -2042,7 +2057,7 @@ players:
         note_minimum: "Countries with at least %minimum% active puzzlers."
         note_your_country: "Every puzzle you log adds its pieces to your country."
         note_no_country: "Add your country and your pieces count for it."
-        note_guest: "Sign in and log a puzzle to add your pieces to your country."
+        note_guest: "Sign in and add a time to count your pieces for your country."
 
     directory:
         title: "All puzzlers"
@@ -2062,7 +2077,7 @@ players:
         count: "{0}No puzzlers|{1}1 puzzler|]1,Inf[%number% puzzlers"
         card:
             best500: "best 500"
-            favorites: "in favorites"
+            favorites: "follower|followers"
             events: "Events"
             swaps: "Swaps"
             instagram: "Instagram"
@@ -2200,11 +2215,11 @@ flashes:
     player_not_found: "The player you tried to find is not registered with us!"
     puzzle_not_found: "The puzzle you tried to find does not exist on our platform!"
     collection_not_found: "The collection you were looking for doesn't exist!"
-    puzzler_added_to_favorites: "We've added the puzzler to your list of favorites."
-    puzzler_removed_from_favorites: "We've removed the puzzler from your list of favorites."
-    can_not_favorite_yourself: "You can't add yourself to your list of favorites. It's clear that you are your own favorite puzzler!"
-    player_already_in_favorites: "This puzzler is already in your list of favorites, so we won't add them again ;-)."
-    player_not_in_favorites: "Hmm, we couldn't find this puzzler in your favorites, so we can't remove them ;-)."
+    puzzler_added_to_favorites: "You follow this puzzler now."
+    puzzler_removed_from_favorites: "You no longer follow this puzzler."
+    can_not_favorite_yourself: "You can't follow yourself. It's clear that you are your own favorite puzzler!"
+    player_already_in_favorites: "You follow this puzzler already ;-)."
+    player_not_in_favorites: "You don't follow this puzzler, so there is nobody to unfollow ;-)."
     competition_duplicate_connection: "Something is wrong :-( you have chosen competition account, that is already connected to some MySpeedPuzzling profile. Worry not, we were automatically notified and we will check out what is wrong."
     competition_connection_saved: "Nice! Competition account successfully connected to your MySpeedPuzzling profile!"
     membership_subscribed_successfully: "Your membership is now active!"
@@ -2409,7 +2424,7 @@ notifications:
     title: "Notifications"
     group_time_edited: "edited your shared result for"
     group_time_edited_now: "the time is now"
-    no_notifications: "Your notifications will be here. Add puzzlers to your favorites to see their new times here."
+    no_notifications: "Your notifications will be here. Follow puzzlers to see their new times here."
     show_all: "Show all"
     show_new: "Show new"
     show_all_more_new: "Show all, %number% more new"
@@ -2530,7 +2545,7 @@ xp:
                 subtitle: "Ranked by total XP: how much each puzzler has puzzled, all time."
                 column: "XP"
                 value: "%value% XP"
-                empty: "Nothing here yet — log a solve and open the board!"
+                empty: "Nothing here yet — add a time and open the board!"
                 heading: "Level"
             achievement-points:
                 tab: "Achievements"
@@ -2538,7 +2553,7 @@ xp:
                 subtitle: "Members ranked by their Achievement Points, all time."
                 column: "AP"
                 value: "%value% AP"
-                empty: "Nothing here yet — log a solve and open the board!"
+                empty: "Nothing here yet — add a time and open the board!"
                 login_required: "Sign in to see the Achievement Points leaderboard."
                 heading: "Achievement Points"
             karma:
@@ -2550,14 +2565,14 @@ xp:
                 empty: "Nobody here yet."
                 heading: "Karma"
         level: "Level %level%"
-        favorites_only: "Favorites only"
+        favorites_only: "Following"
         player: "Puzzler"
         period:
           label: "Period"
           all: "All time"
           month: "This month"
         month_since: "XP earned since %date%"
-        month_empty: "Nobody has earned XP this month yet. Log a solve and be the first."
+        month_empty: "Nobody has earned XP this month yet. Add a time and be the first."
         rarest: "Rarest achievement: %achievement% · %tier% · %rarity%"
     history:
         deleted_solve_title: "Deleted solve"
@@ -2708,7 +2723,7 @@ badges:
     browse_all: "Browse all achievements"
     reveal: "Reveal your new achievement"
     waiting_teaser: "{1}1 achievement is waiting for you — become a member to reveal it!|[0,Inf[%count% achievements are waiting for you — become a member to reveal them!"
-    waiting_teaser_zero: "Your first achievement is closer than you think — log a solve and see what happens."
+    waiting_teaser_zero: "Your first achievement is closer than you think — add a time and see what happens."
     unlock_with_membership: "Unlock with membership"
     ap_total: "%points% AP"
     ap_total_tooltip: "Your Achievement Points — every earned tier counts, forever"
@@ -2726,7 +2741,7 @@ badges:
             earned: "Earned"
             all: "All"
         empty:
-            next: "Nothing in progress yet. Log a puzzle and your next goals show up here."
+            next: "Nothing in progress yet. Add a time and your next goals show up here."
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
         rarity: "%percent% of puzzlers"
@@ -3082,7 +3097,6 @@ wjpc2024:
 
 added_time_recap:
     title: "Puzzle done!"
-    add_time: "Add new time"
     the_same_puzzle: "For the same puzzle"
     puzzle_detail: "All results"
     add_to_collection: "Add to my collection"
@@ -5079,8 +5093,8 @@ admin:
         agreed_before_invitations: "before invitations"
 
 pending_proposals:
-    badge: "Pending Proposal"
-    title: "Pending Proposals"
+    badge: "Pending proposal"
+    title: "Pending proposals"
     no_proposals: "No pending proposals for this puzzle."
     type:
         change_request: "Change Request"
@@ -5373,7 +5387,7 @@ puzzle_tracker_app:
             description: "Lend puzzles to friends and track who has what. Never lose track of your puzzles again."
         social:
             title: "Social Features"
-            description: "Follow your favorite puzzlers, see their activity, and get inspired by their puzzle completions."
+            description: "Follow other puzzlers, see their activity, and get inspired by their puzzle completions."
         messaging:
             title: "Messaging"
             description: "Chat with other puzzlers directly. Arrange puzzle swaps, ask about marketplace listings, and more."
@@ -5612,7 +5626,6 @@ puzzle_intelligence:
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
         search_placeholder: "Search by name..."
         all_countries: "All countries"
-        only_favorites: "Only favorites"
         recalculation_countdown: "Recalculates every 15 minutes. Next in"
     info:
         difficulty_score: "How hard this puzzle is compared to an average puzzle. A score of 1.0 means average difficulty. Higher = harder."
@@ -8838,7 +8851,7 @@ private_profile_viewers:
     add_help: "Search by name or player code."
     add_submit: "Add"
     choose_player: "Choose at least one player."
-    suggestions: "Players you follow:"
+    suggestions: "People you follow:"
     list_title: "People who can see me (%count%)"
     empty: "Nobody is on the list yet"
     remove: "Remove"
@@ -8848,15 +8861,15 @@ private_profile_viewers:
     manage_help: "Let selected friends see your name, profile and results while you stay hidden from everyone else."
 
 favorite_puzzlers:
-    meta_title: "Your favorite puzzlers"
-    meta_description: "The puzzlers you follow on MySpeedPuzzling and the puzzlers who have you in their favorites."
+    meta_title: "People you follow"
+    meta_description: "The people you follow on MySpeedPuzzling and the people who follow you."
     only_you: "Only you see this page."
     favorites:
-        title: "Your favorites"
+        title: "People you follow"
         find_puzzlers: "Find puzzlers"
     followers:
-        title: "Who has you in favorites"
-        in_your_favorites: "In your favorites"
+        title: "People who follow you"
+        in_your_favorites: "Following"
         private_more: "+ 1 private puzzler|+ %count% private puzzlers"
         private_only: "1 private puzzler|%count% private puzzlers"
         private_hint: "Private profiles stay anonymous - we only show how many."
@@ -8899,7 +8912,7 @@ copuzzler_picker:
     name_label: "Name"
     name_help: "Visible to everyone next to your results. Any member can change it later."
     leaving_time: "You will no longer be part of this time."
-    favorite: "In favorites"
+    favorite: "Following"
     hide_team: "Hide “%name%” from suggestions"
     team_hidden: "“%name%” is hidden from your suggestions (Pairs & teams → Archived)."
     hide_pair: "Stop offering %name% as your pair"
@@ -8928,7 +8941,7 @@ pairs_and_teams:
     times_together: "%count%× together"
     not_used_yet: "No time together yet"
     one_offs: "%count% you puzzled with only once"
-    add_time: "Add time"
+    add_time: "Add a time"
     results: "Results"
     delete: "Delete"
     name_it: "Name it"
@@ -8963,7 +8976,7 @@ pairs_and_teams:
         link_help: "Search by name or player code. They are asked to confirm - once they do, your results together appear in their history too, and the guest becomes the player everywhere you puzzled together."
         link_search_placeholder: "Name or #player code"
         link_no_results: "Nobody found. Try their player code - it is on their profile."
-        link_favorite: "In your favorites"
+        link_favorite: "Following"
         link_pending: "Waiting for %code% to confirm."
     guest_claims:
         title: "Find results with you"
@@ -9054,7 +9067,7 @@ onboarding:
     welcome:
         title_named: "Welcome, %name%!"
         question: "What would you like to do first?"
-        log_puzzle: "Log a puzzle I solved"
+        log_puzzle: "Add a time"
         start_stopwatch: "Start the stopwatch"
         finish_profile: "Finish my profile"
         finish_profile_hint: "Name · photo · country"
@@ -9073,10 +9086,10 @@ onboarding:
         guide_link: "How it all works"
         step:
             create_account: "Create your account"
-            log_puzzle: "Log your first puzzle"
+            log_puzzle: "Add your first time"
             finish_profile: "Finish your profile"
             add_to_library: "Add a puzzle you own"
-            add_favorite: "Add a favorite puzzler"
+            add_favorite: "Follow a puzzler"
         all_set_title: "You are all set!"
         all_set_text: "Where to next?"
         all_set_statistics: "My statistics"
@@ -9140,7 +9153,7 @@ onboarding:
             more_rating: "<strong>MSP Rating</strong> compares puzzlers across different puzzles. <a href=\"%link%\">How it is calculated</a>."
         favorites:
             title: "Follow other puzzlers"
-            text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up in your Hub."
+            text: "Find friends or top solvers and tap <strong>Follow</strong> on their profile. Their new times show up in your Hub."
             where: "Main menu → <strong>Community</strong>. Others find you by your name or your player code (#…)."
             button: "Find players"
         ready:
@@ -9318,7 +9331,7 @@ multiscan:
         person_create: "Use as a name"
         person_no_results: "No player found - type a name for somebody without an account"
         people_recent: "People you lend to and borrow from"
-        people_favorites: "Favourites"
+        people_favorites: "People you follow"
         collection_create: "Add as a new collection"
         no_results: "Nothing found"
         notes: "Note (optional)"
@@ -9704,8 +9717,8 @@ player_header:
         calendar: "Calendar"
         achievements: "Achievements"
         library: "Library"
-    favorite: "Favorite"
-    favorite_on: "Favorite"
+    favorite: "Follow"
+    favorite_on: "Following"
     message: "Message"
     share: "Share"
     share_profile: "Share profile"
@@ -11238,7 +11251,7 @@ collection_sharing:
     status:
         private: "This collection is private right now, so only you see it. The people below see it once you choose \"Only people I choose\"."
         public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
-    suggestions: "Players you follow:"
+    suggestions: "People you follow:"
     title: "Who can see “%name%”"
     visibility_shared: "Only people I choose"
     with_you:
@@ -11786,9 +11799,9 @@ activity_digest:
         off: "Off"
     settings:
         label: "Activity e-mail"
-        help: "What you puzzled, your progress and your favourite puzzlers – sent only when you puzzled. After four quiet weeks we say hello once, no more."
+        help: "What you puzzled, your progress and the people you follow – sent only when you puzzled. After four quiet weeks we say hello once, no more."
     preferences_title: "Your activity"
-    preferences_description: "What you puzzled, your level, achievements and favourite puzzlers – sent on Mondays, only when you puzzled. After four quiet weeks we say hello once, no more."
+    preferences_description: "What you puzzled, your level, achievements and the people you follow – sent on Mondays, only when you puzzled. After four quiet weeks we say hello once, no more."
     unsubscribe:
         confirm_title: "Stop the activity e-mail?"
         confirm_text: "You can switch it back on in your e-mail settings any time."
@@ -11847,7 +11860,7 @@ my_activity:
         personal_best: "Personal best"
         pair: "Pair"
         team: "Team"
-    favorites_title: "Your favourite puzzlers"
+    favorites_title: "People you follow"
     favorite_solves: "{1}1 puzzle|[0,Inf[%count% puzzles"
     community_title: "Around the community"
     most_solved: "{1}Most solved: %puzzle% (1 puzzler)|[0,Inf[Most solved: %puzzle% (%count% puzzlers)"
@@ -11879,7 +11892,7 @@ leaderboards:
     position:
         rank_scoped: "#%rank% of %total% %scope%"
         in_country: "(%country%)"
-        in_favorites: "among you and your favorites"
+        in_favorites: "among you and the people you follow"
         rank_world: "#%rank% of %total% worldwide"
         top_share: "top %percent%"
         goal: "%gap% to the top %rank%"
@@ -11912,7 +11925,7 @@ leaderboards:
         experience_opted_out: "You turned off levels and achievements, so you are not listed here. You can turn them back on in your settings."
         karma_opted_out: "You chose to hide your karma, so you are not listed here. You can show it again in your settings."
         achievements_opted_out: "You chose to hide your achievements, so you are not listed here. You can show them again in your settings."
-        xp: "Log your first solve to get on this board."
+        xp: "Add your first time to get on this board."
         achievement-points: "Earn your first achievement to get on this board."
         karma: "Your first accepted contribution to the puzzle database puts you on this board."
         karma_filtered: "Nothing of yours counts in this list yet."
@@ -11921,7 +11934,7 @@ leaderboards:
         settings: "Change in settings"
         membership: "Membership"
         sign_in: "Sign in"
-        xp_month: "Log a solve this month to get on this list."
+        xp_month: "Add a time this month to get on this list."
     gap:
         hidden: "⋯ 1 more|⋯ %number% more"
         reveal: "Show ranks %from%–%to% of %total%"
@@ -13563,7 +13576,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% for you"
-        most_likely: "Most likely for you"
+        likely: "Likely for you"
         community_time: "Typically ≈ %time%"
         none: "Not enough data for your own estimate yet."
         tier_estimated: "%tier% (estimated)"
@@ -13660,6 +13673,7 @@ insights:
         empty:
             pair: "No pair yet. Add a time with someone and they show up here."
             team: "No team yet. Add a time as a team and it shows up here."
+            who: "Who are you puzzling with?"
         choose_people: "Choose people…"
         fastest: "fastest"
         shown_now: "(shown now)"
@@ -13820,7 +13834,7 @@ insights:
         question: "What kind of puzzler am I?"
         title: "Your puzzler profile"
         takeaway: "Your strongest side is %strongest%. Your most room to grow: %room%."
-        takeaway_strongest: "Your strongest side is %strongest%. The other scores fill in as you log more results."
+        takeaway_strongest: "Your strongest side is %strongest%. The other scores fill in as you add more times."
         not_sure_yet: "Your card fills in as you log results: each score needs a few results of its own. It is computed once a day."
         chart_label: "Your puzzler profile: seven scores against all puzzlers"
         note: "Each score is your place among all puzzlers with enough results (50 = the middle). Computed once a day, so everybody's card compares against the same people. Like all of your insights, only you see it."
@@ -14546,7 +14560,7 @@ partner_finder:
         co_members: "Who's with you"
         co_members_placeholder: "Search by name or player code"
         co_members_no_results: "Nobody found - only puzzlers with an account can be added"
-        co_members_favorite: "In your favorites"
+        co_members_favorite: "Following"
         co_members_full: "Your group is full - make it bigger to add more"
         co_members_help: "Shown on your listing. We let them know you added them."
         looking_for: "Looking for"
@@ -14780,7 +14794,7 @@ borrow_request:
     sheet:
         title: "Ask to borrow"
         intro: "Each person gets one request listing their puzzles. You can move a puzzle to someone else or leave it out."
-        nothing_to_ask: "None of your favorites can lend the puzzles you picked right now."
+        nothing_to_ask: "Nobody you follow can lend the puzzles you picked right now."
         note_label: "Note to %name%"
         truncated: "You can ask for up to %count% puzzles at once - only the first %count% are on this sheet."
         what_happens: "They get a notification and an e-mail and answer for each puzzle. You will be told when they do."
@@ -14812,7 +14826,7 @@ borrow_request:
         lent: "Borrowed"
     list:
         title: "Borrow requests"
-        intro: "Ask your favorite puzzlers to lend you puzzles from your wishlist - and answer when somebody asks you."
+        intro: "Ask the people you follow to lend you puzzles from your wishlist - and answer when somebody asks you."
         tab_asked: "Asked by me"
         tab_received: "Asked of me"
         go_to_wishlist: "Go to my wishlist"
@@ -14849,13 +14863,13 @@ wishlist_availability:
     filter:
         offers: "On the marketplace"
         ships_to_me: "Ships to me"
-        favorites: "A favorite has it"
+        favorites: "Somebody you follow has it"
     banner:
         marketplace: "{1}<strong>1 of your %total% wishlist puzzles</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of your %total% wishlist puzzles</strong> are on the marketplace right now."
         marketplace_list: "{1}<strong>1 of %total% puzzles on this list</strong> is on the marketplace right now.|[0,Inf[<strong>%count% of %total% puzzles on this list</strong> are on the marketplace right now."
         shipped: "{0}None of them ships to you.|{1}1 of them ships to you.|]1,Inf[%count% of them ship to you."
         see_on_marketplace: "See them on the marketplace"
-        borrow: "{1}Your favorites could lend you <strong>1 puzzle</strong> from this list.|[0,Inf[Your favorites could lend you <strong>%count% puzzles</strong> from this list."
+        borrow: "{1}People you follow could lend you <strong>1 puzzle</strong> from this list.|[0,Inf[People you follow could lend you <strong>%count% puzzles</strong> from this list."
         ask_fewest: "Ask the fewest people for the most puzzles"
 listing_request:
     marketplace_hint: "Tick puzzles from one or more sellers and ask for all of them at once."
@@ -18915,7 +18929,7 @@ event_wizard_backfill:
         help_series: "Your results of the days around the date - MySpeedPuzzling finds the series' date for each one."
         waits: "The event is waiting for an admin's approval. The results you tick are linked once an admin approves the event (usually within a day)."
         none: "None of your results fit this event yet."
-        add_result: "Add a result"
+        add_result: "Add a time"
         linked_here: "Linked to this event"
         linked_elsewhere: "Linked to %event% now - ticking it moves it here"
         waiting_for: "Linked to %event% once an admin approves it (usually within a day)"
@@ -19784,7 +19798,7 @@ native_app:
         # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
         short:
             activity_calendar: "Activity calendar"
-            favorite_puzzlers: "Favorite puzzlers"
+            favorite_puzzlers: "People you follow"
             artists: "Puzzle artists"
             latest_times: "Latest times"
             brands: "Brands"
@@ -19827,7 +19841,7 @@ native_app:
             together: "Puzzling together"
             events: "Events and results"
             catalogue: "Puzzle catalogue"
-            followed: "Puzzlers you follow"
+            followed: "People you follow"
             reactions: "Applause"
             faster: "Someone was faster than you"
             comments: "Comments"
@@ -19849,7 +19863,7 @@ native_app:
                 label: "Puzzle catalogue"
                 help: "Your suggested changes, duplicate reports and moderator news"
             followed:
-                label: "New times from puzzlers you follow"
+                label: "New times from people you follow"
                 help: "A phone notification for every time they add - this can be a lot"
             reactions:
                 label: "Reactions"
@@ -22063,7 +22077,7 @@ site_search:
         text: "Find a puzzle by the code on its box"
         members_only: "For members"
     favorites:
-        title: "Your favourite puzzlers"
+        title: "People you follow"
         see_all: "See all"
     browse:
         title: "Browse"
@@ -22089,7 +22103,7 @@ site_search:
     pieces: "%count% pcs"
     solved: "solved %count%×"
     private_profile: "Private profile"
-    favorite: "Favourite puzzler"
+    favorite: "Following"
     brand_puzzles: "%count% puzzle|%count% puzzles"
     events:
         series: "Series"
@@ -23919,7 +23933,7 @@ result_page:
         short: "%ppm% PPM"
     next:
         label: "What next"
-        add: "Add another result"
+        add: "Add another time"
         again: "Solved it again"
         all: "All results"
         edit: "Edit this result"
@@ -26904,15 +26918,15 @@ nothing_here:
     previously_owned: "Puzzles that leave your home will be here"
     favorites:
         title: "Who would you like to follow?"
-        text: "Add a puzzler to your favorites and they are here."
-    followers: "Puzzlers who add you to their favorites will be here"
+        text: "Follow a puzzler and they are here."
+    followers: "People who follow you will be here"
     conversations: "Your conversations will be here"
     only_period: "Period: %period%. Try another one."
     message_requests: "Nobody is waiting for your answer"
     ignored: "You don't ignore anybody"
     notifications:
         title: "Your notifications will be here"
-        text: "Add puzzlers to your favorites to see their new times here."
+        text: "Follow puzzlers to see their new times here."
     blocked:
         title: "You haven't blocked anybody"
         text: "You can block somebody in the menu next to their name."
@@ -27224,8 +27238,8 @@ removal:
         left_list_unnamed: "Removed from the list"
         back_on_list: "%name% is back on the list"
         back_unnamed: "Done, it is as it was"
-        left_favorites: "%name% is no longer in your favorites"
-        back_in_favorites: "%name% is back in your favorites"
+        left_favorites: "You no longer follow %name%"
+        back_in_favorites: "You follow %name% again"
         left_comparison: "%name% is no longer in your comparison"
         back_in_comparison: "%name% is back in your comparison"
         comparison_cleared: "Your comparison is empty again"

@@ -268,7 +268,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `puzzle_estimate_card`, `no-store` - `../insights/estimates.md` "One switch"), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
   chooser) or the D5 rough state (the
   rough note, never "measured"), "Alone 53–58 min" under a line-up's range, an empty tab says how to
-  get one. **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
+  get one - "No pair yet" only to somebody in no pair; when theirs are left out (archived, a block) it asks "Who are you puzzling
+  with?" and never says why (`EstimateCard::emptyText()`, `ViewerLineUpChoices::$kinds`, same statement). **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
   note - no friendly zones** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
   sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens**: an explicit choice
   beats the habit - see "Which tab opens" below. Budget: +1 statement for the line-ups (only with line-ups), +1 for a
@@ -314,7 +315,9 @@ Built against these names so both can be developed in parallel (`src/Results`, `
     comma-separated value (`with` / `estimates_with`, `EstimateCardRequest::fromQuery()` reads both forms).
   - A filter field from 8 people (accents ignored, `line_up_people_controller.js`).
   - **The chooser follows a built line-up**: the card's chip link carries its codes (`with`), the chooser lists it
-    first and ticks it (before: the default pair stayed ticked while the card showed someone else). Archived teams are not line-ups; a private partner is `#CODE` as in the co-puzzler picker (both
+    first and ticks it (before: the default pair stayed ticked while the card showed someone else). Archived teams are not line-ups: never offered, a default or a stored
+    choice; only their people picked in "Choose people…" bring the team back with its history (`ViewerLineUpChoices::$archived`), nobody blocked
+    either way. A private partner is `#CODE` as in the co-puzzler picker (both
   accepted).
 - **Lists**: `ResolveListEstimates::forViewer()` - the setting's line-up replaces the solo statement (+0 statements;
   Solo when null) on collections, wishlist, unsolved, marketplace, the shelf and the Picker; the line shows a

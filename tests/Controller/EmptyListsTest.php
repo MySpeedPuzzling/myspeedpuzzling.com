@@ -98,7 +98,7 @@ final class EmptyListsTest extends WebTestCase
             '/en/lend-borrow-list/' . $id => [['Puzzles you lend will be here', 'Puzzles you borrow will be here'], []],
             '/en/lend-borrow-history/' . $id => [['What you lend and borrow will be here'], []],
             '/en/my-data/previously-owned' => [['Puzzles that leave your home will be here'], []],
-            '/en/player-favorites/' . $id => [['Who would you like to follow?', 'Puzzlers who add you to their favorites will be here'], ['/en/puzzlers']],
+            '/en/player-favorites/' . $id => [['Who would you like to follow?', 'People who follow you will be here'], ['/en/puzzlers']],
             '/en/messages' => [['Your conversations will be here'], []],
             '/en/messages?tab=requests' => [['Nobody is waiting for your answer'], []],
             '/en/messages?tab=ignored' => [["You don't ignore anybody"], []],
@@ -173,7 +173,7 @@ final class EmptyListsTest extends WebTestCase
             '/en/player-profile/' . $id => ['profile-galleries-empty', 'Choose “On my profile” for a gallery to show it here.', []],
             '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
             '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
-            '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Add puzzlers to your favorites to see their new times here. Find puzzlers', ['/en/puzzlers']],
+            '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Follow puzzlers to see their new times here. Find puzzlers', ['/en/puzzlers']],
             ] as $page => [$testId, $words, $links]
         ) {
             $line = $browser->request('GET', $page, server: str_ends_with($page, 'dropdown') ? ['HTTP_TURBO_FRAME' => 'notifications-dropdown'] : [])->filter('[data-testid="' . $testId . '"]');

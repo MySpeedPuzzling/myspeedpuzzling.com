@@ -42,7 +42,7 @@ production numbers behind it: artifact "Relax solvers on puzzles" (claude.ai). J
   the table became a link down to it (`href="#relax-solves"`, `data-turbo="false"` like "Jump to me"; both jump at once
   through `jump_link_controller.js` - the page's smooth scroll over a long leaderboard was stopped half way on phones and
   needed a second tap). On screen it says only "6× relax mode" (`relax_solvers.link`, the sentence is its `aria-label`)
-  so Filters fit next to it on a phone, after the faces of the three newest solvers; no link while the tab has no
+  so Filters fit next to it on a phone (only "6×" below 360 px; the faces left 2026-12-26); no link while the tab has no
   time (the list then follows right away). On phones the list runs edge to edge like the times table.
 - **Rows:** one per player or exact pair/team (`RelaxSolvesBoard::keyOf()` = the ranked rows' key), a cup where the
   rank would be, the date where the time would be ("No date" for a cleared date), `×N` for several relax solves, a

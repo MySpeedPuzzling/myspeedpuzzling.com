@@ -250,6 +250,10 @@ button.members-glass {
     gap: 3px;
     height: 92px;
 
+    .members-glass--low & {
+        height: 44px;
+    }
+
     span {
         flex: 1 1 0;
         border-radius: 3px 3px 0 0;

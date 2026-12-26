@@ -20,7 +20,7 @@
 {%- if line_up is null -%}
     {% embed '_status_line.html.twig' with {
         icon: kind == 'pair' ? 'pair' : 'team',
-        text: ('insights.line_up.empty.' ~ kind)|trans,
+        text: ('insights.line_up.empty.' ~ card.emptyText)|trans,
         testid: 'estimate-card-line-up-empty',
         class: 'my-1',
         people_url: people_url,

@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\EventsPage\EventUrls;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventsScope;
 use SpeedPuzzling\Web\Value\FollowTarget;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RowContext;
 use SpeedPuzzling\Web\Value\SearchText;
@@ -102,6 +103,7 @@ readonly final class SeriesPageBuilder
                 competitionId: $occurrence->competitionId,
                 isGoing: $viewer?->isGoing($occurrence->competitionId) ?? false,
                 registrationManaged: $occurrence->registrationManaged,
+                registrationStep: $viewer?->registrationStep($occurrence->competitionId) ?? RegistrationStep::Register,
                 registrationLink: $occurrence->registrationLink,
                 isPublic: $occurrence->isPublic,
             );

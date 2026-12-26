@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\CompetitionSeriesOverview;
+use SpeedPuzzling\Web\Results\EventDetail\SeriesNextCard;
 use SpeedPuzzling\Web\Results\EventDetail\SeriesPage;
 use SpeedPuzzling\Web\Results\EventOccurrence;
 use SpeedPuzzling\Web\Results\EventsPage\AgendaRow;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Services\EventsPage\EventUrls;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 
 /**
  * The series page's rules (detail-pages-plan.md 1.3): one list of sessions, the Next card, months, ongoing, date not
@@ -117,6 +119,22 @@ final class SeriesPageBuilderTest extends TestCase
         $pending = $this->build($sessions, viewer: $viewer, approved: false);
         self::assertNull($pending->followTarget);
         self::assertFalse($pending->following);
+    }
+
+    /**
+     * "Registration" is the coral button of the page until the viewer is in (series/_filters.html.twig asks)
+     */
+    public function testTheNextDatesButtonIsCoralUntilTheViewerIsIn(): void
+    {
+        $next = $this->build([$this->edition('Session 1', '2026-07-01')])->next ?? self::fail('No next date');
+        $isCoral = static fn (bool $managed, RegistrationStep $step, bool $going): bool => new SeriesNextCard($next->row, $next->competitionId, $going, $managed, $step, null, true)->hasMainButton();
+
+        self::assertTrue($isCoral(true, RegistrationStep::Register, false));
+        self::assertTrue($isCoral(true, RegistrationStep::Register, true), 'In, but in no round yet');
+        self::assertFalse($isCoral(true, RegistrationStep::Registered, true));
+        self::assertFalse($isCoral(true, RegistrationStep::Waitlisted, false));
+        self::assertTrue($isCoral(false, RegistrationStep::Register, false));
+        self::assertFalse($isCoral(false, RegistrationStep::Register, true));
     }
 
     public function testJsonLdSubEventsArePublicDatedSessions(): void

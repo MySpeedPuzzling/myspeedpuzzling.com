@@ -71,12 +71,6 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         --#{$prefix}btn-hover-border-color: #{darken($ev-danger-button, 6%)};
     }
 
-    .btn-warning {
-        --#{$prefix}btn-color: #{$ev-ink};
-        --#{$prefix}btn-hover-color: #{$ev-ink};
-        --#{$prefix}btn-active-color: #{$ev-ink};
-    }
-
     // The participants table: its names are links, not the tables' grey
     .custom-table-wrapper .table {
         td a {

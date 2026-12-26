@@ -6126,6 +6126,7 @@ competition_registration:
     leave_waitlist: "Salir de la lista de espera"
     register: "Inscribirme"
     join_waitlist: "Unirme a la lista de espera"
+    event_full: "El evento está completo. Si el organizador te da una plaza, te lo comunicaremos por correo."
     opens_at: "La inscripción se abre el %date%"
     closes_at: "La inscripción se cierra el %date%"
     find_your_name: "¿Estás en la lista del organizador? Busca tu nombre"
@@ -10667,6 +10668,8 @@ participants_sheet_people:
     "event_following": "Siguiendo"
   "going":
     "registration": "Inscripción"
+    "registered": "Inscrito/a"
+    "on_waitlist": "En espera"
   "time":
     "in_zone": "%time% %zone%"
     "yours": "%time%, %zone% (tu hora)"

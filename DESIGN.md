@@ -277,7 +277,9 @@ results, whose rows open nothing and so leave nothing out.
 line, dark words and at most a coral icon, Cancel beside another button too; the quietest is plain text (`.btn-quiet`, a way out
 that changes nothing: "Not now", "Keep", Cancel under the main button). A word
 in a sentence or a row that does something is a link (`.link-button`). Round ends, room left and right, always one row: what does
-not fit on a phone is a round button with only its icon. The label says what happens.
+not fit on a phone is a round button with only its icon. The label says what happens. One exception: two coral buttons for one
+and the same step. An event's "Registration" at the top only leads down to the card, where "Register" does it; with one of them
+white, people would miss it at the top or at the card.
 
 - 44 px high (48 on Android), `row` at 500, 1.125rem at both ends (1rem on an icon's side), .375rem between buttons.
 - Only the stopwatch and ⋯ go without a word, always with an `aria-label`. If a long label does not fit, its plus goes first.

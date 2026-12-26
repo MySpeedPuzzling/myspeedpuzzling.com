@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\EventDetail;
 
 use SpeedPuzzling\Web\Results\EventsPage\AgendaRow;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 
 /**
  * The series page's Next card: the first live session, else the first upcoming one (never a long span). `row.when` is
@@ -17,6 +18,7 @@ readonly final class SeriesNextCard
         public string $competitionId,
         public bool $isGoing,
         public bool $registrationManaged,
+        public RegistrationStep $registrationStep,
         // external, only while registration is not managed here
         public null|string $registrationLink,
         public bool $isPublic,
@@ -24,10 +26,10 @@ readonly final class SeriesNextCard
     }
 
     /**
-     * "I'm going!" or "Registration" stands on the card (series/_next.html.twig): the coral button of the screen
+     * "I'm going!" or "Registration" stands on the card (series/_next.html.twig): the coral button of the screen - white once they are in
      */
     public function hasMainButton(): bool
     {
-        return $this->isPublic && $this->row->url !== null && ($this->registrationManaged || !$this->isGoing);
+        return $this->isPublic && $this->row->url !== null && ($this->registrationManaged ? $this->registrationStep === RegistrationStep::Register : !$this->isGoing);
     }
 }

@@ -111,8 +111,15 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         $this->messageBus()->dispatch(new JoinCompetition(self::NATIONALS, PlayerFixture::PLAYER_REGULAR));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
+        // Full: the card says it in words, and the waitlist is the quieter button, on both pages
+        $browser->request('GET', self::NATIONALS_PAGE);
+        self::assertSelectorTextContains('[data-registration-full]', 'The event is full.');
+        self::assertSelectorTextSame('[data-registration-action].btn-outline-secondary', 'Join the waitlist');
+        self::assertSelectorTextSame('.ev-detail-actions .btn-primary[href="#registration"]', 'Registration');
+
         $crawler = $browser->request('GET', self::JOIN);
         self::assertStringContainsString('waitlist', $crawler->filter('[data-registration-confirm]')->text());
+        self::assertSelectorExists('[data-registration-submit].btn-outline-secondary');
 
         $this->confirm($browser);
 
@@ -121,6 +128,7 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
 
         $browser->followRedirect();
         self::assertSelectorTextContains('[data-registration-card]', '#1');
+        self::assertSelectorTextSame('.ev-detail-actions .btn-outline-secondary[href="#registration"]', 'On the waitlist');
         self::assertSelectorTextSame('[data-registration-card] .progress-line__number', 'Full');
     }
 
@@ -152,13 +160,17 @@ final class CompetitionRegistrationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-registration-card]', '0 / 2');
         self::assertSelectorTextContains('[data-registration-card]', '10 EUR per person');
-        self::assertSelectorExists('[data-registration-card] a[href="' . self::JOIN . '"]');
+        // One and the same step: coral at the top and in the card
+        self::assertSelectorTextSame('.ev-detail-actions .btn-primary[href="#registration"]', 'Registration');
+        self::assertSelectorExists('[data-registration-card] .btn-primary[href="' . self::JOIN . '"]');
+        self::assertSelectorNotExists('[data-registration-full]');
         self::assertSelectorNotExists('[data-registration-payment-instructions]');
 
         $this->messageBus()->dispatch(new JoinCompetition(self::NATIONALS, PlayerFixture::PLAYER_REGULAR));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', self::NATIONALS_PAGE);
 
+        self::assertSelectorTextSame('.ev-detail-actions .btn-outline-secondary[href="#registration"]', 'Registered');
         self::assertSelectorTextContains('[data-registration-card]', '1 / 2');
         self::assertSelectorTextContains('[data-registration-payment-instructions]', 'Bank 123/0100');
     }

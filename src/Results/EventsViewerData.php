@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\FollowTarget;
 use SpeedPuzzling\Web\Value\FollowTargetKind;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 
 /**
  * What the events page needs to know about the signed-in viewer (GetEventsViewerData): what they are going to, what
@@ -24,6 +25,7 @@ readonly final class EventsViewerData
      * @param array<string, string> $organizationOfItem organized competition or series id => the organization it is under
      * @param array<string, array{name: string, slug: string}> $organizationLinks organization id => its name and slug, for the viewer's organizations
      * @param list<string> $refereedCompetitionIds the published events the viewer is a referee of
+     * @param array<string, RegistrationStep> $registrationSteps competition id with managed registration => where the viewer stands, once they did something
      */
     public function __construct(
         public array $goingCompetitionIds = [],
@@ -37,12 +39,18 @@ readonly final class EventsViewerData
         public array $organizationLinks = [],
         public bool $organizesLeagues = false,
         public array $refereedCompetitionIds = [],
+        public array $registrationSteps = [],
     ) {
     }
 
     public function isGoing(string $competitionId): bool
     {
         return in_array(strtolower($competitionId), $this->goingCompetitionIds, true);
+    }
+
+    public function registrationStep(string $competitionId): RegistrationStep
+    {
+        return $this->registrationSteps[strtolower($competitionId)] ?? RegistrationStep::Register;
     }
 
     public function follows(FollowTarget $target): bool

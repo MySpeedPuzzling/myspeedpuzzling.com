@@ -8,10 +8,13 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\EventsViewerData;
+use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\RegistrationStep;
+use SpeedPuzzling\Web\Value\RoundRegistrationState;
 
 /**
  * The viewer's own relation to events in one statement (docs/features/events-page/implementation-plan.md, 1.4):
- * going (the going rule), followed events, series and organizations, organised events, series and organizations
+ * going (the going rule), their step in a registration, followed events, series and organizations, organised events, series and organizations
  * (created or maintained - drafts, waiting for approval and rejected ones included). The team of an organization
  * organises its series and one-time events too (docs/features/organizations/README.md). Each organised item carries the
  * organization it is under. The events they referee (RefereedCompetitions). Only ids, never other players.
@@ -37,10 +40,26 @@ readonly final class GetEventsViewerData
 SQL;
 
         $refereed = RefereedCompetitions::SQL;
+        $waitlisted = RegistrationStatus::Waitlisted->value;
+        $isWaiting = RoundRegistrationState::sqlIsWaiting('crr', 'cp');
         $query = <<<SQL
 SELECT 'going' AS kind, cp.competition_id::text AS id, NULL::text AS series_id, NULL::text AS organization_id, NULL::text AS name, NULL::text AS slug
 FROM competition_participant cp
 WHERE cp.player_id = :playerId AND {$going}
+UNION ALL
+-- Events that manage registration: on the waitlist, or in - with a round where people choose their rounds
+-- (EventRegistration::step())
+SELECT CASE WHEN cp.registration_status = '{$waitlisted}' THEN 'waitlisted' ELSE 'registered' END, cp.competition_id::text, NULL, NULL, NULL, NULL
+FROM competition_participant cp
+INNER JOIN competition c ON c.id = cp.competition_id AND c.registration_managed
+WHERE cp.player_id = :playerId
+    AND cp.deleted_at IS NULL
+    AND (
+        cp.registration_status = '{$waitlisted}'
+        OR c.registration_by_round = false
+        OR EXISTS (SELECT 1 FROM competition_participant_round cpr WHERE cpr.participant_id = cp.id)
+        OR EXISTS (SELECT 1 FROM competition_round_registration crr WHERE crr.participant_id = cp.id AND crr.round_id IS NOT NULL AND {$isWaiting})
+    )
 UNION ALL
 SELECT 'follow_competition', fc.competition_id::text, NULL, NULL, NULL, NULL
 FROM followed_competition fc
@@ -96,6 +115,7 @@ SQL;
         $organizationLinks = [];
         $organizesLeagues = false;
         $refereedCompetitions = [];
+        $registrationSteps = [];
 
         /** @var array<string, null|string|int|bool> $row */
 
@@ -109,6 +129,8 @@ SQL;
 
             match ($row['kind']) {
                 'going' => $going[$id] = $id,
+                'registered' => $registrationSteps[$id] = RegistrationStep::Registered,
+                'waitlisted' => $registrationSteps[$id] ??= RegistrationStep::Waitlisted,
                 'follow_competition' => $followedCompetitions[$id] = $id,
                 'follow_series' => $followedSeries[$id] = $id,
                 'follow_organization' => $followedOrganizations[$id] = $id,
@@ -137,6 +159,7 @@ SQL;
             organizationLinks: $organizationLinks,
             organizesLeagues: $organizesLeagues,
             refereedCompetitionIds: array_values($refereedCompetitions),
+            registrationSteps: $registrationSteps,
         );
     }
 }

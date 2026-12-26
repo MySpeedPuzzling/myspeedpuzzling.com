@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\ManageRoundRegistration;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -45,6 +46,15 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/events/czech-nationals-2024');
         self::assertSelectorTextContains('#registration', '1 round to choose from');
+        self::assertSelectorTextSame('[data-registration-action].btn-primary', 'Choose your rounds');
+
+        // The whole event is full: every choice is a waitlist, so the card says so and the button is white
+        $event = self::getContainer()->get(Connection::class);
+        $event->executeStatement('UPDATE competition SET capacity = 0 WHERE id = ?', [self::NATIONALS]);
+        $browser->request('GET', '/en/events/czech-nationals-2024');
+        self::assertSelectorTextContains('[data-registration-full]', 'on the waitlist of every round you choose');
+        self::assertSelectorTextSame('[data-registration-action].btn-outline-secondary', 'Choose your rounds');
+        $event->executeStatement('UPDATE competition SET capacity = NULL WHERE id = ?', [self::NATIONALS]);
 
         $browser->request('GET', '/en/join-event/' . self::NATIONALS);
         self::assertResponseRedirects(self::CHOOSE);
@@ -181,6 +191,40 @@ final class RoundRegistrationControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $browser->request('GET', $page);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * In, but in no round yet: a tick at the top would say they are done. The event's page and the series' next date have the
+     * same button (event_parts/_registration_button.html.twig).
+     */
+    public function testNoTickBeforeTheFirstRound(): void
+    {
+        $browser = self::createClient();
+        $edition = EventsPageFixture::EDITION_HARBOR_1;
+        $participant = '018d0005-0000-0000-0000-0000000000e1';
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET registration_managed = true, registration_by_round = true WHERE id = ?', [$edition]);
+        $database->insert('competition_participant', ['id' => $participant, 'name' => 'Example Puzzler', 'source' => 'imported', 'player_id' => PlayerFixture::PLAYER_REGULAR, 'competition_id' => $edition, 'registration_status' => 'reserved']);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $event = '/en/series/harbor-jigsaw-nights/session-1';
+
+        $browser->request('GET', $event);
+        self::assertSelectorTextSame('.ev-detail-actions .btn-primary[href="#registration"]', 'Registration');
+        self::assertSelectorTextSame('#registration .btn-primary', 'Choose your rounds');
+        $browser->request('GET', '/en/series/harbor-jigsaw-nights');
+        self::assertSelectorTextSame('.ev-next-actions .btn-primary', 'Registration');
+
+        // Closed: still no round, still no tick
+        $database->executeStatement('UPDATE competition SET registration_closes_at = :closed WHERE id = :id', ['closed' => TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s'), 'id' => $edition]);
+        $browser->request('GET', $event);
+        self::assertSelectorTextSame('.ev-detail-actions [href="#registration"]', 'Registration');
+
+        $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (?, ?, ?)', ['018d0005-0000-0000-0000-0000000000e2', $participant, EventsPageFixture::ROUND_HARBOR_1]);
+        $browser->request('GET', $event);
+        self::assertSelectorTextSame('.ev-detail-actions .btn-outline-secondary[href="#registration"]', 'Registered');
+        $browser->request('GET', '/en/series/harbor-jigsaw-nights');
+        self::assertSelectorTextSame('.ev-next-actions .btn-outline-secondary', 'Registered');
+        self::assertSelectorNotExists('.ev-next-actions .btn-primary');
     }
 
     /**

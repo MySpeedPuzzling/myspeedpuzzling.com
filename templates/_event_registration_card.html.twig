@@ -104,7 +104,11 @@
             {% if registration.closesAt %}
                 <p class="small text-muted mb-2">{{ own_icon('period', 'line', 'bi me-1') }}{{ 'competition_registration.card.closes_at'|trans({'%date%': zoned_datetime(registration.closesAt, registration.timezone)}) }}</p>
             {% endif %}
-            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ own_guests is not empty ? 'btn-outline-secondary' : (registration.isFull ? 'btn-warning' : 'btn-primary') }}" data-registration-action>
+            {% if registration.isFull %}
+                <p class="small mb-2" data-registration-full>{{ 'competition_registration.card.event_full'|trans }}</p>
+            {% endif %}
+            {# White on the waitlist: it is no sure place #}
+            <a href="{{ path('join_competition', {'competitionId': competition_id}) }}" class="btn btn-sm {{ own_guests is not empty or registration.isFull ? 'btn-outline-secondary' : 'btn-primary' }}" data-registration-action>
                 {% if registration.isFull %}
                     {{ own_icon('wait', 'line', 'bi me-1') }}{{ 'competition_registration.card.join_waitlist'|trans }}
                 {% else %}

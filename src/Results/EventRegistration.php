@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\RegistrationStep;
 
 /**
  * The registration card of an event that manages registration (docs/features/competitions-management/registration.md),
@@ -80,6 +81,16 @@ readonly final class EventRegistration
     public function isWaitlisted(): bool
     {
         return $this->playerStatus === RegistrationStatus::Waitlisted;
+    }
+
+    /** What the button leading to the card says - no tick while they are in no round: it would say they are done */
+    public function step(): RegistrationStep
+    {
+        return match (true) {
+            $this->isWaitlisted() => RegistrationStep::Waitlisted,
+            $this->isRegistered() && $this->choice?->mine !== [] => RegistrationStep::Registered,
+            default => RegistrationStep::Register,
+        };
     }
 
     public function isPaid(): bool

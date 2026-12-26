@@ -282,6 +282,12 @@
     color: transparent;
 }
 
+// The one chosen entry leaves the cursor its place, 4px and the input's sides, with and without the cursor: so the field
+// has the same height either way (`assets/tom_select_cursor_room.js`)
+.ts-wrapper.single.plugin-input_autogrow.has-items .ts-control > .item {
+    max-width: calc(100% - 0.75rem);
+}
+
 .ts-dropdown.plugin-optgroup_columns .ts-dropdown-content {
     display: flex;
 }

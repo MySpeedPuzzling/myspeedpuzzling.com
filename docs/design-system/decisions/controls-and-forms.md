@@ -257,6 +257,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   look for one.
 - **Lost:** before you tap the field, nothing says that you may type a new brand.
 
+### A picker without the cursor, and after a refused save (26 December, being built)
+
+- **What:** a picker of one thing is as high without the cursor as with it. Saved without a brand or a puzzle, the cursor is in the
+  field and its list stays shut until a tap or a key.
+- **The problem:** under a long brand name the cursor had a line of its own. It went away as the finger touched Puzzle, the tap
+  missed, and the puzzle's name was typed into Brand and offered as a new brand. After a refused save the open list covered
+  "This field is required!".
+- **Why this one:** ours. What you are about to tap must not move, and what is missing must be readable before you choose.
+- **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
+  were until 28 February.
+
 ### "1st try" and Unboxed in the add form (24 December, live)
 
 - **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.

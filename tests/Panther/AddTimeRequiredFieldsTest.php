@@ -29,20 +29,21 @@ final class AddTimeRequiredFieldsTest extends AbstractPantherTestCase
         self::assertSame('This field is required!', $error->getText());
         self::assertSame($urlBefore, $client->getCurrentURL());
 
-        // Right under the brand field, which also has the focus now
+        // Right under the brand field, which also has the focus now - its list shut, or it would cover the message
         $placement = $client->executeScript(<<<'JS'
             var error = document.querySelector('.js-puzzle-required-error');
             var brand = document.querySelector('[name="puzzle_add_form[brand]"]');
             return {
                 afterBrand: error.previousElementSibling === brand.tomselect.wrapper,
                 brandFocused: brand.tomselect.isFocused,
+                listOpen: brand.tomselect.isOpen,
                 count: document.querySelectorAll('.js-puzzle-required-error').length
             };
         JS);
 
         self::assertIsArray($placement);
         ksort($placement);
-        self::assertSame(['afterBrand' => true, 'brandFocused' => true, 'count' => 1], $placement);
+        self::assertSame(['afterBrand' => true, 'brandFocused' => true, 'count' => 1, 'listOpen' => false], $placement);
 
         // The save button is usable again
         self::assertNull($client->findElement(WebDriverBy::cssSelector('form[name="puzzle_add_form"] [type="submit"]'))->getAttribute('disabled'));

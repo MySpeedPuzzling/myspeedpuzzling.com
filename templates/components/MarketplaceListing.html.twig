@@ -183,6 +183,9 @@
             {% if logged_user.profile is not null %}
                 {# On my wishlist (docs/features/wishlist-availability.md) #}
                 {{ include('filters/_part.html.twig', {key: 'wishlist', icon: 'wish', label: 'marketplace.filter.on_my_wishlist'|trans, switch: {id: 'onMyWishlistFilter', model: 'onMyWishlist', on: this.onMyWishlist}}, with_context = false) }}
+            {% endif %}
+            {% if logged_user.profile is not null and not is_member %}
+                {# Members have "Manage my offers" beside the title #}
                 {{ include('filters/_part.html.twig', {key: 'mine', icon: 'offer', label: 'marketplace.my_offers'|trans, switch: {id: 'myOffersFilter', model: 'myOffers', on: this.myOffers}}, with_context = false) }}
             {% endif %}
             {% if not is_member %}
@@ -342,5 +345,8 @@
             }, with_context = false) }}
         {% endif %}
         </div>
+        {% if logged_user.profile is not null %}
+            <p class="fs-sm text-muted mt-3 mb-0" data-testid="marketplace-tick-hint"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
+        {% endif %}
     {% endif %}
 </div>

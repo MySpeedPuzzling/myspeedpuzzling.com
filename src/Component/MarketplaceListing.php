@@ -234,6 +234,9 @@ final class MarketplaceListing
         // Members only, dropped before anything reads them
         if ($this->isMember() === false) {
             $this->difficulty = [];
+        } else {
+            // No filter of members: "Manage my offers" shows them all, the unpublished ones too
+            $this->myOffers = false;
         }
 
         // Sorting by difficulty is members-only, like the difficulty filter
@@ -421,6 +424,9 @@ final class MarketplaceListing
         $atEvent = $this->getChosenEvent() !== null;
 
         $offered = [
+            // The player's own first: at the end of the row nobody on a phone sees them
+            $isLoggedIn ? new FilterPill('wishlist', 'wish', 'marketplace.filter.on_my_wishlist', $this->onMyWishlist) : null,
+            $atEvent || $this->getUserCountry() === null ? null : new FilterPill('ship', 'ship', 'marketplace.filter.ship_to_my_country', $this->shipToMyCountry),
             FilterPill::opens('pieces', 'pieces', 'marketplace.filter.pieces'),
             FilterPill::opens('brand', 'brand', 'marketplace.filter.brand'),
             FilterPill::opens('price', 'price', 'marketplace.filter.price'),
@@ -430,9 +436,7 @@ final class MarketplaceListing
             $this->getArtists() === [] ? null : FilterPill::opens('artist', 'artist', 'artists.filter.label'),
             $this->isMember() ? FilterPill::opens('difficulty', 'difficulty', 'puzzle_intelligence.difficulty.filter_label') : null,
             $atEvent || $this->getEventChoices() !== [] ? FilterPill::opens('event', 'event', 'filters.event') : null,
-            $atEvent || $this->getUserCountry() === null ? null : new FilterPill('ship', 'ship', 'marketplace.filter.ship_to_my_country', $this->shipToMyCountry),
-            $isLoggedIn ? new FilterPill('wishlist', 'wish', 'marketplace.filter.on_my_wishlist', $this->onMyWishlist) : null,
-            $isLoggedIn ? new FilterPill('mine', 'offer', 'marketplace.my_offers', $this->myOffers) : null,
+            $isLoggedIn && $this->isMember() === false ? new FilterPill('mine', 'offer', 'marketplace.my_offers', $this->myOffers) : null,
         ];
 
         $pills = [];

@@ -39,6 +39,12 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 - **A period's dates are calendar days**: `to` is 23:59:59 of the server (UTC), so the template prints `from` and `to`
   without a change of zone (`|date('j', false)`, `|format_date(…, timezone: false)`). Twig's own zone is Europe/Prague
   for everybody, there it is the next day already; `result_date()` always changes the zone too, never use it for `to`.
+- **Sizes on a phone** (`stats.size_row`): fastest and average share a line as long as 12 px stay between them, the averages under
+  each other; else the average goes under the fastest time. No fixed distance and no breakpoint: a longer word or a time over an
+  hour ate it and the two touched. "1 relax" beside the average is a `.facts-line`, no line begins or ends with its dot. A
+  size solved only relax says "relax only", without the count again.
+- **Sizes as a table**: the first column is as wide as the longest size in the reader's language. Rows are grids of their own, so
+  each one and the head hold that size unseen (`data-longest`, `.pstats-size__room`); the bar gives way.
 - While filters are on, every member card says so under its title ("Filtered: 1st tries, 500 pc"); the activity
   card's title carries the period.
 - **The members' teaser is made up**: the shape of the members-only locks (`members_only/_preview.html.twig`,

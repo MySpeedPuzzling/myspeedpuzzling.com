@@ -66,9 +66,10 @@
         {{ stats.head('statistics.page.sizes.title'|trans, 'pstats-sizes-title', report.timesAreSoloOnly ? 'statistics.page.sizes.times_solo'|trans : 'statistics.page.sizes.times'|trans, filter_note) }}
         {% set max = report.maxSizeSolves %}
         {% set rows = report.sizes %}
+        {% set longest = rows is empty ? '' : 'statistics.page.pieces_short'|trans({'%pieces%': max(rows|map(size => size.pieces))|plain_number}) %}
         <div class="pstats-sizes" role="table" aria-labelledby="pstats-sizes-title">
             <div class="pstats-size pstats-size--head" role="row">
-                <span role="columnheader">{{ 'statistics.page.sizes.size'|trans }}</span>
+                <span role="columnheader" class="pstats-size__room" data-longest="{{ longest }}">{{ 'statistics.page.sizes.size'|trans }}</span>
                 <span role="columnheader">{{ 'statistics.page.sizes.solves'|trans }}</span>
                 <span role="columnheader" class="pstats-size__wide">{{ 'statistics.page.sizes.relax'|trans }}</span>
                 <span role="columnheader">{{ 'statistics.page.sizes.best'|trans }}</span>
@@ -76,14 +77,14 @@
                 <span role="columnheader" class="pstats-size__wide">{{ 'statistics.page.sizes.pieces'|trans }}</span>
             </div>
             {% for row in rows|slice(0, 5) %}
-                {{ stats.size_row(row, max) }}
+                {{ stats.size_row(row, max, longest) }}
             {% endfor %}
             {% if rows|length > 5 %}
                 <details class="show-rest-list" data-controller="show-rest">
                     {{ include('_show_rest.html.twig', {count: rows|length - 5, summary: true}, with_context = false) }}
                     <div role="rowgroup" data-show-rest-target="rows">
                         {% for row in rows|slice(5) %}
-                            {{ stats.size_row(row, max) }}
+                            {{ stats.size_row(row, max, longest) }}
                         {% endfor %}
                     </div>
                 </details>

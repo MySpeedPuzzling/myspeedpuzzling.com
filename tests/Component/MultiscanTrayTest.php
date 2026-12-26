@@ -832,6 +832,11 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('not lent or borrowed', $html);
         self::assertStringContainsString('Close 2', $html);
 
+        // One of the two loans has a note, which goes with it: another button, one that asks
+        $button = $tray->render()->crawler()->filter('#multiscan-apply-asks.multiscan-apply');
+        self::assertSame('Mark 2 puzzles as returned? 1 of these loans has a note, the note is deleted. This can\'t be undone.', $button->attr('data-turbo-confirm'));
+        self::assertNotNull($button->attr('onclick'));
+
         $tray->call('apply');
         self::assertStringContainsString('Only 2 of 3 puzzles can go ahead', $tray->render()->toString(), 'the one not lent blocks');
         $tray->call('cancelSkips');
@@ -844,6 +849,7 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('2 lends closed', $html);
         self::assertCount(3, self::rows($tray), 'rows stay in the pile after an action');
         self::assertStringContainsString('Mark 0 returned', $html, 'nothing left to close');
+        self::assertNull($tray->render()->crawler()->filter('#multiscan-apply.multiscan-apply')->attr('data-turbo-confirm'), 'nor anything to lose');
     }
 
     public function testAddToACollectionFromTheEntryPoint(): void

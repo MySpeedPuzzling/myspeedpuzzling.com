@@ -8,23 +8,25 @@
     - context: for Turbo Stream response type (detail, list, collection-detail)
     - tab: lent/borrowed for list context
     - currentCollectionId: collection ID for collection-detail context
+    - puzzle_name: for the question before a loan with a note is returned (the note is deleted, docs/features/undo.md)
 #}
 {% set context = context|default('detail') %}
 {% set tab = tab|default('') %}
 {% set collection_id = currentCollectionId|default('') %}
 {% if puzzle_id in puzzle_statuses.lent %}
-    {# User lent this puzzle - show return/pass actions #}
+    {# User lent this puzzle - show return/pass actions. It comes back to them, its owner: the camera's word #}
     {% set lent_puzzle_id = puzzle_statuses.lentPuzzleIds[puzzle_id] %}
     <li>
         <form action="{{ path('return_puzzle', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
               data-turbo="true"
-              class="d-inline w-100">
+              class="d-inline w-100"
+              {%- if puzzle_statuses.loansWithNote[lent_puzzle_id] is defined %} data-turbo-confirm="{{ return_question() }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.lend.returned_button'|trans }}"{% endif %}>
             <input type="hidden" name="context" value="{{ context }}">
             <input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="collection_id" value="{{ collection_id }}">
             <button type="submit" class="dropdown-item">
-                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: 'lend_borrow.return.button'|trans}, with_context = false) }}
+                {{ include('action_list/_line.html.twig', {icon: 'bi-box-arrow-in-left', label: 'multiscan.action.return_returned'|trans}, with_context = false) }}
             </button>
         </form>
     </li>
@@ -43,7 +45,8 @@
         <form action="{{ path('return_puzzle', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
               data-turbo="true"
-              class="d-inline w-100">
+              class="d-inline w-100"
+              {%- if puzzle_statuses.loansWithNote[lent_puzzle_id] is defined %} data-turbo-confirm="{{ return_question(puzzle_name|default(null)) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_selection.lend_borrow.return.button'|trans }}"{% endif %}>
             <input type="hidden" name="context" value="{{ context }}">
             <input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="collection_id" value="{{ collection_id }}">

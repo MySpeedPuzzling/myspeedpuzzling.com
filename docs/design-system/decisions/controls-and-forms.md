@@ -29,12 +29,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The red doesn't shout and nothing invites a tap.
 - **Turned down:** solid red with white words: clearly different from coral, but louder.
 
-### Removing something (`undo`, 26 December, being built)
+### Removing something (`undo`, 26 December, live)
 
 - **What:** at once with Undo when nothing is lost (a wish, a favourite, a bare entry in a collection); a question that says
   what goes when something is; always a question for a gallery, a league, an account. [undo.md](../../features/undo.md)
 - **People** too: a favourite, the comparison, who may see a profile, a collection or an album. "Clear" in the comparison asks
   only when somebody could not come back, for example because they went private since: then there is no Undo to offer.
+- **The questions that stay name what goes:** an offer closes its open requests and the people are told; a result is named by its
+  time and puzzle; the return of a loan asks only when it has a note, because the note is deleted with it.
 - **The problem:** nearly everything asked, but the same thing on the puzzle page did not.
 - **Why this one:** ours. Quick where it can't hurt, careful where it can (11). Several ticked at once still ask:
   Jan's earlier wish. In a collection the question then says how many of them hold something.

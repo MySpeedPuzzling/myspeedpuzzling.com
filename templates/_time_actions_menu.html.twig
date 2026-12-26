@@ -8,6 +8,7 @@
       - puzzle_name (string): in the button's name for screen readers
       - note, picture (null|string, optional): the second line (time and day) and the puzzle's catalogue picture on top of the
         list on a phone
+      - time (null|string, optional): as the row shows it, for the question before it is deleted (none: "this result")
       - relay (bool, optional): a relay team's result - no Share (no result page, no time of its own)
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
       - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
@@ -51,7 +52,7 @@
             <li><hr class="dropdown-divider"></li>
             <li>
                 {# A POST that asks first - one stray tap in the menu must never delete a result #}
-                <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ 'edit_time.delete_modal_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ delete_result_question(time|default(null), puzzle_name) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
                     <button type="submit" class="dropdown-item action-list-danger" data-testid="time-actions-delete">
                         {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
                     </button>

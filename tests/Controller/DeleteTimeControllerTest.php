@@ -58,8 +58,13 @@ final class DeleteTimeControllerTest extends WebTestCase
             self::assertSame('form', $form->nodeName);
             self::assertSame('post', $form->getAttribute('method'));
             self::assertStringContainsString('/en/delete-time/', $form->getAttribute('action'));
-            self::assertNotSame('', $form->getAttribute('data-turbo-confirm'), 'Delete asks first');
+            // Which one: the puzzle, and the time as the row shows it
+            self::assertMatchesRegularExpression('/^Delete (\d+:\d\d(:\d\d)?|this result) on .+\? This can\'t be undone\.$/', $form->getAttribute('data-turbo-confirm'), 'Delete asks first');
         }
+
+        $row = $crawler->filter('tr:has([data-testid="time-actions-delete"]):contains(":")')->first();
+        $time = trim($row->filter('.ps-time-value')->first()->text());
+        self::assertStringStartsWith('Delete ' . $time . ' on ', (string) $row->filter('form[action*="/delete-time/"]')->attr('data-turbo-confirm'));
 
         self::assertCount(0, $crawler->filter('a[href*="/delete-time/"]'), 'No Delete is a plain link');
     }

@@ -93,10 +93,16 @@ final class ApplyToSelectedListPuzzlesController extends AbstractController
                 // "Sell or swap" listings among them: how they left is asked once for all (the single dialog asks too)
                 'asks_how' => $action === PuzzleListSelectionAction::Sold
                     && $this->getSellSwapListItems->hasSellOrSwapAmong($player->playerId, $selection->puzzleIds),
-                // They leave the collections with what the player wrote there
-                'holds' => $selection->puzzleIds !== [] && $list === PuzzleList::Unsolved && $action === PuzzleListSelectionAction::Remove
-                    ? $this->words->selected($this->getSelectedItemContents->inOwnedCollections($player->playerId, $selection->puzzleIds), count($selection->puzzleIds))
-                    : null,
+                // They leave the collections with what the player wrote there, the loans with their notes
+                'holds' => match (true) {
+                    $selection->puzzleIds === [] => null,
+                    $list === PuzzleList::Unsolved && $action === PuzzleListSelectionAction::Remove => $this->words->selected($this->getSelectedItemContents->inOwnedCollections($player->playerId, $selection->puzzleIds), count($selection->puzzleIds)),
+                    $action === PuzzleListSelectionAction::Return => $this->words->loanNotes(
+                        $this->getUserPuzzleStatuses->byPlayerId($player->playerId)->loansWithNoteAmong($selection->puzzleIds),
+                        count($selection->puzzleIds),
+                    ),
+                    default => null,
+                },
             ]);
         }
 

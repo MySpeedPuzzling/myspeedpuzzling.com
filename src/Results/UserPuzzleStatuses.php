@@ -43,6 +43,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, CollectionType> $collectionTypes Mapping collectionId -> its type, of the custom collections in $puzzleCollections
      * @param array<string, CollectionLook> $collectionLooks Mapping collectionId -> its look, the same collections
      * @param array<string, true> $organizationCollections The collections among them that belong to an organization: the club's puzzles, never the player's own (organization-collections.md)
+     * @param array<string, true> $loansWithNote The lentPuzzleIds with a note: it is deleted at the return, so that asks first (docs/features/undo.md)
      * @param null|array<string, array<string, ItemContents>> $itemContents Mapping puzzleId -> [collectionId => what goes with the item] - only the items that hold something, null = nobody asked
      */
     public function __construct(
@@ -66,6 +67,7 @@ readonly final class UserPuzzleStatuses
         public array $collectionLooks = [],
         public array $organizationCollections = [],
         public null|array $itemContents = null,
+        public array $loansWithNote = [],
     ) {
         $this->solvedLookup = array_fill_keys($solved, true);
         $this->lentLookup = array_fill_keys($lent, true);
@@ -79,6 +81,18 @@ readonly final class UserPuzzleStatuses
     public function isLent(string $puzzleId): bool
     {
         return isset($this->lentLookup[$puzzleId]);
+    }
+
+    /**
+     * How many of these puzzles, lent out or borrowed by the player, have a note on their loan
+     *
+     * @param list<string> $puzzleIds
+     */
+    public function loansWithNoteAmong(array $puzzleIds): int
+    {
+        return count(array_filter($puzzleIds, fn (string $puzzleId): bool => isset(
+            $this->loansWithNote[$this->lentPuzzleIds[$puzzleId] ?? $this->borrowedPuzzleIds[$puzzleId] ?? ''],
+        )));
     }
 
     /**

@@ -294,6 +294,13 @@ final class CollectionLibrariansTest extends WebTestCase
         $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Numbat Borrower', '');
         self::assertSame(['collection_id' => self::COLLECTION, 'current_holder_name' => 'Numbat Borrower'], $loan());
         self::assertStringContainsString('Lent to Numbat Borrower', $this->card($browser, self::PUZZLE)->text());
+
+        // Its note would go with the return: then it asks (docs/features/undo.md)
+        $asks = fn (): null|string => $this->card($browser, self::PUZZLE)->filter('form:has([data-testid="organization-collection-return"])')->attr('data-turbo-confirm');
+        self::assertNull($asks());
+        $this->database()->executeStatement("UPDATE lent_puzzle SET notes = 'Bring the poster too' WHERE organization_id = :id", ['id' => self::ORGANIZATION]);
+        self::assertSame('Mark 1 puzzle as returned? The note about this loan is deleted. This can\'t be undone.', $asks());
+
         $this->lend($browser, self::COLLECTION, self::PUZZLE, 'Quokka Borrower', '');
         self::assertSame(['collection_id' => self::COLLECTION, 'current_holder_name' => 'Quokka Borrower'], $loan());
 

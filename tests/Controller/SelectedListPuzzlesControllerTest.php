@@ -232,6 +232,15 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
     {
         $browser = $this->member();
 
+        // The question names the notes that go: only LENT_01 has one
+        $question = static fn (string ...$puzzleIds): string => $browser->request('POST', '/en/my-lists/lend-borrow/selected/return', [
+            '_token' => 'csrf-token',
+            'puzzleIds' => $puzzleIds,
+        ], server: self::FRAME)->text();
+        self::assertStringContainsString('1 of these loans has a note, the note is deleted. This can\'t be undone.', $question(PuzzleFixture::PUZZLE_2000, PuzzleFixture::PUZZLE_3000));
+        self::assertStringContainsString('The note about this loan is deleted.', $question(PuzzleFixture::PUZZLE_2000));
+        self::assertStringNotContainsString('note', $question(PuzzleFixture::PUZZLE_3000));
+
         // PUZZLE_2000 lent out (LENT_01), PUZZLE_3000 borrowed (LENT_06), PUZZLE_9000 neither
         $browser->request('POST', '/en/my-lists/lend-borrow/selected/return', [
             '_token' => 'csrf-token',

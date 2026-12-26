@@ -244,10 +244,20 @@
                     <i class="bi-chevron-up ms-auto flex-shrink-0 small"></i>
                 </button>
 
+                {# Loans with a note ask first, the note is deleted. The id is another one then: the redraw must bring a new
+                   button, an onclick added to the old one would run after the action (comparison/_line_up.html.twig) #}
+                {% set return_asks = this.returnQuestion %}
                 <button type="button"
+                        id="{{ return_asks is null ? 'multiscan-apply' : 'multiscan-apply-asks' }}"
                         class="btn {{ action and action.value == 'remove_from_collection' ? 'btn-delete' : 'btn-primary' }} btn-sm flex-shrink-0 multiscan-apply"
                         data-action="live#action"
                         data-live-action-param="apply"
+                        {% if return_asks is not null %}
+                            data-turbo-confirm="{{ return_asks }}"
+                            data-native-confirm-button="{{ 'puzzle_selection.lend_borrow.return.button'|trans }}"
+                            data-native-confirm-style="destructive"
+                            onclick="window.askFirstOnClick ? askFirstOnClick(event) : confirm(this.dataset.turboConfirm) || event.stopImmediatePropagation()"
+                        {% endif %}
                         data-loading="addClass(disabled)"
                         {% if action is null or eligibleCount == 0 or this.needsMoveTarget %}disabled{% endif %}>
                     {% if action is null %}

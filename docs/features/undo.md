@@ -23,7 +23,7 @@ means "ask". What the question names is `Value\ItemContents`, read in the statem
 more on any page; the largest collection: 1 ms more). The handler (`RemoveCollectionItemAtOnce`) decides again: something was added
 since = it stays, the card is drawn again and asks now.
 
-**Words**: `Services\RemovalWords`, `removal.*`. A message cuts a puzzle's name after 60 letters. A puzzle is named only when it was on the list: whoever sends the id of a secret puzzle
+**Words**: `Services\RemovalWords`, `removal.*`. A message and a question cut a puzzle's name after 60 letters. A puzzle is named only when it was on the list: whoever sends the id of a secret puzzle
 learns nothing.
 
 **Several ticked puzzles** (`GetSelectedItemContents`, one statement): "3 of 12 have your comments, photos or
@@ -73,6 +73,22 @@ drawn before that clears nothing and says so.
 The small player card says it without Undo: its message is a line inside the card.
 
 Unblock and Block keep asking. The follow star and applause never did.
+
+## Built: the questions that stay
+
+- **An offer** (one or several): price, condition and photos go, open requests close, whoever asked or wrote is told
+  (`sell_swap_list.remove.confirm`, `puzzle_selection.sell_swap.remove.message`).
+- **A result**, in its row's list: "Delete 1:23:45 on Camp Sight? This can't be undone." A result without a time is "this result". The
+  edit window and page know which one it is; they say how many XP go.
+- **The return of a loan** deletes the loan with its note, so it asks only when there is one (`UserPuzzleStatuses::$loansWithNote`,
+  `loansWithNoteAmong()`; no statement more). The borrower's list ("Return Camp Sight to its
+  owner?") and the lender's ("Returned to me", "Mark 1 puzzle as returned?": they are the owner), several ticked at once (their question counts the
+  notes), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
+  camera's "Mark 3 returned" (`MultiscanTray::returnQuestion()`; the button that asks has another id, so that the redraw brings a new one).
+  Afterwards both sides read "1 puzzle returned."
+  Words: `RemovalWords::returnQuestion()`, `loanNotes()`, `returnedTogether()`.
+
+"Mark as sold", a reservation, taking back a request, "Previously owned", photos and comments stay as they were.
 
 ## The card comes back where it was
 

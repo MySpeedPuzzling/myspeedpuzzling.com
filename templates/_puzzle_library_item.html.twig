@@ -409,6 +409,7 @@
                                 logged_user: logged_user,
                                 context: dropdown_context,
                                 tab: tab,
+                                puzzle_name: item.puzzleName,
                             }) }}
                         {% elseif page_context == 'lend-borrow-borrowed' %}
                             {% if item.ownerId %}
@@ -424,6 +425,7 @@
                                 logged_user: logged_user,
                                 context: dropdown_context,
                                 tab: tab,
+                                puzzle_name: item.puzzleName,
                             }) }}
                         {% elseif page_context == 'sell-swap' %}
                             <li>

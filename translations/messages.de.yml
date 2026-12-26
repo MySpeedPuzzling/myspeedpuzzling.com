@@ -705,7 +705,7 @@ loading_place:
     "members_line": "Mitglieder vergleichen bis zu %count% gleichzeitig"
     "count": "%count% / %cap%"
     "clear": "Leeren"
-    "clear_title": "Diese Aufstellung leeren"
+    "clear_title": "Deinen Vergleich leeren"
     "clear_confirm": "1 aus deinem Vergleich entfernen? Das lässt sich nicht rückgängig machen. Die Ergebnisse bleiben, wie sie sind.|Alle %count% aus deinem Vergleich entfernen? Das lässt sich nicht rückgängig machen. Die Ergebnisse bleiben, wie sie sind."
     "clear_yes": "Entfernen"
   "notice":
@@ -863,6 +863,8 @@ loading_place:
   "title": "Zeit bearbeiten"
   "delete_button": "Löschen — nie passiert!"
   "delete_modal_confirm": "Dieses Ergebnis löschen? Das lässt sich nicht rückgängig machen."
+  "delete_named": "%time% für %puzzle% löschen? Das lässt sich nicht rückgängig machen."
+  "delete_named_result": "Dieses Ergebnis für %puzzle% löschen? Das lässt sich nicht rückgängig machen."
   "delete_xp_warning": "Du verlierst %xp% XP, die dieses Ergebnis gebracht hat."
 "error":
   "generic":
@@ -3997,7 +3999,7 @@ badges:
     "success": "Puzzle wurde zu deiner Verkauf/Tausch-Liste hinzugefügt."
   "remove":
     "button": "Von der Verkauf/Tausch-Liste entfernen"
-    confirm: "Von deiner Verkauf/Tausch-Liste entfernen? Preis, Zustand und Fotos des Angebots gehen mit."
+    confirm: "Von deiner Verkauf/Tausch-Liste entfernen? Preis, Zustand und Fotos des Angebots gehen mit. Offene Anfragen werden geschlossen; wer gefragt oder geschrieben hat, bekommt Bescheid."
     confirm_button: "Entfernen"
     "success": "Puzzle wurde von deiner Verkauf/Tausch-Liste entfernt."
   "already_in_list": "Dieses Puzzle ist bereits auf deiner Verkauf/Tausch-Liste."
@@ -4106,6 +4108,7 @@ badges:
     "title": "Puzzle zurückgeben"
     "button": "An Eigentümer zurückgeben"
     "confirm_message": "%puzzle% an seinen Eigentümer zurückgeben?"
+    "note_goes": "Die Notiz zu dieser Ausleihe wird gelöscht. Das lässt sich nicht rückgängig machen."
   "membership_required":
     "message": "Das Verleihen von Puzzles ist ausschließlich für Mitglieder verfügbar."
   "already_lent": "Dieses Puzzle ist bereits verliehen."
@@ -4122,7 +4125,6 @@ badges:
   "flash":
     "lent": "Puzzle wurde erfolgreich verliehen."
     "passed": "Puzzle wurde erfolgreich weitergegeben."
-    "returned": "Puzzle wurde erfolgreich an den Eigentümer zurückgegeben."
     "no_longer_available": "Du kannst dieses Puzzle nicht mehr verwalten – möglicherweise wurde es bereits zurückgegeben oder an jemand anderen weitergegeben."
     "borrowed": "Puzzle wurde als ausgeliehen markiert."
     "settings_updated": "Verleihen & Ausleihen-Einstellungen wurden erfolgreich aktualisiert."
@@ -10957,7 +10959,7 @@ puzzle_selection:
             done: "Reservierung von 1 Angebot aufgehoben.|Reservierung von %count% Angeboten aufgehoben."
         remove:
             title: "1 Angebot entfernen?|%count% Angebote entfernen?"
-            message: "Sie verlassen deine Verkauf/Tausch-Liste - deine Sammlungen behalten die Puzzles. Wer dir dazu geschrieben hat, wird benachrichtigt."
+            message: "Sie verlassen deine Verkauf/Tausch-Liste mit Preis, Zustand und Fotos - deine Sammlungen behalten die Puzzles. Offene Anfragen werden geschlossen; wer gefragt oder geschrieben hat, bekommt Bescheid."
             submit: "1 Angebot entfernen|%count% Angebote entfernen"
             done: "1 Angebot entfernt.|%count% Angebote entfernt."
     unsolved:
@@ -10971,6 +10973,7 @@ puzzle_selection:
             button: "Zurückgeben"
             title: "1 Puzzle als zurückgegeben markieren?|%count% Puzzles als zurückgegeben markieren?"
             message: "Verliehene Puzzles sind wieder bei dir, ausgeliehene gehen an ihre Eigentümer zurück."
+            notes: "1 dieser Ausleihen hat eine Notiz, die Notiz wird gelöscht. Das lässt sich nicht rückgängig machen.|%count% dieser Ausleihen haben eine Notiz, die Notizen werden gelöscht. Das lässt sich nicht rückgängig machen."
             submit: "1 als zurückgegeben markieren|%count% als zurückgegeben markieren"
             done: "1 Puzzle zurückgegeben.|%count% Puzzles zurückgegeben."
 organization:

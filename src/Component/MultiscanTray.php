@@ -52,6 +52,7 @@ use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\BrowserImageSummary;
 use SpeedPuzzling\Web\Services\LendBorrowParticipantParser;
 use SpeedPuzzling\Web\Services\MultiscanEligibility;
+use SpeedPuzzling\Web\Services\RemovalWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
@@ -345,6 +346,7 @@ final class MultiscanTray
         readonly private GetScannedBarcodeMeaning $getScannedBarcodeMeaning,
         readonly private GetPuzzleBoxes $getPuzzleBoxes,
         readonly private LoggerInterface $logger,
+        readonly private RemovalWords $removalWords,
     ) {
     }
 
@@ -1947,6 +1949,20 @@ final class MultiscanTray
         }
 
         return $counts;
+    }
+
+    /**
+     * What "Return" asks when notes of loans are deleted with it, null = it runs at once
+     */
+    public function returnQuestion(): null|string
+    {
+        if ($this->effectiveAction() !== MultiscanAction::Return) {
+            return null;
+        }
+
+        $returned = $this->report()->eligible;
+
+        return $this->removalWords->returnedTogether($this->statuses()->loansWithNoteAmong($returned), count($returned));
     }
 
     /**

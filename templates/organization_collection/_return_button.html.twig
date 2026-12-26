@@ -1,6 +1,7 @@
 {# "Returned" of one club loan, answered with a stream (OrganizationCollectionReturnController). Variables: collection_id,
-   loan (ClubLoan), puzzle_name, names_puzzle (false: a secret one, the answer is the whole page) #}
-<form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: loan.loanId}) }}" method="post">
+   loan (ClubLoan), puzzle_name, names_puzzle (false: a secret one, the answer is the whole page). Its note is deleted, so a loan with one asks first #}
+<form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: loan.loanId}) }}" method="post"
+      {%- if loan.note|default('')|trim is not empty %} data-turbo-confirm="{{ return_question() }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'organization_collection.lend.returned_button'|trans }}"{% endif %}>
     <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
     {% if names_puzzle ?? true %}<input type="hidden" name="puzzleId" value="{{ loan.puzzleId }}">{% endif %}
     <button type="submit" class="btn btn-sm btn-outline-primary btn-hit" aria-label="{{ 'organization_collection.lend.returned_label'|trans({'%puzzle%': puzzle_name}) }}" data-testid="organization-collection-return" data-organization-loan-target="focus">

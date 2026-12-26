@@ -1386,7 +1386,7 @@ competition_referees:
     "members_line": "メンバーは一度に最大%count%件まで比較できます"
     "count": "%count% / %cap%"
     "clear": "クリア"
-    "clear_title": "この比較リストを空にする"
+    "clear_title": "比較を空にする"
     "clear_confirm": "%count%件をすべて比較から外しますか？元に戻すことはできません。記録はそのまま残ります。"
     "clear_yes": "外す"
   "notice":
@@ -1544,6 +1544,8 @@ competition_referees:
   "title": "タイムを編集"
   "delete_button": "削除 — なかったことに！"
   "delete_modal_confirm": "この記録を削除しますか？元に戻すことはできません。"
+  "delete_named": "%puzzle%の%time%を削除しますか？元に戻すことはできません。"
+  "delete_named_result": "%puzzle%のこの記録を削除しますか？元に戻すことはできません。"
   "delete_xp_warning": "この記録で獲得した%xp% XPが失われます。"
 "error":
   "generic":
@@ -3985,7 +3987,7 @@ badges:
   "name": "売買・交換リスト"
   "remove":
     "button": "売買・交換リストから削除"
-    confirm: "売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。"
+    confirm: "売買・交換リストから削除しますか？価格、状態、写真も一緒に削除されます。受付中のリクエストは終了し、リクエストやメッセージをくれた人には通知されます。"
     confirm_button: "削除"
     "success": "パズルが売買・交換リストから削除されました。"
   "settings":
@@ -4083,7 +4085,6 @@ badges:
     "no_longer_available": "このパズルはもうあなたが管理できるものではありません。既に返却されたか、他の人に受け渡された可能性があります。"
     "passed": "パズルが正常に受け渡されました。"
     "player_not_found": "プレイヤーが見つかりません。プレイヤーコードを確認してください。"
-    "returned": "パズルが正常に所有者に返却されました。"
     "settings_updated": "貸出・借用設定が正常に更新されました。"
     "validation_error": "エラーを修正してもう一度お試しください。"
   "form":
@@ -4138,6 +4139,7 @@ badges:
   "return":
     "button": "所有者に返却"
     "confirm_message": "%puzzle%を所有者に返却しますか？"
+    "note_goes": "この貸し借りのメモは削除されます。元に戻すことはできません。"
     "title": "パズルを返却"
   "tab":
     "borrowed": "借用中"
@@ -10948,7 +10950,7 @@ puzzle_selection:
             done: "%count%件の出品の予約を解除しました。"
         remove:
             title: "%count%件の出品を削除しますか？"
-            message: "売買・交換リストから外れます。パズルはコレクションに残ります。これらについてメッセージをくれた人には通知されます。"
+            message: "価格、状態、写真と一緒に売買・交換リストから外れます。パズルはコレクションに残ります。受付中のリクエストは終了し、リクエストやメッセージをくれた人には通知されます。"
             submit: "%count%件の出品を削除"
             done: "%count%件の出品を削除しました。"
     unsolved:
@@ -10962,6 +10964,7 @@ puzzle_selection:
             button: "返却"
             title: "%count%件のパズルを返却済みにしますか？"
             message: "貸し出したパズルは手元に戻り、借りたパズルは所有者に返却されます。"
+            notes: "このうち%count%件にメモがあり、削除されます。元に戻すことはできません。"
             submit: "%count%件を返却済みにする"
             done: "%count%件のパズルを返却しました。"
 organization:

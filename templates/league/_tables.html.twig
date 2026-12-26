@@ -233,7 +233,9 @@
         {%- set podium_rows = rows|filter(r => r.rank is not null and r.rank <= 3)|length -%}
         <section class="lg-panel{{ panel.overall ? ' lg-panel--overall' }}" id="{{ prefix }}{{ panel.key }}" data-league-table{{ panel.overall ? ' data-league-overall' }}>
             {% if part_heading %}
-                <h2 class="h6 mb-2" data-league-division>{{ part_heading }}</h2>
+                {#- On our own page, where the switches right above say every word of it, it is for screen readers only -#}
+                {%- set said_above = calm and (with_tabs or (panels|length == 1 and part_heading == part_name)) -%}
+                <h2 class="{{ said_above ? 'visually-hidden' : 'h6 mb-2' }}" data-league-division>{{ part_heading }}</h2>
             {% elseif panel.overall %}
                 <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ overall_name }}</h2>
             {% elseif table.divisionId is not null %}

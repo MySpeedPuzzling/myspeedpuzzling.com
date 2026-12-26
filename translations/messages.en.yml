@@ -4165,15 +4165,10 @@ content_report:
         result_comment: "Report this comment"
         puzzle_qa_entry: "Report this question, answer or tip"
     intro:
-        player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
-        result: "Tell us what is wrong with this result or its comment."
-        listing: "Tell us what is wrong with this listing."
-        photo: "Tell us what is wrong with this photo - we will see which photo of the result you mean."
-        gallery: "Tell us what is wrong with this gallery - its title or description. To report one of its photos, use “Report photo” in the photo viewer."
-        event_puzzle: "Tell us what is wrong with this puzzle being here."
-        event_photo: "Tell us what is wrong with this photo from an event."
-        result_comment: "Tell us what is wrong with this comment."
-        puzzle_qa_entry: "Tell us what is wrong with this question, answer or tip."
+        player: "This is about their name, picture, description or links."
+        result: "This is about the result or its comment."
+        photo: "We can see which photo of the result you mean."
+        gallery: "This is about its title or description. To report one photo, use “Report photo” in the photo viewer."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know?"
@@ -4186,7 +4181,7 @@ content_report:
         impersonation: "Pretending to be someone else"
         privacy: "Shows me without my consent"
         other: "Something else"
-    what_happens: "We review every report. If something breaks our rules, we remove it and can restrict or close the account. Don't want to see this player any more? You can also block them on their profile."
+    what_happens: "We review every report, remove what breaks our rules and can restrict or close the account. You can also block this player on their profile."
     submit: "Send report"
     sent: "Thank you - your report was sent. We will look at it soon."
 
@@ -13710,6 +13705,7 @@ insights:
     meta_title: "Your insights"
     title: "Your puzzling, explained"
     lead: "Only your own results, compared with each puzzle's other solvers and with your own usual pace. Pick a question or scroll through."
+    lead_empty: "Add your solo times and this page shows what kind of puzzler you are, whether you are getting better and when you puzzle best."
     only_you: "Only you see this page."
     loading: "Loading…"
     see_why: "See why in your insights"
@@ -13717,7 +13713,7 @@ insights:
     none_in_selection: "None in this selection"
     empty:
         title: "Insights start at %count% results"
-        text: "{0}You have no solo results with a time yet. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: log %needed% and this page fills in.|{1}You have 1 solo result with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: log %needed% and this page fills in.|]1,Inf[You have %count% solo results with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: log %needed% and this page fills in."
+        text: "{0}You have no solo results with a time yet. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|{1}You have 1 solo result with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in.|]1,Inf[You have %count% solo results with a time. Insights compare your results with each puzzle's other solvers and with your own usual pace, so they need a few to work with: add %needed% and this page fills in."
         add: "Add a time"
     ask:
         label: "Questions this page answers"

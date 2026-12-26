@@ -54,6 +54,7 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertSame(['W1', 'W2', 'W3', 'W4'], self::texts($crawler, '[data-league-part-date] > span:first-child'));
         self::assertSame('9 Sept', $crawler->filter('[data-league-part-date] .lg-part-day')->first()->text(), 'the day people remember');
         self::assertSame('All towns', $crawler->filter('[data-league-division]')->text(), 'the table says whose it is');
+        self::assertSame('visually-hidden', $crawler->filter('[data-league-division]')->attr('class'), 'the switch above says it already');
         self::assertStringEndsWith('?table=everybody', (string) $crawler->filter('[data-standing-live-url-value]')->attr('data-standing-live-url-value'));
 
         // One date of it: places among everybody with the time and the points - no season table
@@ -84,10 +85,28 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertStringContainsString('Corner Crew', $crawler->filter('[data-league-board]')->text());
         self::assertStringNotContainsString('Quick Corners', $crawler->filter('[data-league-board]')->text());
         self::assertSame('North · Competitive', $crawler->filter('[data-league-division]')->first()->text());
+        self::assertSame('visually-hidden', $crawler->filter('[data-league-division]')->first()->attr('class'), 'the two switches above say it already');
 
         // An old link to a side that is gone opens the first part
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table=nowhere')->filter('[data-league-part-link][aria-current]')->text());
         self::assertSame('All towns', $browser->request('GET', self::PAGE . '?table[]=north&round[]=1')->filter('[data-league-part-link][aria-current]')->text());
+    }
+
+    /**
+     * The heading of a part's table shows where the switches above it do not say all of it: one division has no switch.
+     */
+    public function testAPartWithOneDivisionNamesItAndTheEmbedKeepsItsHeadings(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        LeagueReaderPartsTest::sidesByVenue($connection);
+        self::assertSame('h6 mb-2', $browser->request('GET', self::EMBED)->filter('[data-league-division]')->attr('class'));
+
+        $connection->executeStatement('DELETE FROM league_entrant WHERE division_id = :division', ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED]);
+        $connection->executeStatement('DELETE FROM league_division WHERE id = :division', ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED]);
+        $heading = $browser->request('GET', self::PAGE . '?table=north')->filter('[data-league-division]');
+        self::assertSame('North · Competitive', $heading->text());
+        self::assertSame('h6 mb-2', $heading->attr('class'));
     }
 
     /**

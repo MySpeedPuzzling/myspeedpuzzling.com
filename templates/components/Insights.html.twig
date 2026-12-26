@@ -16,7 +16,7 @@
             {{ include('_page_head.html.twig', {title: 'insights.title'|trans, class: 'mb-1'}, with_context = false) }}
             {# What a screen reader hears while the sections fade (ls-list) #}
             <span class="visually-hidden" role="status"><span style="display: none;" data-loading="show">{{ 'insights.loading'|trans }}</span></span>
-            <p class="page-intro mb-0">{{ 'insights.lead'|trans }}</p>
+            <p class="page-intro mb-0">{{ (this.enoughResults ? 'insights.lead' : 'insights.lead_empty')|trans }}</p>
             {{ include('_status_line.html.twig', {icon: 'hidden', text: 'insights.only_you'|trans, testid: 'insights-only-you'}, with_context = false) }}
         </div>
 

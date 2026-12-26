@@ -81,6 +81,8 @@ that would otherwise be forgotten. Newest section on top.
   participants (`wjpc2024.best`) becomes "Fastest"; pieces placed get the language's one word, Spanish "piezas" instead of "pzs"
   (`official_results.result.pieces_placed`, `…pieces_placed_of`, `competition_toolkit.round_page.pieces_placed`), French "pièces"
   instead of "pcs" (the last of the three)
+- [ ] After 28 February: Spanish says "Reportar" for reporting everywhere but in the lounge of online events and its moderation
+  (`compete.lounge.report`, `already_reported`, `online_moderation.*`: "Denunciar", "Denuncias"). Same word there.
 
 ## "Registration" is white while nobody can register (`docs/features/competitions-management/registration.md`, 2026-12-26)
 - [ ] The series' next date knows only whether registration is open: where people choose their rounds and none is on offer it stays

@@ -54,7 +54,7 @@
                         <div class="small text-muted text-break mt-1">
                             {#- The whole card opens the puzzle, the buttons stand over it -#}
                             <a class="stretched-link text-reset text-decoration-none" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: message.puzzle.puzzleId}) }}">{{ message.puzzle.name }}</a>
-                            {%- if message.puzzle.price is not null %} · <span class="text-nowrap">{{ message.puzzle.price }}</span>
+                            {%- if message.puzzle.price is not null %} · <span class="text-nowrap">{{ message.puzzle.price|price_in(message.puzzle.currency) }}</span>
                             {%- elseif message.puzzle.piecesCount is not null %} · <span class="text-nowrap">{{ 'pieces_count'|trans({'%count%': message.puzzle.piecesCount})|raw }}</span>{% endif -%}
                         </div>
                     </div>

@@ -65,7 +65,7 @@
                                             brand: listing.manufacturerName,
                                             image: listing.image,
                                             listing_type: listing.listingType.value,
-                                            price: listing.hasPrice ? (listing.price ~ ' ' ~ listing.currency)|trim : null,
+                                            price: listing.hasPrice ? listing.price|price_in(listing.currency) : null,
                                             condition: listing.condition.value,
                                         }, with_context = false) }}
                                     </div>
@@ -82,7 +82,7 @@
                             <p class="fs-sm mb-2" data-listing-ask-sheet-target="total" data-currency="{{ totals|keys|length == 1 ? totals|keys|first : '' }}">
                                 {{ 'listing_request.sheet.total'|trans }}
                                 {% for currency, sum in totals %}
-                                    <strong>{{ sum }} {{ currency }}</strong>{% if not loop.last %} + {% endif %}
+                                    <strong>{{ sum|price_in(currency) }}</strong>{% if not loop.last %} + {% endif %}
                                 {% endfor %}
                                 <span class="text-muted">{{ 'listing_request.sheet.plus_shipping'|trans }}</span>
                             </p>

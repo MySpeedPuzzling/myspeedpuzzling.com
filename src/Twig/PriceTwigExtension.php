@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
-use SpeedPuzzling\Web\Value\PlainNumber;
+use SpeedPuzzling\Web\Value\PriceText;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
 /**
- * `{{ sale.price|price_in(sale.currency) }}` - what a sale cost, "20 EUR" (never broken between the two), a bare "20" while no
- * currency is known. The currency may be a player's own words: a plain string, so Twig escapes it as any other.
+ * The one way a template writes a price (PriceText):
+ * `{{ sale.price|price_in(sale.currency) }}` = "1200 EUR" (never broken between the two), a bare "1200" while no currency is
+ * known. The currency may be a player's own words: a plain string, so Twig escapes it as any other.
+ * `{{ offer.price|price_in(offer.currency, sign: true) }}` = "€1200", for a currency we know.
  */
 final class PriceTwigExtension extends AbstractExtension
 {
-    private const string NO_BREAK_SPACE = "\u{00A0}";
-
     public function getFilters(): array
     {
         return [
@@ -23,10 +23,8 @@ final class PriceTwigExtension extends AbstractExtension
         ];
     }
 
-    private static function price(int|float $price, null|string $currency): string
+    private static function price(int|float $price, null|string $currency, bool $sign = false): string
     {
-        $number = PlainNumber::format($price, null, floor($price) === (float) $price ? 0 : 2);
-
-        return $currency === null || $currency === '' ? $number : $number . self::NO_BREAK_SPACE . $currency;
+        return $sign && $currency !== null ? PriceText::withSign($price, $currency) : PriceText::of($price, $currency);
     }
 }

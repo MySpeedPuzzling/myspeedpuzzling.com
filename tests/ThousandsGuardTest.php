@@ -12,6 +12,8 @@ use Symfony\Component\Finder\Finder;
  * prints a number with `|plain_number`, a script with plainNumber() of assets/plain_number.js. `format_number`
  * writes "18,380" in English and "18.380" in German. A rounded one with its plus has a space: "12 500+" (`|rounded_down`).
  *
+ * A price goes through `|price_in(currency)` (Value\PriceText), a script's through plainPrice().
+ *
  * The numbers here only fall: fewer than the number is fine, more or a new file is not. The admin is not looked at.
  */
 final class ThousandsGuardTest extends TestCase
@@ -21,11 +23,9 @@ final class ThousandsGuardTest extends TestCase
         '_achievement_info_modal.html.twig' => [1, 'the number on a medal, always four digits'],
         'competitor_page/_round.html.twig' => [1, 'a place in words ("3rd")'],
         'components/Players/Facts.html.twig' => [1, 'a value with decimals'],
-        'home_feed/cards/listing.html.twig' => [1, 'a price'],
         'insights/frames/pairs.html.twig' => [2, 'a value with decimals'],
         'insights/frames/rating.html.twig' => [9, 'a value with decimals'],
         'insights/frames/top.html.twig' => [1, 'a value with decimals'],
-        'marketplace/_offer_price.html.twig' => [1, 'a price'],
         'methodology/index.html.twig' => [3, 'a value with decimals'],
         'my_data/_results.html.twig' => [1, 'a value with decimals'],
         'puzzle_result/_pace.html.twig' => [2, 'a value with decimals'],
@@ -72,6 +72,25 @@ final class ThousandsGuardTest extends TestCase
         }
 
         self::assertSame([], $tooMany, 'Print the number with |plain_number');
+    }
+
+    /**
+     * Twig's `format_currency` writes "€1,200", and a price put together by hand ("1250.5 EUR") has the decimal sign of no
+     * language. The prices of vouchers (gift_membership) come written from GiftVoucherCurrency, those of memberships from Stripe.
+     */
+    public function testEveryPriceOfAnOfferIsWrittenInOnePlace(): void
+    {
+        $byHand = [];
+
+        foreach (new Finder()->files()->in(self::TEMPLATES)->exclude('admin')->notName('gift_membership.html.twig')->name('*.twig')->sortByName() as $file) {
+            $template = (string) preg_replace('~\{#.*?#\}~s', '', $file->getContents());
+
+            if (preg_match('~\|\s*format_currency\b|(?:price|sum)\b\s*\~\s*[\'"] ?[\'"]\s*\~|\{\{-?\s*(?:sum|(?:\w+\.)+(?:price|\w+Price))\s*-?\}\}~i', $template) === 1) {
+                $byHand[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertSame([], $byHand, 'Write the price with |price_in(currency)');
     }
 
     public function testNoScriptFormatsNumbersItself(): void

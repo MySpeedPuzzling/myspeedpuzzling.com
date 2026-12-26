@@ -134,6 +134,8 @@ something:
 
 - **What:** no comma ever, a space only from 100000; a rounded number with a plus has the space earlier: "12 500+".
 - **Why this one:** Jan's own rule from October, and his change for the rounded ones; why no comma: reason not recorded.
+- Prices too (26 December, live): "€1200" on the cards of offers, "1200 CZK" in rows and sentences, two decimals or none.
+  Whether the sign or the letters should stand everywhere is open. Prices of memberships come written from Stripe and the stores.
 
 ### Country names (`ctry`, 26 December, live)
 

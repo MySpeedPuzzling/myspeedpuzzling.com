@@ -24,7 +24,7 @@
     <div class="hf-row-line">
         <span class="hf-puzzle-name" id="{{ card.domId }}-head" title="{{ row.puzzleName }}">{{ row.puzzleName }}</span>
         {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
-            <span class="hf-row-result hf-price">{{ row.price|format_number }}{% if row.currency %} {{ row.currency }}{% endif %}</span>
+            <span class="hf-row-result hf-price">{{ row.price|price_in(row.currency) }}</span>
         {% endif %}
     </div>
     {{ include('home_feed/_meta.html.twig', {

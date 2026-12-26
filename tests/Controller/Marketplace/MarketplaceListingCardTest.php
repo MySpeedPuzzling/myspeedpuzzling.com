@@ -78,9 +78,9 @@ final class MarketplaceListingCardTest extends WebTestCase
         $this->assertNone($free, 'listing-price');
         self::assertSame('Free', $this->text($free, 'listing-type'));
 
-        // A currency the seller typed is text, never markup; a price with decimals
+        // A currency the seller typed is text, never markup; a price with decimals, no comma between the thousands
         $custom = $this->card($crawler, SellSwapListItemFixture::SELLSWAP_08);
-        self::assertSame('20.50 <b>beans</b>', $this->text($custom, 'listing-price'));
+        self::assertSame("1250.50\u{00A0}<b>beans</b>", $this->text($custom, 'listing-price'));
         self::assertCount(0, $custom->filter('[data-testid="listing-price"] b'));
 
         // A long comment is cut, the whole of it is one tap away
@@ -259,7 +259,7 @@ final class MarketplaceListingCardTest extends WebTestCase
         $listings = [
             SellSwapListItemFixture::SELLSWAP_06 => ['price' => null],
             SellSwapListItemFixture::SELLSWAP_07 => ['price' => null, 'listing_type' => 'free'],
-            SellSwapListItemFixture::SELLSWAP_08 => ['price' => 20.5],
+            SellSwapListItemFixture::SELLSWAP_08 => ['price' => 1250.5],
             SellSwapListItemFixture::SELLSWAP_12 => ['reserved_for_player_id' => PlayerFixture::PLAYER_REGULAR],
             SellSwapListItemFixture::SELLSWAP_13 => ['comment' => self::LONG_COMMENT],
         ];

@@ -29,7 +29,7 @@
                             image: conversation.puzzleImage,
                             ratio: conversation.puzzleImageRatio,
                             listing_type: conversation.listingType,
-                            price: conversation.listingPrice ? (conversation.listingPrice ~ ' ' ~ (conversation.listingCurrency ?? ''))|trim : null,
+                            price: conversation.listingPrice ? conversation.listingPrice|price_in(conversation.listingCurrency) : null,
                         }, with_context = false) }}
                     {% endif %}
 

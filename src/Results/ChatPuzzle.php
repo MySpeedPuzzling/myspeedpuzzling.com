@@ -22,8 +22,9 @@ readonly final class ChatPuzzle
         public null|string $brand,
         public null|string $image,
         public null|float $imageRatio,
-        // What the listing asks for now, with the seller's currency; none once it was sold or removed
-        public null|string $price,
+        // What the listing asks for now; none once it was sold or removed. Written by the template, in the reader's language
+        public null|float $price,
+        public null|string $currency,
     ) {
     }
 
@@ -42,21 +43,18 @@ readonly final class ChatPuzzle
             brand: $puzzle->manufacturer?->name,
             image: $puzzle->image,
             imageRatio: $puzzle->imageRatio,
-            price: self::price(
-                $listing?->listingType->value,
-                $listing?->price,
-                $settings->customCurrency ?? ($settings?->currency !== 'custom' ? $settings?->currency : null),
-            ),
+            price: self::price($listing?->listingType->value, $listing?->price),
+            currency: $settings->customCurrency ?? ($settings?->currency !== 'custom' ? $settings?->currency : null),
         );
     }
 
     /** As over the conversation (messaging/_puzzle.html.twig): a swap and a gift have no price */
-    public static function price(null|string $listingType, null|float $price, null|string $currency): null|string
+    public static function price(null|string $listingType, null|float $price): null|float
     {
         if ($price === null || $price <= 0.0 || in_array($listingType, [ListingType::Free->value, ListingType::Swap->value], true)) {
             return null;
         }
 
-        return trim($price . ' ' . $currency);
+        return $price;
     }
 }

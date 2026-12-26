@@ -69,7 +69,7 @@
                     image: puzzle_context.image,
                     ratio: puzzle_context.imageRatio,
                     listing_type: puzzle_context.listingType ?? null,
-                    price: (puzzle_context.price ?? null) is not null ? (puzzle_context.price ~ ' ' ~ (puzzle_context.currency ?? ''))|trim : null,
+                    price: (puzzle_context.price ?? null) is not null ? puzzle_context.price|price_in(puzzle_context.currency ?? null) : null,
                     condition: puzzle_context.condition ?? null,
                 }, with_context = false) }}
 

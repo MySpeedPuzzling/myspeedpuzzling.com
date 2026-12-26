@@ -14,7 +14,15 @@ $cmp-self-ground: tint-color($primary, 92%); // the same pale pink, with nothing
 $cmp-b-tint: tint-color($accent, 90%);
 $cmp-b-ink: shade-color($accent, 25%);
 
-.cmp {
+// Digits of one width where numbers stand under one another - never on the whole page: Rubik then makes the brackets as
+// wide as a digit too, and a "(median)" in a sentence looks set in another font. The tables have it from their own rules.
+.cmp-time,
+.cmp-gap,
+.cmp-meta,
+.cmp-h2h__wins,
+.cmp-rank__pos,
+.cmp-rank__delta,
+.cmp-table__field {
     font-variant-numeric: tabular-nums;
 }
 

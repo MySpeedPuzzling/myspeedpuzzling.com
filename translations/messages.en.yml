@@ -2254,7 +2254,7 @@ statistics:
             timing: "Time"
             timing_timed: "Timed only"
             timing_relax: "Relax only"
-        pieces_short: "%pieces% pc"
+        pieces_short: "%pieces% pcs"
         pieces_count: "%number% piece|%number% pieces"
         puzzles_count: "%number% puzzle|%number% puzzles"
         hours_minutes: "%hours% h %minutes% min"

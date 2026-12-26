@@ -89,6 +89,11 @@ $numbers-down:  #a8393b;
         min-width: min-content;
         padding-left: .5rem;
         padding-right: .1rem;
+
+        // From a 360 px phone up the words keep clear of the line behind them
+        @container (min-width: 20rem) {
+            padding-right: .4rem;
+        }
     }
 }
 

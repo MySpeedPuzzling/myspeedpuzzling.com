@@ -79,7 +79,7 @@ final class ComparisonTest extends WebTestCase
         $crawler = $component->render()->crawler();
         self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"] .own-icon'), 'No padlock for members');
+        self::assertCount(0, $crawler->filter('[data-testid="comparison-view-switch"] .seg-switch-word .own-icon'), 'No padlock for members');
 
         $crawler = $component->call('changeView', ['view' => 'cards'])->render()->crawler();
         self::assertSame(['Cards'], self::views($crawler, '[aria-pressed="true"]'));
@@ -582,7 +582,7 @@ final class ComparisonTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('[data-testid="comparison-charts-locked"]'));
         self::assertSame(['Charts'], self::views($crawler, '[aria-pressed="true"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="comparison-view-charts"] .own-icon'), 'The padlock');
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-view-charts"] .seg-switch-word .own-icon'), 'The padlock');
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"]'));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);

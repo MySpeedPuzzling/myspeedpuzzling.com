@@ -238,6 +238,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the word "fastest", your own column is pale pink, "fastest of 13 tries" is behind a tap on the time.
 - **Why this one:** Jan: the date matters, people look when somebody did it, and an old result has probably got better
   since; and the fastest of a row should stand out.
+- **The puzzle's column** (being built): on a computer it takes up to 36 % of the table, on a phone a name has up to three
+  lines. Names were cut while the people's columns stood half empty.
 - **Turned down:** the table without dates; the same cells without the green field; coloured cells explained by a legend under
   the table (as it was).
 

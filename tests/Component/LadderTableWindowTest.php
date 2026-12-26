@@ -49,6 +49,8 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertCount(1, $board->filter('#leaderboard-me.is-own'));
         self::assertStringContainsString('63', $board->filter('[data-testid="lb-position"]')->text());
         self::assertStringContainsString('64', $board->filter('[data-testid="lb-position"]')->text());
+        self::assertMatchesRegularExpression('/ [1-9]\d?:\d\d faster for the top \d+/', $board->filter('[data-testid="lb-position"]')->text());
+        self::assertCount(0, $board->filter('.times-people .rank-icon'), 'The skill tiers are for members, no lock in their place');
         self::assertCount(0, $board->filter('[data-testid="lb-not-on-board"]'));
 
         $onScreen = new TimesBoardOnScreen($board);

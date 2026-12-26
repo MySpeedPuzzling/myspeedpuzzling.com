@@ -1,4 +1,4 @@
-{# Image, name, brand · pieces of a compared puzzle; for members the difficulty tier sits on the image's corner.
+{# Image, name, pieces · brand of a compared puzzle; for members the difficulty tier sits on the image's corner.
    Inputs: puzzle (ComparisonPuzzle), position (int, first rows load eagerly), solved_label (null|string) #}
 {% set insight = this.insights is not null ? (this.insights.byPuzzle[puzzle.puzzleId] ?? null) : null %}
 <div class="cmp-puzzle">
@@ -13,7 +13,7 @@
     <div class="cmp-puzzle__text">
         <a class="cmp-puzzle__name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" title="{{ puzzle.name }}">{{ puzzle.name }}</a>
         <div class="cmp-puzzle__meta facts-line facts-line--auto">
-            {%- if puzzle.manufacturerName %}<span>{{ puzzle.manufacturerName }}</span>{% endif %}<span>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
+            <span>{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>{% if puzzle.manufacturerName %}<span>{{ puzzle.manufacturerName }}</span>{% endif %}
         </div>
     </div>
     {% if solved_label|default(null) %}

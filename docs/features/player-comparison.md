@@ -82,7 +82,10 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 - How many tries a time took is not in the table: a tap anywhere on the field opens all of them.
 - The line of signs above the table explains the target and the crown. With a try picked, the target is gone from the
   line and from the cells: the sentence above says it of every time.
-- A name takes its whole column and ends on the line of the times; only the times decide how wide a column is.
+- A person's name takes its whole column and ends on the line of the times; only the times decide how wide a column is.
+- The puzzle's column takes the room the times leave on a computer (from 768 px, at most 36 %) and gives way when more people
+  come; there a long person's name has two lines. On a phone it keeps 135 px and the puzzle's name has up to three lines. It
+  stays in view when the table slides.
 
 ### Filters (URL is the state; flat scalar Live props + `normalizeState()` like `PuzzleSearch`; members-only values stripped server-side)
 
@@ -313,7 +316,7 @@ app's own bottom sheet on iOS, full screen on Android, centred on a computer.
   (`GetComparisonPeople::skillTierIcons()`). Query count is flat in the number of favorites.
 - **Drawing**: avatars are `_player_avatar.html.twig` in JS (`.cmp-avatar--lg` + `.lb-avatar-lg`: photo + corner flag,
   else the round flag `lb-avatar-flag`, else the initial on the id's tint); tier icons are `<template>`s rendered once by
-  `skill_icon()` in the sheet (members: every tier + unknown + locked, everybody else only `locked`) and cloned; the
+  `skill_icon()` in the sheet (members: every tier + unknown + locked, everybody else none) and cloned; the
   global search's `ci-star-filled text-warning` marks favorites in the search results. Whoever is already in the line-up
   stays listed as **"Added"** (disabled, also in the search) - rows never move under a finger. Rows are 44 px, built once
   per load and reused by the filter (images never reload); three placeholder rows hold the space while loading.

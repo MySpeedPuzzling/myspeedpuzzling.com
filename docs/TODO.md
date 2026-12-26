@@ -4,6 +4,9 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
+- [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
+
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
 - [ ] Swipe back and forward in Safari on a real iPhone **on the sandbox** (production has it off, `docs/features/feature_flags.md` "Back on the web"), on a long list: the page before comes at the old place, nothing flashes and nothing slides in twice. Then remove the switch
 - [ ] Step 2: keep a copy of the lists for Back like the apps do (`NativeSnapshotPolicy`, `native_page_cache.js`), so nothing waits for the server. Open: the unread counts of the web's header stand outside the `<main>` that is refreshed; copies have to go on signing out, on another account and after a saved form (that code runs in the apps only); no copy after a form or older than 10 minutes

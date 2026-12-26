@@ -14,7 +14,7 @@
         {%- else -%}
             {{ 'insights.close_calls.takeaway'|trans({
                 '%count%': calls.closeCount,
-                '%gap%': '<b>' ~ (closest.targetGapSeconds ?? 0)|puzzlingTime ~ '</b>',
+                '%gap%': '<b>' ~ (closest.targetGapSeconds ?? 0)|plainTime ~ '</b>',
                 '%target%': (closest.targetRank == 1 ? 'insights.close_calls.first_place' : 'insights.close_calls.top')|trans({'%rank%': closest.targetRank}),
                 '%puzzle%': (closest_puzzle ? closest_puzzle.name : '')|e,
             })|raw }}
@@ -36,7 +36,7 @@
                 {% set puzzle = this.puzzle(item.puzzleId) %}
                 {{ include('insights/_result_row.html.twig', {
                     puzzle: puzzle,
-                    number: '−' ~ (item.targetGapSeconds ?? 0)|puzzlingTime,
+                    number: '−' ~ (item.targetGapSeconds ?? 0)|plainTime,
                     note: (item.targetRank == 1 ? 'insights.close_calls.first_place' : 'insights.close_calls.top')|trans({'%rank%': item.targetRank}),
                     bar: max(4, ((item.targetGapShare ?? 0) / max_share * 100)|round),
                     meta: [{text: 'insights.skills.pieces'|trans({'%count%': puzzle.piecesCount}), wide: true}, {text: puzzle.manufacturerName, wide: true}, '#' ~ item.rank, 'insights.resolve.best'|trans({'%best%': item.bestSeconds|puzzlingTime})],

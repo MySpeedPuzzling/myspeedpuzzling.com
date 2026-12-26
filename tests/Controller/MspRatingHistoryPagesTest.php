@@ -42,8 +42,8 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertCount(4, $rows);
         self::assertStringContainsString('/en/msp-rating/card/', (string) $rows->first()->attr('data-player-card'));
         self::assertNull($crawler->filter('a.lb-name')->first()->attr('data-player-card'));
-        // The skill tier is the icon after the name (a lock for a guest); under the rating only its change
-        self::assertCount(4, $rows->filter('.board-who .rank-icon'));
+        // The skill tier is for members, no lock in its place; under the rating only its change
+        self::assertCount(0, $rows->filter('.board-who .rank-icon'));
         self::assertSameSize($rows->filter('.lb-move-points'), $rows->filter('.lb-value-secondary'));
         // This week: the climber and the new entry
         self::assertCount(2, $crawler->filter('.msp-this-week-tile'));

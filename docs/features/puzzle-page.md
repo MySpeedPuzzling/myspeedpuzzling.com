@@ -68,8 +68,8 @@ best and my times stand left, the prediction right (`--two`).
 
 - **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
   filters: a filter never moves it. While one is on, the line above the list says the place in what is shown.
-- One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open. The way to the
-  next goal ("00:02:42 from the top 50") is the first line inside.
+- One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open; when the latest is the best, only its day ("latest 12 Dec"). The way to the
+  next goal ("2:42 from the top 50") is the first line inside.
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
   sentence about the collection, are in the window a tap opens - the one of the lists.
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own

@@ -49,6 +49,25 @@ final class RoundResultsControllerTest extends WebTestCase
         $this->assertSelectorTextContains('title', 'Qualification Round');
     }
 
+    /**
+     * The skill tiers are for members, nobody else gets a lock beside every name. Rounds of online events keep it until
+     * after 28 February 2027 (docs/TODO.md "A lock beside every name")
+     */
+    public function testOnlyTheRoundsOfOnlineEventsHaveALockBesideTheNamesForAGuest(): void
+    {
+        $browser = self::createClient();
+        $this->startQualificationRound();
+
+        $people = $browser->request('GET', self::QUALIFICATION_URL)->filter('.times-people');
+        self::assertGreaterThan(0, $people->filter('a.lb-name')->count());
+        self::assertCount(0, $people->filter('.rank-icon'));
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition SET is_online = true WHERE slug = 'wjpc-2024'");
+        $people = $browser->request('GET', self::QUALIFICATION_URL)->filter('.times-people');
+        self::assertSameSize($people->filter('a.lb-name'), $people->filter('.rank-icon use[href$="#rank-locked"]'));
+        self::assertGreaterThan(0, $people->filter('.rank-icon')->count());
+    }
+
     public function testLocalizedUrl(): void
     {
         $browser = self::createClient();

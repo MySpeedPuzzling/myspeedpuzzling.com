@@ -36,7 +36,8 @@
         <template data-comparison-add-target="teamIcon">{{ own_icon(kind == 'pairs' ? 'pair' : 'team', 'line', 'bi') }}</template>
     {% else %}
         <template data-comparison-add-target="favoriteIcon">{{ own_icon('fav', 'on', 'bi cmp-option__star') }}<span class="visually-hidden">{{ 'comparison.add.favorite'|trans }}:</span></template>
-        {% for tier in this.isMember ? ['legend', 'master', 'expert', 'advanced', 'proficient', 'apprentice', 'enthusiast', 'unknown', 'locked'] : ['locked'] %}
+        {# Members only, as in the lists of times: without a membership nothing stands before the names #}
+        {% for tier in this.isMember ? ['legend', 'master', 'expert', 'advanced', 'proficient', 'apprentice', 'enthusiast', 'unknown', 'locked'] : [] %}
             <template data-comparison-add-target="tierIcon" data-tier="{{ tier }}">{{ skill_icon(tier, 16) }}</template>
         {% endfor %}
     {% endif %}

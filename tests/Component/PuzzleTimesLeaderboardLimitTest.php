@@ -215,6 +215,14 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(0, $free->filter('[data-testid="puzzle-sign-in"]'));
         self::assertCount(1, $free->filter('[data-testid="puzzle-numbers"]'));
         self::assertCount(1, $free->filter('[data-testid="filters-locked"]'));
+
+        // The skill tiers are for members: nobody else gets a lock beside every name
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $member = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
+        self::assertGreaterThan(1, $member->filter('.times-people .rank-icon')->count());
+        self::assertSameSize($member->filter('.times-people a.lb-name'), $guest->filter('.times-people a.lb-name'));
+        self::assertCount(0, $guest->filter('.times-people .rank-icon'));
+        self::assertCount(0, $free->filter('.times-people .rank-icon'));
     }
 
     public function testNoButtonsWhenEveryRowFits(): void
@@ -391,7 +399,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSame('My row', $crawler->filter('[data-testid="times-my-place"]')->text());
         // 151 of 251 = 60.16 %, rounded up
         self::assertSame('top 60.2%', trim($crawler->filter('.numbers__own [data-testid="rank-share"]')->text()));
-        self::assertSame(['00:08:25 from the top 100'], $this->standing($crawler));
+        self::assertSame(['8:25 from the top 100'], $this->standing($crawler));
 
         // "Show more" continues after the viewer's rows (154-251), the gap row fills 101-148
         self::assertSame('Show 98 more', $this->buttonText($crawler, 'showMore'));
@@ -560,7 +568,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
 
         self::assertSame('#3 of 4', $crawler->filter('[data-testid="my-rank"]')->text());
-        self::assertSame(['00:15:00 behind the fastest'], $this->standing($crawler));
+        self::assertSame(['15:00 behind the fastest'], $this->standing($crawler));
     }
 
     public function testTheAverageStaysNextToOnesOwnBest(): void

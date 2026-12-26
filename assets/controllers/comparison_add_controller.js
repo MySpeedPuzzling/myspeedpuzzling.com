@@ -167,7 +167,7 @@ export default class extends Controller {
             avatar: person.avatar,
             country: person.country,
             countryName: person.countryName,
-            // Absent for anybody but a member: the leaderboards' lock
+            // Absent for a player who opted out of rankings: the leaderboards' lock. Somebody without a membership has no icon at all
             tier: person.tier ?? 'locked',
             favorite: Boolean(person.favorite),
             team: false,

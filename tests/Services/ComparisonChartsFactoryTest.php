@@ -85,7 +85,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertInstanceOf(Chart::class, $chart);
         self::assertSame(Chart::TYPE_BAR, $chart->getType());
         self::assertSame('Who\'s ahead, puzzle by puzzle', $card->title);
-        self::assertSame('You lead on 3 of 5 puzzles · biggest lead 05:00 on Autumn Lake', $card->takeaway);
+        self::assertSame('You lead on 3 of 5 puzzles · biggest lead 5:00 on Autumn Lake', $card->takeaway);
 
         // Lead → lag, top to bottom; coral where I was faster, indigo where Anna was
         $data = $chart->getData();
@@ -103,13 +103,13 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         $plugin = self::arrayAt($options, 'plugins', 'comparisonChart');
         self::assertSame([[-300, '5 min'], [0, '0'], [300, '5 min']], self::at($plugin, 'ticks', 'x'));
         self::assertSame(
-            ['title' => 'Autumn Lake · 500 pieces', 'lines' => ['You: 00:15:00', 'Anna Novak: 00:20:00', 'You faster by 05:00']],
+            ['title' => 'Autumn Lake · 500 pieces', 'lines' => ['You: 00:15:00', 'Anna Novak: 00:20:00', 'You faster by 5:00']],
             self::at($plugin, 'tooltips', 0, 0),
         );
         // The biggest lead and the biggest lag get their value
         self::assertSame([
-            ['datasetIndex' => 0, 'index' => 0, 'text' => '05:00'],
-            ['datasetIndex' => 0, 'index' => 3, 'text' => '03:20'],
+            ['datasetIndex' => 0, 'index' => 0, 'text' => '5:00'],
+            ['datasetIndex' => 0, 'index' => 3, 'text' => '3:20'],
         ], self::at($plugin, 'valueLabels'));
         self::assertFalse(self::at($options, 'plugins', 'legend', 'display'));
 
@@ -505,7 +505,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         $result = (new ComparisonBuilder())->build($subjects, $rows, ComparisonCriteria::fromUserInput(subjectCount: 2, isMember: true, show: 'all'));
         $card = $this->card(ComparisonChartCard::LEAD_LAG, $result, $subjects);
 
-        self::assertSame('Puzzle Pals leads on 2 of 3 puzzles · biggest lead 01:40', $card->takeaway);
+        self::assertSame('Puzzle Pals leads on 2 of 3 puzzles · biggest lead 1:40', $card->takeaway);
         self::assertSame(['Puzzle Pals faster', 'Anna Novak & Jana faster'], array_column($card->legend, 'label'));
     }
 

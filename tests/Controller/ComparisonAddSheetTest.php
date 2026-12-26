@@ -238,12 +238,9 @@ final class ComparisonAddSheetTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $browser->request('GET', '/en/compare?kind=solo');
-        // Everybody else gets the lock the leaderboards show them
-        self::assertSame(
-            ['locked'],
-            $crawler->filter('[data-testid="comparison-add-sheet"] template[data-comparison-add-target="tierIcon"]')
-                ->each(static fn ($template): string => (string) $template->attr('data-tier')),
-        );
+        // Nobody else has an icon before the names
+        self::assertCount(1, $crawler->filter('[data-testid="comparison-add-sheet"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="comparison-add-sheet"] template[data-comparison-add-target="tierIcon"]'));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/compare?kind=pairs');

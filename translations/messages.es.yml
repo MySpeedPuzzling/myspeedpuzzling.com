@@ -758,6 +758,9 @@ loading_place:
   "summary":
     "best_times": "Mejores tiempos"
     "first_tries": "Primeros intentos"
+    "second_tries": "Segundos intentos"
+    "third_tries": "Terceros intentos"
+    "repeats": "Solo repeticiones"
   "period":
     "all": "Todo el tiempo"
     "12m": "Últimos 12 meses"
@@ -773,9 +776,15 @@ loading_place:
   "tabs":
     "puzzles": "Puzzles"
     "charts": "Gráficos"
+  "times":
+    "best": "El más rápido"
+    "second": "2.º intento"
+    "third": "3er intento"
+    "repeats": "Solo repeticiones"
   "filters":
     "period": "Resueltos en"
     "show": "Puzzles a mostrar"
+    "times": "Qué intento"
     "brand_placeholder": "Añadir marca…"
     "apply": "{0}Mostrar resultados|{1}Mostrar 1 puzzle|]1,Inf[Mostrar %count% puzzles"
   "show":
@@ -804,9 +813,14 @@ loading_place:
     "none_at_all": "Aún no hay tiempos que comparar."
     "explain_best": "Cada tiempo es el mejor de cada uno en ese puzzle."
     "explain_first": "Cada tiempo es el primer intento de cada uno en ese puzzle."
+    "explain_second": "Cada tiempo es el segundo intento de cada uno en ese puzzle."
+    "explain_third": "Cada tiempo es el tercer intento de cada uno en ese puzzle."
+    "explain_repeats": "Cada tiempo es el mejor de cada uno en ese puzzle después del primer intento."
   "cell":
     "not_solved": "Sin resolver"
     "not_solved_by": "Sin resolver: %names%"
+    "no_such_try": "Sin ese intento"
+    "no_such_try_by": "Sin ese intento: %names%"
     "faster_by": "Más rápido: %name%, por"
     "tie": "Empate"
     "solved_of": "Resuelto por %count% de %total%"
@@ -2738,7 +2752,7 @@ badges:
         "text": "Récords por país, solo primeros intentos, solo sin caja y en las fechas que elijas."
       "compare":
         "title": "Compara hasta 10 personas"
-        "text": "En lugar de 2, con gráficos, más filtros y sugerencias de puzzleros a tu ritmo."
+        "text": "En lugar de 2, con gráficos, cualquier intento, más filtros y sugerencias de puzzleros a tu ritmo."
         "short": "Hasta 10 personas"
       "partner_speed":
         "title": "Un compañero a tu ritmo"

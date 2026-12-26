@@ -1,13 +1,14 @@
 {# Under a time in the cards and the side-by-side rows: the day it was solved, "1st try" when the shown time is the
-   subject's first try, and "fastest of N tries" when it is the best of several (never with "first tries only": there the
-   time is the first try, whatever came after). A line of facts, no "·" at the start or the end of a line
+   subject's first try, and "fastest of N tries" when it is the fastest of all of them. "Which try" says above the list what
+   the time is, so neither stands under a 2nd or 3rd try or a repeat - an old copy can be marked as a first try too. A line of facts, no "·" at the start or the end of a line
    (_facts-line.scss; `end`: a line from the right). The table has cells of its own (_table.html.twig).
    Inputs: cell (ComparisonCell), end (bool, optional) #}
-{% set show_tries = this.criteria.times.value != 'first' and cell.attempts > 1 %}
+{% set which_try = this.criteria.times.value %}
+{% set show_tries = which_try == 'best' and cell.attempts > 1 %}
 <span class="cmp-meta facts-line facts-line--auto{{ end|default(false) ? ' cmp-meta--end' }}">
     <span>
         <span class="cmp-meta__token">{{ result_date(cell.day, cell.dayPrecision, 'compact') }}</span>
-        {%- if cell.isFirstTry %} <span class="cmp-meta__token">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span>{% endif -%}
+        {%- if which_try in ['best', 'first'] and cell.isFirstTry %} <span class="cmp-meta__token">{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}</span>{% endif -%}
     </span>
     {%- if show_tries %} <span class="cmp-meta__tries">{{ 'comparison.cell.fastest_of'|trans({'%count%': cell.attempts}) }}</span>{% endif -%}
 </span>

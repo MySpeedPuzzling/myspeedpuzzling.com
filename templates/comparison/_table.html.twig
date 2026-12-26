@@ -6,8 +6,9 @@
 {% set result = this.result %}
 {# Members: the difficulty tier on the thumbnail's corner #}
 {% set with_difficulty = this.insights is not null and this.insights.withDifficulty %}
-{# Every time a first try, as the line above says: no sign for it, neither here nor in the cells #}
-{% set with_first_sign = this.criteria.times.value != 'first' %}
+{# With one try picked the line above says which one every time is: no sign for a first try, neither here nor in the cells #}
+{% set with_first_sign = this.criteria.times.value == 'best' %}
+{% set no_time = (this.criteria.times.value == 'best' ? 'comparison.cell.not_solved' : 'comparison.cell.no_such_try')|trans %}
 <p class="cmp-key" data-testid="comparison-table-key">
     {% if with_first_sign %}<span>{{ own_icon('first', 'line', 'bi cmp-first-sign') }}{{ 'first_attempt'|trans }}</span>{% endif %}
     <span>{{ include('times/_gap_sign.html.twig', {gap: 'fastest'}, with_context = false) }}{{ 'comparison.table.behind_fastest'|trans }}</span>
@@ -74,7 +75,7 @@
                                             <time class="cmp-table__date" datetime="{{ result_date_machine(cell.day, cell.dayPrecision) }}">{{ result_date(cell.day, cell.dayPrecision, 'compact') }}</time>
                                         </div>
                                     {% else %}
-                                        <span class="cmp-table__none" title="{{ 'comparison.cell.not_solved'|trans }}"><span aria-hidden="true">–</span><span class="visually-hidden">{{ 'comparison.cell.not_solved'|trans }}</span></span>
+                                        <span class="cmp-table__none" title="{{ no_time }}"><span aria-hidden="true">–</span><span class="visually-hidden">{{ no_time }}</span></span>
                                     {% endif %}
                                 </td>
                             {% endfor %}

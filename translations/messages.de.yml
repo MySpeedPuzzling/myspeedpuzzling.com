@@ -756,6 +756,9 @@ loading_place:
   "summary":
     "best_times": "Bestzeiten"
     "first_tries": "Erstversuche"
+    "second_tries": "Zweitversuche"
+    "third_tries": "Drittversuche"
+    "repeats": "Nur Wiederholungen"
   "period":
     "all": "Gesamter Zeitraum"
     "12m": "Letzte 12 Monate"
@@ -771,9 +774,15 @@ loading_place:
   "tabs":
     "puzzles": "Puzzles"
     "charts": "Diagramme"
+  "times":
+    "best": "Bestzeit"
+    "second": "2. Versuch"
+    "third": "3. Versuch"
+    "repeats": "Nur Wiederholungen"
   "filters":
     "period": "Gelöst im Zeitraum"
     "show": "Angezeigte Puzzles"
+    "times": "Welcher Versuch"
     "brand_placeholder": "Marke hinzufügen…"
     "apply": "{0}Ergebnisse anzeigen|{1}1 Puzzle anzeigen|]1,Inf[%count% Puzzles anzeigen"
   "show":
@@ -802,9 +811,14 @@ loading_place:
     "none_at_all": "Noch keine Zeiten zum Vergleichen."
     "explain_best": "Jede Zeit ist jeweils die beste auf diesem Puzzle."
     "explain_first": "Jede Zeit ist jeweils der erste Versuch auf diesem Puzzle."
+    "explain_second": "Jede Zeit ist jeweils der zweite Versuch auf diesem Puzzle."
+    "explain_third": "Jede Zeit ist jeweils der dritte Versuch auf diesem Puzzle."
+    "explain_repeats": "Jede Zeit ist jeweils die beste auf diesem Puzzle nach dem ersten Versuch."
   "cell":
     "not_solved": "Nicht gelöst"
     "not_solved_by": "Nicht gelöst: %names%"
+    "no_such_try": "Kein solcher Versuch"
+    "no_such_try_by": "Kein solcher Versuch: %names%"
     "faster_by": "%name% schneller um"
     "tie": "Gleichstand"
     "solved_of": "%count% von %total% gelöst"
@@ -2728,7 +2742,7 @@ badges:
         "text": "Rekorde nach Land, nur erste Versuche, nur blind gelegt und für beliebige Zeiträume."
       "compare":
         "title": "Bis zu 10 Personen vergleichen"
-        "text": "Statt 2, mit Diagrammen, mehr Filtern und Vorschlägen für Puzzler in deinem Tempo."
+        "text": "Statt 2, mit Diagrammen, jedem Versuch, mehr Filtern und Vorschlägen für Puzzler in deinem Tempo."
         "short": "Bis zu 10 Personen"
       "partner_speed":
         "title": "Ein Partner in deinem Tempo"

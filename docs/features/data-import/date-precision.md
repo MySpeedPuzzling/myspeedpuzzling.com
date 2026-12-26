@@ -156,6 +156,7 @@ result is a result** - unaffected. What needs a real day leaves a result without
 | Personal-best timelines | The point is shown as its month / year (the chart's label, the attempts list); the order uses the anchor |
 | Long windows back from now (rating window, recent form, "solved since", seating seed times, similar speed), first / last solved, "last together" | **The anchor** - listed with the reason in `DatePrecisionCoverageTest` |
 | Date-range filters (profile results from - to, statistics page period, comparison period) | **The anchor**: a result of "March 2021" is in a range that holds 1 March 2021 |
+| The number of a try on Compare ("Which try") - `GetComparisonResults::numberedTries()` | **No number** when the order is not known: a month or year that touches the neighbour's day gives neither of them a number (player-comparison.md) |
 | First-try integrity (`FirstTryAssessor`, late first tries) | **The anchor** - see "What is left" |
 
 **The guard:** `DatePrecisionCoverageTest` - every file whose SQL reads `finished_at` of `puzzle_solving_time` names

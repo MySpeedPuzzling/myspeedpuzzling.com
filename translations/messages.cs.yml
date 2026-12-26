@@ -807,6 +807,9 @@ comparison:
     summary:
         best_times: "Nejlepší časy"
         first_tries: "První pokusy"
+        second_tries: "Druhé pokusy"
+        third_tries: "Třetí pokusy"
+        repeats: "Jen opakování"
     period:
         all: "Za celou dobu"
         12m: "Posledních 12 měsíců"
@@ -822,9 +825,15 @@ comparison:
     tabs:
         puzzles: "Puzzle"
         charts: "Grafy"
+    times:
+        best: "Nejrychlejší"
+        second: "2. pokus"
+        third: "3. pokus"
+        repeats: "Jen opakování"
     filters:
         period: "Období"
         show: "Jaké puzzle"
+        times: "Který pokus"
         brand_placeholder: "Přidat značku…"
         apply: "{0}Zobrazit výsledky|{1}Zobrazit 1 puzzle|[2,4]Zobrazit %count% puzzle|[5,Inf[Zobrazit %count% puzzlí"
     show:
@@ -853,9 +862,14 @@ comparison:
         none_at_all: "Zatím žádné časy k porovnání."
         explain_best: "U každého je jeho nejlepší čas na daném puzzle."
         explain_first: "U každého je jeho první pokus na daném puzzle."
+        explain_second: "U každého je jeho druhý pokus na daném puzzle."
+        explain_third: "U každého je jeho třetí pokus na daném puzzle."
+        explain_repeats: "U každého je jeho nejlepší čas na daném puzzle po prvním pokusu."
     cell:
         not_solved: "Nesloženo"
         not_solved_by: "Nesloženo: %names%"
+        no_such_try: "Bez takového pokusu"
+        no_such_try_by: "Bez takového pokusu: %names%"
         faster_by: "%name% rychlejší o"
         tie: "Remíza"
         solved_of: "Složilo %count% z %total%"
@@ -2816,7 +2830,7 @@ recap_progress:
         "text": "Rekordy podle země, jen první pokusy, jen složené naslepo a za libovolné období."
       "compare":
         "title": "Porovnání až 10 lidí"
-        "text": "Místo 2, s grafy, dalšími filtry a tipy na skládače tvé rychlosti."
+        "text": "Místo 2, s grafy, kterýmkoli pokusem, dalšími filtry a tipy na skládače tvé rychlosti."
         "short": "Až 10 lidí"
       "partner_speed":
         "title": "Parťák tvé rychlosti"

@@ -929,7 +929,7 @@ loading_place:
         "text": "国別、初挑戦のみ、箱なしのみ、好きな期間での記録。"
       "compare":
         "title": "最大10人と比較"
-        "text": "2人ではなく最大10人と、グラフやさらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
+        "text": "2人ではなく最大10人と、グラフ、何回目のタイムかの選択、さらに多くのフィルター、同じくらいのスピードのパズラーの提案つきで。"
         "short": "最大10人"
       "partner_speed":
         "title": "同じペースのパートナー"
@@ -1437,6 +1437,9 @@ competition_referees:
   "summary":
     "best_times": "ベストタイム"
     "first_tries": "初回タイム"
+    "second_tries": "2回目のタイム"
+    "third_tries": "3回目のタイム"
+    "repeats": "2回目以降のみ"
   "period":
     "all": "全期間"
     "12m": "過去12か月"
@@ -1452,9 +1455,15 @@ competition_referees:
   "tabs":
     "puzzles": "パズル"
     "charts": "グラフ"
+  "times":
+    "best": "最速"
+    "second": "2回目"
+    "third": "3回目"
+    "repeats": "2回目以降のみ"
   "filters":
     "period": "解いた時期"
     "show": "表示するパズル"
+    "times": "何回目のタイムか"
     "brand_placeholder": "ブランドを追加…"
     "apply": "{0}結果を表示|]0,Inf[%count%個のパズルを表示"
   "show":
@@ -1483,9 +1492,14 @@ competition_referees:
     "none_at_all": "比較できるタイムはまだありません。"
     "explain_best": "各タイムはそのパズルでのそれぞれのベストです。"
     "explain_first": "各タイムはそのパズルでのそれぞれの初回です。"
+    "explain_second": "各タイムはそのパズルでのそれぞれの2回目です。"
+    "explain_third": "各タイムはそのパズルでのそれぞれの3回目です。"
+    "explain_repeats": "各タイムはそのパズルでのそれぞれの2回目以降の最速です。"
   "cell":
     "not_solved": "未完成"
     "not_solved_by": "未完成：%names%"
+    "no_such_try": "該当する回なし"
+    "no_such_try_by": "該当する回なし：%names%"
     "faster_by": "%name%の方が速い："
     "tie": "同タイム"
     "solved_of": "%count%/%total%が完成"

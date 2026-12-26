@@ -819,6 +819,9 @@ comparison:
     summary:
         best_times: "Best times"
         first_tries: "First tries"
+        second_tries: "Second tries"
+        third_tries: "Third tries"
+        repeats: "Repeats only"
     period:
         all: "All time"
         12m: "Last 12 months"
@@ -834,9 +837,15 @@ comparison:
     tabs:
         puzzles: "Puzzles"
         charts: "Charts"
+    times:
+        best: "Fastest"
+        second: "2nd try"
+        third: "3rd try"
+        repeats: "Repeats only"
     filters:
         period: "Solved in"
         show: "Puzzles to show"
+        times: "Which try"
         brand_placeholder: "Add brand…"
         apply: "{0}Show results|{1}Show 1 puzzle|]1,Inf[Show %count% puzzles"
     show:
@@ -863,11 +872,16 @@ comparison:
         none_shared_filtered: "No puzzle here was solved by two or more players."
         show_all: "Show all puzzles"
         none_at_all: "No times to compare yet."
-        explain_best: "Each time is their best on that puzzle."
+        explain_best: "Each time is their fastest on that puzzle."
         explain_first: "Each time is their first try on that puzzle."
+        explain_second: "Each time is their 2nd try on that puzzle."
+        explain_third: "Each time is their 3rd try on that puzzle."
+        explain_repeats: "Each time is their fastest on that puzzle after the first try."
     cell:
         not_solved: "Not solved"
         not_solved_by: "Not solved: %names%"
+        no_such_try: "No such try"
+        no_such_try_by: "No such try: %names%"
         faster_by: "%name% faster by"
         tie: "Tie"
         solved_of: "%count% of %total% solved"
@@ -3285,7 +3299,7 @@ membership:
                 text: "Records by country, first tries only, unboxed only and any dates you pick."
             compare:
                 title: "Compare up to 10 people"
-                text: "Instead of 2, with charts, more filters and suggestions of puzzlers at your speed."
+                text: "Instead of 2, with charts, any try, more filters and suggestions of puzzlers at your speed."
                 short: "Up to 10 people"
             partner_speed:
                 title: "A partner at your speed"

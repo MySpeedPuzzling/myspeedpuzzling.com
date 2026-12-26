@@ -27,6 +27,8 @@ use SpeedPuzzling\Web\Value\DatePrecision;
  * - Solo subject: the player's solo times. Pair/team subject: the times of exactly that set of people
  *   (`puzzling_team_id`), whoever tracked them.
  * - Valid time: not suspicious, with a time. Day = COALESCE(finished_at, tracked_at).
+ * - "2nd try", "3rd try" and "Repeats only" number all valid times first and take the period after that, in the same
+ *   statement (numberedTries()); "Fastest" and "1st try" do not pay for it.
  * - The period and the first-tries filter drop times *before* aggregating ("best" = best within the filters); puzzle
  *   filters (hidden puzzle, pieces, brand, difficulty) then drop whole puzzles, and "puzzles to show" keeps a puzzle
  *   only when enough subjects are left on it - the same rule the builder applies, done here so a big line-up does not
@@ -154,9 +156,29 @@ readonly final class GetComparisonResults
 
         $nameColumn = $withPuzzleNames ? 'puzzle.name AS puzzle_name' : 'NULL AS puzzle_name';
 
+        $validTimes = <<<SQL
+{$subjectCondition}
+        AND pst.suspicious = false
+        AND pst.seconds_to_solve IS NOT NULL
+SQL;
+        $numbered = '';
+        $source = 'puzzle_solving_time pst';
+        $sourceConditions = <<<SQL
+{$validTimes}
+        {$timeConditions}
+        {$notHidden}
+SQL;
+
+        if ($criteria->times->needsNumbers()) {
+            // Numbered over what this viewer may see, nothing else: a time they must not know of never shows as a gap
+            $numbered = self::numberedTries($subjectColumn, "{$validTimes}\n        {$notHidden}");
+            $source = 'numbered pst';
+            $sourceConditions = self::tryCondition($criteria->times) . $timeConditions;
+        }
+
         // Two numberings instead of six ordered array_agg()s: one sort per window, then plain FILTERed aggregates
         $query = <<<SQL
-WITH ranked AS (
+WITH {$numbered}ranked AS (
     SELECT
         {$subjectColumn} AS subject_id,
         pst.puzzle_id,
@@ -173,12 +195,8 @@ WITH ranked AS (
             PARTITION BY {$subjectColumn}, pst.puzzle_id, pst.first_attempt
             ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.tracked_at, pst.id
         ) AS chronological_rank
-    FROM puzzle_solving_time pst
-    WHERE {$subjectCondition}
-        AND pst.suspicious = false
-        AND pst.seconds_to_solve IS NOT NULL
-        {$timeConditions}
-        {$notHidden}
+    FROM {$source}
+    WHERE {$sourceConditions}
 ),
 per_subject AS (
     SELECT
@@ -277,6 +295,66 @@ SQL;
         }
 
         return $result;
+    }
+
+    /**
+     * Every valid time of a subject on a puzzle with its number: by the day, then by when it was added. A time known only to
+     * its month or year stands at the start of it, before the days (its anchor, date-precision.md); `known_until` is where
+     * its month or year ends, so tryCondition() can tell whether two tries may be the other way round.
+     */
+    private static function numberedTries(string $subjectColumn, string $conditions): string
+    {
+        $knownUntil = <<<'SQL'
+CASE pst.finished_at_precision
+            WHEN 'month' THEN pst.finished_at + INTERVAL '1 month'
+            WHEN 'year' THEN pst.finished_at + INTERVAL '1 year'
+            ELSE COALESCE(pst.finished_at, pst.tracked_at)
+        END
+SQL;
+
+        return <<<SQL
+numbered AS (
+    SELECT
+        {$subjectColumn},
+        pst.puzzle_id,
+        pst.id,
+        pst.seconds_to_solve,
+        pst.first_attempt,
+        pst.finished_at,
+        pst.tracked_at,
+        pst.finished_at_precision,
+        ROW_NUMBER() OVER tries AS try_number,
+        FIRST_VALUE(pst.first_attempt) OVER tries AS starts_with_first,
+        {$knownUntil} AS known_until,
+        LAG({$knownUntil}) OVER tries AS previous_known_until,
+        LEAD(COALESCE(pst.finished_at, pst.tracked_at)) OVER tries AS next_solved_at
+    FROM puzzle_solving_time pst
+    WHERE {$conditions}
+    WINDOW tries AS (
+        PARTITION BY {$subjectColumn}, pst.puzzle_id
+        ORDER BY COALESCE(pst.finished_at, pst.tracked_at), pst.finished_at_precision, pst.tracked_at, pst.id
+    )
+),
+
+SQL;
+    }
+
+    /**
+     * The number of a try is known only when the earliest time is marked as a first try, and only when no neighbour may have
+     * come the other way round (both in a month or year known no better). Never a guess: without it the subject has no such
+     * try. A repeat needs less: with an unknown number it is any time not marked as a first try.
+     */
+    private static function tryCondition(ComparisonTimes $times): string
+    {
+        $beforeTheNext = '(pst.next_solved_at IS NULL OR pst.next_solved_at >= pst.known_until)';
+
+        return match ($times) {
+            ComparisonTimes::SecondTries => "pst.starts_with_first AND pst.try_number = 2 AND {$beforeTheNext}",
+            // The first needs no such check: marked as the first try it came first, however little is known of its day
+            ComparisonTimes::ThirdTries => "pst.starts_with_first AND pst.try_number = 3 AND pst.previous_known_until <= COALESCE(pst.finished_at, pst.tracked_at) AND {$beforeTheNext}",
+            ComparisonTimes::Repeats => '(CASE WHEN pst.starts_with_first THEN pst.try_number > 1 ELSE NOT pst.first_attempt END)',
+            ComparisonTimes::Best, ComparisonTimes::FirstTries => 'true',
+        };
     }
 
     /**

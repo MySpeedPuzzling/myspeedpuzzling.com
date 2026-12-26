@@ -109,14 +109,15 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="comparison-head-to-head"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-league"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-members-line"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="filter-locked-times"]'));
+        self::assertStringStartsWith('Which try', trim($crawler->filter('[data-testid="filter-locked-times"]')->text()));
+        self::assertCount(0, $crawler->filter('[name="comparison-times"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-similar-locked"]'));
         // Exactly two subjects: always side-by-side rows, so the switch offers them and the charts
         self::assertSame(['Puzzles', 'Charts'], $crawler->filter('[data-testid="comparison-view-switch"] button')->each(
             static fn (Crawler $button): string => trim($button->text()),
         ));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-duel-rows"]'));
-        self::assertSame('Each time is their best on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
+        self::assertSame('Each time is their fastest on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
         // No tier for free players - not on the picture, not after the pieces
         self::assertCount(0, $crawler->filter('[data-testid="difficulty-corner"]'));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-row"] .diff-icon'));
@@ -133,6 +134,11 @@ final class ComparisonControllerTest extends WebTestCase
         // Applied: the free filter (pieces) only - the URL says so
         self::assertSame('/en/compare?kind=solo&pieces=500', $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
         self::assertStringContainsString('Best times', $crawler->filter('[data-testid="comparison-head-to-head"]')->text());
+
+        // A shared address with a try falls back to the fastest, and the sentence says so
+        $crawler = $browser->request('GET', '/en/compare?kind=solo&times=second');
+        self::assertSame('/en/compare?kind=solo', $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
+        self::assertStringStartsWith('Each time is their fastest on that puzzle.', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
     }
 
     public function testMembersFilterByFirstTries(): void
@@ -143,7 +149,9 @@ final class ComparisonControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/compare?kind=solo&times=first');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('true', $crawler->filter('#filter-times')->attr('aria-pressed'));
+        self::assertSame(['1st try'], $crawler->filter('.filter-pill--chosen .filter-pill-open')->each(static fn (Crawler $pill): string => trim($pill->text())));
+        self::assertSame('first', $crawler->filter('[name="comparison-times"][checked]')->attr('value'));
+        self::assertSame(['', 'first', 'second', 'third', 'repeats'], $crawler->filter('[name="comparison-times"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value')));
         self::assertStringContainsString('First tries', $crawler->filter('[data-testid="comparison-league"]')->text());
         self::assertStringContainsString('times=first', (string) $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
     }
@@ -323,7 +331,7 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame('true', $float->attr('aria-hidden'));
         self::assertNotNull($float->attr('data-live-ignore'));
         self::assertSame('', trim($float->html()));
-        self::assertSame('Each time is their best on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
+        self::assertSame('Each time is their fastest on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
 
         $row = $crawler->filter('[data-testid="comparison-row"]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Three tries'));
         self::assertCount(1, $row);
@@ -351,6 +359,52 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertGreaterThan(0, $corner->count());
         self::assertStringStartsWith('Difficulty: ', (string) $corner->first()->attr('aria-label'));
         self::assertNotSame('', (string) $corner->first()->attr('title'));
+    }
+
+    /**
+     * "Which try" (members): the 2nd one of each, "–" without it - never "Not solved", they may have solved it - and no sign
+     * or word about first tries and numbers of tries
+     */
+    public function testTheSecondTriesInTheTableAndTheCards(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $day = new DateTimeImmutable('2025-09-21 12:00:00');
+
+        $puzzle = $this->seedPuzzle(500, 'Twice and more');
+        $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 2400, $day->modify('-20 days'), firstAttempt: true);
+        $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 2000, $day->modify('-10 days'));
+        $this->seedTime(PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 1800, $day);
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, $puzzle, 1700, $day->modify('-9 days'), firstAttempt: true);
+        // An old copy marked as a first try as well: his 2nd try all the same
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, $puzzle, 1900, $day->modify('-1 day'), firstAttempt: true);
+        $this->seedTime(PlayerFixture::PLAYER_REGULAR, $puzzle, 1500, $day, firstAttempt: true);
+
+        $rowOf = static fn (Crawler $crawler): Crawler => $crawler->filter('[data-testid="comparison-row"]')
+            ->reduce(static fn (Crawler $row): bool => str_contains($row->text(), 'Twice and more'));
+
+        $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=second');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Each time is their 2nd try on that puzzle. Tap a time for all attempts', trim($crawler->filter('[data-testid="comparison-explain"]')->text()));
+        self::assertStringContainsString('Second tries', $crawler->filter('[data-testid="comparison-league"]')->text());
+        self::assertSame('behind the fastest', self::squash($crawler->filter('[data-testid="comparison-table-key"]')->text()));
+        $cells = $rowOf($crawler)->filter('td');
+        self::assertSame('00:33:20 ' . self::shownDay('2025-09-11'), self::cellWithoutItsGap($cells->eq(0), '1:40'));
+        self::assertSame('00:31:40 fastest ' . self::shownDay('2025-09-20'), self::squash($cells->eq(1)->text()));
+        self::assertSame('–No such try', self::squash($cells->eq(2)->text()));
+
+        $this->comparisonDatabase()->executeStatement("UPDATE player SET comparison_view = 'cards' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+
+        foreach (['second' => '2nd try', 'repeats' => 'fastest'] as $times => $word) {
+            $crawler = $browser->request('GET', '/en/compare?kind=solo&sort=name&times=' . $times);
+            self::assertStringContainsString($word, $crawler->filter('[data-testid="comparison-explain"]')->text());
+            $card = self::squash($rowOf($crawler)->text());
+            self::assertStringContainsString('No such try: ', $card);
+
+            foreach (['1st try', 'tries', 'solved'] as $untrue) {
+                self::assertStringNotContainsStringIgnoringCase($untrue, $card, $times);
+            }
+        }
     }
 
     /**
@@ -459,6 +513,12 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertGreaterThan(0, $crawler->filter('[data-testid="comparison-row"]')->count());
 
         self::assertSame($twoSubjects, $this->queryCount($browser), 'The compare page must cost the same at 2 and 10 subjects');
+
+        // The number of a try is counted in the same statement
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', '/en/compare?kind=solo&show=all&times=repeats');
+        self::assertGreaterThan(0, $crawler->filter('[data-testid="comparison-row"]')->count());
+        self::assertSame($twoSubjects, $this->queryCount($browser), '"Which try" costs no query of its own');
     }
 
     /**

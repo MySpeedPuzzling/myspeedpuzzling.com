@@ -23,7 +23,7 @@ every device), so you keep adding people while browsing and open the comparison 
 | At the cap | Adding another one offers a **swap** (never a dead end) - free players and members alike, from the page's add sheet and from the entry points (`?swap=`). Members may swap themselves out; free players stay in their Solo line-up. Free players also get one quiet line about membership. |
 | D1 Results layout (3+ subjects) | **Two views - Table (default, first) and Cards** - the first two of the one switch above the filters (Table · Cards · Charts, 2026-12-25; `comparison/_view_switch.html.twig`, the shared `_seg_switch.html.twig` with an icon above the word), remembered per player (`player.comparison_view`, default `table`). **Table**: sticky puzzle column, one column per subject, horizontal scroll inside its box, header row pinned under the site header while the page scrolls; its cells: "The table" below. **Cards**: per puzzle a ranked mini-leaderboard. With exactly 2 subjects the list is always side-by-side rows (`_duel_rows.html.twig`), following "puzzles to show", and the switch says Puzzles · Charts. **The Duel view (3+) was removed on 2026-10-03 after user feedback**: it listed only what the highlighted pair both solved under a league table counting the whole line-up, so "N puzzles you both solved" and the wins above it never added up, and people did not understand which pair it followed. Every stored `duel` (and every other value - nobody had chosen deliberately yet) was reset to `table` by `Version20261003113151`. |
 | D2 Launcher | **Floating pill** bottom-right on every page except the comparison itself: 3 newest mini avatars + "Compare" (from 576 px up) + count; slips away while scrolling down, can be put aside as an edge tab ("Launcher out of the way", 2026-12-12). Shown once any line-up holds someone other than you. A page opts out with `{% set hide_comparison_launcher = true %}` at its top (read by `base.html.twig`): the comparison, every page whose main content is a form (add/edit time incl. relax/collection, puzzle change proposal, edit profile + its settings and list-settings pages, marketplace/collection/wishlist/lend-borrow forms, feedback/contact/feature-request forms, event/round/series forms, voucher, API access request), a chat (conversation, new message), a bottom bar (multiscan) or a running clock (stopwatches) - the pill would sit over their controls. New form pages add the line too. |
-| D3 First tries | Filter is **members-only** (consistent with the profile). Everyone sees the "1st try" badge / "fastest of N tries" on every time (the table: the 1st try as a sign, the number of tries behind the tap, 2026-12-26), and a line above the list says what every time is: "Each time is their best on that puzzle." / "… their first try on that puzzle." ("best of N" alone was unclear - "which attempts are we comparing?"). |
+| D3 Which try | Filter is **members-only** (consistent with the profile): Fastest, 1st try, 2nd try, 3rd try, Repeats only ("Which try" below, 2026-12-26). Everyone sees the "1st try" badge / "fastest of N tries" on every time (the table: the 1st try as a sign, the number of tries behind the tap, 2026-12-26), and a line above the list says what every time is: "Each time is their fastest on that puzzle.", with a try picked "… their first try …", "… their 2nd try …" and so on. |
 | D4 Charts | **Members-only**. Free users get the head-to-head card / league table. |
 | D8 "Someone at your speed" | Members-only "Roll the dice": a random player of similar skill. **Never use the word "rival"** in UI or code (reserved for another feature). |
 | D9 Old URL | `/compare-with-puzzler/{id}/` → **302** to the no-write preview `?with=<you>,<them>` with "Keep in line-up". |
@@ -80,7 +80,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 - The fastest stands on a pale green field, your column (head and cells) on pale pink; both can meet. Equal fastest times
   are both marked; a puzzle only one of them solved has no fastest, there the first try is said in words.
 - How many tries a time took is not in the table: a tap anywhere on the field opens all of them.
-- The line of signs above the table explains the target and the crown. With "First tries" on, the target is gone from the
+- The line of signs above the table explains the target and the crown. With a try picked, the target is gone from the
   line and from the cells: the sentence above says it of every time.
 - A name takes its whole column and ends on the line of the times; only the times decide how wide a column is.
 
@@ -89,7 +89,7 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 | Filter | Values | Free | Members |
 |---|---|---|---|
 | Puzzles to show | both/everyone · 2+ · all (default per D10) | ✓ | ✓ |
-| First tries | off = best times | lock | ✓ |
+| Which try | fastest · 1st · 2nd · 3rd · repeats only (`times=first`, `second`, `third`, `repeats`) | lock | ✓ |
 | Solved in (a select, "Clear all" leaves it) | all · 12 · 6 · 3 months | ✓ | ✓ |
 | Solved in - custom range | from-to, its days under the row | lock | ✓ |
 | Pieces | `PiecesRange` chips + custom | ✓ | ✓ |
@@ -100,6 +100,27 @@ Top to bottom (mobile first, 320-390 px; desktop: line-up + league/head-to-head 
 
 Date and first-try filters apply to times **before** aggregating ("best" = best within the filter).
 Lead/lag = highlighted A minus B.
+
+### Which try (members, 2026-12-26)
+
+Wins, gaps, the league table and the charts follow the picked time. Without a membership the filter is a locked line, and an
+address with `times=…` shows the fastest and says so.
+
+1. The number of a try is its place among **all** valid times of the person (or exactly that pair / team) on the puzzle, by
+   the day, then by when it was added. Valid as everywhere here: with a time, not waiting for verification.
+2. Counted before the period: a 2nd try from March stays the 2nd one under "Last 12 months".
+3. **Never a guess.** A number is known only when the earliest time is marked as a 1st try. Two tries known only to the same
+   month or year (or one of them on a day of it) may be the other way round: then neither has a number. The marked 1st try
+   is the first one however little is known of its day.
+4. "1st try" is the time marked as one, the earliest of several, also when an earlier unmarked time exists.
+5. "Repeats only" is the fastest of all but the first; when the number is not known, the fastest one not marked as a 1st try.
+6. Without such a try "–" ("No such try", not "Not solved": they may have solved it), and the person does not count as a
+   solver of that puzzle, so "Puzzles to show" lists only puzzles enough of them have that try on.
+7. The numbers count only what the viewer may see: the same conditions in the same statement. A 1st try that waits for
+   verification or is hidden until later leaves the next one without a number; one missing in between is not told, the next
+   simply takes its number. Guards: `GetComparisonResultsTest`, `HiddenResultCanaryTest`.
+8. "Fastest of N tries" and the 1st try sign stand only where they are true: under "Fastest" (the pill of a 1st try also
+   under "1st try").
 
 ### Charts (members; built in PHP from the same aggregate rows - no extra query; only rendered while the charts are open)
 
@@ -135,7 +156,7 @@ N puzzles in common, solves this month. "Add to line-up" / "Roll again". No cand
 - Valid time: `pst.suspicious = false AND pst.seconds_to_solve IS NOT NULL`. Puzzle `hide_until > now` excluded,
   `hide_image_until > now` masks the image.
 - Day: `COALESCE(pst.finished_at, pst.tracked_at)`, tie-break `pst.tracked_at`, then `pst.id`.
-- First try: `first_attempt = true`, earliest if several (legacy duplicates); none → "—".
+- First try: `first_attempt = true`, earliest if several (legacy duplicates); none → "—". 2nd, 3rd, repeats: "Which try" above.
 - Per (subject, puzzle): attempts, best time + its id + day, first-try time + id + day.
 - Wins: the unique fastest subject of a puzzle solved by ≥ 2 subjects (ties = no win). The numbers add up: Σ wins +
   ties (`ComparisonResult::$ties`, a shared fastest time) + puzzles only one subject solved ("all puzzles") = listed

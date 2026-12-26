@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TestingViewer;
 use SpeedPuzzling\Web\Value\ComparisonCriteria;
 use SpeedPuzzling\Web\Value\ComparisonKind;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class GetComparisonResultsTest extends KernelTestCase
@@ -337,15 +338,200 @@ final class GetComparisonResultsTest extends KernelTestCase
 
         TestingViewer::signIn(self::getContainer(), $viewer);
 
-        $rows = $this->rows([$this->anna, $this->ben], ComparisonCriteria::fromUserInput(subjectCount: 2, isMember: false, show: 'all'));
+        // The numbers of the tries are counted under the same conditions
+        foreach ([null, 'repeats'] as $times) {
+            $rows = $this->rows([$this->anna, $this->ben], ComparisonCriteria::fromUserInput(subjectCount: 2, isMember: true, show: 'all', times: $times));
 
-        self::assertArrayHasKey($this->key($this->anna, $puzzle), $rows);
-        self::assertArrayNotHasKey($this->key($this->ben, $puzzle), $rows);
+            self::assertArrayHasKey($this->key($this->anna, $puzzle), $rows);
+            self::assertArrayNotHasKey($this->key($this->ben, $puzzle), $rows);
+        }
+    }
+
+    public function testATryKeepsItsNumberWhateverThePeriod(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $puzzle, 2400, $this->daysAgo(400), firstAttempt: true);
+        $second = $this->seedTime($this->anna, $puzzle, 2000, $this->daysAgo(200));
+        $third = $this->seedTime($this->anna, $puzzle, 2100, $this->daysAgo(20));
+        $fourth = $this->seedTime($this->anna, $puzzle, 1900, $this->daysAgo(10));
+
+        self::assertSame([$second, 2000], $this->pickedTry('second', $this->anna, $puzzle));
+        self::assertSame([$third, 2100], $this->pickedTry('third', $this->anna, $puzzle));
+        self::assertSame([$fourth, 1900], $this->pickedTry('repeats', $this->anna, $puzzle));
+
+        self::assertSame([$second, 2000], $this->pickedTry('second', $this->anna, $puzzle, period: '12m'));
+        self::assertNull($this->pickedTry('second', $this->anna, $puzzle, period: '3m'), 'The 2nd try was longer ago, the 3rd one does not move up');
+        self::assertSame([$third, 2100], $this->pickedTry('third', $this->anna, $puzzle, period: '3m'));
+    }
+
+    public function testWithoutAMarkedFirstTryNoNumberIsKnown(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $fastest = $this->seedTime($this->anna, $puzzle, 1500, $this->daysAgo(30));
+        $this->seedTime($this->anna, $puzzle, 1800, $this->daysAgo(20));
+
+        self::assertNull($this->pickedTry('first', $this->anna, $puzzle));
+        self::assertNull($this->pickedTry('second', $this->anna, $puzzle));
+        self::assertNull($this->pickedTry('third', $this->anna, $puzzle));
+        self::assertSame([$fastest, 1500], $this->pickedTry('repeats', $this->anna, $puzzle));
+
+        // Marked as a first try although an earlier time is there: it is the 1st try, but nothing can be counted from it
+        $marked = $this->seedTime($this->ben, $puzzle, 1200, $this->daysAgo(10), firstAttempt: true);
+        $earlier = $this->seedTime($this->ben, $puzzle, 1700, $this->daysAgo(15));
+        $this->seedTime($this->ben, $puzzle, 1900, $this->daysAgo(5));
+
+        self::assertSame([$marked, 1200], $this->pickedTry('first', $this->ben, $puzzle));
+        self::assertNull($this->pickedTry('second', $this->ben, $puzzle));
+        self::assertNull($this->pickedTry('third', $this->ben, $puzzle));
+        self::assertSame([$earlier, 1700], $this->pickedTry('repeats', $this->ben, $puzzle), 'Never the one marked as a first try');
+    }
+
+    public function testTriesOfOneDayCountAsTheyWereAdded(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $day = $this->daysAgo(8);
+        $third = $this->seedTime($this->anna, $puzzle, 1700, $day, trackedAt: $day->modify('+3 hours'));
+        $this->seedTime($this->anna, $puzzle, 2500, $day, firstAttempt: true, trackedAt: $day->modify('+1 hour'));
+        // An old copy, marked as a first try as well
+        $second = $this->seedTime($this->anna, $puzzle, 1600, $day, firstAttempt: true, trackedAt: $day->modify('+2 hours'));
+
+        self::assertSame([$second, 1600], $this->pickedTry('second', $this->anna, $puzzle));
+        self::assertSame([$third, 1700], $this->pickedTry('third', $this->anna, $puzzle));
+        self::assertSame([$second, 1600], $this->pickedTry('repeats', $this->anna, $puzzle));
+    }
+
+    public function testATimeWithoutADayOrWithoutATimeInTheNumbers(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $puzzle, 2400, $this->daysAgo(30), firstAttempt: true);
+        $this->seedTime($this->anna, $puzzle, null, $this->daysAgo(25));
+        $second = $this->seedTime($this->anna, $puzzle, 2300, $this->daysAgo(400), trackedAt: $this->daysAgo(20), finishedAtIsNull: true);
+        $third = $this->seedTime($this->anna, $puzzle, 2200, $this->daysAgo(10));
+
+        self::assertSame([$second, 2300], $this->pickedTry('second', $this->anna, $puzzle), 'Solved without a time is no try here, no day is the day it was added');
+        self::assertSame([$third, 2200], $this->pickedTry('third', $this->anna, $puzzle));
+    }
+
+    /**
+     * A time that waits for verification is shown to nobody else, and it must not show through a gap in the numbers either:
+     * without the first try the 2nd one is not called the 2nd, without the one between the next takes its number.
+     */
+    public function testATimeWaitingForVerificationDoesNotShowThroughTheNumbers(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $puzzle, 600, $this->daysAgo(30), firstAttempt: true, suspicious: true);
+        $repeat = $this->seedTime($this->anna, $puzzle, 1800, $this->daysAgo(20));
+        $this->seedTime($this->anna, $puzzle, 1900, $this->daysAgo(10));
+
+        self::assertNull($this->pickedTry('first', $this->anna, $puzzle));
+        self::assertNull($this->pickedTry('second', $this->anna, $puzzle));
+        self::assertNull($this->pickedTry('third', $this->anna, $puzzle));
+        self::assertSame([$repeat, 1800], $this->pickedTry('repeats', $this->anna, $puzzle));
+
+        $this->seedTime($this->ben, $puzzle, 2400, $this->daysAgo(30), firstAttempt: true);
+        $this->seedTime($this->ben, $puzzle, 700, $this->daysAgo(20), suspicious: true);
+        $next = $this->seedTime($this->ben, $puzzle, 2000, $this->daysAgo(10));
+
+        self::assertSame([$next, 2000], $this->pickedTry('second', $this->ben, $puzzle));
+        self::assertNull($this->pickedTry('third', $this->ben, $puzzle));
+        self::assertSame([$next, 2000], $this->pickedTry('repeats', $this->ben, $puzzle));
+    }
+
+    /**
+     * Known only to its month or year, a time may have come before or after another one of it: then no number is given
+     */
+    public function testAnOrderNobodyKnowsGivesNoNumber(): void
+    {
+        $day = static fn (string $date): DateTimeImmutable => new DateTimeImmutable($date);
+
+        // The marked first try is the first one, however little is known of its day
+        $clear = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $clear, 2400, $day('2025-03-01'), firstAttempt: true, precision: DatePrecision::Month);
+        $second = $this->seedTime($this->anna, $clear, 2300, $day('2025-03-01'));
+        $third = $this->seedTime($this->anna, $clear, 2200, $day('2025-04-01'), precision: DatePrecision::Month);
+        $this->seedTime($this->anna, $clear, 2100, $day('2025-05-01'));
+        self::assertSame([$second, 2300], $this->pickedTry('second', $this->anna, $clear));
+        self::assertSame([$third, 2200], $this->pickedTry('third', $this->anna, $clear), 'A whole month between two known ones');
+
+        // The 2nd and the 3rd one in the same month, one of them on a day
+        $sameMonth = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $sameMonth, 2400, $day('2025-01-10'), firstAttempt: true);
+        $this->seedTime($this->anna, $sameMonth, 2300, $day('2025-03-01'), precision: DatePrecision::Month);
+        $this->seedTime($this->anna, $sameMonth, 2200, $day('2025-03-20'));
+        self::assertNull($this->pickedTry('second', $this->anna, $sameMonth));
+        self::assertNull($this->pickedTry('third', $this->anna, $sameMonth));
+
+        // The 3rd and the 4th one in the same year: the 2nd is known, the 3rd is not
+        $sameYear = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $sameYear, 2400, $day('2023-01-10'), firstAttempt: true);
+        $known = $this->seedTime($this->anna, $sameYear, 2300, $day('2023-05-10'));
+        $this->seedTime($this->anna, $sameYear, 2200, $day('2024-01-01'), precision: DatePrecision::Year);
+        $fastest = $this->seedTime($this->anna, $sameYear, 2100, $day('2024-06-10'));
+        self::assertSame([$known, 2300], $this->pickedTry('second', $this->anna, $sameYear));
+        self::assertNull($this->pickedTry('third', $this->anna, $sameYear));
+        self::assertSame([$fastest, 2100], $this->pickedTry('repeats', $this->anna, $sameYear), 'The fastest repeat needs no order');
+
+        // A time of the same month as the marked first try, itself not marked, may be the earlier one
+        $before = $this->seedPuzzle(500);
+        $this->seedTime($this->anna, $before, 2400, $day('2025-03-15'), firstAttempt: true);
+        $unmarked = $this->seedTime($this->anna, $before, 2300, $day('2025-03-01'), precision: DatePrecision::Month);
+        self::assertNull($this->pickedTry('second', $this->anna, $before));
+        self::assertSame([$unmarked, 2300], $this->pickedTry('repeats', $this->anna, $before));
+    }
+
+    public function testTriesOfAPairAreCountedForExactlyThatPair(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $annaAndBen = $this->seedTeam([$this->anna, $this->ben]);
+        $annaAndCleo = $this->seedTeam([$this->anna, $this->cleo]);
+        // Neither a solo time nor one with somebody else is a try of the pair
+        $this->seedTime($this->anna, $puzzle, 2000, $this->daysAgo(40), firstAttempt: true);
+        $this->seedTime($this->anna, $puzzle, 1500, $this->daysAgo(30), firstAttempt: true, teamId: $annaAndBen);
+        $this->seedTime($this->cleo, $puzzle, 1400, $this->daysAgo(25), firstAttempt: true, teamId: $annaAndCleo);
+        $second = $this->seedTime($this->ben, $puzzle, 1300, $this->daysAgo(20), teamId: $annaAndBen);
+
+        $rows = $this->query->forSubjects(
+            ComparisonKind::Pairs,
+            [ComparisonSubjectRef::team($annaAndBen), ComparisonSubjectRef::team($annaAndCleo)],
+            ComparisonCriteria::fromUserInput(subjectCount: 2, isMember: true, show: 'all', times: 'second'),
+        );
+
+        self::assertSame([$second], array_map(static fn (ComparisonTimeRow $row): string => $row->bestTimeId, $rows));
+    }
+
+    public function testPuzzlesToShowCountsOnlyThoseWhoHaveTheTry(): void
+    {
+        $puzzle = $this->seedPuzzle(500);
+        $shared = $this->seedPuzzle(500);
+
+        foreach ([$this->anna, $this->ben] as $player) {
+            $this->seedTime($player, $puzzle, 2000, $this->daysAgo(30), firstAttempt: true);
+            $this->seedTime($player, $shared, 2000, $this->daysAgo(30), firstAttempt: true);
+            $this->seedTime($player, $shared, 1900, $this->daysAgo(20));
+        }
+
+        $this->seedTime($this->anna, $puzzle, 1900, $this->daysAgo(20));
+
+        foreach (['second', 'repeats'] as $times) {
+            $rows = $this->rows([$this->anna, $this->ben], ComparisonCriteria::fromUserInput(subjectCount: 2, isMember: true, times: $times));
+            self::assertEqualsCanonicalizing([$this->key($this->anna, $shared), $this->key($this->ben, $shared)], array_keys($rows), $times);
+        }
     }
 
     public function testNoSubjectsNoQuery(): void
     {
         self::assertSame([], $this->query->forSubjects(ComparisonKind::Teams, [ComparisonSubjectRef::player($this->anna)], ComparisonCriteria::fromUserInput(subjectCount: 1, isMember: false)));
+    }
+
+    /**
+     * @return null|array{string, int} the time's id and seconds, null = the player has no such try there
+     */
+    private function pickedTry(string $times, string $playerId, string $puzzleId, null|string $period = null): null|array
+    {
+        $criteria = ComparisonCriteria::fromUserInput(subjectCount: 1, isMember: true, show: 'all', times: $times, period: $period);
+        $row = $this->rows([$playerId], $criteria)[$this->key($playerId, $puzzleId)] ?? null;
+
+        return $row === null ? null : [$row->bestTimeId, $row->bestSeconds];
     }
 
     /**

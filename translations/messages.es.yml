@@ -4378,11 +4378,11 @@ badges:
     "approved": "El puzzle ha sido aprobado."
     "merge_target_invalid": "Pega el ID o la dirección de otro puzzle existente."
 "pending_proposals":
-  "badge": "Propuesta Pendiente"
+  "badge": "Propuesta pendiente"
   "go_to_admin": "Ir a administración"
   "no_proposals": "No hay propuestas pendientes para este puzzle."
   "reported_by": "Reportado por"
-  "title": "Propuestas Pendientes"
+  "title": "Propuestas pendientes"
   "type":
     "change_request": "Solicitud de Cambio"
     "merge_request": "Solicitud de Fusión"
@@ -13429,6 +13429,7 @@ insights:
         empty:
             pair: "Aún no tienes pareja. Añade un tiempo con alguien y aparecerá aquí."
             team: "Aún no tienes equipo. Añade un tiempo en equipo y aparecerá aquí."
+            who: "¿Con quién haces el puzzle?"
         choose_people: "Elegir personas…"
         fastest: "el más rápido"
         shown_now: "(mostrado ahora)"

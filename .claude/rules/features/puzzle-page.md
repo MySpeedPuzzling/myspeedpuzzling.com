@@ -43,7 +43,7 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 - **What is free stands before a lock**: without a membership and a time of their own everybody's numbers (a few times: the list) lead.
   Their switch is there only where a pair or a team has a result (`hasSwitch()`), and only-pairs puzzles open on Pair (first render only).
 - **One line says what the puzzle misses** (`_improvement_hint`; `puzzles-needing-improvement.md` "Puzzle page hint"): one thing at a
-  time, signed-in only, nothing while a suggestion waits; a scan is written at once, a typed number is a suggestion. "Pending Proposal":
+  time, signed-in only, nothing while a suggestion waits; a scan is written at once, a typed number is a suggestion. "Pending proposal":
   players in the Details, moderators in the head.
 - **One to four times: only the list** (`hasFewTimes()`, `hasNumbers()` for what a filter leaves); a test that needs a chart, numbers or filters seeds a fifth.
 - **"Used at" in the Details**: `GetPuzzleSummary`'s lines, then the names of tags with no public event (`tag.competition is

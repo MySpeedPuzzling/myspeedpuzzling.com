@@ -13429,6 +13429,7 @@ insights:
         empty:
             pair: "Noch kein Paar. Trag eine Zeit mit jemandem ein, dann erscheint es hier."
             team: "Noch kein Team. Trag eine Zeit als Team ein, dann erscheint es hier."
+            who: "Mit wem puzzelst du?"
         choose_people: "Personen wählen…"
         fastest: "am schnellsten"
         shown_now: "(gerade gezeigt)"

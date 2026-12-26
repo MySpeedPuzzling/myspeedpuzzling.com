@@ -268,7 +268,8 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   `puzzle_estimate_card`, `no-store` - `../insights/estimates.md` "One switch"), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
   chooser) or the D5 rough state (the
   rough note, never "measured"), "Alone 53–58 min" under a line-up's range, an empty tab says how to
-  get one. **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
+  get one - "No pair yet" only to somebody in no pair; when theirs are left out (archived, a block) it asks "Who are you puzzling
+  with?" and never says why (`EstimateCard::emptyText()`, `ViewerLineUpChoices::$kinds`, same statement). **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
   note - no friendly zones** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
   sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens**: an explicit choice
   beats the habit - see "Which tab opens" below. Budget: +1 statement for the line-ups (only with line-ups), +1 for a

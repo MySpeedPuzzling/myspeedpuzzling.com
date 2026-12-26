@@ -595,6 +595,37 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertCount(0, $wishlist->filter('#line-up-sheet'));
     }
 
+    /**
+     * "No pair yet" is for somebody in no pair: one that is left out (archived, a block) is asked about, never explained
+     */
+    public function testATabWhoseLineUpsAreLeftOutNeverSaysThereAreNone(): void
+    {
+        $empty = function (string $player, string $tab): string {
+            $frame = $this->browser($player)->request('GET', '/en/puzzle/' . self::PUZZLE . '/estimate-card?tab=' . $tab, server: ['HTTP_TURBO_FRAME' => 'estimate-card']);
+
+            return $frame->filter('[data-testid="estimate-card-line-up-empty"]')->text();
+        };
+
+        // A pair that is offered, no team
+        $this->browser(PlayerFixture::PLAYER_ADMIN);
+        $anna = $this->seedPlayer('Anna Lineup');
+        $annaPair = $this->seedTeam([PlayerFixture::PLAYER_ADMIN, $anna]);
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, PuzzleFixture::PUZZLE_500_03, 6300, TestClock::now()->modify('-3 years'), teamId: $annaPair);
+        self::assertStringContainsString('No team yet', $empty(PlayerFixture::PLAYER_ADMIN, 'team'));
+
+        // The only pair archived: nothing is left to offer
+        $this->archive($annaPair, PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString('Who are you puzzling with?', $empty(PlayerFixture::PLAYER_ADMIN, 'pair'));
+        self::assertStringContainsString('No team yet', $empty(PlayerFixture::PLAYER_ADMIN, 'team'));
+
+        // The only team is with somebody who blocked the viewer: the same question
+        $tom = $this->seedPlayer('Tom Lineup');
+        $team = $this->seedTeam([PlayerFixture::PLAYER_ADMIN, $anna, $tom]);
+        $this->seedTime(PlayerFixture::PLAYER_ADMIN, PuzzleFixture::PUZZLE_500_03, 5000, TestClock::now()->modify('-3 years'), teamId: $team);
+        $this->seedBlock($tom, PlayerFixture::PLAYER_ADMIN);
+        self::assertStringContainsString('Who are you puzzling with?', $empty(PlayerFixture::PLAYER_ADMIN, 'team'));
+    }
+
     public function testNoEstimateTogetherYetIsSaidCalmly(): void
     {
         $browser = $this->browser(self::MEMBER);
@@ -1017,6 +1048,14 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         }
 
         return [$pair, $team, $tomPair];
+    }
+
+    private function archive(string $teamId, string $playerId): void
+    {
+        $this->connection()->executeStatement(
+            'INSERT INTO puzzling_team_archive (id, team_id, player_id, archived_at) VALUES (:id, :team, :player, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'player' => $playerId],
+        );
     }
 
     private function browser(string $player): KernelBrowser

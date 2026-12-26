@@ -5096,8 +5096,8 @@ admin:
         agreed_before_invitations: "before invitations"
 
 pending_proposals:
-    badge: "Pending Proposal"
-    title: "Pending Proposals"
+    badge: "Pending proposal"
+    title: "Pending proposals"
     no_proposals: "No pending proposals for this puzzle."
     type:
         change_request: "Change Request"
@@ -13672,6 +13672,7 @@ insights:
         empty:
             pair: "No pair yet. Add a time with someone and they show up here."
             team: "No team yet. Add a time as a team and it shows up here."
+            who: "Who are you puzzling with?"
         choose_people: "Choose people…"
         fastest: "fastest"
         shown_now: "(shown now)"

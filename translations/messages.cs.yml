@@ -13428,6 +13428,7 @@ insights:
         empty:
             pair: "Zatím nemáš žádný pár. Přidej čas s někým a objeví se tady."
             team: "Zatím nemáš žádný tým. Přidej čas jako tým a objeví se tady."
+            who: "S kým skládáš?"
         choose_people: "Vybrat lidi…"
         fastest: "nejrychlejší"
         shown_now: "(zobrazeno)"

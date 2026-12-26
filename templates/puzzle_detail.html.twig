@@ -540,7 +540,7 @@
                         {% if has_used_at %}
                             <div class="puzzle-details-used-at small mt-1" data-puzzle-details-used-at>
                                 <span class="d-block text-muted">{{ 'puzzle_detail.summary.facts.used_at'|trans }}</span>
-                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_lines, names: used_at_names, more: show_seo_sections ? 0 : puzzle_summary.usedAtMore}, with_context = false) }}
+                                {{ include('puzzle/_used_at_lines.html.twig', {lines: used_at_lines, names: used_at_names, more: show_seo_sections ? 0 : puzzle_summary.usedAtMore, compact: true}, with_context = false) }}
                             </div>
                         {% endif %}
                         {% if has_waiting %}

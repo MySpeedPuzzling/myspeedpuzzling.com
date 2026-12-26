@@ -5,14 +5,16 @@
     Guests read them in "About this puzzle", signed-in players in the header's Details.
 
     Expects: lines (list<PuzzleUsedAtLine>), more (int - round lines beyond the ones shown), names (optional: tags without
-    an event to link, their names alone), class (optional, the list's)
+    an event to link, their names alone), class (optional, the list's), compact (optional, in Details: "7 Oct", with the
+    year when it is another one)
 #}
 <ul class="puzzle-used-at list-unstyled mb-0{{ class is defined ? ' ' ~ class }}" data-puzzle-used-at>
     {% for line in lines %}
         {% set parts = [line.displayName] %}
         {% if line.isRound %}
             {% if line.startsAt is not null %}
-                {% set parts = parts|merge([line.startsAt|events_date('yMMMEd')]) %}
+                {% set skeleton = compact|default(false) ? (line.startsAt|date('Y', false) == now()|date('Y') ? 'MMMd' : 'yMMMd') : 'yMMMEd' %}
+                {% set parts = parts|merge([line.startsAt|events_date(skeleton)]) %}
             {% endif %}
             {% if line.category is not null %}
                 {% set parts = parts|merge([('competition.round.category.' ~ line.category.value)|trans]) %}

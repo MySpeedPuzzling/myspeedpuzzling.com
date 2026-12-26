@@ -236,7 +236,22 @@ final class ViewerLineUps implements ResetInterface
             $tab = LineUpKind::Solo;
         }
 
-        return new ViewerLineUpChoices($lineUps, $defaultPair, $defaultTeam, $tab->value);
+        return new ViewerLineUpChoices($lineUps, $defaultPair, $defaultTeam, $tab->value, self::kinds($rows[0]['habit']));
+    }
+
+    /**
+     * The kinds the viewer is in, whether offered here or left out
+     *
+     * @return list<LineUpKind>
+     */
+    private static function kinds(null|string $json): array
+    {
+        $known = is_string($json) ? json_decode($json, true) : null;
+
+        return array_values(array_filter(
+            [LineUpKind::Pair, LineUpKind::Team],
+            static fn (LineUpKind $kind): bool => is_array($known) && ($known['in_' . $kind->value] ?? false) === true,
+        ));
     }
 
     /**

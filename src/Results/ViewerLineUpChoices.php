@@ -14,18 +14,22 @@ use SpeedPuzzling\Web\Value\LineUpKind;
  *   either way, none the viewer archived (kept out of their shortcuts like in the picker);
  * - `defaultPair` / `defaultTeam` the first of each kind in that order;
  * - `defaultTab` the kind of most of the viewer's last 30 days' results - solo on a tie or without results, and solo
- *   when that kind has no line-up to show.
+ *   when that kind has no line-up to show;
+ * - `kinds` the kinds the viewer is in at all, the ones left out above counted too - empty when nothing is left to read
+ *   it from (every line-up of theirs is left out).
  */
 readonly final class ViewerLineUpChoices
 {
     /**
      * @param list<LineUp> $lineUps
+     * @param list<LineUpKind> $kinds
      */
     public function __construct(
         public array $lineUps,
         public null|LineUp $defaultPair,
         public null|LineUp $defaultTeam,
         public string $defaultTab,
+        public array $kinds = [],
     ) {
     }
 

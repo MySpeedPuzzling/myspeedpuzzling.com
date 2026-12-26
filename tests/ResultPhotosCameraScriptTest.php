@@ -70,17 +70,38 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
     }
 
     /**
+     * One way to add at a time with a mouse: the wide place to drop while there is no photo, "Add photo" from the first on -
+     * dropping works on the whole row either way.
+     */
+    public function testAComputerShowsTheWidePlaceToDropOnlyWithoutAPhoto(): void
+    {
+        [$facts] = $this->rendered([['userAgent' => self::DESKTOP_CHROME, 'flow' => 'computer']]);
+
+        self::assertSame(['wide' => true, 'order' => []], $facts['empty']);
+        self::assertSame(['wide' => false, 'order' => ['cover', 'add'], 'focus' => 'addTile'], $facts['one']);
+        self::assertSame(['wide' => false, 'order' => ['cover', 'photo', 'photo', 'photo', 'photo']], $facts['five']);
+        self::assertSame(['wide' => false, 'order' => ['cover', 'photo', 'photo', 'photo', 'add']], $facts['four']);
+        self::assertSame(['wide' => true, 'order' => []], $facts['none']);
+    }
+
+    /**
      * The edit form (and a refused submit) renders its photos before the tiles: a photo taken goes after them, never
      * after "Take photo", and made the cover it moves in front
      */
     public function testAPhotoTakenOnTheEditFormGoesAfterTheStoredOnes(): void
     {
-        [$facts] = $this->rendered([['userAgent' => self::ANDROID_CHROME, 'flow' => 'edit']], '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_01, static function (): void {
+        [$facts, $computer] = $this->rendered([
+            ['userAgent' => self::ANDROID_CHROME, 'flow' => 'edit'],
+            ['userAgent' => self::DESKTOP_CHROME, 'flow' => 'computer'],
+        ], '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_01, static function (): void {
             self::getContainer()->get(Connection::class)->executeStatement(
                 'UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id',
                 ['path' => 'players/camera-walk/cover.jpg', 'id' => PuzzleSolvingTimeFixture::TIME_01],
             );
         });
+
+        // With a mouse the photo that is there leaves only the tile
+        self::assertSame(['wide' => false, 'order' => ['cover:stored', 'add']], $computer['empty']);
 
         self::assertSame(['cover:stored', 'camera', 'add'], $facts['order']);
         self::assertIsArray($facts['afterPhoto']);
@@ -90,7 +111,7 @@ final class ResultPhotosCameraScriptTest extends WebTestCase
     }
 
     /**
-     * @param list<array{userAgent: string, flow: 'add'|'edit'|null}> $entries
+     * @param list<array{userAgent: string, flow: 'add'|'edit'|'computer'|null}> $entries
      * @param (callable(): void)|null $before
      * @return list<array<string, mixed>>
      */

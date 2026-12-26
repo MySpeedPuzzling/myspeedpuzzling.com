@@ -5,7 +5,8 @@
     base.html.twig) with both ranges and what they rest on. Renders nothing without an estimate for the puzzle - a locked or opted-out viewer keeps
     the row as it was (ResolvePersonalEstimates).
     Inputs: estimates (null|PersonalEstimates), puzzle_id, name (the puzzle's name, for the sheet), class (optional),
-            range_first (optional: the range even where the own best is faster - the Picker compares the two in words)
+            range_first (optional: the range even where the own best is faster - the Picker compares the two in words),
+            tier_on_picture (optional bool: the picture's corner says the difficulty already, so the line does not)
 #}
 {%- set estimate = estimates is not null ? estimates.of(puzzle_id) : null -%}
 {%- if estimate is not null and estimate.isLineUp -%}
@@ -39,7 +40,11 @@
             {{- best_leads ? 'insights.estimate.own_best.here'|trans : estimate.isCommunity ? 'insights.estimate.a11y.community'|trans : (estimate.isEstimated ? 'insights.estimate.a11y.estimated'|trans : 'insights.estimate.a11y.for_you'|trans) -}}
         </span>
         {%- if estimate.tier is not null -%}
+            {%- set on_picture = tier_on_picture|default(false) -%}
+            {#- On the picture already: not shown and not read here, yet there for the sheet, which copies it (estimate_sheet_controller.js) -#}
+            {%- if on_picture %}<span hidden>{% endif -%}
             {{- include('insights/estimate/_chip.html.twig', {estimate: estimate}, with_context = false) -}}
+            {%- if on_picture %}</span>{% endif -%}
         {%- endif -%}
         <span class="visually-hidden">{{ 'insights.estimate.a11y.details'|trans }}</span>
     </button>

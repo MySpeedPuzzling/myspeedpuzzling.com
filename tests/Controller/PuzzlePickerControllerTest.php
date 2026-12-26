@@ -275,8 +275,12 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
 
         self::assertCount(4, $crawler->filter('.puzzle-picker-card'));
-        self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'), 'Difficulty tier on the two scored puzzles');
-        self::assertStringContainsString('Average', $crawler->filter('.puzzle-picker-difficulty')->first()->text());
+        // The difficulty is said once, on the picture - of a puzzle without one too; the estimate line keeps its chip for the sheet
+        $corners = $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"]');
+        self::assertCount(4, $corners);
+        self::assertCount(2, $corners->reduce(static fn (Crawler $corner): bool => $corner->attr('title') === 'Average'), 'Difficulty tier on the two scored puzzles');
+        self::assertStringContainsString('Average', (string) $corners->filter('[title="Average"]')->attr('aria-label'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card .est-line > [data-testid="estimate-chip"]'));
         // The personal estimate line (docs/features/insights/estimates.md) on the three puzzles with a prediction, "no
         // prediction" on the fourth
         self::assertCount(3, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate [data-testid="estimate-line"]'), 'An estimate on the three puzzles with a prediction');
@@ -328,7 +332,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Every card that comes back is a scored puzzle she solved and is faster on than predicted
         $cardCount = $crawler->filter('.puzzle-picker-card')->count();
         self::assertGreaterThan(0, $cardCount);
-        self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'));
+        self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"][title="Average"]'));
         self::assertCount($cardCount, $crawler->filter('.puzzle-picker-card .puzzle-picker-estimate'));
         // Faster than predicted by 2+ min, but within the shown time's rounding step (5 min under an hour) on every card:
         // the estimate line says nothing about her best then (PersonalEstimate::stepSeconds())
@@ -366,7 +370,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         // Exactly one lock per card, no difficulty, no prediction numbers
         self::assertCount(6, $crawler->filter('.puzzle-picker-card .puzzle-picker-prediction-locked [data-bs-target="#membersExclusiveModal"]'));
         self::assertStringContainsString('Your time prediction', $content);
-        self::assertCount(0, $crawler->filter('.puzzle-picker-difficulty'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"]'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-unavailable'));
         self::assertCount(0, $crawler->filter('.puzzle-picker-prediction-opted-out'));
@@ -395,7 +399,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
 
         self::assertGreaterThan(0, $crawler->filter('.puzzle-picker-card')->count());
-        self::assertCount(0, $crawler->filter('.puzzle-picker-prediction, .puzzle-picker-prediction-locked, .puzzle-picker-prediction-unavailable, .puzzle-picker-prediction-opted-out, .puzzle-picker-difficulty'));
+        self::assertCount(0, $crawler->filter('.puzzle-picker-prediction, .puzzle-picker-prediction-locked, .puzzle-picker-prediction-unavailable, .puzzle-picker-prediction-opted-out, .puzzle-picker-card [data-testid="difficulty-corner"]'));
         self::assertStringNotContainsString('members only', $content);
 
         // The same lock as on the puzzle database, no field behind it; no presets
@@ -427,7 +431,7 @@ final class PuzzlePickerControllerTest extends WebTestCase
 
         // Difficulty filter applied (2 scored 500-piece puzzles on her shelf), gap/order stripped
         self::assertCount(2, $crawler->filter('.puzzle-picker-card'));
-        self::assertCount(2, $crawler->filter('.puzzle-picker-card .puzzle-picker-difficulty'));
+        self::assertCount(2, $crawler->filter('.puzzle-picker-card [data-testid="difficulty-corner"][title="Average"]'));
         self::assertEqualsCanonicalizing(['My collection', '500 pieces', 'Average'], self::chipLabels($crawler));
 
         // Opt-out notice instead of the prediction, on every card

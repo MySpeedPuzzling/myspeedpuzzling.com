@@ -1,5 +1,6 @@
 {# One person on a card: avatar + name, or a masked "Hidden Puzzler" with no id, link or code (memory: masked rows carry
-   no player id). `member`: FeedMember; `size`: avatar size; `link`: link the name to the profile #}
+   no player id). `member`: FeedMember; `size`: avatar size; `link`: link the name to the profile;
+   `says_you` (optional): the viewer's own name carries the coral "You", as in the lists of times #}
 {%- if member.isPrivate or member.playerId is null and member.playerName is null -%}
     <span class="hf-person">
         {{- include('_player_avatar.html.twig', {player_id: null, name: '#', avatar: null, country_code: null, hidden: true, size: size|default('')}) -}}
@@ -27,6 +28,9 @@
             <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}"{{ player_card(member.playerId, hidden: member.isPrivate) }}>{{ star }}{{ name }}</a>
         {%- else -%}
             <span class="hf-name">{{ star }}{{ name }}</span>
+        {%- endif -%}
+        {%- if says_you|default(false) and member.playerId is not null and logged_user.profile is not null and member.playerId == logged_user.profile.playerId -%}
+            {{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans}, with_context = false) }}
         {%- endif -%}
     </span>
 {%- endif -%}

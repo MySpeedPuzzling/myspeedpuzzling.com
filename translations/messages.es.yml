@@ -22717,7 +22717,6 @@ home_feed:
         empty: "Todavía no sigues a nadie. Sigue a puzzlers para ver aquí sus puzzles terminados."
         find: "Buscar puzzlers"
     context:
-        you: "Tú"
         following: "Siguiendo"
         pair: "Pareja"
         team: "Equipo"

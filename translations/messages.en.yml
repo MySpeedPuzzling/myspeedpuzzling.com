@@ -22969,7 +22969,6 @@ home_feed:
         empty: "You don't follow anybody yet. Follow puzzlers to see their finishes here."
         find: "Find puzzlers"
     context:
-        you: "You"
         following: "Following"
         pair: "Pair"
         team: "Team"

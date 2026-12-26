@@ -47,7 +47,8 @@
 >
     {{ form_label(solving_time_form.finishedPuzzlesPhoto, 'result_photos.label'|trans) }}
 
-    {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller, pointer devices only) #}
+    {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller: pointer devices, while
+       there is no photo - then the tile below adds the next one) #}
     <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
         <i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>{{ 'result_photos.drop'|trans }}
         <button type="button" class="link-button link-button--quiet" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>

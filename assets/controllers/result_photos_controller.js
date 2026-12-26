@@ -77,16 +77,11 @@ export default class extends Controller {
         this.pointer = window.matchMedia ? window.matchMedia('(pointer: fine)').matches : false;
         this.element.classList.add(this.pointer ? 'result-photos-pointer' : 'result-photos-touch');
         this.inputTarget.classList.add('d-none');
-        this.addTileTarget.classList.remove('d-none');
 
         // "Take photo" where the picker has no camera (the template says where): the Android app's shell when its
         // camera works, and Chrome on Android, whose photo picker for image/* has none (docs/features/result-photos.md)
         this.camera = this.hasCameraTileTarget && this.hasCameraInputTarget
             && (this.cameraValue || /Android/i.test(navigator.userAgent || ''));
-
-        if (this.pointer) {
-            this.dropzoneTarget.classList.remove('d-none');
-        }
 
         this.onPicked = (event) => this.picked(event);
         this.onPhotoTaken = (event) => this.photoTaken(event);
@@ -722,7 +717,17 @@ export default class extends Controller {
 
     render() {
         this.tiles.forEach((tile, index) => this.renderTile(tile, index));
-        this.addTileTarget.classList.toggle('d-none', this.tiles.length >= this.maxValue);
+        // One way to add: a computer's wide place to drop while there is no photo, the tile from the first photo on
+        // (photos are dropped anywhere on the row all the same)
+        const wide = this.pointer && this.tiles.length === 0;
+        const focused = [this.dropzoneTarget, this.addTileTarget].some((way) => way.contains(document.activeElement));
+        this.dropzoneTarget.classList.toggle('d-none', !wide);
+        this.addTileTarget.classList.toggle('d-none', wide || this.tiles.length >= this.maxValue);
+
+        if (focused) {
+            // The keyboard stays where photos are added when one way gives place to the other
+            (wide ? this.dropzoneTarget : this.addTileTarget).querySelector('button')?.focus({ preventScroll: true });
+        }
 
         if (this.hasCameraTileTarget) {
             this.cameraTileTarget.classList.toggle('d-none', !this.camera || this.tiles.length >= this.maxValue);

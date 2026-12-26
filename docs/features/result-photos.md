@@ -16,7 +16,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 |---|---|
 | Photos per result | **Up to 5, for everybody** (not members-only - no membership benefit, no new binary) |
 | Phone form | **Layout A**: one row of 64 px square thumbnails + an "Add" tile (camera icon); the first is the **cover**; progress / Waiting / Retry per tile; the Add tile goes at 5/5; × removes; tapping a photo makes it the cover |
-| Desktop form | the dropzone stays, slimmer, multi-file; thumbnails (96 px) under it, drag to reorder; more than 5 dropped = the first 5 kept + a line saying how many were left out |
+| Desktop form | the dropzone while there is no photo, multi-file; from the first photo on the thumbnails (96 px) with the Add tile stand in its place - one way to add at a time, and photos are dropped anywhere on the row; drag to reorder; more than 5 dropped = the first 5 kept + a line saying how many were left out |
 | "Show to others" switch | one switch per result covering its photos **and** its video; shown only once a photo or video is in (smart forms); **starts off on every new result** unless the player set their own default in Edit profile ("Show new photos to others", default off) |
 | Older photos (~69k, uploaded owner-only) | stay private; Edit profile offers one opt-in button "Show all N older photos to others" |
 | Switch look | web: the site's Bootstrap switch (coral); **iOS app**: the iOS switch shape (51 x 31) right of its label, brand coral; **Android app**: Material 3 switch (52 x 32, check in the thumb), brand colour - `is_ios()` / `is_android()` |
@@ -144,8 +144,8 @@ JavaScript (or with the switch off) the form is the single photo field it was.
   state. The form's own `finishedPuzzlesPhoto` input stays the picker (`multiple`, hidden behind the Add tile;
   `accept="image/*"` + a camera icon on iOS, `accept="image/*"` on the web, **no `accept` in the Android app** - see
   "Platforms as walked"), with a **"Take photo" tile** before the Add tile on Android (Chrome and the app's newer
-  binaries - "Camera on Android" below); tiles 64 px on touch screens, 96 px + a dropzone + drag to reorder on pointer
-  devices (`(pointer: fine)`); tap a tile = make it the cover, × removes, a failed tile with a retry taps to resume. Each
+  binaries - "Camera on Android" below); tiles 64 px on touch screens, 96 px + drag to reorder on pointer devices
+  (`(pointer: fine)`), where a dropzone stands in place of the Add tile while there is no photo (`render()`); tap a tile = make it the cover, × removes, a failed tile with a retry taps to resume. Each
   photo uploads in the background like the cover always did (`assets/photo_upload.js`, field `resultPhotos` for the
   telemetry); more than 5 picked = the first ones that fit + a line saying how many were left out. Photos are shrunk
   **one at a time** (a promise queue in the controller; each is decoded whole into a canvas, and five 24 MP photos at

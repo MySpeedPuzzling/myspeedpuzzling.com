@@ -22710,7 +22710,6 @@ home_feed:
         empty: "Vous ne suivez encore personne. Suivez des puzzleurs pour voir ici leurs puzzles terminés."
         find: "Trouver des puzzleurs"
     context:
-        you: "Vous"
         following: "Abonnement"
         pair: "Duo"
         team: "Équipe"

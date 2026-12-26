@@ -68,6 +68,12 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
 
             self::assertGreaterThan(0, $cards->count());
             $this->assertCorners($isMember ? $cards->count() : 0, $crawler, $viewer);
+
+            // None of the found puzzles is measured yet: a member sees that too, on the picture like everywhere
+            $crawler = $this->component(MarketplaceListing::class, ['search' => 'Puzzle 12'], $viewer);
+            self::assertGreaterThan(0, $crawler->filter('[id^="marketplace-listing-"]')->count());
+            $this->assertCorners($isMember ? $crawler->filter('[id^="marketplace-listing-"]')->count() : 0, $crawler, $viewer);
+            self::assertSame([], array_filter($this->ratedCorners($crawler), static fn (string $name): bool => !str_ends_with($name, '(estimated)')), 'the search finds no measured puzzle');
         }
     }
 
@@ -104,6 +110,40 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
 
             self::assertCount(8, $rows);
             $this->assertCorners($isMember ? 8 : 0, $rows, $viewer);
+            self::ensureKernelShutdown();
+        }
+    }
+
+    /**
+     * A seller's own list, on the picture too - and nowhere else on the card
+     */
+    public function testSellerListCards(): void
+    {
+        foreach ($this->viewers() as $viewer => $isMember) {
+            $cards = $this->browser($viewer)->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE)->filter('.offer-card--list');
+            self::assertResponseIsSuccessful();
+
+            self::assertGreaterThan(0, $cards->count());
+            $this->assertCorners($isMember ? $cards->count() : 0, $cards->filter('.offer-picture'), $viewer);
+            self::assertCount(0, $cards->filter('.offer-line .diff-icon'));
+            self::ensureKernelShutdown();
+        }
+    }
+
+    /**
+     * One puzzle alone in its result's window: not rated yet is said too
+     */
+    public function testAResultOfAPuzzleNotRatedYet(): void
+    {
+        foreach ($this->viewers() as $viewer => $isMember) {
+            $browser = $this->browser($viewer);
+            $browser->getContainer()->get(Connection::class)->executeStatement('DELETE FROM puzzle_difficulty');
+            $picture = $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_01)->filter('.pr-puzzle-image');
+            self::assertResponseIsSuccessful();
+
+            self::assertCount(1, $picture);
+            $this->assertCorners($isMember ? 1 : 0, $picture, $viewer);
+            self::assertSame([], $this->ratedCorners($picture));
             self::ensureKernelShutdown();
         }
     }

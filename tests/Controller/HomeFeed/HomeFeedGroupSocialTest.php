@@ -65,6 +65,9 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         self::assertCount(0, $group->filter('#sc-feed-' . $admins), 'Your own row without applause or comments shows a control');
         self::assertSame('true', $group->filter('#sc-feed-' . $fastest . ' button.rx-clap')->attr('aria-pressed'));
         self::assertCount(2, $group->filter('.social-compact'));
+        // "You" beside one's own name, and beside nobody else's
+        self::assertCount(1, $group->filter('.label-pill--you'));
+        self::assertSame('You', trim($group->filter('.hf-compact a[href="/en/player-profile/' . PlayerFixture::PLAYER_ADMIN . '"] + .label-pill--you')->text()));
 
         // The fastest's owner: counts only
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -77,6 +80,7 @@ final class HomeFeedGroupSocialTest extends WebTestCase
         $browser->getCookieJar()->clear();
         $group = $browser->request('GET', '/en/hub')->filter('.hf-card-group');
         self::assertCount(1, $group->filter('.social-compact'), 'A guest sees the control only above 0');
+        self::assertCount(0, $group->filter('.label-pill--you'));
         self::assertStringContainsString('return=/en/hub', (string) $group->filter('#sc-feed-' . $fastest . ' a.rx-clap')->attr('href'));
         self::assertOnlyTheirTimeIds($group);
     }

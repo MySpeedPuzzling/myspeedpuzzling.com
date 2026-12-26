@@ -22097,8 +22097,8 @@ result_photos:
     label: "Fotos des fertigen Puzzles"
     drop: "Fotos hierher ziehen oder"
     choose: "auswählen"
-    add: "Foto hinzufügen"
-    take_photo: "Foto aufnehmen"
+    add: "Neues Foto"
+    take_photo: "Foto machen"
     cover: "Titelbild"
     make_cover: "Als Titelbild verwenden"
     retry: "Tippen, um es erneut zu versuchen"
@@ -22714,7 +22714,6 @@ home_feed:
         empty: "Du folgst noch niemandem. Folge Puzzlern, um ihre fertigen Puzzles hier zu sehen."
         find: "Puzzler finden"
     context:
-        you: "Du"
         following: "Folge ich"
         pair: "Paar"
         team: "Team"

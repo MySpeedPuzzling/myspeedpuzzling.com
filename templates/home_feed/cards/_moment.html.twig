@@ -5,8 +5,8 @@
     a picture (the puzzle has none, or it is still a secret) the same words stand on a low card.
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
-    Inputs: card, row, head_end (the time stamp and ⋯), own (the viewer is one of the people), position (1-based place on
-    Home's first page, null on every later page: those pictures load lazily), leads (the first big card there)
+    Inputs: card, row, head_end (the time stamp and ⋯), position (1-based place on Home's first page,
+    null on every later page: those pictures load lazily), leads (the first big card there)
 #}
 {% if row.puzzleImage is not null %}
     {% set src = row.puzzleImage|thumbnail('puzzle_medium') %}
@@ -43,10 +43,9 @@
         <div class="hf-line-who">
             <span class="hf-people" id="{{ card.domId }}-people">
                 {%- for member in row.members is not empty ? row.members : [row.actor] -%}
-                    {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{% endif %}
+                    {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs', says_you: true}) }}{% endif %}
                 {% endfor %}
                 {% if row.isGroup %}<span class="hf-context">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif %}
-                {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
                 {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
             </span>
             {# A personal best names the pieces in its fact #}

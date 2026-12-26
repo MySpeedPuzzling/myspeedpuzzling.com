@@ -4,7 +4,7 @@
     Inputs:
       - result: PuzzleResultDetail
       - heading (string): element of the puzzle's name - the window's title is an h5, on the full page it is the h1
-      - difficulty_tiers (null|array, optional): members get the tier on the picture's corner
+      - difficulty_tiers (null|array, optional): members get the tier on the picture's corner (empty: not rated yet)
 #}
 {%- set puzzle_url = puzzle_path_from_result(result.puzzleId, result.puzzlingType) -%}
 {%- set links_turbo_frame = '_top' -%}
@@ -21,7 +21,7 @@
             result.puzzleImageRatio
         ) }}
 
-        {% if difficulty_tiers|default(null) is not null %}
+        {% if (difficulty_tiers ?? null) is not null %}
             {{ include('_difficulty_corner.html.twig', {tier: difficulty_tiers[result.puzzleId] ?? null, size: 'sm'}) }}
         {% endif %}
     </a>

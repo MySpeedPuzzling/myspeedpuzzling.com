@@ -345,7 +345,8 @@
             }, with_context = false) }}
         {% endif %}
         </div>
-        {% if logged_user.profile is not null %}
+        {# From two offers on that can be ticked (_listing_card.html.twig): never one's own, never one reserved for somebody else #}
+        {% if logged_user.profile is not null and items|filter(i => i.sellerId != logged_user.profile.playerId and (not i.reserved or i.reservedForPlayerId == logged_user.profile.playerId))|length > 1 %}
             <p class="fs-sm text-muted mt-3 mb-0" data-listing-selection-hint data-testid="marketplace-tick-hint"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'listing_request.marketplace_hint'|trans }}</p>
         {% endif %}
     {% endif %}

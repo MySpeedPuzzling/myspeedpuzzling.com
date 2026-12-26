@@ -7,7 +7,8 @@
 // reading and probing of a photo (identity / nothing).
 //
 // Input on stdin: a JSON list of {html, userAgent, flow} - `html` the rendered <form>; `flow` 'add' = also take a photo,
-// pick four more, save and take one out; 'edit' = take a photo beside the stored cover, make it the cover and save.
+// pick four more, save and take one out; 'edit' = take a photo beside the stored cover, make it the cover and save;
+// 'computer' = with a mouse: drop photos, take them all out again (nothing picked: the wide place to drop, else the tile).
 // One object of observed facts per entry is printed; `order` = the row's items left to right.
 
 import { createRequire, registerHooks } from 'node:module';
@@ -94,11 +95,44 @@ const pick = (input, names) => {
     delete input.files;
 };
 
+async function onAComputer(row, now) {
+    const drop = async (names) => {
+        const event = new window.Event('drop', { bubbles: true, cancelable: true });
+        event.dataTransfer = { types: ['Files'], files: names.map((name) => new window.File(['photo ' + name], name, { type: 'image/jpeg' })) };
+        row.querySelector('.result-photos-tiles').dispatchEvent(event);
+        await settle();
+    };
+    const takeOut = async () => {
+        row.querySelector('li.result-photos-tile .result-photos-remove').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+        await settle();
+    };
+    const facts = { empty: now() };
+
+    // "choose them" had the keyboard: it stays where the next photo is added
+    row.querySelector('[data-result-photos-target="dropzone"] button').focus();
+    await drop(['a.jpg']);
+    facts.one = { ...now(), focus: document.activeElement.closest('li')?.dataset.resultPhotosTarget ?? null };
+    // Dropped on the row, the wide place is gone
+    await drop(['b.jpg', 'c.jpg', 'd.jpg', 'e.jpg']);
+    facts.five = now();
+    await takeOut();
+    facts.four = now();
+
+    for (let i = 0; i < 4; i++) {
+        await takeOut();
+    }
+
+    facts.none = now();
+
+    return facts;
+}
+
 async function run({ html, userAgent: agent, flow }) {
     world.uploads = [];
     document.body.innerHTML = '';
     await settle();
     userAgent = agent;
+    window.matchMedia = (query) => ({ matches: flow === 'computer' && query === '(pointer: fine)' });
     document.body.innerHTML = html;
     await settle();
 
@@ -127,6 +161,10 @@ async function run({ html, userAgent: agent, flow }) {
 
     if (!flow) {
         return facts;
+    }
+
+    if (flow === 'computer') {
+        return { ...facts, ...await onAComputer(row, () => ({ wide: shown(row.querySelector('[data-result-photos-target="dropzone"]')), order: order() })) };
     }
 
     let formChanges = 0;

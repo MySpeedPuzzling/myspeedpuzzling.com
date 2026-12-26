@@ -22713,7 +22713,6 @@ home_feed:
         empty: "Zatím nikoho nesleduješ. Sleduj puzzlery a uvidíš tu jejich složení."
         find: "Najít puzzlery"
     context:
-        you: "Ty"
         following: "Sleduješ"
         pair: "Dvojice"
         team: "Tým"

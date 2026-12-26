@@ -195,7 +195,7 @@
                 <div class="mng-card mng-card--list"><ul class="mng-list" data-ranking-preview-lines>
                     {% for row in preview.rows|filter(row => lines[row.number] is defined)|slice(0, shown) %}
                         {% set who = preview.who[row.number] %}
-                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ row.line.name }}{% if row.line.country %} <span class="fi fi-{{ row.line.country }}" role="img" aria-label="{{ row.line.country|upper|country_name }}"></span>{% endif %}</div>
+                        <li class="mng-row"><div class="mng-row-main"><div class="mng-row-title">{{ row.line.name }}{% if row.line.country %} <span class="fi fi-{{ row.line.country }}" role="img" aria-label="{{ row.line.country|country_label }}"></span>{% endif %}</div>
                             <span class="mng-row-sub">{{ row.line.eventName }} · {{ row.line.day|format_date('medium', timezone: 'UTC') }}{% if row.line.place and row.line.fieldSize %} · {{ 'league_ranking.line.place_of'|trans({'%place%': row.line.place, '%field%': row.line.fieldSize}) }}{% elseif row.line.place %} · {{ 'league_ranking.line.place'|trans({'%place%': row.line.place}) }}{% endif %}{% if row.line.events > 1 %} · {{ 'league_ranking.line.several'|trans({'%count%': row.line.events}) }}{% endif %}</span>
                             <span class="mng-row-sub">{{ who.wait ? 'league_ranking.import.who_waits'|trans : (who.isNew ? 'league_ranking.import.who_new'|trans : 'league_ranking.import.who_joins'|trans({'%name%': who.name})) }}</span></div>
                             <div class="mng-row-aside"><strong>{{ include('league/ranking/_points.html.twig', {points: row.line.points}, with_context: false) }}</strong></div></li>

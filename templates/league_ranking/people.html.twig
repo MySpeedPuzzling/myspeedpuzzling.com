@@ -27,7 +27,7 @@
                         <li class="mng-row{{ merge ? '' : ' mng-row--link' }}">
                             {% if not merge %}<span class="rk-place">{{ person.row.place ?? '–' }}</span>{% endif %}
                             <div class="mng-row-main">
-                                <div class="mng-row-title"><a href="{{ path('ranking_person', {leagueId: league_id, personId: person.id}) }}" class="{{ merge ? '' : 'mng-row-link' }}">{{ person.name }}</a>{% if person.country %} <span class="fi fi-{{ person.country }}" role="img" aria-label="{{ person.country|upper|country_name }}"></span>{% endif %}</div>
+                                <div class="mng-row-title"><a href="{{ path('ranking_person', {leagueId: league_id, personId: person.id}) }}" class="{{ merge ? '' : 'mng-row-link' }}">{{ person.name }}</a>{% if person.country %} <span class="fi fi-{{ person.country }}" role="img" aria-label="{{ person.country|country_label }}"></span>{% endif %}</div>
                                 <span class="mng-row-sub">{{ 'league_ranking.people.lines'|trans({'%count%': person.lines}) }}{% if person.row is null %} · {{ 'league_ranking.people.not_in_period'|trans }}{% endif %}</span>
                             </div>
                             <div class="mng-row-aside">

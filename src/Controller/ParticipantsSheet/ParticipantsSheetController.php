@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Intl\Countries;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -147,8 +146,7 @@ final class ParticipantsSheetController extends AbstractController
     {
         $countries = [];
         foreach (CountryCode::cases() as $country) {
-            $code = strtoupper($country->name);
-            $countries[$country->name] = Countries::exists($code) ? Countries::getName($code, $locale) : $country->value;
+            $countries[$country->name] = $country->localizedName($locale);
         }
 
         $collator = new \Collator($locale);

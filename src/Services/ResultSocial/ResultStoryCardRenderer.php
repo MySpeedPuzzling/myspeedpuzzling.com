@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardFonts;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\ResultImageJpeg;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -102,7 +103,7 @@ readonly final class ResultStoryCardRenderer
     private function meta(Imagick $card, ResultStoryFacts $facts, string $locale, float $left, float $baseline, float $maxWidth): void
     {
         $color = 'rgba(255,255,255,0.9)';
-        $pieces = $this->trans('share_card.pieces', $locale, ['%count%' => number_format($facts->piecesCount, 0, '', ' ')]);
+        $pieces = $this->trans('share_card.pieces', $locale, ['%count%' => PlainNumber::format($facts->piecesCount, $locale)]);
         PuzzledCardFonts::annotate($card, $pieces, PuzzledCardFonts::REGULAR, 38, $color, $left, $baseline);
 
         if ($facts->brandName === '') {
@@ -417,7 +418,7 @@ readonly final class ResultStoryCardRenderer
             ? (string) (new \NumberFormatter($locale, \NumberFormatter::ORDINAL))->format($rank)
             : (string) $rank;
 
-        return $this->trans('share_card.rank', $locale, ['%rank%' => $place, '%total%' => number_format($total, 0, '', ' ')]);
+        return $this->trans('share_card.rank', $locale, ['%rank%' => $place, '%total%' => PlainNumber::format($total, $locale)]);
     }
 
     /**

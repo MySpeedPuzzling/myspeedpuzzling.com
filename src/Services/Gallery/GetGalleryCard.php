@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\Card\PhotoCollageCard;
 use SpeedPuzzling\Web\Value\CardKind;
 use SpeedPuzzling\Web\Value\GallerySource;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -68,7 +69,7 @@ readonly final class GetGalleryCard
                 $this->translator->trans('gallery.card.photos', ['%count%' => $facts->photos], locale: $locale),
                 $this->translator->trans('gallery.card.puzzles', ['%count%' => $facts->puzzles], locale: $locale),
             ]),
-            $this->translator->trans('gallery.card.pieces', ['%count%' => $facts->pieces, '%pieces%' => number_format($facts->pieces, 0, '.', ' ')], locale: $locale),
+            $this->translator->trans('gallery.card.pieces', ['%count%' => $facts->pieces, '%pieces%' => PlainNumber::format($facts->pieces, $locale)], locale: $locale),
         ];
 
         return $this->photoCollageCard->draw($this->photos($facts), $title, $lines);

@@ -330,12 +330,21 @@ export function placeParts(entry, onlineLabel, locale) {
     };
 }
 
+// The names the server writes shorter in English (CountryCode::SHORT_ENGLISH_NAMES)
+const SHORT_ENGLISH_NAMES = { HK: 'Hong Kong', MO: 'Macao', MM: 'Myanmar', PS: 'Palestine' };
+
 /**
  * A country's name in the page's language ("ca" → "Canada" / "Kanada"), null when the browser cannot tell
  */
 export function countryName(code, locale) {
+    const region = String(code).toUpperCase();
+
+    if (region in SHORT_ENGLISH_NAMES && String(locale).startsWith('en')) {
+        return SHORT_ENGLISH_NAMES[region];
+    }
+
     try {
-        return new Intl.DisplayNames([locale], { type: 'region' }).of(String(code).toUpperCase()) ?? null;
+        return new Intl.DisplayNames([locale], { type: 'region' }).of(region) ?? null;
     } catch {
         return null;
     }

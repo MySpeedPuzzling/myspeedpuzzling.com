@@ -13315,7 +13315,7 @@ puzzle_tags:
 insights:
     estimate:
         for_you: "%time% pour toi"
-        likely: "Probable pour vous"
+        likely: "Probable pour toi"
         community_time: "Habituellement ≈ %time%"
         none: "Pas encore assez de données pour ta propre estimation."
         tier_estimated: "%tier% (estimé)"

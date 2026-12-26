@@ -53,7 +53,7 @@ something:
   small lists, and there are two signs for "private".
 - **Turned down:** the crossed eye (ours: our sign for hidden, clear when small).
 
-### A player without a photo (`noph`, `cface`, 25 December, live; in messages being built)
+### A player without a photo (`noph`, `cface`, 25 December, live)
 
 - **What:** the whole flag, everywhere; the first letter only where no country is known.
 - **Why this one:** ours: people know the flags from every list, so only the few other places change. **Turned down:** letter

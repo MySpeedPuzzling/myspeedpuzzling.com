@@ -22,8 +22,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** the big card has its picture at the side, the words in the room beside it.
 - **The problem:** Jan, after seeing the first version live: on a computer it took far too much space, and on a phone the
   light lay under the words.
-- **Why this one:** ours, under his general yes. The picture stays big and keeps its light, the card is about half as tall,
-  no light lies under a word.
+- **Why this one:** ours. The picture stays big and keeps its light, the card is about half as tall, no light lies under a
+  word. Built under his general yes, picked by himself on 26 December.
 - **Turned down:** a strip of light (festive, but a lot of colour in a white feed); a row with a larger picture, or no card
   at all.
 - **Open again when:** the feed looks dull again.
@@ -264,7 +264,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### An event in a list (`evl`, 24 December, live)
 
 - **What:** the date first, days left and labels under the whole name.
-- **Why this one:** ours, under his general yes. People look down the dates like in a calendar.
+- **Why this one:** ours. People look down the dates like in a calendar. Built under his general yes, picked by himself on
+  26 December.
 - **Turned down:** the picture first (many events have none); only words (without dates on the left a month is hard to look
   through).
 
@@ -274,7 +275,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
   **Lost:** the big colour; many rounds slide.
 
-### Insights: the questions at the top (`insq`, 25 December, being built)
+### Insights: the questions at the top (`insq`, 25 December, live)
 
 - **What:** one line, "Questions this page answers", that opens.
 - **Why this one:** ours. Fifteen buttons looked like filters and filtered nothing, and a phone showed one and a half of

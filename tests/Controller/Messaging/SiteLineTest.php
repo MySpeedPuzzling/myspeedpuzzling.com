@@ -65,7 +65,7 @@ final class SiteLineTest extends WebTestCase
         $card = $this->siteLine($browser, $item->player, 'en')->filter('.chat-site-card');
 
         self::assertCount(1, $card->filter('.puzzle-row-picture'));
-        self::assertStringContainsString($item->puzzle->name . ' · ' . $item->price, $card->text());
+        self::assertStringContainsString($item->puzzle->name . ' · £' . $item->price, $card->text());
         self::assertStringNotContainsString('pieces', $card->text());
 
         // Sold: the listing is gone

@@ -85,6 +85,22 @@ line about signing in), the box `.puzzle-more` (the chips, what they open, the l
 misses, the moderators' row), everybody's times, in the apps the tips and questions. The two columns give up their boxes there (`display: contents`)
 and `order` sorts their parts; the markup is the same on every width. The line about what is missing: `puzzles-needing-improvement.md` "Puzzle page hint".
 
+**Known, left as it is (2026-12-26): the keyboard and screen readers follow the markup**, so on a phone they meet the chips (two or
+three stops) before the switch and my card. In my card they meet my best before the prediction shown above it, because the parts
+keep one order (above). What was looked at, on a small model of the page:
+
+- *Moving the chips in the markup.* The phone wants head, switch, my card, chips, everybody; the computer wants head, chips, then
+  the right column. One markup cannot be both. The best grid for the phone's order also drops the chips on a computer as soon as my
+  card is taller than the left column. The chips would have to stand in `PuzzleTimes` as `data-live-ignore`, which the apps'
+  refresh in place leaves alone: photo count and questions could go stale.
+- *A script that moves the box below 992 px.* Not tried: a re-render, the apps' refresh and Turbo's cached copy could each lose or
+  double it.
+- *CSS `reading-flow`.* Not in WebKit (27.2), so nothing on an iPhone. In Chromium it puts the parts of my card right, but does not
+  carry the chips past the switch, because the two columns give up their boxes.
+
+What would change it: `reading-flow` in WebKit. My card is then one line of CSS; the chips need it to work across
+`display: contents` too.
+
 **A few times**: with one to four of them (`PuzzleTimes::MANY_TIMES` = 5, counted before the filters) there is only the list - no
 median, average, filters or chart. A filter that leaves so few does the same (`hasNumbers()`), but it keeps its pills, so there is
 always a way out.

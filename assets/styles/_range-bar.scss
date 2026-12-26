@@ -14,6 +14,8 @@ $rb-mint-text: $success-ink;
     --flag: #{$rb-mint-text};
     container-type: inline-size;
     position: relative;
+    // Its layers stay inside: the puzzle page's button over the whole prediction (.est-card__more) would lie under the box
+    isolation: isolate;
     height: calc(var(--box) + 21px);
     margin: .75rem 0 .5rem;
     font-variant-numeric: tabular-nums;

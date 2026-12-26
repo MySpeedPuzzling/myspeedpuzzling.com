@@ -208,7 +208,7 @@ final class PlayerStatisticsTest extends WebTestCase
         $clock = $this->clock();
         self::assertInstanceOf(MockClock::class, $clock);
 
-        self::assertSame(['October 2026', 'vs 1–14 September'], $this->month($client));
+        self::assertSame(['October 2026', "vs 1–\u{2060}14\u{00A0}September"], $this->month($client));
 
         // The 1st of a month: one day against one day
         $this->seedRelaxSolve(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01, '2026-09-01 12:00:00');

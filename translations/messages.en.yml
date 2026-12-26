@@ -2265,7 +2265,7 @@ statistics:
             all: "of all time"
         vs: "vs %period%"
         vs_days_before: "vs the day before|vs the %count% days before"
-        vs_month_so_far: "vs 1–%day% %month%"
+        vs_month_so_far: "vs 1–\u2060%day%\u00a0%month%"
         vs_year_so_far: "vs same time %year%"
         delta:
             up: "Up"

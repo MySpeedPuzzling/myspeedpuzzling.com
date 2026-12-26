@@ -127,7 +127,8 @@ something:
 
 ### Dates and the time of day in English (`wrd`, 26 December, live)
 
-- **What:** "8 Oct 2026", in lists of this year "8 Oct"; "19:30". A full month stays full: "8 October 2026".
+- **What:** his pick: "8 Oct 2026", this year "8 Oct"; "19:30". A full month stays full: "8 October 2026". Today the year is
+  left out only where it was before (`docs/TODO.md`).
 - **Why this one:** ours: 08.10. is August for an American and October for a European. Other languages keep their own way.
 - **In code:** British English for dates, one place decides: `DateLocale` (Twig's `format_date` asks it) and
   `date_locale.js`; `ShortDate` where a language writes numbers. The pages of online events follow after February

@@ -73,7 +73,9 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertGreaterThanOrEqual(3, $bar->filter('.range-bar__zone')->count());
         self::assertCount($bar->filter('.range-bar__zone--wow')->count(), $bar->filter('.range-bar__limit--fast'));
         self::assertCount(0, $bar->filter('.range-bar__flag'));
-        // What it rests on is one tap away
+        // What it rests on is one tap away, on the time too: the button follows the bar, whose layers stay inside it
+        self::assertCount(1, $card->filter('.range-bar ~ button[data-testid="estimate-card-more"]'));
+        self::assertStringContainsString('isolation: isolate;', (string) file_get_contents(__DIR__ . '/../../assets/styles/_range-bar.scss'));
         self::assertMatchesRegularExpression('/^Your (pace and|own) .*solve/', (string) $card->filter('button[data-testid="estimate-card-more"]')->attr('data-estimate-sheet-basis-value'));
         self::assertDoesNotMatchRegularExpression('/\d+ in \d+|half of/', $card->text());
         // The panel has no prediction of its own - one time per puzzle on the page

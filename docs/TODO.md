@@ -95,9 +95,7 @@ that would otherwise be forgotten. Newest section on top.
 ## Puzzle page (`docs/features/puzzle-page.md` "My card first", 2026-12-26)
 - [ ] A result of one's own that waits for its verification is said nowhere in one's card, only a missing place hints at it. It was in the drawing's table, not in a picture
 - [ ] `.lb-mine` and `.lb-relax-faces` in `_leaderboard.scss` have no user left, and `.my-attempts-fold` there is undone by `_puzzle-me.scss`: remove all three with the next change of the standings embed (it shares the file)
-- [ ] Below 992 px the order is CSS only: Tab and screen readers go head, chips, then back up to the switch, the card and the list (one jump back). The chips
-  would have to stand inside the Live component, between the card and the list, where a re-render touches their open panels. `reading-flow: flex-visual`
-  does not help, the parts stand in `display: contents` boxes (tried in Chrome 159)
+- [ ] When WebKit has `reading-flow`: put the keyboard's order right on a phone (chips, switch, my card). Until then left on purpose, the doc says what was tried
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 

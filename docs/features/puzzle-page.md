@@ -62,7 +62,7 @@ best and my times stand left, the prediction right (`--two`).
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
   sentence about the collection, are in the window a tap opens - the one of the lists.
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
-  row on top. Nothing of the viewer's and nothing to predict: no card.
+  row above them. Nothing of the viewer's and nothing to predict: no card.
 
 **The order on a phone and a tablet** (`_puzzle-page-head.scss`, below 992 px): head, switch, my card (a guest: the numbers and the
 line about signing in), the box `.puzzle-more` (the chips, what they open, the moderators' row, the hint about what the puzzle
@@ -113,7 +113,8 @@ The other ways to change something (⋯, dialogs) draw the switches and pills an
 ## Guards
 
 `PuzzleTogglesTest` (every tap, Undo and refusal), `PuzzleTimesLeaderboardLimitTest` (the place and the filters, a few times, the
-guest), `PersonalEstimatesDisplayTest` (whose best leads), `MembersOnlyCanaryTest` (no value behind a lock), `SecretPuzzleRoutesTest`,
+guest), `PersonalEstimatesDisplayTest` (whose best leads), `MembersOnlyCanaryTest` (no value behind a lock),
+`BlocklistCanaryTest` and `PrivateProfileCanaryTest` (who counts in the viewer's place), `SecretPuzzleRoutesTest`,
 `PuzzleDetailControllerTest`, `PuzzleDetailQueryBudgetTest` (the page's statements), `SharingButtonsTest`, `PuzzleQaTest`,
 `ResultPhotosGridTest`, `ProgressionPagesTest` (the XP). A guest's page is the same for every guest: the shared cache
 keeps it.

@@ -303,6 +303,9 @@ final class MembersOnlyCanaryTest extends WebTestCase
         self::assertNotSame('', $difficulty);
         self::assertGreaterThan(0, $member->filter('[' . self::CHART_VALUE . ']')->count(), 'control: a member gets the chart');
         self::assertCount(0, $member->filter('[data-members-glass]'), 'a member sees no lock');
+        // How the prediction compares with the own best travels with the live component: a word about a prediction too
+        $outlook = 'ownBestOutlook&quot;:&quot;';
+        self::assertStringContainsString($outlook, (string) $browser->getResponse()->getContent(), 'control: a member gets it');
 
         $locks = [
             'free player' => ['prediction', 'puzzle_insights', 'own_tries', 'puzzle_times'],
@@ -323,6 +326,8 @@ final class MembersOnlyCanaryTest extends WebTestCase
             self::assertStringNotContainsString($prediction, $html, $viewer);
             self::assertStringNotContainsString($difficulty, $html, $viewer);
             self::assertStringNotContainsString(self::CHART_VALUE, $html, $viewer);
+            self::assertStringNotContainsString($outlook, $html, $viewer);
+            self::assertCount(0, $crawler->filter('[data-outlook], [data-testid="estimate-card-own-best"], [data-testid="estimate-card-more"]'), $viewer);
             self::assertEqualsCanonicalizing($expected, $crawler->filter('[data-members-glass]')->each(static fn (Crawler $lock): string => (string) $lock->attr('data-members-glass')), $viewer);
             self::assertCount(count($expected), $crawler->filter('.members-glass--low'), "{$viewer}: low cards, the page's one button is \"Add solving\"");
         }

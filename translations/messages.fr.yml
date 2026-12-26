@@ -19541,7 +19541,7 @@ native_app:
         # Short labels of the menu sheet's compact tiles and chips, where the page's own name is long
         short:
             activity_calendar: "Calendrier d'activité"
-            favorite_puzzlers: "Personnes que vous suivez"
+            favorite_puzzlers: "Personnes suivies"
             artists: "Artistes de puzzles"
             latest_times: "Derniers temps"
             brands: "Marques"

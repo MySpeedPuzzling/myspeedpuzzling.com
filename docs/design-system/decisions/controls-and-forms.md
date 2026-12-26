@@ -208,10 +208,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan. A white one over the whole width did not read as a button, a red one stood out too much and gets
   tapped by mistake; without it people are stuck.
 
-### Collections in the add form without a membership (`pcol`, 26 December, being built)
+### Collections in the add form without a membership (`pcol`, 26 December, live)
 
 - **What:** only the main collection, with the way to the membership. **Why this one:** ours: it was meant so and had broken.
   Nobody loses a collection or a puzzle.
+- **The same everywhere a puzzle goes into an own collection:** the puzzle page, a whole box, "Move to…". On the page of an own
+  collection "Add puzzle" stays, with the lock, and opens the members window. Taking a puzzle out never needs a membership.
 
 ## Windows and the page around them
 

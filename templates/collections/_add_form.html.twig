@@ -15,7 +15,7 @@
         {% if open_collection_id|default('') is not empty %}<input type="hidden" name="collection_id" value="{{ open_collection_id }}">{% endif %}
         {{ include('puzzle/_box_choice.html.twig', {boxes: boxes|default([]), chosen: chosen_box|default(null), puzzle: puzzle, only_box: context == 'box', question: 'puzzle_box.choice.have'}, with_context = false) }}
         {% if not has_active_membership %}
-            {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal}, with_context = false) }}
+            {{ include('collections/_main_collection_only.html.twig', {form: form, in_modal: in_modal, sends: system_collection_id}, with_context = false) }}
         {% else %}
             {# Member: one-tap chips (default first) above the collection selector with autocomplete #}
             {{ include('collections/_collection_quick_pick.html.twig', {

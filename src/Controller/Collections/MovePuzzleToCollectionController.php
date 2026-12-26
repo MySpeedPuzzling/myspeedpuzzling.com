@@ -123,6 +123,7 @@ final class MovePuzzleToCollectionController extends AbstractController
         $form = $this->createForm(CollectionPuzzleActionFormType::class, $formData, [
             'collections' => $collectionChoices,
             'collection_looks' => CollectionLook::pickerLooks($collections, $loggedPlayer),
+            'has_active_membership' => $hasActiveMembership,
         ]);
         $form->handleRequest($request);
 
@@ -140,13 +141,6 @@ final class MovePuzzleToCollectionController extends AbstractController
 
             // Check if we need to create a new collection
             if ($targetCollectionId !== null && Uuid::isValid($targetCollectionId) === false) {
-                // Check if user has active membership to create collections
-                if ($hasActiveMembership === false) {
-                    $this->addFlash('warning', $this->translator->trans('collections.membership_required.toast'));
-
-                    return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
-                }
-
                 // Generate new UUID for the collection
                 $newCollectionId = Uuid::uuid7()->toString();
 
@@ -236,7 +230,7 @@ final class MovePuzzleToCollectionController extends AbstractController
             }
         }
 
-        // Handle GET - show modal/form
+        // The modal/form: to fill in, or refused with everything still in it
         $templateParams = [
             'puzzle' => $puzzle,
             'form' => $form,

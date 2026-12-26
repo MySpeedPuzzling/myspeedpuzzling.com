@@ -11,7 +11,8 @@
                     ({kind: 'new'}, {label: …, attributes: {…}})
       facts         list of texts or markup, one quiet line under the name: whose, how many, private or public. Empty ones are left out
       buttons       list, the most used first, at most three; empty ones are left out. Each one:
-                      label, icon ([name, look] of our own set, or the name of a control's Bootstrap icon)
+                      label, icon ([name, look] of our own set, or the name of a control's Bootstrap icon). ['lock'] = for
+                      members only: a screen reader hears it after the label, and the lock stays on the narrowest phones
                       url (without it a <button>), attr ({name: value}), class (a page's hook, never a look)
                       count (a number after the words), badge ("New", over the corner)
                       html: a shared button's own markup (`btn btn-outline-secondary`) from a `set` block - its label and icon
@@ -39,7 +40,7 @@
 {%- endmacro -%}
 {%- macro button(button, folds) -%}
     {%- set tag = button.url is defined ? 'a' : 'button' -%}
-    <{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>
+    <{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}{% if button.icon|default('') is iterable and button.icon[0] == 'lock' %}<span class="visually-hidden"> ({{ 'membership.members_exclusive_short'|trans }})</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>
 {%- endmacro -%}
 {%- if hidden and shown_facts is empty and shown_buttons is empty and shown_menu is empty -%}
 <h1 class="visually-hidden">{{ title }}</h1>

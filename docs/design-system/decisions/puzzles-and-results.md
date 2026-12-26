@@ -46,7 +46,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   lower).
 - **The order of the page below it:** the next entry.
 
-### The order of the puzzle page (`pord`, 26 December, being built)
+### The order of the puzzle page (`pord`, 26 December, live)
 
 - **What:** what is about me comes first, in one card: what is likely for me, my best with my place, all my times. Then the
   chips (Insights, tips, Details), then everybody's times. A guest gets everybody's numbers in place of the card.
@@ -64,7 +64,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### What the puzzle page asks for (`himp`, 26 December, being built)
+### What the puzzle page asks for (`himp`, 26 December, live)
 
 - **What:** one quiet line under the chips for everybody signed in: "The barcode is missing. Got the box? Scan it". One thing at a
   time, nothing while a suggestion waits.
@@ -74,12 +74,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** Details saying "barcode missing" from outside; asking only people who have the box, and once more after a saved
   result; both together.
 
-### A puzzle with one to four times (`few`, 26 December, being built)
+### A puzzle with one to four times (`few`, 26 December, live)
 
 - **What:** only the times. No median, average, filters or chart until there are five.
 - **Why this one:** ours. A median of two times says little, and most puzzles have so few; the list comes up.
 
-### The locked chart on a puzzle (`pordq` lock, 26 December, being built)
+### The locked chart on a puzzle (`pordq` lock, 26 December, live)
 
 - **What:** a low card, still a look through the glass with made-up data.
 - **Why this one:** ours. The big one pushed the list down on every visit. **Lost:** perhaps fewer people notice it.
@@ -238,7 +238,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the word "fastest", your own column is pale pink, "fastest of 13 tries" is behind a tap on the time.
 - **Why this one:** Jan: the date matters, people look when somebody did it, and an old result has probably got better
   since; and the fastest of a row should stand out.
-- **The puzzle's column** (being built): on a computer it takes up to 36 % of the table, on a phone a name has up to three
+- **The puzzle's column** (live): on a computer it takes up to 36 % of the table, on a phone a name has up to three
   lines. Names were cut while the people's columns stood half empty.
 - **Turned down:** the table without dates; the same cells without the green field; coloured cells explained by a legend under
   the table (as it was).
@@ -363,7 +363,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the picture first (many events have none); only words (without dates on the left a month is hard to look
   through).
 
-### The next date of a series (`nxt`, `dnxt`, 26 December, being built)
+### The next date of a series (`nxt`, `dnxt`, 26 December, live)
 
 - **What:** the white card with the label "Next" in a coral line, the same in person and online. "Your events" at the top of
   the events page are white cards too.

@@ -1,7 +1,7 @@
 image_invalid_mime_type: "Bitte gib eine Datei in einem gültigen Bildformat ein. Unterstützt werden: jpg, jpeg, gif, png, webp, heic, heif, avif"
 puzzling_time_format: "Bitte gib die Zeit im Format HH:MM:SS oder MM:SS ein"
 player_code: "Der Spielercode darf nur Buchstaben und Zahlen enthalten, ohne Sonderzeichen oder Leerzeichen."
-competition_referees_choose_player: "Wählen Sie mindestens einen Spieler aus."
+competition_referees_choose_player: "Wähle mindestens einen Spieler aus."
 
 competition_date_to_before_date_from: "Das Enddatum darf nicht vor dem Startdatum liegen."
 competition_registration_closes_before_opens: "Die Anmeldung kann nicht schließen, bevor sie öffnet."
@@ -18,19 +18,19 @@ puzzle_names:
     name_too_long: "Ein Name darf höchstens {{ limit }} Zeichen lang sein."
     too_many_names: "Ein Puzzle kann höchstens %limit% weitere Namen haben."
 competition_teams:
-    name_too_long: "„%name%“ ist zu lang für einen Teamnamen (%length% Zeichen, höchstens %max%). Schreiben Sie jedes Team in eine eigene Zeile."
-    too_many: "Sie können höchstens %max% Teams auf einmal hinzufügen."
+    name_too_long: "„%name%“ ist zu lang für einen Teamnamen (%length% Zeichen, höchstens %max%). Schreib jedes Team in eine eigene Zeile."
+    too_many: "Du kannst höchstens %max% Teams auf einmal hinzufügen."
 admin:
     moderators:
-        choose_player: "Wählen Sie mindestens einen Spieler aus."
+        choose_player: "Wähle mindestens einen Spieler aus."
 private_profile_viewers:
     choose_player: "Wähle mindestens einen Spieler."
 collection_sharing:
     choose_player: "Wähle mindestens einen Spieler."
 organization_fields:
-    social_links_too_many: "Fügen Sie höchstens {{ limit }} Links hinzu."
+    social_links_too_many: "Füge höchstens {{ limit }} Links hinzu."
     social_link_invalid: "{{ value }} ist keine Webadresse (http:// oder https://)."
-    team_too_many: "Das Team kann außer Ihnen höchstens {{ limit }} Personen haben."
+    team_too_many: "Das Team kann außer dir höchstens {{ limit }} Personen haben."
 add_editions:
     dates_invalid: "Einige Termine können nicht gelesen werden – wähle sie im Kalender oder gib sie so ein: 2026-10-05."
     dates_missing: "Wähle mindestens einen Termin."

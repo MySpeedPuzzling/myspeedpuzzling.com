@@ -23,7 +23,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** coral only in the card: always the one that really does it, but at the top nothing calls you to register.
   As before: two coral ones and an orange one, and the top one stayed coral even when you were registered.
 
-### "Registration" while nobody can register (`regc`, 26 December, being built)
+### "Registration" while nobody can register (`regc`, 26 December, live)
 
 - **What:** the same word at the same place, only white: before registration opens, after it closes, and where no round is
   on offer. On the day it opens it turns coral. The series' next date too, for events online and in person.
@@ -55,7 +55,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
 
-### Start and Stop of the stopwatch (`swc`, 26 December, being built)
+### Start and Stop of the stopwatch (`swc`, 26 December, live; being built: online events and the round stopwatch, after 28 February)
 
 - **What:** Start green, Stop red as before, both darker (`$success-button`, `$danger-button`): the two colours of the drawing
   he picked. Your own stopwatch only: the pages of an online event and the organisers' round stopwatch follow in March.
@@ -67,7 +67,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The moderators' pages** have the same green for "Approve", for the same reason (white was 1.9 to 1). Their orange buttons keep the
   light orange with dark words, as time verification already had it (white was 1.9 to 1, dark is 6.4).
 
-### Reset of the stopwatch (`rst`, 26 December, being built)
+### Reset of the stopwatch (`rst`, 26 December, live)
 
 - **What:** Reset asks first, in our own window on the web, in the system's box in the apps, with the same words.
 - **The problem:** on the web the measured time was gone with one tap, with no way to get it back. The apps asked already.
@@ -92,7 +92,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   everywhere (you start at the top each time).
 - **Use something else when:** the pages have addresses search engines know (a brand's puzzles): then "‹ Page 3 of 24 ›".
 
-### Back to top (`sms`, 26 December, being built)
+### Back to top (`sms`, 26 December, live)
 
 - **What:** the same word at the end of the list, big enough to hit, with an arrow, quiet and dark. **Why this one:** ours.
 - **Turned down:** a round button that follows you: it lies on the pictures and close to the bar at the bottom.
@@ -148,7 +148,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   (your table may stand far down); small buttons in lines (every name in sight, but with many still half a phone).
 - **Use something else when:** the table stands on a club's own website: there the names stay in sight.
 
-### What is chosen (`chos`, `epil`, 25 and 26 December, being built; in the picture editor live)
+### What is chosen (`chos`, `epil`, 25 and 26 December, live)
 
 - **What:** one coral line of 2 px everywhere, a thin white gap before it on colours and pictures, no pale glow.
 - **The problem:** the line differed from page to page, and the picture editor had the site's only dark pills.
@@ -261,7 +261,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   look for one.
 - **Lost:** before you tap the field, nothing says that you may type a new brand.
 
-### A picker without the cursor, and after a refused save (26 December, being built)
+### A picker without the cursor, and after a refused save (26 December, live; being built: online events, after 28 February)
 
 - **What:** a picker of one thing is as high without the cursor as with it. Saved without a brand or a puzzle, the cursor is in the
   field and its list stays shut until a tap or a key.

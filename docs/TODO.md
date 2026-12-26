@@ -1937,6 +1937,8 @@ Candidates for work of their own - none is part of the import. What each is and 
   result (page and modal) and "Your copy" of a collection puzzle: tap targets, the lit stars, "No rating", keyboard
 - [ ] The `collections.edit_comment.*` keys are unused since "Your copy" replaced the "Edit comment" page (home
   collection S1) - remove them from the 6 locales with the locales pass
+- [ ] `competition_teams.name_too_long` and `competition_teams.too_many` in `validators.*.yml` are unused since the
+  participants spreadsheet replaced the pasted list of teams (#248) - remove them from the 6 locales with the locales pass
 - [ ] In a real browser again after the review round (2026-11-14): the values form saved from the modal over the
   full-page result (the modal closes, the page refreshes with the flash) and from inside the result detail's own
   modal (the detail comes back with the new values); the 44 px button of the result block
@@ -4140,6 +4142,7 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] March 2027: the online rounds' settings get the shared end of a form, too: take `old_end` out of `organizer/_edit_row.html.twig` and out of the embeds in `online_rounds/` and `online_advance/`.
 - [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
 - [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes.
+- [ ] After 28 February 2027: the coral lift of the outline buttons on the pages of a live round (`$soft-lift` in `components/_buttons.scss`) goes.
 
 ## Lines from the site in a conversation (`templates/messaging/_system_message_bubble.html.twig`, 2026-12-25)
 

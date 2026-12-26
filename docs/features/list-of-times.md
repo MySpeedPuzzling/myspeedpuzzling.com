@@ -46,7 +46,8 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 - Zeros at the start of a time stay, a gap has none: `puzzlingTime` for a time, `plainTime` for a gap or a difference, also in
   the goal on Records, "All my times", Compare and Insights.
 - **The skill tier after a name is for members.** Nobody else sees a sign in its place, the player's card (a tap on the name)
-  offers it once. Rounds of online events keep the lock (`lock_tier`, `docs/TODO.md`).
+  offers it once. Nor does a member beside a player who opted out of rankings. Rounds of online events keep the lock
+  (`lock_tier`, `docs/TODO.md`).
 - Without a place: an unfinished result says its pieces where the time stands (under their own line at the end), a relax solve
   its day (`times-list-days`; the list is as white as the others, the cup and the title say what it is).
 

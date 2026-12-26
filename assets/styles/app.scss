@@ -1565,11 +1565,10 @@ html.native-app .global-search-shown .global-search-overlay {
 }
 
 // Puzzle picker drumroll: thumbnails cycle slot-machine style and stop on the chosen puzzle.
-// --picker-progress (0..1, set by the controller) drives the glow ring that builds up over the spin.
+// Nothing is chosen while it spins; what is drawn gets the coral line of what is chosen ($ring-chosen).
 .puzzle-picker-draw {
     cursor: pointer;
     user-select: none;
-    --picker-progress: 0;
 }
 
 .puzzle-picker-draw-frame {
@@ -1582,9 +1581,7 @@ html.native-app .global-search-shown .global-search-overlay {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow:
-        0 0 0 calc(var(--picker-progress) * 6px) rgba(254, 105, 106, calc(var(--picker-progress) * 0.55)),
-        0 0.5rem 1.25rem rgba(0, 0, 0, 0.12);
+    box-shadow: $shadow-card-big;
     transition: transform 0.11s ease-out, box-shadow 0.25s ease-out;
     animation: puzzle-picker-sway 2.6s ease-in-out infinite;
 
@@ -1615,11 +1612,11 @@ html.native-app .global-search-shown .global-search-overlay {
 
 .puzzle-picker-draw.is-done .puzzle-picker-draw-frame {
     animation: puzzle-picker-pop 0.55s ease-out;
-    box-shadow: 0 0 0 5px #fe696a, 0 0 1.5rem rgba(254, 105, 106, 0.45), 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12);
+    box-shadow: $ring-chosen, $shadow-card-big;
 }
 
 .puzzle-picker-draw.is-done .puzzle-picker-draw-caption {
-    color: $primary;
+    color: $primary-ink;
     animation: puzzle-picker-fade-up 0.35s ease-out;
 }
 

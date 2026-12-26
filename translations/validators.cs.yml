@@ -1,7 +1,7 @@
 image_invalid_mime_type: "Prosím vlož soubor s obrázkem ve správném formátu. Podporované jsou: jpg, jpeg, gif, png, webp, heic, heif, avif"
 puzzling_time_format: "Prosím zadej čas ve formátu HH:MM:SS nebo MM:SS"
 player_code: "Kód hráče musí obsahovat pouze písmena a číslice bez speciálních znaků nebo mezer"
-competition_referees_choose_player: "Vyberte alespoň jednoho hráče."
+competition_referees_choose_player: "Vyber alespoň jednoho hráče."
 
 competition_date_to_before_date_from: "Datum konce nemůže být před datem začátku."
 competition_registration_closes_before_opens: "Registrace se nemůže uzavřít dřív, než se otevře."
@@ -18,19 +18,19 @@ puzzle_names:
     name_too_long: "Název může mít nejvýše {{ limit }} znaků."
     too_many_names: "Puzzle může mít nejvýše %limit% dalších názvů."
 competition_teams:
-    name_too_long: "„%name%“ je na název jednoho týmu příliš dlouhé (%length% znaků, nejvýše %max%). Každý tým napište na samostatný řádek."
+    name_too_long: "„%name%“ je na název jednoho týmu příliš dlouhé (%length% znaků, nejvýše %max%). Každý tým napiš na samostatný řádek."
     too_many: "Najednou lze přidat nejvýše %max% týmů."
 admin:
     moderators:
-        choose_player: "Vyberte alespoň jednoho hráče."
+        choose_player: "Vyber alespoň jednoho hráče."
 private_profile_viewers:
     choose_player: "Vyber alespoň jednoho hráče."
 collection_sharing:
     choose_player: "Vyber alespoň jednoho hráče."
 organization_fields:
-    social_links_too_many: "Přidejte nejvýše {{ limit }} odkazů."
+    social_links_too_many: "Přidej nejvýše {{ limit }} odkazů."
     social_link_invalid: "{{ value }} není webová adresa (http:// nebo https://)."
-    team_too_many: "Tým může mít kromě vás nejvýše {{ limit }} lidí."
+    team_too_many: "Tým může mít kromě tebe nejvýše {{ limit }} lidí."
 add_editions:
     dates_invalid: "Některé termíny nelze přečíst – vyber je v kalendáři nebo je napiš ve tvaru 2026-10-05."
     dates_missing: "Vyber alespoň jeden termín."

@@ -223,6 +223,14 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSameSize($member->filter('.times-people a.lb-name'), $guest->filter('.times-people a.lb-name'));
         self::assertCount(0, $guest->filter('.times-people .rank-icon'));
         self::assertCount(0, $free->filter('.times-people .rank-icon'));
+
+        // A player who opted out of rankings has no sign either, a lock would say "pay for it" to somebody who has paid
+        self::assertCount(1, $member->filter('#leaderboard-row-' . PlayerFixture::PLAYER_REGULAR . ' .rank-icon'));
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $row = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler()->filter('#leaderboard-row-' . PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(1, $row->filter('.times-people a.lb-name'));
+        self::assertCount(0, $row->filter('.times-people .rank-icon'));
     }
 
     public function testNoButtonsWhenEveryRowFits(): void

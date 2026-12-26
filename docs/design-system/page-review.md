@@ -9,7 +9,7 @@ users are already used to our design".
 1. **One component at a time** (a feed card, a button, a switch), never a whole page at once.
 2. The lab shows today's version and two or three variants with real puzzles, as the web, the iPhone app and the Android app,
    and all picks together on whole screens.
-3. Jan picks and comments. The pick goes into `DESIGN.md` as a rule and into the shared partial or Sass once, **for every page at
+3. Jan picks and comments. The pick goes into `DESIGN.md` as a rule, into the component's page ([index](README.md)) and into the shared partial or Sass once, **for every page at
    the same time**: a button must never look different on two pages. The reason, and what was turned down, goes into
    [decisions.md](decisions.md) in the same change. Read "How we decide" there before drawing anything.
 4. That shared change is its own PR, compared with the picked picture on real pages (web, both apps, guest / member /

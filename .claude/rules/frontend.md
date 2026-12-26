@@ -14,6 +14,8 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **A look Jan has not picked waits for his yes** (2026-12-22: "users are already used to our design"): before / after pictures at
   390 px and wide, and the apps where they differ; no merge before. A pick from the design lab is his yes for what its picture shows;
   a state no picture shows keeps today's look or is asked about. Never restyle as a side effect.
+- **Before you touch a component read its page**, not only `DESIGN.md`: the rule is there, the sizes, states, exceptions and platforms stand in
+  `docs/design-system/<component>.md` (the index is its `README.md`). A change of a component changes its page in the same PR.
 - **You changed how a page looks: review it** against `DESIGN.md` with the list in `docs/design-system/page-review.md`. Fix small gaps in what
   you touched, write bigger ones into its table; the add-result form only with its own PR.
 - **Small fix** (a text, a gap, a bug): reuse what is there; the hook is enough.
@@ -25,7 +27,7 @@ Jan does not type design commands: pick the step by the size of the change and j
   `docs/design-system/colour-unification.md`.
 - **Tabs to sister pages = `_tabs.html.twig`** (`DESIGN.md` "The Tabs Rule"), never Bootstrap's `nav-tabs`; in the apps a tab replaces the page.
   An own `<h1>` look or own tabs need a reason in `PageTitleGuardTest`.
-- **A visible change to a screen**: read `DESIGN.md`, reuse the shared partial, then cut: what can go, fold away or be said in
+- **A visible change to a screen**: read `DESIGN.md` and the pages of the components in it, reuse the shared partial, then cut: what can go, fold away or be said in
   fewer words? Look at the rendered page at 390 px and wide (`~/.claude/skills/impeccable/scripts/impeccable shot <dev url>`,
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
 - **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at

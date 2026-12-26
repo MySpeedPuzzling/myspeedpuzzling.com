@@ -197,7 +197,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 
 Answer these before you draw. If one answer is "I don't know", that is the first thing to find out.
 
-1. **Does a part already do this job?** Look in [`DESIGN.md`](../../DESIGN.md#components) and below. Use it, or say in one
+1. **Does a part already do this job?** Look in [`DESIGN.md`](../../DESIGN.md#components), in the [index of components](README.md) and below. Use it, or say in one
    sentence why it does not fit. A variant for a single page is no answer.
 2. **Who sees it?** A guest, a player without a membership, a member; with a result or without. What is different for each?
 3. **On which level does it stand for each of them?** First screen, short scroll, one tap, two taps. What moves down to make
@@ -250,5 +250,5 @@ These keep today's look. They are no example for anything new.
 
 - the menu, the Me page, the bar at the bottom and the bar at the top
 - the order of the profile (`prof`)
-- what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
+- what comes first in a result (`lvlq`)
 - a results window where every time still waits for verification (`resv`)

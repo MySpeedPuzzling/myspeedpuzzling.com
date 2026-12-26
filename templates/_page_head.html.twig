@@ -18,6 +18,8 @@
                       as well, for the width of its words
                     Where the words do not fit, the last button keeps only its icon, then the one before it; the first one
                     keeps its words. They stay readable for screen readers
+      beside        one more button, on a phone in the title's own line: the way to the reader's own things ("Manage my offers"). As
+                    in `buttons`; its words stay and go on in a second line where the title needs the room
       menu          markup of <li>s with the lines of a list (action_list/_line.html.twig): everything else, behind ⋯
       class         a class for the whole head
 #}
@@ -35,10 +37,14 @@
 {%- macro icon(icon) -%}
     {%- if icon is iterable -%}{{ own_icon(icon[0], icon[1]|default('off')) }}{%- elseif icon is not empty -%}<i class="bi {{ icon }}" aria-hidden="true"></i>{%- endif -%}
 {%- endmacro -%}
+{%- macro button(button, folds) -%}
+    {%- set tag = button.url is defined ? 'a' : 'button' -%}
+    <{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>
+{%- endmacro -%}
 {%- if hidden and shown_facts is empty and shown_buttons is empty and shown_menu is empty -%}
 <h1 class="visually-hidden">{{ title }}</h1>
 {%- else -%}
-<div class="page-head{{ hidden ? ' page-head--untitled' }}{{ class|default ? ' ' ~ class }}">
+<div class="page-head{{ hidden ? ' page-head--untitled' }}{{ beside|default ? ' page-head--beside' }}{{ class|default ? ' ' ~ class }}">
     {% if hidden %}
         <h1 class="visually-hidden">{{ title }}</h1>
     {% endif %}
@@ -51,6 +57,8 @@
                 <p class="page-head-facts facts-line">{% for fact in shown_facts %}{% if not loop.first %} {% endif %}<span>{% if not loop.first %}<span class="facts-dot">·</span> {% endif %}{{ fact }}</span>{% endfor %}</p>
             {% endif %}
         </div>
+    {% endif %}{% if beside|default %}
+        <div class="page-head-buttons page-head-beside">{{ _self.button(beside|merge({class: (beside.class|default('') ~ ' btn-hit')|trim}), false) }}</div>
     {% endif %}
     {% if shown_buttons is not empty or shown_menu is not empty %}
         <div class="page-head-buttons">
@@ -59,8 +67,7 @@
                 {% if button.html is defined %}
                     {% set markup = button.html %}
                 {% else %}
-                    {% set tag = button.url is defined ? 'a' : 'button' %}
-                    {% set markup %}<{{ tag }} class="btn btn-outline-secondary{{ button.class|default ? ' ' ~ button.class }}"{% if button.url is defined %} href="{{ button.url }}"{% else %} type="button"{% endif %}{% for name, value in (folds ? {title: button.label} : {})|merge(button.attr|default({})) %} {{ name }}="{{ value }}"{% endfor %}>{{ _self.icon(button.icon|default('')) }}<span class="page-head-word">{{ button.label }}{% if button.count is defined %} <span class="page-head-count">{{ button.count }}</span>{% endif %}</span>{% if button.badge|default %}{{ include('_label.html.twig', {kind: 'new', label: button.badge, class: 'page-head-badge'}, with_context = false) }}{% endif %}</{{ tag }}>{% endset %}
+                    {% set markup = _self.button(button, folds) %}
                 {% endif %}
                 {% if folds %}
                     {# The unseen twin has the width of the whole button; the real one stands in the "room" beside it, which is

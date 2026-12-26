@@ -1,0 +1,10 @@
+{#-
+    The time limit an unfinished result ran out of, as a fact beside its pieces: the stopwatch with a cross, "90 min". Renders
+    nothing while the limit is unknown. In a pill the limit stands inside it: _unfinished_result_badge.html.twig.
+
+    Inputs:
+      - time_limit (null|int): the round's limit - never the time solved into its extra time (`placedInSeconds`)
+-#}
+{%- if time_limit is not null and time_limit > 0 -%}
+<span class="result-fact text-nowrap" data-testid="unfinished-result-limit">{{ own_icon('timeup', 'line', 'bi') }}<span class="visually-hidden">{{ 'unfinished_result.limit'|trans }} </span>{{ time_limit|timeLimit }}</span>
+{%- endif -%}

@@ -98,6 +98,18 @@ readonly final class PuzzlingTimeFormatter
         return $minutes > 0 ? "{$hours}\u{00A0}h\u{00A0}{$minutes}" : "{$hours}\u{00A0}h";
     }
 
+    /**
+     * The time limit of a round, short: "90 min", from two whole hours on "2 h". The space does not break.
+     */
+    public function timeLimit(int $interval): string
+    {
+        $minutes = (int) round(abs($interval) / 60);
+
+        return $minutes >= 120 && $minutes % 60 === 0
+            ? intdiv($minutes, 60) . "\u{00A0}h"
+            : "{$minutes}\u{00A0}min";
+    }
+
     public function daysElapsed(null|int $interval): int
     {
         $interval = (int) abs($interval ?? 0);

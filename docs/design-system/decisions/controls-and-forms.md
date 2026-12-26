@@ -111,6 +111,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** one coral line of 2 px everywhere, a thin white gap before it on colours and pictures, no pale glow.
 - **The problem:** the line differed from page to page, and the picture editor had the site's only dark pills.
 - **Why this one:** ours: one sign for one thing (4), seen on every colour (3).
+- **Today in a calendar** is not chosen, so it never has the line: its number stands white in a coral circle. Before, today and
+  the chosen day had the same line.
 
 ### Tabs (`tabs`, 23 December, live)
 
@@ -186,7 +188,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the two buttons at the end, as when you add a time: nothing is covered, but on a phone nothing tells you
   that Continue is further down.
 
-### Cancel when you edit a time (`sms`, 26 December, being built)
+### Cancel when you edit a time (`sms`, 26 December, live)
 
 - **What:** on the website yes, in the apps no. **Why this one:** ours: in the apps it would be a second Back. In a window
   Cancel stays everywhere.

@@ -84,7 +84,7 @@ $shadow-card:           0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900
 $shadow-card-big:       0 0 0 1px rgba($gray-900, .05), 0 1px 2px rgba($gray-900, .08), 0 6px 14px rgba($gray-900, .08), 0 18px 32px -10px rgba($gray-900, .2) !default;
 // Of a dark message. Black instead of our dark blue, or it would not be seen on the dark footer; the light edge is not seen on white
 $shadow-floating:       0 0 0 1px rgba(#fff, .36), 0 2px 6px rgba(#000, .16), 0 12px 28px rgba(#000, .24) !default;
-$line-chosen:           inset 0 0 0 2px $primary !default; // the coral line inside something chosen, alone or in $shadow-chosen; a filter pill has an edge of its own and draws the same 2 px itself (_filters.scss, filter-pill-on-alone)
+$line-chosen:           inset 0 0 0 2px $primary !default; // the coral line inside something chosen, alone or in $shadow-chosen; what has an edge of its own takes the same 2 px from @include line-chosen (_mixins.scss)
 $shadow-chosen:         $line-chosen, 0 1px 2px rgba($gray-900, .16), 0 5px 12px rgba($gray-900, .2) !default;
 
 // Lifts smaller than a card's (docs/design-system/README.md "Shadows, rings and bars")
@@ -96,6 +96,7 @@ $shadow-pill-hover:     0 .625rem 1.75rem rgba($gray-800, .24), 0 1px 3px rgba($
 $shadow-recap:          0 .5rem 1.25rem -.5rem rgba($gray-900, .45) !default; // the dark cards of the month and of Puzzled
 // Rings, lines and bars drawn as a shadow, so they take no room
 $ring-white:            0 0 0 2px $white !default; // the gap round a face or a picture that lies on another
+$ring-chosen:           $ring-white, 0 0 0 4px $primary !default; // the same line round a colour or a picture, a white gap before it
 $ring-flag:             0 0 0 1px rgba($black, .08) !default; // the thin edge of a flag
 $line-inside:           inset 0 0 0 1px $gray-300 !default; // a quiet edge inside a tile or a chip
 $bar-coral:             inset 3px 0 0 $primary !default; // at the side of a row: this is you, or next

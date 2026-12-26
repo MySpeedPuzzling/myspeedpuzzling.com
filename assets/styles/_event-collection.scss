@@ -335,7 +335,7 @@
     }
 
     &:has(:checked) {
-        border-color: $primary;
+        @include line-chosen;
         background: $ev-coral-soft;
     }
 }

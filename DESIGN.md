@@ -163,7 +163,8 @@ and is longer than its column (22 letters fit). Two names share a line only when
 
 **The Page Title Rule.** A page's name is its one `<h1>`, whole, no icon beside it. Its buttons: on phones a row of their
 own below it, on a computer beside it; icon + word, quiet, at most three, the most used first, the rest behind ⋯. Where the words
-do not fit, the last button becomes round. What else belongs to the name is small: a state (BETA, New, Default) right after it,
+do not fit, the last button becomes round. One more button may stand in the title's own line on a phone (`beside`), when it leads to
+the reader's own things and a row of its own would only push the list down: "Manage my offers" on the marketplace. What else belongs to the name is small: a state (BETA, New, Default) right after it,
 facts (whose, how many, Private / Public) on one line under it; where it wraps, no dot is left alone (`.facts-line`). Always `templates/_page_head.html.twig`.
 A sentence or two under it is `.page-intro`: the size of normal words, never `.lead`, at most about 65 characters in a line.
 
@@ -217,7 +218,7 @@ out too. Never around the card, never in a small row; no picture, no glow. The l
 never lies under words: it has faded out before the first line below or beside the picture.
 
 Smaller things have their own name in `_variables.scss`: `$shadow-picture`, `$shadow-disc`, `$shadow-pill`, `$ring-white`, `$line-chosen`,
-`$bar-coral` and a few more; when to use which: `docs/design-system/README.md` "Shadows, rings and bars". No value typed in place.
+`$ring-chosen`, `$bar-coral` and a few more; when to use which: `docs/design-system/README.md` "Shadows, rings and bars". No value typed in place.
 
 **The One Box Rule.** A white card with `$shadow-card` (one that has to stand out `$shadow-card-big`), never the black `$box-shadow*` on a new
 card. Bootstrap's `.card` has it by itself: no shadow class on it (`CardFrameGuardTest`). Inside it nothing is boxed again except fields, choices and grey tiles (`.grey-tile`: things that belong together, or an example,

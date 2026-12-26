@@ -63,7 +63,7 @@ final class PublicDivisionsPagesTest extends WebTestCase
         self::assertNull($page->filter('[data-official-division-chip="all"]')->attr('aria-current'));
         // Dan did not finish: placed of the puzzle's pieces, and how many are missing
         $dan = $page->filter('[data-official-entry="participant_round:' . F::ENTRY_A_DAN . '"]');
-        self::assertSame('850 of 1000 pieces', $dan->filter('.lb-time-value')->text());
+        self::assertSame('850 of 1000 pieces', $dan->filter('.times-pieces-words')->text());
         self::assertStringContainsString('150 missing', $dan->filter('.times-facts')->text());
 
         // The event page's latest results: the top 3 of each division under its name, with its own places

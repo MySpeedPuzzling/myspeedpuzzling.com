@@ -18,7 +18,7 @@
                 }, with_context = false) }}
             {% endset %}
             {% set rating_parts %}
-                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: rating_country is not null ? rating_country.name|upper|country_name : null, field: rating_country_field}, with_context = false) }}
+                {{ include('filters/_part.html.twig', {key: 'country', icon: 'country', label: 'ladder.country'|trans, line: true, chosen: rating_country is not null ? rating_country.name|country_label : null, field: rating_country_field}, with_context = false) }}
                 {# The same switch as on the Level / AP / Karma boards (one filter, one name on every board) #}
                 {{ include('filters/_part.html.twig', {key: 'favorites', icon: 'fav', label: 'xp.leaderboard.favorites_only'|trans, switch: {id: 'rating-only-favorites', model: 'on(change)|onlyFavorites', on: this.onlyFavorites}}, with_context = false) }}
             {% endset %}
@@ -59,7 +59,7 @@
             position: viewer_position,
             scope: this.onlyFavorites
                 ? 'leaderboards.position.in_favorites'|trans
-                : (active_country is not null ? 'leaderboards.position.in_country'|trans({'%country%': active_country.name|upper|country_name}) : null),
+                : (active_country is not null ? 'leaderboards.position.in_country'|trans({'%country%': active_country.name|country_label}) : null),
             gap_text: viewer_position.targetGap is not null ? 'leaderboards.rating.gap'|trans({'%value%': viewer_position.targetGap|plain_number}) : null,
             jump_href: this.ownRowBelowFirstScreen ? '#my-rating-row' : null,
             move_html: include('leaderboards/_rating_move_line.html.twig', {move: this.viewerMove}),
@@ -138,7 +138,7 @@
             {{ include('_nothing_here.html.twig', {
                 rows: 'people',
                 short: true,
-                title: 'leaderboards.empty_country'|trans({'%country%': this.activeCountry.name|upper|country_name}),
+                title: 'leaderboards.empty_country'|trans({'%country%': this.activeCountry.name|country_label}),
                 button: clear_filters|merge({label: 'puzzle_search.filters.clear_all'|trans}),
             }, with_context = false) }}
         {% else %}

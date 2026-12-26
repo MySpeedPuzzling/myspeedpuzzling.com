@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\ChangeBroadcastYoutubeLink;
 use SpeedPuzzling\Web\Services\Broadcast\BroadcastHostView;
+use SpeedPuzzling\Web\Services\Broadcast\YoutubeOembed;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\Stage\StageHostApi;
 use SpeedPuzzling\Web\Value\YoutubeVideoId;
@@ -25,6 +26,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (YoutubeVideoId: 422 `not_youtube` otherwise); one plain watch link is kept. Refused while the Broadcast is off (409
  * `broadcast_off`). The answer = the card's new `youtube` (BroadcastHostView::youtube()): the link and, while it exists,
  * the address of "Watch the broadcast".
+ *
+ * Before dispatching, the video is checked with YouTube's oEmbed (YoutubeOembed, at most 3 s, here so that no lock or
+ * transaction waits for YouTube). Whatever YouTube answers, the link is kept - a director setting up before a show is
+ * never blocked by it; the answer's `check` (YoutubeEmbedCheck: embedding off, private, not known, not reached) is what
+ * the card explains.
  */
 final class OnlineBroadcastYoutubeController extends AbstractController
 {
@@ -33,6 +39,7 @@ final class OnlineBroadcastYoutubeController extends AbstractController
         private readonly BroadcastHostView $broadcastHostView,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
+        private readonly YoutubeOembed $youtubeOembed,
     ) {
     }
 
@@ -69,8 +76,10 @@ final class OnlineBroadcastYoutubeController extends AbstractController
             ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY));
         }
 
+        $check = $video === null ? null : $this->youtubeOembed->check($video);
+
         try {
-            $this->messageBus->dispatch(new ChangeBroadcastYoutubeLink($competitionId, $playerId, $video?->id));
+            $this->messageBus->dispatch(new ChangeBroadcastYoutubeLink($competitionId, $playerId, $video?->id, $check?->embeddable()));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -84,7 +93,10 @@ final class OnlineBroadcastYoutubeController extends AbstractController
             throw $failed;
         }
 
-        return self::noStore(OfficialResultsApi::json(['youtube' => $this->broadcastHostView->youtube($competitionId)]));
+        return self::noStore(OfficialResultsApi::json([
+            'youtube' => $this->broadcastHostView->youtube($competitionId),
+            'check' => $check?->value,
+        ]));
     }
 
     private static function noStore(JsonResponse $response): JsonResponse

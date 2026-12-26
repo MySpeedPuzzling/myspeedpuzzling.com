@@ -219,12 +219,12 @@ final class HomepageControllerTest extends WebTestCase
 
             // "Find your next puzzle": the exact count in the text, the brands in the "All brands" chip, no EAN count
             $section = $crawler->filter('[data-testid="homepage-database"]');
-            self::assertStringContainsString('49,364 jigsaw puzzles', $section->text());
+            self::assertStringContainsString('49364 jigsaw puzzles', $section->text());
             self::assertStringNotContainsString('EAN barcode', $section->filter('p')->text());
-            self::assertStringNotContainsString('30,905', $section->text());
+            self::assertStringNotContainsString('30905', $section->text());
 
-            // The hero rounds down like the store listings: "Browse 49,000+ puzzles"
-            self::assertStringContainsString('49,000+', $crawler->filter('[data-testid="homepage-browse"]')->text());
+            // The hero rounds down like the store listings: "Browse 49 000+ puzzles"
+            self::assertStringContainsString("49\u{a0}000+", $crawler->filter('[data-testid="homepage-browse"]')->text());
         } finally {
             $cache->delete(CatalogueNumbersProvider::CACHE_KEY);
         }

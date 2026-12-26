@@ -37,11 +37,9 @@
 }
 
 // On, and nothing on it says so but the colour: no × because it cannot be taken away, no solid icon.
-// Its edge and the line inside it are $line-chosen's 2 px together: change both together (_variables.scss)
 @mixin filter-pill-on-alone {
-    border-color: $primary;
+    @include line-chosen;
     background: $primary-tint;
-    box-shadow: inset 0 0 0 1px $primary;
 }
 
 .filter-pill {
@@ -397,6 +395,64 @@
     > .dropdown {
         min-width: 4.5rem;
         margin-left: auto;
+    }
+}
+
+// A setting of the list ("Estimates for: You") stands beside the count; no room for it whole - a very small phone, a long name,
+// "Clear all" - and it has a line of its own. The order stays in the first line
+.filter-row-end:has(> .filter-row-words) {
+    align-items: flex-start;
+}
+
+.filter-row-words {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .35rem .75rem;
+    min-width: 0;
+
+    > .filter-count,
+    > .filter-clear {
+        line-height: 36px;
+    }
+
+    > .filter-pills {
+        min-width: 0;
+    }
+
+    @include media-breakpoint-up(lg) {
+        flex: 0 1 auto;
+
+        // A long name of a team goes on inside its pill and leaves the filters their room
+        > .filter-pills {
+            max-width: 17rem;
+        }
+    }
+}
+
+// The filters beside it need the room more there, so the setting stands under the count and the order, at the page's edge
+@include media-breakpoint-only(lg) {
+    .filter-row-end:has(> .filter-row-words) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        row-gap: .6rem;
+        max-width: 16rem;
+
+        > .dropdown {
+            margin-left: 0;
+        }
+    }
+
+    .filter-row-words {
+        display: contents;
+
+        > .filter-pills {
+            flex: 1 0 100%;
+            max-width: none;
+            justify-content: flex-end;
+            order: 1;
+        }
     }
 }
 
@@ -961,8 +1017,7 @@
     }
 
     .form-check-input:checked ~ .form-option-label {
-        border-color: mix($primary, $white, 50%);
-        background: $primary-tint;
+        @include filter-pill-on-alone;
     }
 
     // The circle is not seen, its pill shows where the keys are

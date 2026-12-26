@@ -473,6 +473,7 @@ puzzle_times:
         result_detail: "Result detail: %time%"
         attempts: "Solved %count%×"
     chart:
+        title: "How everybody did"
         noun:
             solo: "Puzzlers"
             duo: "Pairs"
@@ -4369,6 +4370,7 @@ collections:
         message: "Create unlimited collections to organize your puzzles with a membership!"
         toast: "Creating collections requires an active membership."
         help_text: "Want to organize puzzles into multiple collections?"
+        only_main: "Adding to other collections needs a membership. What you filled in is still here: save again and the puzzle goes to \"%collection%\"."
         unlock_link: "Unlock with membership"
     visibility:
         public: "Public"
@@ -17011,6 +17013,7 @@ unfinished_result:
     ppm_title_kept_going: "Pieces per minute over the time solved, into the extra time after the limit"
     estimate_title_kept_going: "Estimated finish time at the pace over the time solved, into the extra time after the limit - the last pieces usually go faster"
     title: "Didn't finish within the time limit"
+    limit: "Time limit"
     finished_later: "finished in %time%"
     section: "Didn't finish within the time limit"
     your_result: "Your result"
@@ -27047,6 +27050,17 @@ online_broadcast:
         open_watch: "Open “Watch the broadcast”"
         confirm_remove: "Remove the YouTube link? The public broadcast page goes away at once."
         not_youtube: "This is not a link to a YouTube video. Copy the link of the live stream from YouTube."
+        set_link_out: "Saved: the public broadcast page links to this stream on YouTube."
+        check_private: "Saved, but YouTube says this video is private: nobody can watch it until you set it to Public or Unlisted on YouTube."
+        check_unchecked: "Saved. YouTube could not be reached to check the link - make sure “Allow embedding” is on in the stream's settings."
+        check_not_found: "Saved, but YouTube doesn't know this video yet - check the link."
+        embedding_off_title: "Embedding is turned off for this stream"
+        embedding_off: "Viewers would see “Video unavailable” in our player, so “Watch the broadcast” links to the stream on YouTube instead. To let it play on our page:"
+        embedding_step_studio: "In YouTube Studio, open Content and find the stream."
+        embedding_step_details: "Open its Details and click “Show more”."
+        embedding_step_allow: "Tick “Allow embedding” and save."
+        embedding_again: "Then check the link again."
+        check_again: "Check again"
     seats:
         title: "Commentators"
         director_help: "Up to four people who talk over the broadcast from their own page. Put a seat on air when they should be seen and heard; until then their microphone stays muted."
@@ -27132,6 +27146,9 @@ online_broadcast_watch:
     meta_description: "Watch %event% live on the organiser's stream, with the live results."
     play: "Play the broadcast"
     player_title: "The organiser's broadcast on YouTube"
+    on_youtube: "Watch on YouTube"
+    on_youtube_note: "This stream plays only on YouTube. Our live results stay here."
+    new_tab: "(opens YouTube in a new tab)"
     gone: "The broadcast has ended, or the organiser took its link away."
     results:
         title: "Live results"

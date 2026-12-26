@@ -191,7 +191,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 | Own fields in the add form (`sms`) | "optional" said once | at every field, as today | reason not recorded |
 | The time ran out (`unfi`) | a puzzle with its last corner missing | a crossed stopwatch with the limit; the puzzle only for missing pieces | say the fact we know, not a general sign (2) |
 | Old sales without a currency (`scur`) | leave them, do not guess | fill in the seller's currency | reason not recorded |
-| Compare's table (`cmpt`, not decided yet) | without the date | the date stays, the fastest stands out | an old result has probably got better since (2) |
+| Compare's table (`cmpt`) | without the date | time, gap and date, the fastest stands out | an old result has probably got better since (2) |
 
 ## A new component
 
@@ -249,9 +249,9 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 These keep today's look. They are no example for anything new.
 
 - the menu, the Me page, the bar at the bottom and the bar at the top
-- the order of the puzzle page below its top (`pord`, `pordq`); Compare's table (`cmpt`) and which try it compares (`cmpn`)
+- the order of the puzzle page below its top (`pord`, `pordq`) and of the profile (`prof`)
+- what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
 - the word for adding what you solved, and one word for the people you follow (`wrd`)
 - the stopwatch's Start and Stop colours (`swc`), and whether Reset asks first (`rst`)
-- "Choose your rounds" (`chrb`), the next date of a series (`nxt`)
-
-- the icon of a recorded video (`vrec`); a results window where every time still waits for verification (`resv`)
+- the next date of a series (`nxt`)
+- a results window where every time still waits for verification (`resv`)

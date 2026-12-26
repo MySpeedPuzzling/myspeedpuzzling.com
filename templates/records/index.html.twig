@@ -8,7 +8,7 @@
 #}
 {% set f = records_filter %}
 {% set pieces = f.piecesCount %}
-{% set country_label = f.country ? f.country.name|upper|country_name : null %}
+{% set country_label = f.country ? f.country.name|country_label : null %}
 {% set records_title = ('ladder.meta.records.' ~ f.type ~ (f.country ? '.title_country' : '.title'))|trans({'%pieces%': pieces, '%country%': country_label}) %}
 
 {# A filter's link: crawlers follow the preset boards only #}

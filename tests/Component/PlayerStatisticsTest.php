@@ -46,6 +46,11 @@ final class PlayerStatisticsTest extends WebTestCase
         self::assertCount(1, new Crawler($html)->filter('#statistics-filters.filter-sheet'));
         self::assertStringContainsString('id="filter-first_tries" class="filter-pill" aria-pressed="false"', preg_replace('/\s+/', ' ', $html) ?? '');
         self::assertStringNotContainsString('data-testid="statistics-upsell"', $html);
+        // Records are the shared numbers in their card, the puzzle solved most with its picture and its link
+        $records = new Crawler($html)->filter('[data-testid="statistics-records"].numbers--bare');
+        self::assertSame('Biggest puzzle', $records->filter('dt')->first()->text());
+        self::assertCount(1, $records->filter('.has-picture > .numbers__picture > img[alt=""]'));
+        self::assertStringStartsWith('/en/puzzle/', (string) $records->filter('.has-picture a.numbers__link')->attr('href'));
         // What the chart counts: the script picks another one by these, and Live leaves the pick alone
         $metrics = new Crawler($html)->filter('.seg-switch[data-live-ignore] [data-statistics-activity-target="metric"][data-action="statistics-activity#choose"]');
         self::assertSame([['puzzles', 'true'], ['time', 'false'], ['pieces', 'false']], $metrics->extract(['data-metric', 'aria-pressed']));

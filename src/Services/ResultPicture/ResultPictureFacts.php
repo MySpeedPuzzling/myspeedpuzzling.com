@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\ResultPicture;
 
-use NumberFormatter;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetResultEventName;
@@ -19,6 +18,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
 use SpeedPuzzling\Web\Services\RoundNames;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -63,9 +63,7 @@ readonly final class ResultPictureFacts
      */
     public function of(SolvedPuzzleDetail $result, PlayerProfile $viewer, string $locale): array
     {
-        $numbers = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-        $numbers->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 1);
-        $number = static fn (int|float $value): string => (string) $numbers->format($value);
+        $number = static fn (int|float $value): string => PlainNumber::format($value, $locale);
 
         $name = PlayerDisplayName::of($viewer->playerName, $viewer->code);
         $solo = $result->players === null;

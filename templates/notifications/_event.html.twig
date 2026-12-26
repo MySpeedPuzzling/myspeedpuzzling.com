@@ -232,12 +232,12 @@
 {%- elseif n.isOnlineTimelapseReadyNotification -%}
     {#- "Your time-lapse is ready" (docs/features/online-competitions/venue.md §5) - opens the player's video of the round -#}
     {%- set testid = 'online-timelapse-notification' -%}
-    {%- set who = {name: null, icon: 'video'} -%}
+    {%- set who = {name: null, icon: 'recording'} -%}
     {%- set text = m.sentence(path('online_timelapse_of_round', {roundId: n.roundId}), 'online_timelapse.notification.ready'|trans({'%round%': round_name(n.roundName, n.roundGeneratedName), '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isAdvanceRecordingSentNotification -%}
     {#- A solve recorded in advance waits for a host (venue-parts.md §7) - names nobody, opens the hosts' page -#}
     {%- set testid = 'advance-recording-notification' -%}
-    {%- set who = {name: null, icon: 'video'} -%}
+    {%- set who = {name: null, icon: 'recording'} -%}
     {%- set text = m.sentence(path('online_advance_runs', {roundId: n.roundId}), 'online_advance.notification.sent'|trans({'%round%': round_name(n.roundName, n.roundGeneratedName), '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isAdvanceSolveAskedNotification -%}
     {#- Somebody asked at the private address to solve the round in advance (venue-parts.md §7) - opens the list of names -#}

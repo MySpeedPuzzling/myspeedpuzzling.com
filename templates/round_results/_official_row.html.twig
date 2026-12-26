@@ -19,15 +19,15 @@
     {%- endif -%}
     {%- if entry.isTeam and entry.teamName is not null %}<span class="times-fact times-fact-team" data-official-team-name>{{ own_icon(entry.entrants|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ entry.teamName }}</span>{% endif -%}
     {#- Finished with pieces missing (toolkit T6): a note, the order stays by time -#}
-    {%- if full and entry.missingPieces is not null %}<span class="times-fact" data-official-missing="{{ entry.missingPieces }}">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif -%}
+    {%- if full and entry.missingPieces is not null %}<span class="times-fact" data-official-missing="{{ entry.missingPieces }}">{{ own_icon('missing', 'line', 'bi') }}{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif -%}
     {%- if not finished and entry.result.piecesPlaced is not null -%}
-        {%- if pieces_count is not null and entry.result.piecesPlaced < pieces_count %}<span class="times-fact" data-official-unfinished-missing="{{ pieces_count - entry.result.piecesPlaced }}">{{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - entry.result.piecesPlaced}) }}</span>{% endif -%}
+        {%- if pieces_count is not null and entry.result.piecesPlaced < pieces_count %}<span class="times-fact" data-official-unfinished-missing="{{ pieces_count - entry.result.piecesPlaced }}">{{ own_icon('missing', 'line', 'bi') }}{{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - entry.result.piecesPlaced}) }}</span>{% endif -%}
         {#- Pieces placed within the round's limit: their PPM (UnfinishedPace); kept going into the extra time = over the time solved -#}
         {%- set placed_in = full ? official.unfinishedSeconds(entry, round.minutesLimit) : null -%}
         {%- if placed_in is not null and entry.puzzleChips is empty and round.minutesLimit is not null -%}
             {%- set kept_going = official.placedPastTheLimit(entry) -%}
-            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>
             {%- if official.piecesCount is not null %}<span class="times-fact">{{ include('_unfinished_result_estimate.html.twig', {placed: entry.result.piecesPlaced, total: official.piecesCount, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>{% endif -%}
+            <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: entry.result.piecesPlaced, limit_seconds: placed_in, kept_going: kept_going}, with_context = false) }}</span>
         {%- endif -%}
     {%- endif -%}
 {%- endset -%}
@@ -69,5 +69,5 @@
     actions: actions,
     gap: finished ? gap : null,
     unfinished: not finished,
-    value: include('official_results/_result.html.twig', {result: entry.result, pieces_count: pieces_count, with_missing: false}, with_context = false),
+    value: include('official_results/_result.html.twig', {result: entry.result, pieces_count: pieces_count, with_missing: false, short_when_narrow: true}, with_context = false),
 }, with_context = false) }}

@@ -156,8 +156,11 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 | The one big picture of a page: a result's, the picture editor's | `$shadow-picture-big` |
 | The dark cards of the month and of Puzzled | `$shadow-recap` |
 | The gap round a face or a picture that lies on another | `$ring-white` |
-| The thin edge of a flag | `$ring-flag` |
-| Chosen: the coral line inside; with the lift of a switch's plate | `$line-chosen`; `$shadow-chosen` |
+| The thin edge of a flag; the class `shadow-custom` has it | `$ring-flag` |
+| Chosen: always one coral line, 2 px, no glow. Inside; with the lift of a switch's plate | `$line-chosen`; `$shadow-chosen` |
+| Chosen and with a grey edge of its own: the edge turns coral, 1 px more inside, so nothing moves | `@include line-chosen` |
+| A chosen colour or picture: a white gap before the line | `$ring-chosen` |
+| Today in a calendar: its number white in a coral circle, never the line (today is not chosen) | `@include today-number` |
 | A quiet grey edge inside a tile or a chip | `$line-inside` |
 | The bar at the side of a row: this is you, or next | `$bar-coral` |
 
@@ -174,9 +177,10 @@ ask before typing a new value. Always our dark blue; black only under the dark m
 - **Only an icon**: add `.btn-icon` - a circle of 44 px (48 px in the Android app; `.btn-sm` and `.btn-xs` as high as the
   buttons beside them). `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden;
   `.btn-icon-md-until-xxl`: only between the two
-- **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" under the main button), and
-  "Select all". "Cancel" beside another button is `.btn-outline-secondary`. In a form both are the `cancel` of
-  `form/_end.html.twig`. What leads to another page ("How the import works") is a link, never this
+- **Plain words** (`.btn.btn-quiet`): the way out that changes nothing ("Not now", "Keep", "Cancel" under the main button),
+  "Select all", and "Back to top" with its arrow under a long list. "Cancel" beside another button is `.btn-outline-secondary`.
+  In a form both are the `cancel` of `form/_end.html.twig`. What leads to another page ("How the import works") is a link,
+  never this
 - **A word that does something** (`.link-button`, on an `<a>` or a `<button>`): inside a sentence or a line, it looks like every
   link. `.link-button--quiet`: dark and underlined, what can be done in a row but need not be ("Withdraw", "Not this person")
 - **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 px in the Android app) around what is
@@ -209,6 +213,8 @@ writes this markup or a look of its own. It carries what the page needs: links, 
 - The look follows what a screen reader is told (`aria-current`, `aria-pressed`, `aria-checked`, `aria-selected`,
   a checked radio), so a
   controller changes the attribute and nothing else
+- `icons_only: true` writes no words (said to a screen reader, shown under a mouse): the small switch of a part's look in
+  its head, like the two charts on the puzzle page. A `glyph` with a colon is a drawing of `assets/icons`
 
 ### Badges & Pills
 

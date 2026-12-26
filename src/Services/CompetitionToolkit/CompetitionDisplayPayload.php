@@ -9,8 +9,10 @@ use SpeedPuzzling\Web\Exceptions\CompetitionDisplayNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplayState;
 use SpeedPuzzling\Web\Results\CompetitionDisplayState;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Twig\BrowserTranslationTwigExtension;
 use SpeedPuzzling\Web\Value\BracketRoundStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,6 +30,8 @@ final readonly class CompetitionDisplayPayload
         private ClockInterface $clock,
         private DisplayQrCodes $displayQrCodes,
         private DisplayRendererBuild $displayRendererBuild,
+        private BrowserTranslationTwigExtension $browserTranslation,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -83,6 +87,21 @@ final readonly class CompetitionDisplayPayload
             'extraTime' => $this->translator->trans('extra_time.tag', locale: $locale),
         ];
 
+        // An online round with extra time after the limit (online-competitions/extra-time.md "As built: the displays"):
+        // the stopwatch pages' own line "Extra time 1:48 · 3 still going" and where to ask for the number - only then,
+        // so every other display's answer stays byte for byte as it was
+        $extraTime = [];
+
+        if ($state->stopwatch !== null && $state->stopwatch->extraMinutes !== null && $state->stopwatch->minutesLimit > 0) {
+            $texts = [
+                ...$texts,
+                'extraTimeLeft' => $this->translator->trans('competition.stopwatch.extra_time', ['%time%' => '%time%'], locale: $locale),
+                // The raw message with every plural form: the number comes in the browser (translation_choice.js)
+                'stillGoing' => $this->browserTranslation->browserTranslation('compete.board.still_going', locale: $locale),
+            ];
+            $extraTime = ['stillGoingUrl' => $this->urlGenerator->generate('round_stopwatch_still_going', ['roundId' => $state->stopwatch->roundId])];
+        }
+
         if ($state->standings !== null) {
             $texts = [...$texts, ...$this->standingTexts($state->standings, $locale)];
         }
@@ -100,6 +119,7 @@ final readonly class CompetitionDisplayPayload
             'rendererBuild' => $this->displayRendererBuild->current(),
             'mercure' => $this->officialResultsSubscription->forDisplay($state->competitionId, $state->followedRoundIds),
             'serverNowMs' => RoundClock::milliseconds($serverNow),
+            ...$extraTime,
         ];
     }
 

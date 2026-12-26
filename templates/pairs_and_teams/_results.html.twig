@@ -42,6 +42,7 @@
                         <div class="ps-tags">
                             {%- if time.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}, with_context = false) }}{% endif -%}
                             {%- if time.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}, with_context = false) }}{% endif -%}
+                            {%- if time.piecesPlaced is not null %}{{ include('_unfinished_result_limit.html.twig', {time_limit: time.timeLimitSeconds}, with_context = false) }}{% endif -%}
                             {%- if time.suspicious %}{{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}, with_context = false) }}{% endif -%}
                             {%- if relay_total is not null %}<span class="result-row-phone result-row-relay">{{ relay_total }}</span>{% endif -%}
                         </div>

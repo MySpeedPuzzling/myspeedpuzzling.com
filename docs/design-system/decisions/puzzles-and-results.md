@@ -22,8 +22,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** the big card has its picture at the side, the words in the room beside it.
 - **The problem:** Jan, after seeing the first version live: on a computer it took far too much space, and on a phone the
   light lay under the words.
-- **Why this one:** ours, under his general yes. The picture stays big and keeps its light, the card is about half as tall,
-  no light lies under a word.
+- **Why this one:** ours. The picture stays big and keeps its light, the card is about half as tall, no light lies under a
+  word. Built under his general yes, picked by himself on 26 December.
 - **Turned down:** a strip of light (festive, but a lot of colour in a white feed); a row with a larger picture, or no card
   at all.
 - **Open again when:** the feed looks dull again.
@@ -173,14 +173,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. It fits every other "worse" on the site. We had suggested grey, because losing a
   place is no mistake: often somebody else played more. So the words beside it must never sound like a fault.
 
-### The time ran out (`unfi`, 26 December, being built)
+### The time ran out (`unfi`, 26 December, live)
 
 - **What:** a stopwatch with a cross and the limit beside it; a puzzle with its last corner missing where only pieces are
   missing.
+- **Beside it, in this order:** estimated finish, then pieces per minute; a full line leaves out the pace first. Ours: the
+  estimate can be compared with the times around it, the pace cannot.
 - **The problem:** the hourglass, which means waiting.
 - **Why this one:** Jan: show the limit, then the crossed stopwatch explains itself. The puzzle is for the other case.
 - **Turned down:** the puzzle for both (ours: it says what happened, but not why); a stop sign on the stopwatch (small, it
   looks like our stopwatch).
+- **Not a limit:** a sum of results with different limits shows none, none is better than a wrong one. The time somebody went
+  on solving after the limit is never shown as the limit.
 
 ### Compare: who, and one switch (`cmpp`, `cmpv`, 25 December, live)
 
@@ -227,10 +231,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Later, Jan:** long event names and comments made every card of a row tall, so each has one line; on a phone the cards run
   edge to edge with a grey gap.
 
-### "Manage my offers" beside the title (`mphd`, 26 December, being built)
+### "Manage my offers" beside the title (`mphd`, 26 December, live)
 
-- **Why this one:** ours. A line of its own pushed the first offer down. On a very small phone the estimates keep their own
-  line.
+- **What:** on a phone it stands in the title's own line (`beside` of `_page_head.html.twig`), "Estimates for" beside the number
+  of offers (`setting` of `filters/_row_end.html.twig`).
+- **Why this one:** ours. A line of its own pushed the first offer down. Where "Estimates for" does not fit whole (a very small
+  phone, a long name, "Clear all") it has its own line under the count.
 
 ### Reserved (`smc`, 25 December, live)
 
@@ -258,7 +264,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### An event in a list (`evl`, 24 December, live)
 
 - **What:** the date first, days left and labels under the whole name.
-- **Why this one:** ours, under his general yes. People look down the dates like in a calendar.
+- **Why this one:** ours. People look down the dates like in a calendar. Built under his general yes, picked by himself on
+  26 December.
 - **Turned down:** the picture first (many events have none); only words (without dates on the left a month is hard to look
   through).
 
@@ -268,7 +275,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The coloured buttons looked like no other filter, and nothing said how to get back to everybody.
   **Lost:** the big colour; many rounds slide.
 
-### Insights: the questions at the top (`insq`, 25 December, being built)
+### Insights: the questions at the top (`insq`, 25 December, live)
 
 - **What:** one line, "Questions this page answers", that opens.
 - **Why this one:** ours. Fifteen buttons looked like filters and filtered nothing, and a phone showed one and a half of

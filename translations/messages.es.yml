@@ -415,6 +415,7 @@ loading_place:
     "result_detail": "Detalle del resultado: %time%"
     "attempts": "Resuelto %count%×"
   "chart":
+    "title": "Así les fue a todos"
     "noun":
       "solo": "Puzzlers"
       "duo": "Parejas"
@@ -3771,6 +3772,7 @@ badges:
   "items_count": "%count% puzzle|%count% puzzles"
   "membership_required":
     "help_text": "¿Quieres organizar puzzles en múltiples colecciones?"
+    "only_main": "Añadir a otras colecciones requiere una membresía. Lo que rellenaste sigue aquí: guarda otra vez y el puzzle irá a «%collection%»."
     "message": "¡Crea colecciones ilimitadas para organizar tus puzzles con la membresía!"
     "title": "Desbloquea colecciones ilimitadas"
     "toast": "Crear colecciones requiere una membresía activa."
@@ -16771,6 +16773,7 @@ unfinished_result:
     ppm_title_kept_going: "Piezas por minuto en todo el tiempo de montaje, también en el tiempo extra después del límite"
     estimate_title_kept_going: "Tiempo final estimado según el ritmo en todo el tiempo de montaje, también en el tiempo extra después del límite: las últimas piezas suelen ir más rápido"
     title: "No terminado dentro del límite de tiempo"
+    limit: "Límite de tiempo"
     finished_later: "terminado en %time%"
     section: "No terminaron dentro del límite de tiempo"
     your_result: "Tu resultado"
@@ -26789,6 +26792,17 @@ online_broadcast:
         open_watch: "Abrir «Ver la retransmisión»"
         confirm_remove: "¿Quitar el enlace de YouTube? La página pública de la retransmisión desaparece al instante."
         not_youtube: "Esto no es un enlace a un vídeo de YouTube. Copie el enlace de la emisión en directo desde YouTube."
+        set_link_out: "Guardado: la página pública de la retransmisión enlaza a esta emisión en YouTube."
+        check_private: "Guardado, pero YouTube indica que este vídeo es privado: nadie podrá verlo hasta que lo ponga como Público u Oculto en YouTube."
+        check_unchecked: "Guardado. No se pudo contactar con YouTube para comprobar el enlace; asegúrese de que «Permitir inserción» esté activado en los ajustes de la emisión."
+        check_not_found: "Guardado, pero YouTube todavía no conoce este vídeo: revise el enlace."
+        embedding_off_title: "La inserción está desactivada en esta emisión"
+        embedding_off: "Los espectadores verían «Vídeo no disponible» en nuestro reproductor, así que «Ver la retransmisión» enlaza a la emisión en YouTube. Para que se reproduzca en nuestra página:"
+        embedding_step_studio: "En YouTube Studio, abra Contenido y busque la emisión."
+        embedding_step_details: "Abra sus Detalles y haga clic en «Mostrar más»."
+        embedding_step_allow: "Marque «Permitir inserción» y guarde."
+        embedding_again: "Después, compruebe el enlace de nuevo."
+        check_again: "Comprobar de nuevo"
     seats:
         title: "Comentaristas"
         director_help: "Hasta cuatro personas que hablan sobre la retransmisión desde su propia página. Ponga un puesto en el aire cuando deban verse y oírse; hasta entonces su micrófono sigue silenciado."
@@ -26874,6 +26888,9 @@ online_broadcast_watch:
     meta_description: "Mira %event% en directo en la emisión del organizador, con los resultados en vivo."
     play: "Reproducir la retransmisión"
     player_title: "La retransmisión del organizador en YouTube"
+    on_youtube: "Ver en YouTube"
+    on_youtube_note: "Esta emisión solo se reproduce en YouTube. Nuestros resultados en vivo siguen aquí."
+    new_tab: "(abre YouTube en una pestaña nueva)"
     gone: "La retransmisión ha terminado, o el organizador ha quitado su enlace."
     results:
         title: "Resultados en vivo"

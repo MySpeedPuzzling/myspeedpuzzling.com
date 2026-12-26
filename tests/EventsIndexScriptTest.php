@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\EventsPage\EventsIndexFactory;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Tests\Services\EventsPage\EventsIndexExamples;
 use SpeedPuzzling\Web\Twig\EventsSearchTwigExtension;
+use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Process\ExecutableFinder;
@@ -499,7 +500,15 @@ final class EventsIndexScriptTest extends TestCase
             ['entry' => ['id' => 2, 'f' => '2025-03-05', 'sc' => 'online', 'c' => null, 'p' => 'Online'], 'lang' => 'en', 'onlineLabel' => 'Online'],
             ['entry' => ['id' => 3, 'n' => 'Sprint League', 'en' => 'Season One', 'sl' => 'Sprint 3', 'f' => '2025-03-05', 'sc' => 'de', 'c' => 'de', 'p' => 'Hamburg, Germany'], 'lang' => 'en', 'onlineLabel' => 'Online'],
             ['entry' => ['id' => 4, 'f' => '2025-03-05', 'sc' => '', 'c' => null, 'p' => null], 'lang' => 'en', 'onlineLabel' => 'Online'],
+            // The names our pages write shorter in English
+            ...array_map(static fn (string $code): array => ['entry' => ['id' => 5, 'f' => '2025-03-05', 'sc' => 'online', 'c' => strtolower($code), 'p' => 'Online'], 'lang' => 'en', 'onlineLabel' => 'Online'], array_keys(CountryCode::SHORT_ENGLISH_NAMES)),
         ]])['places'];
+
+        foreach (array_values(CountryCode::SHORT_ENGLISH_NAMES) as $at => $name) {
+            self::assertStringContainsString(', ' . $name . '</span>', $lines[5 + $at]['place']);
+        }
+
+        $lines = array_slice($lines, 0, 5);
 
         self::assertSame('Sprint League, Season One · Sprint 3', $lines[3]['name']);
 

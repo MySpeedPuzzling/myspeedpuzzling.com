@@ -15,6 +15,7 @@
 
                 {{ include('_solving_time_form.html.twig', {
                     form_action: path('edit_time', {timeId: solved_puzzle.timeId, context: return_context}),
+                    cancel: {attributes: {'data-bs-dismiss': 'modal'}},
                 }) }}
             </div>
 

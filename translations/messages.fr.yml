@@ -460,6 +460,7 @@ loading_place:
     "result_detail": "Détail du résultat : %time%"
     "attempts": "Résolu %count%×"
   "chart":
+    "title": "Les temps de tout le monde"
     "noun":
       "solo": "Puzzlers"
       "duo": "Duos"
@@ -3841,6 +3842,7 @@ competition_referees:
   "items_count": "%count% puzzle|%count% puzzles"
   "membership_required":
     "help_text": "Vous voulez organiser les puzzles en plusieurs collections ?"
+    "only_main": "L'ajout à d'autres collections nécessite une adhésion. Ce que vous avez rempli est toujours là : enregistrez à nouveau et le puzzle ira dans « %collection% »."
     "message": "Créez des collections illimitées pour organiser vos puzzles avec l'adhésion !"
     "title": "Débloquez les collections illimitées"
     "toast": "La création de collections nécessite une adhésion active."
@@ -16764,6 +16766,7 @@ unfinished_result:
     ppm_title_kept_going: "Pièces par minute sur tout le temps passé, temps additionnel après la limite compris"
     estimate_title_kept_going: "Temps final estimé au rythme sur tout le temps passé, temps additionnel après la limite compris - les dernières pièces vont généralement plus vite"
     title: "Pas terminé dans le temps imparti"
+    limit: "Temps imparti"
     finished_later: "terminé en %time%"
     section: "Pas terminé dans le temps imparti"
     your_result: "Votre résultat"
@@ -26782,6 +26785,17 @@ online_broadcast:
         open_watch: "Ouvrir « Regarder la diffusion »"
         confirm_remove: "Retirer le lien YouTube ? La page publique de la diffusion disparaît aussitôt."
         not_youtube: "Ce n'est pas un lien vers une vidéo YouTube. Copiez le lien du direct depuis YouTube."
+        set_link_out: "Enregistré : la page publique de la diffusion renvoie vers ce direct sur YouTube."
+        check_private: "Enregistré, mais YouTube indique que cette vidéo est privée : personne ne pourra la voir tant que vous ne la passez pas en Publique ou Non répertoriée sur YouTube."
+        check_unchecked: "Enregistré. YouTube n'a pas pu être joint pour vérifier le lien - vérifiez que « Autoriser l'intégration » est activé dans les paramètres du direct."
+        check_not_found: "Enregistré, mais YouTube ne connaît pas encore cette vidéo - vérifiez le lien."
+        embedding_off_title: "L'intégration est désactivée pour ce direct"
+        embedding_off: "Les spectateurs verraient « Vidéo non disponible » dans notre lecteur, donc « Regarder la diffusion » renvoie plutôt vers le direct sur YouTube. Pour qu'il soit lu sur notre page :"
+        embedding_step_studio: "Dans YouTube Studio, ouvrez Contenu et trouvez le direct."
+        embedding_step_details: "Ouvrez ses Détails et cliquez sur « Plus »."
+        embedding_step_allow: "Cochez « Autoriser l'intégration » et enregistrez."
+        embedding_again: "Vérifiez ensuite le lien à nouveau."
+        check_again: "Vérifier à nouveau"
     seats:
         title: "Commentateurs"
         director_help: "Jusqu'à quatre personnes qui parlent sur la diffusion depuis leur propre page. Mettez une place à l'antenne quand la personne doit être vue et entendue ; jusque-là son micro reste coupé."
@@ -26867,6 +26881,9 @@ online_broadcast_watch:
     meta_description: "Regardez %event% en direct sur le stream de l'organisateur, avec les résultats en direct."
     play: "Lire la diffusion"
     player_title: "La diffusion de l'organisateur sur YouTube"
+    on_youtube: "Regarder sur YouTube"
+    on_youtube_note: "Ce direct ne se lit que sur YouTube. Nos résultats en direct restent ici."
+    new_tab: "(ouvre YouTube dans un nouvel onglet)"
     gone: "La diffusion est terminée, ou l'organisateur a retiré son lien."
     results:
         title: "Résultats en direct"

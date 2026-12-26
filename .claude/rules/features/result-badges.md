@@ -35,6 +35,12 @@ Design of record: `docs/features/result-badges.md` (Jan, 2026-12-09, variant D).
   (never a crossed eye = hidden, never a box = "your copy"). The theme colours fail as text (≤ 2.82:1) - the inks pass AA
   on white, the tint, the striped and the own row (≥ 4.79:1); no other new colours ("stick to primary").
 - **Needs verification** = grey, dashed, `bi-hourglass-split` - never the orange of Unboxed, never "suspicious".
+- **Didn't finish in time** = `own_icon('timeup')`, the stopwatch with a cross, with the round's limit beside it ("90 min", from two
+  whole hours on "2 h": filter `timeLimit`). Alone it is the pill "90 min · 412 / 500 pcs" (`_unfinished_result_badge.html.twig`
+  with `time_limit`); in a row, where the pieces stand plainly in the place of the time, the limit is a fact
+  (`_unfinished_result_limit.html.twig`), order: limit, estimate, PPM - a narrow line leaves out the last. Always
+  `timeLimitSeconds`, never `placedInSeconds` (it can be the time solved into the extra time). No limit known, or "N pieces
+  missing" = `own_icon('missing')`. The hourglass only waits.
 - **Ranking rows** (`_leaderboard_time_badges.html.twig`: puzzle page, times boards, recent activity, profile results,
   result detail): 1st try is the row's first pill, no longer under the date. The
   profile's rank (`_rank_chip.html.twig`) and prediction go in through `facts` - a `{% set %}`

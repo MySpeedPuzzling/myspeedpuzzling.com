@@ -422,7 +422,7 @@
 
         canvas,
         img {
-            box-shadow: 0 0 0 3px $primary;
+            box-shadow: $ring-chosen;
         }
     }
 }
@@ -532,7 +532,7 @@
     width: 2rem;
 
     &[aria-pressed="true"] {
-        box-shadow: 0 0 0 2px #fff, 0 0 0 5px $primary;
+        box-shadow: $ring-chosen;
     }
 }
 
@@ -589,7 +589,7 @@
     }
 
     &[aria-pressed="true"] {
-        box-shadow: 0 0 0 2px #fff, 0 0 0 4px $primary;
+        box-shadow: $ring-chosen;
     }
 }
 

@@ -19,7 +19,7 @@
 {% endmacro %}
 
 {% macro person(person) %}
-    <a href="{{ path('player_profile', {playerId: person.id}) }}">{{ player_display_name(person.name, person.code) }}</a>
+    <a class="name-link" href="{{ path('player_profile', {playerId: person.id}) }}">{{ player_display_name(person.name, person.code) }}</a>
 {% endmacro %}
 
 {# "42 %" of a whole, "-" without one #}
@@ -443,7 +443,7 @@
                     {% for case in cases %}
                         <tr>
                             <td class="dr-stack-title">
-                                <a href="{{ path('player_profile', {playerId: case.playerId}) }}" class="fw-medium">{{ player_display_name(case.playerName, case.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: case.playerId}) }}" class="name-link fw-medium">{{ player_display_name(case.playerName, case.playerCode) }}</a>
                                 <a href="{{ path('admin_moderation_history', {playerId: case.playerId}) }}" class="dr-icon-link ms-1">
                                     <i class="bi bi-clock-history" aria-hidden="true"></i><span class="visually-hidden">Moderation history of {{ player_display_name(case.playerName, case.playerCode) }}</span>
                                 </a>
@@ -454,7 +454,7 @@
                                 {% endif %}
                             </td>
                             <td data-label="Puzzle">
-                                <a href="{{ path('puzzle_detail', {puzzleId: case.puzzleId}) }}">{{ case.puzzleName }}</a>
+                                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: case.puzzleId}) }}">{{ case.puzzleName }}</a>
                                 <div class="small text-nowrap">
                                     {{ case.seconds|puzzlingTime }} ·
                                     {% if case.dayB != case.dayA %}
@@ -532,11 +532,11 @@
                     {% for removal in auto_removals %}
                         <tr>
                             <td class="dr-stack-title">
-                                <a href="{{ path('player_profile', {playerId: removal.playerId}) }}" class="fw-medium">{{ player_display_name(removal.playerName, removal.playerCode) }}</a>
+                                <a href="{{ path('player_profile', {playerId: removal.playerId}) }}" class="name-link fw-medium">{{ player_display_name(removal.playerName, removal.playerCode) }}</a>
                                 {% if removal.isGroup %}<span class="badge dr-difference ms-1">pair/team</span>{% endif %}
                             </td>
                             <td data-label="Puzzle">
-                                <a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}">{{ removal.puzzleName }}</a>
+                                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}">{{ removal.puzzleName }}</a>
                                 <div class="small text-nowrap">{{ removal.seconds is not null ? removal.seconds|puzzlingTime : 'no time' }} · {{ result_date(removal.solvedAt, removal.datePrecision) }}</div>
                             </td>
                             <td data-label="Copy saved" class="text-nowrap">{{ removal.savedAt|date('d.m.Y H:i:s') }}</td>

@@ -61,26 +61,26 @@
             <p class="ev-round-links">
                 {#- The studio's watch page (docs/features/online-competitions/): live video on, a public page -#}
                 {% if item.watchUrl %}
-                    <a href="{{ item.watchUrl }}" data-round-watch-live>
+                    <a class="text-decoration-none" href="{{ item.watchUrl }}" data-round-watch-live>
                         {%- if status == 'live' %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_rounds.watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {#- The organiser's YouTube stream (venue-parts.md §3 "As built: B"), next to "Watch live" when both exist -#}
                 {% if item.broadcastWatchUrl %}
-                    <a href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
+                    <a class="text-decoration-none" href="{{ item.broadcastWatchUrl }}" data-round-watch-broadcast>
                         {%- if status == 'live' and not item.watchUrl %}<span class="live-dot" aria-hidden="true"></span>{% endif -%}
                         {{ 'online_broadcast_watch.title'|trans -}}
                     </a>
                 {% endif %}
                 {% if item.resultsUrl %}
-                    <a href="{{ item.resultsUrl }}" data-round-results-link>{{ (item.officialResults ? 'event_rounds.official_results' : 'round_results.link')|trans }}</a>
+                    <a class="text-decoration-none" href="{{ item.resultsUrl }}" data-round-results-link>{{ (item.officialResults ? 'event_rounds.official_results' : 'round_results.link')|trans }}</a>
                 {% endif %}
                 {% if item.addTimeUrl %}
-                    <a href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
+                    <a class="text-decoration-none" href="{{ item.addTimeUrl }}" data-round-add-time>{{ 'event_rounds.add_my_time'|trans }}</a>
                 {% endif %}
                 {% if show_registration %}
-                    <a href="{{ event.registrationLink }}" target="_blank" rel="noopener noreferrer">{{ 'events.registration_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
+                    <a class="text-decoration-none" href="{{ event.registrationLink }}" target="_blank" rel="noopener noreferrer">{{ 'events.registration_link'|trans }}<span class="ev-action-ext" aria-hidden="true">↗</span></a>
                 {% endif %}
                 {#- Commentators prepare before the round: every slugged round of a public page (analytics-studio.md §8).
                     Quiet and last: it is not for the visitors -#}

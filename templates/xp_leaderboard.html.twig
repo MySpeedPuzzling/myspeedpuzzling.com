@@ -105,7 +105,7 @@
             {{ own_icon('signin', 'line', 'bi') }}
             <span>
                 {{ (board ~ '.login_required')|trans }}
-                <a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'menu.sign_in'|trans }}</a>
+                <a class="link-underline" href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow">{{ 'menu.sign_in'|trans }}</a>
             </span>
         </div>
     {% else %}

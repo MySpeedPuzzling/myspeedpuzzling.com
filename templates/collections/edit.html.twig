@@ -22,7 +22,7 @@
                     {{ include('collections/_form_fields.html.twig', {form: form, sharing_url: sharing_url, organization_name: organization_name}) }}
         {% if organization_link|default(null) is not null %}
             {# docs/features/collections/organization-collections.md decision 6 #}
-            <p class="small mb-3"><a href="{{ organization_link }}" data-turbo-frame="_top" data-testid="collection-organization-link">{{ own_icon('organization', 'line', 'bi me-1') }}{{ 'organization_collection.edit_link'|trans }}</a></p>
+            <p class="small mb-3"><a class="text-decoration-none" href="{{ organization_link }}" data-turbo-frame="_top" data-testid="collection-organization-link">{{ own_icon('organization', 'line', 'bi me-1') }}{{ 'organization_collection.edit_link'|trans }}</a></p>
         {% endif %}
                     
                     {{ include('form/_end.html.twig', {main: 'collections.edit.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}

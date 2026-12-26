@@ -52,7 +52,7 @@
                         </div>
                         <div class="flex-grow-1 min-w-0">
                             <div class="fw-semibold text-break">
-                                <a href="{{ path('puzzle_detail', {puzzleId: mismatch.puzzleId}) }}">{{ mismatch.puzzleName }}</a>
+                                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: mismatch.puzzleId}) }}">{{ mismatch.puzzleName }}</a>
                                 {% if mismatch.hidden %}<span class="badge bg-dark ms-1">Hidden now</span>{% endif %}
                             </div>
                             <div class="small text-muted text-break">

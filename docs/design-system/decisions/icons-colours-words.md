@@ -100,9 +100,10 @@ something:
   wants depth, and still clean. No tints from pictures: too many colours.
 - **Use something else when:** it lies in a card already: a flat grey tile, or nothing.
 
-### Links (`sms`, 26 December, being built)
+### Links (`sms`, 26 December, live)
 
 - **What:** dark red, with a line under them inside a sentence; the names of people stay dark.
+- **Beside it a quiet kind,** dark with a line, for side ways beside facts, in page heads, notices and hints.
 - **Why this one:** ours: the light red is hard to read in small letters, and the line helps who does not see red well.
 - **Turned down:** dark words with a line everywhere: the calmest, but a page of links gets many lines.
 

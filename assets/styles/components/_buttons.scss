@@ -221,13 +221,13 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   padding: 0;
   border: 0;
   background: none;
-  color: $link-color;
+  color: var(--#{$prefix}link-color);
   font: inherit;
   text-align: inherit;
   text-decoration: $link-decoration;
 
   &:hover {
-    color: $link-hover-color;
+    color: var(--#{$prefix}link-hover-color);
   }
 
   &:focus-visible {

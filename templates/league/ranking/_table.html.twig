@@ -33,7 +33,7 @@
             {% set url = path('ranking_person_points', {slug: head.slug, personId: person.personId}) %}
             <details>
                 <summary class="rk-line">{{ content }}<i class="bi bi-chevron-down rk-chevron" aria-hidden="true"></i></summary>
-                <turbo-frame id="ranking-person-{{ person.personId }}" src="{{ url }}" loading="lazy" target="_top"><p class="rk-loading"><a href="{{ url }}" rel="nofollow">{{ 'league_ranking.row.open'|trans({'%name%': person.name}) }}</a></p></turbo-frame>
+                <turbo-frame id="ranking-person-{{ person.personId }}" src="{{ url }}" loading="lazy" target="_top"><p class="rk-loading"><a class="text-decoration-none" href="{{ url }}" rel="nofollow">{{ 'league_ranking.row.open'|trans({'%name%': person.name}) }}</a></p></turbo-frame>
             </details>
         {% endif %}
     </li>
@@ -87,8 +87,8 @@
 
 {% if limit and (view.ranked|length > limit or not_ranked|length > limit) %}
     {% if embed %}
-        <p class="rk-all"><a href="{{ url('league_detail', {slug: head.slug, _locale: app.request.locale}) }}" rel="noopener">{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
+        <p class="rk-all"><a class="text-decoration-none" href="{{ url('league_detail', {slug: head.slug, _locale: app.request.locale}) }}" rel="noopener">{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
     {% else %}
-        <p class="rk-all"><a href="{{ path('league_detail', {slug: head.slug, all: 1}) }}" rel="nofollow" data-ranking-show-all>{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
+        <p class="rk-all"><a class="text-decoration-none" href="{{ path('league_detail', {slug: head.slug, all: 1}) }}" rel="nofollow" data-ranking-show-all>{{ 'league_ranking.show_all'|trans({'%count%': view.ranked|length + view.notRanked|length}) }}</a></p>
     {% endif %}
 {% endif %}

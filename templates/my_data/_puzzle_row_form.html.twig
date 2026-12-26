@@ -96,12 +96,12 @@
 
                 {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field'}) }}
 
-                <p class="form-text mb-0"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
+                <p class="form-text mb-0"><a class="text-decoration-none" href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
             </div>
         {% else %}
             <div class="your-copy-section" data-testid="your-copy-no-my-fields">
                 <p class="fw-semibold mb-1">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'my_fields.title'|trans }}</p>
-                <p class="form-text my-0"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
+                <p class="form-text my-0"><a class="text-decoration-none" href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
             </div>
         {% endif %}
 

@@ -169,7 +169,7 @@ $list-style-color:      var(--#{$prefix}accent) !default;
 
 // Links
 
-$link-color:              $primary !default;
+$link-color:              $primary-ink !default;
 $link-decoration:         none !default;
 $link-hover-color:        darken($link-color, 10%) !default;
 $link-hover-decoration:   none !default;

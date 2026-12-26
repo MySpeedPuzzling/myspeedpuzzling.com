@@ -40,7 +40,7 @@
             {% set step %}
                 {% if group.resolution is not null %}
                     {{ group.resolution.label }}
-                    {% if group.puzzleId is not null %}- <a href="{{ path('puzzle_detail', {puzzleId: group.puzzleId}) }}">{{ group.puzzleName }}</a>{% endif %}
+                    {% if group.puzzleId is not null %}- <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: group.puzzleId}) }}">{{ group.puzzleName }}</a>{% endif %}
                 {% else %}
                     {% if group.proposalPending %}<span class="badge bg-warning text-dark me-1">Proposal waiting</span>{% endif %}
                     <a class="text-nowrap" href="{{ path('admin_add_puzzle', {ean: group.ean, return: path('admin_unknown_barcodes'), return_title: 'Unknown barcodes'}) }}">Add puzzle</a>

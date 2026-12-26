@@ -38,7 +38,7 @@
         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
             <div class="min-w-0">
                 <h2 class="h6 mb-0 text-break" id="picture-proposal-{{ request.id }}-title">
-                    <a href="{{ path('puzzle_detail', {puzzleId: request.puzzleId}) }}" target="_blank" rel="noopener">{{ request.puzzleName }}</a>
+                    <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: request.puzzleId}) }}" target="_blank" rel="noopener">{{ request.puzzleName }}</a>
                 </h2>
                 <div class="small text-muted text-break">
                     {{ request.puzzleManufacturerName ?? 'No brand' }} &bull; {{ request.puzzlePiecesCount }} pcs &bull; {{ request.submittedAt|ago }}

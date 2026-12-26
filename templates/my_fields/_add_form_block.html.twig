@@ -20,7 +20,7 @@
 
         <p class="form-text mb-0">
             {# Without JavaScript the link opens the manage page in a new tab, as it always did #}
-            <a href="{{ path('my_fields') }}" target="_blank" rel="noopener" data-action="my-fields-panel#open">{{ 'my_fields.manage_link'|trans }}</a>
+            <a class="text-decoration-none" href="{{ path('my_fields') }}" target="_blank" rel="noopener" data-action="my-fields-panel#open">{{ 'my_fields.manage_link'|trans }}</a>
         </p>
     </div>
 </div>

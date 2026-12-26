@@ -96,12 +96,7 @@
     li a {
         font-weight: 500;
         text-decoration: underline;
-        text-decoration-color: rgba($primary, .35);
         text-underline-offset: .1875em;
-
-        &:hover {
-            text-decoration-color: $primary;
-        }
     }
 
     h2 {
@@ -390,7 +385,7 @@ ol.guide-steps {
         color: $headings-color;
 
         &:hover {
-            color: $primary;
+            color: $primary-ink;
         }
     }
 }
@@ -407,7 +402,7 @@ ol.guide-steps {
     align-items: center;
     margin-top: auto;
     font-weight: 500;
-    color: $primary;
+    color: $primary-ink;
 
     i {
         transition: transform .2s ease;

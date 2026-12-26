@@ -46,7 +46,7 @@
                         {% endif %}
                     </div>
                     <div class="small text-muted text-end">
-                        by <a href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
+                        by <a class="name-link" href="{{ path('player_profile', {playerId: claim.playerId}) }}" target="_blank" rel="noopener">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
                         <span class="text-muted">#{{ claim.playerCode|upper }}</span><br>
                         {{ claim.createdAt|date('Y-m-d H:i') }}
                     </div>
@@ -91,7 +91,7 @@
                         <div class="flex-grow-1 min-w-0">
                             <div class="happened-head"><span class="happened-what"><a href="{{ path('artist_detail', {slug: row.artistSlug}) }}">{{ row.artistName }}</a></span></div>
                             <div class="happened-more facts-line facts-line--auto">
-                                <a href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a>
+                                <a class="name-link" href="{{ path('player_profile', {playerId: row.playerId}) }}">{{ player_display_name(row.playerName, row.playerCode) }}</a>
                                 <span>Since {{ row.since|date('Y-m-d') }}</span>
                             </div>
                         </div>
@@ -122,7 +122,7 @@
                             <span class="happened-when">{{ claim.decidedAt is not null ? claim.decidedAt|date('Y-m-d') }}</span>
                         </div>
                         <div class="happened-more facts-line facts-line--auto">
-                            <a href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
+                            <a class="name-link" href="{{ path('player_profile', {playerId: claim.playerId}) }}">{{ player_display_name(claim.playerName, claim.playerCode) }}</a>
                             <span>by {{ claim.decidedByName ?? '-' }}</span>
                         </div>
                         {% if claim.decisionNote is not null %}<div class="happened-more">“{{ claim.decisionNote }}”</div>{% endif %}

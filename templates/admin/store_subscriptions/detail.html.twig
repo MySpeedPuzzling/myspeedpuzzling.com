@@ -6,7 +6,7 @@
     {{ include('admin/revenue/_nav.html.twig') }}
 
     {% set is_test = subscription.environment == 'sandbox' or subscription.marked_as_test_at is not null %}
-    <p class="web-back mb-2"><a href="{{ path('admin_store_subscriptions', is_test ? {tests: 1} : {}) }}">&larr; Store subscriptions</a></p>
+    <p class="web-back mb-2"><a class="text-decoration-none" href="{{ path('admin_store_subscriptions', is_test ? {tests: 1} : {}) }}">&larr; Store subscriptions</a></p>
 
     {% set has_player = subscription.player_id is not null %}
     <h1 class="h3 mb-3 d-flex flex-wrap align-items-center gap-2" data-state="{{ subscription.state }}"{% if subscription.conflict %} data-conflict="{{ subscription.conflict }}"{% endif %}>
@@ -30,7 +30,7 @@
             <dt class="col-sm-4 col-lg-3 text-muted fw-normal">Player</dt>
             <dd class="col-sm-8 col-lg-9">
                 {% if has_player %}
-                    <a href="{{ path('player_profile', {playerId: subscription.player_id}) }}">{{ player_display_name(subscription.player_name, subscription.player_code) }}</a>
+                    <a class="name-link" href="{{ path('player_profile', {playerId: subscription.player_id}) }}">{{ player_display_name(subscription.player_name, subscription.player_code) }}</a>
                 {% elseif subscription.conflict == 'unknown_account' %}
                     <span class="text-danger">None - no player matches the account the store echoed. Assign it below.</span>
                 {% else %}
@@ -131,8 +131,8 @@
                 {% for move in owner_history %}
                     <li>
                         <span title="{{ move.at|date('j M Y, H:i', 'UTC') }} UTC">{{ move.at|date('j M Y', 'UTC') }}</span>:
-                        {% if move.from_player_id %}<a href="{{ path('player_profile', {playerId: move.from_player_id}) }}">{{ move.from_player_id|slice(0, 8) }}…</a>{% else %}nobody (deleted / no player){% endif %}
-                        &rarr; <a href="{{ path('player_profile', {playerId: move.to_player_id}) }}">{{ move.to_player_id|slice(0, 8) }}…</a>
+                        {% if move.from_player_id %}<a class="name-link" href="{{ path('player_profile', {playerId: move.from_player_id}) }}">{{ move.from_player_id|slice(0, 8) }}…</a>{% else %}nobody (deleted / no player){% endif %}
+                        &rarr; <a class="name-link" href="{{ path('player_profile', {playerId: move.to_player_id}) }}">{{ move.to_player_id|slice(0, 8) }}…</a>
                         <span class="text-muted">({{ move.reason }})</span>
                     </li>
                 {% endfor %}

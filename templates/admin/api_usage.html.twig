@@ -146,7 +146,7 @@ note: summary.apps ~ (summary.apps == 1 ? ' app · ' : ' apps · ') ~ summary.to
                                 </td>
                                 <td class="d-none d-md-table-cell text-nowrap">
                                     {% if owner is not null %}
-                                        <a href="{{ path('player_profile', {playerId: user.ownerId}) }}">{{ owner }}</a>
+                                        <a class="name-link" href="{{ path('player_profile', {playerId: user.ownerId}) }}">{{ owner }}</a>
                                     {% else %}
                                         <span class="text-muted" title="No player registered this app">–</span>
                                     {% endif %}

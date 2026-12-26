@@ -561,7 +561,7 @@ $est-mint-text: $success-ink;
     }
 
     &--action .lu-row__name {
-        color: $primary;
+        color: $primary-ink;
     }
 
     &--check {
@@ -602,13 +602,13 @@ $est-mint-text: $success-ink;
         gap: .25rem;
         min-height: 44px;
         margin-bottom: .25rem;
-        color: $primary;
+        color: $primary-ink;
         font-size: .9375rem;
         text-decoration: none;
 
         &:hover,
         &:focus-visible {
-            color: $primary;
+            color: $primary-ink;
             text-decoration: underline;
         }
     }

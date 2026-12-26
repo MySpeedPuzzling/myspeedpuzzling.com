@@ -6,10 +6,10 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <p class="web-back mb-2"><a href="{{ path('admin_imports') }}">&larr; Spreadsheet imports</a></p>
+    <p class="web-back mb-2"><a class="text-decoration-none" href="{{ path('admin_imports') }}">&larr; Spreadsheet imports</a></p>
     <h1 class="h3 mb-2">Batch of {{ batch.player_name }}</h1>
     <p class="text-muted mb-3">
-        <a href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a> · {{ batch.file_name }} ·
+        <a class="name-link" href="{{ path('player_profile', {playerId: batch.player_id}) }}">{{ batch.player_name }}</a> · {{ batch.file_name }} ·
         started {{ batch.started_at|date('d.m.Y H:i') }} UTC{% if batch.finished_at is not null %} · finished {{ batch.finished_at|date('d.m.Y H:i') }} UTC{% endif %}
         {% if batch.undone_at is not null %} · <span class="badge bg-secondary">undone {{ batch.undone_at|date('d.m.Y H:i') }}</span>{% endif %}
     </p>

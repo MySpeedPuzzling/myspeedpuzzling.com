@@ -106,7 +106,7 @@
                 <ul class="list-unstyled small">
                     {% for puzzle in puzzles %}
                         <li class="mb-1">
-                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.name }}</a>
+                            <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.name }}</a>
                             <span class="text-muted">- {{ puzzle.manufacturerName ?? 'No brand' }}, {{ puzzle.piecesCount }} pieces</span>
                             <a class="ms-1" href="{{ path('admin_edit_puzzle', {puzzleId: puzzle.puzzleId, return: path('admin_artist_detail', {artistId: artist.id})}) }}">Edit</a>
                         </li>

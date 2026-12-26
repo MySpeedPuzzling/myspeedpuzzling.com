@@ -34,7 +34,7 @@
                 {% endif %}
                 <div class="min-w-0">
                     <h2 class="h6 mb-1 text-break">
-                        <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.name }}</a>
+                        <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.name }}</a>
                         {% if not puzzle.approved %}
                             <span class="badge bg-warning text-dark ms-1">Not approved yet</span>
                         {% endif %}

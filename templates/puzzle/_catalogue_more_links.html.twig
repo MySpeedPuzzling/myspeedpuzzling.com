@@ -28,7 +28,7 @@
 {% if more_links is not empty %}
     <p class="catalogue-more-links small text-muted mt-3 mb-0">
         {% for link in more_links %}
-            <a href="{{ link.url }}"{% if link.hreflang ?? null %} hreflang="{{ link.hreflang }}"{% endif %}>{{ link.label }}</a>{% if not loop.last %}<span class="mx-1">·</span>{% endif %}
+            <a class="text-decoration-none" href="{{ link.url }}"{% if link.hreflang ?? null %} hreflang="{{ link.hreflang }}"{% endif %}>{{ link.label }}</a>{% if not loop.last %}<span class="mx-1">·</span>{% endif %}
         {% endfor %}
     </p>
 {% endif %}

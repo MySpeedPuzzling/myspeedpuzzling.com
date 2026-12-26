@@ -17,7 +17,7 @@
         </a>
         <div class="flex-grow-1 min-w-0">
             <h3 class="h5 mb-1 text-break" id="puzzle-{{ card.puzzleId }}-title">
-                <a href="{{ path('puzzle_detail', {puzzleId: card.puzzleId}) }}">{{ card.puzzleName }}</a>
+                <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: card.puzzleId}) }}">{{ card.puzzleName }}</a>
             </h3>
             <div class="small text-break">
                 {{ card.manufacturerName ?? 'No brand' }} &middot; <strong>{{ card.piecesCount }} pcs</strong>

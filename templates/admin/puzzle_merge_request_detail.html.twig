@@ -77,7 +77,7 @@
                     {% endif %}
                     {% if request.finalMergedPuzzleId %}
                         The puzzle now:
-                        <a href="{{ path('puzzle_detail', {puzzleId: request.finalMergedPuzzleId}) }}" target="_blank">{{ request.survivorPuzzleName ?? 'view' }}</a>
+                        <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: request.finalMergedPuzzleId}) }}" target="_blank">{{ request.survivorPuzzleName ?? 'view' }}</a>
                         &bull; <a href="{{ path('admin_puzzle_history', {puzzleId: request.finalMergedPuzzleId}) }}">History</a>
                     {% endif %}
                 </div>
@@ -86,7 +86,7 @@
                     Reviewed {{ request.reviewedAt|ago }}{% if request.reviewerName %} by {{ request.reviewerName }}{% endif %}.
                     {% if request.finalMergedPuzzleId %}
                         The merged puzzle:
-                        <a href="{{ path('puzzle_detail', {puzzleId: request.finalMergedPuzzleId}) }}" target="_blank">{{ request.survivorPuzzleName ?? 'view' }}</a>
+                        <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: request.finalMergedPuzzleId}) }}" target="_blank">{{ request.survivorPuzzleName ?? 'view' }}</a>
                         &bull; <a href="{{ path('admin_puzzle_history', {puzzleId: request.finalMergedPuzzleId}) }}">History</a>
                     {% endif %}
                 </div>
@@ -226,7 +226,7 @@
                                 {{ macros.thumbnail(puzzle.puzzleImage, puzzle.puzzleName, 160) }}
 
                                 <h3 class="h6 mt-2 mb-1 text-break">
-                                    <a class="{{ differs.name ? differs_class }}" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.puzzleName }}</a>
+                                    <a class="name-link {{ differs.name ? differs_class }}" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" target="_blank">{{ puzzle.puzzleName }}</a>
                                 </h3>
                                 {% set record = records[puzzle.puzzleId] %}
                                 {% for other_name in record.alternativeNames.all() %}

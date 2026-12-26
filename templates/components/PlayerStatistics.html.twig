@@ -293,7 +293,7 @@
             <p class="pstats-streak">
                 {{ own_icon('streak', 'line', 'bi') }}
                 <span><strong>{{ 'statistics.page.streak_days'|trans({'%count%': totals.longestStreak, '%number%': totals.longestStreak|plain_number}) }}</strong> {{ 'statistics.page.streak_in'|trans({'%period%': period_words}) }}</span>
-                <a rel="nofollow" href="{{ path('activity_calendar', {playerId: this.playerId}) }}">{{ 'statistics.page.calendar_link'|trans }}</a>
+                <a class="text-decoration-none" rel="nofollow" href="{{ path('activity_calendar', {playerId: this.playerId}) }}">{{ 'statistics.page.calendar_link'|trans }}</a>
             </p>
         {% endif %}
 

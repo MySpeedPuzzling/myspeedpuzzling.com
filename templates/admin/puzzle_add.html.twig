@@ -27,7 +27,7 @@
                             {% for candidate in duplicates %}
                                 <div class="col-6 col-md-4">
                                     {{ macros.thumbnail(candidate.image, candidate.puzzleName, 110) }}
-                                    <a class="d-block fw-semibold small text-break mt-1" href="{{ path('puzzle_detail', {puzzleId: candidate.puzzleId}) }}" target="_blank">{{ candidate.puzzleName }}</a>
+                                    <a class="name-link d-block fw-semibold small text-break mt-1" href="{{ path('puzzle_detail', {puzzleId: candidate.puzzleId}) }}" target="_blank">{{ candidate.puzzleName }}</a>
                                     <div class="small text-muted text-break">{{ candidate.manufacturerName ?? 'No brand' }} &bull; {{ candidate.piecesCount }} pieces</div>
                                     {% if candidate.sameEan %}<span class="badge bg-danger">Same EAN</span>{% endif %}
                                     {% if not candidate.approved %}<span class="badge bg-warning text-dark">Not approved yet</span>{% endif %}

@@ -11,7 +11,7 @@
     {% endif %}
     <div>
         {% if item.puzzleId is not null %}
-            <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
+            <a class="name-link" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
             <div class="history-small">{{ 'pieces_count'|trans({'%count%': item.piecesCount})|raw }}</div>
         {% else %}
             <span class="text-muted">{{ 'lend_borrow.history.puzzle_deleted'|trans }}</span>

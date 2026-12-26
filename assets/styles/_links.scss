@@ -1,0 +1,36 @@
+// Links in words (DESIGN.md "The Link Rule"): one colour, $link-color. A link in running text has a line under it, so it is
+// seen without the colour too. One alone on its line has none: it carries a class (`text-decoration-none`, or a part's own); words outside a paragraph give theirs `link-underline`.
+// No weight: a part's own rule for its links always wins.
+//
+// The online event's pages (stage, stopwatch, venue, control room, displays) keep their links as they were until the
+// events of February 2027 are over (docs/TODO.md): `links-as-before` on <body>, templates/base.html.twig.
+
+$links-now: 'body:not(.links-as-before)';
+
+:where(#{$links-now} :is(p, blockquote, figcaption, .terms-of-service li, .guide-article li, .mg-section :is(li, dd, td + td), .fold-body li, .notice-words li)) a:where(:not([class], .facts-line *)),
+:where(#{$links-now}) a:where(.link-underline) {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+// Names stay dark and without a line, in a list and in a sentence: everybody with a card (Twig player_card()), and with
+// `name-link` a person without one or a puzzle in a row
+:where(#{$links-now}) a:where([data-player-card], .name-link) {
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover {
+        color: $link-hover-color;
+    }
+}
+
+// In a sentence or a page's head a dark name is hardly seen among grey words, so it is a bit stronger there. A name inside bold
+// words stays bold
+:where(#{$links-now} p:not(.rp-name)) a:where([data-player-card]:not(:is(strong, b, [class*='fw-']) *), .name-link:not(:is(strong, b, [class*='fw-']) *)) {
+    font-weight: $font-weight-medium;
+}
+
+.links-as-before {
+    --#{$prefix}link-color: #{$primary};
+    --#{$prefix}link-hover-color: #{darken($primary, 10%)};
+}

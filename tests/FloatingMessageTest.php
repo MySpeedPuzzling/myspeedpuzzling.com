@@ -91,6 +91,7 @@ final class FloatingMessageTest extends KernelTestCase
             // 6 s and 10 s, then the fade
             'short' => 6250,
             'withAction' => 10250,
+            'drawn' => [['done: Left the line-up'], 10250],
             'focused' => ['done: Moved'],
             'afterFocus' => 10250,
             'used' => [],

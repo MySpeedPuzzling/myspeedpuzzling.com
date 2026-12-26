@@ -187,19 +187,18 @@ final class ComparisonTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid^="comparison-pair-"]'));
     }
 
-    public function testClearingTheLineUpAsksFirst(): void
+    public function testTheLineUpIsClearedAtOnceAndComesBackWithUndo(): void
     {
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $before = $this->lineUpRows(PlayerFixture::PLAYER_WITH_STRIPE);
 
         $component = $this->mount($client, ['kind' => 'solo']);
-        $crawler = $component->render()->crawler();
-        $clear = $crawler->filter('[data-testid="comparison-clear"]');
+        $clear = $component->render()->crawler()->filter('[data-testid="comparison-clear"]');
         self::assertCount(1, $clear);
-        self::assertSame('Remove all 2 from the line-up? Their results stay as they are.', $clear->attr('data-turbo-confirm'));
-        self::assertSame('Remove', $clear->attr('data-native-confirm-button'));
-        self::assertSame('destructive', $clear->attr('data-native-confirm-style'));
-        self::assertStringContainsString('askFirstOnClick(event)', (string) $clear->attr('onclick'), 'The question comes before the live action');
+        self::assertNull($clear->attr('data-turbo-confirm'));
+        self::assertNull($clear->attr('onclick'));
+        self::assertSame('comparison-clear', $clear->attr('id'));
 
         $crawler = $component->call('clear')->render()->crawler();
         self::assertSame(['You'], self::chipNames($crawler));
@@ -207,6 +206,95 @@ final class ComparisonTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="comparison-clear"]'), 'Nobody left to clear');
         // Her own Solo row stays, the Pairs line-up is another line-up
         self::assertSame(2, $this->lineUpSize(PlayerFixture::PLAYER_WITH_STRIPE));
+
+        $message = self::messageIn($crawler);
+        self::assertSame('Your comparison is empty again', trim($message->filter('.floating-message-text')->text()));
+
+        $back = $this->undo($client, $message);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $back->filter('turbo-stream[action="render_again"][component="Comparison"]'));
+        self::assertSame('Everybody is back in your comparison', trim($back->filter('.floating-message-text')->text()));
+        self::assertSame($before, $this->lineUpRows(PlayerFixture::PLAYER_WITH_STRIPE));
+    }
+
+    public function testOneLeavesTheLineUpAtOnceAndTheMessageNamesThem(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $before = $this->lineUpRows(PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $component = $this->mount($client, ['kind' => 'solo']);
+        $component->render();
+        $message = self::messageIn($component->call('remove', ['rowId' => ComparisonSubjectFixture::STRIPE_REGULAR])->render()->crawler());
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME . ' is no longer in your comparison', trim($message->filter('.floating-message-text')->text()));
+
+        $this->undo($client, $message);
+        self::assertSame($before, $this->lineUpRows(PlayerFixture::PLAYER_WITH_STRIPE));
+    }
+
+    /**
+     * "You & Anna is no longer in your comparison" is wrong in every language
+     */
+    public function testAPairIsNamedOnlyByANameOfItsOwn(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach ([[null, 'Removed from your comparison', 'Done, it is as it was'], ['Edge Hunters', 'Edge Hunters is no longer in your comparison', 'Edge Hunters is back in your comparison']] as [$name, $gone, $back]) {
+            $database->executeStatement(
+                'UPDATE puzzling_team SET name = :name WHERE id = (SELECT subject_team_id FROM comparison_subject WHERE id = :id)',
+                ['name' => $name, 'id' => ComparisonSubjectFixture::STRIPE_PAIR],
+            );
+            $component = $this->mount($client, ['kind' => 'pairs']);
+            $component->render();
+            $message = self::messageIn($component->call('remove', ['rowId' => ComparisonSubjectFixture::STRIPE_PAIR])->render()->crawler());
+
+            self::assertSame($gone, trim($message->filter('.floating-message-text')->text()));
+            self::assertSame($back, trim($this->undo($client, $message)->filter('.floating-message-text')->text()));
+        }
+    }
+
+    /**
+     * Somebody who went private since can not come back: "Clear" asks, and a page drawn before that clears nothing by itself
+     */
+    public function testClearingAsksWhenSomebodyCouldNotComeBack(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $component = $this->mount($client, ['kind' => 'solo']);
+        $component->render();
+
+        self::getContainer()->get(Connection::class)->update('player', ['is_private' => 'true'], ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $crawler = $component->call('clear')->render()->crawler();
+
+        self::assertSame(4, $this->lineUpSize(PlayerFixture::PLAYER_WITH_STRIPE), 'Nobody left');
+        self::assertStringContainsString('Something changed since.', $crawler->text());
+        $clear = $crawler->filter('[data-testid="comparison-clear"]');
+        self::assertSame('Remove all 2 from your comparison? This can\'t be undone. Their results stay as they are.', $clear->attr('data-turbo-confirm'));
+        self::assertSame('Remove', $clear->attr('data-native-confirm-button'));
+        self::assertSame('destructive', $clear->attr('data-native-confirm-style'));
+        self::assertStringContainsString('askFirstOnClick(event)', (string) $clear->attr('onclick'), 'The question comes before the live action');
+        self::assertSame('true', $clear->attr('data-live-asked-param'));
+        self::assertSame('comparison-clear-asks', $clear->attr('id'), 'A new button: an onclick the redraw adds to the old one runs after the action');
+
+        $crawler = $component->call('clear', ['asked' => true])->render()->crawler();
+        self::assertSame(2, $this->lineUpSize(PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertCount(0, self::messageIn($crawler)->filter('form'), 'No Undo that would be refused');
+    }
+
+    public function testSomebodyHiddenLeavesTheLineUpWithoutAName(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::getContainer()->get(Connection::class)->update('player', ['is_private' => 'true'], ['id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $component = $this->mount($client, ['kind' => 'solo']);
+        $component->render();
+        $message = self::messageIn($component->call('remove', ['rowId' => ComparisonSubjectFixture::STRIPE_REGULAR])->render()->crawler());
+
+        self::assertSame('Removed from your comparison', trim($message->filter('.floating-message-text')->text()));
+        self::assertCount(0, $message->filter('form'));
     }
 
     public function testNothingToClearInASharedComparison(): void
@@ -636,6 +724,40 @@ SQL,
         self::assertIsArray($refs);
 
         return array_values(array_filter($refs, 'is_string'));
+    }
+
+    /**
+     * The floating message the component hands to the page (`toast:show`, toast_controller.js)
+     */
+    private static function messageIn(Crawler $crawler): Crawler
+    {
+        $root = $crawler->filter('[data-testid="comparison"]');
+        /** @var list<array{event: string, payload: array{html: string}}> $events */
+        $events = json_decode((string) $root->attr('data-live-events-to-dispatch-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['toast:show'], array_column($events, 'event'));
+
+        return new Crawler($events[0]['payload']['html']);
+    }
+
+    private function undo(KernelBrowser $client, Crawler $message): Crawler
+    {
+        $form = $message->filter('form[data-undo]');
+        self::assertCount(1, $form);
+        $pairs = $form->filter('input[type="hidden"]')->each(static fn (Crawler $input): string => rawurlencode((string) $input->attr('name')) . '=' . rawurlencode((string) $input->attr('value')));
+        parse_str(implode('&', $pairs), $fields);
+
+        return $client->request('POST', (string) $form->attr('action'), $fields, server: [
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function lineUpRows(string $playerId): array
+    {
+        return self::getContainer()->get(Connection::class)->fetchAllAssociative('SELECT * FROM comparison_subject WHERE player_id = :id ORDER BY id', ['id' => $playerId]);
     }
 
     private function lineUpSize(string $playerId): int

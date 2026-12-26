@@ -1,0 +1,6 @@
+{#
+    The title above the people of "Who can see …" with their number; a stream draws it again (people_list/_stream.html.twig).
+
+    Parameters: list ('private_profile' | 'collection' | 'gallery', Value\PeopleList), count
+#}
+{{ include('_part_head.html.twig', {title: (list == 'private_profile' ? 'private_profile_viewers.list_title' : 'collection_sharing.list_title')|trans({'%count%': count})}, with_context = false) }}

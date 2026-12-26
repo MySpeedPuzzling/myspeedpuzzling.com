@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
@@ -67,6 +68,23 @@ SQL;
 
             return PlayerIdentification::fromDatabaseRow($row);
         }, $rows);
+    }
+
+    /**
+     * Since when somebody is on the list, null = they are not. What Undo gives back (docs/features/undo.md).
+     */
+    public function addedAt(string $ownerId, string $viewerId): null|DateTimeImmutable
+    {
+        if (Uuid::isValid($ownerId) === false || Uuid::isValid($viewerId) === false) {
+            return null;
+        }
+
+        $addedAt = $this->database->executeQuery(
+            'SELECT added_at FROM private_profile_viewer WHERE owner_id = :ownerId AND viewer_id = :viewerId',
+            ['ownerId' => $ownerId, 'viewerId' => $viewerId],
+        )->fetchOne();
+
+        return is_string($addedAt) ? new DateTimeImmutable($addedAt) : null;
     }
 
     /**

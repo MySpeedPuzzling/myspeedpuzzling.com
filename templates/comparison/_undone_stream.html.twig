@@ -1,0 +1,3 @@
+{# The line-up is as it was (UndoRemoveComparisonSubjectController): the page's component draws itself again. Parameters: message #}
+<turbo-stream action="render_again" component="Comparison"></turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message}, with_context = false) }}

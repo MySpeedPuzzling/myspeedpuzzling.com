@@ -60,14 +60,15 @@
     </div>
 {% endif %}
 
-{{ include('_part_head.html.twig', {title: 'private_profile_viewers.list_title'|trans({'%count%': viewers|length})}, with_context = false) }}
+<div id="people-list-head">{{ include('people_list/_head.html.twig', {list: 'private_profile', count: viewers|length}, with_context = false) }}</div>
 
+<div id="people-list">
 {% if viewers is empty %}
-    {{ include('_nothing_here.html.twig', {rows: 'people', title: 'private_profile_viewers.empty'|trans, test_id: 'private-profile-viewers-empty'}, with_context = false) }}
+    {{ include('people_list/_empty.html.twig', {list: 'private_profile'}, with_context = false) }}
 {% else %}
     <div class="card list-group list-group-flush collection-sharing">
         {% for viewer in viewers %}
-            <div data-testid="private-profile-viewer" class="list-group-item d-flex align-items-center justify-content-between py-1 gap-2">
+            <div id="person-{{ viewer.playerId }}" data-testid="private-profile-viewer" class="list-group-item d-flex align-items-center justify-content-between py-1 gap-2">
                 {# A player private to the owner (added by their code) is a masked row: no name, picture, country or profile link #}
                 {{ include('_player_line.html.twig', {player: viewer, link_hidden: false, hidden_testid: 'private-profile-viewer-masked', class: 'flex-grow-1'}, with_context = false) }}
                 <form action="{{ path('private_profile_viewer_revoke', {playerId: viewer.playerId}) }}" method="post" class="flex-shrink-0">
@@ -78,4 +79,5 @@
         {% endfor %}
     </div>
 {% endif %}
+</div>
 {% endblock %}

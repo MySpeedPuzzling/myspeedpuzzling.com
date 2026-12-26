@@ -41,6 +41,15 @@ StreamActions.take_off = function() {
     takeOff(this.getAttribute("target"), { empties, emptyState: empties === null ? null : this.templateContent })
 }
 
+// A Live component of the page draws itself again: the server changed what it shows (Undo in the comparison). Its choices stay.
+// Usage: <turbo-stream action="render_again" component="Comparison"></turbo-stream>
+StreamActions.render_again = function() {
+    const root = document.querySelector(`[data-live-name-value="${CSS.escape(this.getAttribute("component"))}"]`)
+    if (root !== null) {
+        import("@symfony/ux-live-component").then(({ getComponent }) => getComponent(root)).then((component) => component.render())
+    }
+}
+
 // Usage: <turbo-stream action="put_back" target="library-wishlist-…" within="wishlist-list-container"></turbo-stream>
 StreamActions.put_back = function() {
     // The list is here, but was drawn anew without the card: the server knows it. On another page there is nothing to do

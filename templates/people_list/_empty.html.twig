@@ -1,0 +1,11 @@
+{# Nobody on "Who can see …" yet, or any more. Parameters: list ('private_profile' | 'collection' | 'gallery', Value\PeopleList) #}
+{{ include('_nothing_here.html.twig', list == 'private_profile' ? {
+    rows: 'people',
+    title: 'private_profile_viewers.empty'|trans,
+    test_id: 'private-profile-viewers-empty',
+} : {
+    rows: 'people',
+    title: 'nothing_here.viewers.title'|trans,
+    text: 'nothing_here.viewers.text'|trans,
+    test_id: list ~ '-sharing-empty',
+}, with_context = false) }}

@@ -287,7 +287,7 @@ final class PlayerCardControllerTest extends WebTestCase
         $browser->request('GET', (string) $crawler->filter('a.players-card-favorite')->attr('href'), server: ['HTTP_TURBO_FRAME' => self::FRAME]);
         $crawler = $browser->followRedirect();
         self::assertCount(0, $crawler->filter('a.players-card-favorite.is-on'));
-        self::assertStringContainsString('removed the puzzler', $crawler->filter('.players-card-notice')->text());
+        self::assertStringContainsString('is no longer in your favorites', $crawler->filter('.players-card-notice')->text());
     }
 
     public function testCompareAddsInsideTheFrame(): void

@@ -55,7 +55,7 @@ sees "Hidden Puzzler" somewhere is a bug report; a stranger who sees a name is a
   not served).
 - **UI**: edit profile -> Visibility -> "Choose who can see me" -> `/{_locale}/who-can-see-my-profile`
   (`Controller/PrivateProfile/*`): player picker, one-click suggestions from players the owner
-  follows, list with Remove. Adding is members-only like the private profile itself; removing never is: after a
+  follows, list with Remove (at once, with Undo: `docs/features/undo.md`). Adding is members-only like the private profile itself; removing never is: after a
   membership has ended the page still opens (and Privacy still links it) with the list and Remove, without the picker.
   A player on the list who is private to the owner (added by their exact code) is a masked row - "Hidden
   Puzzler" and the code, no name, picture, country or profile link (`GetPrivateProfileViewers`, 2026-12-08).

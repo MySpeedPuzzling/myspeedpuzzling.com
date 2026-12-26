@@ -95,7 +95,7 @@ export function putBack(id) {
     // The Undo goes with its message; a filter chosen since may hide the card
     if (isBusy(document.activeElement) === false) {
         if (isShown(card)) {
-            card.querySelector('.puzzle-row-name')?.focus({ preventScroll: true });
+            nameIn(card)?.focus({ preventScroll: true });
         } else if (isLost(document.activeElement)) {
             focusNear(leaving);
         }
@@ -108,13 +108,18 @@ export function putBack(id) {
 function focusNear({ card, list, order, container }) {
     const at = order.indexOf(card);
     const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find((child) => child.parentElement === list && isShown(child));
-    const target = near?.querySelector('.puzzle-row-name') ?? near?.querySelector('a, button') ?? container;
+    const target = (near ? nameIn(near) : null) ?? container;
 
     if (target === container && container !== null) {
         container.tabIndex = -1;
     }
 
     target?.focus({ preventScroll: true });
+}
+
+/** The puzzle's name, a person's; a hidden person has no link: the first thing in the row that can be tapped */
+function nameIn(card) {
+    return card.querySelector('.puzzle-row-name') ?? [...card.querySelectorAll('a, button')].find(isShown) ?? null;
 }
 
 function isShown(card) {

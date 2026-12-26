@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
@@ -22,6 +23,8 @@ readonly final class GalleryViewerOverview
         public bool $seesProfile,
         /** Private to the owner (PrivateProfileAccess): name, country and picture are null - a masked row */
         public bool $isPrivate = false,
+        /** What Undo gives back (docs/features/undo.md) */
+        public null|DateTimeImmutable $addedAt = null,
     ) {
     }
 }

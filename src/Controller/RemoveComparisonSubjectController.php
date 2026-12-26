@@ -7,9 +7,13 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Exceptions\CanNotRemoveYourselfFromComparison;
 use SpeedPuzzling\Web\Exceptions\ComparisonSubjectNotFound;
 use SpeedPuzzling\Web\Message\RemoveComparisonSubject;
+use SpeedPuzzling\Web\Results\ComparisonLineUpItem;
+use SpeedPuzzling\Web\Services\ComparisonUndoOffer;
+use SpeedPuzzling\Web\Services\PeopleWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "Remove from comparison" in the player header's ⋯ menu (docs/features/player-comparison.md, D11). The form names
  * the subject, never the row: the row comes from the viewer's own line-up on their profile row, so nobody can name
- * someone else's. Always a redirect - Turbo Drive drops a 200 answer to a form submission.
+ * someone else's. Always a redirect - Turbo Drive drops a 200 answer to a form submission. At once, with Undo
+ * (docs/features/undo.md "People").
  */
 final class RemoveComparisonSubjectController extends AbstractController
 {
@@ -33,6 +38,8 @@ final class RemoveComparisonSubjectController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private PeopleWords $words,
+        readonly private ComparisonUndoOffer $undoOffer,
     ) {
     }
 
@@ -61,18 +68,15 @@ final class RemoveComparisonSubjectController extends AbstractController
         $ref = ComparisonSubjectRef::tryFromString($request->request->getString('subject'));
         $lineUp = $viewer->comparisonLineUp;
         $rowId = $ref !== null ? $lineUp->rowIdOf($ref) : null;
-        $kind = null;
-
-        foreach ($lineUp->items as $item) {
-            if ($item->rowId === $rowId) {
-                $kind = $item->kind;
-            }
-        }
+        $item = array_find($lineUp->items, static fn (ComparisonLineUpItem $item): bool => $item->rowId === $rowId);
+        $kind = $item?->kind;
+        $undo = null;
 
         // Not in the line-up (any more - a double submit, another tab): already the outcome asked for
-        if ($rowId !== null) {
+        if ($item !== null) {
             try {
-                $this->messageBus->dispatch(new RemoveComparisonSubject($viewer->playerId, $rowId));
+                $this->messageBus->dispatch(new RemoveComparisonSubject($viewer->playerId, $item->rowId));
+                $undo = $this->undoOffer->of($viewer->playerId, [$item], $lineUp->countForKind($item->kind), $returnUrl);
             } catch (CanNotRemoveYourselfFromComparison) {
                 $this->addFlash('warning', $this->translator->trans('comparison_entry.flash.cannot_remove_yourself'));
 
@@ -82,7 +86,8 @@ final class RemoveComparisonSubjectController extends AbstractController
             }
         }
 
-        $this->addFlash('success', $this->translator->trans('comparison_entry.flash.removed'));
+        $message = $this->words->leftComparison($item === null ? null : $this->words->ofSubject($item->ref, $viewer->playerId));
+        $undo === null ? $this->addFlash('success', $message) : $this->addFlash(UndoOffer::FLASH, $undo->flash($message));
 
         return $this->back($returnUrl, $kind?->value);
     }

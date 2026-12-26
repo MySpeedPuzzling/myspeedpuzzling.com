@@ -65,6 +65,19 @@ SQL;
     }
 
     /**
+     * Did the player block them - never an admin-imposed block, which the player must not learn about.
+     */
+    public function hasBlockedThemselves(string $blockerId, string $blockedId): bool
+    {
+        return $this->database
+            ->executeQuery(
+                "SELECT 1 FROM user_block WHERE blocker_id = :blockerId AND blocked_id = :blockedId AND source = 'self'",
+                ['blockerId' => $blockerId, 'blockedId' => $blockedId],
+            )
+            ->fetchOne() !== false;
+    }
+
+    /**
      * Players who block any of the given players. For write-side handlers, which may run with no
      * viewer at all - what a signed-in viewer is shown is HiddenPlayers' job.
      *

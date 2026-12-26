@@ -40,6 +40,40 @@ copies. These go too." Only the kinds that there are.
 | Two removals one after the other | The second message takes the place of the first, whose Undo is gone with it. Each form names its own item |
 | The collection is gone | Said so |
 
+## Built: people
+
+A favourite, somebody in the comparison (or all of a line-up), and who may see a private profile, a collection or an album:
+taken off at once, the message names them, Undo brings them back with the day, for a collection with what they might do there, in the
+comparison with their place (it is sorted by day and id).
+
+**Undo passes every gate that adding passes** (`Services\PeopleWhoComeBack`, asked before Undo is offered and again by the handler;
+limits and owner are the handler's). Where it would be refused there is no Undo in the message.
+
+| Changed since | Undo |
+|---|---|
+| The membership ended | Private profile and custom collections: refused. The main collection and albums are everybody's |
+| The player blocked the person | Refused |
+| The person blocked the player, or an admin keeps them apart | **Not refused**: a refusal would give it away. The row means nothing, as with an add (`ShareGalleryWithHandler`) |
+| The list is full (200; the line-up 2 or 10), or gone | Refused |
+| Somebody of the line-up is not visible any more | Refused, all or none |
+
+**Words** (`Services\PeopleWords`, `removal.person.*`): the name as the row says it, a hidden person as "Hidden puzzler #ABC123"
+(`person_on_list()` in Twig is the same helper). Who was not on the list, or is hidden from the player, is not named; neither is a pair or a team without a name of its own. A refused Undo
+is an empty 409: the page says "That could not be undone." and names nobody.
+
+**"Who can see …"**: `PeopleListResponder` answers with `take_off` / `put_back` for the row and the new number. The favourites offered
+above the list are left alone (a line more there would move the list); the next visit offers the person again. A full list is
+opened again instead, it has no form to add anybody.
+
+**Compare**: the component sends the message itself (`toast:show` with the drawn markup, `_undo_message.html.twig`); Undo answers with
+`render_again`, so filters and view stay. "Clear" asks as before when somebody could not come back (`Comparison::isClearAsking()`); a page
+drawn before that clears nothing and says so.
+
+**After a redirect** (favourites, "Remove from comparison" on a profile, any of these without scripts): the flash `UndoOffer::FLASH`.
+The small player card says it without Undo: its message is a line inside the card.
+
+Unblock and Block keep asking. The follow star and applause never did.
+
 ## The card comes back where it was
 
 `assets/taken_off.js`, two Turbo Stream actions: `take_off` keeps the very card in the page, `put_back` puts it back - with its place among
@@ -54,4 +88,4 @@ A card the page does not have any more is no reason to refuse: the server puts t
 1. Can Undo bring back everything, with its id and day? Else it asks, and the question names what goes.
 2. `UndoOffer` with everything the handler needs. The handler trusts none of it.
 3. The answer to a refused Undo is any status from 400: the message says it, the page stays (`toast_controller.js`).
-4. Its test goes beside `AskOnlyWhenLostTest`; the script's: `CollectionFilterScriptTest`, `FloatingMessageTest`.
+4. Its test goes beside `AskOnlyWhenLostTest` (puzzles) or `PeopleUndoTest` + `PutPeopleBackHandlersTest` (people); the script's: `CollectionFilterScriptTest`, `FloatingMessageTest`.

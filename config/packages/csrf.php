@@ -53,6 +53,8 @@ return App::config([
                 // pages a player opens all the time - a session-backed token would write the session on each
                 'comparison_add',
                 'comparison_remove',
+                // Undo in the message after a favourite was taken off (UndoRemoveFavoritePlayerController), on the same pages
+                'favorite_undo',
                 // Marketplace at events (docs/features/marketplace/11-events.md): the picker's Save and the "Bring to
                 // event" menu, which sits on every conversation page a seller opens
                 'event_offers_picker',

@@ -43,7 +43,7 @@ final class EnglishDatesTwigExtension extends AbstractExtension
 
     public function formatDateTime(Environment $env, null|DateTimeInterface|string|int $date, null|string $dateFormat = null, null|string $timeFormat = null, string $pattern = '', null|DateTimeZone|string|false $timezone = null, null|string $calendar = null, null|string $locale = null): string
     {
-        return $this->intl->formatDateTime($env, $date, $dateFormat, $timeFormat, $pattern, $timezone, $calendar, $this->dateLocale->shown($locale ?? Locale::getDefault()));
+        return $this->intl->formatDateTime($env, is_int($date) ? (string) $date : $date, $dateFormat, $timeFormat, $pattern, $timezone, $calendar, $this->dateLocale->shown($locale ?? Locale::getDefault()));
     }
 
     public function formatDate(Environment $env, null|DateTimeInterface|string|int $date, null|string $dateFormat = null, string $pattern = '', null|DateTimeZone|string|false $timezone = null, null|string $calendar = null, null|string $locale = null): string

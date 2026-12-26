@@ -49,6 +49,23 @@ final class AddFormPickerListsTest extends WebTestCase
     }
 
     /**
+     * The explanations stand in the open lists (assets/tom_select_list_help.js), under the fields only for screen readers
+     */
+    public function testTheExplanationsAreInTheListsAndStayForScreenReaders(): void
+    {
+        $crawler = $this->signedIn()->request('GET', '/en/puzzle-add');
+
+        foreach ([self::BRAND_INPUT => 'add it as a new brand', self::PUZZLE_INPUT => 'add it as a new puzzle'] as $input => $words) {
+            $field = $crawler->filter($input);
+            self::assertStringContainsString($words, (string) $field->attr('data-list-help'));
+
+            $help = $crawler->filter('#' . $field->attr('aria-describedby'));
+            self::assertSame($field->attr('data-list-help'), $help->text());
+            self::assertStringContainsString('visually-hidden', (string) $help->attr('class'));
+        }
+    }
+
+    /**
      * "Did you mean …?" in every locale, with both placeholders the controller fills in
      */
     public function testTheBrandSuggestionTextsAreTranslated(): void

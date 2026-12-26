@@ -92,7 +92,9 @@ final class PuzzleAddFormType extends AbstractType
         // Puzzle selection fields (all modes)
         $builder->add('brand', TextType::class, [
             'label' => 'forms.brand',
-            'help' => 'forms.brand_help',
+            // Out of sight, for screen readers: everybody else reads it in the open list (`data-list-help`)
+            'help' => 'forms.brand_list_help',
+            'help_attr' => ['class' => 'visually-hidden'],
             'required' => true,
             'autocomplete' => true,
             'empty_data' => '',
@@ -114,6 +116,7 @@ final class PuzzleAddFormType extends AbstractType
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
+                'data-list-help' => $this->translator->trans('forms.brand_list_help'),
             ] + ($this->listsAfterPage ? [
                 'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
                 // A brand the browser restored into the field is shown with this while the list cannot be had
@@ -128,7 +131,8 @@ final class PuzzleAddFormType extends AbstractType
 
         $builder->add('puzzle', TextType::class, [
             'label' => 'forms.puzzle',
-            'help' => 'forms.puzzle_help',
+            'help' => 'forms.puzzle_list_help',
+            'help_attr' => ['class' => 'visually-hidden'],
             'required' => true,
             'autocomplete' => true,
             'options_as_html' => true,
@@ -143,6 +147,7 @@ final class PuzzleAddFormType extends AbstractType
             'attr' => [
                 'data-choose-brand-placeholder' => $this->translator->trans('forms.puzzle_choose_brand_placeholder'),
                 'data-choose-puzzle-placeholder' => $this->translator->trans('forms.puzzle_choose_placeholder'),
+                'data-list-help' => $this->translator->trans('forms.puzzle_list_help'),
             ],
         ]);
 

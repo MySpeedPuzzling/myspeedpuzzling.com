@@ -155,6 +155,9 @@ A question that belongs to one field ("Did you mean Ravensburger?") is plain wor
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
 three digits stay whole in the edit window too. There the day stands under the time at every width, on the page beside it (from 500 px).
 
+How to add a new brand or puzzle stands at the foot of the open list (`.ts-list-help`); under the field the same words are only for
+screen readers.
+
 "* Please fill in" hides with CSS while no star is on the page (a known puzzle in Relax or Collection). "A photo of the finished puzzle
 is enough too." shows only in Speed and Relax, because the server says so there (`PuzzleAddFormType::applyDynamicRules()`,
 `PuzzleAddControllerTest`). "When to show this result" is a page where everything is needed: the same fields without stars

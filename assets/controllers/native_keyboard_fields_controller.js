@@ -336,7 +336,9 @@ export default class extends Controller {
             }
 
             const wrapperRect = wrapper.getBoundingClientRect();
-            const wanted = Math.min(content.scrollHeight, 320);
+            // The line under the rows (tom_select_list_help.js) stays above the keyboard with them
+            const help = dropdown.querySelector('.ts-list-help')?.offsetHeight ?? 0;
+            const wanted = Math.min(content.scrollHeight, 320) + help;
             const above = margin + this.labelAbove(wrapperRect, visibleBottom - visibleTop - 3 * margin);
 
             if (wrapperRect.bottom + wanted + margin > visibleBottom && wrapperRect.top > visibleTop + above) {
@@ -349,7 +351,7 @@ export default class extends Controller {
             }
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
-            const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin);
+            const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
             content.style.maxHeight = room >= 120 ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { showListHelp } from '../tom_select_list_help.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
@@ -188,6 +189,7 @@ export default class extends Controller {
     // Real matches first, "Add as a new brand / puzzle" last (assets/tom_select_create_option.js)
     _onTomSelectConnected(event) {
         realMatchesFirst(event.detail?.tomSelect);
+        showListHelp(event.detail?.tomSelect);
 
         if (event.target !== this.brandTarget || this._brandOptionsUrl === '') {
             return;

@@ -439,6 +439,16 @@
     padding-left: 0.75rem;
 }
 
+// The explanation at the foot of the open list (`assets/tom_select_list_help.js`). "Add as a new …" says the same
+.ts-dropdown > .ts-list-help {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--#{$prefix}border-color-translucent);
+}
+.ts-dropdown:has(.create) > .ts-list-help {
+    display: none;
+}
+
 // "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read
 // the old one as a hint and searched past it. The brand and puzzle pickers list it below the real matches (since
 // 2026-12-04). #c53037 = 5.1:1 on the tinted background.

@@ -56,6 +56,24 @@ final class TomSelectCreateOptionScriptTest extends TestCase
     }
 
     /**
+     * The add form's explanation under the rows (assets/tom_select_list_help.js): once, never a row to pick, the same
+     * picking as without it, and a screen reader hears the help on the field itself
+     */
+    public function testTheExplanationStandsUnderTheRowsAndChangesNothing(): void
+    {
+        $help = 'Not in the list? Type the name <b>& add it</b>.';
+        [$with, $without] = $this->answers([
+            ['options' => self::BRANDS, 'typed' => 'rav', 'keys' => ['ArrowDown', 'Enter'], 'help' => $help],
+            ['options' => self::BRANDS, 'typed' => 'rav', 'keys' => ['ArrowDown', 'Enter']],
+        ]);
+
+        self::assertSame([[$help], 'field_help'], [$with['help'], $with['describedBy']]);
+        self::assertSame([[], null], [$without['help'], $without['describedBy']]);
+        unset($with['help'], $with['describedBy'], $without['help'], $without['describedBy']);
+        self::assertSame($without, $with);
+    }
+
+    /**
      * With Tom Select's 300 ms between a keystroke and the list, a quick "flower⏎" met the list of what was there
      * before the typing: the browser picked "1000 Kisses". Enter now builds the list of the typed text first
      */

@@ -508,6 +508,7 @@
 
             {{ include('puzzle/_difficulty_section.html.twig', {
                 puzzle_difficulty: puzzle_difficulty,
+                predictions_off: estimates.optedOut|default(false),
             }) }}
 
             {% if has_codes or has_other_names or has_used_at %}

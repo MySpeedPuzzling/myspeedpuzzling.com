@@ -101,7 +101,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-testid="estimate-card-opted-out"]'));
+        self::assertCount(1, $page->filter('#puzzleInsights [data-testid="predictions-off"]'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-tabs"], [data-testid="line-up-sheet"]'));
     }
 

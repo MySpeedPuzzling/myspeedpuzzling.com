@@ -561,17 +561,26 @@ $puzzle-head-gap: .75rem;
         min-width: 0;
     }
 
-    .puzzle-more {
+    // After the list where a few times lead: signing in, the lock
+    .puzzle-after-list {
         order: 1;
+    }
+
+    .puzzle-more {
+        order: 2;
         margin-top: .5rem;
     }
 
     .puzzle-everybody {
-        order: 2;
+        order: 3;
+    }
+
+    .puzzle-everybody--leads {
+        order: 0;
     }
 
     .puzzle-layout > .puzzle-qa {
-        order: 3;
+        order: 4;
     }
 
     // Nothing holds the tab between the buttons and the switch in the order of the page
@@ -594,6 +603,15 @@ $puzzle-head-gap: .75rem;
         flex-direction: column;
 
         > .puzzle-qa-collapse {
+            order: 1;
+        }
+    }
+
+    .puzzle-main > [data-controller~='live']:has(> .puzzle-everybody--leads) {
+        display: flex;
+        flex-direction: column;
+
+        > .puzzle-after-list {
             order: 1;
         }
     }

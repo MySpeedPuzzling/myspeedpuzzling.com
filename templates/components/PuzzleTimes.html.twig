@@ -7,6 +7,7 @@
     'data-puzzle-kind-switch-card-url-value': path('puzzle_estimate_card', {puzzleId: this.puzzleId}),
     'data-action': 'turbo:submit-start->puzzle-kind-switch#tapped turbo:submit-end->puzzle-kind-switch#answered turbo:frame-load->puzzle-kind-switch#follow turbo:frame-missing->puzzle-kind-switch#keep',
 } : {}).defaults({'data-kept-rows': this.keptRows}) }}>
+    {% if this.hasSwitch %}
     {% if this.cardHasKinds %}
         {# A POST: the tab is remembered for every puzzle page (ChangeEstimateCardTabController) #}
         <form class="puzzle-category-form" method="post" action="{{ path('change_estimate_card_tab', {puzzleId: this.puzzleId}) }}" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
@@ -36,6 +37,7 @@
         chosen: {class: ['active'], 'aria-current': 'true'},
     }, with_context = false) }}
     {% if this.cardHasKinds %}</form>{% endif %}
+    {% endif %}
 
     {% set profile = logged_user.profile %}
     {% set timed_count = this.myAttempts|length %}
@@ -45,6 +47,40 @@
     {% set my_best = this.myFastestAttempt %}
     {% set own_leads = this.ownBestLeads and my_best is not null and my_best.time is not null %}
     {% set prediction_locked = this.hasEstimateCard and not profile.activeMembership|default(false) %}
+    {# Nothing to predict from: the viewer's own result leads, the sentence about it stands under it #}
+    {% set own_first = this.nothingToPredict and this.category == 'solo' and has_mine %}
+    {# Nothing about the viewer that they may see: everybody's times lead, the numbers or - with a few times - the list itself.
+       What is free comes before a lock (docs/features/puzzle-page.md "My card first") #}
+    {% set everybody_leads = not has_mine and (profile is null or prediction_locked) %}
+    {% set list_leads = everybody_leads and this.hasFewTimes %}
+
+    {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md), from a few times on: right under the switch
+       where everybody's times lead, else with the list they are about #}
+    {% set numbers_card %}
+        {% if this.hasNumbers %}
+            {% set numbers = [] %}
+            {% if this.leaderTime is not null %}
+                {% set numbers = numbers|merge([{icon: 'place', label: 'puzzle_times.stats.fastest'|trans, value: this.leaderTime|puzzlingTime}]) %}
+            {% endif %}
+            {% if this.medianTime %}
+                {% set numbers = numbers|merge([{icon: 'stat-med', label: 'puzzle_times.stats.median'|trans, value: this.medianTime|puzzlingTime}]) %}
+            {% endif %}
+            {% if this.averageTime %}
+                {% set numbers = numbers|merge([{icon: 'stat-avg', label: 'puzzle_times.stats.average'|trans, value: this.averageTime|puzzlingTime}]) %}
+            {% endif %}
+            {{ include('_numbers.html.twig', {
+                items: numbers,
+                class: 'mt-3',
+                attributes: {'data-testid': 'puzzle-numbers', 'data-nosnippet': ''},
+            }, with_context = false) }}
+        {% endif %}
+    {% endset %}
+    {% if everybody_leads and (profile is null or this.hasNumbers) %}
+        <div class="puzzle-first{{ list_leads ? ' puzzle-after-list' }}">
+            <div class="ls-list">{{ numbers_card }}</div>
+            {% if profile is null %}<p class="puzzle-sign-in" data-nosnippet data-testid="puzzle-sign-in">{{ 'puzzle_times.sign_in'|trans }}</p>{% endif %}
+        </div>
+    {% endif %}
 
     {# Everything about the viewer in one card, before everybody's times (docs/features/puzzle-page.md "My card first"): our
        prediction, their best with their place, all their times. The three stand in this order in every render, so the
@@ -52,7 +88,10 @@
        (_puzzle-me.scss). A result the viewer asked not to show yet (docs/features/hidden-results.md §17) gets its own row on top,
        on every tab, outside the count: it is no attempt yet - it counts from its moment #}
     {% if this.hasEstimateCard or has_mine %}
-        <div class="puzzle-me{{ own_leads ? ' puzzle-me--own-leads' }}{{ prediction_locked ? ' puzzle-me--locked' }}{{ this.hasEstimateCard and not prediction_locked and not own_leads and timed_count > 0 ? ' puzzle-me--two' }}"{% if has_mine %} id="my-times"{% endif %} data-nosnippet data-testid="puzzle-me">
+        <div class="puzzle-me{{ own_leads ? ' puzzle-me--own-leads' }}{{ own_first ? ' puzzle-me--own-first' }}{{ prediction_locked ? ' puzzle-me--locked' }}{{ list_leads ? ' puzzle-after-list' }}{{ this.hasEstimateCard and not prediction_locked and not own_leads and not own_first and timed_count > 0 ? ' puzzle-me--two' }}" id="puzzle-me" data-nosnippet data-testid="puzzle-me">
+            {# "Solved 3×" jumps here. An id on the card itself would come and go with the tab: the re-render then takes it for another
+               card and the prediction in it is lost #}
+            {% if has_mine %}<span class="puzzle-me__anchor" id="my-times"></span>{% endif %}
             <div class="puzzle-me__own ls-list">
                 {% for hidden_row in has_mine ? this.myHiddenAttempts : [] %}
                     <div class="puzzle-me__line">
@@ -245,36 +284,8 @@
         </div>
     {% endif %}
 
-    {# The tab's numbers at a glance (docs/features/puzzle-leaderboard-chart.md), from a few times on: for a guest right under
-       the switch, they are the answer to "how long does it take" - for everybody else with the list they are about #}
-    {% set numbers_card %}
-        {% if this.times|length > 0 and not this.hasFewTimes %}
-            {% set numbers = [] %}
-            {% if this.leaderTime is not null %}
-                {% set numbers = numbers|merge([{icon: 'place', label: 'puzzle_times.stats.fastest'|trans, value: this.leaderTime|puzzlingTime}]) %}
-            {% endif %}
-            {% if this.medianTime and this.times|length > 1 %}
-                {% set numbers = numbers|merge([{icon: 'stat-med', label: 'puzzle_times.stats.median'|trans, value: this.medianTime|puzzlingTime}]) %}
-            {% endif %}
-            {% if this.averageTime and this.times|length > 1 %}
-                {% set numbers = numbers|merge([{icon: 'stat-avg', label: 'puzzle_times.stats.average'|trans, value: this.averageTime|puzzlingTime}]) %}
-            {% endif %}
-            {{ include('_numbers.html.twig', {
-                items: numbers,
-                class: 'mt-3',
-                attributes: {'data-testid': 'puzzle-numbers', 'data-nosnippet': ''},
-            }, with_context = false) }}
-        {% endif %}
-    {% endset %}
-    {% if profile is null %}
-        <div class="puzzle-guest">
-            <div class="ls-list">{{ numbers_card }}</div>
-            <p class="puzzle-sign-in" data-nosnippet data-testid="puzzle-sign-in">{{ 'puzzle_times.sign_in'|trans }}</p>
-        </div>
-    {% endif %}
-
     {# Everybody's times: on a phone after the chips of the page (_puzzle-page-head.scss) #}
-    <div class="puzzle-everybody">
+    <div class="puzzle-everybody{{ list_leads ? ' puzzle-everybody--leads' }}">
     {# How many times, one "Filters" pill that opens them all, and the ones that are on (docs/design-system/filters.md): "My pairs
        only" is free for every signed-in player (pairs & teams, D7), the others are for members. A guest has none, and a few times
        need none. At the end of the row the relax solves: a short "6× relax mode" down to "Solved in relax mode" after the
@@ -367,9 +378,9 @@
     {% endif %}
 
     <div class="ls-list">
-        {% if profile is not null %}{{ numbers_card }}{% endif %}
+        {% if not everybody_leads %}{{ numbers_card }}{% endif %}
 
-        {% if this.times|length > 0 and not this.hasFewTimes %}
+        {% if this.hasNumbers %}
             <twig:Chart:PuzzleTimesChart
                 results="{{ this.times }}"
                 playerId="{{ logged_user.profile ? logged_user.profile.playerId : null }}"

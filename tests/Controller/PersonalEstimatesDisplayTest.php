@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\RelaxSolveSeeding;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates\GateV2Numbers;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ImageKind;
@@ -30,6 +31,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class PersonalEstimatesDisplayTest extends WebTestCase
 {
     use QueryCountAssertions;
+    use RelaxSolveSeeding;
 
     /** What only a member with a prediction has on the page: its range and the button to what it rests on */
     private const string A_PREDICTION = '[data-testid="estimate-card-zones"], [data-testid="estimate-card-more"], [data-testid="estimate-card-title"]';
@@ -169,7 +171,9 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $page->filter('[data-testid="estimate-card-opted-out"]'));
+        // They chose it: one quiet line in Insights, not on every puzzle's card
+        self::assertCount(1, $page->filter('#puzzleInsights [data-testid="predictions-off"]'));
+        self::assertCount(0, $page->filter('#puzzle-estimate, [data-testid="estimate-card-opted-out"]'));
         self::assertCount(0, $page->filter(self::A_PREDICTION . ', [data-testid="estimate-line"]'));
     }
 
@@ -201,7 +205,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         // No gate record yet: closed - no time, and the prior alone is never shown either
         $page = $browser->request('GET', $url);
         self::assertCount(1, $page->filter('[data-testid="estimate-card-none"]'));
-        self::assertCount(0, $page->filter(self::A_PREDICTION));
+        self::assertCount(0, $page->filter(self::A_PREDICTION . ', .puzzle-me--own-first, [data-testid="predictions-off"]'));
 
         // 500 pieces × box passed its gate
         $this->storeGateRecord($browser, passing: true);
@@ -233,6 +237,12 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
 
         self::assertCount(1, $page->filter('[data-testid="estimate-card-none"]'));
         self::assertCount(0, $page->filter(self::A_PREDICTION));
+
+        // "Not enough data" never stands before a result of the player's own
+        $this->seedRelaxSolve(self::MEMBER, PuzzleFixture::PUZZLE_500_04, daysAgo: 2);
+        $page = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_04);
+        self::assertCount(1, $page->filter('.puzzle-me--own-first [data-testid="my-relax-summary"]'));
+        self::assertCount(1, $page->filter('.puzzle-me--own-first [data-testid="estimate-card-none"]'));
     }
 
     public function testASecretPuzzleOnAListHasNoEstimate(): void

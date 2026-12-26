@@ -1,7 +1,7 @@
 {#
     Our prediction in the puzzle page's card about the viewer (components/PuzzleTimes.html.twig, docs/features/insights/
     estimates.md): the range on its zones (_zones.html.twig). What it rests on and the line about the player's collection are a
-    tap away, in the lists' window. The viewer's own best and all their times stand beside it, printed by the page. The difficulty stands in the page's line of facts, not here again. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members a note; nothing for a guest.
+    tap away, in the lists' window. The viewer's own best and all their times stand beside it, printed by the page. The difficulty stands in the page's line of facts, not here again. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members none; nothing for a guest.
 
     The page's one Solo · Pair · Team switch stands above it (components/PuzzleTimes.html.twig, estimates.md "One switch"):
     on Pair / Team the card shows a line-up's estimate (_card_line_up.html.twig, docs/features/pair-team-predictions/README.md).
@@ -21,6 +21,7 @@
         {%- if estimates.locked -%}
             {{- include('members_only/_glass.html.twig', {feature: 'prediction', size: 'low', bare: true, testid: 'estimate-card-locked'}, with_context = false) -}}
         {%- elseif estimates.optedOut -%}
+            {#- Only in the frame of a page opened before they were switched off: the page itself says it in Insights -#}
             <p class="est-card__note mb-0" data-testid="estimate-card-opted-out">
                 {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
                 <a href="{{ path('settings_features') }}#feature-time-predictions" data-turbo-frame="_top">{{ 'statistics.change_in_settings'|trans }}</a>

@@ -46,6 +46,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr.times-left-out'));
         self::assertCount(2, $crawler->filter('.ls-list tr.lb-row'), 'The times fade while others come');
         self::assertSame('4 times', $crawler->filter('[data-testid="times-title"]')->text());
+        self::assertCount(1, $crawler->filter('.puzzle-first.puzzle-after-list [data-testid="puzzle-sign-in"]'), 'A few times: the list first, then signing in');
         self::assertCount(0, $crawler->filter('.ls-list .puzzle-category-types, .ls-list .dropdown, .ls-list .ls-list'), 'What filters them does not');
 
         // The counts describe all 4 rows
@@ -80,6 +81,95 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $filtered = $component->set('onlyFirstTries', true)->render()->crawler();
         self::assertLessThan(5, $filtered->filter('tr.lb-row')->count());
         self::assertGreaterThan(0, $filtered->filter('.times-bar .filter-pill')->count());
+        self::assertCount(0, $filtered->filter('[data-testid="puzzle-numbers"], [data-testid="leaderboard-chart-card"]'), 'Its fastest time would say its first row twice');
+    }
+
+    /**
+     * Without a membership the switch only switches lists: none where only Solo has results, or nobody has any. A member has
+     * a prediction for each kind (docs/features/puzzle-page.md "The switch")
+     */
+    public function testTheSwitchIsThereOnlyWhereItLeadsSomewhere(): void
+    {
+        $client = self::createClient();
+        $switch = '.puzzle-category-types';
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($client, $viewer);
+            }
+
+            $always = $viewer === PlayerFixture::PLAYER_WITH_STRIPE ? 1 : 0;
+            foreach ([PuzzleFixture::PUZZLE_1000_02, PuzzleFixture::PUZZLE_9000] as $soloOnlyOrNobody) {
+                self::assertCount($always, $this->mountSoloLeaderboard($client, $soloOnlyOrNobody, 1000)->render()->crawler()->filter($switch));
+            }
+        }
+
+        $this->seedPairs(PuzzleFixture::PUZZLE_1000_02, 1);
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['Solo'], $this->openKind($this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_1000_02, 1000)->render()->crawler()));
+    }
+
+    public function testWhereOnlyPairsHaveATimeTheirListComesUpWithoutAMembership(): void
+    {
+        $client = self::createClient();
+        $this->seedPairs(PuzzleFixture::PUZZLE_9000, 1);
+
+        $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_9000, 9000);
+        $guest = $component->render()->crawler();
+        self::assertSame(['Pair'], $this->openKind($guest));
+        self::assertCount(1, $guest->filter('tr.lb-row'));
+        // Later the kind is the viewer's own choice
+        self::assertSame(['Solo'], $this->openKind($component->call('changeResultsCategory', ['category' => 'solo'])->render()->crawler()));
+
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(['Pair'], $this->openKind($this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_9000, 9000)->render()->crawler()));
+
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame(['Solo'], $this->openKind($this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_9000, 9000)->render()->crawler()), 'The kind of the card');
+    }
+
+    /**
+     * What is free comes before a lock: everybody's numbers, or the list itself where there are only a few times
+     */
+    public function testWithoutAMembershipAndATimeEverybodysTimesComeBeforeTheLock(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_9000, 4);
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_9000;
+
+        $few = $client->request('GET', $url);
+        self::assertCount(1, $few->filter('.puzzle-everybody--leads tr.lb-row')->first());
+        self::assertCount(1, $few->filter('.puzzle-me.puzzle-after-list [data-testid="estimate-card-locked"]'));
+
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_FAVORITES, 7000);
+        $many = $client->request('GET', $url);
+        self::assertCount(1, $many->filter('[data-testid="puzzle-numbers"]'), 'Once on the page');
+        self::assertCount(1, $many->filter('.puzzle-first:has([data-testid="puzzle-numbers"]) + .puzzle-me [data-testid="estimate-card-locked"]'));
+        self::assertCount(0, $many->filter('.puzzle-after-list, .puzzle-everybody--leads'));
+
+        // With a time of their own that leads, and the numbers stand with the list
+        $this->seedSoloTime(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_REGULAR, 6000);
+        $solved = $client->request('GET', $url);
+        self::assertCount(0, $solved->filter('.puzzle-first'));
+        self::assertCount(1, $solved->filter('.puzzle-everybody [data-testid="puzzle-numbers"]'));
+    }
+
+    /**
+     * The page keeps the prediction through every re-render only while its card is the same one for the browser: its id never
+     * comes and goes with the viewer's results of a kind
+     */
+    public function testTheViewersCardKeepsItsIdOnATabWithoutTheirResults(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $client->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $page->filter('#puzzle-me > #my-times'));
+        self::assertCount(1, $page->filter('#puzzle-me > #puzzle-estimate'));
+
+        $empty = $client->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_9000);
+        self::assertCount(0, $empty->filter('#my-times'));
+        self::assertCount(1, $empty->filter('#puzzle-me > #puzzle-estimate'));
     }
 
     /**
@@ -116,7 +206,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         $guest = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
         self::assertCount(1, $guest->filter('[data-testid="puzzle-sign-in"]'));
         self::assertCount(1, $guest->filter('[data-testid="puzzle-numbers"]'));
-        self::assertCount(0, $guest->filter('.filter-pill, .filter-sheet, [data-testid="puzzle-me"]'));
+        self::assertCount(0, $guest->filter('.filter-pill, .filter-sheet, [data-testid="puzzle-me"], .puzzle-everybody--leads'));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
         $free = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500)->render()->crawler();
@@ -573,6 +663,16 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertCount(1, $crawler->filter('div.times-bar[data-nosnippet] [data-testid="times-title"]'));
         self::assertCount(1, $crawler->filter('p[data-testid="puzzle-sign-in"][data-nosnippet]'));
         self::assertCount(1, $crawler->filter('div[data-nosnippet] > button[data-live-action-param="showMore"]'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function openKind(Crawler $crawler): array
+    {
+        return array_values($crawler->filter('.puzzle-category-types [aria-current="true"]')->each(
+            static fn (Crawler $kind): string => (string) preg_replace('/\W*\d+\W*$/', '', trim($kind->text())),
+        ));
     }
 
     private function mountSoloLeaderboard(KernelBrowser $client, string $puzzleId, int $piecesCount, null|int $limit = null): TestLiveComponent

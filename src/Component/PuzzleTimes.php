@@ -99,6 +99,10 @@ final class PuzzleTimes
     #[LiveProp]
     public null|OwnBestOutlook $ownBestOutlook = null;
 
+    // Nothing to predict from: that sentence never stands before a result of the viewer's own
+    #[LiveProp]
+    public bool $nothingToPredict = false;
+
     /**
      * The top rows shown. Not writable, like $belowOwnRow: changed only by the actions below, and back to the start
      * whenever the list changes ($pagedList)
@@ -320,6 +324,11 @@ final class PuzzleTimes
     private bool $revealGapRequested = false;
     private bool $showAllRequested = false;
 
+    // The page's own render only: later the tab is the viewer's choice
+    private bool $opensWhereTheTimesAre = false;
+
+    private bool $isMember = false;
+
     public function __construct(
         readonly private GetPuzzleSolvers $getPuzzleSolvers,
         readonly private PuzzlesSorter $puzzlesSorter,
@@ -364,7 +373,10 @@ final class PuzzleTimes
     #[PostMount(priority: 20)]
     public function startWithTheCard(): void
     {
-        if ($this->estimateCard === null) {
+        $this->opensWhereTheTimesAre = true;
+
+        // Who switched predictions off reads it in Insights, not on every puzzle's card (puzzle/_difficulty_section.html.twig)
+        if ($this->estimateCard === null || $this->estimateCard->solo->optedOut) {
             return;
         }
 
@@ -372,6 +384,7 @@ final class PuzzleTimes
         $this->cardHasKinds = $this->estimateCard->showsTabs();
         $this->category = $this->estimateCard->tab->timesCategory();
         $this->ownBestOutlook = $this->cardHasKinds ? $this->estimateCard->soloEstimate()?->ownBest() : null;
+        $this->nothingToPredict = $this->cardHasKinds && $this->estimateCard->soloEstimate() === null;
     }
 
     /**
@@ -388,6 +401,26 @@ final class PuzzleTimes
     public function hasFewTimes(): bool
     {
         return $this->everybodyCount > 0 && $this->everybodyCount < self::MANY_TIMES;
+    }
+
+    /**
+     * The fastest, the median, the average and the chart: about the times shown, so not for the few a filter leaves either
+     */
+    public function hasNumbers(): bool
+    {
+        return count($this->times) >= self::MANY_TIMES;
+    }
+
+    /**
+     * Solo · Pair · Team. Without a membership nothing else hangs on it: with results of Solo only, or none, there is nothing
+     * to switch to. Members have a prediction for each kind
+     */
+    public function hasSwitch(): bool
+    {
+        return $this->isMember
+            || $this->category !== 'solo'
+            || $this->duoTimesCount + $this->duoUnfinishedCount + $this->duoRelaxRowsCount > 0
+            || $this->groupTimesCount + $this->groupUnfinishedCount + $this->groupRelaxRowsCount > 0;
     }
 
     /**
@@ -534,7 +567,8 @@ final class PuzzleTimes
             $this->category = 'solo';
         }
 
-        $this->dropMembersOnlyFilters($loggedProfile !== null && $loggedProfile->activeMembership);
+        $this->isMember = $loggedProfile !== null && $loggedProfile->activeMembership;
+        $this->dropMembersOnlyFilters($this->isMember);
 
         assert($this->puzzleId !== null);
 
@@ -553,6 +587,15 @@ final class PuzzleTimes
         $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($soloPuzzleSolversGrouped, $loggedPlayerId);
         $duoPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($duoPuzzleSolversGrouped, $loggedPlayerId);
         $teamPuzzleSolversGrouped = $this->puzzlesSorter->filterOutPrivateProfiles($teamPuzzleSolversGrouped, $loggedPlayerId);
+
+        // Only pairs or only teams have a time: their list comes up, not an empty Solo one. A member's tab is the card's
+        if ($this->opensWhereTheTimesAre && $this->isMember === false && $this->category === 'solo' && $soloPuzzleSolversGrouped === []) {
+            $this->category = match (true) {
+                $duoPuzzleSolversGrouped !== [] => 'duo',
+                $teamPuzzleSolversGrouped !== [] => 'group',
+                default => 'solo',
+            };
+        }
 
         if ($this->category === 'group') {
             $this->times = $teamPuzzleSolversGrouped;

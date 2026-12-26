@@ -5,6 +5,7 @@
 .puzzle-me {
     @include white-card;
 
+    position: relative;
     display: flex;
     flex-direction: column;
     margin-top: .75rem;
@@ -52,6 +53,12 @@
     order: 0;
 }
 
+// Nothing to predict from: their own result, under it the sentence that says so
+.puzzle-me--own-first > #puzzle-estimate {
+    order: 0;
+    border-top: 1px solid $gray-300;
+}
+
 // Without a membership what is free comes first, the look through the glass last
 .puzzle-me--locked > #puzzle-estimate {
     order: 1;
@@ -61,6 +68,11 @@
     border-top: 0;
 }
 
+.puzzle-me__anchor {
+    position: absolute;
+    top: 0;
+}
+
 .puzzle-me__line {
     padding: .5rem .85rem;
 }
@@ -68,7 +80,8 @@
 // Nothing above them, or the coloured row that needs no line
 .puzzle-me:not(:has(> #puzzle-estimate)) .puzzle-me__line:first-child,
 .puzzle-me--locked .puzzle-me__line:first-child,
-.puzzle-me--own-leads .puzzle-me__line:first-child {
+.puzzle-me--own-leads .puzzle-me__line:first-child,
+.puzzle-me--own-first .puzzle-me__line:first-child {
     border-top: 0;
 }
 
@@ -142,6 +155,10 @@
     color: $text-soft;
     font-size: .875rem;
     text-align: center;
+
+    @include media-breakpoint-up(lg) {
+        text-align: left;
+    }
 }
 
 // "126 times", the filters, "2× relax mode": one line, the filters that are on go to a line of their own on a phone

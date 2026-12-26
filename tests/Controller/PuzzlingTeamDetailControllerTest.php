@@ -77,7 +77,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
 
         self::assertStringContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
         self::assertStringContainsString('Grandma', $crawler->filter('[data-testid="team-members"]')->text());
-        self::assertCount(1, $crawler->selectLink('Add time'));
+        self::assertCount(1, $crawler->selectLink('Add a time'));
     }
 
     public function testSuspiciousTimeIsListedWithALabelButIsNeverABestTime(): void
@@ -150,7 +150,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
-        self::assertCount(0, $crawler->selectLink('Add time'), 'Not a member of this pair');
+        self::assertCount(0, $crawler->selectLink('Add a time'), 'Not a member of this pair');
     }
 
     public function testTeamOfABlockedPlayerDoesNotExistForTheBlocker(): void

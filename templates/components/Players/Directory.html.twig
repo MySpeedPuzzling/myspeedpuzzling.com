@@ -172,7 +172,7 @@
                             </span>
                             <span class="players-directory-card-number">
                                 <span class="players-directory-card-value">{{ card.favoritesCount|plain_number }}</span>
-                                <span class="players-directory-card-label">{{ 'players.directory.card.favorites'|trans }}</span>
+                                <span class="players-directory-card-label">{{ 'players.directory.card.favorites'|trans({'%count%': card.favoritesCount}) }}</span>
                             </span>
                         </span>
                         {%- set quiet = card.puzzles == 0 and criteria.period.isDefault and criteria.kind.isDefault -%}

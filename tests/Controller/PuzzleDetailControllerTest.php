@@ -475,14 +475,14 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertSame('Puzzle 16 is a 4000-piece jigsaw puzzle by Ravensburger.', $summary->filter('p.puzzle-summary-intro')->text());
         self::assertSame(['EAN' => '4005556999996'], self::summaryFacts($summary));
         self::assertSame([], self::summaryTimes($summary));
-        self::assertStringEndsWith('No solve times yet – log yours and be the first on the leaderboard.', $summary->text());
+        self::assertStringEndsWith('No solve times yet – add yours and be the first on the leaderboard.', $summary->text());
 
         $addLink = $summary->filter('a[rel="nofollow"]');
         self::assertCount(1, $addLink);
         self::assertSame('/en/puzzle-add/' . PuzzleFixture::PUZZLE_4000, $addLink->attr('href'));
 
         self::assertSame(
-            'Ravensburger Puzzle 16 (4000 pieces): no solve times yet – log yours and be the first. EAN 4005556999996.',
+            'Ravensburger Puzzle 16 (4000 pieces): no solve times yet – add yours and be the first. EAN 4005556999996.',
             $this->metaDescription($crawler),
         );
     }
@@ -500,7 +500,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
             ['', 'Solves', 'Median', 'Fastest'],
             ['Pairs', '1', '–', '01:06:40'],
         ], self::summaryTimes($summary));
-        self::assertStringEndsWith('No solo times yet – log yours and be the first on the solo leaderboard.', $summary->text());
+        self::assertStringEndsWith('No solo times yet – add yours and be the first on the solo leaderboard.', $summary->text());
         self::assertSame(
             'Ravensburger Puzzle 8 (1000 pieces): no solo times yet; 1 pair solve in 1h 6min. Compare your time. EAN 4005556789012.',
             $this->metaDescription($crawler),

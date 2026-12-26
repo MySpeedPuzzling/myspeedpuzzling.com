@@ -242,7 +242,7 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
 | a colour, a shadow, a link | the four shared colours, white on coral, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
-| words, dates, numbers | capitals, tone, dates, thousands, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
+| words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 
@@ -251,5 +251,4 @@ These keep today's look. They are no example for anything new.
 - the menu, the Me page, the bar at the bottom and the bar at the top
 - the order of the profile (`prof`)
 - what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
-- the word for adding what you solved, and one word for the people you follow (`wrd`)
 - a results window where every time still waits for verification (`resv`)

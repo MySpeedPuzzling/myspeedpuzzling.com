@@ -4,6 +4,7 @@ import { realMatchesFirst, renderCreateOption } from '../tom_select_create_optio
 import { showListHelp } from '../tom_select_list_help.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
+import { focusWithListShut } from '../first_wrong_field.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
@@ -922,7 +923,8 @@ export default class extends Controller {
         puzzleTomSelect.clearOptions();
         puzzleTomSelect.addOptions(data);
         this._fitListToSharedCode();
-        puzzleTomSelect.refreshOptions(openDropdown);
+        // Never over "This field is required!": there the list waits for a tap or a key
+        puzzleTomSelect.refreshOptions(openDropdown && !this.element.querySelector('.js-puzzle-required-error'));
     }
 
     onNewBrandCreated() {
@@ -1172,7 +1174,7 @@ export default class extends Controller {
         this.onBrandValueChanged(this.brandTarget.value);
 
         this._showPuzzleRequiredError();
-        puzzleTomSelect.focus();
+        focusWithListShut(puzzleTomSelect);
     }
 
     _resetSubmitPrevention() {
@@ -1212,7 +1214,7 @@ export default class extends Controller {
 
         this._resetSubmitPrevention();
         this._showRequiredError(field);
-        field.tomselect.focus();
+        focusWithListShut(field.tomselect);
     }
 
     _showPuzzleRequiredError() {
@@ -1225,6 +1227,12 @@ export default class extends Controller {
         const error = document.createElement('div');
         error.className = 'invalid-feedback d-block js-puzzle-required-error';
         error.textContent = this.puzzleRequiredMessageValue || 'This field is required!';
+
+        // Heard with the field, which takes the cursor right after this
+        const input = field.tomselect.control_input;
+        error.id = `${field.id}_missing`;
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', [error.id, input.getAttribute('aria-describedby')].filter(Boolean).join(' '));
 
         const anchor = field.tomselect.wrapper;
         anchor.insertAdjacentElement('afterend', error);
@@ -1240,7 +1248,16 @@ export default class extends Controller {
     }
 
     _clearPuzzleRequiredError() {
-        this.element.querySelectorAll('.js-puzzle-required-error').forEach((element) => element.remove());
+        this.element.querySelectorAll('.js-puzzle-required-error').forEach((error) => {
+            const input = error.id ? this.element.querySelector(`[aria-describedby~="${error.id}"]`) : null;
+            error.remove();
+
+            if (input) {
+                const others = input.getAttribute('aria-describedby').split(' ').filter((id) => id !== error.id).join(' ');
+                input.removeAttribute('aria-invalid');
+                others ? input.setAttribute('aria-describedby', others) : input.removeAttribute('aria-describedby');
+            }
+        });
     }
 
     toggleHideOptions(event) {

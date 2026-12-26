@@ -782,6 +782,30 @@ async function scenario(item) {
         facts.competitionOptionsAfterPick = Object.keys(competitionTom.options).sort();
     }
 
+    // Saved with the brand or the puzzle missing, then a tap on that field, then something chosen in it
+    if (item.saveRefused) {
+        const field = form.querySelector(`[name="puzzle_add_form[${item.saveRefused}]"]`);
+        const tom = field.tomselect;
+        field.id = item.saveRefused;
+        window.Element.prototype.scrollIntoView = function () { facts.scrolledTo = this === tom.wrapper ? 'the field' : this.className; };
+        brandTom.blur();
+        form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect.blur();
+        await settle();
+        form.requestSubmit();
+        await wait(300);
+        await settle();
+        const input = tom.control_input;
+        const heard = () => (input.getAttribute('aria-describedby') ?? '').split(' ').map((id) => window.document.getElementById(id)?.textContent ?? '').join(' ').trim();
+        facts.refused = { cursor: window.document.activeElement === input, open: tom.isOpen, heard: heard(), invalid: input.getAttribute('aria-invalid') };
+        tom.control.click();
+        await wait(50);
+        await settle();
+        facts.openAfterTap = tom.isOpen;
+        tom.createItem('Something new');
+        await settle();
+        facts.heardAfterChoice = [heard(), input.getAttribute('aria-invalid'), form.querySelectorAll('.js-puzzle-required-error').length];
+    }
+
     facts.sent = formValues(form);
     facts.fetched = world.fetched.filter((url) => !url.includes('puzzle-by-brand'));
 

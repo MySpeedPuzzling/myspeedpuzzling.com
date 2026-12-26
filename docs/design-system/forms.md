@@ -155,6 +155,9 @@ A question that belongs to one field ("Did you mean Ravensburger?") is plain wor
 high (`.field-question`), no box. Hours, minutes and seconds have no number arrows and little room at the sides (`.time-input`):
 three digits stay whole in the edit window too. There the day stands under the time at every width, on the page beside it (from 500 px).
 
+Saved without a brand or a puzzle: the message stands under the field, the cursor is in it, and its list stays shut until a tap or a
+key, so the message can be read.
+
 How to add a new brand or puzzle stands at the foot of the open list (`.ts-list-help`); under the field the same words are only for
 screen readers.
 

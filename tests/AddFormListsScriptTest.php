@@ -699,6 +699,29 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
     }
 
+    /**
+     * Saved without a brand or a puzzle: "This field is required!" stands under the field, so its list stays shut until a
+     * tap - open, it covered the words. The cursor is in the field and a screen reader hears the message with it
+     */
+    public function testARefusedSaveKeepsTheListShutUntilATap(): void
+    {
+        foreach ([['brand', ''], ['puzzle', self::RAVENSBURGER]] as [$missing, $brand]) {
+            $facts = $this->scenario([
+                'name' => 'refused-' . $missing,
+                'page' => [
+                    'brand' => $brand,
+                    'embeddedBrands' => [['value' => self::RAVENSBURGER, 'text' => '<div class="brand">Ravensburger (20)</div>', 'name' => 'Ravensburger', 'eanPrefix' => '']],
+                ],
+                'saveRefused' => $missing,
+            ]);
+
+            self::assertSame(['cursor' => true, 'open' => false, 'heard' => 'This field is required!', 'invalid' => 'true'], $facts['refused'], $missing);
+            self::assertSame('the field', $facts['scrolledTo'], $missing);
+            self::assertTrue($facts['openAfterTap'], $missing);
+            self::assertSame(['', null, 0], $facts['heardAfterChoice'], $missing);
+        }
+    }
+
     public function testTheEventListArrivesBesideTheChosenEventAndIsKept(): void
     {
         $facts = $this->scenario([

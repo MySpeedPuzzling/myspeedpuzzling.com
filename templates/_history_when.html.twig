@@ -1,2 +1,2 @@
 {# When it happened, in the table of a history: the day, the time under it. at: DateTimeImmutable #}
-<time class="history-when" datetime="{{ at|date('c') }}">{{ at|format_date('medium') }}<span class="history-small">{{ at|format_time('short') }}</span></time>
+<time class="history-when" datetime="{{ at|date('c') }}">{{ result_date(at, null, 'compact') }}<span class="history-small">{{ at|format_time('short') }}</span></time>

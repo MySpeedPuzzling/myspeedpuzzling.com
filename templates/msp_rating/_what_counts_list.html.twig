@@ -14,7 +14,7 @@
                 image: entry.puzzleImage,
                 ratio: entry.puzzleImageRatio,
                 brand: entry.brandName,
-                meta: [entry.brandName, entry.solvedAt|events_date('yMMMd')],
+                meta: [entry.brandName, result_date(entry.solvedAt, null, 'compact')],
                 facts: [
                     ('msp_rating.what_counts.' ~ entry.portfolio.value)|trans,
                     time,

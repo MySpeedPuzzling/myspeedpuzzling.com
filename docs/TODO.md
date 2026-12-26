@@ -56,8 +56,6 @@ that would otherwise be forgotten. Newest section on top.
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
   `name-link` (dark, no line), today they have the red of a link
-- [ ] The year of this year is left out only where it was before (rows of results, the feed). Compare, the lending history and "Latest
-  time" on the puzzle page still say "9 Oct 2026". Leaving it out there touches all six languages
 - [ ] After 28 February: English dates as on the rest of the site ("8 Oct 2026", "19:30") on the pages of online events, the displays,
   the projector stopwatch, the embeds and analytics studio. `AS_BEFORE` in `DateLocale` and its cases in `EnglishDatesTest` go, and the
   scripts take `dateLocale()` of `date_locale.js`: `displays/render.js`, `online/compete_flow.js`, `online/next_round_panel.js`,

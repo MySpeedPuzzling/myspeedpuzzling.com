@@ -84,7 +84,7 @@
                     {% for jump in main.biggestJumps %}
                         {% set row = {
                             number: 'insights.percent'|trans({'%value%': '−' ~ (-jump.change * 100)|round}),
-                            meta: [jump.date|events_date('yMMMd'), 'insights.improvement.jumps.solved_in'|trans({'%time%': jump.solveSeconds|puzzlingTime})],
+                            meta: [result_date(jump.date, null, 'compact'), 'insights.improvement.jumps.solved_in'|trans({'%time%': jump.solveSeconds|puzzlingTime})],
                             facts: ['insights.improvement.jumps.pace'|trans({'%before%': jump.paceBeforeSeconds|puzzlingTime, '%after%': jump.paceAfterSeconds|puzzlingTime})],
                         } %}
                         {% if jump.puzzle is not null %}

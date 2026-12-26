@@ -51,7 +51,7 @@
 
                 <div class="xp-history-meta">
                     {% if block.solvedAt is not null %}
-                        {{ result_date(block.solvedAt, block.datePrecision, 'medium') }}
+                        {{ result_date(block.solvedAt, block.datePrecision, 'compact') }}
                         {% if block.puzzlingType is not null %}
                             <span aria-hidden="true">·</span>
                             {{ ('xp.history.type.' ~ block.puzzlingType)|trans }}
@@ -61,7 +61,7 @@
                             {{ 'xp.history.relax'|trans }}
                         {% endif %}
                     {% else %}
-                        {{ block.lines[0].earnedAt|format_date('medium') }}
+                        {{ result_date(block.lines[0].earnedAt, null, 'compact') }}
                     {% endif %}
                 </div>
 
@@ -71,7 +71,7 @@
                             <span class="xp-history-line-label">
                                 {{ block.lineLabelKey(line)|trans }}
                                 {% if block.isLaterLine(line) %}
-                                    <span class="text-body-secondary">· {{ line.earnedAt|format_date('medium') }}</span>
+                                    <span class="text-body-secondary">· {{ result_date(line.earnedAt, null, 'compact') }}</span>
                                 {% endif %}
                             </span>
                             <span class="xp-history-line-amount {{ line.amount < 0 ? 'text-danger' }}">{{ line.amount > 0 ? '+' }}{{ line.amount }}</span>

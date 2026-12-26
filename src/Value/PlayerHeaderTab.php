@@ -6,29 +6,27 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * The page tabs of the player header (templates/components/PlayerHeader.html.twig), in their order.
- * See docs/features/player-header.md.
+ * See docs/features/player-header.md. The calendar, the achievements, the people one follows and Pairs & teams have no tab: the
+ * profile leads to them, so their pages stand under Profile (PlayerHeader::$within).
  */
 enum PlayerHeaderTab: string
 {
     case Profile = 'profile';
+    /** Every result with search and filters (docs/features/player-results-page.md) */
+    case Results = 'results';
     case Statistics = 'statistics';
     /** The player's own Insights (docs/features/insights/page.md) - owner-only */
     case Insights = 'insights';
-    case Calendar = 'calendar';
-    case Achievements = 'achievements';
     case Library = 'library';
-    case Favorites = 'favorites';
 
     public function routeName(): string
     {
         return match ($this) {
             self::Profile => 'player_profile',
+            self::Results => 'player_results',
             self::Statistics => 'player_statistics',
             self::Insights => 'insights',
-            self::Calendar => 'activity_calendar',
-            self::Achievements => 'player_achievements',
             self::Library => 'puzzle_library',
-            self::Favorites => 'player_favorite_puzzlers',
         };
     }
 
@@ -48,13 +46,10 @@ enum PlayerHeaderTab: string
         return 'player_header.tabs.' . $this->value;
     }
 
-    /**
-     * Whom a player has in favorites (and who has them) is personal, and so are Insights: only the owner gets the page
-     * and the tab
-     */
+    /** Insights are personal: only the owner gets the page and the tab */
     public function isOwnerOnly(): bool
     {
-        return $this === self::Favorites || $this === self::Insights;
+        return $this === self::Insights;
     }
 
     /**

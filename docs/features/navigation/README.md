@@ -143,6 +143,8 @@ Measured in the mockup bar (Rubik 11 px, 5 tabs): at 360 px all fit except Frenc
 - Guests: route `add_intro` (6 locales, `noindex, follow`) explains free tracking with Join, Sign in (`?return=` to the add page) and a link to `puzzle_tracker_app`.
 
 ### 4.7 Profile and player pages
+*Being built since 2026-12-26 in another shape: `docs/features/player-results-page.md` and `docs/design-system/decisions/puzzles-and-results.md` "The profile and its page Results" are what counts; the plan below is older.*
+
 - **Your own profile, content first:** the same page others see plus owner buttons **Edit profile · Share** in the header (the existing owner ⋯ actions stay). No owner panel, no tiles, no "See it as others do" link. Every personal page is in the Menu (§4.12) and the player tabs.
 - **Player header tabs:** Overview · Results · Statistics · Calendar · Achievements · Library · Favorites (owner). (Insights is reserved.)
 - **Overview:** header; personal bests per piece-count preset (solo: time, puzzle, date, rank; tap → Results filtered); headline numbers linking to filtered Results; latest 5–8 results with dates + "All N results"; achievements showcase; About inline (bio, location, socials, supporters line); owner cards stay = today's Getting started checklist and "Review your results" banner, unchanged, **below** the personal bests (they are not the removed owner panel). No full results list.

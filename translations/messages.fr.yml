@@ -1213,7 +1213,7 @@ competition_referees:
   "question_add_time_for_missing_puzzle": "Puis-je ajouter un temps pour des puzzles non présents sur la plateforme ?"
   "answer_add_time_for_missing_puzzle": "<p>Absolument ! Si vous avez assemblé un puzzle qui n'est pas encore sur notre plateforme, lors de l'ajout de temps, basculez vers l'option :</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Saisir le puzzle manuellement - fabricant inconnu ou pas dans la liste</label>\n</div>\n<p class=\"mb-0\">Vous avez alors la possibilité de sélectionner dans une liste de fabricants. Si le fabricant n'est pas non plus dans la base de données, vous pouvez le saisir vous-même.</p>\n"
   "question_edit_or_delete_time": "Comment modifier ou supprimer un temps saisi ?"
-  "answer_edit_or_delete_time": "<p>Dans la section <a href=\"%link%\">Mon profil</a>, à côté de chaque temps saisi, vous trouverez un lien pour modifier (le lien ressemble à une icône crayon <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Sur la page de modification, tout en bas, il y a un <a class=\"btn btn-sm btn-outline-danger mx-2\">bouton magique</a> qui supprime une fois pour toutes l'enregistrement de tout l'internet.</p>\n<p class=\"mb-0 mt-3\">Les temps en duo et en équipe peuvent être modifiés par chaque puzzleur inscrit du groupe, et pas seulement par celui qui les a saisis. La suppression reste réservée au puzzleur qui a saisi le temps.</p>\n"
+  "answer_edit_or_delete_time": "<p>Dans la section <a href=\"%link%\">Mon profil</a>, sous %results%, à côté de chaque temps saisi, vous trouverez un lien pour modifier (le lien ressemble à une icône crayon <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Sur la page de modification, tout en bas, il y a un <a class=\"btn btn-sm btn-outline-danger mx-2\">bouton magique</a> qui supprime une fois pour toutes l'enregistrement de tout l'internet.</p>\n<p class=\"mb-0 mt-3\">Les temps en duo et en équipe peuvent être modifiés par chaque puzzleur inscrit du groupe, et pas seulement par celui qui les a saisis. La suppression reste réservée au puzzleur qui a saisi le temps.</p>\n"
   "question_physical_puzzles": "Est-ce qu'on assemble le puzzle en ligne sur le site ?"
   "answer_physical_puzzles": "<p>Non, MySpeedPuzzling n'est pas un jeu en ligne. Vous assemblez vos propres puzzles, bien réels, chez vous (ou ailleurs) et vous enregistrez simplement chez nous le temps que cela vous a pris.</p>\n<p>Vous pouvez mesurer le temps avec notre chronomètre directement sur le site, ou avec votre propre chronomètre puis saisir le temps à la main - même après coup, pour des puzzles assemblés dans le passé.</p>\n<p class=\"mb-0\">Le chronomètre et l'enregistrement des temps sont gratuits, il suffit d'être connecté. Aucune adhésion n'est nécessaire : elle ne débloque que des fonctions supplémentaires, comme les statistiques détaillées.</p>\n"
   "question_button_start_solving": "Que fait le bouton « Chronomètre » ?"
@@ -1252,10 +1252,8 @@ competition_referees:
   "statistics_time": "Temps passé à assembler"
   "statistics_puzzles_solved": "Nombre de puzzles résolus"
   "statistics_pieces_count": "Nombre de pièces assemblées"
-  "solved_puzzles": "Puzzles résolus"
   "solved_puzzles_solo": "Individuel"
   "solved_puzzles_group": "Assemblage en groupe"
-  "recent_activity": "Activité récente"
   "personal_info": "Info personnelles"
   "private_profile_info_1": "Ce puzzleur a décidé de ne pas partager ses temps. Mais nous insistons qu'il n'y a pas de temps lents ou rapides—seulement des pièces qui attendent de s'emboîter."
   "private_profile_info_2": "Vous voulez en savoir plus ? Rencontrez-le en personne et essayez de le convaincre de révéler ses temps. C'est tout ce que nous pouvons vous dire ici."
@@ -9264,6 +9262,13 @@ comparison_entry:
         cannot_remove_yourself: "Vous restez dans votre propre comparaison - vous en retirer est réservé aux membres."
         try_again: "Une erreur s'est produite, veuillez réessayer."
 
+player_results:
+    meta_description: "Les résultats de %name% sur MySpeedPuzzling : temps en solo, en duo et en équipe, les plus récents d'abord."
+    latest_own: "Vos derniers résultats"
+    latest: "Derniers résultats"
+    all: "Tous les résultats"
+    moved: "La recherche et les filtres sont maintenant dans %page%"
+
 player_header:
     pages: "Pages du joueur"
     role_team: "Équipe MySpeedPuzzling"
@@ -9273,11 +9278,11 @@ player_header:
     tabs:
         insights: "Analyses"
         profile: "Profil"
+        results: "Résultats"
         statistics: "Statistiques"
         calendar: "Calendrier"
         achievements: "Succès"
         library: "Bibliothèque"
-        favorites: "Abonnements"
     favorite: "Suivre"
     favorite_on: "Suivi"
     message: "Message"
@@ -9305,8 +9310,6 @@ player_progress:
         earned: "%earned% sur %total%"
         teaser: "Vous avez obtenu des succès."
         teaser_link: "Devenez membre pour les voir."
-        teaser_none: "Les membres collectionnent des succès au fil de leurs puzzles."
-        teaser_none_link: "Tous les voir"
         reveal_title: "{1}1 nouveau succès à révéler|[0,Inf[%count% nouveaux succès à révéler"
         reveal_text: "{1}Vous l'avez déjà obtenu : révélez-le pour voir ce que vous avez gagné.|[0,Inf[Vous les avez déjà obtenus : révélez-les un par un pour voir ce que vous avez gagné."
 
@@ -15357,7 +15360,7 @@ data_import:
         reasons: "Pourquoi ces lignes attendent"
         see_not_added: "Lignes qui attendent votre réponse"
         skipped: "Non ajouté cette fois"
-        see_profile: "Les voir sur mon profil"
+        see_results: "Voir mes résultats"
         follow_up: "Les statistiques, les XP et les succès suivent en quelques minutes."
     reason:
         puzzle_not_found: "Le puzzle n'est plus dans la base de données. Choisissez à nouveau le puzzle."

@@ -61,6 +61,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             '/en/puzzle/{puzzle}',
             '/en/player-profile/{a}',
             '/en/player-profile/{b}',
+            '/en/player-results/{a}?category=duo',
+            '/en/player-results/{b}?category=duo',
             '/en/recent-activity',
             // The statistics: "My fields" counts and filters for the signed-in owner only (own-field-filters.md)
             '/en/player-statistics/{a}',
@@ -129,6 +131,10 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             }
 
             $this->assertCarriesNothingOfA($content, $secrets, $page);
+
+            if (str_contains($page, '/player-profile/') || str_contains($page, '/player-results/')) {
+                self::assertStringContainsString($timeId, $content, "No canary: {$page} does not show the result.");
+            }
         }
 
         // The row sheet of "My data" is there for who is on the result only
@@ -215,6 +221,7 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             '/en/puzzle-library/' . self::COLLECTOR,
             '/en/sell-swap-list/' . self::COLLECTOR,
             '/en/player-profile/' . self::COLLECTOR,
+            '/en/player-results/' . self::COLLECTOR,
             '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
             '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02,
             '/en/marketplace',
@@ -323,6 +330,7 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
                 '/en/puzzle-collection/' . self::COLLECTOR,
                 '/en/puzzle-library/' . self::COLLECTOR,
                 '/en/player-profile/' . self::COLLECTOR,
+                '/en/player-results/' . self::COLLECTOR,
                 '/en/my-profile',
                 '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
                 '/en/export-puzzler-data/' . self::COLLECTOR . '/download/json',

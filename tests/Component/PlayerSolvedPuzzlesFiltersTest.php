@@ -29,12 +29,12 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
 
-    private const string PROFILE = '/en/player-profile/';
+    private const string RESULTS = '/en/player-results/';
 
     public function testAnAddressBringsTheFiltersBack(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
-        $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE . '?brand=Ravensburger&first_try=1&from=2020-01-01&to=2020-02-03&speed=12.5&than=slower&unit=min&sort=oldest');
+        $page = $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE . '?brand=Ravensburger&first_try=1&from=2020-01-01&to=2020-02-03&speed=12.5&than=slower&unit=min&sort=oldest');
 
         self::assertSame(
             ['Ravensburger', '1 Jan – 3 Feb 2020', 'Slower than 12.5 min', 'First tries'],
@@ -44,9 +44,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
         self::assertSame('4', $page->filter('.filter-place:has(#solved-puzzles-filters) .filter-pill-count')->text());
         self::assertSame('Oldest', $page->filter('.filter-place:has(#solved-puzzles-filters) .filter-sort-words')->text());
 
-        // The average-time card above the results has filters of its own
         $ids = $page->filter('.filter-place [id]')->each(static fn (Crawler $element): string => (string) $element->attr('id'));
-        self::assertContains('average-time-filter-all', $ids);
         self::assertContains('filter-all', $ids);
         self::assertSame([], array_keys(array_filter(array_count_values($ids), static fn (int $times): bool => $times > 1)));
     }
@@ -61,7 +59,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
         $this->seedPairs(PuzzleFixture::PUZZLE_500_01, 1);
         $player = $database->fetchOne("SELECT id FROM player WHERE code = 'leaderpair1a'");
         self::assertIsString($player);
-        $opensOn = static fn (string $query = ''): array => $browser->request('GET', self::PROFILE . $player . $query)
+        $opensOn = static fn (string $query = ''): array => $browser->request('GET', self::RESULTS . $player . $query)
             ->filter('.puzzle-category-types .active')->extract(['data-live-category-param']);
 
         self::assertSame(['duo'], $opensOn());
@@ -88,7 +86,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
     public function testTheOwnersCollectionAndFieldsAreNeverInTheAddress(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
-        $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE . '?collection=' . CollectionFixture::COLLECTION_STRIPE_TREFL . '&own[x]=none');
+        $page = $browser->request('GET', self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE . '?collection=' . CollectionFixture::COLLECTION_STRIPE_TREFL . '&own[x]=none');
 
         self::assertCount(1, $page->filter('#filter-collection'), 'Offered, not chosen');
         self::assertCount(1, $page->filter('#filter-own'));
@@ -109,7 +107,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
 
     public function testAnAddressGivesNobodyTheMembersFilters(): void
     {
-        $address = self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE;
+        $address = self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE;
         $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
         $all = $this->rowIds($browser->request('GET', $address));
         $page = $browser->request('GET', $address . '?first_try=1&unboxed=1&relax=1&from=2020-01-01&to=2020-02-03&speed=500&difficulty[]=6');
@@ -179,7 +177,7 @@ final class PlayerSolvedPuzzlesFiltersTest extends WebTestCase
     public function testAChosenFilterIsThereEvenWhereItWouldNotBeOffered(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_WITH_STRIPE);
-        $address = self::PROFILE . PlayerFixture::PLAYER_ADMIN;
+        $address = self::RESULTS . PlayerFixture::PLAYER_ADMIN;
 
         self::assertCount(0, $browser->request('GET', $address)->filter('#filter-unboxed'));
         $page = $browser->request('GET', $address . '?unboxed=1');

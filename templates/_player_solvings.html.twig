@@ -4,9 +4,9 @@
 {#- Each row's compact applause + comments control, of the result the row shows and opens (phase-3-reactions-share.md
     "Everywhere", Jan 2026-12-11: "on player profile neither solved puzzle i still cant see it there"): one statement
     each for every row shown, never one per row; none while hidden from the viewer. A guest's sign-in returns to the
-    profile, never to the component's endpoint -#}
+    results, never to the component's endpoint -#}
 {%- set solved_social = result_social_for(this.shownTimeIds) -%}
-{%- set solved_social_return = path('player_profile', {playerId: this.playerId}) %}
+{%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
 {%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">
@@ -32,7 +32,6 @@
         <tbody>
             {% for solved_puzzle in solved_puzzles %}
                 {% set puzzle = solved_puzzle[0] %}
-                {%- set row_rank = puzzle.players is null and this.ranking[puzzle.puzzleId] is defined ? this.ranking[puzzle.puzzleId] : null -%}
                 {{ include('result/_row.html.twig', {
                     row_id: 'solved-' ~ category ~ '-' ~ puzzle.puzzleId ~ (category != 'solo' ? '-' ~ (puzzle.teamId ?? puzzle.timeId)),
                     result: puzzle,
@@ -44,7 +43,7 @@
                     with_place: columns.place,
                     with_ppm: columns.ppm,
                     with_menu: columns.menu,
-                    rank: row_rank,
+                    rank: this.placeOf(puzzle),
                     personal_best: this.personalBest(puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,
                     rx: solved_social.rx[puzzle.timeId|lower]|default(null),

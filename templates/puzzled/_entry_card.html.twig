@@ -1,13 +1,13 @@
 {# Puzzled 2026 entry card (docs/features/puzzled-2026.md): on the Hub - the signed-in Home of the web
-   and of the apps - and on the player's OWN profile. The caller renders it only behind puzzled_entry_shown() (the gate
-   and "not hidden by this player"): whoever the gate keeps out gets nothing, not even the URL. `placement` (hub |
-   profile) names it for the tests. A year without a solve yet gets its own line (there is still time - the story is the
+   and of the apps - and nowhere else. The caller renders it only behind puzzled_entry_shown() (the gate
+   and "not hidden by this player"): whoever the gate keeps out gets nothing, not even the URL. `placement`
+   names it for the tests. A year without a solve yet gets its own line (there is still time - the story is the
    community's year and an invitation, Jan 2026-12-19).
 
    The whole card is the year's colour: a slow "lava lamp" of soft coral, plum and indigo blobs drifting on navy
    (still with reduced motion), white text, the site's puzzle icon (never sparkles), no arrow (Jan 2026-12-09: an arrow
    next to the × read oddly - the title is a stretched link, the whole card opens the story). × hides it for good for this player (dismiss-hint,
-   HintType::Puzzled2026Entry - on every device, both placements); the story stays in the account menu, which the ×
+   HintType::Puzzled2026Entry - on every device); the story stays in the account menu, which the ×
    says. On the web a plain navigation (the story is a standalone page with its own assets: a Turbo visit would fetch
    it, see other tracked assets and load it a second time); in the apps a Turbo visit, which the path configuration
    opens as the full-screen story modal. #}

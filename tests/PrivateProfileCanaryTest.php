@@ -1052,6 +1052,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     public static function providePagesWhereFriendsSeeThePrivatePlayer(): iterable
     {
         yield 'profile' => ['/en/player-profile/' . self::OWNER];
+        yield 'results' => ['/en/player-results/' . self::OWNER];
         yield 'puzzle detail, solo time' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_500_01];
         yield 'puzzle detail, pair time' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01];
         yield 'recent activity' => ['/en/recent-activity'];
@@ -1141,6 +1142,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 'partner photos grid' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos'),
                 // ... and the partner's profile with its photo row
                 'partner profile' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR),
+                'partner results page' => $this->get($browser, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'),
             ];
         };
 
@@ -1367,6 +1369,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $this->recalculateCommunityStats();
+        // Their pair is his newest result: the profile has the latest five
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
 
         foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
             if ($viewerId !== null) {
@@ -1374,8 +1378,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
             $label = $viewerId ?? 'guest';
 
+            foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
+                self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_12, $this->get($browser, $url), "No canary: {$url} does not show their pair.");
+            }
+
             // The Community page renders Most active of every period in the page (Home's Most active board moved there)
-            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR] as $url) {
+            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?category=duo'] as $url) {
                 self::assertStringNotContainsString(self::OWNER, $this->get($browser, $url), "{$url} for {$label}");
             }
 
@@ -1780,6 +1788,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $pages = [
             '/en/activity-calendar/' . self::OWNER,
+            '/en/player-results/' . self::OWNER,
             '/en/player-statistics/' . self::OWNER,
             '/en/player-achievements/' . self::OWNER,
             '/en/player-profile/' . self::OWNER . '/galleries',
@@ -2051,6 +2060,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, $url));
         self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, '/en/player-profile/' . self::OWNER));
+        self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, '/en/player-results/' . self::OWNER));
     }
 
     public function testTheListIsOneDirectional(): void
@@ -2066,6 +2076,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::OWNER);
 
         self::assertStringNotContainsString('Michael Johnson', $this->get($browser, '/en/player-profile/' . self::FRIEND));
+        self::assertStringNotContainsString('Michael Johnson', $this->get($browser, '/en/player-results/' . self::FRIEND));
     }
 
     public function testABlockOutranksTheAllowList(): void
@@ -4372,13 +4383,17 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertCount(1, $footer, 'No footer on the friend\'s result - it is no canary.');
         self::assertSame('1', trim($footer->filter('[data-rx-count="applause"]')->text()), 'Her applause is not counted - it is no canary.');
         self::assertSame('1', trim($footer->filter('.rc-entry-n-' . $friendsTime)->text()), 'Her comment is not counted - it is no canary.');
-        self::assertSame('1', trim($crawler->filter('#sc-solved-solo-' . $friendsTime . ' .rc-entry-n-' . $friendsTime)->text()), 'No Solved puzzles control counting her comment - it is no canary.');
+        // Fastest first: the row shows the time she commented on, not the friend's later and slower one
+        $results = new Crawler($this->get($browser, '/en/player-results/' . self::FRIEND . '?sort=fastest'));
+        self::assertSame('1', trim($results->filter('#sc-solved-solo-' . $friendsTime . ' .rc-entry-n-' . $friendsTime)->text()), 'No Solved puzzles control counting her comment - it is no canary.');
 
-        $crawler->filter('.social-compact')->each(static function (Crawler $node): void {
-            self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), 'The profile counts name her.');
-            self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), 'The profile counts carry her id.');
-            self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), 'The profile counts carry her code.');
-        });
+        foreach (['profile' => $crawler, 'results' => $results] as $where => $page) {
+            $page->filter('.social-compact')->each(static function (Crawler $node) use ($where): void {
+                self::assertStringNotContainsString(self::OWNER_NAME, $node->outerHtml(), "The {$where} counts name her.");
+                self::assertStringNotContainsString(self::OWNER, $node->outerHtml(), "The {$where} counts carry her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $node->outerHtml(), "The {$where} counts carry her code.");
+            });
+        }
 
         // The unread mark (phase-4-comments.md "Unread mark"): the stranger commented before her, so her comment is
         // "1 new" to him - a number only, still nothing of her

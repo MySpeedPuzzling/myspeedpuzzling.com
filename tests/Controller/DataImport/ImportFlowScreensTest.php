@@ -92,7 +92,7 @@ final class ImportFlowScreensTest extends WebTestCase
 
         // ---- An Add ran: the screens after it ----
         $batchId = (string) $this->addAndWork($importId, $player)->id;
-        $this->assertScreen($base . '/batches/' . $batchId, 5, 1, 'See them on my profile');
+        $this->assertScreen($base . '/batches/' . $batchId, 5, 1, 'See my results');
         $this->assertScreen($base . '/added', 5, 1, 'Continue');
         // Selecting several: "Undo the ticked" is the one primary - and so is the button of the step it leads to
         $this->assertScreen($base . '/added?select=1', 5, 1, 'Undo the ticked');

@@ -55,7 +55,7 @@ final class MonthRecapPagesTest extends WebTestCase
         self::assertSame('/en/my-month/2026-12', $card->filter('a')->attr('href'));
         self::assertSame(['/en/my-month/2026-12/card', 'lazy'], [$card->filter('turbo-frame')->attr('src'), $card->filter('turbo-frame')->attr('loading')], 'after the page, never in its way');
         self::assertCount(0, $hub->filter('[data-testid="puzzled-entry-hub"]'), 'one card at a time, the month first');
-        self::assertCount(1, $browser->request('GET', self::PROFILE)->filter('[data-testid="month-card-profile"]'));
+        self::assertNoTrace($browser, self::PROFILE, 'Home only');
 
         // An app before 1.2.0 takes one picture at a time: nothing of it there, and Puzzled keeps its place
         $app = ['HTTP_USER_AGENT' => NativeChromeTest::ios('share', 'image-actions')];
@@ -90,7 +90,6 @@ final class MonthRecapPagesTest extends WebTestCase
         foreach ($apps as $platform => $agent) {
             $app = ['HTTP_USER_AGENT' => $agent];
             self::assertSame('/en/my-month/2026-12', $browser->request('GET', '/en/hub', server: $app)->filter('[data-testid="month-card-hub"] a')->attr('href'), $platform);
-            self::assertCount(1, $browser->request('GET', self::PROFILE, server: $app)->filter('[data-testid="month-card-profile"]'), $platform);
             self::assertCount(1, $browser->request('GET', self::STATISTICS . '?year=2026&month=12', server: $app)->filter('[data-testid="month-recap-link"]'), $platform);
 
             $editor = $browser->request('GET', '/en/my-month/2026-12', server: $app);
@@ -301,11 +300,16 @@ final class MonthRecapPagesTest extends WebTestCase
         $browser = $this->browserOn('2027-01-02 12:00');
         $this->solvedOn('2026-12-14 10:00:00');
 
-        foreach (['/en/hub', self::PROFILE] as $url) {
+        foreach (['/en/hub' => 1, self::PROFILE => 0] as $url => $cards) {
             $this->startCountingQueries($browser);
-            self::assertCount(1, $browser->request('GET', $url)->filter('[data-testid^="month-card-"]'));
+            self::assertCount($cards, $browser->request('GET', $url)->filter('[data-testid^="month-card-"]'));
             $asked = array_values(array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'month_recap_card') || str_contains($sql, "IS DISTINCT FROM 'year') AS result")));
-            self::assertCount(2, $asked, $url . ': whether it was answered, whether there is a solve');
+            self::assertCount(2 * $cards, $asked, $url . ': whether it was answered, whether there is a solve');
+
+            if ($cards === 0) {
+                continue;
+            }
+
             self::assertStringStartsWith('SELECT EXISTS', $asked[0]);
             self::assertStringStartsWith('SELECT EXISTS', $asked[1], 'the month itself is read in the lazy frame');
         }

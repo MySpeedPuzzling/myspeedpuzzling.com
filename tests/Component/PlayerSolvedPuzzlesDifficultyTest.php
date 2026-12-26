@@ -167,12 +167,12 @@ final class PlayerSolvedPuzzlesDifficultyTest extends WebTestCase
             self::assertCount(4, $crawler->filter('#sortingDropdown + .dropdown-menu [data-bs-target="#membersExclusiveModal"]'));
 
             $component->call('changeSortBy', ['sort' => 'hardest']);
-            self::assertSame('fastest', $this->component($component)->sortBy);
+            self::assertSame('newest', $this->component($component)->sortBy);
 
             // The prop is writable: a sent (or left over) difficulty sort falls back to the default
             $component->set('sortBy', 'easiest');
             $crawler = $component->render()->crawler();
-            self::assertSame('fastest', $this->component($component)->sortBy);
+            self::assertSame('newest', $this->component($component)->sortBy);
             self::assertSame($fastest, $this->rows($crawler)->each(static fn (Crawler $row): string => $row->html()));
 
             self::ensureKernelShutdown();

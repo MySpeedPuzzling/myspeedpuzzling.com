@@ -1,7 +1,8 @@
 {#
     The player's pages as tabs - under the header and inside its compact bar (components/PlayerHeader.html.twig).
     The shared tabs (_tabs.html.twig).
-    A list view (a collection, the wish list …) shows Library as its section: aria-current "true", not "page".
+    A list view (a collection, the wish list …) shows Library as its section, the calendar shows Profile: aria-current
+    "true", not "page".
 
     Required variables: player, header (the PlayerHeader component)
 #}
@@ -15,7 +16,7 @@
         current: current_route == tab.routeName ? 'page' : 'true',
         is_new: (tab.value == 'statistics' and statistics_page_is_new()) or (tab.value == 'insights' and insights_page_is_new()),
         nofollow: tab.nofollow,
-        push: header.currentTab is null or header.currentTab.value == 'profile',
+        push: header.currentTab is null or (header.currentTab.value == 'profile' and not header.within),
     }]) -%}
 {%- endfor -%}
 {#- The apps: from the profile one sub-tab is pushed, between sub-tabs the screen is replaced (the stack stays

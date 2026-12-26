@@ -87,7 +87,7 @@ final class CollectionOrderOnPagesTest extends WebTestCase
             'My data' => ['/en/my-data?tab=puzzles', [self::RAVENSBURGER, 'main', $ordered, self::TREFL]],
             'Scanning' => ['/en/multiscan', $expected],
             // The owner's results: only the collections holding a solved puzzle (the list of ordered ones holds none)
-            'Solved puzzles' => ['/en/player-profile/' . self::OWNER, [self::RAVENSBURGER, 'main', self::TREFL]],
+            'Results' => ['/en/player-results/' . self::OWNER, [self::RAVENSBURGER, 'main', self::TREFL]],
         ];
 
         foreach ($pickers as $name => [$url, $order]) {

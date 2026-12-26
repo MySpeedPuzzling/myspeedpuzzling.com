@@ -2,7 +2,7 @@
 
 Feature request [019e0b68](https://myspeedpuzzling.com/en/feature-requests/019e0b68-84e3-7377-90bc-359613a59a05)
 (issue #292): "sort the puzzles on my profile by ranking, both absolute and relative, to see what kind of images I am
-relatively good at". Solo tab of the profile results (`PlayerSolvedPuzzles`) only - pair and team rows show no rank.
+relatively good at". Solo tab of a player's results (`PlayerSolvedPuzzles`, the page Results since 2026-12-26) only - pair and team rows show no rank.
 
 ## What a player gets
 

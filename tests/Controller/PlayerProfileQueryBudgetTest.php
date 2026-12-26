@@ -22,7 +22,7 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
     use QueryCountAssertions;
 
     /**
-     * @return iterable<string, array{string, null|string, int}>
+     * @return iterable<string, array{string, null|string, int, int}> the profile's statements, then the results'
      */
     public static function providePages(): iterable
     {
@@ -42,20 +42,22 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // (PuzzledStoryAvailability); + 1 more for the owner: the entry card's dismissed-hint lookup (own profile only)
         // + 1 since 2026-12-22 for the owner: which puzzles are in which of their collections, the collection filter of
         // their results (docs/features/collections/solved-puzzles-collection-filter.md) - never for anybody else
-        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 18];
-        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 23];
-        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 27];
-        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 28];
-        yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 14];
-        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 24];
+        // Since 2026-12-26 the list is a page of its own (docs/features/player-results-page.md): the profile lost it and the
+        // season's card, 18 / 23 / 27 / 28 / 14 / 24 / 1 / 22 / 20 until then; neither page may cost what the old one did
+        yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 9];
+        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 15, 13];
+        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 16, 14];
+        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 19, 14];
+        yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 7, 8];
+        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 16, 13];
         // Masked: the profile row only - no chart, no rating card, no results
-        yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 22];
-        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 20];
+        yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1, 1];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 11, 14];
+        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 12, 13];
     }
 
     #[DataProvider('providePages')]
-    public function testThePageCost(string $profileId, null|string $viewerId, int $statements): void
+    public function testThePageCost(string $profileId, null|string $viewerId, int $onTheProfile, int $onTheResults): void
     {
         $browser = self::createClient();
         PlayerProfileRenderCharacterizationTest::ratingsWorld();
@@ -64,7 +66,10 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
             TestingLogin::asPlayer($browser, $viewerId);
         }
 
-        self::assertSame($statements, $this->measure($browser, '/en/player-profile/' . $profileId), ($viewerId ?? 'guest') . ' on ' . $profileId);
+        self::assertSame([$onTheProfile, $onTheResults], [
+            $this->measure($browser, '/en/player-profile/' . $profileId),
+            $this->measure($browser, '/en/player-results/' . $profileId),
+        ], ($viewerId ?? 'guest') . ' on ' . $profileId);
     }
 
     /**

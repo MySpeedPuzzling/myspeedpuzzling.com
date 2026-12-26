@@ -5,7 +5,7 @@ sorted by my time" and "which puzzles did I solve but never add to a collection?
 
 ## What it does
 
-The **Filters** panel of the Solved puzzles list on a player's profile (`Component\PlayerSolvedPuzzles`) gets a
+The **Filters** panel of the Solved puzzles list (a player's page Results since 2026-12-26, `Component\PlayerSolvedPuzzles`) gets a
 **Collection** filter, for the profile's owner only:
 
 - **the main collection** (`main`) - for everybody,
@@ -31,7 +31,7 @@ puzzles it holds; "Not in any collection" only while there is such a puzzle.
 
 - `Query\GetCollectionPuzzleIds::ofOwner()` - one statement: the owner's collections holding a puzzle, their look and
   puzzle ids (`array_agg`), the main one placed by `CollectionOrder::withMain()`. Run only for the signed-in owner:
-  the owner's profile pays one statement more (`PlayerProfileQueryBudgetTest`), nobody else any.
+  the owner's Results pay one statement more (`PlayerProfileQueryBudgetTest`), nobody else any.
 - The filter itself runs in memory over the already loaded results (`applyFilters()`), like the other free filters;
   it is a pill like the others (docs/design-system/filters.md), goes with "Clear all" and pages back to the first rows when
   it changes. Unlike them it is not in the page's address: it is private, so Back on the web shows the list without it.

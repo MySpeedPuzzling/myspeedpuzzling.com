@@ -403,6 +403,27 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
+// The profile's latest results (player_profile/_latest_results.html.twig) and the button to all of them
+.profile-latest {
+    margin-bottom: 1.75rem;
+}
+
+.profile-latest-all {
+    margin-top: 1rem;
+    text-align: center;
+}
+
+.profile-latest-moved {
+    margin: .5rem 0 0;
+    color: $text-soft;
+    font-size: $font-size-sm;
+}
+
+// The pages without a tab (player_profile/_ways_in.html.twig)
+.profile-ways-in {
+    margin-bottom: 1.75rem;
+}
+
 // The skill tier and the MSP Rating (player_profile/_standing_card.html.twig): side by side from 768 px, like the two charts
 // under them; the rating alone takes the whole width
 .profile-standing-cards {

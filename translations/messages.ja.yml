@@ -1328,7 +1328,7 @@ competition_referees:
   "question_add_time_for_missing_puzzle": "プラットフォームにないパズルのタイムを追加できますか？"
   "answer_add_time_for_missing_puzzle": "<p>もちろんです！まだプラットフォームにないパズルを組み立てた場合、タイムを追加する際にオプションを切り替えてください：</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">パズルを手動で入力 - 不明なメーカーまたはリストにありません</label>\n</div>\n<p class=\"mb-0\">その後、メーカーのリストから選択するオプションがあります。メーカーもデータベースにない場合は、自分で入力できます。</p>\n"
   "question_edit_or_delete_time": "入力したタイムを編集または削除するにはどうすればよいですか？"
-  "answer_edit_or_delete_time": "<p><a href=\"%link%\">マイプロフィール</a>セクションで、入力された各タイムの横に編集リンクがあります（リンクは鉛筆アイコンのようになっています <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>）。</p>\n<p>編集ページの一番下に、インターネット全体からその記録を永久に削除する<a class=\"btn btn-sm btn-outline-danger mx-2\">マジックボタン</a>があります。</p>\n<p class=\"mb-0 mt-3\">ペアやチームのタイムは、入力した本人だけでなく、グループ内の登録済みパズラー全員が編集できます。削除できるのは、タイムを入力したパズラーのみです。</p>\n"
+  "answer_edit_or_delete_time": "<p><a href=\"%link%\">マイプロフィール</a>の「%results%」で、入力された各タイムの横に編集リンクがあります（リンクは鉛筆アイコンのようになっています <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>）。</p>\n<p>編集ページの一番下に、インターネット全体からその記録を永久に削除する<a class=\"btn btn-sm btn-outline-danger mx-2\">マジックボタン</a>があります。</p>\n<p class=\"mb-0 mt-3\">ペアやチームのタイムは、入力した本人だけでなく、グループ内の登録済みパズラー全員が編集できます。削除できるのは、タイムを入力したパズラーのみです。</p>\n"
   "question_physical_puzzles": "サイト上でオンラインでパズルを組むのですか？"
   "answer_physical_puzzles": "<p>いいえ、MySpeedPuzzlingはオンラインのパズルゲームではありません。ご自宅など好きな場所でお手持ちの本物のパズルを組み、かかった時間をこのサイトに記録します。</p>\n<p>時間はサイトのストップウォッチで計ることも、ご自身のタイマーで計って後から手動で入力することもできます。過去に組んだパズルのタイムも入力できます。</p>\n<p class=\"mb-0\">ストップウォッチとタイムの記録は無料で、ログインするだけで使えます。メンバーシップは不要です。メンバーシップは詳細な統計などの追加機能を利用するためのものです。</p>\n"
   "question_button_start_solving": "「ストップウォッチ」ボタンは何をしますか？"
@@ -1600,10 +1600,8 @@ competition_referees:
   "statistics_time": "組み立てに費やした時間"
   "statistics_puzzles_solved": "解いたパズル数"
   "statistics_pieces_count": "組み立てたピース数"
-  "solved_puzzles": "解いたパズル"
   "solved_puzzles_solo": "個人"
   "solved_puzzles_group": "グループ組み立て"
-  "recent_activity": "最近のアクティビティ"
   "personal_info": "個人情報"
   "private_profile_info_1": "このパズラーはタイムを共有しないことに決めました。しかし、私たちは遅いタイムや速いタイムはなく、一緒にクリックするのを待っているピースだけがあると主張します。"
   "private_profile_info_2": "もっと知りたいですか？直接会って、タイムを明かすよう説得してみてください。ここでお伝えできるのはそれだけです。"
@@ -9183,6 +9181,13 @@ comparison_entry:
         cannot_remove_yourself: "自分は比較から外せません。自分を外せるのはメンバーのみです。"
         try_again: "問題が発生しました。もう一度お試しください。"
 
+player_results:
+    meta_description: "%name%さんのMySpeedPuzzlingでのパズルの記録。ソロ、ペア、チームのタイムを新しい順に掲載。"
+    latest_own: "あなたの最新の記録"
+    latest: "最新の記録"
+    all: "すべての記録"
+    moved: "検索と絞り込みは「%page%」に移りました"
+
 player_header:
     pages: "プレイヤーのページ"
     role_team: "MySpeedPuzzlingチーム"
@@ -9192,11 +9197,11 @@ player_header:
     tabs:
         insights: "インサイト"
         profile: "プロフィール"
+        results: "記録"
         statistics: "統計"
         calendar: "カレンダー"
         achievements: "実績"
         library: "ライブラリ"
-        favorites: "フォロー中"
     favorite: "フォロー"
     favorite_on: "フォロー中"
     message: "メッセージ"
@@ -11411,8 +11416,6 @@ player_progress:
         earned: "%total%個中%earned%個"
         teaser: "実績を獲得しています。"
         teaser_link: "メンバーになると確認できます。"
-        teaser_none: "メンバーはパズルをしながら実績を集めています。"
-        teaser_none_link: "すべての実績を見る"
         reveal_title: "{1}公開待ちの新しい実績が1件あります|[0,Inf[公開待ちの新しい実績が%count%件あります"
         reveal_text: "すでに獲得済みです。公開して内容を確認しましょう。"
 
@@ -15353,7 +15356,7 @@ data_import:
         reasons: "これらの行が待機している理由"
         see_not_added: "あなたの回答を待っている行"
         skipped: "今回は追加されなかったもの"
-        see_profile: "プロフィールで見る"
+        see_results: "自分の記録を見る"
         follow_up: "統計、XP、実績は数分以内に反映されます。"
     reason:
         puzzle_not_found: "このパズルはデータベースにもうありません。パズルを選び直してください。"

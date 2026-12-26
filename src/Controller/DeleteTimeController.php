@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Message\DeletePuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetEventResultClaims;
@@ -27,6 +28,7 @@ final class DeleteTimeController extends AbstractController
         readonly private TranslatorInterface $translator,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetEventResultClaims $getEventResultClaims,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -76,6 +78,10 @@ final class DeleteTimeController extends AbstractController
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $solvedPuzzle->puzzleId]);
         }
 
-        return $this->redirectToRoute('my_profile');
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $viewer === null
+            ? $this->redirectToRoute('my_profile')
+            : $this->redirectToRoute('player_results', ['playerId' => $viewer->playerId]);
     }
 }

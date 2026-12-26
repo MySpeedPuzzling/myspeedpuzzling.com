@@ -42,6 +42,7 @@ final class ActionListTest extends WebTestCase
             $puzzlePage => true,
             '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE => true,
             '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR => false,
+            '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE => true,
         ];
 
         foreach ($pages as $page => $removes) {
@@ -140,7 +141,7 @@ final class ActionListTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $lists = [
             '/en/puzzle?period=all' => ['.filter-sort', 'Most solved'],
-            '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE => ['.filter-sort', 'Fastest'],
+            '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE => ['.filter-sort', 'Newest'],
             '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC => ['.collection-display', 'Off'],
             '/en/puzzlers' => ['.community-scope-dropdown', 'World'],
         ];

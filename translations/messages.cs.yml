@@ -1224,7 +1224,7 @@ competition_referees:
   "question_add_time_for_missing_puzzle": "Můžu přidat čas i k puzzlím, které na platformě nejsou?"
   "answer_add_time_for_missing_puzzle": "<p>Rozhodně! Pokud skládáš puzzle, které u nás na platformě ještě nejsou, při přidávání času překlikni na možnost:</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Zadat puzzle ručně - neznám výrobce nebo nejsou v seznamu</label>\n</div>\n<p class=\"mb-0\">Následně máš možnost vybrat ze seznamu výrobců. Pokud ani výrobce není v databázi, můžeš ho opět zadat ručně.</p>\n"
   "question_edit_or_delete_time": "Jak upravím nebo smažu zadaný čas?"
-  "answer_edit_or_delete_time": "<p>V sekci <a href=\"%link%\">Můj profil</a> u každého zadaného času najdeš odkaz na editaci (odkaz má podobu ikonky tužky <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Na stránce s editací je úplně dole <a class=\"btn btn-sm btn-outline-danger mx-2\">kouzelné tlačítko</a> jenž záznam jednou a provždy smaže z celého internetu.</p>\n<p class=\"mb-0 mt-3\">Časy dvojic a týmů může upravit každý registrovaný puzzler ze skupiny, nejen ten, kdo čas zadal. Smazání zůstává na puzzlerovi, který čas zadal.</p>\n"
+  "answer_edit_or_delete_time": "<p>V sekci <a href=\"%link%\">Můj profil</a> pod záložkou %results% u každého zadaného času najdeš odkaz na editaci (odkaz má podobu ikonky tužky <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>Na stránce s editací je úplně dole <a class=\"btn btn-sm btn-outline-danger mx-2\">kouzelné tlačítko</a> jenž záznam jednou a provždy smaže z celého internetu.</p>\n<p class=\"mb-0 mt-3\">Časy dvojic a týmů může upravit každý registrovaný puzzler ze skupiny, nejen ten, kdo čas zadal. Smazání zůstává na puzzlerovi, který čas zadal.</p>\n"
   "question_physical_puzzles": "Skládá se na webu online?"
   "answer_physical_puzzles": "<p>Ne, MySpeedPuzzling není online hra. Skládáš svoje vlastní, skutečné puzzle doma (nebo kdekoliv jinde) a u nás si jen zaznamenáváš, jak dlouho ti to trvalo.</p>\n<p>Čas si můžeš změřit našimi stopkami přímo na webu, nebo vlastními stopkami a čas pak zadat ručně - i zpětně za puzzle z minulosti.</p>\n<p class=\"mb-0\">Stopky i zadávání časů jsou zdarma, stačí se přihlásit. Členství není potřeba, odemyká jen doplňkové funkce, jako jsou podrobné statistiky.</p>\n"
   "question_button_start_solving": "Co dělá tlačítko „Stopky“?"
@@ -1263,10 +1263,8 @@ competition_referees:
   "statistics_time": "Čas strávený skládáním"
   "statistics_puzzles_solved": "Počet složených puzzlí"
   "statistics_pieces_count": "Počet složených dílků"
-  "solved_puzzles": "Poskládané puzzle"
   "solved_puzzles_solo": "Jednotlivec"
   "solved_puzzles_group": "Skupinové skládání"
-  "recent_activity": "Poslední aktivita"
   "personal_info": "Osobní info"
   "private_profile_info_1": "Rozhodl se nesdílet své časy. My však tvrdíme, že neexistují pomalé ani rychlé časy - jen dílky, které je třeba složit."
   "private_profile_info_2": "Chceš vědět víc? Potkej ho osobně a zkus ho přesvědčit, aby se podělil. Tady ti nic dalšího prozradit nemůžeme."
@@ -9272,6 +9270,13 @@ comparison_entry:
         cannot_remove_yourself: "Ve svém porovnání zůstáváš – odebrat se z něj mohou jen členové."
         try_again: "Něco se pokazilo, zkus to prosím znovu."
 
+player_results:
+    meta_description: "Výsledky hráče %name% na MySpeedPuzzling: časy skládání puzzle sólo, ve dvojici i v týmu, od nejnovějších."
+    latest_own: "Tvoje poslední výsledky"
+    latest: "Poslední výsledky"
+    all: "Všechny výsledky"
+    moved: "Hledání a filtry jsou teď na stránce %page%"
+
 player_header:
     pages: "Stránky hráče"
     role_team: "Tým MySpeedPuzzling"
@@ -9281,11 +9286,11 @@ player_header:
     tabs:
         insights: "Postřehy"
         profile: "Profil"
+        results: "Výsledky"
         statistics: "Statistiky"
         calendar: "Kalendář"
         achievements: "Úspěchy"
         library: "Knihovna"
-        favorites: "Sledovaní"
     favorite: "Sledovat"
     favorite_on: "Sleduješ"
     message: "Zpráva"
@@ -9313,8 +9318,6 @@ player_progress:
         earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
-        teaser_none: "Členové při skládání sbírají úspěchy."
-        teaser_none_link: "Zobrazit všechny"
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"
         reveal_text: "{1}Už ti patří - odhal ho a uvidíš, co jsi získal(a).|[0,Inf[Už ti patří - odhal je jeden po druhém a uvidíš, co jsi získal(a)."
 
@@ -15361,7 +15364,7 @@ data_import:
         reasons: "Proč tyto řádky čekají"
         see_not_added: "Řádky, které čekají na tvoji odpověď"
         skipped: "Tentokrát se nepřidalo"
-        see_profile: "Zobrazit na mém profilu"
+        see_results: "Zobrazit moje výsledky"
         follow_up: "Statistiky, XP a úspěchy se dopočítají během několika minut."
     reason:
         puzzle_not_found: "Puzzle už v databázi není. Vyber puzzle znovu."

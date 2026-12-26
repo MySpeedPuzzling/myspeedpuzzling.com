@@ -37,7 +37,7 @@ final class DeleteTimeControllerTest extends WebTestCase
 
         $browser->request('POST', '/en/delete-time/' . self::TIME_ID);
 
-        self::assertResponseRedirects('/en/my-profile');
+        self::assertResponseRedirects('/en/player-results/' . PlayerFixture::PLAYER_REGULAR);
         self::assertFalse($this->timeExists());
     }
 

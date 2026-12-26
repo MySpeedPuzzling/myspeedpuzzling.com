@@ -43,7 +43,7 @@ final class KeptRowsTest extends WebTestCase
             // The viewer stands far down: rows from the top, above their own and (times) the whole gap
             'MspRatingLadder' => ['/en/msp-rating', ['revealGap', 'revealGapAbove'], 'tbody tr, .lb-show-more'],
             'PuzzleTimes' => ['/en/puzzle/' . PuzzleFixture::PUZZLE_1000_04, ['showMore'], 'tr.lb-row, .show-more'],
-            'PlayerSolvedPuzzles' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, ['showMore', 'showMore'], '[data-controller="row-link"], .show-more'],
+            'PlayerSolvedPuzzles' => ['/en/player-results/' . PlayerFixture::PLAYER_REGULAR, ['showMore', 'showMore'], '[data-controller="row-link"], .show-more'],
             'Comparison' => ['/en/compare?kind=solo', ['showMore', 'showMore'], '[data-testid="comparison-row"], .show-more'],
             'MarketplaceListing' => ['/en/marketplace', ['loadMore', 'loadMore'], '[id^="marketplace-listing-"], .show-more'],
         ];
@@ -128,7 +128,7 @@ final class KeptRowsTest extends WebTestCase
     public function testAnotherListAndNonsenseStartFromTheTop(): void
     {
         $this->seedLists();
-        $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+        $url = '/en/player-results/' . PlayerFixture::PLAYER_REGULAR;
         $rows = fn (string $url, string $kept): int => count($this->rows($this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept)), '[data-controller="row-link"]'));
 
         $opened = $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url));
@@ -137,7 +137,7 @@ final class KeptRowsTest extends WebTestCase
 
         self::assertSame(100, $rows($url, $kept));
 
-        foreach ([$url . '?sort=newest' => $kept, $url => str_replace('"of":"results"', '"of":"rating"', $kept)] as $address => $header) {
+        foreach ([$url . '?sort=fastest' => $kept, $url => str_replace('"of":"results"', '"of":"rating"', $kept)] as $address => $header) {
             self::assertSame(50, $rows($address, $header));
         }
 

@@ -1642,7 +1642,7 @@ faq:
 
     question_edit_or_delete_time: How do I edit or delete an entered time?
     answer_edit_or_delete_time: |
-        <p>In the <a href="%link%">My Profile</a> section, next to each entered time, you'll find a link to edit (the link looks like a pencil icon <span class="btn btn-sm btn-outline-dark px-2 py-1 border-0"><i class="ci-edit"></i></span>).</p>
+        <p>In the <a href="%link%">My Profile</a> section, under %results%, next to each entered time, you'll find a link to edit (the link looks like a pencil icon <span class="btn btn-sm btn-outline-dark px-2 py-1 border-0"><i class="ci-edit"></i></span>).</p>
         <p>On the editing page, at the very bottom, there's a <a class="btn btn-sm btn-outline-danger mx-2">magic button</a> that once and for all deletes the record from the entire internet.</p>
         <p class="mb-0 mt-3">Pair and team times can be edited by every registered puzzler in the group, not only by the one who entered it. Deleting stays with the puzzler who entered the time.</p>
 
@@ -1701,10 +1701,8 @@ profile:
     statistics_time: "Time spent assembling"
     statistics_puzzles_solved: "Number of puzzles solved"
     statistics_pieces_count: "Number of pieces assembled"
-    solved_puzzles: "Solved puzzles"
     solved_puzzles_solo: "Individual"
     solved_puzzles_group: "Group assembly"
-    recent_activity: "Recent activity"
     personal_info: "Personal info"
     private_profile_info_1: "This puzzler has decided not to share their times. But we insist there are no slow or fast times—only pieces waiting to click together."
     private_profile_info_2: "Want to know more? Meet them in person and try to convince them to reveal their times. That's all we can tell you here."
@@ -9700,6 +9698,13 @@ comparison_entry:
         cannot_remove_yourself: "You stay in your own comparison - removing yourself is for members."
         try_again: "Something went wrong, please try again."
 
+player_results:
+    meta_description: "%name%'s puzzle results on MySpeedPuzzling: solving times solo, in pairs and in teams, the newest first."
+    latest_own: "Your latest results"
+    latest: "Latest results"
+    all: "All results"
+    moved: "Search and filters are on %page% now"
+
 player_header:
     pages: "Player pages"
     role_team: "MySpeedPuzzling team"
@@ -9708,12 +9713,12 @@ player_header:
     role_moderator_title: "Helps look after the puzzle catalogue for the whole community"
     tabs:
         profile: "Profile"
+        results: "Results"
         statistics: "Statistics"
         insights: "Insights"
         calendar: "Calendar"
         achievements: "Achievements"
         library: "Library"
-        favorites: "Following"
     favorite: "Follow"
     favorite_on: "Following"
     message: "Message"
@@ -9741,8 +9746,6 @@ player_progress:
         earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
-        teaser_none: "Members collect achievements as they puzzle."
-        teaser_none_link: "See them all"
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"
         reveal_text: "{1}You have already earned it - reveal it to see what you got.|[0,Inf[You have already earned them - reveal each one to see what you got."
 
@@ -15605,7 +15608,7 @@ data_import:
         reasons: "Why these rows wait"
         see_not_added: "Rows that wait for your answer"
         skipped: "Not added this time"
-        see_profile: "See them on my profile"
+        see_results: "See my results"
         follow_up: "Statistics, XP and achievements follow within a few minutes."
     reason:
         puzzle_not_found: "The puzzle is not in the database any more. Pick the puzzle again."

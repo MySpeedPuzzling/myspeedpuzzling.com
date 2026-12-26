@@ -19,6 +19,9 @@ final class RecentActivity
 {
     use DefaultActionTrait;
 
+    /** How many latest results stand on a profile; all of them are on the player's results */
+    public const int ON_PROFILE = 5;
+
     #[LiveProp]
     public int $limit = 20;
 
@@ -55,6 +58,14 @@ final class RecentActivity
         readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
     ) {
+    }
+
+    /**
+     * @param null|array<RecentActivityItem> $items what the page has read already; a re-render reads them itself
+     */
+    public function mount(null|array $items = null): void
+    {
+        $this->cachedItems = $items;
     }
 
     /**

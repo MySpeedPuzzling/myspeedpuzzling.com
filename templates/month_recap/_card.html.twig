@@ -1,9 +1,9 @@
-{# "Your December is ready" (docs/features/month-recap.md "The card"): on Home and on the player's OWN profile. The caller
+{# "Your December is ready" (docs/features/month-recap.md "The card"): on Home and nowhere else. The caller
    renders it only with what month_recap_card() gives - whoever has no finished month to see gets nothing, not even the address.
    Title and × are in the page; the line and the letters cut out of the month's puzzles come after it, in a lazy frame whose
    room is kept, so nothing jumps and nothing here makes the page wait.
 
-   Variables: card ({month: '2026-12', name: 'December'}), placement ('hub' | 'profile'). #}
+   Variables: card ({month: '2026-12', name: 'December'}), placement (names it for the tests). #}
 {{ include('result_picture/_fonts.html.twig') }}
 {# The id: the apps refresh a page by morphing it, which keeps classes and styles - without it this card became the Puzzled
    card in the colours of the month #}

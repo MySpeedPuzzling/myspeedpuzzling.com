@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetXpEntriesForSolve;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
@@ -363,7 +364,7 @@ final class EditTimeController extends AbstractController
                     return $this->render('edit-time_success_stream.html.twig');
                 }
 
-                return $this->redirect($this->resolveReturnUrl($context, $solvedPuzzle));
+                return $this->redirect($this->resolveReturnUrl($context, $solvedPuzzle, $player));
             } catch (HandlerFailedException $exception) {
                 $realException = $exception->getPrevious();
 
@@ -412,7 +413,7 @@ final class EditTimeController extends AbstractController
             'filled_team_name' => $request->request->getString('team_name'),
             'initial_mode' => $initialMode,
             'return_context' => $context->value,
-            'return_url' => $this->resolveReturnUrl($context, $solvedPuzzle),
+            'return_url' => $this->resolveReturnUrl($context, $solvedPuzzle, $player),
             'return_title' => $this->resolveReturnTitle($context, $solvedPuzzle),
             'first_try' => $firstTry,
             'first_try_resolution' => $firstTryResolution->value,
@@ -508,12 +509,12 @@ final class EditTimeController extends AbstractController
         return is_string($submitted) ? CompetitionPick::tryFrom($submitted) : null;
     }
 
-    private function resolveReturnUrl(EditTimeReturnContext $context, SolvedPuzzleDetail $solvedPuzzle): string
+    private function resolveReturnUrl(EditTimeReturnContext $context, SolvedPuzzleDetail $solvedPuzzle, PlayerProfile $viewer): string
     {
         return match ($context) {
             EditTimeReturnContext::PuzzleDetail => $this->generateUrl('puzzle_detail', ['puzzleId' => $solvedPuzzle->puzzleId]),
             EditTimeReturnContext::TimeRecap => $this->generateUrl('added_time_recap', ['timeId' => $solvedPuzzle->timeId]),
-            EditTimeReturnContext::Profile => $this->generateUrl('my_profile'),
+            EditTimeReturnContext::Profile => $this->generateUrl('player_results', ['playerId' => $viewer->playerId]),
             EditTimeReturnContext::ReviewResults => $this->generateUrl('review_results') . '#awaiting-verification',
         };
     }
@@ -523,7 +524,7 @@ final class EditTimeController extends AbstractController
         return match ($context) {
             EditTimeReturnContext::PuzzleDetail => $solvedPuzzle->puzzleName,
             EditTimeReturnContext::TimeRecap => $this->translator->trans('added_time_recap.meta.title'),
-            EditTimeReturnContext::Profile => $this->translator->trans('my_profile.title'),
+            EditTimeReturnContext::Profile => $this->translator->trans('player_header.tabs.results'),
             EditTimeReturnContext::ReviewResults => $this->translator->trans('review_results.page.title'),
         };
     }

@@ -80,7 +80,7 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         self::assertSame(2 * PlayerSolvedPuzzles::PAGE_SIZE, $limit);
 
         // Another sort is another list
-        $component->call('changeSortBy', ['sort' => 'newest']);
+        $component->call('changeSortBy', ['sort' => 'fastest']);
         $limit = $this->resultsOf($component)->limit;
         self::assertSame(PlayerSolvedPuzzles::PAGE_SIZE, $limit);
 

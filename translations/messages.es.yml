@@ -921,10 +921,8 @@ loading_place:
   "statistics_time": "Tiempo gastado armando"
   "statistics_puzzles_solved": "Número de rompecabezas resueltos"
   "statistics_pieces_count": "Número de piezas armadas"
-  "solved_puzzles": "Rompecabezas resueltos"
   "solved_puzzles_solo": "Individual"
   "solved_puzzles_group": "Armado en grupo"
-  "recent_activity": "Actividad reciente"
   "personal_info": "Información personal"
   "private_profile_info_1": "Este puzzlero ha decidido no compartir sus tiempos. Pero insistimos en que no hay tiempos lentos o rápidos—solo piezas esperando a encajar juntas."
   "private_profile_info_2": "¿Quieres saber más? Encuéntralos en persona e intenta convencerlos de revelar sus tiempos. Eso es todo lo que podemos decirte aquí."
@@ -1404,7 +1402,7 @@ competition_referees:
   "question_add_time_for_missing_puzzle": "¿Puedo añadir tiempo para rompecabezas que no están en la plataforma?"
   "answer_add_time_for_missing_puzzle": "<p>¡Definitivamente! Si has armado un rompecabezas que aún no está en nuestra plataforma, al añadir tiempo, cambia a la opción:</p>\n<div class=\"form-check form-switch mb-3\">\n    <input type=\"checkbox\" class=\"form-check-input\" id=\"switch-add-puzzle\">\n    <label class=\"form-check-label\" for=\"switch-add-puzzle\">Ingresar rompecabezas manualmente - fabricante desconocido o no en la lista</label>\n</div>\n<p class=\"mb-0\">Entonces tienes la opción de seleccionar de una lista de fabricantes. Si el fabricante tampoco está en la base de datos, puedes ingresarlo tú mismo.</p>\n"
   "question_edit_or_delete_time": "¿Cómo edito o elimino un tiempo ingresado?"
-  "answer_edit_or_delete_time": "<p>En la sección <a href=\"%link%\">Mi Perfil</a>, junto a cada tiempo ingresado, encontrarás un enlace para editar (el enlace parece un icono de lápiz <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>En la página de edición, en la parte inferior, hay un <a class=\"btn btn-sm btn-outline-danger mx-2\">botón mágico</a> que de una vez por todas elimina el registro de toda la internet.</p>\n<p class=\"mb-0 mt-3\">Los tiempos en pareja y en equipo pueden ser editados por todos los puzzleros registrados del grupo, no solo por quien los ingresó. Eliminarlos sigue correspondiendo al puzzlero que ingresó el tiempo.</p>\n"
+  "answer_edit_or_delete_time": "<p>En la sección <a href=\"%link%\">Mi Perfil</a>, en %results%, junto a cada tiempo ingresado, encontrarás un enlace para editar (el enlace parece un icono de lápiz <span class=\"btn btn-sm btn-outline-dark px-2 py-1 border-0\"><i class=\"ci-edit\"></i></span>).</p>\n<p>En la página de edición, en la parte inferior, hay un <a class=\"btn btn-sm btn-outline-danger mx-2\">botón mágico</a> que de una vez por todas elimina el registro de toda la internet.</p>\n<p class=\"mb-0 mt-3\">Los tiempos en pareja y en equipo pueden ser editados por todos los puzzleros registrados del grupo, no solo por quien los ingresó. Eliminarlos sigue correspondiendo al puzzlero que ingresó el tiempo.</p>\n"
   "question_physical_puzzles": "¿Se arma el rompecabezas en línea en la web?"
   "answer_physical_puzzles": "<p>No, MySpeedPuzzling no es un juego en línea. Armas tus propios rompecabezas reales en casa (o donde quieras) y aquí solo registras cuánto tiempo te llevó.</p>\n<p>Puedes medir el tiempo con nuestro cronómetro directamente en la web, o con tu propio cronómetro e ingresar el tiempo manualmente después, incluso para rompecabezas que armaste en el pasado.</p>\n<p class=\"mb-0\">El cronómetro y el registro de tiempos son gratuitos, solo necesitas iniciar sesión. No hace falta ser miembro: la membresía solo desbloquea funciones extra, como estadísticas detalladas.</p>\n"
   "question_button_start_solving": "¿Qué hace el botón «Cronómetro»?"
@@ -9195,6 +9193,13 @@ comparison_entry:
         cannot_remove_yourself: "Sigues en tu propia comparación - quitarte es para miembros."
         try_again: "Algo salió mal, inténtalo de nuevo."
 
+player_results:
+    meta_description: "Los resultados de %name% en MySpeedPuzzling: tiempos en solitario, en pareja y en equipo, los más recientes primero."
+    latest_own: "Tus últimos resultados"
+    latest: "Últimos resultados"
+    all: "Todos los resultados"
+    moved: "La búsqueda y los filtros están ahora en %page%"
+
 player_header:
     pages: "Páginas del jugador"
     role_team: "Equipo de MySpeedPuzzling"
@@ -9204,11 +9209,11 @@ player_header:
     tabs:
         insights: "Análisis"
         profile: "Perfil"
+        results: "Resultados"
         statistics: "Estadísticas"
         calendar: "Calendario"
         achievements: "Logros"
         library: "Biblioteca"
-        favorites: "Siguiendo"
     favorite: "Seguir"
     favorite_on: "Siguiendo"
     message: "Mensaje"
@@ -11420,8 +11425,6 @@ player_progress:
         earned: "%earned% de %total%"
         teaser: "Has conseguido logros."
         teaser_link: "Hazte miembro para verlos."
-        teaser_none: "Los miembros coleccionan logros mientras arman."
-        teaser_none_link: "Verlos todos"
         reveal_title: "{1}1 logro nuevo por descubrir|[0,Inf[%count% logros nuevos por descubrir"
         reveal_text: "{1}Ya lo has conseguido: descúbrelo para ver qué te ha tocado.|[0,Inf[Ya los has conseguido: descúbrelos uno a uno para ver qué te ha tocado."
 
@@ -15362,7 +15365,7 @@ data_import:
         reasons: "Por qué esperan estas filas"
         see_not_added: "Filas que esperan tu respuesta"
         skipped: "No añadido esta vez"
-        see_profile: "Verlos en mi perfil"
+        see_results: "Ver mis resultados"
         follow_up: "Las estadísticas, los XP y los logros llegan en unos minutos."
     reason:
         puzzle_not_found: "El puzzle ya no está en la base de datos. Elige el puzzle de nuevo."

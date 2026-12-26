@@ -108,8 +108,8 @@
 
         {# ---- The way on. With a question waiting its card carries the screen's primary - this one is then quiet ---- #}
         {% if batch.results > 0 %}
-            <a href="{{ path('my_profile') }}" class="btn {{ has_question ? 'btn-outline-primary' : 'btn-primary btn-lg' }} w-100 text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: {{ has_question ? 48 : 52 }}px;" data-testid="import-batch-profile">
-                <i class="bi bi-person me-2" aria-hidden="true"></i>{{ 'data_import.batch.see_profile'|trans }}
+            <a href="{{ path('player_results', {playerId: logged_user.profile.playerId}) }}" class="btn {{ has_question ? 'btn-outline-primary' : 'btn-primary btn-lg' }} w-100 text-wrap d-flex align-items-center justify-content-center mb-3" style="min-height: {{ has_question ? 48 : 52 }}px;" data-testid="import-batch-profile">
+                {{ own_icon('time', 'line', 'bi me-2') }}{{ 'data_import.batch.see_results'|trans }}
             </a>
         {% endif %}
 

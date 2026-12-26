@@ -54,15 +54,17 @@ final class PlayerProfileControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        foreach (['the average time chart' => '/en/player-profile/', 'the results' => '/en/player-results/'] as $what => $page) {
+            $crawler = $browser->request('GET', $page . PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $this->assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('input[data-model$="onlyFirstTries"]'), 'The average time chart and the solved puzzles both have the switch');
+            $this->assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('input[data-model$="onlyFirstTries"]'), $what . ' has the switch');
 
-        // A label acts on the first element with its id: a shared id would flip the switch of another component
-        foreach ($crawler->filter('label[for]')->extract(['for']) as $target) {
-            self::assertIsString($target);
-            self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $target)), sprintf('The label for "%s" must have exactly one field', $target));
+            // A label acts on the first element with its id: a shared id would flip the switch of another component
+            foreach ($crawler->filter('label[for]')->extract(['for']) as $target) {
+                self::assertIsString($target);
+                self::assertCount(1, $crawler->filter(sprintf('[id="%s"]', $target)), sprintf('The label for "%s" must have exactly one field', $target));
+            }
         }
     }
 
@@ -77,6 +79,7 @@ final class PlayerProfileControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertCount(1, $crawler->filter('.getting-started'));
         self::assertCount(5, $crawler->filter('.getting-started-step'));
+        self::assertCount(1, $crawler->filter('[data-testid="latest-results"] ~ div .getting-started details:not([open])'), 'folded, under the results');
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertCount(0, $crawler->filter('.getting-started'));
@@ -107,26 +110,25 @@ final class PlayerProfileControllerTest extends WebTestCase
         $this->fillIn(['bio' => "Cats & <b>landscapes</b>\n\nTea too", 'city' => 'Prague', 'facebook' => '  ', 'instagram' => null, 'twitch' => null]);
 
         // A visitor: the filled fields only, the words as they were typed
-        $info = $browser->request('GET', $profile)->filter('#info');
+        $info = $browser->request('GET', $profile)->filter('.player-info');
         self::assertSame(['About me', 'Location', 'Nationality'], $info->filter('dt')->each(static fn (Crawler $name): string => $name->text()));
         self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $info->filter('dd')->first()->html());
         self::assertCount(0, $info->filter('[data-testid="profile-info-add"]'));
 
-        // Nothing filled in: no switch with one choice, the activity stands under its name
+        // Nothing filled in: nothing of it, not even its name
         $this->fillIn(['bio' => ' ', 'city' => null, 'country' => null]);
         $page = $browser->request('GET', $profile);
-        self::assertCount(0, $page->filter('#info, #info-tab, #recent-activity-tab'));
-        self::assertCount(1, $page->filter('#recent-activity'));
-        self::assertContains('Recent activity', $page->filter('h2.part-title')->each(static fn (Crawler $title): string => $title->text()));
+        self::assertCount(0, $page->filter('.player-info'));
+        self::assertNotContains('Personal info', $page->filter('h2.part-title')->each(static fn (Crawler $title): string => $title->text()));
 
         // The owner always has it, with the one way to fill it in
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $info = $browser->request('GET', $profile)->filter('#info');
+        $info = $browser->request('GET', $profile)->filter('.player-info');
         self::assertCount(0, $info->filter('dt'));
         self::assertSame('/en/edit-profile', $info->filter('[data-testid="profile-info-add"]')->attr('href'));
 
         $this->fillIn(['bio' => 'Cats', 'city' => 'Prague', 'country' => 'cz', 'facebook' => 'sample', 'instagram' => 'sample', 'twitch' => 'sample']);
-        $info = $browser->request('GET', $profile)->filter('#info');
+        $info = $browser->request('GET', $profile)->filter('.player-info');
         self::assertCount(6, $info->filter('dt'));
         self::assertCount(0, $info->filter('[data-testid="profile-info-add"]'));
     }

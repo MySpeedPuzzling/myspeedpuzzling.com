@@ -33,8 +33,8 @@ final class PlayerHeaderTest extends WebTestCase
         ));
         self::assertSame('Follow', trim($actions->filter('.player-head-favorite .player-head-favorite-label')->text()));
 
-        // Favorites are personal: not a tab on someone else's pages; a member's achievements are public
-        self::assertSame(['Profile', 'Statistics', 'Calendar', 'Achievements', 'Library'], $this->tabLabels($crawler));
+        // Insights are the viewer's own: not a tab on someone else's pages
+        self::assertSame(['Profile', 'Results', 'Statistics', 'Library'], $this->tabLabels($crawler));
         self::assertSame('page', $crawler->filter('.player-head-tabs .page-tab.active')->attr('aria-current'));
         self::assertSame('nofollow', $crawler->filter('.player-head-tabs .page-tab[href*="/en/player-statistics/"]')->attr('rel'));
 
@@ -54,7 +54,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.player-head .more-menu[data-nosnippet] .dropdown-menu'));
         self::assertCount(1, $crawler->filter('.player-bar .more-menu[data-nosnippet] .dropdown-menu'));
         self::assertNotNull($crawler->filter('.player-bar')->attr('inert'));
-        self::assertCount(5, $crawler->filter('.player-bar .page-tab'));
+        self::assertCount(4, $crawler->filter('.player-bar .page-tab'));
         self::assertCount(1, $crawler->filter('.player-bar .page-tab[href*="/en/player-statistics/"][rel="nofollow"]'));
     }
 
@@ -85,7 +85,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertResponseRedirects('/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
     }
 
-    public function testOwnProfileOffersShareAndEditAndAllPagesIncludingFavorites(): void
+    public function testOwnProfileOffersShareAndEditAndFiveTabs(): void
     {
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
@@ -95,7 +95,7 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[href*="/en/add-player-to-favorites/"]'));
         self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
 
-        self::assertSame(['Profile', 'Statistics', 'Insights', 'Calendar', 'Achievements', 'Library', 'Following'], $this->tabLabels($crawler));
+        self::assertSame(['Profile', 'Results', 'Statistics', 'Insights', 'Library'], $this->tabLabels($crawler));
 
         $menu = $crawler->filter('.player-head .dropdown-menu');
         self::assertCount(1, $menu->filter('a[href="/en/export-puzzler-data/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));

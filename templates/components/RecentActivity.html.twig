@@ -29,7 +29,7 @@
             {#- The column of ⋯ only where a result of this list is the viewer's to change -#}
             {%- set with_menu = viewer_id is not null and this.items|filter(item => item.isEditableBy(viewer_id) or item.isReleasableBy(viewer_id)) is not empty -%}
             {%- set page_url = this.isOnProfile ? path('player_profile', {playerId: this.playerId}) : path('recent_activity') %}
-            <div class="result-rows mt-4">
+            <div class="result-rows{{ this.isOnProfile ? '' : ' mt-4' }}">
                 <table class="result-table{{ this.isOnProfile ? '' : ' result-table-people' }}">
                     {{ include('result/_list_head.html.twig', {feed: true, with_who: not this.isOnProfile, with_menu: with_menu}, with_context = false) }}
                     <tbody>

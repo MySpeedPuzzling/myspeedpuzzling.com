@@ -1,0 +1,25 @@
+{#
+    The profile's first part: the latest results as the rows of every list (RecentActivity) and the button to all of them.
+    None yet: the owner gets the way to the first one, a visitor one sentence.
+
+      player             PlayerProfile
+      own                true for the owner
+      results            RecentActivityItem[], the page's only question about them
+      viewer_signed_in   the line about the move is for people who knew the page before - never on a guest's shared copy, nor
+                         where the few results have no filters
+#}
+{% set on_profile = constant('SpeedPuzzling\\Web\\Component\\RecentActivity::ON_PROFILE') %}
+<div class="profile-latest" data-testid="latest-results">
+    {% if results is empty %}
+        {{ include('solved_puzzles/_empty_state.html.twig', {own: own, rows: 'results'}, with_context = false) }}
+    {% else %}
+        {{ include('_part_head.html.twig', {title: (own ? 'player_results.latest_own' : 'player_results.latest')|trans}, with_context = false) }}
+        <twig:RecentActivity :items="results" :playerId="player.playerId" :limit="on_profile" :isOnProfile="true" />
+        <div class="profile-latest-all">
+            <a class="btn btn-outline-secondary" href="{{ path('player_results', {playerId: player.playerId}) }}" data-testid="all-results">{{ 'player_results.all'|trans }}</a>
+            {% if viewer_signed_in and results|length == on_profile and results_have_just_moved() %}
+                <p class="profile-latest-moved" data-testid="results-moved">{{ 'player_results.moved'|trans({'%page%': 'player_header.tabs.results'|trans}) }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

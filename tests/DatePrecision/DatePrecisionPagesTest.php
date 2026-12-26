@@ -53,17 +53,20 @@ final class DatePrecisionPagesTest extends WebTestCase
 
         TestingLogin::asPlayer($this->browser, $playerId);
 
-        // The profile results
-        $crawler = $this->browser->request('GET', '/en/player-profile/' . $playerId);
+        // The results
+        $crawler = $this->browser->request('GET', '/en/player-results/' . $playerId);
         self::assertResponseIsSuccessful();
         $dates = $crawler->filter('tr[id^="solved-"] time.ps-date')->each(static fn ($node): array => [trim($node->text()), $node->attr('datetime')]);
         sort($dates);
         self::assertSame([['15 Mar 2021', '2021-03-15'], ['2019', '2019'], ['Mar 2021', '2021-03']], $dates);
-        // Recent activity counts up only from a day it knows
+        $page = (string) $this->browser->getResponse()->getContent();
+        // The profile's latest results count up only from a day they know
+        $crawler = $this->browser->request('GET', '/en/player-profile/' . $playerId);
+        self::assertResponseIsSuccessful();
         $whens = $crawler->filter('tr[id^="activity-"] .result-row-when time')->each(static fn ($node): null|string => $node->attr('data-relative-time') === null ? trim($node->text()) : null);
         sort($whens);
         self::assertSame([null, '2019', 'Mar 2021'], $whens);
-        $page = (string) $this->browser->getResponse()->getContent();
+        $page .= (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString('01.03.2021', $page);
         self::assertStringNotContainsString('01.01.2019', $page);
         self::assertStringNotContainsString('1 Mar 2021', $page);

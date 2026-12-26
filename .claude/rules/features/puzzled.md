@@ -117,7 +117,7 @@ the doc and this file when behaviour changes.
   the player's own day, a guest's by Prague's. The story, its address and shared links stay. Not the freeze's moment (UTC).
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
-  and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
+  only, never on a profile (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
   asks `puzzled_entry_shown()` (the gate AND not hidden): × hides it for good per player (`HintType::Puzzled2026Entry`,
   dismiss-hint); the menu row (icon `bi-calendar-heart`, never sparkles) stays when the card is hidden.
 

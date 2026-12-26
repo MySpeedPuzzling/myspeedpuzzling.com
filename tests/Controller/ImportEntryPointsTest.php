@@ -190,7 +190,7 @@ final class ImportEntryPointsTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.getting-started .getting-started-step.is-done'));
         self::assertSame([self::GUIDE], $crawler->filter('.getting-started [data-testid="getting-started-import"] a')->extract(['href']));
 
-        // Own profile: the same card, open; the statistics without a result say it too
+        // Own profile: the same card, folded; the statistics without a result say it too
         $crawler = $browser->request('GET', '/en/player-profile/' . $playerId);
         self::assertResponseIsSuccessful();
         self::assertSame([self::GUIDE], $crawler->filter('.getting-started [data-testid="getting-started-import"] a')->extract(['href']));

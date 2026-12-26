@@ -40,9 +40,9 @@
         {% endif %}
     </div>
 {% else %}
-    {# What every time in the list is - the best of all tries, or the first try (members' filter) #}
+    {# What every time in the list is: the fastest of all tries, or the one members picked under "Which try" #}
     <p class="cmp-explain" data-testid="comparison-explain">
-        {{- (result.criteria.times.value == 'first' ? 'comparison.list.explain_first' : 'comparison.list.explain_best')|trans }} {{ 'comparison.list.tap_hint'|trans -}}
+        {{- ('comparison.list.explain_' ~ result.criteria.times.value)|trans }} {{ 'comparison.list.tap_hint'|trans -}}
     </p>
 
     {% if view == 'cards' %}

@@ -202,6 +202,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the table without dates; the same cells without the green field; coloured cells explained by a legend under
   the table (as it was).
 
+### Compare: which try (`cmpn`, 26 December, live)
+
+- **What:** one filter for members: Fastest, 1st try, 2nd try, 3rd try, Repeats only. A sentence above the list says which one
+  every time is; "–" where somebody has no such try or we do not know its number.
+- **The problem:** Compare knew only the fastest times or first tries, a switch.
+- **Why this one:** Jan's own wish of 25 December: compare only the 2nd or 3rd tries, not the first. A number is never
+  guessed: an old result added later or known only to its month would make a wrong "2nd try" look like a fact.
+- **Turned down:** the switch as it was.
+- **Without a membership:** the locked line stays, only its name changed. No preview with made-up times.
+
 ## Players
 
 ### A tap on a player (`peek`, 23 December, live)

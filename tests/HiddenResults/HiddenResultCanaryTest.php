@@ -75,6 +75,35 @@ final class HiddenResultCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * "Which try" on the compare page numbers a player's times: while the first one waits, nothing says that the next one is
+     * a 2nd try
+     */
+    public function testAWaitingFirstTryDoesNotShowThroughTheNumberOfTheNextOne(): void
+    {
+        $puzzle = $this->seedPuzzle(500, 'Quiet first try');
+        $next = $this->seedTime(self::OWNER, $puzzle, 1500, TestClock::now()->modify('-1 day'));
+        $until = $this->inDays(1);
+        $id = $this->saveHidden($until, playerId: self::OWNER, puzzleId: $puzzle, payloadOverrides: ['time' => '00:33:57', 'firstAttempt' => true, 'finishedAt' => TestClock::now()->modify('-3 days')]);
+        $url = '/en/compare?kind=solo&show=all&with=p-' . PlayerFixture::PLAYER_WITH_STRIPE . ',p-' . self::OWNER . '&times=';
+
+        $this->viewAs(PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString($next, $this->page($url . 'repeats'), 'The next one is there, without a number');
+
+        foreach (['', 'first', 'second', 'third', 'repeats'] as $times) {
+            self::assertStringNotContainsString($id, $this->page($url . $times), $times);
+        }
+
+        self::assertStringNotContainsString($next, $this->page($url . 'second'));
+
+        $this->moveClockTo($until->releaseAt->modify('+1 second'));
+        $this->bus()->dispatch(new ReleaseHiddenResult($id));
+
+        $this->viewAs(PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString($id, $this->page($url . 'first'), 'after the release');
+        self::assertStringContainsString($next, $this->page($url . 'second'), 'after the release');
+    }
+
     public function testNowhereWhileWaitingEverywhereAfterTheRelease(): void
     {
         $surfaces = [

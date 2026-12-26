@@ -27,6 +27,7 @@
                 ratio: item.imageRatio,
                 name: item.puzzleName,
                 reserved: price_reserved,
+                difficulty: with_difficulty ? {tier: insight.difficultyTier ?? null} : null,
             }, with_context = false) }}
 
             <div class="offer-about">
@@ -60,13 +61,9 @@
         </a>
 
         <div class="offer-line{{ not isOwnProfile and logged_user.profile is not null ? ' offer-line--message' }}">
-        {% if with_difficulty or insight is not null %}
-            {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
-            <div class="fs-xs text-muted d-flex align-items-center gap-1 mb-1">
-                {% if with_difficulty %}{{ difficulty_icon(insight.difficultyTier ?? null, false, 16) }}{% endif %}
-                {% if insight is not null %}
-                    <span class="puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</span>
-                {% endif %}
+        {% if insight is not null %}
+            <div class="fs-xs text-muted mb-1">
+                <span class="puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</span>
             </div>
         {% endif %}
 

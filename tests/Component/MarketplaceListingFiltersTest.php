@@ -117,6 +117,12 @@ final class MarketplaceListingFiltersTest extends WebTestCase
         self::assertCount(1, $this->listing($browser)->render()->crawler()->filter('.offer-grid')->closest('.ls-list')?->nextAll()->filter('[data-testid="marketplace-tick-hint"]') ?? []);
         self::assertCount(0, $this->listing($browser, ['search' => 'Zyxwvut'])->render()->crawler()->filter('[data-testid="marketplace-tick-hint"]'));
 
+        // One offer alone is nothing to tick together
+        $offers = $this->listing($browser)->render()->crawler()->filter('.offer-name')->each(static fn (Crawler $name): string => $name->text());
+        $single = array_find(array_unique($offers), fn (string $name): bool => $this->cards($this->listing($browser, ['search' => $name])->render()->crawler())->count() === 1);
+        self::assertIsString($single);
+        self::assertCount(0, $this->listing($browser, ['search' => $single])->render()->crawler()->filter('[data-testid="marketplace-tick-hint"]'));
+
         self::ensureKernelShutdown();
         self::assertCount(0, $this->listing(self::createClient())->render()->crawler()->filter('[data-testid="marketplace-tick-hint"]'));
     }

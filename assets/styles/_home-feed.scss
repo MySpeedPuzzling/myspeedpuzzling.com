@@ -668,7 +668,7 @@ $hf-chips-fade: 28px;
     overflow-wrap: break-word;
 }
 
-// Why the card is here ("Following", "You", "Pair"): short, wraps after the names when there is no room
+// Who solved together ("Pair", "Team"): short, wraps after the names when there is no room
 .hf-context {
     flex: none;
     color: $text-soft;

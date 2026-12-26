@@ -29,7 +29,7 @@
             {# Members only - the listing passes the tiers; the reserve/unreserve streams do not, the card
                shows no difficulty until reload #}
             {% set difficulty = null %}
-            {% if difficulty_tiers|default(null) is not null %}
+            {% if (difficulty_tiers ?? null) is not null %}
                 {% set difficulty = difficulty_tiers[item.puzzleId] is defined or estimates|default(null) is null or estimates.of(item.puzzleId) is null or not estimates.of(item.puzzleId).tierEstimated ? {tier: difficulty_tiers[item.puzzleId] ?? null} : {tier: estimates.of(item.puzzleId).tier, estimated: true} %}
             {% endif %}
             {{ include('marketplace/_offer_picture.html.twig', {
@@ -99,7 +99,7 @@
     </div>
 
     {# The viewer's own time on the puzzle (docs/features/insights/estimates.md) #}
-    {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName}, with_context = false) }}{% endif %}
+    {% if estimates|default(null) is not null %}{{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: item.puzzleId, name: item.puzzleName, tier_on_picture: difficulty is not null}, with_context = false) }}{% endif %}
 
     {# Over the card's whole width, one line where cards stand side by side: the name gives way, the date stays #}
     {% if chosen_event is null and item.bringingTo is not null %}

@@ -22714,7 +22714,6 @@ home_feed:
         empty: "Du folgst noch niemandem. Folge Puzzlern, um ihre fertigen Puzzles hier zu sehen."
         find: "Puzzler finden"
     context:
-        you: "Du"
         following: "Folge ich"
         pair: "Paar"
         team: "Team"

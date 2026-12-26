@@ -137,6 +137,13 @@ final class HomeFeedMomentTest extends WebTestCase
         self::assertMatchesRegularExpression('/^\\d+ puzzles? by \\d+ puzzlers?$/', trim($crawler->filter('.hf-heading-numbers')->text()));
         $crawler = $browser->request('GET', '/en/hub?chip=records');
         self::assertCount(1, $crawler->filter('#home-feed[data-hf-chip="records"]'));
+        self::assertCount(0, $crawler->filter('.hf-people .label-pill--you'), 'a guest is nobody here');
+
+        // The same rows for the one who did them: "You" stands in the name's own box, so it never wraps away from it
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $people = $browser->request('GET', '/en/hub')->filter('#hf-list > article.is-own#' . $places[1] . ' .hf-people .hf-person');
+        self::assertCount(1, $people);
+        self::assertSame('You', trim($people->filter('a.hf-name + .label-pill--you')->text()));
     }
 
     /**

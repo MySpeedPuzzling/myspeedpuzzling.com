@@ -4,8 +4,7 @@
     and no "#90 of 2,000" - the puzzle page says them; a top-3 place stays.
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
-    Inputs: card, row, milestone (one is in the facts), own (the viewer is one of the people), head_end (when
-    and ⋯)
+    Inputs: card, row, milestone (one is in the facts), head_end (when and ⋯)
 #}
 <span class="hf-line-thumb">
     {% if row.puzzleImage is not null %}
@@ -31,9 +30,8 @@
     <div class="hf-line-who">
         <span class="hf-people" id="{{ card.domId }}-people">
             {%- for member in row.members is not empty ? row.members : [row.actor] -%}
-                {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{% endif %}
+                {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs', says_you: true}) }}{% endif %}
             {% endfor %}
-            {% if own %}<span class="hf-context">{{ 'home_feed.context.you'|trans }}</span>{% endif %}
             {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
         </span>
         <span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|plain_number})|raw }}</span>

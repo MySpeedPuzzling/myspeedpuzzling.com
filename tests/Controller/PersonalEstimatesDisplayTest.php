@@ -193,6 +193,17 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
             $lines = $page->filter('[data-testid="estimate-line"]');
             self::assertGreaterThan(0, $lines->count(), "{$name}: estimate lines");
             $this->assertLinesAreWellFormed($lines, $name);
+            // The difficulty is said once, on the picture: the line keeps its chip for the sheet only
+            self::assertGreaterThan(0, $lines->filter('span[hidden] > [data-testid="estimate-chip"]')->count(), "{$name}: chips for the sheet");
+            self::assertCount(0, $lines->filter('.est-line > [data-testid="estimate-chip"]'), "{$name}: no chip to see");
+            $lines->each(static function (Crawler $line) use ($name): void {
+                $chip = $line->filter('[data-testid="estimate-chip"]');
+
+                if ($chip->count() > 0) {
+                    $corner = $line->closest('[data-puzzle-id], .offer-card')?->filter('[data-testid="difficulty-corner"]');
+                    self::assertSame($chip->filter('.visually-hidden')->text(), $corner?->attr('title'), "{$name}: the picture says the same");
+                }
+            });
             self::assertCount(1, $page->filter('[data-testid="estimate-sheet"]'), "{$name}: one sheet");
             self::assertSame(1, self::statementsWith($this->executedSql($browser), 'listed AS ('), "{$name}: one statement for the whole list");
         }

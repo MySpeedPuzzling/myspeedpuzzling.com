@@ -285,7 +285,8 @@ input[type="search"]::-webkit-search-results-decoration {
   // Without JavaScript only the file input and one help line
   &:not(.result-photos-touch):not(.result-photos-pointer) .result-photos-help-pointer { display: none; }
 
-  &.is-drop-target .result-photos-drop {
+  &.is-drop-target .result-photos-drop,
+  &.is-drop-target .result-photos-add {
     border-color: $primary;
     background-color: rgba($primary, .06);
   }

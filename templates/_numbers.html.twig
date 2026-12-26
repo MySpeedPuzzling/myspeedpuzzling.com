@@ -12,6 +12,8 @@
                 it is compared with}), testid (on the value), sub_testid,
                 direction (up | down: the value itself is a change for the better or worse, "↑ 5 %" - green or red, its arrow and words stay)
                 A value with markup of its own (the statistics' `duration` macro) goes in as it is, never through |raw
+                picture (an <img> with an empty alt: the thing the number is about, left of the number and its line). A link around
+                its name in `sub` with the class `numbers__link` takes a tap anywhere on the number
     own         one more, yours: above the others on a phone, before them where all fit in one row; its value on the right.
                 With link: {href, and any other attribute of the link} a tap anywhere on it goes there
     big         where the numbers are the point of the page (statistics, your week), not a step before a list
@@ -31,7 +33,7 @@
         <span><span class="visually-hidden">{{ ('statistics.page.delta.' ~ direction)|trans }} </span>{{ change.amount }} {{ change.than }}</span></span>
 {%- endmacro -%}
 {%- macro cell(item, own) -%}
-    <div{% if own %} class="numbers__own"{% endif %}>
+    <div{% if own %} class="numbers__own"{% elseif item.picture|default(null) %} class="has-picture"{% endif %}>
         <dt>
             {%- if item.icon|default(null) in ['stat-med', 'stat-avg'] -%}
                 <svg class="stat-icon" width="15" height="15" aria-hidden="true"><use href="/stat-icons-sprite.svg#{{ item.icon }}"/></svg>
@@ -44,6 +46,7 @@
                 <span>{{ item.label }}</span>
             {%- endif -%}
         </dt>
+        {% if item.picture|default(null) %}<dd class="numbers__picture">{{ item.picture }}</dd>{% endif -%}
         <dd class="numbers__value{{ {up: ' is-up', down: ' is-down'}[item.direction|default('')]|default('') }}"{% if item.testid|default(null) %} data-testid="{{ item.testid }}"{% endif %}>{{ item.value }}</dd>
         {%- if item.sub|default(null) %}<dd class="numbers__sub"{% if item.sub_testid|default(null) %} data-testid="{{ item.sub_testid }}"{% endif %}>{{ item.sub }}</dd>{% endif %}
         {%- if item.change|default(null) %}<dd class="numbers__sub">{{ _self.change(item.change) }}</dd>{% endif -%}

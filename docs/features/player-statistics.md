@@ -25,7 +25,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 | Activity chart | - | puzzles / time / pieces per day, month or year; a bar opens its month/year |
 | Personal bests | - | new fastest times per size in the period, with the time they beat and the puzzle's picture: the ones that beat an earlier time first (5, the rest behind "Show N more"), the first timed solves of a size folded into one line; when only first timed solves exist they are listed the same way |
 | How the puzzles were solved | - | 1st tries, unboxed, at events, relax, with a photo; a row filters the page |
-| Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles - from 3 solves in the period (`PlayerStatisticsReportBuilder::RECORDS_FROM_SOLVES`) |
+| Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles, as the shared numbers (`_numbers.html.twig`, `bare`) - from 3 solves in the period (`PlayerStatisticsReportBuilder::RECORDS_FROM_SOLVES`) |
 | Filters | - (locked button opens the members modal) | size, brand, 1st tries, unboxed, events/home, timed/relax - every chip with its count |
 
 - Deltas (D2) only on the volume tiles: more is not always "better" for times, so no colours on times. No delta when

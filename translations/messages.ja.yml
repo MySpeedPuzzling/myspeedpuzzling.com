@@ -415,6 +415,7 @@ loading_place:
     "result_detail": "結果の詳細：%time%"
     "attempts": "%count%回完成"
   "chart":
+    "title": "みんなの結果"
     "noun":
       "solo": "パズラー"
       "duo": "ペア"
@@ -3758,6 +3759,7 @@ badges:
   "items_count": "%count%個のパズル"
   "membership_required":
     "help_text": "パズルを複数のコレクションに整理したいですか？"
+    "only_main": "ほかのコレクションへの追加にはメンバーシップが必要です。入力した内容はそのまま残っています。もう一度保存すると、パズルは「%collection%」に追加されます。"
     "message": "メンバーシップで無制限のコレクションを作成してパズルを整理しましょう！"
     "title": "無制限のコレクションをアンロック"
     "toast": "コレクションの作成にはアクティブなメンバーシップが必要です。"
@@ -16759,6 +16761,7 @@ unfinished_result:
     ppm_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体での1分あたりのピース数"
     estimate_title_kept_going: "制限時間後の延長時間も含めた、組んだ時間全体のペースから推定した完成時間です。最後のピースは通常より速く進みます"
     title: "制限時間内に完成できなかった"
+    limit: "制限時間"
     finished_later: "%time% で完成"
     section: "制限時間内に完成できなかった"
     your_result: "あなたの結果"
@@ -26776,6 +26779,17 @@ online_broadcast:
         open_watch: "「配信を見る」を開く"
         confirm_remove: "YouTubeのリンクを削除しますか？配信の公開ページはすぐになくなります。"
         not_youtube: "YouTube動画へのリンクではありません。YouTubeからライブ配信のリンクをコピーしてください。"
+        set_link_out: "保存しました：配信の公開ページはYouTube上のこの配信にリンクします。"
+        check_private: "保存しましたが、YouTubeによるとこの動画は非公開です。YouTubeで「公開」または「限定公開」にするまで、誰も視聴できません。"
+        check_unchecked: "保存しました。YouTubeに接続できず、リンクを確認できませんでした。配信の設定で「埋め込みを許可する」がオンになっているか確認してください。"
+        check_not_found: "保存しましたが、YouTubeはこの動画をまだ認識していません。リンクを確認してください。"
+        embedding_off_title: "この配信は埋め込みがオフになっています"
+        embedding_off: "視聴者には当サイトのプレーヤーで「動画を再生できません」と表示されるため、「配信を見る」ではYouTube上の配信へのリンクを表示しています。当サイトで再生するには："
+        embedding_step_studio: "YouTube Studioで「コンテンツ」を開き、配信を探します。"
+        embedding_step_details: "配信の「詳細」を開き、「すべて表示」をクリックします。"
+        embedding_step_allow: "「埋め込みを許可する」にチェックを入れて保存します。"
+        embedding_again: "その後、もう一度リンクを確認してください。"
+        check_again: "もう一度確認"
     seats:
         title: "解説者"
         director_help: "自分のページから配信に声を乗せる人を最大4人まで追加できます。映して声を流したいときに席をオンエアにしてください。それまではマイクがミュートのままです。"
@@ -26861,6 +26875,9 @@ online_broadcast_watch:
     meta_description: "%event%を主催者の配信でライブ観戦。ライブ結果も表示します。"
     play: "配信を再生"
     player_title: "YouTubeでの主催者の配信"
+    on_youtube: "YouTubeで見る"
+    on_youtube_note: "この配信はYouTubeでのみ再生できます。ライブ結果はこのページに表示されます。"
+    new_tab: "（YouTubeを新しいタブで開きます）"
     gone: "配信は終了したか、主催者がリンクを削除しました。"
     results:
         title: "ライブ結果"

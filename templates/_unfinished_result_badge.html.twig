@@ -1,12 +1,16 @@
 {#
     An unfinished result - the pieces placed when a competition round's time ran out
-    (docs/features/competitions-management/unfinished-results-plan.md "Read side - tier 3"): "479 / 500 pcs", titled
+    (docs/features/competitions-management/unfinished-results-plan.md "Read side - tier 3"): "90 min · 479 / 500 pcs" behind
+    the stopwatch with a cross, without a known limit "479 / 500 pcs" behind the puzzle with its last corner missing; titled
     "Didn't finish within the time limit", and "finished in 1:48:12" when they kept going. Shown where a list would show
     a time - an unfinished result has none, and is never a relax solve.
 
     Inputs:
       - placed (int): pieces placed
       - total (int): pieces of the puzzle
+      - time_limit (null|int, optional): the round's time limit in seconds - `timeLimitSeconds`, never the time solved into
+        its extra time. Not given where the pieces stand plainly in the place of a time: there the limit is a fact of the
+        row (_unfinished_result_limit.html.twig)
       - finished_later (null|int, optional): seconds of the later finish
       - stacked (bool, optional): "finished in …" on a line of its own under the pill (a time cell); inline otherwise
       - limit_seconds (null|int, optional): the time limit the pieces were placed in - adds their PPM
@@ -14,6 +18,7 @@
       - quiet_unit (bool, optional): "pcs" in an element of its own - small and grey where the pieces stand in the place of a
         time (result/_row.html.twig)
       - people (int, optional): puzzlers of a pair/team, for the per-person PPM
+      - ppm_wide (bool, optional): the PPM only from tablets up
       - kept_going (bool, optional): limit_seconds is the time solved into the extra time after the limit - the PPM and
         estimate tooltips say so (_unfinished_result_ppm.html.twig)
       With a limit and no later total, the estimated finish time follows (_unfinished_result_estimate.html.twig).
@@ -21,19 +26,21 @@
 {%- set finished_later = finished_later|default(null) -%}
 {%- set limit_seconds = limit_seconds|default(null) -%}
 {%- set pieces_text = 'unfinished_result.pieces'|trans({'%placed%': placed|plain_number, '%total%': total|plain_number ~ '|'})|split('|', 2) -%}
+{%- set time_limit = time_limit|default(null) -%}
 {%- set pieces_label -%}
+    {%- if time_limit is not null and time_limit > 0 %}<span class="text-nowrap"><span class="visually-hidden">{{ 'unfinished_result.limit'|trans }} </span>{{ time_limit|timeLimit }}</span> · {% endif -%}
     <span class="tabular-nums">{{ pieces_text[0] }}{% if quiet_unit|default(false) %}<span class="unfinished-result-unit">{{ pieces_text[1] }}</span>{% else %}{{ pieces_text[1] }}{% endif %}</span> <span class="visually-hidden">({{ 'unfinished_result.title'|trans }})</span>
 {%- endset -%}
-{{ include('_label.html.twig', {icon: 'bi-hourglass-bottom', label: pieces_label, class: 'unfinished-result-badge', attributes: {title: 'unfinished_result.title'|trans, 'data-testid': 'unfinished-result'}}, with_context = false) }}
+{{ include('_label.html.twig', {icon: time_limit is not null and time_limit > 0 ? 'timeup' : 'missing', label: pieces_label, class: 'unfinished-result-badge', attributes: {title: 'unfinished_result.title'|trans, 'data-testid': 'unfinished-result'}}, with_context = false) }}
 {%- if finished_later is not null -%}
     {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
     <span class="text-muted fs-xs unfinished-result-later">{{ 'unfinished_result.finished_later'|trans({'%time%': finished_later|puzzlingTime}) }}</span>
 {%- endif -%}
 {%- if limit_seconds is not null and limit_seconds > 0 -%}
-    {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
-    <span class="text-muted fs-xs">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1), kept_going: kept_going|default(false)}) }}</span>
     {%- if finished_later is null -%}
         {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
         <span class="text-muted fs-xs">{{ include('_unfinished_result_estimate.html.twig', {placed: placed, total: total, limit_seconds: limit_seconds, kept_going: kept_going|default(false)}) }}</span>
     {%- endif -%}
+    {%- if stacked|default(false) %}<br>{% else %} {% endif -%}
+    <span class="text-muted fs-xs{{ ppm_wide|default(false) ? ' d-none d-md-inline' }}">{{ include('_unfinished_result_ppm.html.twig', {placed: placed, limit_seconds: limit_seconds, people: people|default(1), kept_going: kept_going|default(false)}) }}</span>
 {%- endif -%}

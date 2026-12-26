@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\FormData\PuzzleAddFormData;
 use SpeedPuzzling\Web\FormData\PuzzleNameFormData;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
@@ -377,7 +378,7 @@ final class PuzzleAddFormType extends AbstractType
         /** @var bool $unfinishedEnabled */
         $unfinishedEnabled = $options['unfinished_enabled'] ?? true;
 
-        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled): void {
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) use ($competitionChoices, $unfinishedEnabled, $hasActiveMembership): void {
             $form = $event->getForm();
             $data = $event->getData();
             assert($data instanceof PuzzleAddFormData);
@@ -388,7 +389,7 @@ final class PuzzleAddFormType extends AbstractType
                 $data->unfinished = false;
             }
 
-            $this->applyDynamicRules($form, $data, $competitionChoices);
+            $this->applyDynamicRules($form, $data, $competitionChoices, $hasActiveMembership);
         });
     }
 
@@ -424,6 +425,7 @@ final class PuzzleAddFormType extends AbstractType
         FormInterface $form,
         PuzzleAddFormData $data,
         CompetitionChoices $competitionChoices,
+        bool $hasActiveMembership,
     ): void {
         $mode = $data->mode;
 
@@ -470,8 +472,14 @@ final class PuzzleAddFormType extends AbstractType
             UnfinishedResultFields::validate($form, $data->piecesPlacedCount(), $this->translator);
         }
 
-        // Collection: collection required
-        if ($mode === PuzzleAddMode::Collection && empty($data->collection)) {
+        // Without a membership puzzles go to the main collection only. Another one is sent by a page opened before the
+        // membership ended; the form comes back with everything filled in and the main collection in its place
+        if ($mode === PuzzleAddMode::Collection && $hasActiveMembership === false && $data->collection !== Collection::SYSTEM_ID) {
+            $form->get('collection')->addError(new FormError($this->translator->trans('collections.membership_required.only_main', [
+                '%collection%' => $this->translator->trans('collections.system_name'),
+            ])));
+        } elseif ($mode === PuzzleAddMode::Collection && empty($data->collection)) {
+            // Collection: collection required
             $form->get('collection')->addError(new FormError($this->translator->trans('forms.required_field')));
         }
 

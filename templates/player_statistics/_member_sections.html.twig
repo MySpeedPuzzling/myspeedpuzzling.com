@@ -154,39 +154,37 @@
     {% if records is not null %}
         <section class="pstats-card" aria-labelledby="pstats-records-title">
             {{ stats.head('statistics.page.records.title'|trans, 'pstats-records-title', '', filter_note) }}
-            <ul class="pstats-records" role="list">
-                <li class="pstats-record">
-                    <span class="pstats-record__label">{{ 'statistics.page.records.biggest'|trans }}</span>
-                    <span class="pstats-record__value">{{ 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|plain_number}) }}</span>
-                    <span class="pstats-record__sub">{{ records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans }} · {{ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'medium') }}</span>
-                </li>
-                {% if records.busiestDay is not null %}
-                    <li class="pstats-record">
-                        <span class="pstats-record__label">{{ 'statistics.page.records.busiest_day'|trans }}</span>
-                        <span class="pstats-record__value">{{ 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|plain_number}) }}</span>
-                        <span class="pstats-record__sub">{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}</span>
-                    </li>
-                {% endif %}
-                {% if records.mostSolvedPuzzleId is not null %}
-                    <li class="pstats-record">
-                        <span class="pstats-record__label">{{ 'statistics.page.records.most_solved'|trans }}</span>
-                        <a class="pstats-record__puzzle" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">
-                            <img class="pstats-thumb" src="{{ records.mostSolvedPuzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
-                            <span class="pstats-record__text">
-                                <span class="pstats-record__value">{{ records.mostSolvedCount }}×</span>
-                                <span class="pstats-record__sub">{{ records.mostSolvedPuzzleName }}</span>
-                            </span>
-                        </a>
-                    </li>
-                {% endif %}
-                <li class="pstats-record">
-                    <span class="pstats-record__label">{{ 'statistics.page.records.different'|trans }}</span>
-                    <span class="pstats-record__value">{{ records.distinctPuzzles|plain_number }}</span>
-                    {% if period.kind != 'all' and records.solvedAgain > 0 %}
-                        <span class="pstats-record__sub">{{ 'statistics.page.records.solved_again'|trans({'%count%': records.solvedAgain, '%number%': records.solvedAgain|plain_number}) }}</span>
-                    {% endif %}
-                </li>
-            </ul>
+            {% set numbers = [{
+                label: 'statistics.page.records.biggest'|trans,
+                value: 'statistics.page.pieces_short'|trans({'%pieces%': records.biggestPieces|plain_number}),
+                sub: (records.biggestTime is not null ? records.biggestTime|shortTime : 'statistics.page.records.relax'|trans) ~ ' · ' ~ result_date(records.biggestSolvedAt, records.biggestDatePrecision, 'medium'),
+            }] %}
+            {% if records.busiestDay is not null %}
+                {% set busiest_sub %}{{ result_date(records.busiestDay, enum('SpeedPuzzling\\Web\\Value\\DatePrecision').Day, 'medium') }}{% if records.busiestDaySeconds > 0 %} · {{ stats.duration(records.busiestDaySeconds) }}{% endif %}{% endset %}
+                {% set numbers = numbers|merge([{
+                    label: 'statistics.page.records.busiest_day'|trans,
+                    value: 'statistics.page.puzzles_count'|trans({'%count%': records.busiestDaySolves, '%number%': records.busiestDaySolves|plain_number}),
+                    sub: busiest_sub,
+                }]) %}
+            {% endif %}
+            {% if records.mostSolvedPuzzleId is not null %}
+                {% set most_picture %}<img class="pstats-thumb" src="{{ records.mostSolvedPuzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">{% endset %}
+                {% set most_name %}<a class="numbers__link" href="{{ path('puzzle_detail', {puzzleId: records.mostSolvedPuzzleId}) }}">{{ records.mostSolvedPuzzleName }}</a>{% endset %}
+                {% set numbers = numbers|merge([{
+                    label: 'statistics.page.records.most_solved'|trans,
+                    value: records.mostSolvedCount ~ '×',
+                    sub: most_name,
+                    picture: most_picture,
+                }]) %}
+            {% endif %}
+            {% set numbers = numbers|merge([{
+                label: 'statistics.page.records.different'|trans,
+                value: records.distinctPuzzles|plain_number,
+                sub: period.kind != 'all' and records.solvedAgain > 0
+                    ? 'statistics.page.records.solved_again'|trans({'%count%': records.solvedAgain, '%number%': records.solvedAgain|plain_number})
+                    : null,
+            }]) %}
+            {{ include('_numbers.html.twig', {items: numbers, bare: true, attributes: {'data-testid': 'statistics-records'}}, with_context = false) }}
         </section>
     {% endif %}
 {% endset %}

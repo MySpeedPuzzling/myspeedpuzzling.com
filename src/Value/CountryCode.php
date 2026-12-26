@@ -260,6 +260,17 @@ enum CountryCode: string
     case ax = 'Åland Islands';
 
     /**
+     * The four the standard list writes longer in English than people do ("Hong Kong SAR China", "Myanmar (Burma)"); Jan,
+     * 2026-12-26: only these four differ from it. The same ones: countryName() in assets/events_index.js
+     */
+    public const array SHORT_ENGLISH_NAMES = [
+        'HK' => 'Hong Kong',
+        'MO' => 'Macao',
+        'MM' => 'Myanmar',
+        'PS' => 'Palestine',
+    ];
+
+    /**
      * @return array<string, string> code => name in the language, by name - the options of a country select
      */
     public static function choices(string $locale): array
@@ -299,12 +310,17 @@ enum CountryCode: string
     }
 
     /**
-     * The country's name in $locale (Symfony Intl), else the English name of the case. Every page shows this one; the case's
-     * own value is only for the search, so that the English name is found on a page in any language.
+     * The country's name in $locale (Symfony Intl, four of them shorter in English: SHORT_ENGLISH_NAMES), else the English
+     * name of the case. Every page shows this one, Twig from a code with `|country_label`; the case's own value is only for
+     * the search, so that the English name is found on a page in any language.
      */
     public function localizedName(string $locale): string
     {
         $code = strtoupper($this->name);
+
+        if (isset(self::SHORT_ENGLISH_NAMES[$code]) && \Locale::getPrimaryLanguage($locale) === 'en') {
+            return self::SHORT_ENGLISH_NAMES[$code];
+        }
 
         if (Countries::exists($code)) {
             return Countries::getName($code, $locale);

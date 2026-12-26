@@ -574,6 +574,14 @@ final class OwnIconMeaningsTest extends TestCase
             'old' => '<i class="bi bi-hourglass"></i> {{ \'puzzle_picker.card.not_solved_yet\'|trans }}',
         ];
 
+        yield 'The time ran out is the stopwatch with a cross, missing pieces the puzzle without its corner - an hourglass waits' => [
+            'glyph' => '~\bbi-hourglass~',
+            'words' => '~unfinished|pieces_?placed|(?:missing|left)_?pieces|pieces_?(?:missing|left)~i',
+            'allowed' => [],
+            'instead' => "own_icon('timeup') with the time limit, or own_icon('missing')",
+            'old' => '<i class="bi bi-hourglass-bottom"></i> {{ \'unfinished_result.day_count\'|trans }}',
+        ];
+
         yield 'Signing in is the arrow into a door, not a person' => [
             'glyph' => '~\bbi-(?:person|box-arrow-in-right)(?![\w-])|\bci-sign-in\b~',
             'words' => '~sign_in~',
@@ -609,6 +617,14 @@ final class OwnIconMeaningsTest extends TestCase
             'allowed' => [],
             'instead' => "own_icon('chat')",
             'old' => '<i class="bi bi-envelope me-1"></i> {{ \'messaging.send_message\'|trans }}',
+        ];
+
+        yield 'A recorded video is the picture with a play sign, the camera is live video' => [
+            'glyph' => '~\bbi-(?:camera-video|camera-reels|film)(?![\w-])|(?:own_icon\(|icon: )\'video\'~',
+            'words' => '~time_?lapse|recording|online_advance~i',
+            'allowed' => ['templates/compete/' => self::LATER],
+            'instead' => "own_icon('recording')",
+            'old' => '<a href="{{ path(\'online_timelapse_watch\') }}"><i class="bi bi-camera-video me-1"></i></a>',
         ];
 
         yield 'Compare is the scales' => [

@@ -67,6 +67,7 @@ SELECT
     hidden.kind,
     hidden.payload ->> 'time' AS time,
     (hidden.payload ->> 'pieces_placed')::int AS pieces_placed,
+    (hidden.payload ->> 'time_limit_minutes')::int AS time_limit_minutes,
     (hidden.payload ->> 'first_attempt')::boolean AS first_attempt,
     1 + jsonb_array_length(COALESCE(hidden.payload -> 'group_players', '[]'::jsonb)) AS group_size,
     COALESCE({$roundStart}, hidden.release_at) AS release_at,
@@ -96,7 +97,7 @@ WHERE (
 ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE({$roundStart}, hidden.release_at), hidden.id
 SQL;
 
-        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, puzzle_kept_by_hidden_result: bool}> $rows */
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, time_limit_minutes: null|int|string, first_attempt: null|bool, group_size: int|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string, puzzle_kept_by_hidden_result: bool}> $rows */
         $rows = $this->database->executeQuery($query, ['playerId' => strtolower($playerId)])->fetchAllAssociative();
 
         if ($rows === []) {
@@ -163,6 +164,7 @@ SELECT
     hidden.kind,
     hidden.payload ->> 'time' AS time,
     (hidden.payload ->> 'pieces_placed')::int AS pieces_placed,
+    (hidden.payload ->> 'time_limit_minutes')::int AS time_limit_minutes,
     (hidden.payload ->> 'first_attempt')::boolean AS first_attempt,
     1 + jsonb_array_length(COALESCE(hidden.payload -> 'group_players', '[]'::jsonb)) AS group_size,
     hidden.payload ->> 'finished_at' AS finished_at,
@@ -190,7 +192,7 @@ WHERE hidden.puzzle_id = :puzzleId
 ORDER BY (hidden.status = 'needs_attention') DESC, COALESCE({$roundStart}, hidden.release_at), hidden.id
 SQL;
 
-        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, first_attempt: null|bool, group_size: int|string, finished_at: null|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
+        /** @var list<array{id: string, player_id: string, tracker_name: null|string, tracker_code: string, tracker_private: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, kind: string, time: null|string, pieces_placed: null|int|string, time_limit_minutes: null|int|string, first_attempt: null|bool, group_size: int|string, finished_at: null|string, release_at: string, timezone: null|string, round_id: null|string, round_name: null|string, competition_name: null|string, round_timezone: null|string, status: string, failure: null|string}> $rows */
         $rows = $this->database->executeQuery($query, [
             'playerId' => strtolower($playerId),
             'puzzleId' => strtolower($puzzleId),

@@ -35,6 +35,8 @@ readonly final class PeriodResult
         public null|int $piecesPlaced = null,
         /** The time spent on an unfinished result */
         public null|int $secondsSpent = null,
+        /** The time limit an unfinished result ran out of - never the time solved into the extra time */
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -88,6 +90,7 @@ readonly final class PeriodResult
             rankTotal: $rankTotal,
             piecesPlaced: $this->piecesPlaced,
             secondsSpent: $this->secondsSpent,
+            timeLimitSeconds: $this->timeLimitSeconds,
         );
     }
 }

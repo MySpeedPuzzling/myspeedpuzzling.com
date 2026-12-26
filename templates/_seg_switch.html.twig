@@ -13,7 +13,8 @@
           - waiting: how many wait for the reader behind it ('3', '30+' - text or markup), white on coral like in _tabs.html.twig
           - icon: a name of our own icon set (`own_icon()`), above the word; then every option has one. The chosen one is
             solid red by the stylesheet, `icon_look` is the look of the others: 'line' (default) or 'off' (soft coral filling)
-          - glyph: a Bootstrap Icons name (`bi-phone`) instead, for a thing our set has no drawing of
+          - glyph: a Bootstrap Icons name (`bi-phone`) instead, for a thing our set has no drawing of; a name with a colon
+            (`clarity:bell-curve-line`) is a drawing of assets/icons
           - disabled: bool, an option with nothing in it (a page that must keep it clickable by keyboard gives the class
             `disabled` instead)
           - attributes: anything else on the option (on the <input> of a radio): hooks of controllers, tests, Turbo
@@ -24,6 +25,8 @@
         chosen one. Buttons that switch in place: {'aria-pressed': true} / {'aria-pressed': false}, tabs: aria-selected
         and tabindex. The look follows any of these, the class `active` and a checked radio
       - fit (bool): as wide as its words also on a phone, where a switch otherwise takes the whole line
+      - icons_only (bool): the words are said and shown under a mouse, not written - only for a switch of a part's own look
+            beside its title, where the drawing says it alone
       - wide (bool): the whole line on a computer too, for a form whose fields do the same
 #}
 {%- set seg_has_icons = options|filter(option => (option.icon ?? option.glyph ?? null) is not null) is not empty -%}
@@ -31,18 +34,18 @@
 {%- set seg_chosen = chosen ?? ({'aria-current': 'true'}) -%}
 {%- set seg_other = other ?? {} -%}
 {%- set seg_group = {
-    class: ['seg-switch', seg_has_icons ? 'seg-switch--icons', (fit ?? false) ? 'seg-switch--fit', (wide ?? false) ? 'seg-switch--wide', is_android() ? 'seg-switch--android', class ?? '']|filter(name => name),
+    class: ['seg-switch', seg_has_icons ? 'seg-switch--icons', (icons_only ?? false) ? 'seg-switch--icons-only', (fit ?? false) ? 'seg-switch--fit', (wide ?? false) ? 'seg-switch--wide', is_android() ? 'seg-switch--android', class ?? '']|filter(name => name),
     role: seg_tag == 'nav' ? null : (role ?? 'group'),
     'aria-label': label ?? null,
 } -%}
 <{{ seg_tag }} {{ html_attr(seg_group, attributes ?? {}) }}>
     {%- for option in options -%}
-        {%- set seg_option = {class: ['seg-switch-option', option_class ?? '']|filter(name => name)} -%}
+        {%- set seg_option = {class: ['seg-switch-option', option_class ?? '']|filter(name => name), title: (icons_only ?? false) ? option.label : null} -%}
         {%- set seg_state = option.selected ? seg_chosen : seg_other -%}
         {%- set seg_disabled = option.disabled ?? false -%}
         {%- set seg_content -%}
-            {%- if (option.icon ?? null) is not null %}{{ own_icon(option.icon, option.icon_look ?? 'line') }}{% elseif (option.glyph ?? null) is not null %}<i class="bi {{ option.glyph }}" aria-hidden="true"></i>{% endif -%}
-            <span {{ html_attr({class: ['seg-switch-word', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|plain_number }}</small>{% endif %}{% if (option.waiting ?? null) is not null %} {{ include('_label.html.twig', {kind: 'unread', label: option.waiting}, with_context = false) }}{% endif %}</span>
+            {%- if (option.icon ?? null) is not null %}{{ own_icon(option.icon, option.icon_look ?? 'line') }}{% elseif ':' in (option.glyph ?? '') %}{{ ux_icon(option.glyph, {'aria-hidden': 'true'}) }}{% elseif (option.glyph ?? null) is not null %}<i class="bi {{ option.glyph }}" aria-hidden="true"></i>{% endif -%}
+            <span {{ html_attr({class: ['seg-switch-word', (icons_only ?? false) ? 'visually-hidden', word_class ?? '']|filter(name => name)}) }}>{{ option.label }}{% if (option.count ?? null) is not null %} <small{% if option.count_id is defined %} id="{{ option.count_id }}"{% endif %}>{{ option.count|plain_number }}</small>{% endif %}{% if (option.waiting ?? null) is not null %} {{ include('_label.html.twig', {kind: 'unread', label: option.waiting}, with_context = false) }}{% endif %}</span>
         {%- endset -%}
 
         {%- if option.input is defined -%}

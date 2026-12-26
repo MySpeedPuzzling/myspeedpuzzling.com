@@ -32,6 +32,8 @@ readonly final class PuzzlingTeamTime
         // team's total of all the relay's puzzles and how many puzzles
         public null|int $relayTotalSeconds = null,
         public int $relayPuzzleCount = 0,
+        // The round's time limit - never the time solved into its extra time
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 

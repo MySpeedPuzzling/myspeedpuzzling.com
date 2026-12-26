@@ -70,6 +70,20 @@ final class MonthRecapFactsTest extends KernelTestCase
         self::assertSame([...range(0, 116), 130, 131, 132], array_column($covers, 'solve'), 'in the order of the month');
     }
 
+    /** Never a comma between the thousands in Your month and its pictures: "18500", from 100000 "128 500" */
+    public function testALongNumberIsWrittenAsEverywhereOnTheSite(): void
+    {
+        foreach ([18_500 => '18500', 128_500 => "128\u{a0}500"] as $pieces => $written) {
+            foreach (['en', 'de'] as $locale) {
+                $recap = self::recap(8);
+                $stat = $this->factsOf(new MonthRecap($recap->month, $recap->solves, $pieces, $recap->seconds, $recap->brands), $locale)['stats']['pieces'];
+
+                self::assertSame($written, $stat['value'], $locale);
+                self::assertStringContainsString($written, $stat['line'], $locale);
+            }
+        }
+    }
+
     /**
      * @return array{address: null|string, covers: list<array{small: string, large: string, ratio: null|float, solve: int}>, month: string, title: string, word: string, stats: array<string, array{name: string, value: string, label: string, line: string}>, calendar: array{offset: int, days: int, weekdays: list<string>}, moments: list<array{big: string, text: string, solve: int, time: bool}>, ...}
      */

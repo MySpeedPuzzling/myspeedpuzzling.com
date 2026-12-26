@@ -20,6 +20,7 @@
                         <div class="puzzle-row-meta facts-line facts-line--auto">
                             <span class="puzzle-row-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount})|raw }}</span>
                             {% if row.manufacturerName is not null %}<span>{{ row.manufacturerName }}</span>{% endif %}
+                            {% if row.kind.value == 'unfinished' %}{{ include('_unfinished_result_limit.html.twig', {time_limit: row.timeLimitSeconds}, with_context = false) }}{% endif %}
                         </div>
                         <span class="puzzle-row-time">
                             {%- if row.kind.value == 'relax' -%}

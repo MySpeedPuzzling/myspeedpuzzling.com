@@ -6,15 +6,20 @@
         a line it knows. Left out = no line at all
       - count_attributes (array): its id, hooks of tests, `class: ['ls-list']` where a Live component counts
       - clear, clear_url, script: as in _bar.html.twig, null while nothing is on or nothing is found
+      - setting (string): a list's setting (_setting.html.twig, "Estimates for: You"), beside the count while there is room, else on a line
+        of its own under it. '' = none now, but the list may have it (the count then never changes its place)
       - after (string): the order (_sort.html.twig)
 #}
 {%- set count = count ?? null -%}
+{%- set setting = setting ?? null -%}
 <div class="filter-row-end{{ count is null or count is same as('') ? ' filter-row-end--empty' }}">
+    {% if setting is not null %}<div class="filter-row-words">{% endif %}
     {% if count is not null %}
         <div {{ html_attr({class: ['filter-count'], role: 'status'}, count_attributes|default({})) }}>{{ count }}</div>
     {% endif %}
     {% if clear|default(null) is not null or clear_url|default(null) is not null or script|default(null) is not null %}
         {{ include('filters/_clear.html.twig', {action: clear|default(null), url: clear_url|default(null), script: script|default(null), class: 'd-lg-none'}, with_context = false) }}
     {% endif %}
+    {% if setting is not null %}{{ setting }}</div>{% endif %}
     {{ after|default('') }}
 </div>

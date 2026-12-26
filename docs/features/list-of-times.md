@@ -95,7 +95,9 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
   "Latest results" only the first (`follows`).
 - From place 11 "#17 of 23" and "My row" stand above the list - of everybody the ranking counts, whoever the viewer may see.
 - Names have one weight, with a profile here or without: only the colour and the link differ. The flag stands level with the name.
-- Pieces placed stand where the time would, what is missing, PPM and the estimate are facts.
+- Pieces placed stand where the time would, what is missing, the estimate and the PPM are facts, in this order. A list under 560 px says
+  "850 / 1000" (the words stay for screen readers) and leaves out the PPM of an unfinished result: everybody in the round had
+  the same time, so it says the same as the pieces.
 - Not here: the organiser's preview of an import, standings, displays, embeds and prints.
 
 ## Participants of an event

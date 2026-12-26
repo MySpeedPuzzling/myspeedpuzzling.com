@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -71,6 +72,39 @@ final class EditTimeControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('/en/delete-time/', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The website has a Cancel beside Save, to where Back at the top leads. In the apps it would be a second Back. The
+     * window over a page has it everywhere, it only closes.
+     */
+    public function testCancelLeadsBackOnTheWebsiteAndClosesTheWindowEverywhere(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['profile', 'puzzle-detail', 'time-recap', 'review-results'] as $context) {
+            $page = $browser->request('GET', self::EDIT_URL . '?context=' . $context);
+            $cancel = $page->filter('form[name="edit_puzzle_solving_time_form"] a.form-end-cancel');
+
+            self::assertCount(1, $cancel, $context);
+            self::assertSame('Cancel', $cancel->text());
+            self::assertNotNull($cancel->attr('href'));
+            self::assertSame($page->filter('.web-back a')->attr('href'), $cancel->attr('href'), $context);
+        }
+
+        foreach (['web' => null, ...NativeAppPurchaseCanaryTest::APP_USER_AGENTS] as $platform => $userAgent) {
+            $server = $userAgent === null ? [] : ['HTTP_USER_AGENT' => $userAgent];
+
+            $page = $browser->request('GET', self::EDIT_URL, server: $server);
+            self::assertResponseIsSuccessful();
+            self::assertCount($userAgent === null ? 1 : 0, $page->filter('form[name="edit_puzzle_solving_time_form"] .form-end-cancel'), $platform);
+
+            $window = $browser->request('GET', self::EDIT_URL, server: ['HTTP_TURBO_FRAME' => 'modal-frame', ...$server]);
+            self::assertCount(1, $window->filter('turbo-frame#modal-frame button.form-end-cancel[type="button"][data-bs-dismiss="modal"]'), $platform . ', the window');
+        }
+
+        self::assertCount(0, $browser->request('GET', '/en/puzzle-add')->filter('form[name="puzzle_add_form"] .form-end-cancel'), 'the add form has none');
     }
 
     public function testPlayerOutsideTheGroupIsForbidden(): void

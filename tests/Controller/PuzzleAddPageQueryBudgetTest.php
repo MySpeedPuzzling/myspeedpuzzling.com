@@ -37,6 +37,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * (AddFormPickerListsTest): a form without a chosen brand reads no brand list (-2: fingerprint + list) and a form
  * without a chosen event no event list (-1). A puzzle given still reads the brand list for its one option (the
  * fingerprint alone in production), a deep link's event still reads the event list for its one option.
+ *
+ * -1 since a player without a membership (PLAYER_REGULAR) is offered the main collection only: their own collections are
+ * not read. A member still reads them.
  */
 final class PuzzleAddPageQueryBudgetTest extends WebTestCase
 {
@@ -49,16 +52,16 @@ final class PuzzleAddPageQueryBudgetTest extends WebTestCase
     {
         // Measured on the foundation commit 387125b6 (2026-10-09) - the picker changed after that, the numbers did not;
         // + 1 since 2026-12-11: the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, every signed-in page)
-        yield 'add time' => ['/en/puzzle-add', 5];
-        yield 'add time of a puzzle' => ['/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, 10];
-        yield 'add time, relax' => ['/en/puzzle-add?mode=relax', 5];
-        yield 'add time, collection' => ['/en/puzzle-add?mode=collection', 5];
-        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 11];
+        yield 'add time' => ['/en/puzzle-add', 4];
+        yield 'add time of a puzzle' => ['/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, 9];
+        yield 'add time, relax' => ['/en/puzzle-add?mode=relax', 4];
+        yield 'add time, collection' => ['/en/puzzle-add?mode=collection', 4];
+        yield 'stopwatch finish' => ['/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED, 10];
         // The deep link's one statement (visibility, and whether it is an edition)
-        yield 'add time from a one-time event page' => ['/en/puzzle-add?competition=' . EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 7];
-        yield 'add time from an edition page' => ['/en/puzzle-add?competition=' . EventsPageFixture::EDITION_SPRINT_SEASON, 7];
+        yield 'add time from a one-time event page' => ['/en/puzzle-add?competition=' . EventDetailFixture::COMPETITION_HILLTOP_WEEKEND, 6];
+        yield 'add time from an edition page' => ['/en/puzzle-add?competition=' . EventsPageFixture::EDITION_SPRINT_SEASON, 6];
         // New with series picks (P27, the series page's "Add my time"): the series' visibility statement, like the above
-        yield 'add time from a series page' => ['/en/puzzle-add?series=' . EventsPageFixture::SERIES_HARBOR_NIGHTS, 7];
+        yield 'add time from a series page' => ['/en/puzzle-add?series=' . EventsPageFixture::SERIES_HARBOR_NIGHTS, 6];
     }
 
     #[DataProvider('providePages')]

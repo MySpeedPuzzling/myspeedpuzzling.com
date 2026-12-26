@@ -110,7 +110,7 @@
     }
 
     &:has(:checked) {
-        border-color: var(--#{$prefix}primary);
+        @include line-chosen;
         background: rgba(var(--#{$prefix}primary-rgb), .06);
     }
 
@@ -165,7 +165,7 @@
 
 .btn-check:checked + .collection-icon-choice,
 .btn-check:checked + .collection-color-choice {
-    border-color: var(--#{$prefix}heading-color, #{$gray-900});
+    border-color: $primary;
 }
 
 .btn-check:checked + .collection-color-choice > i {

@@ -22,7 +22,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * for everybody else, the voter asked only then), an event without an online round has no day (StageWatchDayNotFound),
  * the day = `?day=` or StageDays::pick(). Then: **the page exists only while the event's Broadcast is on and has a
  * YouTube stream** - the caller answers 404 otherwise (BroadcastWatchDay::isOpen()). "Allow spectators" plays no part:
- * the stream is the organiser's own on YouTube, this page shows nothing of our meetings.
+ * the stream is the organiser's own on YouTube, this page shows nothing of our meetings. A stream whose owner turned off
+ * "Allow embedding" (`embeddable` false, YouTube's oEmbed when the link was saved) is still a page: it links out.
  */
 final readonly class BroadcastWatchGate
 {
@@ -58,6 +59,7 @@ final readonly class BroadcastWatchGate
             day: $day,
             isPublic: $isPublic,
             video: $video,
+            embeddable: $video === null || $settings->youtubeEmbeddable !== false,
         );
     }
 }

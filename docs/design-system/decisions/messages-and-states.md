@@ -15,7 +15,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Use something else when:** it must be read (money, the account): a notice on the page. Where the thing itself is on the
   screen: a line beside it.
 
-### A message and what opens after it (26 December, being built)
+### A message and what opens after it (26 December, live)
 
 - **What:** a menu or a window opened while a message shows lies over it. The message waits underneath and its time stands
   still.

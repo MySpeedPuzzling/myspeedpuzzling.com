@@ -250,6 +250,11 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\Revenue\CnbExchangeRates::class)
         ->arg('$httpClient', service('cnb.test_http_client'));
 
+    // YouTube's oEmbed for the Broadcast's stream never leaves the process: every video plays unless a test says otherwise
+    // (static, like the SNS mock)
+    $services->set('youtube_oembed.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\YoutubeOembedHttpMock::class, 'client']);
+
     // Cloudflare's siteverify for the Turnstile check never leaves the process (static, like the SNS mock)
     $services->set('turnstile.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock::class, 'client']);

@@ -1395,7 +1395,7 @@ competition_referees:
     "title_with_local_name": "%brand% %name% (%local_name%) – %pieces% Teile Puzzle"
     "name_with_local_name_description": "%name% / %local_name%"
     "ean": " EAN %ean%."
-    "description": "%brand% %name% (%pieces% Teile): noch keine Legezeiten – erfasse jetzt die erste.%ean%"
+    "description": "%brand% %name% (%pieces% Teile): noch keine Legezeiten – füge jetzt die erste hinzu.%ean%"
     "description_with_facts": "%brand% %name% (%pieces% Teile): %facts%. Vergleiche deine Zeit.%ean%"
     "facts_separator": "; "
     "facts":
@@ -1419,8 +1419,8 @@ competition_referees:
       "solo": "Solo"
       "pairs": "Paare"
       "teams": "Teams"
-    "no_times": "Noch keine Legezeiten – <a href=\"%add_url%\" rel=\"nofollow\">trag deine ein</a> und führe die Rangliste an."
-    "no_solo_times": "Noch keine Solozeiten – <a href=\"%add_url%\" rel=\"nofollow\">trag deine ein</a> und führe die Solo-Rangliste an."
+    "no_times": "Noch keine Legezeiten – <a href=\"%add_url%\" rel=\"nofollow\">füge deine hinzu</a> und führe die Rangliste an."
+    "no_solo_times": "Noch keine Solozeiten – <a href=\"%add_url%\" rel=\"nofollow\">füge deine hinzu</a> und führe die Solo-Rangliste an."
   "breadcrumb":
     "database": "Puzzle-Datenbank"
     "pieces": "%pieces% Teile"
@@ -1548,7 +1548,7 @@ competition_referees:
     "note_minimum": "Länder mit mindestens %minimum% aktiven Puzzlern."
     "note_your_country": "Jedes Puzzle, das du einträgst, zählt mit seinen Teilen für dein Land."
     "note_no_country": "Gib dein Land an, damit deine Teile dafür zählen."
-    "note_guest": "Melde dich an und trag ein Puzzle ein, damit deine Teile für dein Land zählen."
+    "note_guest": "Melde dich an und füge eine Zeit hinzu, damit deine Teile für dein Land zählen."
   "directory":
     "title": "Alle Puzzler"
     "title_country": "Alle Puzzler: %country%"
@@ -2203,7 +2203,7 @@ badges:
     browse_all: "Alle Erfolge durchstöbern"
     reveal: "Deck deinen neuen Erfolg auf"
     waiting_teaser: "{1}1 Erfolg wartet auf dich — werde Mitglied, um ihn aufzudecken!|[0,Inf[%count% Erfolge warten auf dich — werde Mitglied, um sie aufzudecken!"
-    waiting_teaser_zero: "Dein erster Erfolg ist näher, als du denkst — erfasse ein Ergebnis und schau, was passiert."
+    waiting_teaser_zero: "Dein erster Erfolg ist näher, als du denkst — füge eine Zeit hinzu und schau, was passiert."
     unlock_with_membership: "Mit Mitgliedschaft freischalten"
     ap_total: "%points% AP"
     ap_total_tooltip: "Deine Erfolgspunkte — jede verdiente Stufe zählt, für immer"
@@ -2462,7 +2462,7 @@ badges:
         empty:
             all: "Noch keine Erfolge."
             earned: "Noch keine Erfolge. Dein erster ist näher, als du denkst."
-            next: "Noch nichts in Arbeit. Erfasse ein Puzzle, und deine nächsten Ziele erscheinen hier."
+            next: "Noch nichts in Arbeit. Füge eine Zeit hinzu, und deine nächsten Ziele erscheinen hier."
         filter:
             all: "Alle"
             earned: "Verdient"
@@ -4917,7 +4917,6 @@ puzzle_intelligence:
         last_active: "Zuletzt aktiv"
         search_placeholder: "Nach Namen suchen..."
         all_countries: "Alle Länder"
-        only_favorites: "Folge ich"
         period_all_time: "Alle Zeit"
         period_monthly: "Dieser Monat"
         no_entries: "Noch keine Spieler auf der Rangliste für diese Kategorie."
@@ -26632,7 +26631,7 @@ nothing_here:
     solved:
         title: "Hier stehen bald deine Puzzles"
         text: "Mit Zeit oder ohne, ganz wie du magst."
-        button: "Zeit hinzufügen"
+        button: "Erstes Puzzle hinzufügen"
     collection:
         title: "In dieser Sammlung ist noch nichts"
         text: "Füge die Puzzles hinzu, die du zu Hause hast."

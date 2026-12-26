@@ -1442,7 +1442,7 @@ competition_referees:
     "title_with_local_name": "%brand% %name% (%local_name%) – Puzzle %pieces% pièces"
     "name_with_local_name_description": "%name% / %local_name%"
     "ean": " EAN %ean%."
-    "description": "%brand% %name% (%pieces% pièces) : aucun temps pour l'instant – enregistrez le vôtre et soyez le premier.%ean%"
+    "description": "%brand% %name% (%pieces% pièces) : aucun temps pour l'instant – ajoutez le vôtre et soyez le premier.%ean%"
     "description_with_facts": "%brand% %name% (%pieces% pièces) : %facts%. Comparez votre temps.%ean%"
     "facts_separator": " ; "
     "facts":
@@ -1466,8 +1466,8 @@ competition_referees:
       "solo": "Solo"
       "pairs": "Duos"
       "teams": "Équipes"
-    "no_times": "Aucun temps pour l'instant – <a href=\"%add_url%\" rel=\"nofollow\">enregistrez le vôtre</a> et soyez le premier au classement."
-    "no_solo_times": "Aucun temps en solo pour l'instant – <a href=\"%add_url%\" rel=\"nofollow\">enregistrez le vôtre</a> et soyez le premier au classement solo."
+    "no_times": "Aucun temps pour l'instant – <a href=\"%add_url%\" rel=\"nofollow\">ajoutez le vôtre</a> et soyez le premier au classement."
+    "no_solo_times": "Aucun temps en solo pour l'instant – <a href=\"%add_url%\" rel=\"nofollow\">ajoutez le vôtre</a> et soyez le premier au classement solo."
   "breadcrumb":
     "database": "Base de données de puzzles"
     "pieces": "%pieces% pièces"
@@ -1595,7 +1595,7 @@ competition_referees:
     "note_minimum": "Pays comptant au moins %minimum% puzzleurs actifs."
     "note_your_country": "Chaque puzzle que vous enregistrez ajoute ses pièces au score de votre pays."
     "note_no_country": "Ajoutez votre pays et vos pièces compteront pour lui."
-    "note_guest": "Connectez-vous et enregistrez un puzzle pour ajouter vos pièces au score de votre pays."
+    "note_guest": "Connectez-vous et ajoutez un temps pour que vos pièces comptent pour votre pays."
   "directory":
     "title": "Tous les puzzleurs"
     "title_country": "Tous les puzzleurs : %country%"
@@ -2256,7 +2256,7 @@ competition_referees:
   "browse_all": "Parcourir tous les succès"
   "reveal": "Révélez votre nouveau succès"
   "waiting_teaser": "{1}1 succès vous attend — devenez membre pour le révéler !|[0,Inf[%count% succès vous attendent — devenez membre pour les révéler !"
-  "waiting_teaser_zero": "Votre premier succès est plus proche que vous ne le pensez — enregistrez une résolution et voyez ce qui se passe."
+  "waiting_teaser_zero": "Votre premier succès est plus proche que vous ne le pensez — ajoutez un temps et voyez ce qui se passe."
   "unlock_with_membership": "Débloquer avec l'adhésion"
   "ap_total": "%points% AP"
   "ap_total_tooltip": "Vos points de succès — chaque palier obtenu compte, pour toujours"
@@ -2274,7 +2274,7 @@ competition_referees:
       "earned": "Obtenus"
       "all": "Tous"
     "empty":
-      "next": "Rien en cours pour l'instant. Enregistrez un puzzle et vos prochains objectifs apparaîtront ici."
+      "next": "Rien en cours pour l'instant. Ajoutez un temps et vos prochains objectifs apparaîtront ici."
       "earned": "Aucun succès pour l'instant. Votre premier est plus proche que vous ne le pensez."
       "all": "Aucun succès pour l'instant."
     "rarity": "%percent% des puzzleurs"
@@ -4990,7 +4990,6 @@ puzzle_intelligence:
         last_active: "Dernière activité"
         search_placeholder: "Rechercher par nom..."
         all_countries: "Tous les pays"
-        only_favorites: "Abonnements"
         period_all_time: "Depuis toujours"
         period_monthly: "Ce mois-ci"
         no_entries: "Aucun joueur dans le classement pour cette catégorie."
@@ -26628,7 +26627,7 @@ nothing_here:
     solved:
         title: "Vos puzzles résolus seront ici"
         text: "Avec un temps ou sans, comme vous voulez."
-        button: "Ajouter un temps"
+        button: "Ajouter votre premier puzzle"
     collection:
         title: "Rien dans cette collection pour l'instant"
         text: "Ajoutez les puzzles que vous avez chez vous."

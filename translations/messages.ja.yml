@@ -1777,7 +1777,7 @@ competition_referees:
     "title_with_local_name": "%brand% %name%（%local_name%） – %pieces%ピース パズル"
     "name_with_local_name_description": "%name%／%local_name%"
     "ean": "JANコード %ean%"
-    "description": "%brand% %name%（%pieces%ピース）：まだ完成タイムがありません。記録して一番乗りしましょう。%ean%"
+    "description": "%brand% %name%（%pieces%ピース）：まだ完成タイムがありません。タイムを追加して一番乗りしましょう。%ean%"
     "description_with_facts": "%brand% %name%（%pieces%ピース）：%facts%。自分のタイムと比べてみましょう。%ean%"
     "facts_separator": "、"
     "facts":
@@ -1801,8 +1801,8 @@ competition_referees:
       "solo": "ソロ"
       "pairs": "ペア"
       "teams": "チーム"
-    "no_times": "まだ完成タイムがありません。<a href=\"%add_url%\" rel=\"nofollow\">あなたのタイムを記録して</a>、ランキングに一番乗りしましょう。"
-    "no_solo_times": "まだソロの完成タイムがありません。<a href=\"%add_url%\" rel=\"nofollow\">あなたのタイムを記録して</a>、ソロランキングに一番乗りしましょう。"
+    "no_times": "まだ完成タイムがありません。<a href=\"%add_url%\" rel=\"nofollow\">あなたのタイムを追加して</a>、ランキングに一番乗りしましょう。"
+    "no_solo_times": "まだソロの完成タイムがありません。<a href=\"%add_url%\" rel=\"nofollow\">あなたのタイムを追加して</a>、ソロランキングに一番乗りしましょう。"
   "breadcrumb":
     "database": "ジグソーパズルデータベース"
     "pieces": "%pieces%ピース"
@@ -1925,7 +1925,7 @@ competition_referees:
     "note_minimum": "アクティブパズラーが%minimum%人以上いる国が対象です。"
     "note_your_country": "あなたが記録するパズルのピースは、すべてあなたの国に加算されます。"
     "note_no_country": "国を追加すると、あなたのピースがその国に加算されます。"
-    "note_guest": "サインインしてパズルを記録すると、あなたのピースが自分の国に加算されます。"
+    "note_guest": "サインインしてタイムを追加すると、あなたのピースが自分の国に加算されます。"
   "directory":
     "title": "すべてのパズラー"
     "title_country": "すべてのパズラー：%country%"
@@ -2476,7 +2476,7 @@ badges:
     browse_all: "すべての実績を見る"
     reveal: "新しい実績をお披露目する"
     waiting_teaser: "{1}実績1個があなたを待っています — メンバーになってお披露目しましょう！|[0,Inf[実績%count%個があなたを待っています — メンバーになってお披露目しましょう！"
-    waiting_teaser_zero: "最初の実績は思っているより近くにあります — 記録を追加して、何が起こるか見てみましょう。"
+    waiting_teaser_zero: "最初の実績は思っているより近くにあります — タイムを追加して、何が起こるか見てみましょう。"
     unlock_with_membership: "メンバーシップで解除"
     ap_total: "%points% AP"
     ap_total_tooltip: "あなたの実績ポイント — 獲得したティアはすべて、ずっとカウントされます"
@@ -2739,7 +2739,7 @@ badges:
             earned: "獲得済み"
             all: "すべて"
         empty:
-            next: "進行中のものはまだありません。パズルを記録すると、次の目標がここに表示されます。"
+            next: "進行中のものはまだありません。タイムを追加すると、次の目標がここに表示されます。"
             earned: "まだ実績はありません。最初の実績は思っているより近くにあります。"
             all: "まだ実績はありません。"
         rarity: "パズラーの%percent%"
@@ -4907,7 +4907,6 @@ puzzle_intelligence:
         last_active: "最終活動"
         search_placeholder: "名前で検索..."
         all_countries: "すべての国"
-        only_favorites: "フォロー中"
         period_all_time: "全期間"
         period_monthly: "今月"
         no_entries: "このカテゴリーのラダーにはまだプレイヤーがいません。"
@@ -26624,7 +26623,7 @@ nothing_here:
     solved:
         title: "完成したパズルがここに並びます"
         text: "タイムはあってもなくても大丈夫です。"
-        button: "タイムを追加"
+        button: "最初のパズルを追加"
     collection:
         title: "このコレクションにはまだ何もありません"
         text: "家にあるパズルを追加しましょう。"

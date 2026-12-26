@@ -1111,7 +1111,7 @@ loading_place:
     "title_with_local_name": "%brand% %name% (%local_name%) – Puzzle de %pieces% piezas"
     "name_with_local_name_description": "%name% / %local_name%"
     "ean": " EAN %ean%."
-    "description": "%brand% %name% (%pieces% piezas): aún no hay tiempos; registra el tuyo y sé el primero.%ean%"
+    "description": "%brand% %name% (%pieces% piezas): aún no hay tiempos; añade el tuyo y sé el primero.%ean%"
     "description_with_facts": "%brand% %name% (%pieces% piezas): %facts%. Compara tu tiempo.%ean%"
     "facts_separator": "; "
     "facts":
@@ -1135,8 +1135,8 @@ loading_place:
       "solo": "Individual"
       "pairs": "Parejas"
       "teams": "Equipos"
-    "no_times": "Aún no hay tiempos: <a href=\"%add_url%\" rel=\"nofollow\">registra el tuyo</a> y sé el primero en la clasificación."
-    "no_solo_times": "Aún no hay tiempos en solitario: <a href=\"%add_url%\" rel=\"nofollow\">registra el tuyo</a> y sé el primero en la clasificación individual."
+    "no_times": "Aún no hay tiempos: <a href=\"%add_url%\" rel=\"nofollow\">añade el tuyo</a> y sé el primero en la clasificación."
+    "no_solo_times": "Aún no hay tiempos en solitario: <a href=\"%add_url%\" rel=\"nofollow\">añade el tuyo</a> y sé el primero en la clasificación individual."
   "breadcrumb":
     "database": "Base de datos de puzzles"
     "pieces": "%pieces% piezas"
@@ -1550,7 +1550,7 @@ competition_referees:
     "note_minimum": "Países con al menos %minimum% puzzleros activos."
     "note_your_country": "Cada puzzle que registras suma sus piezas a tu país."
     "note_no_country": "Añade tu país y tus piezas contarán para él."
-    "note_guest": "Inicia sesión y registra un puzzle para sumar tus piezas a tu país."
+    "note_guest": "Inicia sesión y añade un tiempo para sumar tus piezas a tu país."
   "directory":
     "title": "Todos los puzzleros"
     "title_country": "Todos los puzzleros: %country%"
@@ -2213,7 +2213,7 @@ badges:
     browse_all: "Explorar todos los logros"
     reveal: "Revela tu nuevo logro"
     waiting_teaser: "{1}1 logro te está esperando — ¡hazte miembro para revelarlo!|[0,Inf[%count% logros te están esperando — ¡hazte miembro para revelarlos!"
-    waiting_teaser_zero: "Tu primer logro está más cerca de lo que crees — registra una resolución y mira qué pasa."
+    waiting_teaser_zero: "Tu primer logro está más cerca de lo que crees — añade un tiempo y mira qué pasa."
     unlock_with_membership: "Desbloquear con membresía"
     ap_total: "%points% AP"
     ap_total_tooltip: "Tus Puntos de Logro — cada rango conseguido cuenta, para siempre"
@@ -2476,7 +2476,7 @@ badges:
             earned: "Conseguidos"
             all: "Todos"
         empty:
-            next: "Todavía no hay nada en curso. Registra un puzzle y tus próximas metas aparecerán aquí."
+            next: "Todavía no hay nada en curso. Añade un tiempo y tus próximas metas aparecerán aquí."
             earned: "Aún no tienes logros. El primero está más cerca de lo que crees."
             all: "Aún no hay logros."
         rarity: "%percent% de los puzzleros"
@@ -4918,7 +4918,6 @@ puzzle_intelligence:
         last_active: "Última actividad"
         search_placeholder: "Buscar por nombre..."
         all_countries: "Todos los países"
-        only_favorites: "Siguiendo"
         period_all_time: "Todo el tiempo"
         period_monthly: "Este mes"
         no_entries: "Aún no hay jugadores en la escalera para esta categoría."
@@ -26635,7 +26634,7 @@ nothing_here:
     solved:
         title: "Aquí estarán tus puzzles resueltos"
         text: "Con tiempo o sin él, como quieras."
-        button: "Añadir un tiempo"
+        button: "Añadir tu primer puzzle"
     collection:
         title: "Todavía no hay nada en esta colección"
         text: "Añade los puzzles que tienes en casa."

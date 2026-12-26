@@ -1896,7 +1896,7 @@ puzzle_detail:
         title_with_local_name: "%brand% %name% (%local_name%) – %pieces% Piece Puzzle"
         name_with_local_name_description: "%name% / %local_name%"
         ean: " EAN %ean%."
-        description: "%brand% %name% (%pieces% pieces): no solve times yet – log yours and be the first.%ean%"
+        description: "%brand% %name% (%pieces% pieces): no solve times yet – add yours and be the first.%ean%"
         description_with_facts: "%brand% %name% (%pieces% pieces): %facts%. Compare your time.%ean%"
         facts_separator: "; "
         facts:
@@ -1920,8 +1920,8 @@ puzzle_detail:
             solo: "Solo"
             pairs: "Pairs"
             teams: "Teams"
-        no_times: "No solve times yet – <a href=\"%add_url%\" rel=\"nofollow\">log yours</a> and be the first on the leaderboard."
-        no_solo_times: "No solo times yet – <a href=\"%add_url%\" rel=\"nofollow\">log yours</a> and be the first on the solo leaderboard."
+        no_times: "No solve times yet – <a href=\"%add_url%\" rel=\"nofollow\">add yours</a> and be the first on the leaderboard."
+        no_solo_times: "No solo times yet – <a href=\"%add_url%\" rel=\"nofollow\">add yours</a> and be the first on the solo leaderboard."
     breadcrumb:
         database: "Jigsaw Puzzle Database"
         pieces: "%pieces% pieces"
@@ -2059,7 +2059,7 @@ players:
         note_minimum: "Countries with at least %minimum% active puzzlers."
         note_your_country: "Every puzzle you log adds its pieces to your country."
         note_no_country: "Add your country and your pieces count for it."
-        note_guest: "Sign in and log a puzzle to add your pieces to your country."
+        note_guest: "Sign in and add a time to count your pieces for your country."
 
     directory:
         title: "All puzzlers"
@@ -2725,7 +2725,7 @@ badges:
     browse_all: "Browse all achievements"
     reveal: "Reveal your new achievement"
     waiting_teaser: "{1}1 achievement is waiting for you — become a member to reveal it!|[0,Inf[%count% achievements are waiting for you — become a member to reveal them!"
-    waiting_teaser_zero: "Your first achievement is closer than you think — log a solve and see what happens."
+    waiting_teaser_zero: "Your first achievement is closer than you think — add a time and see what happens."
     unlock_with_membership: "Unlock with membership"
     ap_total: "%points% AP"
     ap_total_tooltip: "Your Achievement Points — every earned tier counts, forever"
@@ -2743,7 +2743,7 @@ badges:
             earned: "Earned"
             all: "All"
         empty:
-            next: "Nothing in progress yet. Log a puzzle and your next goals show up here."
+            next: "Nothing in progress yet. Add a time and your next goals show up here."
             earned: "No achievements yet. Your first one is closer than you think."
             all: "No achievements yet."
         rarity: "%percent% of puzzlers"
@@ -5628,7 +5628,6 @@ puzzle_intelligence:
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
         search_placeholder: "Search by name..."
         all_countries: "All countries"
-        only_favorites: "Following"
         recalculation_countdown: "Recalculates every 15 minutes. Next in"
     info:
         difficulty_score: "How hard this puzzle is compared to an average puzzle. A score of 1.0 means average difficulty. Higher = harder."
@@ -13832,7 +13831,7 @@ insights:
         question: "What kind of puzzler am I?"
         title: "Your puzzler profile"
         takeaway: "Your strongest side is %strongest%. Your most room to grow: %room%."
-        takeaway_strongest: "Your strongest side is %strongest%. The other scores fill in as you log more results."
+        takeaway_strongest: "Your strongest side is %strongest%. The other scores fill in as you add more times."
         not_sure_yet: "Your card fills in as you log results: each score needs a few results of its own. It is computed once a day."
         chart_label: "Your puzzler profile: seven scores against all puzzlers"
         note: "Each score is your place among all puzzlers with enough results (50 = the middle). Computed once a day, so everybody's card compares against the same people. Like all of your insights, only you see it."
@@ -26893,7 +26892,7 @@ nothing_here:
     solved:
         title: "Your solved puzzles will be here"
         text: "With a time or without, as you like."
-        button: "Add a time"
+        button: "Add your first puzzle"
     collection:
         title: "Nothing in this collection yet"
         text: "Add the puzzles you have at home."

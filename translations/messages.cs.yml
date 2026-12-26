@@ -1453,7 +1453,7 @@ competition_referees:
     "title_with_local_name": "%brand% %name% (%local_name%) – puzzle %pieces% dílků"
     "name_with_local_name_description": "%name% / %local_name%"
     "ean": " EAN %ean%."
-    "description": "%brand% %name% (%pieces% dílků): zatím žádné časy skládání – zapiš ten svůj a buď první.%ean%"
+    "description": "%brand% %name% (%pieces% dílků): zatím žádné časy skládání – přidej ten svůj a buď první.%ean%"
     "description_with_facts": "%brand% %name% (%pieces% dílků): %facts%. Porovnej svůj čas.%ean%"
     "facts_separator": "; "
     "facts":
@@ -1477,8 +1477,8 @@ competition_referees:
       "solo": "Sólo"
       "pairs": "Dvojice"
       "teams": "Týmy"
-    "no_times": "Zatím žádné časy skládání – <a href=\"%add_url%\" rel=\"nofollow\">zapiš ten svůj</a> a buď první v žebříčku."
-    "no_solo_times": "Zatím žádné sólo časy – <a href=\"%add_url%\" rel=\"nofollow\">zapiš ten svůj</a> a buď první v sólo žebříčku."
+    "no_times": "Zatím žádné časy skládání – <a href=\"%add_url%\" rel=\"nofollow\">přidej ten svůj</a> a buď první v žebříčku."
+    "no_solo_times": "Zatím žádné sólo časy – <a href=\"%add_url%\" rel=\"nofollow\">přidej ten svůj</a> a buď první v sólo žebříčku."
   "breadcrumb":
     "database": "Databáze puzzle"
     "pieces": "%pieces% dílků"
@@ -1606,7 +1606,7 @@ competition_referees:
     "note_minimum": "Země s alespoň %minimum% aktivními puzzlery."
     "note_your_country": "Každé puzzle, které zaznamenáš, připíše své dílky tvojí zemi."
     "note_no_country": "Přidej svou zemi a tvoje dílky se jí budou počítat."
-    "note_guest": "Přihlas se a zaznamenej puzzle – jeho dílky se připíšou tvé zemi."
+    "note_guest": "Přihlas se a přidej čas – dílky se připíšou tvé zemi."
   "directory":
     "title": "Všichni puzzleři"
     "title_country": "Všichni puzzleři: %country%"
@@ -2261,7 +2261,7 @@ badges:
     browse_all: "Procházet všechny úspěchy"
     reveal: "Odhal svůj nový úspěch"
     waiting_teaser: "{1}Čeká na tebe 1 úspěch — staň se členem a odhal ho!|{2,3,4}Čekají na tebe %count% úspěchy — staň se členem a odhal je!|[0,Inf[Čeká na tebe %count% úspěchů — staň se členem a odhal je!"
-    waiting_teaser_zero: "Tvůj první úspěch je blíž, než si myslíš — zaznamenej složení a uvidíš, co se stane."
+    waiting_teaser_zero: "Tvůj první úspěch je blíž, než si myslíš — přidej čas a uvidíš, co se stane."
     unlock_with_membership: "Odemkni členstvím"
     ap_total: "%points% AP"
     ap_total_tooltip: "Tvoje body za úspěchy — každý získaný stupeň se počítá, navždy"
@@ -2524,7 +2524,7 @@ badges:
             earned: "Získané"
             all: "Vše"
         empty:
-            next: "Zatím nic rozpracovaného. Zaznamenej složení a tvoje další cíle se objeví tady."
+            next: "Zatím nic rozpracovaného. Přidej čas a tvoje další cíle se objeví tady."
             earned: "Zatím žádné úspěchy. Ten první je blíž, než si myslíš."
             all: "Zatím žádné úspěchy."
         rarity: "%percent% puzzlerů"
@@ -4926,7 +4926,6 @@ puzzle_intelligence:
         last_active: "Naposledy aktivní"
         search_placeholder: "Hledat podle jména..."
         all_countries: "Všechny země"
-        only_favorites: "Sledovaní"
         period_all_time: "Za celou dobu"
         period_monthly: "Tento měsíc"
         no_entries: "V této kategorii zatím nejsou žádní hráči na žebříčku."
@@ -26632,7 +26631,7 @@ nothing_here:
     solved:
         title: "Tady uvidíš, co už máš složené"
         text: "S časem i bez něj, jak chceš."
-        button: "Přidat čas"
+        button: "Přidat první puzzle"
     collection:
         title: "V téhle sbírce zatím nic není"
         text: "Přidej puzzle, která máš doma."

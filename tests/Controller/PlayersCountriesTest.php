@@ -65,7 +65,7 @@ final class PlayersCountriesTest extends WebTestCase
         self::assertCount(10, $board->filter('tbody:not(.players-cup-marked) .players-cup-row'));
         self::assertSame('Germany', trim($board->filter('.players-cup-country-name')->first()->text()));
         self::assertCount(0, $crawler->filter('.players-cup-row.is-viewer'));
-        self::assertSelectorTextContains('.players-cup-note', 'Sign in and log a puzzle to add your pieces to your country.');
+        self::assertSelectorTextContains('.players-cup-note', 'Sign in and add a time to count your pieces for your country.');
         self::assertSelectorTextContains('.players-cup-note', 'Countries with at least 10 active puzzlers.');
     }
 

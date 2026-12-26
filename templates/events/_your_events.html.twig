@@ -10,7 +10,7 @@
         <ul class="ev-your-list">
             {% for your_event in page.yourEvents %}
                 {% set row = your_event.row %}
-                <li class="ev-your-event ev-your-event-{{ your_event.mark }}" data-ev-ids="{{ row.idsAttribute }}">
+                <li class="ev-your-event" data-ev-ids="{{ row.idsAttribute }}">
                     {{ include('event_parts/_date_leaf.html.twig', {leaf: row.leaf}) }}
                     <div class="ev-your-body">
                         {% if row.url %}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormData\CompetitionRoundFormData;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
  * The round fields of a create / update body, applied onto the web form's data object and validated by its rules
@@ -77,11 +78,12 @@ final class RoundInput
 
         if ($input->has('timezone')) {
             $timezone = $input->string('timezone', required: true);
+            $known = TimezoneIdentifier::known($timezone);
 
-            if ($timezone !== null && RoundTimezone::isValid($timezone) === false) {
-                $input->addError('timezone', 'must be an IANA time zone, e.g. "Europe/Prague".');
+            if ($known !== null) {
+                $data->timezone = $known;
             } elseif ($timezone !== null) {
-                $data->timezone = $timezone;
+                $input->addError('timezone', 'must be an IANA time zone, e.g. "Europe/Prague".');
             }
         }
 

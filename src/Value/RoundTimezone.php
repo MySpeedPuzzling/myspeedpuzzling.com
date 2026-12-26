@@ -32,8 +32,10 @@ final class RoundTimezone
 
     public static function resolve(null|string $storedTimezone, null|string ...$countryCodes): string
     {
-        if ($storedTimezone !== null && self::isValid($storedTimezone)) {
-            return $storedTimezone;
+        $known = TimezoneIdentifier::known($storedTimezone);
+
+        if ($known !== null) {
+            return $known;
         }
 
         foreach ($countryCodes as $countryCode) {
@@ -67,12 +69,12 @@ final class RoundTimezone
     /**
      * resolve() as an SQL expression (the IANA zone name) over SQL expressions of the stored zone and the country codes,
      * in the same order - exact, so SQL reads a round's local day the way PHP does (SolvingTimeRoundMatch). Built from
-     * the PHP zone list and CountryCode::defaultTimezone(), once per process: neither changes at runtime, so sharing it
+     * TimezoneIdentifier and CountryCode::defaultTimezone(), once per process: neither changes at runtime, so sharing it
      * in FrankenPHP worker mode is safe.
      */
     public static function sqlResolve(string $storedTimezone, string ...$countryCodes): string
     {
-        /** @var null|array{zones: string, countries: list<array{codes: string, zone: string}>} $parts */
+        /** @var null|array{zones: string, sameClocks: array<string, string>, countries: list<array{codes: string, zone: string}>} $parts */
         static $parts = null;
 
         if ($parts === null) {
@@ -90,12 +92,20 @@ final class RoundTimezone
             }
 
             $parts = [
-                'zones' => implode(', ', array_map($quote, DateTimeZone::listIdentifiers())),
+                'zones' => implode(', ', array_map($quote, TimezoneIdentifier::all())),
+                'sameClocks' => array_combine(
+                    array_map($quote, array_keys(TimezoneIdentifier::newerThanIcu())),
+                    array_map($quote, array_values(TimezoneIdentifier::newerThanIcu())),
+                ),
                 'countries' => $countries,
             ];
         }
 
         $branches = ["WHEN {$storedTimezone} IN ({$parts['zones']}) THEN {$storedTimezone}"];
+
+        foreach ($parts['sameClocks'] as $zone => $sameClock) {
+            $branches[] = "WHEN {$storedTimezone} = {$zone} THEN {$sameClock}";
+        }
 
         foreach ($countryCodes as $countryCode) {
             foreach ($parts['countries'] as $country) {
@@ -108,7 +118,7 @@ final class RoundTimezone
 
     public static function isValid(string $timezone): bool
     {
-        return in_array($timezone, DateTimeZone::listIdentifiers(), true);
+        return TimezoneIdentifier::isListed($timezone);
     }
 
     /**

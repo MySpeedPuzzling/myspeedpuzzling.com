@@ -9,7 +9,7 @@ you.
 | Look | Means | `kind` |
 |---|---|---|
 | a thin grey line on white | a fact about the thing | every other kind, or none |
-| a thin coral line, darker coral words | about **you** ("This phone", "Last used" on the sign-in page, "Reserved for you") | `you` |
+| a thin coral line, darker coral words | about **you** ("This phone", "Last used" on the sign-in page, "Reserved for you"), or what comes next ("Next" on a series page) | `you` |
 | solid coral, white words | **new for you** | `new` |
 | a grey number | how many | `count` |
 | a white number on coral | how many wait for you | `unread` |

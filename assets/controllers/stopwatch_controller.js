@@ -339,17 +339,19 @@ export default class extends Controller {
         });
     }
 
-    reset(event) {
-        if (!this.stopwatchIdValue) return;
+    async reset(event) {
+        const stopwatchId = this.stopwatchIdValue;
+        if (!stopwatchId) return;
 
-        // The apps' Reset asks first (stopwatch.html.twig, R4-7); the web's button carries no question
-        const question = event?.params?.confirm;
-        if (question && !confirm(question)) return;
+        // Only a stopped stopwatch has Reset (stopwatch.html.twig): no time runs on while the question is open
+        const button = event.currentTarget;
+        const yes = button.getAttribute('data-native-confirm-button');
+        if (!await ask(event.params.confirm, { yes, danger: true, opener: button })) return;
+        if (this.stopwatchIdValue !== stopwatchId) return;
 
         this._stopRaf();
         this._releaseWakeLock();
 
-        const stopwatchId = this.stopwatchIdValue;
         saveAnchor(localStorage, stopwatchId, null, Date.now());
         this._outbox.add({ action: 'reset', stopwatchId, at: Date.now(), body: {} });
 
@@ -877,8 +879,8 @@ export default class extends Controller {
     }
 
     _keyboardMayToggle(target) {
-        // An open modal or menu owns the keyboard
-        if (document.querySelector('.modal.show, .dropdown-menu.show, .offcanvas.show')) return false;
+        // An open modal, question or menu owns the keyboard
+        if (document.querySelector('.modal.show, dialog[open], .dropdown-menu.show, .offcanvas.show')) return false;
 
         if (!(target instanceof Element) || target === document.body || target === document.documentElement) return true;
 

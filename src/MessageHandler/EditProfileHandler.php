@@ -61,7 +61,8 @@ readonly final class EditProfileHandler
         } else {
             $timezone = TimezoneIdentifier::normalize($message->timezone);
 
-            if ($timezone !== null) {
+            // Unchanged: the field shows a stored zone ICU does not know as its same-clock one - the exact one stays
+            if ($timezone !== null && $timezone !== TimezoneIdentifier::normalize($player->timezone)) {
                 $player->changeTimezone($timezone);
             }
         }

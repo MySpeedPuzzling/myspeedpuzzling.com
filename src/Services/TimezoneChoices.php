@@ -44,9 +44,12 @@ readonly final class TimezoneChoices
     }
 
     /**
+     * @param null|string $saved the player's own: one that is not listed (any more) is offered by its bare name, so
+     *                           saving another field neither fails nor clears it
+     *
      * @return array<string, array<string, string>> group label → (option label → identifier)
      */
-    public function grouped(string $locale): array
+    public function grouped(string $locale, null|string $saved = null): array
     {
         /** @var array<string, list<array{label: string, sortKey: string, identifier: string}>> $regions */
         $regions = [];
@@ -61,6 +64,10 @@ readonly final class TimezoneChoices
                 'sortKey' => self::city($label) ?? $label,
                 'identifier' => $identifier,
             ];
+        }
+
+        if ($saved !== null && $saved !== '' && TimezoneIdentifier::isListed($saved) === false) {
+            $regions['other'][] = ['label' => $saved, 'sortKey' => $saved, 'identifier' => $saved];
         }
 
         $collator = new Collator($locale);

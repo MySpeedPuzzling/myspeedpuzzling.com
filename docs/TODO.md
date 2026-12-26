@@ -62,6 +62,8 @@ that would otherwise be forgotten. Newest section on top.
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go
+- [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
+  `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After the Safari strip of the league puzzle plan (#1463) is merged: the names of people in `league_manage/puzzle_plan/*` get
   `name-link` (dark, no line), today they have the red of a link
 - [ ] After 28 February: English dates as on the rest of the site ("8 Oct 2026", "19:30") on the pages of online events, the displays,
@@ -73,6 +75,10 @@ that would otherwise be forgotten. Newest section on top.
   `.date-picker-box` take `width: 18rem; max-width: 100%`, the form `min-width: 0` (without it the form grew out of its card
   at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the
   line "Saved: ..." in an open editor may begin or end with its dot when it wraps
+
+## "Registration" is white while nobody can register (`docs/features/competitions-management/registration.md`, 2026-12-26)
+- [ ] The series' next date knows only whether registration is open: where people choose their rounds and none is on offer it stays
+  coral, the event's own page is white
 
 ## Parts that load after the page (`_loading.html.twig`, DESIGN.md "The Loading Rule", 2026-12-24)
 - [ ] An answer that stops after its headers: Turbo counts the frame as loaded then, so the words after ten seconds and "Try again" never come, only the shapes stay
@@ -88,6 +94,9 @@ that would otherwise be forgotten. Newest section on top.
   does not help, the parts stand in `display: contents` boxes (tried in Chrome 159)
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
+
+## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
+- [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have

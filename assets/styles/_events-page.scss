@@ -254,17 +254,18 @@
     scrollbar-width: none;
     scroll-snap-type: x mandatory;
     scroll-padding: 0 1rem;
-    margin: 0 -1rem;
-    padding: 0 1rem 2px;
+    // Room for the cards' shadow, which a scrolling strip would cut off
+    margin: -.75rem -1rem -1.25rem;
+    padding: .75rem 1rem 1.25rem;
 
     &::-webkit-scrollbar {
         display: none;
     }
 
     @include media-breakpoint-up(lg) {
-        margin: 0;
-        padding: 0 0 2px;
-        scroll-padding: 0;
+        margin-inline: -.5rem;
+        padding-inline: .5rem;
+        scroll-padding: 0 .5rem;
     }
 }
 
@@ -274,18 +275,12 @@
     align-items: center;
     gap: .75rem;
     padding: .625rem .75rem;
-    border: 1px solid $ev-line;
-    border-radius: 12px;
-    background: linear-gradient(180deg, $ev-coral-soft, $white 70%);
+    @include white-card;
     scroll-snap-align: start;
 
     .ev-leaf {
         flex: none;
     }
-}
-
-.ev-your-event-following {
-    background: linear-gradient(180deg, $ev-sunken, $white 70%);
 }
 
 .ev-your-body {

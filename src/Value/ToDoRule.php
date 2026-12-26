@@ -20,7 +20,8 @@ final class ToDoRule
 {
     public static function isFinishedBy(SolveOfPuzzle $solve, DateTimeImmutable $since, null|string $timezone): bool
     {
-        $zone = $timezone !== null && in_array($timezone, DateTimeZone::listIdentifiers(), true) ? new DateTimeZone($timezone) : null;
+        $listed = TimezoneIdentifier::normalize($timezone);
+        $zone = $listed !== null ? new DateTimeZone($listed) : null;
         $sinceDay = $zone !== null ? $since->setTimezone($zone) : $since;
 
         $solvedDay = $solve->finishedAt;

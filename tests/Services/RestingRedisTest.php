@@ -11,14 +11,24 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
 
 final class RestingRedisTest extends TestCase
 {
-    /** @var null|resource */
-    private mixed $server = null;
+    /**
+     * RestingRedis remembers by address for the whole process, and the system may give a port again as soon as it is
+     * closed: each test takes numbers no test before it had, or a server of an earlier one still "rests" on its port
+     *
+     * @var array<int, true>
+     */
+    private static array $usedPorts = [];
+
+    /** @var array<int, resource> port => the server open on it */
+    private array $servers = [];
 
     protected function tearDown(): void
     {
-        if ($this->server !== null) {
-            fclose($this->server);
+        foreach ($this->servers as $server) {
+            fclose($server);
         }
+
+        $this->servers = [];
     }
 
     /**
@@ -26,11 +36,12 @@ final class RestingRedisTest extends TestCase
      */
     public function testAServerThatIsAwayIsAskedOnceInAWhile(): void
     {
-        $port = $this->freePort();
+        $port = $this->openServer();
+        $this->close($port);
         self::assertStringNotContainsString(RestingRedis::RESTING, $this->refusal(0, $port), 'asked for real');
 
         // It is back: whoever is let in now was really asked again
-        $this->listen($port);
+        $this->reopen($port);
         self::assertStringContainsString(RestingRedis::RESTING, $this->refusal(RestingRedis::REST_MS - 1, $port));
         self::assertTrue(self::at(RestingRedis::REST_MS)->connect('127.0.0.1', $port, 0.5));
 
@@ -40,9 +51,12 @@ final class RestingRedisTest extends TestCase
 
     public function testAnotherServerIsAskedAllTheSame(): void
     {
-        $this->refusal(0, $this->freePort());
-        $port = $this->freePort();
-        $this->listen($port);
+        // Both open before the first one goes: two ports for sure
+        $away = $this->openServer();
+        $port = $this->openServer();
+        $this->close($away);
+        self::assertStringNotContainsString(RestingRedis::RESTING, $this->refusal(0, $away), 'asked for real');
+        self::assertStringContainsString(RestingRedis::RESTING, $this->refusal(1, $away));
 
         self::assertTrue(self::at(1)->connect('127.0.0.1', $port, 0.5));
     }
@@ -52,8 +66,7 @@ final class RestingRedisTest extends TestCase
      */
     public function testAServerThatDoesNotAnswerRestsToo(): void
     {
-        $port = $this->freePort();
-        $this->listen($port);
+        $port = $this->openServer();
         $options = ['class' => self::at(0)::class, 'timeout' => 0.5, 'read_timeout' => 0.05];
 
         foreach ([false, true] as $resting) {
@@ -94,21 +107,38 @@ final class RestingRedisTest extends TestCase
         return $redis;
     }
 
-    private function freePort(): int
+    /**
+     * A server that takes connections and answers nothing, open until close() or the end of the test
+     *
+     * @return int its port, never used before in this process
+     */
+    private function openServer(): int
     {
-        $server = stream_socket_server('tcp://127.0.0.1:0');
-        self::assertNotFalse($server);
-        $name = stream_socket_get_name($server, false);
-        self::assertIsString($name);
-        fclose($server);
+        do {
+            $server = stream_socket_server('tcp://127.0.0.1:0');
+            self::assertNotFalse($server);
+            $name = stream_socket_get_name($server, false);
+            self::assertIsString($name);
+            $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+            // A used port is held open too, so the system cannot offer it again
+            $this->servers[$port] = $server;
+        } while (isset(self::$usedPorts[$port]));
 
-        return (int) substr($name, (int) strrpos($name, ':') + 1);
+        self::$usedPorts[$port] = true;
+
+        return $port;
     }
 
-    private function listen(int $port): void
+    private function close(int $port): void
+    {
+        fclose($this->servers[$port]);
+        unset($this->servers[$port]);
+    }
+
+    private function reopen(int $port): void
     {
         $server = stream_socket_server('tcp://127.0.0.1:' . $port);
         self::assertNotFalse($server);
-        $this->server = $server;
+        $this->servers[$port] = $server;
     }
 }

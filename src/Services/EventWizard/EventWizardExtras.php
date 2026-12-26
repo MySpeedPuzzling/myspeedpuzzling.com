@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
-use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 /**
  * Reads what an event has of the Extras step's features (W-creation-wizard-research.md §3.8) - for the step and for
@@ -46,9 +46,8 @@ readonly final class EventWizardExtras
         $countKind = static fn (DisplayKind $kind): int => count(array_filter($displays, static fn (CompetitionDisplayOverview $display): bool => $display->kind === $kind));
 
         // The registration page's zone: the saved one, else of the event's rounds, else of its country
-        $timezone = $competition->registrationTimezone !== null && RoundTimezone::isValid($competition->registrationTimezone)
-            ? $competition->registrationTimezone
-            : ($rounds !== [] ? $rounds[array_key_last($rounds)]->timezone : $competition->registrationZone());
+        $timezone = TimezoneIdentifier::known($competition->registrationTimezone)
+            ?? ($rounds !== [] ? $rounds[array_key_last($rounds)]->timezone : $competition->registrationZone());
 
         // Table names (spws-wizard.md package D): the rounds using table numbers per category, and the first round of each
         // category whose tables have names

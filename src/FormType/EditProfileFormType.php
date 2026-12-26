@@ -131,6 +131,8 @@ final class EditProfileFormType extends AbstractType
             ],
         ]);
 
+        $saved = $options['data'] ?? null;
+
         // Searchable through timezone_select_controller.js, which also preselects the browser's zone while none is
         // saved ("Detected from your browser" - stored only when the player saves). An unknown value is a form error.
         $builder->add('timezone', ChoiceType::class, [
@@ -138,7 +140,7 @@ final class EditProfileFormType extends AbstractType
             'help' => 'player_timezone.help',
             'required' => false,
             'placeholder' => 'player_timezone.placeholder',
-            'choices' => $this->timezoneChoices->grouped($this->translator->getLocale()),
+            'choices' => $this->timezoneChoices->grouped($this->translator->getLocale(), saved: $saved instanceof EditProfileFormData ? $saved->timezone : null),
             'choice_translation_domain' => false,
             'attr' => [
                 'data-timezone-select-target' => 'select',

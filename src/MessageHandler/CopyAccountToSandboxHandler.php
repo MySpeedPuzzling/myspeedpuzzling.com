@@ -98,8 +98,10 @@ readonly final class CopyAccountToSandboxHandler
             $player->changeLocale($message->locale);
         }
 
-        if ($message->timezone !== null && TimezoneIdentifier::isListed($message->timezone)) {
-            $player->changeTimezone($message->timezone);
+        $timezone = TimezoneIdentifier::normalize($message->timezone);
+
+        if ($timezone !== null) {
+            $player->changeTimezone($timezone);
         }
 
         $this->playerRepository->save($player);

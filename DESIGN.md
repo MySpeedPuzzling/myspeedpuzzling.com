@@ -26,6 +26,8 @@ colors:
   danger-ink: "#b92740"
   success-ink: "#17714a"
   success-tint: "#e7f7f0"
+  success-button: "#1a8558"
+  danger-button: "#c8213f"
   danger: "#f34770"
 typography:
   title:

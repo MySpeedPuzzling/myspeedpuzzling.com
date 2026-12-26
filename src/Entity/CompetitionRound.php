@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use SpeedPuzzling\Web\Value\TableLabels;
+use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 
 #[Entity]
 #[UniqueConstraint(name: 'competition_round_slug_unique', columns: ['competition_id', 'slug'])]
@@ -377,7 +378,7 @@ class CompetitionRound implements EntityWithEvents
      */
     public function isTimezoneNeverSaved(): bool
     {
-        return ($this->timezone === null || RoundTimezone::isValid($this->timezone) === false)
+        return TimezoneIdentifier::known($this->timezone) === null
             && RoundTimezone::isAssumed($this->timezone, $this->competition->locationCountryCode, $this->competition->series?->locationCountryCode);
     }
 
@@ -388,7 +389,7 @@ class CompetitionRound implements EntityWithEvents
      */
     public function saveDisplayedTimezone(): void
     {
-        if ($this->timezone !== null && RoundTimezone::isValid($this->timezone)) {
+        if (TimezoneIdentifier::known($this->timezone) !== null) {
             return;
         }
 

@@ -251,6 +251,4 @@ These keep today's look. They are no example for anything new.
 - the menu, the Me page, the bar at the bottom and the bar at the top
 - the order of the profile (`prof`)
 - what comes first on the marketplace, in the add form and in a result, and the season's card on the own profile (`lvlq`)
-- the stopwatch's Start and Stop colours (`swc`), and whether Reset asks first (`rst`)
-- the next date of a series (`nxt`)
 - a results window where every time still waits for verification (`resv`)

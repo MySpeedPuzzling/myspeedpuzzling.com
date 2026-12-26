@@ -65,6 +65,10 @@ $warning-tint:          #fff1e6 !default;
 $danger-ink:            #b92740 !default;
 $success-ink:           #17714a !default;
 $success-tint:          #e7f7f0 !default;
+// The green button that starts something: its white word is 4.6:1, on $success it would be 1.9:1
+$success-button:        #1a8558 !default;
+// The red button and its frame: 5.6:1, on $danger it would be 3.5:1
+$danger-button:         #c8213f !default;
 
 // The icon of the level "Average" on white: the yellow of the filter and of the bars is too light for its thin lines
 $difficulty-average-icon: #a88f00 !default;

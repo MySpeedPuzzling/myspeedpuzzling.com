@@ -24,10 +24,6 @@ final class SantaClausAchievement
 
     private static function zoneOf(Player $player): DateTimeZone
     {
-        if ($player->timezone !== null && TimezoneIdentifier::isListed($player->timezone)) {
-            return new DateTimeZone($player->timezone);
-        }
-
-        return new DateTimeZone(CountryCode::fromCode($player->country)?->defaultTimezone() ?? 'UTC');
+        return new DateTimeZone(TimezoneIdentifier::normalize($player->timezone) ?? CountryCode::fromCode($player->country)?->defaultTimezone() ?? 'UTC');
     }
 }

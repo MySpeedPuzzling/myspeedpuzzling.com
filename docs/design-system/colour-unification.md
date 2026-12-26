@@ -20,6 +20,8 @@ So this is a clean-up, not a new look: what is coral stays coral, and the many h
 | Small coral text on a tint | #c7393b | `$primary-ink` |
 | The solid fill of an icon that is on, nothing else | #ee5253 | see `icons.md` |
 | Green words and small ticks on a light ground (`.text-success` is this colour) | #17714a | `$success-ink` |
+| The green button that starts something (your own stopwatch), its white word 4.6:1 | #1a8558 | `$success-button` |
+| The red button that stops something (your own stopwatch), solid buttons that delete on the event pages, their frames, 5.6:1 | #c8213f | `$danger-button` |
 | Green fills, big numbers, charts | #42d697 | `$success` |
 | Titles, names, times: the one dark colour (Jan, 2026-12-25; no more #111 or #222) | #2b3445 | `$gray-900` |
 | Something got worse ("▼ 3"), always with an arrow, a sign or the word | #a8393b | `$numbers-down` |

@@ -7,7 +7,7 @@ of day), digest e-mails, streak days and event times need the player's zone to s
 ## Rules
 
 - **Only listed zones are stored**: `Value\TimezoneIdentifier` is the one rule - an identifier in
-  `\DateTimeZone::listIdentifiers()`. A browser's old name (Chrome reports the CLDR `Asia/Calcutta`, `Europe/Kiev`) is
+  `\DateTimeZone::listIdentifiers()` **that ICU knows too** (below). A browser's old name (Chrome reports the CLDR `Asia/Calcutta`, `Europe/Kiev`) is
   stored as the listed zone it links to (`Asia/Kolkata`, `Europe/Kyiv`, through ICU's equivalent ids); anything else is
   ignored, never stored. `Player::changeTimezone()` refuses an unlisted value.
 - **Written only by handlers**: `RegisterUser` / `RegisterWithOauthIdentity` (sign-up), `EditProfile` (the settings -
@@ -21,6 +21,29 @@ of day), digest e-mails, streak days and event times need the player's zone to s
   never see it. The puzzle-library export lists it in `about` (own data), and API v1 returns it only to the owner:
   `GET /api/v1/me` → `timezone` (since 2026-11-22, read from the token's `Player`; display only - a result's
   `finished_at` is a calendar day and is never converted with it). No other API answer carries it.
+
+## PHP and ICU
+
+PHP and ICU each carry a tz database, and PHP's is usually newer. An `IntlDateFormatter` (so also Twig's
+`format_datetime`) **throws** for a zone only PHP knows: Home answered 500 for players from Chile without a time zone,
+because the first of Chile's zones by name, `America/Coyhaique` (2025), is unknown to ICU 72 (2026-12-26, WEB-K5).
+
+- `TimezoneIdentifier` is the only reader of PHP's list (`TimezoneIdentifierTest`): `isListed()`, `all()`, `ofCountry()`
+  hold only what both know, worked out once per worker. `RoundTimezone`, `LeagueWizardTimezones`, `MonthRecapCalendar`,
+  `HomeFeedReader::zoneOf()` and Symfony's `TimezoneType` (`KnownTimezonesExtension`) take their zones through it.
+- **A zone younger than ICU is replaced by one with the same clock** (`SAME_CLOCK`: Coyhaique → Punta Arenas, Ciudad
+  Juárez → Denver, the only listed clock like it - no other Mexican zone follows the daylight saving of the USA). Only
+  while ICU does not know the name: after an ICU update the real name is stored and shown by itself. A new young zone
+  without an entry fails `TimezoneIdentifierTest` (a newer PHP image brings it): add it with an older one of its clock. `ofCountry()` lists the lent zone among
+  the country's own, so an organiser in Ciudad Juárez can choose their clock in the event and league wizards.
+- **Reading a stored one**: `known()` (rounds, registration - the zone itself or the one of the same clock, never the
+  country's default, which could be another time) and `normalize()` (players - old names too). `PlayerProfile::$timezone`
+  is already normalized.
+- **The settings keep it**: the field shows a stored young zone as its same-clock one, a zone nothing is known of by its
+  bare name; saving another field leaves the stored value as it is (`EditProfileHandler`).
+- **The country guess** knows the young names with their own country (`mx`, `cl`). A player in Ciudad Juárez whose zone was
+  detected at sign-up has `America/Denver` stored, so with no country saved the guess is the USA - a preselected guess they
+  change, never saved by itself.
 
 ## Where it is detected
 
@@ -81,9 +104,9 @@ $zone = new \DateTimeZone($profile->timezone ?? $countryMainZone ?? 'UTC');
 $local = $trackedAt->setTimezone($zone);
 ```
 
-Fall back to the main zone of the player's country, then to UTC. There is no country → zone helper yet: add one next
-to `CountryCode` when the first feature needs it (`\DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'CZ')`
-gives the candidates; a country spanning several zones needs a chosen main one). Never guess from the request (the
+Fall back to the main zone of the player's country (`TimezoneIdentifier::mainOf()`, as Home, the notifications and the
+wizards do: New York for the USA; never the first of `ofCountry()`, which is `America/Adak`), then to UTC. Not
+`CountryCode::defaultTimezone()` alone: it answers Prague for a country it does not name. Never guess from the request (the
 server sees no zone), and never store a converted time. In SQL, `tracked_at AT TIME ZONE 'UTC' AT TIME ZONE :zone`
 (the column is `timestamp without time zone` holding UTC).
 

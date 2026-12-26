@@ -152,7 +152,7 @@
                     </button>
 
                     {# After Stop (R4-7, polish.md "Night 2026-12-04" - the apps first, the web since 2026-12-06): saving the time
-                       is the big first action, Continue the second, Reset a quiet text button - in the apps it asks first #}
+                       is the big first action, Continue the second, Reset a quiet text button that asks first #}
                     <div class="stopwatch-paused-actions {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
                         <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-action="stopwatch#finish" data-turbo-prefetch="false">
                             <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ 'stopwatch.finish'|trans }}
@@ -167,13 +167,12 @@
                         <button type="button"
                             class="btn btn-delete stopwatch-reset-link"
                             data-action="stopwatch#reset"
-                            {%- if is_native_app() %}
-                            {# The app's own box; the last three name its button (ios FrameGuard.swift ConfirmHints) #}
+                            {# Our own window on the web, the app's own box in the apps (question.js); the last three name the
+                               button of the iOS box (ios FrameGuard.swift ConfirmHints) #}
                             data-stopwatch-confirm-param="{{ 'stopwatch.reset_confirm'|trans }}"
                             data-turbo-confirm="{{ 'stopwatch.reset_confirm'|trans }}"
                             data-native-confirm-style="destructive"
                             data-native-confirm-button="{{ 'stopwatch.reset'|trans }}"
-                            {%- endif %}
                         >
                             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> {{ 'stopwatch.reset'|trans }}
                         </button>

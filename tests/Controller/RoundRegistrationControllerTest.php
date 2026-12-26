@@ -220,7 +220,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         // Closed: still no round, still no tick
         $database->executeStatement('UPDATE competition SET registration_closes_at = :closed WHERE id = :id', ['closed' => TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s'), 'id' => $edition]);
         $browser->request('GET', $event);
-        self::assertSelectorTextSame('.ev-detail-actions [href="#registration"]', 'Registration');
+        self::assertSelectorTextSame('.ev-detail-actions .btn-outline-secondary[href="#registration"]', 'Registration');
 
         $database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (?, ?, ?)', ['018d0005-0000-0000-0000-0000000000e2', $participant, EventsPageFixture::ROUND_HARBOR_1]);
         $browser->request('GET', $event);
@@ -228,6 +228,40 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $browser->request('GET', '/en/series/harbor-jigsaw-nights');
         self::assertSelectorTextSame('.ev-next-actions .btn-outline-secondary', 'Registered');
         self::assertSelectorNotExists('.ev-next-actions .btn-primary');
+    }
+
+    /**
+     * Coral means you can do it now: "Registration" waits in white before it opens and after it closed, at the top of the
+     * event's page and on the series' next date
+     */
+    public function testRegistrationIsWhiteWhileNobodyCanRegister(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $edition = EventsPageFixture::EDITION_HARBOR_1;
+        $database->executeStatement('UPDATE competition SET registration_managed = true WHERE id = ?', [$edition]);
+
+        $yesterday = TestClock::now()->modify('-1 day')->format('Y-m-d H:i:s');
+        $tomorrow = TestClock::now()->modify('+1 day')->format('Y-m-d H:i:s');
+
+        $assertLook = static function (string $look, string $when, null|string $opens, null|string $closes) use ($browser, $database, $edition): void {
+            $database->executeStatement('UPDATE competition SET registration_opens_at = ?, registration_closes_at = ? WHERE id = ?', [$opens, $closes, $edition]);
+
+            foreach (['/en/series/harbor-jigsaw-nights/session-1' => '.ev-detail-actions', '/en/series/harbor-jigsaw-nights' => '.ev-next-actions'] as $page => $place) {
+                $button = $browser->request('GET', $page)->filter($place . ' a[href$="#registration"]');
+                self::assertSame(['btn ' . $look, 'Registration'], [$button->attr('class'), trim($button->text())], $when . ' - ' . $page);
+            }
+        };
+
+        $assertLook('btn-outline-secondary', 'Not open yet', $tomorrow, null);
+        $assertLook('btn-primary', 'Open', $yesterday, $tomorrow);
+        $assertLook('btn-outline-secondary', 'Closed', null, $yesterday);
+
+        // Open, but people choose their rounds and none is on offer: the event's page knows
+        $database->executeStatement('UPDATE competition SET registration_by_round = true, registration_closes_at = NULL WHERE id = ?', [$edition]);
+        $database->executeStatement('UPDATE competition_round SET registration_left_out = true WHERE competition_id = ?', [$edition]);
+        $browser->request('GET', '/en/series/harbor-jigsaw-nights/session-1');
+        self::assertSelectorExists('.ev-detail-actions .btn-outline-secondary[href="#registration"]');
     }
 
     /**

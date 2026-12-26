@@ -360,6 +360,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the picture first (many events have none); only words (without dates on the left a month is hard to look
   through).
 
+### The next date of a series (`nxt`, `dnxt`, 26 December, being built)
+
+- **What:** the white card with the label "Next" in a coral line, the same in person and online. "Your events" at the top of
+  the events page are white cards too.
+- **The problem:** a tinted card, coral in person and blue online. No other page had one, and nothing explained the colours.
+- **Why this one:** ours. The same card as everywhere; it still stands out, because it is bigger than the rows below. Online or in
+  person, going or following: the words beside the date say it.
+- **Turned down:** a row like the others with a coral date: solid coral, close to the solid coral button.
+
 ### Rounds above an event's participants (`rpl`, 25 December, live)
 
 - **What:** the normal filter pills, with a small dot in the round's colour.

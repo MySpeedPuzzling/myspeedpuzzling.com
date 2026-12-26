@@ -63,7 +63,8 @@ final class ConversationsListControllerTest extends WebTestCase
         $id = ConversationFixture::CONVERSATION_MARKETPLACE;
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $price = $browser->request('GET', '/en/messages/' . $id)->filter('.conversation-puzzle-offer strong')->text();
-        self::assertMatchesRegularExpression('/^\d+ \S+$/', $price);
+        // A price never breaks between its number and its currency: a no-break space
+        self::assertMatchesRegularExpression('/^\d+\x{00A0}\S+$/u', $price);
 
         foreach (['pending' => ['requests', '#request-'], 'ignored' => ['ignored', '#ignored-']] as $status => [$tab, $place]) {
             $database->executeStatement('UPDATE conversation SET status = :status WHERE id = :id', ['status' => $status, 'id' => $id]);

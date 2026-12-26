@@ -55,6 +55,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
 
+### Reset of the stopwatch (`rst`, 26 December, being built)
+
+- **What:** Reset asks first, in our own window on the web, in the system's box in the apps, with the same words.
+- **The problem:** on the web the measured time was gone with one tap, with no way to get it back. The apps asked already.
+- **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
+- **Turned down:** no question on the web, as before: one tap less every time you reset.
+
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus come with a new app version)
 
 - **What:** the iPhone's own menu, Android's own sheet, from the bottom on the web, beside its button on a computer. "The

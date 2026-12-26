@@ -109,6 +109,9 @@ final class StopwatchControllerTest extends WebTestCase
         self::assertStringNotContainsString('Stopwatch ·', $title);
         self::assertCount(1, $crawler->filter('.stopwatch-puzzle-change'));
         self::assertCount(0, $crawler->filter('[data-stopwatch-target="puzzleAsk"]'));
+        // The measured time is gone after Reset: it asks first, on the web as in the apps
+        $reset = $crawler->filter('[data-action="stopwatch#reset"]');
+        self::assertSame(['Reset this stopwatch? Its time is lost.', 'Reset'], [$reset->attr('data-stopwatch-confirm-param'), $reset->attr('data-native-confirm-button')]);
         // One block above the clock in every state: there, not fresh, the title a heading with its rename words
         $header = $crawler->filter('[data-stopwatch-target="header"]');
         self::assertStringNotContainsString('d-none', (string) $header->attr('class'));

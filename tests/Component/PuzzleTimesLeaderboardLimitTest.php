@@ -673,9 +673,9 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
      */
     private function openKind(Crawler $crawler): array
     {
-        return array_values($crawler->filter('.puzzle-category-types [aria-current="true"]')->each(
+        return $crawler->filter('.puzzle-category-types [aria-current="true"]')->each(
             static fn (Crawler $kind): string => (string) preg_replace('/\W*\d+\W*$/', '', trim($kind->text())),
-        ));
+        );
     }
 
     private function mountSoloLeaderboard(KernelBrowser $client, string $puzzleId, int $piecesCount, null|int $limit = null): TestLiveComponent

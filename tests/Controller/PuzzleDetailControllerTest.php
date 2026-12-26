@@ -85,7 +85,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter($badge), 'guest');
-        self::assertStringNotContainsString('Pending Proposal', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Pending proposal', (string) $browser->getResponse()->getContent());
         self::assertStringContainsString('s-maxage=', (string) $browser->getResponse()->headers->get('Cache-Control'), 'the guest page is the shared-cacheable one');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -745,6 +745,9 @@ final class PuzzleDetailControllerTest extends WebTestCase
         self::assertCount(1, $details);
         self::assertStringNotContainsString('show', (string) $details->attr('class'), 'Collapsed until opened');
         self::assertSame(['Lantern Weekly Jam · Jam No. 154 · <day> · Team'], self::usedAtLines($details->filter('[data-puzzle-details-used-at]')));
+        // As in the lists: no weekday, the year only when it is another one
+        $day = TestClock::now()->format('Y') === '2026' ? '7 Oct' : '7 Oct 2026';
+        self::assertStringContainsString(' · ' . $day . ' · Team', self::normalizedSpaces($details->filter('[data-used-at-line]')->text()));
 
         // PUZZLE_500_01: its three rounds, newest first
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
@@ -1319,7 +1322,7 @@ final class PuzzleDetailControllerTest extends WebTestCase
     private static function usedAtLines(Crawler $within): array
     {
         return $within->filter('[data-used-at-line]')->each(
-            static fn (Crawler $line): string => (string) preg_replace('/ · [^·]+ \d{4}(?= · )/u', ' · <day>', self::normalizedSpaces(trim($line->text()))),
+            static fn (Crawler $line): string => (string) preg_replace('/ · (?:[^·]+ \d{4}|\d{1,2} \p{L}+)(?= · )/u', ' · <day>', self::normalizedSpaces(trim($line->text()))),
         );
     }
 

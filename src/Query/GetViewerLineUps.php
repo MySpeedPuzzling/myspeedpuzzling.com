@@ -18,7 +18,8 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * - without a team that has a member blocked EITHER way (D7: blocked either way, never - stricter than the picker,
  *   which hides only the viewer's own blocks); archived teams come with their flag;
  * - private members masked by PrivateProfileAccess (code only);
- * - on every row the viewer's results of the last RECENT_DAYS days by kind (D3's habit), evaluated once;
+ * - on every row the viewer's results of the last RECENT_DAYS days by kind (D3's habit) and whether they are in a pair /
+ *   in a team at all, the ones left out here counted too - evaluated once;
  * - `results_together` = the printed "N together" (ResultsTogether: completed, not waiting for verification), while
  *   `times_count` (every result) keeps the picker's order and who is offered.
  *
@@ -108,7 +109,9 @@ habit AS (
     SELECT json_build_object(
         'solo', COUNT(*) FILTER (WHERE recent.size IS NULL),
         'pair', COUNT(*) FILTER (WHERE recent.size = 2),
-        'team', COUNT(*) FILTER (WHERE recent.size >= 3)
+        'team', COUNT(*) FILTER (WHERE recent.size >= 3),
+        'in_pair', EXISTS (SELECT 1 FROM puzzling_team_member mine INNER JOIN puzzling_team own ON own.id = mine.team_id WHERE mine.player_id = :playerId AND own.size = 2),
+        'in_team', EXISTS (SELECT 1 FROM puzzling_team_member mine INNER JOIN puzzling_team own ON own.id = mine.team_id WHERE mine.player_id = :playerId AND own.size >= 3)
     ) AS counts
     FROM (
         SELECT NULL::int AS size

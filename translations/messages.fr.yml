@@ -13424,6 +13424,7 @@ insights:
         empty:
             pair: "Pas encore de duo. Ajoutez un temps avec quelqu'un et il apparaîtra ici."
             team: "Pas encore d'équipe. Ajoutez un temps en équipe et elle apparaîtra ici."
+            who: "Avec qui faites-vous ce puzzle ?"
         choose_people: "Choisir des personnes…"
         fastest: "le plus rapide"
         shown_now: "(affiché)"
@@ -16802,7 +16803,7 @@ unfinished_result:
     limit: "Temps imparti"
     finished_later: "terminé en %time%"
     section: "Pas terminé dans le temps imparti"
-    your_result: "Votre résultat"
+    your_result: "Résultat"
     no_rank: "Sans classement - pas terminé dans le temps imparti"
     day_count: "Pas terminé dans le temps imparti – %count%"
     see_round_results: "Voir les résultats de la manche"

@@ -26,6 +26,8 @@ readonly final class EstimateCard
         public null|LineUpEstimates $lineUpEstimates = null,
         /** @var null|array{hardest: bool, rank: int<1, 3>} */
         public null|array $collectionContext = null,
+        // The viewer is in a pair or team, offered or not
+        public bool $viewerHasLineUps = false,
     ) {
     }
 
@@ -45,6 +47,18 @@ readonly final class EstimateCard
     public function soloEstimate(): null|PersonalEstimate
     {
         return $this->solo->of($this->puzzleId);
+    }
+
+    /**
+     * What a tab without a line-up says (insights.line_up.empty.*): "No pair yet" only to somebody in no pair. One the viewer
+     * archived or with a block between the two is left out of the choices: then the question, which is true in every case and
+     * never says why
+     */
+    public function emptyText(): string
+    {
+        $leftOut = $this->viewerHasLineUps && ($this->choices->kinds === [] || in_array($this->tab, $this->choices->kinds, true));
+
+        return $leftOut ? 'who' : $this->tab->value;
     }
 
     /**

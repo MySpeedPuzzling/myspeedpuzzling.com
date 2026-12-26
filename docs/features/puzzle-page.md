@@ -18,7 +18,7 @@ One centred column on every width, `templates/puzzle_detail.html.twig` + `assets
 4. **One line of facts**: the difficulty (members only), what a solve earns ("3 XP", the whole sentence is the link's
    title), the offers.
 5. **The pills** the switches do not say (`puzzle/_status_pills`: Ordered, own lists by name, borrowed, lent), for moderators
-   "Pending Proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
+   "Pending proposal". Turbo streams put the whole content of `.puzzle-pills-<id>` anew: nothing else may stand in it.
 6. **The four switches**, see below.
 7. **The buttons in one row**: Add time, the stopwatch (its icon alone on a phone, always with its name for screen readers;
    its word from 576 px, in the 340 px column only beside a short label), the menu. The plus goes for labels over 20
@@ -35,7 +35,8 @@ beside it, or under it where the line is too short; how sure we are as one quiet
 explanation. The figures stay: the explanations speak about them ("Score from 0 to 1").
 
 **The Details**: other names, codes, "Used at" lines (`events-page/high-frequency-series.md` "Puzzle page 'Used at'"), for players
-"Pending Proposal" as the last line. The chip is there only when one of them is.
+"Pending proposal" as the last line. The chip is there only when one of them is. The days of "Used at" are short there (`compact`:
+"7 Oct", the year only when it is another one); a guest reads them in full in "About this puzzle".
 
 Every link on the page is dark and underlined, never coral. The parts below ("More … puzzles", "About this puzzle") and the tips
 and questions are named by `_part_head`; on a phone the last one's name is only for screen readers, its chip says it.

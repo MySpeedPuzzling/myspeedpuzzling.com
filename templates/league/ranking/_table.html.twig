@@ -21,7 +21,7 @@
             {%- if line.place is not null -%}<span class="lb-rank{{ line.place <= 3 ? ' lb-rank-podium lb-rank-podium-' ~ line.place }}">{{ line.place }}</span>{%- else -%}<span aria-hidden="true">–</span>{%- endif -%}
         </span>
         <span class="rk-who">
-            <span class="rk-name">{{ person.name }}{% if person.country %} <span class="fi fi-{{ person.country }} ms-1" role="img" aria-label="{{ person.country|upper|country_name }}"></span>{% endif %}{% if person.isViewer %} <span class="rk-you">{{ 'league_ranking.you'|trans }}</span>{% endif %}</span>
+            <span class="rk-name">{{ person.name }}{% if person.country %} <span class="fi fi-{{ person.country }} ms-1" role="img" aria-label="{{ person.country|country_label }}"></span>{% endif %}{% if person.isViewer %} <span class="rk-you">{{ 'league_ranking.you'|trans }}</span>{% endif %}</span>
             <span class="rk-sub">{{ words|trim }}</span>
         </span>
         <span class="rk-points"><strong>{{ include('league/ranking/_points.html.twig', {points: line.total}, with_context: false) }}</strong> <span class="rk-sub">{{ 'league_ranking.row.points'|trans({'%count%': (line.total / 100)|round}) }}</span></span>

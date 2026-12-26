@@ -42,7 +42,7 @@ final class LinkColourGuardTest extends TestCase
     {
         self::assertSame(1, preg_match("~links_as_before = .+ matches '(/[^']+/)'~", $this->read('templates/base.html.twig'), $rule));
 
-        foreach (['online_stage', 'online_control_room', 'online_join_page', 'compete_page', 'competition_display_control', 'competition_join_invite', 'series_online_timing'] as $route) {
+        foreach (['online_stage', 'online_control_room', 'online_join_page', 'compete_page', 'competition_display_control', 'round_stopwatch', 'competition_join_invite', 'series_online_timing'] as $route) {
             self::assertMatchesRegularExpression($rule[1], $route);
         }
 

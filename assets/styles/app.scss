@@ -554,9 +554,14 @@ td.rank {
     display: none;
 }
 
+// A flag: a thin quiet line, so the white of Japan's or Poland's ends somewhere
 .shadow-custom {
-    box-shadow: rgba(0, 0, 0, .16) 0 0 13px 0;
-    //border: 1px solid #ddd;
+    box-shadow: $ring-flag;
+
+    // The organiser pages and those of a live round keep the grey shadow until 28 February 2027 (docs/TODO.md)
+    &#{$focus-kept} {
+        box-shadow: rgba(0, 0, 0, .16) 0 0 13px 0;
+    }
 }
 
 .player-name {

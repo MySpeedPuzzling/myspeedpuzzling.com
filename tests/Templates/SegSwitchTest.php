@@ -63,6 +63,21 @@ final class SegSwitchTest extends KernelTestCase
         self::assertSame('Three', $switch->filter('button[disabled]')->text());
     }
 
+    public function testASwitchOfDrawingsAloneStillSaysItsWords(): void
+    {
+        $switch = $this->render([
+            'icons_only' => true,
+            'options' => [
+                ['label' => 'Curve', 'selected' => true, 'glyph' => 'clarity:bell-curve-line'],
+                ['label' => 'Phone', 'selected' => false, 'glyph' => 'bi-phone'],
+            ],
+        ]);
+
+        self::assertCount(1, $switch->filter('.seg-switch--icons-only button[title="Curve"] > svg[aria-hidden="true"]'));
+        self::assertCount(1, $switch->filter('button[title="Phone"] > i.bi.bi-phone'));
+        self::assertSame(['Curve', 'Phone'], $switch->filter('.seg-switch-word.visually-hidden')->each(static fn (Crawler $word): string => $word->text()));
+    }
+
     public function testRadioButtonsOfAFormAndANavWithAnOptionThatLeadsNowhere(): void
     {
         $radios = $this->render([

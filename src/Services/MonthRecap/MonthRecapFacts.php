@@ -14,8 +14,8 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkUrl;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\PlainNumber;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
-use SpeedPuzzling\Web\Value\RoundedDownCount;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -198,7 +198,7 @@ readonly final class MonthRecapFacts
         $days = self::daysOf($recap);
         $fastest = self::fastest500($recap);
         $stats = [
-            'puzzles' => $this->counted('puzzles', $puzzles, $locale, $this->text('stat.puzzles.line', ['%count%' => $puzzles, '%number%' => RoundedDownCount::inLocale($puzzles, $locale)])),
+            'puzzles' => $this->counted('puzzles', $puzzles, $locale, $this->text('stat.puzzles.line', ['%count%' => $puzzles, '%number%' => PlainNumber::format($puzzles, $locale)])),
             'pieces' => $this->counted('pieces', $recap->pieces, $locale, $this->pieces($recap->pieces, $locale)),
         ];
 
@@ -393,7 +393,7 @@ readonly final class MonthRecapFacts
      */
     private function counted(string $key, int $number, string $locale, null|string $line = null): array
     {
-        return $this->stat($key, RoundedDownCount::inLocale($number, $locale), $number, $line);
+        return $this->stat($key, PlainNumber::format($number, $locale), $number, $line);
     }
 
     /**
@@ -413,7 +413,7 @@ readonly final class MonthRecapFacts
 
     private function pieces(int $pieces, string $locale): string
     {
-        return $this->translator->trans('result_picture.draw.pieces', ['%count%' => $pieces, '%number%' => RoundedDownCount::inLocale($pieces, $locale)]);
+        return $this->translator->trans('result_picture.draw.pieces', ['%count%' => $pieces, '%number%' => PlainNumber::format($pieces, $locale)]);
     }
 
     private function duration(int $seconds, string $locale): string
@@ -422,7 +422,7 @@ readonly final class MonthRecapFacts
         $minutes = intdiv($seconds % 3600, 60);
 
         return $hours > 0
-            ? $this->translator->trans('statistics.page.hours_minutes', ['%hours%' => RoundedDownCount::inLocale($hours, $locale), '%minutes%' => $minutes])
+            ? $this->translator->trans('statistics.page.hours_minutes', ['%hours%' => PlainNumber::format($hours, $locale), '%minutes%' => $minutes])
             : $this->translator->trans('statistics.page.minutes', ['%minutes%' => $minutes]);
     }
 

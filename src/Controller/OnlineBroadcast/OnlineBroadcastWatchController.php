@@ -73,6 +73,7 @@ final class OnlineBroadcastWatchController extends AbstractController
             $competitionId = $competition->id->toString();
             $response = $this->render('online_broadcast_watch/page.html.twig', $parameters + [
                 'video' => $watch->video,
+                'embeddable' => $watch->embeddable,
                 'state' => $this->broadcastWatchState->of($watch, $this->retrieveLoggedUserProfile->getProfile()?->playerId),
                 'urls' => [
                     'state' => $this->generateUrl('online_broadcast_watch_state', ['competitionId' => $competitionId, 'day' => $day->scope]),

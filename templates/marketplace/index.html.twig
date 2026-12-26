@@ -8,8 +8,22 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
 
+    {# To the own offers, for members #}
+    {% set manage_offers = null %}
+    {% if logged_user.profile is not null %}
+        {% set manage_offers = logged_user.profile.activeMembership
+            ? {url: path('sell_swap_list_detail', {
+                playerId: logged_user.profile.playerId,
+                return: path('marketplace', {return: app.request.query.get('return'), return_title: app.request.query.get('return_title')}),
+                return_title: 'marketplace.title'|trans,
+            })}
+            : {icon: ['lock', 'line'], attr: {'data-bs-toggle': 'modal', 'data-bs-target': '#membersExclusiveModal'}} %}
+        {% set manage_offers = manage_offers|merge({label: 'marketplace.manage_my_offers'|trans}) %}
+    {% endif %}
+
     {{ include('_page_head.html.twig', {
         title: 'marketplace.title'|trans,
+        beside: manage_offers,
         buttons: [
             logged_user.profile is not null ? {label: 'marketplace.requests_button'|trans, icon: ['chat'], url: path('listing_requests'), attr: {'data-testid': 'marketplace-requests-link'}} : null,
             {label: 'marketplace.how_it_works_button'|trans, icon: ['help'], url: path('marketplace_how_it_works')},

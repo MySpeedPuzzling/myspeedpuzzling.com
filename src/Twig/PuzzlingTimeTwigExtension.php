@@ -30,6 +30,7 @@ final class PuzzlingTimeTwigExtension extends AbstractExtension
             new TwigFilter('shortTime', [$this->timeFormatter, 'shortTime']),
             new TwigFilter('plainTime', [$this->timeFormatter, 'plainTime']),
             new TwigFilter('roundedTime', [$this->timeFormatter, 'roundedTime']),
+            new TwigFilter('timeLimit', [$this->timeFormatter, 'timeLimit']),
             new TwigFilter('hoursMinutes', [$this->timeFormatter, 'hoursMinutes']),
             new TwigFilter('daysElapsed', [$this->timeFormatter, 'daysElapsed']),
             new TwigFilter('hoursElapsed', [$this->timeFormatter, 'hoursElapsed']),

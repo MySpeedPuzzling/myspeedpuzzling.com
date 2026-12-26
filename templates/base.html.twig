@@ -217,7 +217,7 @@
        closes the sheet and opens the profile -#}
     {%- set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route')) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
     {# The online event's pages keep their links as they were until the events of February 2027 are over (_links.scss) #}
-    {%- set links_as_before = (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') matches '/^(online_|compete_|live_|competition_display|series_online_timing|competition_join_invite)/' %}
+    {%- set links_as_before = (app.request.attributes.get('_canonical_route') ?? app.request.attributes.get('_route') ?? '') matches '/^(online_|compete_|live_|competition_display|round_stopwatch|series_online_timing|competition_join_invite)/' %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ links_as_before ? ' links-as-before' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
           data-controller="pwa-lifecycle{{ not native_modal_page ? ' players-card' }} gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"

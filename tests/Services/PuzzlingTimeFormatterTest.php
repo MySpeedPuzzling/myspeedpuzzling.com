@@ -43,6 +43,25 @@ final class PuzzlingTimeFormatterTest extends TestCase
         yield 'hours' => [8095, '02:14:55'];
     }
 
+    #[DataProvider('provideTimeLimits')]
+    public function testTimeLimit(int $seconds, string $expected): void
+    {
+        self::assertSame($expected, str_replace("\u{00A0}", ' ', (new PuzzlingTimeFormatter())->timeLimit($seconds)));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function provideTimeLimits(): iterable
+    {
+        yield 'under an hour' => [2700, '45 min'];
+        yield 'one hour stays in minutes, as the hours beside it' => [3600, '60 min'];
+        yield 'an hour and a half' => [5400, '90 min'];
+        yield 'whole hours from two on' => [7200, '2 h'];
+        yield 'no whole hours' => [9000, '150 min'];
+        yield 'three hours' => [10800, '3 h'];
+    }
+
     #[DataProvider('provideRoundedTimes')]
     public function testRoundedTime(int $seconds, string $expected): void
     {

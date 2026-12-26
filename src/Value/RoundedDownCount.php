@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
-use NumberFormatter;
-
 /**
- * A big number shown as a round floor with a "+" ("12,500+" for 12,888, "49,000+" for 49,364): down to the nearest
- * STEP, never more than the real number, written with the locale's thousands separator (en 12,500 · cs/fr 12 500 ·
- * de/es 12.500) - like the store listings' floors (tools/store-metadata/numbers.json). Below 1,000 the number stays as
- * it is (a floor of 500 would say "0+").
+ * A big number shown as a round floor with a "+" ("12 500+" for 12,888, "49 000+" for 49,364): down to the nearest STEP,
+ * never more than the real number. Its thousands stand apart by a no-break space in every language, already from 1,000 up
+ * (Jan, 2026-12-26: a space instead of the comma). An exact number, also one beside it, is PlainNumber's ("49364").
+ * Below 1,000 the number stays as it is (a floor of 500 would say "0+").
  */
 final class RoundedDownCount
 {
     public const int STEP = 500;
+
+    private const string NO_BREAK_SPACE = "\u{00A0}";
 
     public static function of(int $count): int
     {
@@ -25,19 +25,8 @@ final class RoundedDownCount
         return intdiv($count, self::STEP) * self::STEP;
     }
 
-    public static function format(int $count, null|string $locale = null): string
+    public static function format(int $count): string
     {
-        return self::inLocale(self::of($count), $locale);
-    }
-
-    /**
-     * An exact count in the same writing as the floors, for numbers shown next to them on the homepage
-     * ("49,364 jigsaw puzzles"). Every other number of the site is PlainNumber's
-     */
-    public static function inLocale(int $count, null|string $locale = null): string
-    {
-        $formatted = new NumberFormatter($locale ?? \Locale::getDefault(), NumberFormatter::DECIMAL)->format($count);
-
-        return is_string($formatted) ? $formatted : (string) $count;
+        return number_format(self::of($count), 0, '', self::NO_BREAK_SPACE);
     }
 }

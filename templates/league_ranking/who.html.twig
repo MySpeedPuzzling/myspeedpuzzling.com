@@ -19,7 +19,7 @@
         {{ 'league_ranking.who.events'|trans({'%count%': candidate.events|length}) }}</span>
     <span class="rk-sub d-block">{% for event in candidate.events|slice(0, 4) %}{{ event.name }}, {{ event.day|format_date('medium', timezone: 'UTC') }}{{ loop.last ? '' : ' · ' }}{% endfor %}{% if candidate.events|length > 4 %} · +{{ candidate.events|length - 4 }}{% endif %}</span>
 {% endmacro %}
-{% macro flag(country) %}{% if country %} <span class="fi fi-{{ country }}" role="img" aria-label="{{ country|upper|country_name }}"></span>{% endif %}{% endmacro %}
+{% macro flag(country) %}{% if country %} <span class="fi fi-{{ country }}" role="img" aria-label="{{ country|country_label }}"></span>{% endif %}{% endmacro %}
 
 {% block ranking_content %}
     {% import _self as parts %}
@@ -34,7 +34,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
                 {% for question in questions %}
                     <fieldset class="mng-card rk-question" data-ranking-question="{{ question.lineId }}">
-                        <legend class="rk-question-name">{{ question.name }}{% if question.country %} <span class="fi fi-{{ question.country }}" role="img" aria-label="{{ question.country|upper|country_name }}"></span>{% endif %}</legend>
+                        <legend class="rk-question-name">{{ question.name }}{% if question.country %} <span class="fi fi-{{ question.country }}" role="img" aria-label="{{ question.country|country_label }}"></span>{% endif %}</legend>
                         <p class="rk-sub mb-1">{{ question.eventName }} · {{ question.day|format_date('medium', timezone: 'UTC') }}{% if question.place and question.fieldSize %} · {{ 'league_ranking.line.place_of'|trans({'%place%': question.place, '%field%': question.fieldSize}) }}{% endif %}</p>
                         <p class="rk-why mb-2">{{ ('league_ranking.who.wait.' ~ question.wait.value)|trans({'%name%': question.name}) }}</p>
                         {% for candidate in question.candidates %}

@@ -311,7 +311,7 @@ $hf-chips-fade: 28px;
 
     // Selected: the primary tint with a primary edge; the text stays dark (coral text would be 2.8:1)
     &.is-selected {
-        border-color: $primary;
+        @include line-chosen;
         background: $hf-tint;
         color: $gray-900;
         font-weight: $font-weight-semibold;
@@ -395,6 +395,7 @@ $hf-chips-fade: 28px;
         // Selected: the primary tint and a primary icon; the text stays dark (no bar on the edge - Jan 2026-12-09)
         &.is-selected {
             background: $hf-tint;
+            box-shadow: none;
 
             .bi {
                 color: $primary;
@@ -450,7 +451,7 @@ $hf-chips-fade: 28px;
 // The site's small primary button (btn btn-primary btn-sm rounded-pill): its 44 pt / 48 dp hit area, and the lift of something
 // that floats over the feed
 .hf-pill {
-    box-shadow: 0 .5rem 1.125rem -.5rem rgba($primary, .9);
+    box-shadow: $shadow-pill;
     position: relative;
     margin-top: .25rem;
 
@@ -465,7 +466,7 @@ $hf-chips-fade: 28px;
     }
 
     &:hover {
-        box-shadow: none;
+        box-shadow: $shadow-pill-hover;
     }
 }
 
@@ -1640,7 +1641,7 @@ $hf-chips-fade: 28px;
 }
 
 .btn-check:checked + .hf-bucket {
-    border-color: $primary;
+    @include line-chosen;
     background: $hf-tint;
     color: $gray-900;
 

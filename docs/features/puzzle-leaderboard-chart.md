@@ -51,13 +51,10 @@ Code: `Value\LeaderboardChartView`, `ChangeLeaderboardChartView` + handler, `Puz
   the tallest with 6 and 60 % with two or more. 2,087 of 15,367 solo boards have 20 rows or more. A filter decides too:
   a dozen favourite players are shown by name. The stored choice stays untouched for the next long board.
   The old 50-row threshold (`INDIVIDUAL_BARS_MAX`) is gone.
-- **The switch lies on the chart's top right corner,** `top: 0; right: 20px`, over the plot (Jan, 2026-10-02: no row of
-  its own, saves space). It covers the plot's 18 px top padding and a few pixels below it. In the distribution that is
-  the slow tail's empty space; in the rankings the slowest bars stay visible to its right, and the buttons are
-  translucent. Checked on screenshots of London Postcard's 1,722 times at 375 px and 1,280 px.
-  - The shown chart's button is filled (`.lb-chart-switch` in `_leaderboard.scss`).
-  - The rankings' zoom-reset button (`.zoom-reset`, top right on every other chart) moves left of the switch and takes
-    its height (`$lb-chart-switch-width`, measured 63–67 px).
+- **The chart stands in a white card with a title, "How everybody did"** (`puzzle_times.chart.title`), and the switch beside
+  the title (Jan, 2026-12-25; until then the switch lay on the chart's top right corner). It is the shared "one of a few"
+  (`_seg_switch.html.twig` with `icons_only`, 44 px wide). `templates/components/Chart/PuzzleTimesChart.html.twig` is the
+  whole card, so it can be moved as one piece. The rankings' zoom-reset button is back in the corner it has on every chart.
   - Icons: Symfony UX Icons, imported into `assets/icons/` (`ux:icons:import`), so nothing is fetched from Iconify at
     runtime: `clarity:bell-curve-line` for Distribution, `bi:bar-chart` for Rankings (Jan's pick, 2026-10-02, out of four
     pairs). They are picked in one place, the `view_icons` map at the top of the members' branch of the template.

@@ -123,7 +123,8 @@ an icon that has one.
 | `mail` | e-mail |
 | `tip` | tip, idea |
 | `gallery` | gallery |
-| `video` | live video, the camera on or off |
+| `video` | live video, the camera on or off - never something recorded |
+| `recording` | a recorded video to watch: a time-lapse, a solve filmed in advance |
 | `saved` | reserved |
 | `stats` | statistics |
 | `medal` | achievements, milestones and first times |
@@ -186,6 +187,8 @@ an icon that has one.
 | `lock` | members only - never "private" |
 | `crown` | behind the fastest: the gap to it, always with the time (the arrow up beside it is the gap to the time above) |
 | `wait` | waiting, needs verification, something that comes by itself (votes next month, a daily limit) |
+| `timeup` | the time ran out before the puzzle was done, with the time limit beside it ("90 min") |
+| `missing` | pieces are missing: "12 pieces missing", or a puzzle not finished whose time limit nobody knows |
 | `swap` | swap |
 | `search` | search |
 | `bell` | notifications; follow an event, a series, an organisation (filled in the button's own colour while followed) |

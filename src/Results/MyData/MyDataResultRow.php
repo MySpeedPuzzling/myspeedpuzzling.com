@@ -43,6 +43,8 @@ readonly final class MyDataResultRow
         // The event a "Link my results" link waits for (not public yet - creation-wizard.md "Backfill")
         public null|string $waitingEventName = null,
         public null|float $imageRatio = null,
+        // The round's time limit - never the time solved into its extra time
+        public null|int $timeLimitSeconds = null,
     ) {
     }
 
@@ -126,6 +128,7 @@ readonly final class MyDataResultRow
          *     image_ratio: null|float|string,
          *     seconds_to_solve: null|int,
          *     pieces_placed?: null|int,
+         *     time_limit_seconds?: null|int,
          *     finished_at: null|string,
          *     finished_at_precision: null|string,
          *     tracked_at: string,
@@ -163,6 +166,7 @@ readonly final class MyDataResultRow
             piecesPlaced: $row['pieces_placed'] ?? null,
             waitingEventName: $row['waiting_event_name'] ?? null,
             imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
+            timeLimitSeconds: $row['time_limit_seconds'] ?? null,
         );
     }
 }

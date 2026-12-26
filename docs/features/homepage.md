@@ -15,8 +15,8 @@ approved for production: https://claude.ai/artifact/QGZorJHkmj59b9bWjPtqCo.
 1. **Hero.** The drifting wall of puzzle covers (`_cover_wall.html.twig`, modifier `web`) on the right (on a phone on
    top, the text starts on its fade), the title "Your puzzles, all in one place" and the apps' subline - one message
    for relaxed and fast puzzlers alike (never "compete" first). Guest buttons like the apps: "Create a free account"
-   (filled), "Sign in" (outline), then a text link "Browse 49,000+ puzzles without an account". The numbers label
-   ("49,000+ puzzles · 12,500+ puzzlers") sits on the wall, rounded down to 500 (`RoundedDownCount`). No eyebrow line
+   (filled), "Sign in" (outline), then a text link "Browse 49 000+ puzzles without an account". The numbers label
+   ("49 000+ puzzles · 12 500+ puzzlers") sits on the wall, rounded down to 500 (`RoundedDownCount`). No eyebrow line
    above the title (Jan: it read as generic AI design).
 2. **Today in the community** (`_community_today.html.twig`, modifier `web`) lifted onto the hero's fade: today's count
    as the panel's big number, the all-time numbers (pieces placed, puzzles solved, hours, puzzlers - one locale format),

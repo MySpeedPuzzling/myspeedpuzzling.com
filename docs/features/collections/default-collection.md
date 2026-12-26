@@ -59,7 +59,7 @@ zone; `byId()` never does) - no statement more on any page (`PuzzleAddPageQueryB
 
 | Surface | Change |
 |---|---|
-| Add form "Puzzle to collection" (`PuzzleAddController`) | `pick()` for an empty field (non-members: system, as before) |
+| Add form "Puzzle to collection" (`PuzzleAddController`) | `pick()` for an empty field. Without a membership only the system collection: the picker is `_main_collection_only.html.twig` (locked, with the way to the membership) and `PuzzleAddFormType` refuses another one in "Puzzle to collection" - a page opened before the membership ended - with everything filled in kept and the main collection in its place. The collections a player made as a member stay as they are |
 | Add-to-collection modal / page (`Collections/AddPuzzleToCollectionController`) | `pick()` over the choices without the collections already holding the puzzle |
 | Bulk "Add to collection…" of the wishlist / unsolved lists (`PuzzleSelection/AddSelectedListPuzzlesToCollectionController`) | `pick()` on the new form data (the modal-opening POST carries no form data, so it is not a submit) |
 | Multiscan (`MultiscanTray::mount()`) | a valid `presetCollectionId` wins, then the page's collection (`?context=` of the collection page's "Scan" button), else `defaultOf()`; a restored tray (`restore`) still puts its own collection over it (browser-checked: the select follows the restore). Not when an older link opens the tray as "Move to…" (`?action=move_to_collection&from=` of the default collection's page would start with target = source) |

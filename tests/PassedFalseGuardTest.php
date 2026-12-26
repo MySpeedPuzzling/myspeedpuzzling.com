@@ -15,8 +15,6 @@ final class PassedFalseGuardTest extends TestCase
 {
     /** @var array<string, string> template => why it still asks this way. Never add a line, take the fixed ones out */
     private const array NOT_YET = [
-        '_solving_time_form.html.twig' => 'question 57, waits for Jan',
-        'puzzle_add.html.twig' => 'question 57, waits for Jan',
         'online_stage/_call_bar.html.twig' => 'the stage\'s own part, nobody passes `camera` today',
     ];
 

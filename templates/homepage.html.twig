@@ -135,7 +135,7 @@
             <div class="home-database-text">
                 <h2>{{ 'homepage.database.title'|trans }}</h2>
                 <p>{{ 'homepage.database.text'|trans({
-                    '%puzzles%': catalogue.puzzles|locale_number,
+                    '%puzzles%': catalogue.puzzles|plain_number,
                     '%ravensburger_link%': path('brand_puzzles', {slug: 'ravensburger'}),
                     '%schmidt_link%': path('brand_puzzles', {slug: 'schmidt'}),
                     '%trefl_link%': path('brand_puzzles', {slug: 'trefl'}),

@@ -71,13 +71,14 @@ final class GuestClaimControllerTest extends WebTestCase
     {
         $browser = self::createClient();
         $timeId = $this->addTime(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, ['Michael'], '01:00:00');
-        self::getContainer()->get(Connection::class)->update('puzzle_solving_time', ['seconds_to_solve' => null, 'pieces_placed' => 412], ['id' => $timeId]);
+        self::getContainer()->get(Connection::class)->update('puzzle_solving_time', ['seconds_to_solve' => null, 'pieces_placed' => 412, 'time_limit_seconds' => 5400], ['id' => $timeId]);
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $row = $browser->request('GET', '/en/pairs-and-teams/find-me/' . PlayerFixture::PLAYER_WITH_STRIPE . '?guest=g:michael')->filter('[data-testid="guest-claim-results"] tbody tr');
 
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString('412', $row->filter('[data-testid="unfinished-result"]')->text());
+        self::assertSame("Time limit 90\u{00A0}min", $row->filter('[data-testid="unfinished-result-limit"]')->text());
         self::assertStringNotContainsString('Relax', $row->text());
     }
 

@@ -31,6 +31,8 @@ final class UnfinishedResultsListedTest extends WebTestCase
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_05;
     private const string RESULTS_CUP_ROUND = OfficialResultsFixture::ROUND_GROUP_A;
     private const string BADGE = 'data-testid="unfinished-result"';
+    /** The round's limit beside the pieces - also of a result that kept going into the extra time */
+    private const string LIMIT = '[data-testid="unfinished-result-limit"]';
 
     private KernelBrowser $browser;
 
@@ -64,17 +66,18 @@ final class UnfinishedResultsListedTest extends WebTestCase
 
     public function testThePlayersFeedShowsThePiecesPlaced(): void
     {
-        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 0);
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 0, timeLimitSeconds: 5400, keptGoingSeconds: 6000);
 
         $html = $this->render('RecentActivity', ['playerId' => self::PLAYER, 'limit' => 20, 'isOnProfile' => true]);
 
         self::assertSame(1, substr_count($html, self::BADGE));
         self::assertStringContainsString('479 / 500 pcs', strip_tags($html));
+        self::assertSame("Time limit 90\u{00A0}min", new Crawler($html)->filter(self::LIMIT)->text());
     }
 
     public function testTheActivityCalendarMarksTheDayAndListsThePiecesPlaced(): void
     {
-        $time = $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 2);
+        $time = $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 2, timeLimitSeconds: 5400, keptGoingSeconds: 6000);
         self::assertNotNull($time->finishedAt);
         TestingLogin::asPlayer($this->browser, self::PLAYER);
 
@@ -88,6 +91,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertSame(1, substr_count($html, 'data-testid="calendar-unfinished-pill"'));
         self::assertSame(1, substr_count($html, self::BADGE));
         self::assertStringStartsWith('479 / 500 pcs', new Crawler($html)->filter('[data-testid="calendar-day-results"] [' . self::BADGE . ']')->text());
+        self::assertSame("Time limit 90\u{00A0}min", new Crawler($html)->filter(self::LIMIT)->text());
     }
 
     public function testTheRecapShowsWhatWasPlacedAndLinksTheRoundResults(): void
@@ -130,7 +134,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
 
     public function testTheTeamPageListsThePiecesPlaced(): void
     {
-        $time = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 321, puzzlers: [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE]);
+        $time = $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 321, puzzlers: [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE], timeLimitSeconds: 5400, keptGoingSeconds: 6000);
         self::assertNotNull($time->puzzlingTeam);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
@@ -140,6 +144,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertSame(1, substr_count($content, self::BADGE));
         self::assertStringStartsWith('321 / 500 pcs', $this->browser->getCrawler()->filter('.result-row [' . self::BADGE . ']')->text());
+        self::assertSame("Time limit 90\u{00A0}min", $this->browser->getCrawler()->filter('.result-row ' . self::LIMIT)->text());
     }
 
     /**
@@ -148,7 +153,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
      */
     public function testYourWeekNeverCallsItAPuzzleSolved(): void
     {
-        $this->seedUnfinishedResult(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, 479, puzzlers: [PlayerFixture::PLAYER_ADMIN, 'Rita Guest'], daysAgo: 1);
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, 479, puzzlers: [PlayerFixture::PLAYER_ADMIN, 'Rita Guest'], daysAgo: 1, timeLimitSeconds: 5400, keptGoingSeconds: 6000);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $this->browser->request('GET', '/en/my/activity');
@@ -158,11 +163,12 @@ final class UnfinishedResultsListedTest extends WebTestCase
         self::assertStringContainsString('479 pieces', $content);
         self::assertStringNotContainsString('0 puzzles', $content);
         self::assertSame(1, substr_count($content, self::BADGE));
+        self::assertStringStartsWith("Time limit 90\u{00A0}min · 479 / 500 pcs", $this->browser->getCrawler()->filter('[' . self::BADGE . ']')->text());
     }
 
     public function testMyDataListsThePiecesPlaced(): void
     {
-        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 0);
+        $this->seedUnfinishedResult(self::PLAYER, self::PUZZLE, 479, daysAgo: 0, timeLimitSeconds: 5400, keptGoingSeconds: 6000);
         TestingLogin::asPlayer($this->browser, self::PLAYER);
 
         $this->browser->request('GET', '/en/my-data');
@@ -171,6 +177,7 @@ final class UnfinishedResultsListedTest extends WebTestCase
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertGreaterThanOrEqual(1, substr_count($content, self::BADGE));
         self::assertStringContainsString('479 / 500 pcs', $content);
+        self::assertStringStartsWith("Time limit 90\u{00A0}min · 479 / 500 pcs", $this->browser->getCrawler()->filter('[' . self::BADGE . ']')->first()->text());
     }
 
     public function testTheShareImageOfAnUnfinishedResultIsDrawnAndKeptApartFromATime(): void

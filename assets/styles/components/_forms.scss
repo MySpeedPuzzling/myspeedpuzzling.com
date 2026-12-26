@@ -344,7 +344,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .result-photos-add {
   flex-direction: column;
   gap: 2px;
-  // Long words ("Foto hinzufügen") take two lines before they touch the edge
+  // Long words ("Prendre une photo") take more lines before they touch the edge
   padding: 0 .375rem;
   border: 1.5px dashed $input-border-color;
   background: $input-bg;

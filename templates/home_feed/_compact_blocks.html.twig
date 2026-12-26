@@ -12,7 +12,7 @@
         {% else %}
             <li class="hf-player-block">
                 <p class="hf-player-block-head">
-                    {{ include('home_feed/_person.html.twig', {member: block.member, size: 'xs'}) }}
+                    {{ include('home_feed/_person.html.twig', {member: block.member, size: 'xs', says_you: true}) }}
                     <span class="hf-player-block-count">{{ 'home_feed.card.puzzles_count'|trans({'%count%': block.rows|length}) }}</span>
                 </p>
                 <ul class="hf-compact-list">

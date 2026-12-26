@@ -2,13 +2,12 @@
    Expects: suggestion (PuzzlePickerSuggestion), position (1-based: the first card's picture loads at once
    and only its button is coral), criteria,
    estimates (null|PersonalEstimates - set for every signed-in viewer: the one-line estimate is the card's time) #}
-{% from 'puzzle_intelligence/_macros.html.twig' import difficulty_icon %}
 {% set puzzle_full_name = (suggestion.manufacturerName is not null ? suggestion.manufacturerName ~ ' ' : '') ~ suggestion.puzzleName %}
 {% set is_authenticated = criteria.isAuthenticated %}
 <div class="card card-body p-3 puzzle-picker-card">
     <div class="d-flex">
         <div class="flex-shrink-0 me-3" style="width: 90px;">
-            <a href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId}) }}">
+            <a class="diff-corner-host" href="{{ path('puzzle_detail', {puzzleId: suggestion.puzzleId}) }}">
                 {{ lazy_puzzle_image(
                     suggestion.puzzleImage,
                     'puzzle_medium',
@@ -20,6 +19,13 @@
                     suggestion.puzzleImageRatio,
                     position == 1
                 ) }}
+                {# Members only; non-members get no lock here, the one lock on the card is the prediction row. Not rated yet:
+                   the estimated tier, dashed with "?" - as in the library and on the marketplace #}
+                {% if criteria.insightsAllowed %}
+                    {% set estimate = estimates|default(null) is not null ? estimates.of(suggestion.puzzleId) : null %}
+                    {% set tier_estimated = not suggestion.hasDifficulty and estimate is not null and estimate.tierEstimated and estimate.tier is not null %}
+                    {{ include('_difficulty_corner.html.twig', {tier: tier_estimated ? estimate.tier : (suggestion.hasDifficulty ? suggestion.difficultyTier : null), estimated: tier_estimated}, with_context = false) }}
+                {% endif %}
             </a>
         </div>
 
@@ -33,14 +39,6 @@
                         <span class="text-muted ms-1">{{ puzzle_brand_codes(suggestion.puzzleIdentificationNumber)|join(', ') }}</span>
                     {% endif %}
                 </span>
-                {# Difficulty tier - members only; non-members get no lock here, the one lock on the card is the prediction row #}
-                {% if criteria.insightsAllowed and suggestion.hasDifficulty %}
-                    {% set tier_name = suggestion.difficultyTier.name|lower %}
-                    <span class="d-inline-flex align-items-center gap-1 puzzle-picker-difficulty" title="{{ 'puzzle_intelligence.difficulty.tier_label'|trans }}">
-                        {{ difficulty_icon(tier_name, 20) }}
-                        {{ ('puzzle_intelligence.difficulty.tiers.' ~ tier_name)|trans }}
-                    </span>
-                {% endif %}
             </div>
             {% if is_authenticated and (suggestion.inMyCollection or suggestion.isBorrowed or suggestion.isLentOut) %}
                 <div class="mt-1">
@@ -125,7 +123,7 @@
                 {# Your time on it, option C (docs/features/insights/estimates.md) #}
                 {% if estimates.of(suggestion.puzzleId) is not null %}
                     <div class="mt-1 puzzle-picker-estimate">
-                        {{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: suggestion.puzzleId, name: suggestion.puzzleName, range_first: true}, with_context = false) }}
+                        {{ include('insights/estimate/_line.html.twig', {estimates: estimates, puzzle_id: suggestion.puzzleId, name: suggestion.puzzleName, range_first: true, tier_on_picture: criteria.insightsAllowed}, with_context = false) }}
                     </div>
                     {% set estimate = estimates.of(suggestion.puzzleId) %}
                     {# Against the raw prediction, said only from a rounding step (5 or 10 minutes) on. The line above shows our

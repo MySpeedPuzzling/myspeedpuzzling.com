@@ -51,9 +51,9 @@
                 {%- else -%}
                     {%- if show_person -%}
                         {%- if row.members is not empty -%}
-                            {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{%- endfor -%}
+                            {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs', says_you: true}) }}{%- endfor -%}
                         {%- elseif row.actor is not null -%}
-                            {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) -}}
+                            {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs', says_you: true}) -}}
                         {%- endif -%}
                     {%- endif -%}
                     {%- if row.piecesCount is not null -%}
@@ -66,9 +66,9 @@
     {% else %}
         <span class="hf-compact-main hf-compact-people">
             {%- if row.members is not empty -%}
-                {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{%- endfor -%}
+                {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs', says_you: true}) }}{%- endfor -%}
             {%- elseif row.actor is not null -%}
-                {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) -}}
+                {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs', says_you: true}) -}}
             {%- endif -%}
             {{- social_html -}}
         </span>

@@ -130,6 +130,24 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
         }
     }
 
+    /**
+     * One puzzle alone in its result's window: not rated yet is said too
+     */
+    public function testAResultOfAPuzzleNotRatedYet(): void
+    {
+        foreach ($this->viewers() as $viewer => $isMember) {
+            $browser = $this->browser($viewer);
+            $browser->getContainer()->get(Connection::class)->executeStatement('DELETE FROM puzzle_difficulty');
+            $picture = $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_01)->filter('.pr-puzzle-image');
+            self::assertResponseIsSuccessful();
+
+            self::assertCount(1, $picture);
+            $this->assertCorners($isMember ? 1 : 0, $picture, $viewer);
+            self::assertSame([], $this->ratedCorners($picture));
+            self::ensureKernelShutdown();
+        }
+    }
+
     public function testActivityCalendarSelectedDay(): void
     {
         $finishedAt = self::getContainer()->get(Connection::class)->fetchOne(

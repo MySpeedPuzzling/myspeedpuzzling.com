@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LentPuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -250,6 +251,38 @@ final class AskOnlyWhenLostTest extends WebTestCase
             self::assertStringNotContainsString($this->name, $this->said($answer), $url);
             self::assertCount(0, $answer->filter(self::UNDO));
         }
+    }
+
+    /**
+     * A return deletes the loan with its note: only then it asks, whoever brings it back
+     */
+    public function testALoanWithANoteAsksBeforeItIsReturned(): void
+    {
+        $question = function (string $puzzleId, string $loanId): null|string {
+            $forms = $this->browser->request('GET', '/en/puzzle/' . $puzzleId)->filter('form[action$="' . $loanId . '"][action*="return"]');
+            self::assertGreaterThan(0, $forms->count());
+            $asks = array_values(array_unique($forms->each(static fn (Crawler $form): string => (string) $form->attr('data-turbo-confirm'))));
+            self::assertCount(1, $asks, 'every list of the page asks the same');
+
+            return $asks[0] === '' ? null : $asks[0];
+        };
+        $name = $this->database->fetchOne('SELECT name FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_2000]);
+        self::assertIsString($name);
+        $asks = 'Return ' . $name . ' to its owner? The note about this loan is deleted. This can\'t be undone.';
+
+        self::assertSame($asks, $question(PuzzleFixture::PUZZLE_2000, LentPuzzleFixture::LENT_01));
+
+        $list = $this->browser->request('GET', '/en/lend-borrow-list/' . self::PLAYER);
+        self::assertSame($asks, $list->filter('form[action$="' . LentPuzzleFixture::LENT_01 . '"][action*="return"]')->first()->attr('data-turbo-confirm'));
+        self::assertNull($list->filter('form[action$="' . LentPuzzleFixture::LENT_02 . '"][action*="return"]')->first()->attr('data-turbo-confirm'), 'no note, nothing is lost');
+
+        $this->database->executeStatement("UPDATE lent_puzzle SET notes = '  ' WHERE id = :id", ['id' => LentPuzzleFixture::LENT_01]);
+        self::assertNull($question(PuzzleFixture::PUZZLE_2000, LentPuzzleFixture::LENT_01));
+
+        // Borrowed: the note is theirs to read as well
+        self::assertNull($question(PuzzleFixture::PUZZLE_3000, LentPuzzleFixture::LENT_06));
+        $this->database->executeStatement("UPDATE lent_puzzle SET notes = 'One piece is missing' WHERE id = :id", ['id' => LentPuzzleFixture::LENT_06]);
+        self::assertStringEndsWith('The note about this loan is deleted. This can\'t be undone.', (string) $question(PuzzleFixture::PUZZLE_3000, LentPuzzleFixture::LENT_06));
     }
 
     private function question(): string

@@ -74,6 +74,20 @@ The small player card says it without Undo: its message is a line inside the car
 
 Unblock and Block keep asking. The follow star and applause never did.
 
+## Built: the questions that stay
+
+- **An offer** (one or several): price, condition and photos go, open requests close, whoever asked or wrote is told
+  (`sell_swap_list.remove.confirm`, `puzzle_selection.sell_swap.remove.message`).
+- **A result**, in its row's list: "Delete 1:23:45 on Camp Sight? This can't be undone." A result without a time is "this result". The
+  edit window and page know which one it is; they say how many XP go.
+- **The return of a loan** deletes the loan with its note, so it asks only when there is one (`UserPuzzleStatuses::$loansWithNote`,
+  `loansWithNoteAmong()`; no statement more). The lender's and the borrower's list, several ticked at once (their question counts the
+  notes), a club's card (`ClubLoan::$note`; a librarian to whom the borrower is private is not told of the note, so nothing asks) and the
+  camera's "Mark 3 returned" (`MultiscanTray::returnQuestion()`; the button that asks has another id, so that the redraw brings a new one).
+  Words: `RemovalWords::returnQuestion()`, `loanNotes()`, `returnedTogether()`.
+
+"Mark as sold", a reservation, taking back a request, "Previously owned", photos and comments stay as they were.
+
 ## The card comes back where it was
 
 `assets/taken_off.js`, two Turbo Stream actions: `take_off` keeps the very card in the page, `put_back` puts it back - with its place among

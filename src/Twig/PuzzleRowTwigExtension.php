@@ -19,6 +19,7 @@ use Twig\TwigFunction;
  * list is not at hand there. A page passes them for all its puzzles at once (ResolvePuzzleListInsights::forRows()).
  * `puzzle_offers(puzzle_id)` - the same for the "Offers (2)" line of its list behind ⋯ (_dropdown_actions_stream.html.twig).
  * `removal_question(statuses, puzzle_id, collection_id, puzzle_name)` - what its "Remove from X" asks (RemovalWords).
+ * `return_question(puzzle_name)` - what the return of a loan with a note asks.
  */
 final class PuzzleRowTwigExtension extends AbstractExtension
 {
@@ -42,6 +43,7 @@ final class PuzzleRowTwigExtension extends AbstractExtension
             )),
             new TwigFunction('puzzle_offers', fn (string $puzzleId): null|PuzzleOffers => $this->getSellSwapListItems->offersOfPuzzle($puzzleId)),
             new TwigFunction('removal_question', $this->removalWords->question(...)),
+            new TwigFunction('return_question', $this->removalWords->returnQuestion(...)),
         ];
     }
 }

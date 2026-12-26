@@ -61,14 +61,14 @@ FROM collection_item ci
 LEFT JOIN collection c ON c.id = ci.collection_id
 WHERE ci.player_id = :playerId AND {$open}
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, 'borrowed' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, NULL::text as holder_name, COALESCE(NULLIF(BTRIM(owner.name), ''), '#' || UPPER(owner.code), lp.owner_name, lending_club.name, '') as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, 'borrowed' as status
 FROM lent_puzzle lp
 LEFT JOIN player owner ON lp.owner_player_id = owner.id
 LEFT JOIN organization lending_club ON lending_club.id = lp.organization_id
 WHERE lp.current_holder_player_id = :playerId
 AND (lp.owner_player_id IS NULL OR lp.owner_player_id != :playerId)
 UNION ALL
-SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULL::text as contents, 'lent' as status
+SELECT lp.puzzle_id, lp.id::text as lent_puzzle_id, NULL::text as collection_id, NULL::text as collection_name, NULL::text as sell_swap_item_id, COALESCE(NULLIF(BTRIM(holder.name), ''), '#' || UPPER(holder.code), lp.current_holder_name, '') as holder_name, NULL::text as owner_name, NULL::text as listing_type, NULL::boolean as reserved, NULL::text as collection_type, NULL::text as collection_icon, NULL::text as collection_color, NULL::boolean as of_organization, NULLIF(BTRIM(lp.notes), '') as contents, 'lent' as status
 FROM lent_puzzle lp
 LEFT JOIN player holder ON lp.current_holder_player_id = holder.id
 WHERE lp.owner_player_id = :playerId
@@ -89,6 +89,8 @@ SQL;
         $lent = [];
         $sellSwap = [];
         $lentPuzzleIds = [];
+        /** @var array<string, true> $loansWithNote */
+        $loansWithNote = [];
         $borrowedPuzzleIds = [];
         $sellSwapItemIds = [];
         /** @var array<string, array<string, string>> $puzzleCollections */
@@ -152,6 +154,10 @@ SQL;
                     $borrowed[$puzzleId] = true;
                     if ($row['lent_puzzle_id'] !== null) {
                         $borrowedPuzzleIds[$puzzleId] = $row['lent_puzzle_id'];
+
+                        if ($row['contents'] !== null) {
+                            $loansWithNote[$row['lent_puzzle_id']] = true;
+                        }
                     }
                     if ($row['owner_name'] !== null && $row['owner_name'] !== '') {
                         $borrowedFromNames[$puzzleId] = $row['owner_name'];
@@ -161,6 +167,10 @@ SQL;
                     $lent[$puzzleId] = true;
                     if ($row['lent_puzzle_id'] !== null) {
                         $lentPuzzleIds[$puzzleId] = $row['lent_puzzle_id'];
+
+                        if ($row['contents'] !== null) {
+                            $loansWithNote[$row['lent_puzzle_id']] = true;
+                        }
                     }
                     if ($row['holder_name'] !== null && $row['holder_name'] !== '') {
                         $lentToNames[$puzzleId] = $row['holder_name'];
@@ -207,6 +217,7 @@ SQL;
             sellSwap: array_keys($sellSwap),
             lentPuzzleIds: $lentPuzzleIds,
             borrowedPuzzleIds: $borrowedPuzzleIds,
+            loansWithNote: $loansWithNote,
             puzzleCollections: $puzzleCollections,
             sellSwapItemIds: $sellSwapItemIds,
             lentToNames: $lentToNames,

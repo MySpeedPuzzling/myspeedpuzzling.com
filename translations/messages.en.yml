@@ -768,7 +768,7 @@ comparison:
         members_line: "Members compare up to %count% at once"
         count: "%count% / %cap%"
         clear: "Clear"
-        clear_title: "Empty this line-up"
+        clear_title: "Empty your comparison"
         clear_confirm: "Remove 1 from your comparison? This can't be undone. Their results stay as they are.|Remove all %count% from your comparison? This can't be undone. Their results stay as they are."
         clear_yes: "Remove"
     notice:
@@ -935,6 +935,8 @@ edit_time:
     title: "Edit time"
     delete_button: "Delete — never happened!"
     delete_modal_confirm: "Delete this result? This can't be undone."
+    delete_named: "Delete %time% on %puzzle%? This can't be undone."
+    delete_named_result: "Delete this result on %puzzle%? This can't be undone."
     delete_xp_warning: "You will lose %xp% XP earned by this solve."
 
 error:
@@ -4650,7 +4652,7 @@ sell_swap_list:
         success: "Puzzle was added to your sell/swap list."
     remove:
         button: "Remove from Sell/Swap List"
-        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it."
+        confirm: "Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests for it close, and people who asked or wrote to you about it are told."
         confirm_button: "Remove"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
@@ -4753,6 +4755,7 @@ lend_borrow:
         title: "Return Puzzle"
         button: "Return to owner"
         confirm_message: "Return %puzzle% to its owner?"
+        note_goes: "The note about this loan is deleted. This can't be undone."
     membership_required:
         message: "Lending puzzles is available exclusively to members."
     already_lent: "This puzzle is already lent out."
@@ -11293,7 +11296,7 @@ puzzle_selection:
             done: "Reservation removed from 1 listing.|Reservation removed from %count% listings."
         remove:
             title: "Remove 1 listing?|Remove %count% listings?"
-            message: "They leave your sell/swap list - your collections keep the puzzles. People who wrote to you about them are told."
+            message: "They leave your sell/swap list with their prices, conditions and photos - your collections keep the puzzles. Open requests for them close, and people who asked or wrote to you about them are told."
             submit: "Remove 1 listing|Remove %count% listings"
             done: "1 listing removed.|%count% listings removed."
     unsolved:
@@ -11307,6 +11310,7 @@ puzzle_selection:
             button: "Return"
             title: "Mark 1 puzzle as returned?|Mark %count% puzzles as returned?"
             message: "Puzzles you lent out are back with you, puzzles you borrowed go back to their owners."
+            notes: "1 of these loans has a note, it is deleted. This can't be undone.|%count% of these loans have a note, they are deleted. This can't be undone."
             submit: "Mark 1 as returned|Mark %count% as returned"
             done: "1 puzzle returned.|%count% puzzles returned."
 organization:

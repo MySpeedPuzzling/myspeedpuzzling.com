@@ -178,6 +178,44 @@ readonly final class RemovalWords
     }
 
     /**
+     * What the return of a loan with a note asks; no name = the puzzle is not named there.
+     */
+    public function returnQuestion(null|string $puzzleName = null): string
+    {
+        return $this->sentences([
+            $puzzleName === null || $puzzleName === ''
+                ? $this->translator->trans('puzzle_selection.lend_borrow.return.title', ['%count%' => 1])
+                : $this->translator->trans('lend_borrow.return.confirm_message', ['%puzzle%' => $puzzleName]),
+            $this->translator->trans('lend_borrow.return.note_goes'),
+        ]);
+    }
+
+    /**
+     * What goes with several loans returned at once, null = none of them has a note.
+     */
+    public function loanNotes(int $withNote, int $returned): null|string
+    {
+        return match (true) {
+            $withNote === 0 => null,
+            $returned === 1 => $this->translator->trans('lend_borrow.return.note_goes'),
+            default => $this->translator->trans('puzzle_selection.lend_borrow.return.notes', ['%count%' => $withNote]),
+        };
+    }
+
+    /**
+     * The question of the camera's "Return 3", null = nothing is lost.
+     */
+    public function returnedTogether(int $withNote, int $returned): null|string
+    {
+        $notes = $this->loanNotes($withNote, $returned);
+
+        return $notes === null ? null : $this->sentences([
+            $this->translator->trans('puzzle_selection.lend_borrow.return.title', ['%count%' => $returned]),
+            $notes,
+        ]);
+    }
+
+    /**
      * No space between two Japanese sentences.
      *
      * @param array<string> $sentences

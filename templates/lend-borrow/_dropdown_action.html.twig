@@ -8,6 +8,7 @@
     - context: for Turbo Stream response type (detail, list, collection-detail)
     - tab: lent/borrowed for list context
     - currentCollectionId: collection ID for collection-detail context
+    - puzzle_name: for the question before a loan with a note is returned (the note is deleted, docs/features/undo.md)
 #}
 {% set context = context|default('detail') %}
 {% set tab = tab|default('') %}
@@ -19,7 +20,8 @@
         <form action="{{ path('return_puzzle', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
               data-turbo="true"
-              class="d-inline w-100">
+              class="d-inline w-100"
+              {%- if puzzle_statuses.loansWithNote[lent_puzzle_id] is defined %} data-turbo-confirm="{{ return_question(puzzle_name|default(null)) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_selection.lend_borrow.return.button'|trans }}"{% endif %}>
             <input type="hidden" name="context" value="{{ context }}">
             <input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="collection_id" value="{{ collection_id }}">
@@ -43,7 +45,8 @@
         <form action="{{ path('return_puzzle', {lentPuzzleId: lent_puzzle_id}) }}"
               method="post"
               data-turbo="true"
-              class="d-inline w-100">
+              class="d-inline w-100"
+              {%- if puzzle_statuses.loansWithNote[lent_puzzle_id] is defined %} data-turbo-confirm="{{ return_question(puzzle_name|default(null)) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'puzzle_selection.lend_borrow.return.button'|trans }}"{% endif %}>
             <input type="hidden" name="context" value="{{ context }}">
             <input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="collection_id" value="{{ collection_id }}">

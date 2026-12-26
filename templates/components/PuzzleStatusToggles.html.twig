@@ -85,7 +85,7 @@
                 {{ _self.menu_button('offer', 'offer', for_sale, word) }}
                 <ul class="dropdown-menu dropdown-menu-end action-list" {{ include('action_list/_attributes.html.twig', {title: word}, with_context = false) }}>
                     {{ include('sell-swap/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}
-                    {{ include('lend-borrow/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail'}, with_context = false) }}
+                    {{ include('lend-borrow/_dropdown_action.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, context: 'detail', puzzle_name: puzzleName}, with_context = false) }}
                     {{ include('puzzle/_dropdown_removals.html.twig', {puzzle_id: puzzleId, puzzle_statuses: statuses, kinds: ['offer'], context: 'detail'}, with_context = false) }}
                 </ul>
             {% else %}

@@ -707,7 +707,7 @@ loading_place:
     "members_line": "Los miembros comparan hasta %count% a la vez"
     "count": "%count% / %cap%"
     "clear": "Vaciar"
-    "clear_title": "Vaciar esta selección"
+    "clear_title": "Vaciar tu comparación"
     "clear_confirm": "¿Quitar 1 de tu comparación? No se puede deshacer. Sus resultados se quedan como están.|¿Quitar a los %count% de tu comparación? No se puede deshacer. Sus resultados se quedan como están."
     "clear_yes": "Quitar"
   "notice":
@@ -865,6 +865,8 @@ loading_place:
   "title": "Editar tiempo"
   "delete_button": "Eliminar — ¡nunca pasó!"
   "delete_modal_confirm": "¿Eliminar este resultado? No se puede deshacer."
+  "delete_named": "¿Eliminar %time% en %puzzle%? No se puede deshacer."
+  "delete_named_result": "¿Eliminar este resultado en %puzzle%? No se puede deshacer."
   "delete_xp_warning": "Perderás los %xp% XP ganados con esta resolución."
 "error":
   "generic":
@@ -3999,7 +4001,7 @@ badges:
     "success": "El puzzle fue añadido a tu lista de venta/intercambio."
   "remove":
     "button": "Eliminar de Lista de Venta/Intercambio"
-    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también."
+    confirm: "¿Eliminar de tu lista de venta/intercambio? Su precio, estado y fotos se eliminan también. Las solicitudes abiertas se cierran, y quienes lo pidieron o te escribieron sobre él reciben un aviso."
     confirm_button: "Eliminar"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
@@ -4108,6 +4110,7 @@ badges:
     "title": "Devolver Puzzle"
     "button": "Devolver al propietario"
     "confirm_message": "¿Devolver %puzzle% a su propietario?"
+    "note_goes": "La nota de este préstamo se elimina. No se puede deshacer."
   "membership_required":
     "message": "Prestar puzzles está disponible exclusivamente para miembros."
   "already_lent": "Este puzzle ya está prestado."
@@ -10957,7 +10960,7 @@ puzzle_selection:
             done: "Reserva quitada de 1 anuncio.|Reserva quitada de %count% anuncios."
         remove:
             title: "¿Quitar 1 anuncio?|¿Quitar %count% anuncios?"
-            message: "Salen de tu lista de venta/intercambio; tus colecciones conservan los puzzles. Quienes te escribieron sobre ellos reciben un aviso."
+            message: "Salen de tu lista de venta/intercambio con su precio, estado y fotos; tus colecciones conservan los puzzles. Las solicitudes abiertas se cierran, y quienes los pidieron o te escribieron sobre ellos reciben un aviso."
             submit: "Quitar 1 anuncio|Quitar %count% anuncios"
             done: "1 anuncio quitado.|%count% anuncios quitados."
     unsolved:
@@ -10971,6 +10974,7 @@ puzzle_selection:
             button: "Devolver"
             title: "¿Marcar 1 puzzle como devuelto?|¿Marcar %count% puzzles como devueltos?"
             message: "Los puzzles que prestaste vuelven contigo, los que tomaste prestados vuelven a sus propietarios."
+            notes: "1 de estos préstamos tiene una nota; se elimina. No se puede deshacer.|%count% de estos préstamos tienen una nota; se eliminan. No se puede deshacer."
             submit: "Marcar 1 como devuelto|Marcar %count% como devueltos"
             done: "1 puzzle devuelto.|%count% puzzles devueltos."
 organization:

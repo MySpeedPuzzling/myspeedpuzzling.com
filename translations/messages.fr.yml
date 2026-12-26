@@ -752,7 +752,7 @@ loading_place:
     "members_line": "Les membres comparent jusqu'à %count% à la fois"
     "count": "%count% / %cap%"
     "clear": "Vider"
-    "clear_title": "Vider cette sélection"
+    "clear_title": "Vider votre comparaison"
     "clear_confirm": "Retirer 1 de votre comparaison ? C'est irréversible. Les résultats restent tels quels.|Retirer les %count% de votre comparaison ? C'est irréversible. Les résultats restent tels quels."
     "clear_yes": "Retirer"
   "notice":
@@ -910,6 +910,8 @@ loading_place:
   "title": "Modifier le temps"
   "delete_button": "Supprimer — jamais arrivé !"
   "delete_modal_confirm": "Supprimer ce résultat ? C'est irréversible."
+  "delete_named": "Supprimer %time% sur %puzzle% ? C'est irréversible."
+  "delete_named_result": "Supprimer ce résultat sur %puzzle% ? C'est irréversible."
   "delete_xp_warning": "Vous perdrez les %xp% XP gagnés avec cette résolution."
 "error":
   "generic":
@@ -4069,7 +4071,7 @@ competition_referees:
     "success": "Le puzzle a été ajouté à votre liste vente/échange."
   "remove":
     "button": "Retirer de la liste vente/échange"
-    confirm: "Retirer de votre liste vente/échange ? Son prix, son état et ses photos disparaissent aussi."
+    confirm: "Retirer de votre liste vente/échange ? Son prix, son état et ses photos disparaissent aussi. Les demandes en cours sont closes, et les personnes qui l'ont demandé ou vous ont écrit à son sujet sont prévenues."
     confirm_button: "Retirer"
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
@@ -4178,6 +4180,7 @@ competition_referees:
     "title": "Retourner le puzzle"
     "button": "Retourner au propriétaire"
     "confirm_message": "Retourner %puzzle% à son propriétaire ?"
+    "note_goes": "La note de ce prêt est supprimée. C'est irréversible."
   "membership_required":
     "message": "Le prêt de puzzles est disponible exclusivement aux membres."
   "already_lent": "Ce puzzle est déjà prêté."
@@ -11044,7 +11047,7 @@ puzzle_selection:
             done: "Réservation supprimée pour 1 annonce.|Réservation supprimée pour %count% annonces."
         remove:
             title: "Retirer 1 annonce ?|Retirer %count% annonces ?"
-            message: "Elles quittent votre liste vente/échange - vos collections gardent les puzzles. Les personnes qui vous ont écrit à leur sujet sont prévenues."
+            message: "Elles quittent votre liste vente/échange avec leurs prix, états et photos - vos collections gardent les puzzles. Les demandes en cours sont closes, et les personnes qui les ont demandés ou vous ont écrit à leur sujet sont prévenues."
             submit: "Retirer 1 annonce|Retirer %count% annonces"
             done: "1 annonce retirée.|%count% annonces retirées."
     unsolved:
@@ -11058,6 +11061,7 @@ puzzle_selection:
             button: "Retourner"
             title: "Marquer 1 puzzle comme rendu ?|Marquer %count% puzzles comme rendus ?"
             message: "Les puzzles que vous avez prêtés reviennent chez vous, ceux que vous avez empruntés retournent à leurs propriétaires."
+            notes: "1 de ces prêts a une note, elle est supprimée. C'est irréversible.|%count% de ces prêts ont une note, elles sont supprimées. C'est irréversible."
             submit: "Marquer 1 comme rendu|Marquer %count% comme rendus"
             done: "1 puzzle rendu.|%count% puzzles rendus."
 organization:

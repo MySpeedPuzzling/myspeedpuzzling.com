@@ -756,7 +756,7 @@ comparison:
         members_line: "Členové porovnávají až %count% najednou"
         count: "%count% / %cap%"
         clear: "Vyprázdnit"
-        clear_title: "Vyprázdnit tuto sestavu"
+        clear_title: "Vyprázdnit tvoje porovnání"
         clear_confirm: "Odebrat 1 z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou.|Odebrat všechny %count% z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou.|Odebrat všech %count% z tvého porovnání? Nejde to vrátit zpět. Výsledky zůstanou, jak jsou."
         clear_yes: "Odebrat"
     notice:
@@ -921,6 +921,8 @@ comparison:
   "title": "Upravit čas"
   "delete_button": "Smazat — nikdy se to nestalo!"
   "delete_modal_confirm": "Smazat tento výsledek? Nejde to vrátit zpět."
+  "delete_named": "Smazat %time% na %puzzle%? Nejde to vrátit zpět."
+  "delete_named_result": "Smazat tento výsledek na %puzzle%? Nejde to vrátit zpět."
   "delete_xp_warning": "Přijdeš o %xp% XP získaných za toto složení."
 "error":
   "generic":
@@ -4026,6 +4028,7 @@ recap_progress:
     "title": "Vrátit puzzle"
     "button": "Vrátit majiteli"
     "confirm_message": "Vrátit %puzzle% jeho majiteli?"
+    "note_goes": "Poznámka k této půjčce se smaže. Nejde to vrátit zpět."
   "membership_required":
     "message": "Půjčování puzzle je dostupné výhradně členům."
   "already_lent": "Toto puzzle je již půjčené."
@@ -4120,7 +4123,7 @@ recap_progress:
     "success": "Puzzle bylo přidáno na tvůj seznam k prodeji/výměně."
   "remove":
     "button": "Odebrat ze seznamu k prodeji/výměně"
-    confirm: "Odebrat ze seznamu k prodeji/výměně? Cena, stav i fotky nabídky zmizí s ní."
+    confirm: "Odebrat ze seznamu k prodeji/výměně? Cena, stav i fotky nabídky zmizí s ní. Otevřené žádosti o ni se uzavřou a lidé, kteří si o ni řekli nebo ti o ní psali, dostanou zprávu."
     confirm_button: "Odebrat"
     "success": "Puzzle bylo odebráno z tvého seznamu k prodeji/výměně."
   "already_in_list": "Toto puzzle už je ve tvém seznamu k prodeji/výměně."
@@ -11048,7 +11051,7 @@ puzzle_selection:
             done: "Rezervace zrušena u 1 nabídky.|Rezervace zrušena u %count% nabídek.|Rezervace zrušena u %count% nabídek."
         remove:
             title: "Odebrat 1 nabídku?|Odebrat %count% nabídky?|Odebrat %count% nabídek?"
-            message: "Odejdou ze seznamu k prodeji/výměně - ve sbírkách puzzle zůstanou. Lidé, kteří ti o nich psali, dostanou zprávu."
+            message: "Odejdou ze seznamu k prodeji/výměně i s cenami, stavem a fotkami - ve sbírkách puzzle zůstanou. Otevřené žádosti o ně se uzavřou a lidé, kteří si o ně řekli nebo ti o nich psali, dostanou zprávu."
             submit: "Odebrat 1 nabídku|Odebrat %count% nabídky|Odebrat %count% nabídek"
             done: "1 nabídka odebrána.|%count% nabídky odebrány.|%count% nabídek odebráno."
     unsolved:
@@ -11062,6 +11065,7 @@ puzzle_selection:
             button: "Vrátit"
             title: "Označit 1 puzzle jako vrácené?|Označit %count% puzzle jako vrácená?|Označit jako vrácené: %count% puzzlí?"
             message: "Půjčená puzzle jsou zpět u tebe, vypůjčená se vracejí majitelům."
+            notes: "1 z těchto půjček má poznámku, smaže se. Nejde to vrátit zpět.|%count% z těchto půjček mají poznámku, smažou se. Nejde to vrátit zpět.|%count% z těchto půjček má poznámku, smažou se. Nejde to vrátit zpět."
             submit: "Označit 1 jako vrácené|Označit %count% jako vrácená|Označit %count% jako vrácená"
             done: "1 puzzle vráceno.|%count% puzzle vrácena.|%count% puzzlí vráceno."
 organization:

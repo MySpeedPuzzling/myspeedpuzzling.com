@@ -221,7 +221,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan: the privacy policy's new YouTube bullet and closing line of the online section (LEGAL_TEXTS_V2, `UPDATED_ON` 2026-12-24)
 - [x] "Watch the broadcast": YouTube's still + Play, the player only after a tap, only while the Broadcast is on with a link (2026-12-24, §3 "As built: B" B2)
 - [ ] "Watch the broadcast" inline playback in both apps (YouTube's player in Hotwire Native's WebView) - not walked yet
-- [ ] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved
+- [x] "Watch the broadcast": a stream whose owner turned off "Allow embedding" shows YouTube's "Video unavailable" in our player (walked 2026-12-24, desktop Chrome: an embeddable video plays inline from `youtube-nocookie`) - the director's card says to allow it (2026-12-24); check the link with YouTube's oEmbed when it is saved (2026-12-26: checked on save, embedding off = the watch page links out to YouTube, §3 "As built: B" B2)
 - [x] A "Watch the broadcast" link on the event page while it exists, next to "Watch live" (2026-12-24, §3 "As built: B" B2)
 - [x] Jan decided "Don't ask again": an agreement without the broadcast line keeps the person off the program's wall, no new card (2026-12-24, §3 "As built: B" B2)
 - [x] Commentator seats: up to four a day, a host's or by link, on / off air by the director, removed = gone from the hall (2026-12-24, §3 "As built: B" B3)

@@ -49,7 +49,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras', 'youtubeInput', 'youtubeStatus', 'youtubeLinks', 'youtubeWatch', 'seats', 'seatsEmpty', 'mySeat', 'seatAdd', 'seatHostForm', 'seatHost', 'seatLabel', 'seatsFull', 'seatLinkBox', 'seatLink', 'seatCopy'];
+    static targets = ['liveBadge', 'connection', 'preview', 'overlays', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'share', 'stopShare', 'screenTaken', 'noShare', 'overlay', 'lineUp', 'lineUpEmpty', 'slides', 'slidesEmpty', 'error', 'programStatus', 'programLinkBox', 'programLink', 'programCopy', 'programMake', 'programConnected', 'programCameras', 'youtubeInput', 'youtubeStatus', 'youtubeEmbeddingOff', 'youtubeLinks', 'youtubeWatch', 'seats', 'seatsEmpty', 'mySeat', 'seatAdd', 'seatHostForm', 'seatHost', 'seatLabel', 'seatsFull', 'seatLinkBox', 'seatLink', 'seatCopy'];
 
     static values = {
         urls: Object,
@@ -63,6 +63,8 @@ export default class extends Controller {
 
     connect() {
         this.state = null;
+        this.youtubeCheck = null;
+        this.youtubeUrl = '';
         this.session = null;
         this.offs = [];
         this.tabId = uuidv7();
@@ -416,14 +418,17 @@ export default class extends Controller {
         this.backTarget.hidden = !presentation || slides.length === 0;
         this.nextTarget.hidden = !presentation || slides.length === 0;
 
-        const sharing = this.publisher.has('screen');
-        const canShare = this.publisher.canShare();
-        this.shareTarget.hidden = !canShare || sharing;
-        this.stopShareTarget.hidden = !sharing;
-        this.noShareTarget.hidden = canShare || sharing;
+        // Without live video the page has no screen sharing (no targets): the rest of the page is drawn all the same
+        if (this.hasShareTarget) {
+            const sharing = this.publisher.has('screen');
+            const canShare = this.publisher.canShare();
+            this.shareTarget.hidden = !canShare || sharing;
+            this.stopShareTarget.hidden = !sharing;
+            this.noShareTarget.hidden = canShare || sharing;
 
-        if (state.screenTaken !== true || sharing) {
-            this.screenTakenTarget.hidden = true;
+            if (state.screenTaken !== true || sharing) {
+                this.screenTakenTarget.hidden = true;
+            }
         }
 
         for (const input of this.overlayTargets) {
@@ -490,20 +495,43 @@ export default class extends Controller {
         }
     }
 
-    /** The YouTube stream's card: the link (the field keeps what is being typed), and "Watch the broadcast" while it exists */
+    /**
+     * The YouTube stream's card: the link (the field keeps what is being typed), and "Watch the broadcast" while it exists.
+     * `embeddable` false (YouTube's oEmbed when it was saved: "Allow embedding" is off) = the steps to turn it on and
+     * "Check again"; what the last save of this page heard (`check`: private, not known, YouTube not reached) stays said while the
+     * link is the same
+     */
     renderYoutube(youtube) {
         if (youtube === null || typeof youtube !== 'object') {
             return;
         }
 
         const url = typeof youtube.url === 'string' ? youtube.url : '';
+        const embeddingOff = url !== '' && youtube.embeddable === false;
+        const check = this.youtubeCheck?.url === url ? this.youtubeCheck.check : null;
+        this.youtubeUrl = url;
 
         if (document.activeElement !== this.youtubeInputTarget && this.youtubeInputTarget.dataset.shown !== url) {
             this.youtubeInputTarget.value = url;
             this.youtubeInputTarget.dataset.shown = url;
         }
 
-        this.youtubeStatusTarget.textContent = this.t(url === '' ? 'youtube_none' : 'youtube_set');
+        let status = 'youtube_set';
+
+        if (url === '') {
+            status = 'youtube_none';
+        } else if (embeddingOff) {
+            status = 'youtube_set_link_out';
+        } else if (check === 'private') {
+            status = 'youtube_check_private';
+        } else if (check === 'unchecked') {
+            status = 'youtube_check_unchecked';
+        } else if (check === 'not_found') {
+            status = 'youtube_check_not_found';
+        }
+
+        this.youtubeStatusTarget.textContent = this.t(status);
+        this.youtubeEmbeddingOffTarget.hidden = !embeddingOff;
         this.youtubeLinksTarget.hidden = url === '';
         this.youtubeWatchTarget.hidden = typeof youtube.watchUrl !== 'string';
 
@@ -515,6 +543,15 @@ export default class extends Controller {
     async saveYoutube(event) {
         event?.preventDefault();
         await this.sendYoutube(this.youtubeInputTarget.value.trim());
+    }
+
+    /** "Check again" after "Allow embedding" was turned on: the same link saved again is checked again */
+    async recheckYoutube(event) {
+        event?.preventDefault();
+
+        if (typeof this.youtubeUrl === 'string' && this.youtubeUrl !== '') {
+            await this.sendYoutube(this.youtubeUrl);
+        }
     }
 
     /** "Remove": "Watch the broadcast" goes at once - asked first */
@@ -544,6 +581,7 @@ export default class extends Controller {
             }
 
             this.showError(null);
+            this.youtubeCheck = typeof data.check === 'string' ? { url: data.youtube?.url ?? '', check: data.check } : null;
             this.youtubeInputTarget.dataset.shown = '';
             this.youtubeInputTarget.blur();
             this.renderYoutube(data.youtube);

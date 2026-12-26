@@ -153,7 +153,25 @@
                                     <button type="submit" class="btn btn-outline-secondary">{{ 'online_broadcast.youtube.save'|trans }}</button>
                                 </div>
                             </form>
-                            <p class="small mb-1" data-online-broadcast-target="youtubeStatus"></p>
+                            <p class="small mb-1" data-online-broadcast-target="youtubeStatus" role="status"></p>
+                            {#- YouTube's oEmbed said "Allow embedding" is off when the link was saved: the watch page links out
+                                to YouTube; the steps to turn it on, then the same link saved again checks it again #}
+                            <div class="mb-2" data-online-broadcast-target="youtubeEmbeddingOff" hidden>
+                                {% embed '_notice.html.twig' with {kind: 'waiting', title: 'online_broadcast.youtube.embedding_off_title'|trans, inside: true, testid: 'online-broadcast-youtube-embedding-off'} only %}
+                                    {% block body %}
+                                        <p class="mb-1">{{ 'online_broadcast.youtube.embedding_off'|trans }}</p>
+                                        <ol class="mb-1 ps-3">
+                                            <li>{{ 'online_broadcast.youtube.embedding_step_studio'|trans }}</li>
+                                            <li>{{ 'online_broadcast.youtube.embedding_step_details'|trans }}</li>
+                                            <li>{{ 'online_broadcast.youtube.embedding_step_allow'|trans }}</li>
+                                        </ol>
+                                        <p class="mb-0">{{ 'online_broadcast.youtube.embedding_again'|trans }}</p>
+                                    {% endblock %}
+                                    {% block actions %}
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-broadcast#recheckYoutube">{{ 'online_broadcast.youtube.check_again'|trans }}</button>
+                                    {% endblock %}
+                                {% endembed %}
+                            </div>
                             <div data-online-broadcast-target="youtubeLinks" hidden>
                                 <div class="d-flex flex-wrap gap-3 align-items-center">
                                     <a class="small" href="#" target="_blank" rel="noopener" data-online-broadcast-target="youtubeWatch">{{ 'online_broadcast.youtube.open_watch'|trans }}</a>

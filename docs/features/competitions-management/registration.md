@@ -296,7 +296,8 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   filter never hides a round that is ticked or being given back, and never changes the months' numbers. A round given back
   is crossed out ("Giving up"). Two **ticked** rounds with the same start say so quietly, only when both times are known. The
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
-  Evening 2") and holds the question about a paid round (`release_paid`). The form sends `rounds[]` (ticked) and `had[]` (what
+  Evening 2") and holds the question about a paid round (`release_paid`); when registration closes stands above, at the entry fee. Under
+  360px its button goes below the words, over the whole width. The form sends `rounds[]` (ticked) and `had[]` (what
   the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a place",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand

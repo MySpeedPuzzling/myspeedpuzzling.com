@@ -231,6 +231,14 @@ html.native-keyboard-up .rr-bar-ground::before {
     }
 }
 
+// The narrowest phones: beside the button the words get a few letters a line, and the bar half the screen
+@media (max-width: 359px) {
+    .rr-bar > .rr-bar-text,
+    .rr-bar > .btn {
+        flex: 1 0 100%;
+    }
+}
+
 .rr-bar-question {
     flex: 1 0 100%;
     margin: 0;
@@ -247,11 +255,6 @@ html.native-keyboard-up .rr-bar-ground::before {
     flex: 1 1 0;
     min-width: 0;
     line-height: 1.3;
-
-    small {
-        display: block;
-        color: $text-soft;
-    }
 }
 
 // ---- settings: places per round --------------------------------------------------------------------------------------

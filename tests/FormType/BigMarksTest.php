@@ -18,47 +18,47 @@ use Twig\Environment;
  */
 final class BigMarksTest extends KernelTestCase
 {
-    /**
-     * How many groups of a form type keep a look of their own. A new group in a player's form gets `'big_marks' => true`.
-     */
-    private const array OTHER_LOOKS = [
-        // The organisers' pages: events, rounds, standings, leagues, the wizards
-        'AddCompetitionDisplayFormType' => 1,
-        'AddEditionsFormType' => 1,
-        'AdvancementStepFormType' => 4,
-        'CompetitionDisplaySettingsFormType' => 2,
-        'CompetitionFormType' => 1,
-        'CompetitionRoundFormType' => 2,
-        'CompetitionStandingFormType' => 6,
-        'CompetitorPageSettingsFormType' => 1,
-        'EventCollectionFormType' => 2,
-        'EventTypesType' => 1,
-        'EventWizardDatesFormType' => 1,
-        'EventWizardExtrasFormType' => 4,
-        'EventWizardPuzzleFormType' => 3,
-        'EventWizardPuzzlesFormType' => 3,
-        'EventWizardStandingRulesFormType' => 2,
-        'EventWizardStructureFormType' => 2,
-        'LeagueRulesFormType' => 6,
-        'LeagueSettingsFormType' => 2,
-        'LeagueWizardBasicsFormType' => 2,
-        'LeagueWizardPlacesFormType' => 2,
-        'LeagueWizardPuzzleGroupFormType' => 1,
-        'LeagueWizardScoringFormType' => 3,
-        'OnlineEveningFormType' => 1,
-        'OnlineRoundSettingsFormType' => 5,
-        'ParticipantClaimPolicyFormType' => 1,
-        'ParticipantNamesFormType' => 2,
-        'PastEventFormType' => 1,
-        'RankingSettingsFormType' => 4,
-        'RoundPuzzleFormType' => 1,
+    // The organisers' pages (events, rounds, standings, leagues, the wizards), moderators and admins keep their own looks
+    private const array NOT_FOR_PLAYERS = [
+        'AddCompetitionDisplayFormType',
+        'AddEditionsFormType',
+        'AdvancementStepFormType',
+        'CompetitionDisplaySettingsFormType',
+        'CompetitionFormType',
+        'CompetitionRoundFormType',
+        'CompetitionStandingFormType',
+        'CompetitorPageSettingsFormType',
+        'EventCollectionFormType',
+        'EventTypesType',
+        'EventWizardDatesFormType',
+        'EventWizardExtrasFormType',
+        'EventWizardPuzzleFormType',
+        'EventWizardPuzzlesFormType',
+        'EventWizardStandingRulesFormType',
+        'EventWizardStructureFormType',
+        'LeagueRulesFormType',
+        'LeagueSettingsFormType',
+        'LeagueWizardBasicsFormType',
+        'LeagueWizardPlacesFormType',
+        'LeagueWizardPuzzleGroupFormType',
+        'LeagueWizardScoringFormType',
+        'OnlineEveningFormType',
+        'OnlineRoundSettingsFormType',
+        'ParticipantClaimPolicyFormType',
+        'ParticipantNamesFormType',
+        'PastEventFormType',
+        'RankingSettingsFormType',
+        'RoundPuzzleFormType',
         // Moderators and admins
-        'AddCataloguePuzzleFormType' => 1,
-        'ApprovePuzzleFormType' => 1,
-        'CreateVouchersFormType' => 1,
-        'PuzzleMergeReviewFormType' => 2,
-        'PuzzleRecordFormType' => 1,
-        // Written by hand in their templates
+        'AddCataloguePuzzleFormType',
+        'ApprovePuzzleFormType',
+        'CreateVouchersFormType',
+        'PuzzleMergeReviewFormType',
+        'PuzzleRecordFormType',
+    ];
+
+    // Groups of a player's form written by hand in their templates. A new group gets `'big_marks' => true`
+    private const array BY_HAND = [
         'AddToSellSwapListFormType' => 1, // the events of an offer
         'CollectionFormType' => 4, // its kind, look and who can see it
         'GalleryFormType' => 1, // who can see it
@@ -68,22 +68,18 @@ final class BigMarksTest extends KernelTestCase
 
     public function testEveryGroupOfAPlayersFormHasBigMarks(): void
     {
-        $others = [];
+        $byHand = [];
 
-        foreach (Finder::create()->files()->in(__DIR__ . '/../../src/FormType')->name('*.php') as $file) {
+        foreach (Finder::create()->files()->in(__DIR__ . '/../../src/FormType')->name('*.php')->sortByName() as $file) {
             $code = $file->getContents();
             $rest = substr_count($code, "'expanded' => true") - substr_count($code, "'big_marks' => true");
 
-            if ($rest !== 0) {
-                $others[$file->getBasename('.php')] = $rest;
+            if ($rest !== 0 && in_array($file->getBasename('.php'), self::NOT_FOR_PLAYERS, true) === false) {
+                $byHand[$file->getBasename('.php')] = $rest;
             }
         }
 
-        ksort($others);
-        $expected = self::OTHER_LOOKS;
-        ksort($expected);
-
-        self::assertSame($expected, $others);
+        self::assertSame(self::BY_HAND, $byHand);
     }
 
     public function testEveryAnswerIsALineWithACircle(): void

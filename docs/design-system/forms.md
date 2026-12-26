@@ -102,7 +102,8 @@ A setting that saves at once is not a form: it stays a row with its switch on th
 beats the rules above.
 
 Players' forms only, named one by one: the organisers' pages, the wizards and the moderators' tools keep their looks. `BigMarksTest`
-counts the groups without big marks, so a new one is a decision.
+names the forms without big marks, so a new one is a decision. Still cards today: a gallery, an own collection, the events of an
+offer, the partner finder.
 
 ## The end of a form
 

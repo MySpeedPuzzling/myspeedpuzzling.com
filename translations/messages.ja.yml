@@ -26897,6 +26897,7 @@ removal:
     selected:
         hold: "%total%個のうち%count%個には、%things%があります。"
         the_one_holds: "%things%があります。"
+        goes_too: "これらも一緒に削除されます。"
         comments: "コメント"
         photos: "写真"
         copies: "複数の所有数"

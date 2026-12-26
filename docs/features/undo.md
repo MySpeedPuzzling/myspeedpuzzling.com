@@ -23,11 +23,11 @@ means "ask". What the question names is `Value\ItemContents`, read in the statem
 more on any page; the largest collection: 1 ms more). The handler (`RemoveCollectionItemAtOnce`) decides again: something was added
 since = it stays, the card is drawn again and asks now.
 
-**Words**: `Services\RemovalWords`, `removal.*`. A puzzle is named only when it was on the list: whoever sends the id of a secret puzzle
+**Words**: `Services\RemovalWords`, `removal.*`. A message cuts a puzzle's name after 60 letters. A puzzle is named only when it was on the list: whoever sends the id of a secret puzzle
 learns nothing.
 
-**Several ticked puzzles** (`GetSelectedItemContents`, one statement): "3 of 12 have your comments, photos or copies." Only the kinds
-that there are.
+**Several ticked puzzles** (`GetSelectedItemContents`, one statement): "3 of 12 have your comments, photos or
+copies. These go too." Only the kinds that there are.
 
 **Undo** brings the very same item back: its id (an import's own Undo remembers it), day, setting and since when it waits
 (`PutWishBack`, `PutCollectionItemBack`). It is not an add: no wish goes, no waiting list finishes.

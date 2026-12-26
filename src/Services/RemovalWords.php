@@ -17,6 +17,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 readonly final class RemovalWords
 {
+    /** Of a puzzle, in a message: with the longest ones it stays within five lines on the smallest phone. A Japanese letter counts as two */
+    private const int NAME_UP_TO = 60;
+
     public function __construct(
         private TranslatorInterface $translator,
         private GetPuzzleOverview $getPuzzleOverview,
@@ -129,6 +132,7 @@ readonly final class RemovalWords
                 '%total%' => $selected,
                 '%things%' => $this->joined($words, 'removal.or'),
             ]),
+            $this->translator->trans('removal.selected.goes_too'),
             $this->translator->trans('removal.for_good'),
         ]);
     }
@@ -193,10 +197,12 @@ readonly final class RemovalWords
         }
 
         try {
-            return $this->getPuzzleOverview->byId($puzzleId)->puzzleName;
+            $name = $this->getPuzzleOverview->byId($puzzleId)->puzzleName;
         } catch (PuzzleNotFound) {
             return null;
         }
+
+        return mb_strwidth($name) <= self::NAME_UP_TO ? $name : rtrim(mb_strimwidth($name, 0, self::NAME_UP_TO - 1)) . '…';
     }
 
     private function collection(null|string $name): string

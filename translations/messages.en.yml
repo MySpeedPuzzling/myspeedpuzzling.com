@@ -27166,6 +27166,7 @@ removal:
     selected:
         hold: "%count% of %total% has your %things%.|%count% of %total% have your %things%."
         the_one_holds: "It has your %things%."
+        goes_too: "These go too."
         comments: "comments"
         photos: "photos"
         copies: "copies"

@@ -26905,6 +26905,7 @@ removal:
     selected:
         hold: "U %count% z %total% máš %things%."
         the_one_holds: "Máš u něj %things%."
+        goes_too: "Zmizí to taky."
         comments: "komentář"
         photos: "fotky"
         copies: "víc kusů"

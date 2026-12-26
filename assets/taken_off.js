@@ -104,11 +104,11 @@ export function putBack(id) {
     return true;
 }
 
-/** The ⋯ of the card that took its place, else of the one before it, else the list with nothing in it */
+/** The name of the card that took its place, else of the one before it, else the list with nothing in it */
 function focusNear({ card, list, order, container }) {
     const at = order.indexOf(card);
     const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()].find((child) => child.parentElement === list && isShown(child));
-    const target = near?.querySelector('.puzzle-row-menu-button, .puzzle-row-name, a, button') ?? container;
+    const target = near?.querySelector('.puzzle-row-name') ?? near?.querySelector('a, button') ?? container;
 
     if (target === container && container !== null) {
         container.tabIndex = -1;

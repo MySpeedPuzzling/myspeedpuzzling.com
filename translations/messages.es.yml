@@ -26908,6 +26908,7 @@ removal:
     selected:
         hold: "%count% de %total% tiene %things%.|%count% de %total% tienen %things%."
         the_one_holds: "Tiene %things%."
+        goes_too: "Eso se elimina también."
         comments: "comentarios tuyos"
         photos: "fotos"
         copies: "varios ejemplares"

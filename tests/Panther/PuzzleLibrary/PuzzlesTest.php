@@ -495,7 +495,6 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         // Click one "Remove from collection" button
         self::clickMenuItem($client, $dropdownActionsSelector . ' form[action*="collections"][action*="remove"] button');
-        self::acceptQuestion($client);
         self::waitForDoneMessage($client);
 
         // Assert collection badge still there

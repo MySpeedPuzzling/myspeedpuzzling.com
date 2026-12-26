@@ -89,10 +89,12 @@ final class AskOnlyWhenLostTest extends WebTestCase
 
     public function testTheLastWishLeavesTheEmptyListBehind(): void
     {
+        $this->database->update('puzzle', ['name' => 'Weihnachtsmarktbudenbesitzerversammlung am Marienplatz bei Schneefall'], ['id' => self::PUZZLE]);
         $this->seedWished(self::PLAYER, self::PUZZLE);
 
         $gone = $this->send($this->lineOf($this->browser->request('GET', self::WISHLIST_PAGE), 'wishlist', '/remove-from-wish-list/'));
 
+        self::assertSame('Weihnachtsmarktbudenbesitzerversammlung am Marienplatz bei… left your wishlist', $this->said($gone));
         $stream = $gone->filter('turbo-stream[action="take_off"][empties="wishlist-list-container"]');
         self::assertCount(1, $stream);
         self::assertCount(1, $stream->filter('.nothing-here'));
@@ -208,7 +210,7 @@ final class AskOnlyWhenLostTest extends WebTestCase
         $this->database->executeStatement("UPDATE collection_item SET comment = 'From grandma', copies = 2 WHERE puzzle_id = :z AND player_id = :p", $this->ids());
 
         foreach ($places as $url) {
-            self::assertStringEndsWith("1 of 2 has your comments or copies. You can't take it back.", $ask($url));
+            self::assertStringEndsWith("1 of 2 has your comments or copies. These go too. You can't take it back.", $ask($url));
         }
     }
 

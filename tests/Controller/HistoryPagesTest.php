@@ -60,9 +60,9 @@ final class HistoryPagesTest extends WebTestCase
 
         self::assertSame('Swapped with ' . PlayerFixture::PLAYER_REGULAR_NAME, $this->sentence($page, 0));
         self::assertSame('Sold to Opa Heinz', $this->sentence($page, 1));
-        self::assertStringContainsString("Price: 20\u{a0}EUR", $page->filter('[data-testid="history-rows"] > li')->eq(1)->filter('.puzzle-row-meta')->text(normalizeWhitespace: false));
+        self::assertStringContainsString('Price: €20', $page->filter('[data-testid="history-rows"] > li')->eq(1)->filter('.puzzle-row-meta')->text(normalizeWhitespace: false));
         $prices = $page->filter('.history-table tbody td:nth-child(3)')->each(static fn (Crawler $cell): string => $cell->text(normalizeWhitespace: false));
-        self::assertSame("20\u{a0}EUR", $prices[1]);
+        self::assertSame('€20', $prices[1]);
         self::assertSame('1250.50', $prices[3], 'No currency was set: a bare number');
         self::assertSame('Sold/swapped', $this->sentence($page, 2), 'Which of the two it was is not kept with the sale');
         self::assertSame('Unknown', trim($page->filter('.history-table tbody tr:nth-child(3) td:nth-child(4)')->text()));

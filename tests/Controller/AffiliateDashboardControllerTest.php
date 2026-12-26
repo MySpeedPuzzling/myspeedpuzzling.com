@@ -34,14 +34,14 @@ final class AffiliateDashboardControllerTest extends WebTestCase
         // One card: both payouts of the fixtures, only one of them still to be paid
         self::assertCount(1, $crawler->filter('main .numbers'));
         self::assertSame(
-            ['1', '1.20 EUR', '0.60 EUR'],
+            ['1', '€1.20', '€0.60'],
             $crawler->filter('main .numbers .numbers__value')->each(static fn(Crawler $value): string => $value->text()),
         );
 
         // Never a comma between the thousands, the decimal sign is the reader's
         $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE affiliate_payout SET payout_amount_cents = payout_amount_cents + 123400');
-        self::assertStringStartsWith('2469.20 EUR', $browser->request('GET', '/en/referral-program')->filter('[data-testid="referral-earned"]')->text());
-        self::assertStringContainsString('2469,20 EUR', $browser->request('GET', '/de/referral-program')->filter('[data-testid="referral-earned"]')->text());
+        self::assertStringStartsWith('€2469.20', $browser->request('GET', '/en/referral-program')->filter('[data-testid="referral-earned"]')->text());
+        self::assertStringContainsString("2469,20\u{a0}€", $browser->request('GET', '/de/referral-program')->filter('[data-testid="referral-earned"]')->text());
 
         // The clicks by day are printed in the player's zone, also in one ICU may not know yet
         $browser->getContainer()->get(Connection::class)->executeStatement("UPDATE player SET timezone = 'America/Coyhaique' WHERE id = :id", ['id' => PlayerFixture::PLAYER_REGULAR]);

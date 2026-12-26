@@ -98,6 +98,9 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         $this->database()->executeStatement("UPDATE sold_swapped_item SET price = 1250, currency = 'Swiss <b>francs</b>' WHERE id = (SELECT sold_swapped_item_id FROM previously_owned_puzzle WHERE id = :id)", ['id' => $this->entryId]);
         self::assertSame("1250\u{a0}Swiss <b>francs</b>", $price());
 
+        $this->database()->executeStatement("UPDATE sold_swapped_item SET currency = 'CZK' WHERE id = (SELECT sold_swapped_item_id FROM previously_owned_puzzle WHERE id = :id)", ['id' => $this->entryId]);
+        self::assertSame("CZK\u{a0}1250", $price());
+
         $this->database()->executeStatement('UPDATE sold_swapped_item SET currency = NULL WHERE id = (SELECT sold_swapped_item_id FROM previously_owned_puzzle WHERE id = :id)', ['id' => $this->entryId]);
         self::assertSame('1250', $price(), 'none is known: a bare number, although the list has one today');
     }

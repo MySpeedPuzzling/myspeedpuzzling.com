@@ -105,7 +105,10 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
     {
         $renderer = self::getContainer()->get('twig.mime_body_renderer');
 
-        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $i => $locale) {
+        // The price as the seller's language writes it
+        $prices = ['en' => '€10', 'cs' => "10\u{A0}€", 'de' => "10\u{A0}€", 'es' => "10\u{A0}€", 'fr' => "10\u{A0}€", 'ja' => '€10'];
+
+        foreach (array_keys($prices) as $i => $locale) {
             self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET locale = :locale WHERE id = :id', ['id' => self::SELLER, 'locale' => $locale]);
             self::getContainer()->get('doctrine.orm.entity_manager')->clear();
 
@@ -119,6 +122,7 @@ final class SendListingRequestEmailHandlerTest extends KernelTestCase
 
             self::assertStringContainsString('Lighthouse at Dusk', $html, $locale);
             self::assertStringContainsString('Swap Me', $html, $locale);
+            self::assertStringContainsString($prices[$locale], $html, $locale);
             self::assertStringNotContainsString('listing_request.', $html . (string) $email->getSubject(), $locale);
         }
     }

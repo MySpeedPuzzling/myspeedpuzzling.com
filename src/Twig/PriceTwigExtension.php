@@ -10,9 +10,8 @@ use Twig\TwigFilter;
 
 /**
  * The one way a template writes a price (PriceText):
- * `{{ sale.price|price_in(sale.currency) }}` = "1200 EUR" (never broken between the two), a bare "1200" while no currency is
+ * `{{ sale.price|price_in(sale.currency) }}` = "€1200" (never broken between the two), a bare "1200" while no currency is
  * known. The currency may be a player's own words: a plain string, so Twig escapes it as any other.
- * `{{ offer.price|price_in(offer.currency, sign: true) }}` = "€1200", for a currency we know.
  */
 final class PriceTwigExtension extends AbstractExtension
 {
@@ -23,8 +22,8 @@ final class PriceTwigExtension extends AbstractExtension
         ];
     }
 
-    private static function price(int|float $price, null|string $currency, bool $sign = false): string
+    private static function price(int|float $price, null|string $currency): string
     {
-        return $sign && $currency !== null ? PriceText::withSign($price, $currency) : PriceText::of($price, $currency);
+        return PriceText::of($price, $currency);
     }
 }

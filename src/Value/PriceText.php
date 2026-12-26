@@ -7,15 +7,17 @@ namespace SpeedPuzzling\Web\Value;
 use NumberFormatter;
 
 /**
- * How a price is written: never a comma between the thousands, from 100000 a no-break space (PlainNumber); two decimals or
- * none. There are two looks, and every price a player asks for goes through one of them:
- * - `of()`: "1200 CZK", in rows and sentences; assets/plain_number.js plainPrice() writes the same
- * - `withSign()`: "€1200", "1200 €" - the currency's own sign where the reader's language puts it, on the cards of offers
+ * How a price is written, everywhere: "€1200", "1200 €", "1200 Kč" - the currency's own sign where the reader's language puts
+ * it ("CZK 1200" in a language that has none for it). Never a comma between the thousands, from 100000 a no-break space
+ * (PlainNumber); two decimals or none. assets/plain_number.js plainPrice() writes the same.
  *
- * One look for the whole site one day = one of the two calls the other.
+ * A currency the seller typed ("20 eggs & bacon", "25 CHF") stays in the seller's words, after the number.
  */
 final class PriceText
 {
+    /** The ones a seller chooses from (EditSellSwapListSettingsFormType); anything else is somebody's own words */
+    public const array WITH_SIGN = ['USD', 'EUR', 'GBP', 'CZK', 'PLN'];
+
     private const string NO_BREAK_SPACE = "\u{00A0}";
 
     /**
@@ -23,15 +25,16 @@ final class PriceText
      */
     public static function of(int|float $price, null|string $currency, null|string $locale = null): string
     {
+        if (in_array($currency, self::WITH_SIGN, true)) {
+            return self::withSign($price, $currency, $locale);
+        }
+
         $number = PlainNumber::format($price, $locale, self::decimals($price));
 
         return $currency === null || $currency === '' ? $number : $number . self::NO_BREAK_SPACE . $currency;
     }
 
-    /**
-     * @param string $currency a code ("EUR"), never a player's own words
-     */
-    public static function withSign(int|float $price, string $currency, null|string $locale = null): string
+    private static function withSign(int|float $price, string $currency, null|string $locale): string
     {
         $formatter = new NumberFormatter($locale ?? \Locale::getDefault(), NumberFormatter::CURRENCY);
         // Before the decimals: a currency brings its own number of them
@@ -45,8 +48,9 @@ final class PriceText
         }
 
         $formatted = $formatter->format($price);
+        assert(is_string($formatted));
 
-        return is_string($formatted) ? $formatted : self::of($price, $currency, $locale);
+        return $formatted;
     }
 
     private static function decimals(int|float $price): int

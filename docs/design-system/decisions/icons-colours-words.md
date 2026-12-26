@@ -162,8 +162,18 @@ something:
 
 - **What:** no comma ever, a space only from 100000; a rounded number with a plus has the space earlier: "12 500+".
 - **Why this one:** Jan's own rule from October, and his change for the rounded ones; why no comma: reason not recorded.
-- Prices too (26 December, live): "€1200" on the cards of offers, "1200 CZK" in rows and sentences, two decimals or none.
-  Whether the sign or the letters should stand everywhere is open. Prices of memberships come written from Stripe and the stores.
+- Prices too: "€1200", two decimals or none; how they are written is the next entry.
+
+### How a price is written (`pric`, 26 December, being built)
+
+- **What:** the currency's sign everywhere, where the reader's language puts it: "€25" in English, "25 €" in German, "25 Kč" in
+  Czech. A currency without a sign in that language keeps its letters: "CZK 25" in English. `Value\PriceText`, in Twig `|price_in`.
+- **Why this one:** Jan's pick on 26 December. It is the shortest, and what people saw most already (the cards of offers);
+  before, the same offer was "€25" on its card and "25 EUR" in messages and in the history.
+- **Turned down:** the letters everywhere ("25 EUR"): one meaning in every language, but longer, and every card would change;
+  mixed, as it was.
+- **Stay:** a currency the seller typed stays in the seller's words, after the number. The API and the exports give the number
+  and the code. What Stripe and the stores write themselves.
 
 ### Country names (`ctry`, 26 December, live)
 

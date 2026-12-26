@@ -1439,6 +1439,7 @@ competition_referees:
     "subject_teams": "チーム"
     "wins": "勝利"
     "solved": "完成数"
+    "puzzles": "パズル数"
     "gap": "差"
     "gap_value": "+%percent%%"
     "gap_zero": "0%"

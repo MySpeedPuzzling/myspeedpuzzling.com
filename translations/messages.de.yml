@@ -758,6 +758,7 @@ loading_place:
     "subject_teams": "Team"
     "wins": "Siege"
     "solved": "Gelöst"
+    "puzzles": "Puzzles"
     "gap": "Rückstand"
     "gap_value": "+%percent% %"
     "gap_zero": "0 %"

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
 use SpeedPuzzling\Web\Value\Revenue\StripeSubscriptionFacts;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
 
@@ -102,23 +103,25 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('3', $period->filter('[data-card="new"] [data-platform="web"]')->text());
         self::assertSame('0', $period->filter('[data-card="new"] [data-platform="ios"]')->text());
         self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
-        self::assertSame('1 500', self::text($period->filter('[data-card="revenue"] [data-platform="web"]')->text()), 'short, without Kč: three of them in half a phone\'s width');
-        self::assertSame('1 500 Kč', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
+        self::assertSame('1500', self::text($period->filter('[data-card="revenue"] [data-platform="web"]')->text()), 'short, without CZK: three of them in half a phone\'s width');
+        self::assertSame('CZK 1500', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
         self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
-        self::assertStringContainsString('After fees 1 441 Kč', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
+        self::assertStringContainsString('After fees CZK 1441', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
         self::assertStringNotContainsString('&amp;nbsp;', $period->html());
         self::assertSame('1', $period->filter('[data-card="ended"] [data-total]')->text());
 
         $now = $crawler->filter('[data-testid="revenue-now-cards"]');
         self::assertSame('1', $now->filter('[data-card="active"] [data-total]')->text(), 'renewing only - like Stripe');
         self::assertStringContainsString("+ 1 paid up but won't renew", $now->filter('[data-card="active"]')->text());
-        self::assertSame('150 Kč', self::text($now->filter('[data-card="mrr"] [data-total]')->text()), '€6 at the kept rate of 25');
+        self::assertSame('CZK 150', self::text($now->filter('[data-card="mrr"] [data-total]')->text()), '€6 at the kept rate of 25');
         self::assertSame('1', $now->filter('[data-card="trials"] [data-total]')->text());
 
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
         self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] li'), 'Stripe\'s own fee is no payment row');
+        self::assertStringContainsString('€6', $crawler->filter('[data-testid="revenue-payments"]')->text(), 'the price in the player\'s own currency');
+        self::assertSame(['New subscriptions 3', 'Payments 2'], $crawler->filter('[data-testid="revenue-lists"] [role="tab"]')->each(static fn (Crawler $tab): string => self::text($tab->text())));
         self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] li[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
@@ -126,7 +129,7 @@ final class RevenueDashboardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/admin/revenue?period=yesterday&month=2026-09');
         $this->assertResponseIsSuccessful();
         self::assertSame('September 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
-        self::assertSame('-147 Kč', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
+        self::assertSame('-CZK 147', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
 
         $crawler = $this->browser->request('GET', '/admin/revenue?month=2099-01');
         self::assertSame('Today', $crawler->filter('[data-testid="revenue-periods"] [aria-current]')->text(), 'the page opens on today');
@@ -177,7 +180,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertCount(1, $rows->eq(0)->filter('a[href$="/admin/store-subscriptions/' . $trialId . '"]'));
         self::assertCount(1, $rows->eq(1)->filter('[data-plan="yearly"]'));
         self::assertStringContainsString("won't renew", $rows->eq(1)->text());
-        self::assertStringContainsString('1 500 Kč', self::text($rows->eq(1)->text()), 'the whole year\'s price, not a month of it');
+        self::assertStringContainsString('CZK 1500', self::text($rows->eq(1)->text()), 'the whole year\'s price, not a month of it');
         self::assertSame((string) $rows->count(), $crawler->filter('[data-card="new"] [data-total]')->text(), 'the card counts the same rows');
     }
 

@@ -760,6 +760,7 @@ loading_place:
     "subject_teams": "Equipo"
     "wins": "Victorias"
     "solved": "Resueltos"
+    "puzzles": "Puzzles"
     "gap": "Diferencia"
     "gap_value": "+%percent% %"
     "gap_zero": "0 %"

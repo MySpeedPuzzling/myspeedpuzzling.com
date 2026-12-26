@@ -57,6 +57,7 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame(['You', 'Admin User', 'John Doe'], self::chipNames($crawler));
         self::assertSame('3 / 10', trim($crawler->filter('[data-testid="comparison-cap"]')->text()));
         self::assertCount(3, $crawler->filter('[data-testid="comparison-league-row"]'));
+        self::assertSame(['#', 'Player', 'Wins', 'Solved', 'Gap'], self::leagueColumns($crawler));
         self::assertCount(0, $crawler->filter('[data-testid="comparison-head-to-head"]'));
         self::assertCount(1, $crawler->filter('[data-testid="comparison-view-switch"]'));
         // Table by default; the pair picker only where the pair matters (lead/lag sort, charts) - not above the list
@@ -157,6 +158,8 @@ final class ComparisonControllerTest extends WebTestCase
         self::assertSame('first', $crawler->filter('[name="comparison-times"][checked]')->attr('value'));
         self::assertSame(['', 'first', 'second', 'third', 'repeats'], $crawler->filter('[name="comparison-times"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value')));
         self::assertStringContainsString('First tries', $crawler->filter('[data-testid="comparison-league"]')->text());
+        // It counts the puzzles with a first try, not every solved one
+        self::assertSame(['#', 'Player', 'Wins', 'Puzzles', 'Gap'], self::leagueColumns($crawler));
         self::assertStringContainsString('times=first', (string) $crawler->filter('[data-testid="comparison"]')->attr('data-comparison-page-url-value'));
     }
 
@@ -557,6 +560,16 @@ final class ComparisonControllerTest extends WebTestCase
     {
         return $crawler->filter('[data-testid="comparison-chip"] .cmp-chip__name')->each(
             static fn (Crawler $name): string => trim($name->text()),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function leagueColumns(Crawler $crawler): array
+    {
+        return $crawler->filter('[data-testid="comparison-league"] thead th')->each(
+            static fn (Crawler $column): string => trim($column->text()),
         );
     }
 

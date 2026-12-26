@@ -4,6 +4,9 @@
 // every page. Elsewhere a label is _label.html.twig, a notice _notice.html.twig
 
 .moderators-page {
+    // <code>: Bootstrap's pink is too light on a grey ground
+    --#{$prefix}code-color: #{$gray-900};
+
     .btn-success {
         @include green-button;
 

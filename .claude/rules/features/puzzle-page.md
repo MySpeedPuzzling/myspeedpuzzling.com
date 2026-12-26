@@ -36,11 +36,13 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 - **My card first** (Jan, 2026-12-26; doc "My card first"): prediction, my best, my times in one card (`.puzzle-me`), then
   `.puzzle-more` (chips and what they open), then `.puzzle-everybody`. The card's three parts keep **one order in the markup**
   (my best, `#puzzle-estimate`, my times), the look sorts them by class: a part that moves in the markup loses the prediction at
-  the next re-render. Below 992 px `display: contents` + `order` sort the page: a new block goes into one of these boxes.
+  the next re-render - and so does a card whose id comes and goes: `#puzzle-me` in every render, `#my-times` inside. Below 992 px `display: contents` + `order` sort the page: a new block goes into one of these boxes.
 - **My place** (`$myPlace`, `$everybodyCount`) is counted before the filters over the people of the list; `$myRank` is the
   place in what is shown. Nothing outside `#puzzle-estimate` may read `estimateCard` (null on every re-render): what is needed
   later is a LiveProp set in `startWithTheCard()`, and only for a member (`$ownBestOutlook`).
-- **One to four times: only the list** (`hasFewTimes()`); a test that needs a chart, numbers or filters seeds a fifth.
+- **What is free stands before a lock**: without a membership and a time of their own everybody's numbers (a few times: the list) lead.
+  Their switch is there only where a pair or a team has a result (`hasSwitch()`), and only-pairs puzzles open on Pair (first render only).
+- **One to four times: only the list** (`hasFewTimes()`, `hasNumbers()` for what a filter leaves); a test that needs a chart, numbers or filters seeds a fifth.
 - **"Used at" in the Details**: `GetPuzzleSummary`'s lines, then the names of tags with no public event (`tag.competition is
   null`). Never "every tag without a line": an event that keeps the puzzle secret has none on purpose.
 - Links on the page are dark and underlined; a trait is `puzzle_trait` (grey `_progress`), its figure stays beside its words.

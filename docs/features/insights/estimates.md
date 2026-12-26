@@ -18,8 +18,8 @@ tab → "Image prediction" (option C, mobile first). Gates: [`image-estimate-gat
 Free players: the puzzle page shows the shared lock "Your time for this puzzle" (`MembersOnlyFeature::Prediction`,
 docs/features/membership-page.md "How a lock looks"; opens `#membersExclusiveModal`); every other
 surface stays as it is today (its own lock where it has one: the list's locked difficulty icon, the Picker's locked
-prediction row). Members who switched time predictions off: a note with the settings link on the puzzle page, nothing
-on lists. Guests: nothing.
+prediction row). Members who switched time predictions off: a line with the settings link at the end of the puzzle
+page's Insights panel, nothing on its card or on lists. Guests: nothing.
 
 Pairs and teams: the same card, lines and sheet show a line-up's estimate when the member picks one (the switch on the
 puzzle page, "Estimates for" on lists) - `docs/features/pair-team-predictions/README.md` "As built: steps 4-5". A list
@@ -34,7 +34,7 @@ under it. Before, the card had tabs of its own and the two could disagree.
   only. The box around it, `#puzzle-estimate`, is `data-live-ignore`: a filter, "Show more" or another tab of the times never
   touches or rebuilds the card. Only the part under the card dims while the times load.
 - **The times open on the card's tab** (`LineUpKind::timesCategory()`; which tab that is: pair-team-predictions/README.md
-  "Which tab opens"). A guest, a free player and a member who switched predictions off start on Solo.
+  "Which tab opens"). A guest and a free player start on Solo, or on the kind that has times when Solo has none; a member who switched predictions off on Solo.
 - **A tap does two things**: the Live action re-renders the times, and the same button sends a form into the card's frame
   (`ChangeEstimateCardTabController`, which remembers the tab). Where the card knows no kinds the buttons only change the times.
 - A tab without results can be opened when the card has kinds (it may have a prediction, or say how to get one);

@@ -83,7 +83,8 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $page->filter('[data-testid="estimate-card-locked"]'));
         self::assertCount(0, $page->filter('[data-testid="estimate-card-tabs"], [data-testid="estimate-card-line-up"]'));
-        self::assertSame(['solo'], $this->openTimes($page), 'the times start on Solo as well');
+        self::assertCount(0, $page->filter('.puzzle-category-types'), 'only Solo has results, nothing to switch to');
+        self::assertStringContainsString('"category":"solo"', (string) $page->filter('[data-live-name-value="PuzzleTimes"]')->attr('data-live-props-value'), 'the times start on Solo as well');
         self::assertSame(0, $this->statementsWith($browser, self::FAKE));
 
         $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/line-ups?kind=pair');

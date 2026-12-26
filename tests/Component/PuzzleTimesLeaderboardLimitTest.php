@@ -38,6 +38,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testOnlyTheTopRowsAreRenderedWhileStatisticsDescribeTheWholeLeaderboard(): void
     {
         $client = self::createClient();
+        $this->seedPairs(PuzzleFixture::PUZZLE_500_01, 1);
 
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500, limit: 2)->render()->crawler();
 
@@ -121,11 +122,12 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         // Later the kind is the viewer's own choice
         self::assertSame(['Solo'], $this->openKind($component->call('changeResultsCategory', ['category' => 'solo'])->render()->crawler()));
 
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_9000;
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
-        self::assertSame(['Pair'], $this->openKind($this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_9000, 9000)->render()->crawler()));
+        self::assertSame(['Pair'], $this->openKind($client->request('GET', $url)));
 
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertSame(['Solo'], $this->openKind($this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_9000, 9000)->render()->crawler()), 'The kind of the card');
+        self::assertSame(['Solo'], $this->openKind($client->request('GET', $url)), 'The kind of the card');
     }
 
     /**
@@ -656,6 +658,7 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     public function testChromeIsKeptOutOfSearchSnippets(): void
     {
         $client = self::createClient();
+        $this->seedPairs(PuzzleFixture::PUZZLE_500_01, 1);
 
         $crawler = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_500_01, 500, limit: 2)->render()->crawler();
 

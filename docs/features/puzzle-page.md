@@ -43,16 +43,25 @@ and questions are named by `_part_head`; on a phone the last one's name is only 
 
 Jan chose it on 2026-12-26: what is likely for me, my best and all my times in one card, right under the switch. The levels:
 
-| | Member | Without a membership | Guest |
-|---|---|---|---|
-| First screen of a phone | the prediction, my best with my place | my best with my place, all my times | Fastest, Median, Average |
-| Short scroll | all my times; Insights, tips, Details; everybody's times | the locked prediction; the same | "Sign in to add your own time …"; Insights, Details; everybody's times |
-| One tap | each of my times with its day and pencil, my chart; what the prediction rests on; the filters | each of my times; the membership | a result |
+| | Member | Without a membership, solved | Without a membership, not solved | Guest |
+|---|---|---|---|---|
+| First screen of a phone | the prediction, my best with my place | my best with my place, all my times | Fastest, Median, Average | Fastest, Median, Average |
+| Short scroll | all my times; Insights, tips, Details; everybody's times | the locked prediction; the same | the locked prediction; the same | "Sign in to add your own time …"; Insights, Details; everybody's times |
+| One tap | each of my times with its day and pencil, my chart; what the prediction rests on; the filters | each of my times; the membership | the membership | a result |
+
+**What is free stands before a lock.** Where nothing of the viewer's is there to show, everybody's numbers lead (`.puzzle-first`)
+and do not stand again with the list; with a few times the list itself leads (`.puzzle-everybody--leads`), then the line about
+signing in or the lock, then the chips.
+
+**The switch** is there for members always, as they have a prediction for each kind. For everybody else only where a pair or a team
+has a result (`hasSwitch()`): with Solo only, or nobody, it would switch nothing. Where only pairs or only teams have a time their list
+comes up (Pair first), at the page's own render only: later the kind is the viewer's choice.
 
 **The card** (`.puzzle-me`, `components/PuzzleTimes.html.twig`, `_puzzle-me.scss`) has three parts, always in this order in the
 page: my best, the prediction (`#puzzle-estimate`, `data-live-ignore`), my times. **How they follow each other is CSS only**, by the
 card's classes: the prediction first; my best first where no better time is expected (`--own-leads`, the green box); the locked
-prediction last (`--locked`). Moving the parts in the markup instead would make a re-render lose the prediction. From 992 px my
+prediction last (`--locked`). The card is one `#puzzle-me` in every render; "Solved 3×" jumps to `#my-times` inside it. An id
+that comes and goes with the viewer's results makes the re-render take it for another card. Moving the parts in the markup instead would make a re-render lose the prediction. From 992 px my
 best and my times stand left, the prediction right (`--two`).
 
 - **My place is counted among everybody** (`$myPlace` of `$everybodyCount`), over the same people as the list and before its
@@ -62,7 +71,9 @@ best and my times stand left, the prediction right (`--two`).
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
   sentence about the collection, are in the window a tap opens - the one of the lists.
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
-  row above them. Nothing of the viewer's and nothing to predict: no card.
+  row above them. Where there is nothing to predict from, these and my best come first and "Not enough data …" stands under them
+  (Solo, `--own-first`; on Pair and Team the line-up's name leads).
+- Predictions switched off: no part for them, one quiet line at the end of the Insights panel. Nothing of the viewer's either: no card.
 
 **The order on a phone and a tablet** (`_puzzle-page-head.scss`, below 992 px): head, switch, my card (a guest: the numbers and the
 line about signing in), the box `.puzzle-more` (the chips, what they open, the moderators' row, the hint about what the puzzle
@@ -70,7 +81,8 @@ misses), everybody's times, in the apps the tips and questions. The two columns 
 and `order` sorts their parts; the markup is the same on every width. The hint is one include (`puzzle/_improvement_hint`).
 
 **A few times**: with one to four of them (`PuzzleTimes::MANY_TIMES` = 5, counted before the filters) there is only the list - no
-median, average, filters or chart. A filter that is on keeps its pills, so there is always a way out.
+median, average, filters or chart. A filter that leaves so few does the same (`hasNumbers()`), but it keeps its pills, so there is
+always a way out.
 
 **Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
 guest gets no filters. Without a membership the chart is a low locked card.

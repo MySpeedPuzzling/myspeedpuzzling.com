@@ -37,7 +37,7 @@ final class PuzzleDetailLeaderboardTest extends WebTestCase
         self::assertStringNotContainsString($slowestSolver, (string) $browser->getResponse()->getContent());
 
         // ...but still counted and reachable, through buttons only
-        self::assertStringContainsString('Solo 101', $crawler->filter('.puzzle-category-types')->text());
+        self::assertSame('101 times', $crawler->filter('[data-testid="times-title"]')->text());
         self::assertSame('Show 1 more', trim($crawler->filter('button[data-live-action-param="showMore"]')->text()));
         self::assertSame('100 of 101', trim($crawler->filter('.show-more [data-show-more-count]')->text()));
     }

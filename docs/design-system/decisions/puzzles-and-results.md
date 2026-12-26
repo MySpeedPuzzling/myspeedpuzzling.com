@@ -55,6 +55,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   needed on the first screen, after a short scroll, or behind one or two taps (1).
 - **Why this one:** Jan's wish above, drawn; why the short one, reason not recorded. Ours: without the title my best begins on the
   first screen, and the bar says "Likely for you" itself.
+- **What is free stands before a lock:** without a membership and without a time of their own people get everybody's numbers, then the
+  locked prediction. Reason: ours.
+- **A switch with only Solo behind it** is not shown to people without a membership. Reason: ours, it would switch nothing. A guest's
+  small puzzle was drawn that way.
 - **Lost:** Insights, tips and Details are one short scroll lower; what the prediction rests on waits behind a tap.
 - **Turned down:** the same with the title "Most likely for you" (it says nearly the same as the bar, and my best slips under the
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place

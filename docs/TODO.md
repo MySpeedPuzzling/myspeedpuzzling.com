@@ -75,6 +75,12 @@ that would otherwise be forgotten. Newest section on top.
 ## Puzzle page (`docs/features/puzzle-page.md` "My card first", 2026-12-26)
 - [ ] A result of one's own that waits for its verification is said nowhere in one's card, only a missing place hints at it. It was in the drawing's table, not in a picture
 - [ ] `.lb-mine` and `.lb-relax-faces` in `_leaderboard.scss` have no user left, and `.my-attempts-fold` there is undone by `_puzzle-me.scss`: remove all three with the next change of the standings embed (it shares the file)
+- [ ] Below 992 px the order is CSS only: Tab and screen readers go head, chips, then back up to the switch, the card and the list (one jump back). The chips
+  would have to stand inside the Live component, between the card and the list, where a re-render touches their open panels. `reading-flow: flex-visual`
+  does not help, the parts stand in `display: contents` boxes (tried in Chrome 159)
+- [ ] No result of one's own in Solo, but one in a pair or a team: say it in the place of "my best" ("Your result", pair icon, "In a pair · 25:10"), a tap switches the kind
+- [ ] Without a membership a puzzle where only pairs have a time opens on Pair; a relax or unfinished solo result of one's own then waits behind the Solo tab
+- [ ] "Pending proposal" into the Details for players (a moderator keeps it in the head), together with the new place of "Help improve this puzzle"
 - [ ] The hint "Help improve this puzzle" goes on asking after a suggestion was sent, although the page knows that one waits: with the part that builds its new place
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)

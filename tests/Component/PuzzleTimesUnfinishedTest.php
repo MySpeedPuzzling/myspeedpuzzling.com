@@ -40,6 +40,8 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
     public function testUnfinishedResultsFollowEveryRankedRowWithMostPiecesFirst(): void
     {
         $this->seedSoloResults();
+        // The switch is there for a guest because a pair has a result too
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, 555, puzzlers: [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE]);
 
         $html = $this->render('solo');
 
@@ -170,6 +172,8 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
     public function testThePuzzleWithoutUnfinishedResultsRendersAsBefore(): void
     {
+        // A member has the switch with its counts on every puzzle
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $html = $this->render('solo');
 
         self::assertStringNotContainsString('data-testid="unfinished', $html);

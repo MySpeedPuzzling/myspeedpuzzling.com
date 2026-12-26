@@ -124,11 +124,13 @@ final class PuzzleTimesDistributionChartTest extends WebTestCase
 
     public function testMyPairsOnlyFeedsThePairChart(): void
     {
-        // PUZZLE_1000_01 has one fixture pair and three more; the viewer adds two of their own
+        // PUZZLE_1000_01 has one fixture pair and three more; the viewer adds five of their own
         $client = self::createClient();
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
         $this->addPairTime('auth0|stripe005', ['#admin'], PuzzleFixture::PUZZLE_1000_01);
-        $this->addPairTime('auth0|stripe005', ['Grandma'], PuzzleFixture::PUZZLE_1000_01);
+        foreach (['Grandma', 'Grandpa', 'Aunt Mary', 'Uncle Joe'] as $partner) {
+            $this->addPairTime('auth0|stripe005', [$partner], PuzzleFixture::PUZZLE_1000_01);
+        }
         $this->seedPairs(PuzzleFixture::PUZZLE_1000_01, 3);
 
         $component = $this->createLiveComponent('PuzzleTimes', [
@@ -138,9 +140,9 @@ final class PuzzleTimesDistributionChartTest extends WebTestCase
         ], $client);
         $component->setRouteLocale('en');
 
-        // Six pairs and then the viewer's two: the ranking, one bar per row
-        self::assertCount(6, self::chartData($component->render()->crawler())['labels']);
-        self::assertCount(2, self::chartData($component->set('onlyMyTeams', true)->render()->crawler())['labels']);
+        // Nine pairs and then the viewer's five: the ranking, one bar per row
+        self::assertCount(9, self::chartData($component->render()->crawler())['labels']);
+        self::assertCount(5, self::chartData($component->set('onlyMyTeams', true)->render()->crawler())['labels']);
     }
 
     public function testBarPerRowChartLeavesOutHiddenPlayersAndCarriesTheMarkersAndSummary(): void

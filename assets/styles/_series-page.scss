@@ -59,9 +59,7 @@
     gap: 0 .875rem;
     margin-bottom: 1.75rem;
     padding: 1rem;
-    border: 1px solid $ev-line;
-    border-radius: 14px;
-    background: linear-gradient(180deg, $ev-coral-soft, $white 75%);
+    @include white-card;
 
     > .ev-leaf {
         grid-area: leaf;
@@ -74,27 +72,15 @@
     }
 }
 
-.ev-next-online {
-    background: linear-gradient(180deg, $ev-sky-soft, $white 75%);
-}
-
 .ev-next-main {
     grid-area: main;
     min-width: 0;
 }
 
-.ev-next-eyebrow {
-    margin: 0 0 .125rem;
-    color: $ev-coral-ink;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .09em;
-    line-height: 1.4;
-    text-transform: uppercase;
-
-    .ev-next-online & {
-        color: $ev-sky-ink;
-    }
+.ev-next-label {
+    margin: 0 0 .25rem;
+    font-size: 1rem;
+    line-height: 1.25;
 }
 
 .ev-next-title {

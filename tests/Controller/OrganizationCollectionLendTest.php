@@ -187,7 +187,7 @@ final class OrganizationCollectionLendTest extends WebTestCase
             ['#PLAYER1' => PlayerFixture::PLAYER_REGULAR_NAME, 'Olaf Withoutaccount' => 'Olaf Withoutaccount', '#PLAYER2' => '#PLAYER2', 'Wanda Withoutaccount' => 'Wanda Withoutaccount'],
             $this->offered($browser, 'Lent to before'),
         );
-        self::assertArrayNotHasKey('#PLAYER1', $this->offered($browser, 'Favourites'));
+        self::assertArrayNotHasKey('#PLAYER1', $this->offered($browser, 'People you follow'));
 
         $this->database()->executeStatement(
             'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ')',

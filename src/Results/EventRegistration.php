@@ -73,6 +73,12 @@ readonly final class EventRegistration
         return $this->availability === RegistrationAvailability::Open;
     }
 
+    /** Open, and where people choose their rounds, with a round to choose - "Registration" at the top is coral only then */
+    public function canRegister(): bool
+    {
+        return $this->isOpen() && ($this->choice === null || $this->choice->offeredCount() > 0);
+    }
+
     public function isRegistered(): bool
     {
         return $this->playerStatus !== null;

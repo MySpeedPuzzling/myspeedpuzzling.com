@@ -61,14 +61,14 @@ final class OpenMyCompetitionPageTest extends WebTestCase
         self::assertItIsTheHeadersFirstAndTheOnlySolidButton($browser->request('GET', self::PAGE));
         $this->connection($browser)->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
 
-        // Over: the header's "Add my time" is
+        // Over: the header's "Add a time" is
         $this->connection($browser)->executeStatement(
             'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " - interval '3 days', date_to = " . TestClock::SQL_NOW . " - interval '2 days' WHERE id = :id",
             ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
         );
         $crawler = $browser->request('GET', self::PAGE);
         self::assertCount(1, $crawler->filter('#taking-part ' . self::BUTTON));
-        self::assertSame(['Add my time'], self::solidButtons($crawler));
+        self::assertSame(['Add a time'], self::solidButtons($crawler));
 
         // ... but not while their round still runs: whoever lost the tab finds the way back at once
         $this->startTheRound($browser);

@@ -209,8 +209,8 @@ final class PairsAndTeamsControllerTest extends WebTestCase
         self::assertStringContainsString('No time together yet', $card->text());
         self::assertCount(1, $card->filter('form[action$="/delete"]'));
 
-        // "Add time": the form opens with the team chosen
-        $crawler = $browser->click($card->selectLink('Add time')->link());
+        // "Add a time": the form opens with the team chosen
+        $crawler = $browser->click($card->selectLink('Add a time')->link());
         $this->assertResponseIsSuccessful();
         self::assertSame(
             ['#ADMIN', 'Grandma'],

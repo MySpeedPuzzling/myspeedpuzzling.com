@@ -23,6 +23,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** coral only in the card: always the one that really does it, but at the top nothing calls you to register.
   As before: two coral ones and an orange one, and the top one stayed coral even when you were registered.
 
+### "Registration" while nobody can register (`regc`, 26 December, being built)
+
+- **What:** the same word at the same place, only white: before registration opens, after it closes, and where no round is
+  on offer. On the day it opens it turns coral. The series' next date too, for events online and in person.
+- **The problem:** always coral, it called you to do something you could not do yet, or any more.
+- **Why this one:** ours. Coral then always means: you can do it now. The button stays, because the card it leads to says when
+  registration opens.
+- **Turned down:** coral all the time, as before.
+
 ### A button that deletes (`del`, 23 December, live)
 
 - **What:** white with red words.
@@ -45,6 +54,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   "Show more", and flash white in the apps.
 - **Turned down:** always ask (tidying a long wishlist means a question each, and then people say yes without reading); never
   ask (the message is gone after ten seconds, and a second removal hides the first Undo).
+
+### Start and Stop of the stopwatch (`swc`, 26 December, being built)
+
+- **What:** Start green, Stop red as before, both darker (`$success-button`, `$danger-button`): the two colours of the drawing
+  he picked. Your own stopwatch only: the pages of an online event and the organisers' round stopwatch follow in March.
+- **The problem:** the white word was hard to read, 1.9 to 1 on the light green (now 4.6) and 3.5 to 1 on the pink red (now 5.6),
+  which is also close to our coral.
+- **Why this one:** ours. You know what a tap will do before you read the word.
+- **Turned down:** Start coral, Stop dark: the colour no longer says go or stop. As before: two strong colours of their own, with
+  a hard-to-read word.
+
+### Reset of the stopwatch (`rst`, 26 December, being built)
+
+- **What:** Reset asks first, in our own window on the web, in the system's box in the apps, with the same words.
+- **The problem:** on the web the measured time was gone with one tap, with no way to get it back. The apps asked already.
+- **Why this one:** ours. A time can't be lost by mistake (11), and the website and the apps do the same.
+- **Turned down:** no question on the web, as before: one tap less every time you reset.
 
 ### The list behind ⋯ (`dots`, `ddots`, 23 December, live on the web, the phones' own menus come with a new app version)
 

@@ -30,8 +30,8 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-favorites/' . PlayerFixture::PLAYER_WITH_FAVORITES);
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#fp-favorites-title', 'Your favorites');
-        self::assertSelectorTextContains('#fp-followers-title', 'Who has you in favorites');
+        self::assertSelectorTextContains('#fp-favorites-title', 'People you follow');
+        self::assertSelectorTextContains('#fp-followers-title', 'People who follow you');
 
         // Ordered by name: "Admin User" before "John Doe"
         self::assertSame(['Admin User', 'John Doe'], $crawler->filter('section[aria-labelledby="fp-favorites-title"] .player-line__name')->each(
@@ -39,11 +39,11 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         ));
 
         // Nobody has Michael in favorites
-        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Puzzlers who add you to their favorites will be here');
+        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'People who follow you will be here');
 
         // Personal, never indexed, and its head does not speak about "somebody's" favorites
         self::assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertStringStartsWith('Your favorite puzzlers', $crawler->filter('title')->text());
+        self::assertStringStartsWith('People you follow', $crawler->filter('title')->text());
         self::assertStringNotContainsString('Michael Johnson', (string) $crawler->filter('meta[name="description"]')->attr('content'));
     }
 
@@ -181,7 +181,7 @@ final class PlayerFavoritePuzzlersControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.fp-list'));
         self::assertSelectorTextContains('section[aria-labelledby="fp-favorites-title"]', 'Who would you like to follow?');
         self::assertSelectorExists('section[aria-labelledby="fp-favorites-title"] a[href="/en/puzzlers"]');
-        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'Puzzlers who add you to their favorites will be here');
+        self::assertSelectorTextContains('section[aria-labelledby="fp-followers-title"]', 'People who follow you will be here');
     }
 
     private function ownPage(KernelBrowser $browser, string $playerId): Crawler

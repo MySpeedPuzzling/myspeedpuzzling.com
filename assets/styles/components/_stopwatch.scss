@@ -204,6 +204,26 @@
     .btn-lg {
         min-width: 160px;
     }
+
+    // Start
+    .btn-success {
+        --#{$prefix}btn-bg: #{$success-button};
+        --#{$prefix}btn-border-color: #{$success-button};
+        --#{$prefix}btn-hover-bg: #{$success-ink};
+        --#{$prefix}btn-hover-border-color: #{$success-ink};
+        --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
+        --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+    }
+
+    // Stop
+    .btn-danger {
+        --#{$prefix}btn-bg: #{$danger-button};
+        --#{$prefix}btn-border-color: #{$danger-button};
+        --#{$prefix}btn-hover-bg: #{shade-color($danger-button, 15%)};
+        --#{$prefix}btn-hover-border-color: #{shade-color($danger-button, 15%)};
+        --#{$prefix}btn-active-bg: #{shade-color($danger-button, 30%)};
+        --#{$prefix}btn-active-border-color: #{shade-color($danger-button, 30%)};
+    }
 }
 
 // After Stop (R4-7, stopwatch.html.twig): one column - "Completed! Add time" first and biggest, Continue second, Reset a
@@ -335,6 +355,15 @@
     border-radius: 50%;
     font-size: 1.125rem;
     box-shadow: none !important;
+
+    &.btn-outline-danger {
+        --#{$prefix}btn-color: #{$danger-button};
+        --#{$prefix}btn-border-color: #{$danger-button};
+        --#{$prefix}btn-hover-bg: #{$danger-button};
+        --#{$prefix}btn-hover-border-color: #{$danger-button};
+        --#{$prefix}btn-active-bg: #{shade-color($danger-button, 15%)};
+        --#{$prefix}btn-active-border-color: #{shade-color($danger-button, 15%)};
+    }
 }
 
 .stopwatch-shelf-delete {

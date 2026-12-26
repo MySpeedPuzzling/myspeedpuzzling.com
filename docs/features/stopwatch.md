@@ -90,6 +90,7 @@ The rule: **the moment of the tap is the time**, and the screen never waits for 
   change once from a hidden live region (`syncAnnounce`): "Not sent yet.", then "Saved" - never the countdown or each
   retry. "Try now" is a pill with a 44px tap area; the line is `$gray-700`, "Saved" dark green (item 07). "Completed! Add time" sends what waits first (the add form reads the server's time); offline it says
   the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
+- Reset asks first everywhere: the site's question on the web, the system's box in the apps (`assets/question.js`).
 - Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
 - Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
   worker) - the taps are safe in the outbox and sent when the page is opened again online.

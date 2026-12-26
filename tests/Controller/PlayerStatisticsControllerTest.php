@@ -153,7 +153,7 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-statistics/' . DuplicateResultsFixture::PLAYER_TWINS . '?month=10&year=2026');
 
         $this->assertResponseIsSuccessful();
-        self::assertStringNotContainsString('Log your first puzzle', $crawler->text());
+        self::assertStringNotContainsString('Add your first time', $crawler->text());
         self::assertGreaterThan(0, $crawler->filter('a[href="/en/puzzle-add"]')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), 'Add a time'))->count());
     }
 

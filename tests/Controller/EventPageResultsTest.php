@@ -167,7 +167,7 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame(['Final standings'], $solid());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertSame(['Add my time'], $solid());
+        self::assertSame(['Add a time'], $solid());
 
         // Of several standings none is the main one
         PublishedStanding::insert($database, EventsPageFixture::EDITION_SPRINT_SEASON, 'pairs', 'Pairs', 'duo', $rounds);

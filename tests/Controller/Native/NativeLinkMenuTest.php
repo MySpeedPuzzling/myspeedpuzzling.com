@@ -158,7 +158,7 @@ final class NativeLinkMenuTest extends WebTestCase
             $actions = json_decode((string) $link->attr('data-native-link-menu-actions'), true, flags: JSON_THROW_ON_ERROR);
 
             self::assertSame([
-                ['title' => 'Add solving', 'url' => "/en/puzzle-add/{$puzzleId}", 'icon' => 'add'],
+                ['title' => 'Add a time', 'url' => "/en/puzzle-add/{$puzzleId}", 'icon' => 'add'],
                 ['title' => 'Stopwatch', 'url' => "/en/puzzle-stopwatch/{$puzzleId}", 'icon' => 'stopwatch'],
             ], $actions);
         }

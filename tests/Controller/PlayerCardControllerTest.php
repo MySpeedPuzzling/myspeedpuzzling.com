@@ -270,7 +270,7 @@ final class PlayerCardControllerTest extends WebTestCase
 
         $crawler = $this->card($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $favorite = $crawler->filter('a.players-card-favorite');
-        self::assertSame('Add to favorites', $favorite->attr('aria-label'));
+        self::assertSame('Follow', $favorite->attr('aria-label'));
         self::assertNull($favorite->attr('data-turbo-frame'), 'Stays in the frame');
         $href = (string) $favorite->attr('href');
         self::assertSame('/en/add-player-to-favorites/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return=' . $cardPath, rawurldecode($href));
@@ -280,14 +280,14 @@ final class PlayerCardControllerTest extends WebTestCase
         self::assertResponseRedirects($cardPath);
         $crawler = $browser->followRedirect();
         self::assertStringStartsWith('<turbo-frame id="player-card">', trim((string) $browser->getResponse()->getContent()));
-        self::assertCount(1, $crawler->filter('a.players-card-favorite.is-on[aria-label="Remove from favorites"]'));
-        self::assertStringContainsString('added the puzzler to your list of favorites', $crawler->filter('.players-card-notice[role="status"]')->text());
+        self::assertCount(1, $crawler->filter('a.players-card-favorite.is-on[aria-label="Unfollow"]'));
+        self::assertStringContainsString('You follow this puzzler now', $crawler->filter('.players-card-notice[role="status"]')->text());
 
         // And out again
         $browser->request('GET', (string) $crawler->filter('a.players-card-favorite')->attr('href'), server: ['HTTP_TURBO_FRAME' => self::FRAME]);
         $crawler = $browser->followRedirect();
         self::assertCount(0, $crawler->filter('a.players-card-favorite.is-on'));
-        self::assertStringContainsString('is no longer in your favorites', $crawler->filter('.players-card-notice')->text());
+        self::assertStringContainsString('You no longer follow', $crawler->filter('.players-card-notice')->text());
     }
 
     public function testCompareAddsInsideTheFrame(): void

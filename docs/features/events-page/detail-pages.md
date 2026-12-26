@@ -144,7 +144,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 - **Row text**: the edition's name and the session's round name ("Season One · Sprint 3"), else the edition name;
   under it the place (in person) and the start time in the event's zone - one line of facts; a time that does not fit
   beside a long address goes to the next line as a whole; tags as on the events page.
-- **Next card**: the first live session, else the first upcoming one. Leaf, "Next" eyebrow, title, place or Online and
+- **Next card**: the first live session, else the first upcoming one. A white card: leaf, label "Next", title, place or Online and
   the time, the countdown (or the full date beyond 30 days), "I'm going" / "✓ You're going" / the registration state
   and "Registration ↗". It links the edition page (a session: `#round-<id>`).
 - **Ongoing**: spans over 31 days their rounds do not define, while they run (the events page rule) - never "Live",

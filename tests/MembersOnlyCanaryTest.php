@@ -329,7 +329,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
             self::assertStringNotContainsString($outlook, $html, $viewer);
             self::assertCount(0, $crawler->filter('[data-outlook], [data-testid="estimate-card-own-best"], [data-testid="estimate-card-more"]'), $viewer);
             self::assertEqualsCanonicalizing($expected, $crawler->filter('[data-members-glass]')->each(static fn (Crawler $lock): string => (string) $lock->attr('data-members-glass')), $viewer);
-            self::assertCount(count($expected), $crawler->filter('.members-glass--low'), "{$viewer}: low cards, the page's one button is \"Add solving\"");
+            self::assertCount(count($expected), $crawler->filter('.members-glass--low'), "{$viewer}: low cards, the page's one button is \"Add a time\"");
         }
     }
 

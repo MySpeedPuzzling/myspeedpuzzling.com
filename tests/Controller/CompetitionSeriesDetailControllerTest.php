@@ -291,7 +291,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
     }
 
     /**
-     * "Add my time" (P27): a series pick - signed in, a publicly visible series, unless every dated edition is still to
+     * "Add a time" (P27): a series pick - signed in, a publicly visible series, unless every dated edition is still to
      * come: a series without editions or with undated ones only offers it too (H13)
      */
     public function testAddMyTimeUnlessEveryDatedEditionIsStillToCome(): void
@@ -310,7 +310,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
 
         foreach ([$started, $undated, $empty] as $seriesId) {
             $guest = $browser->request('GET', $this->seriesUrl($seriesId));
-            self::assertCount(0, $guest->filter('[data-series-add-time]'), 'guests get no "Add my time"');
+            self::assertCount(0, $guest->filter('[data-series-add-time]'), 'guests get no "Add a time"');
         }
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -325,7 +325,7 @@ final class CompetitionSeriesDetailControllerTest extends WebTestCase
     }
 
     /**
-     * A series without editions is first class (H13): its page says so - no filter bar; "Add my time" is offered, a time
+     * A series without editions is first class (H13): its page says so - no filter bar; "Add a time" is offered, a time
      * of it is a result of the series
      */
     public function testASeriesWithoutEditionsSaysSo(): void

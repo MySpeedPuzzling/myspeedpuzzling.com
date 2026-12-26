@@ -36,7 +36,7 @@ final class SeriesPageUiTest extends WebTestCase
         $next = $crawler->filter('[data-series-next]');
         self::assertCount(1, $next);
         self::assertSame(EventsPageFixture::EDITION_SPRINT_SEASON, $next->attr('data-series-edition'));
-        self::assertSame('Next', trim($next->filter('h2')->text()));
+        self::assertSame('Next', trim($next->filter('h2 .label-pill--you')->text()));
 
         $title = $next->filter('a.ev-next-title');
         self::assertSame('Season One · Sprint 3', trim($title->text()));

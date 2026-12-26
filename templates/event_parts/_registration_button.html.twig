@@ -1,14 +1,15 @@
 {#
     The button that leads to the registration card of an event that manages registration - the event's header
     (_going_action.html.twig) and the series page's Next card (series/_next.html.twig). "Registration" is coral like the
-    card's own button, because both are the same step (DESIGN.md, The One Button Rule); who is in gets a white "✓ Registered"
-    or "On the waitlist" with its hourglass.
-    Variables: step (RegistrationStep), href, quiet (optional: something else is the coral button of the page now)
+    card's own button, because both are the same step (DESIGN.md, The One Button Rule), and white while nobody can register:
+    not open yet, closed. Who is in gets a white "✓ Registered" or "On the waitlist" with its hourglass.
+    Variables: step (RegistrationStep), open (somebody new can register now), href,
+    quiet (optional: something else is the coral button of the page now)
 #}
 {%- if step.value == 'waitlisted' -%}
     <a class="btn btn-outline-secondary" href="{{ href }}">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'event_detail.going.on_waitlist'|trans }}</a>
 {%- elseif step.value == 'registered' -%}
     <a class="btn btn-outline-secondary" href="{{ href }}"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'event_detail.going.registered'|trans }}</a>
 {%- else -%}
-    <a class="btn {{ (quiet ?? false) ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ href }}">{{ 'event_detail.going.registration'|trans }}</a>
+    <a class="btn {{ open and not (quiet ?? false) ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ href }}">{{ 'event_detail.going.registration'|trans }}</a>
 {%- endif -%}

@@ -45,7 +45,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         // Unnamed: thousands of near-identical pages are nothing for a search engine
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         // Stats are for members
-        self::assertStringNotContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
+        self::assertStringNotContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
     }
 
     public function testNamedTeamIsTitledByItsNameAndIndexable(): void
@@ -75,7 +75,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         // on top of what every signed-in page runs (account, profile, header badges)
         $this->assertQueryCountAtMost($browser, 9, 'Team page');
 
-        self::assertStringContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
+        self::assertStringContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
         self::assertStringContainsString('Grandma', $crawler->filter('[data-testid="team-members"]')->text());
         self::assertCount(1, $crawler->selectLink('Add a time'));
     }
@@ -95,7 +95,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-testid="team-times"] tbody tr'));
         self::assertCount(1, $crawler->filter('[data-testid="team-times"] [data-testid="suspicious-badge"]'));
-        self::assertStringNotContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
+        self::assertStringNotContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
     }
 
     public function testSignedInVisitorCanAddThePairToTheComparison(): void
@@ -149,7 +149,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/teams/' . $this->fixturePairId());
 
         $this->assertResponseIsSuccessful();
-        self::assertStringNotContainsString('Best times', $crawler->filter('[data-testid="team-stats"]')->text());
+        self::assertStringNotContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
         self::assertCount(0, $crawler->selectLink('Add a time'), 'Not a member of this pair');
     }
 

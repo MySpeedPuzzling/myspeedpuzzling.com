@@ -19,7 +19,7 @@
     {%- endif -%}
     {%- if entry.isTeam and entry.teamName is not null %}<span class="times-fact times-fact-team" data-official-team-name>{{ own_icon(entry.entrants|length > 2 ? 'team' : 'pair', 'line', 'bi') }}{{ entry.teamName }}</span>{% endif -%}
     {#- Finished with pieces missing (toolkit T6): a note, the order stays by time -#}
-    {%- if full and entry.missingPieces is not null %}<span class="times-fact" data-official-missing="{{ entry.missingPieces }}">{{ own_icon('missing', 'line', 'bi') }}{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span>{% endif -%}
+    {%- if full and entry.missingPieces is not null %}<span class="times-fact" data-official-missing="{{ entry.missingPieces }}">{{ own_icon('missing', 'line', 'bi') }}<span aria-hidden="true">{{ 'finished_missing.missing_in_list'|trans({'%count%': entry.missingPieces}) }}</span><span class="visually-hidden">{{ 'finished_missing.missing_short'|trans({'%count%': entry.missingPieces}) }}</span></span>{% endif -%}
     {%- if not finished and entry.result.piecesPlaced is not null -%}
         {%- if pieces_count is not null and entry.result.piecesPlaced < pieces_count %}<span class="times-fact" data-official-unfinished-missing="{{ pieces_count - entry.result.piecesPlaced }}">{{ own_icon('missing', 'line', 'bi') }}{{ 'official_results.result.unfinished_missing'|trans({'%missing%': pieces_count - entry.result.piecesPlaced}) }}</span>{% endif -%}
         {#- Pieces placed within the round's limit: their PPM (UnfinishedPace); kept going into the extra time = over the time solved -#}

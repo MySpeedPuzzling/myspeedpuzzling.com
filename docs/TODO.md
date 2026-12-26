@@ -77,6 +77,10 @@ that would otherwise be forgotten. Newest section on top.
   `.date-picker-box` take `width: 18rem; max-width: 100%`, the form `min-width: 0` (without it the form grew out of its card
   at 320 px). It waits because the programme page for OBS takes `online_rounds.scss` in whole. And in the results desk the
   line "Saved: ..." in an open editor may begin or end with its dot when it wraps
+- [ ] After 28 February, small words on texts that the pages of online events share: English "Best 33:20" in an event's list of
+  participants (`wjpc2024.best`) becomes "Fastest"; pieces placed get the language's one word, Spanish "piezas" instead of "pzs"
+  (`official_results.result.pieces_placed`, `…pieces_placed_of`, `competition_toolkit.round_page.pieces_placed`), French "pièces"
+  instead of "pcs" (the last of the three)
 
 ## "Registration" is white while nobody can register (`docs/features/competitions-management/registration.md`, 2026-12-26)
 - [ ] The series' next date knows only whether registration is open: where people choose their rounds and none is on offer it stays

@@ -18853,6 +18853,7 @@ analytics_studio:
 finished_missing:
     export_column: "Chybějící dílky (dokončeno)"
     missing_short: "{1}chybí 1 dílek|[2,4]chybí %count% dílky|[0,Inf[chybí %count% dílků"
+    missing_in_list: "chybí %count%"
     standing:
         breakdown: "%time% · %missing%"
         breakdown_penalised: "%time% + %penalty% penalizace · %missing%"

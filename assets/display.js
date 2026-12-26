@@ -101,6 +101,13 @@ function start() {
         },
         reload: () => window.location.reload(),
         requestWakeLock: navigator.wakeLock ? () => navigator.wakeLock.request('screen') : null,
+        // An online round's extra time: "N still going" (RoundStopwatchStillGoingController)
+        fetchStillGoing: async (url) => {
+            const answer = await getJson(url);
+
+            return answer.status === 'ok' ? { status: 'ok', stillGoing: answer.body?.stillGoing } : answer;
+        },
+        isVisible: () => document.visibilityState === 'visible',
     });
 
     document.addEventListener('visibilitychange', () => {

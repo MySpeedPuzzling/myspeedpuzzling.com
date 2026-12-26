@@ -285,9 +285,42 @@ while the round page showed it over the time solved. Jan decided on 2026-12-25 t
   `kept_going_seconds` (the automatic profile result is replaced only when its time or pieces change). Pick rounds never
   carry it (their pace is not shown on the round page).
 
+## As built: the displays (2026-12-25)
+
+The competition toolkit's displays (hall TV, OBS overlays - `docs/features/competitions-management/displays.md`) count on
+past the limit like the Stopwatch screen, with the same parts, never a copy of the rule:
+
+- **The clock.** `GetCompetitionDisplayState` hands the round's `extra_minutes` (already read with the rounds - no
+  statement more) to its `RoundStopwatchState`, so the state's `stopwatch` carries `extraEndsAtMs` exactly like the public
+  stopwatch payload and its pushes (which the display applies as they come) - only for a round with extra time.
+- **The words and the count's address**, only for a shown round with extra time (`CompetitionDisplayPayload`):
+  `texts.extraTimeLeft` (`competition.stopwatch.extra_time`, "Extra time %time%"), `texts.stillGoing` (the raw
+  `compete.board.still_going` with every plural form + its catalogue's locale, as `browser_translation()` gives it - the
+  form is picked in the browser by `translation_choice.js`) and `stillGoingUrl` (`round_stopwatch_still_going`). No new
+  translation. Every other display's answer is byte for byte the one before
+  (`CompetitionDisplayStateControllerTest::testAnOnlineRoundWithExtraTimeCarriesItsEndTheLineAndTheCountsAddress`).
+- **`render.js`**: `context()` adds `stopwatchExtra()` (`round_stopwatch_extra.js`) beside `stopwatchView()`; the phase
+  stays `times_up` (every `when.phases` and phase colour keeps its meaning). A timer in `auto` / `elapsed` shows the total
+  time, counting on, and stays at the extra time's end once it is over; `remaining` stays at 0:00. The status element says
+  "Extra time 1:48 · 3 still going" (`extraTimeText()`; the number only once an answer said it) - also over an organiser's
+  own times_up text, which was written for the end and comes back after it. The line always shrinks to fit its frame
+  (`fitText()`, as `fit: shrink` does - the OBS lower third's narrow status cut "Nachspielzeit 1:46 · 1 macht weiter" off)
+  and gets the element's own size back after; its digits are tabular meanwhile, so neither the line nor its shrunk size
+  wobbles each second. A plural helper that throws (an old TV engine) leaves the time alone, never a stopped clock.
+  `nextChangeMs()` ticks every second while the extra time runs. Same element, same style, no new colour; the timer keeps
+  the design's times_up colour.
+- **Sandbox.** `SandboxGate` opens `/round-stopwatch-still-going/{roundId}` like the display's own JSON: fetched without
+  cookies, closed it would never say "N still going" on a sandbox display.
+- **`runtime.js`** asks `stillGoingUrl` at once and then every 5 s (`STILL_GOING_POLL_MS`, one timer slot) while the
+  extra time runs - never per tick, never while the page is hidden, rate limited (429) or the link invalid; an answer after
+  the end or for another round is dropped, a failed one keeps the last number. The number rides into the picture as the
+  drawn state's `stillGoing` (the state itself stays the server's). The endpoint reads the live board's cache (2 s), so a
+  hall of screens costs cache hits. No reload after a deploy while the extra time runs (it is `times_up`, yet still going).
+- **Tests.** `display-render-harness` (counting on, the line with and without the number, plurals in Czech and Japanese,
+  the end, an own times_up text, shrinking to fit, a round without extra time, a stop inside it), `display-runtime-harness` (the 5 s
+  cadence, hidden, a failed ask, the end, a late answer, another round, no ask without extra time, no reload during it).
+
 ## Left for later PRs
 
 - **PR 3 left over:** a leave guard (the compete page has none today); practice with a short extra time.
-- **PR 4 left over:** the toolkit's hall displays (`assets/displays/render.js` `statusText`, `GetCompetitionDisplayState`
-  builds its stopwatch state without the extra minutes) still say "Time's up" at the limit.
 - **PR 5:** solves in advance with the extra time (they keep the hard limit).

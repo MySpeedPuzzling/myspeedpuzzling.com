@@ -81,6 +81,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 
+## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
+- [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
+
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
   no user left: remove them together with the next change of the standings embed (it shares the file, so its CSS changes with it)

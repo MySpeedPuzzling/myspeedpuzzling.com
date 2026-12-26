@@ -95,11 +95,11 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
         $html = $this->render('solo');
 
-        // Two times, the unfinished result and the relax solve (TIME_46); the latest time line stays about times
+        // Two times, the unfinished result and the relax solve (TIME_46); the latest one stays about times
         self::assertStringContainsString('All my results (4)', $html);
         self::assertSame(1, substr_count($html, 'data-testid="my-unfinished-attempt"'));
         self::assertStringContainsString('900 / 1', $html);
-        self::assertStringContainsString('Latest time:', $html);
+        self::assertStringContainsString('latest 01:15:00', $html);
         self::assertSame(2, substr_count($html, 'data-testid="unfinished-row"'), 'No bottom row of his own.');
     }
 
@@ -112,7 +112,7 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
 
         self::assertStringContainsString('Your result', $html);
         self::assertStringNotContainsString('All my times', $html);
-        self::assertStringNotContainsString('My time:', $html);
+        self::assertStringNotContainsString('my-attempts-', $html);
         self::assertMatchesRegularExpression('/class="lb-row [^"]*is-own times-row-unfinished"/', $html);
     }
 

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 final class PuzzleTimesMyAttemptsTest extends WebTestCase
@@ -37,13 +38,13 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
 
         $html = $component->render()->toString();
 
-        self::assertStringContainsString('Your latest time is your fastest', $html);
+        self::assertStringContainsString('latest 00:28:20', $html);
         self::assertStringContainsString('All my times (3)', $html);
         self::assertStringContainsString('Jump to me', $html);
         self::assertStringContainsString('leaderboard-row-', $html);
     }
 
-    public function testCollapsibleAbsentForSingleAttempt(): void
+    public function testASingleTimeIsSaidOnceAndOpensForItsDayAndPencil(): void
     {
         // PLAYER_WITH_STRIPE has exactly one solo attempt on PUZZLE_500_01
         // (registered as TIME_05 in fixtures).
@@ -59,8 +60,11 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
         $html = $component->render()->toString();
 
         self::assertStringNotContainsString('All my times', $html);
-        self::assertStringNotContainsString('Your latest time is your fastest', $html);
-        self::assertStringContainsString('My time:', $html);
+        self::assertStringNotContainsString('latest ', $html);
+        $card = new Crawler($html)->filter('[data-testid="puzzle-me"]');
+        self::assertSame('My time', $card->filter('.fold-title')->text());
+        self::assertSame(1, substr_count($card->filter('[data-testid="my-best"]')->text(), '00:35:00'));
+        self::assertCount(1, $card->filter('.fold-body a[href^="/en/edit-time/"]'));
     }
 
     public function testCardShowsLastAndFastestWhenLatestIsNotPersonalBest(): void
@@ -80,15 +84,12 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
 
         $html = $component->render()->toString();
 
-        self::assertStringContainsString('Latest time:', $html);
+        self::assertStringContainsString('latest 01:15:00', $html);
         self::assertStringContainsString('Your best', $html);
-        self::assertStringNotContainsString('Your latest time is your fastest', $html);
 
         // The relax solve is among the attempts, never the latest or the best time
         self::assertStringContainsString('All my results (3)', $html);
         self::assertSame(1, substr_count($html, 'data-testid="my-relax-attempt"'));
-        self::assertStringContainsString('data-testid="my-relax-count"', $html);
-        self::assertStringContainsString('1× relax', $html);
     }
 
     public function testRelaxOnlyPlayerSeesTheirRelaxSolve(): void
@@ -156,7 +157,7 @@ final class PuzzleTimesMyAttemptsTest extends WebTestCase
 
         $html = $component->render()->toString();
 
-        self::assertStringNotContainsString('Your latest time is your fastest', $html);
+        self::assertStringNotContainsString('data-testid="my-latest"', $html);
         self::assertStringNotContainsString('All my times', $html);
         self::assertStringNotContainsString('Jump to me', $html);
     }

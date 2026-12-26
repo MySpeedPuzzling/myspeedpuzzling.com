@@ -1,7 +1,8 @@
 {#
     Our prediction before the solve: the range on its zones (_range_bar.html.twig, docs/features/insights/
     prediction-feel.md). Nothing to reach, no odds.
-    Inputs: window (PredictionWindow), range80 (null|PredictionWindow)
+    Inputs: window (PredictionWindow), range80 (null|PredictionWindow),
+            box_label (null|string): what the box says instead of "Our prediction"
 #}
 {%- set zones = prediction_zones(window, range80) -%}
 {{- include('insights/estimate/_range_bar.html.twig', {
@@ -9,6 +10,7 @@
     label: zones.withinUntil is not null
         ? 'recap_prediction.detail.prediction_within'|trans({'%range%': prediction_pace(zones), '%limit%': zones.withinUntil|prediction_limit(zones)})
         : 'recap_prediction.detail.prediction'|trans({'%range%': prediction_pace(zones)}),
+    box_label: box_label|default(null),
     named: true,
     testid: 'estimate-card-zones',
 }, with_context = false) -}}

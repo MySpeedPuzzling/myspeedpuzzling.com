@@ -130,31 +130,36 @@ $est-mint-text: $success-ink;
 
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
+// Our prediction inside the card about the viewer (_puzzle-me.scss)
 .est-card {
-    @include white-card;
-
-    margin: .625rem 0 .75rem;
-    padding: .75rem;
+    position: relative;
+    padding: .85rem;
     color: $est-ink;
 
     // Never colour alone: an estimated or rough time has a dashed outline
     &--estimated {
+        border-radius: $card-border-radius;
         outline: 1px dashed $gray-500;
         outline-offset: -1px;
     }
 
-    // Without a membership the lock is the card (members_only/_glass.html.twig)
+    // Without a membership the lock is all there is (members_only/_glass.html.twig)
     &--locked {
         padding: 0;
-        background: none;
-        box-shadow: none;
     }
 
-    &__time {
-        font-size: 1.125rem;
-        font-weight: 600;
-        line-height: 1.25;
-        font-variant-numeric: tabular-nums;
+    // A tap anywhere on the prediction tells what it rests on
+    &__more {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        border: 0;
+        background: none;
+
+        &:focus-visible {
+            @include focus-ring($inside: true);
+            border-radius: $card-border-radius;
+        }
     }
 
     &__title {
@@ -191,6 +196,10 @@ $est-mint-text: $success-ink;
             line-height: 1.2;
         }
 
+        .puzzle-me__dot {
+            display: none;
+        }
+
         strong {
             display: block;
             color: $est-mint-text;
@@ -198,18 +207,34 @@ $est-mint-text: $success-ink;
         }
     }
 
-    &__lines {
+    &__own-time {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    // "#31 of 126" over "top 24.7 %"
+    &__own-place {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        align-items: flex-end;
+        color: inherit;
+        line-height: 1.5;
+        text-decoration: none;
+
+        &:is(a):hover {
+            color: inherit;
+            text-decoration: underline;
+        }
+    }
+
+    &__lines,
+    &__note {
         font-size: .8125rem;
     }
 
     &__note {
         color: $est-muted;
-        font-size: .8125rem;
-    }
-
-    &__context {
-        color: $est-muted;
-        font-size: .8125rem;
     }
 }
 

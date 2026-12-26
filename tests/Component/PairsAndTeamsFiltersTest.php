@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -22,6 +23,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class PairsAndTeamsFiltersTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LeaderboardSeeding;
 
     public function testPuzzlePageShowsOnlyThePairsTheViewerTookPartIn(): void
     {
@@ -31,6 +33,7 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
 
         // PUZZLE_1000_01 already has the fixture pair's time (TIME_12); add one of the viewer's own
         $this->addPairTime('auth0|fav004', ['#admin'], PuzzleFixture::PUZZLE_1000_01);
+        $this->seedPairs(PuzzleFixture::PUZZLE_1000_01, 3);
 
         $component = $this->createLiveComponent('PuzzleTimes', [
             'puzzleId' => PuzzleFixture::PUZZLE_1000_01,
@@ -40,7 +43,7 @@ final class PairsAndTeamsFiltersTest extends WebTestCase
         $component->setRouteLocale('en');
 
         $crawler = $component->render()->crawler();
-        self::assertCount(2, $crawler->filter('[data-testid="team-link"]'));
+        self::assertCount(5, $crawler->filter('[data-testid="team-link"]'));
         self::assertCount(1, $crawler->filter('button#filter-mine[aria-pressed="false"]'), 'The pill is offered to a signed-in player without membership');
         self::assertCount(1, $crawler->filter('[data-testid="filters-locked"]'), 'The others are for members');
         self::assertSame('My pairs', trim($crawler->filter('button#filter-mine')->text()));

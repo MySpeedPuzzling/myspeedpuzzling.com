@@ -1,7 +1,8 @@
 {#
     The texts the estimate sheet shows (estimate_sheet_controller.js fills #estimate-sheet with them) as Stimulus values
     on the element that opens it - one sheet per page, so a list of 1,700 puzzles carries only these few strings per row.
-    Inputs: estimate (PersonalEstimate), name (the puzzle's name, optional)
+    Inputs: estimate (PersonalEstimate), name (the puzzle's name, optional), basis_text (optional: what it rests on, where the
+            page has more to say about it)
 #}
 {%- set window = estimate.window -%}
 {%- set range80 = estimate.range80 -%}
@@ -16,7 +17,7 @@
 {%- else -%}
     {%- set time_text = 'insights.estimate.for_you'|trans({'%time%': range_texts[0]}) -%}
 {%- endif -%}
-{%- set basis_text = ('insights.estimate.basis.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': estimate.piecesCount}) -%}
+{%- set basis_text = basis_text ?? ('insights.estimate.basis.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': estimate.piecesCount}) -%}
 data-controller="estimate-sheet"
 data-action="estimate-sheet#open"
 data-estimate-sheet-name-value="{{ name|default('') }}"

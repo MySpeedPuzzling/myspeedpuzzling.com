@@ -1,7 +1,7 @@
 {#
-    The puzzle page's personal estimate card (docs/features/insights/estimates.md): our prediction as the range on its zones
-    (_zones.html.twig), the player's own best when they have one, what the prediction rests on and a context line from the
-    player's collection. The difficulty stands in the page's line of facts, not here again. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members a note; nothing for a guest.
+    Our prediction in the puzzle page's card about the viewer (components/PuzzleTimes.html.twig, docs/features/insights/
+    estimates.md): the range on its zones (_zones.html.twig). What it rests on and the line about the player's collection are a
+    tap away, in the lists' window. The viewer's own best and all their times stand beside it, printed by the page. The difficulty stands in the page's line of facts, not here again. No single time anywhere (prediction-feel.md, decision 15). Free players get the lock, opted-out members a note; nothing for a guest.
 
     The page's one Solo · Pair · Team switch stands above it (components/PuzzleTimes.html.twig, estimates.md "One switch"):
     on Pair / Team the card shows a line-up's estimate (_card_line_up.html.twig, docs/features/pair-team-predictions/README.md).
@@ -19,7 +19,7 @@
     <section class="est-card{{ solo_tab and estimate is not null and estimate.isEstimated ? ' est-card--estimated' }}{{ not solo_tab and card.lineUpEstimate is not null and card.lineUpEstimate.rough ? ' est-card--estimated' }}{{ estimates.locked ? ' est-card--locked' }}" data-testid="estimate-card" data-tab="{{ card.tab.value }}" data-nosnippet aria-labelledby="estimate-card-title">
         <h2 class="visually-hidden" id="estimate-card-title">{{ 'insights.estimate.sheet.title'|trans }}</h2>
         {%- if estimates.locked -%}
-            {{- include('members_only/_glass.html.twig', {feature: 'prediction', size: 'low', testid: 'estimate-card-locked'}, with_context = false) -}}
+            {{- include('members_only/_glass.html.twig', {feature: 'prediction', size: 'low', bare: true, testid: 'estimate-card-locked'}, with_context = false) -}}
         {%- elseif estimates.optedOut -%}
             <p class="est-card__note mb-0" data-testid="estimate-card-opted-out">
                 {{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'puzzle_intelligence.prediction.time_predictions_opted_out'|trans }}
@@ -32,35 +32,29 @@
                 {{ own_icon('time', 'line', 'me-1') }}{{ 'insights.estimate.none'|trans }}
             </p>
         {%- else -%}
-            {%- set window = estimate.window -%}
-            {#- A prediction no better than the player's own best: that best time leads, our range stands under it
-                (docs/features/insights/prediction-feel.md, decision 13). Otherwise only the sentence about it: the time
-                itself stands once on the page, in the player's own row of the numbers below, with their place -#}
+            {#- Said by the bar itself ("Likely for you 53–58 min"), so it has no title. Where the player's own best leads (the page
+                prints it right above, PuzzleTimes::ownBestLeads()), the box is "Our prediction" beside their time -#}
             {%- set own_best = estimate.ownBest -%}
             {%- set own_best_leads = estimate.leadsWithOwnBest -%}
-            {%- set own_best_box -%}
-                {%- if own_best is not null -%}
-                    <div class="est-card__own-best" data-testid="estimate-card-own-best" data-outlook="{{ own_best.value }}">
-                        {{ own_icon('best') }}
-                        <span>{% if own_best_leads %}<b>{{ estimate.bestSeconds|shortTime }}</b> {{ 'insights.estimate.own_best.here'|trans }}{% endif %}<strong>{{ own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans }}</strong></span>
-                    </div>
-                {%- endif -%}
-            {%- endset -%}
-            {{- own_best_leads ? own_best_box -}}
-            {%- if not own_best_leads -%}
+            {%- set basis = ('insights.estimate.basis.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': pieces_count}) -%}
+            {%- set context = collection_context|default(null) is not null ? ('insights.estimate.context.' ~ (estimate.tierEstimated ? 'likely_' : '') ~ (collection_context.hardest ? 'hardest_' : 'easiest_') ~ collection_context.rank)|trans({'%pieces%': pieces_count}) : '' -%}
+            {%- if estimate.isCommunity -%}
                 <div class="est-card__title" data-testid="estimate-card-title">
-                    {{- estimate.isCommunity ? 'insights.estimate.community_time'|trans({'%time%': estimate|estimate_time}) : 'insights.estimate.most_likely'|trans -}}
-                    {%- if estimate.isEstimated %} <span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
+                    {{- 'insights.estimate.community_time'|trans({'%time%': estimate|estimate_time}) -}}
                 </div>
             {%- endif -%}
-            {{- window is not null ? include('insights/estimate/_zones.html.twig', {window: window, range80: estimate.range80}, with_context = false) -}}
-            {{- not own_best_leads ? own_best_box -}}
-            <div class="est-card__lines">
-                <div class="est-card__note" data-testid="estimate-card-basis">{{ ('insights.estimate.basis_short.' ~ estimate.basis.value)|trans({'%count%': estimate.basisCount, '%pieces%': pieces_count}) }}</div>
-                {%- if collection_context|default(null) is not null -%}
-                    <div class="est-card__context" data-testid="estimate-card-context">{{ ('insights.estimate.context.' ~ (estimate.tierEstimated ? 'likely_' : '') ~ (collection_context.hardest ? 'hardest_' : 'easiest_') ~ collection_context.rank)|trans({'%pieces%': pieces_count}) }}</div>
-                {%- endif -%}
-            </div>
+            {{- estimate.window is not null ? include('insights/estimate/_zones.html.twig', {window: estimate.window, range80: estimate.range80, box_label: own_best_leads ? null : 'insights.estimate.likely'|trans}, with_context = false) -}}
+            {%- if estimate.isEstimated %}<span class="visually-hidden">{{ 'insights.estimate.a11y.estimated_short'|trans }}</span>{% endif -%}
+            {#- What it rests on, one tap away: the window the lists open. A sentence about the own best the prediction beats
+                stands in it too -#}
+            <button type="button" class="est-card__more" data-testid="estimate-card-more"
+                {{ include('insights/estimate/_sheet_values.html.twig', {
+                    estimate: estimate,
+                    name: own_best is not null and not own_best_leads ? own_best.translationKey((now()|date('z') + estimate.bestSeconds) % constant('SpeedPuzzling\\Web\\Value\\OwnBestOutlook::TEXTS') + 1)|trans : '',
+                    basis_text: context != '' ? basis ~ ' ' ~ context : basis,
+                }, with_context = false) }}>
+                <span class="visually-hidden">{{ 'insights.estimate.a11y.details'|trans }}</span>
+            </button>
         {%- endif -%}
     </section>
     </turbo-frame>

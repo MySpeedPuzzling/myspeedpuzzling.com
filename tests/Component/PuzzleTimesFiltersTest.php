@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Component\PuzzleTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -22,6 +23,7 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 final class PuzzleTimesFiltersTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LeaderboardSeeding;
 
     /**
      * @return iterable<string, array{null|string}>
@@ -41,6 +43,7 @@ final class PuzzleTimesFiltersTest extends WebTestCase
             TestingLogin::asPlayer($client, $viewer);
         }
 
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_01, 5);
         $component = $this->mount($client);
         $everybody = self::rows($component->render()->crawler());
 
@@ -55,8 +58,9 @@ final class PuzzleTimesFiltersTest extends WebTestCase
         self::assertSame($everybody, self::rows($crawler));
         self::assertNull(self::times($component)->country);
         self::assertFalse(self::times($component)->onlyFirstTries);
-        self::assertCount(1, $crawler->filter('.filter-bar .filter-pill'));
-        self::assertCount(1, $crawler->filter('[data-testid="filters-locked"]'));
+        // One locked "Filters" for a player, none at all for a guest
+        self::assertCount($viewer === null ? 0 : 1, $crawler->filter('.filter-bar .filter-pill'));
+        self::assertCount($viewer === null ? 0 : 1, $crawler->filter('[data-testid="filters-locked"]'));
         self::assertCount(0, $crawler->filter('.filter-sheet, #times-country'));
     }
 

@@ -237,7 +237,7 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
             );
         }
 
-        $formatted = (new IntlDateFormatter('en', IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC'))->format($newDay);
+        $formatted = (new IntlDateFormatter('en_GB', IntlDateFormatter::LONG, IntlDateFormatter::NONE, 'UTC'))->format($newDay);
         self::assertIsString($formatted);
         self::assertSame([$this->trans('event_duplicate.flash_dated_rounds', ['%date%' => $formatted])], $this->flashes($browser));
 

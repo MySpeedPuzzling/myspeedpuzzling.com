@@ -52,7 +52,7 @@ final class LeaguePartsPagesTest extends WebTestCase
         self::assertSame('All towns', $crawler->filter('[data-league-part-link][aria-current]')->text());
         self::assertCount(1, $crawler->filter('[data-league-table]'));
         self::assertSame(['W1', 'W2', 'W3', 'W4'], self::texts($crawler, '[data-league-part-date] > span:first-child'));
-        self::assertSame('9 Sep', $crawler->filter('[data-league-part-date] .lg-part-day')->first()->text(), 'the day people remember');
+        self::assertSame('9 Sept', $crawler->filter('[data-league-part-date] .lg-part-day')->first()->text(), 'the day people remember');
         self::assertSame('All towns', $crawler->filter('[data-league-division]')->text(), 'the table says whose it is');
         self::assertStringEndsWith('?table=everybody', (string) $crawler->filter('[data-standing-live-url-value]')->attr('data-standing-live-url-value'));
 

@@ -14,7 +14,7 @@
 
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
-    <twig:PlayerHeader player="{{ player }}" tab="results" :heading="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="results" :slim="true" :heading="true" />
 
     {% if player.isPrivate and not is_own_profile %}
         {{ include('player_profile/_private.html.twig', with_context = false) }}

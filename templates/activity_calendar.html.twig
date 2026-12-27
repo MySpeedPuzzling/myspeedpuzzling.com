@@ -7,7 +7,7 @@
 
 {% block content %}
 
-    <twig:PlayerHeader player="{{ player }}" tab="profile" :within="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :slim="true" :within="true" />
 
     {{ include('_page_head.html.twig', {title: 'activity_calendar.page_title'|trans}, with_context = false) }}
 

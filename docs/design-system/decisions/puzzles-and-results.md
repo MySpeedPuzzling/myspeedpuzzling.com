@@ -310,6 +310,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   "More" as the last tab (it says nothing about what is in it); Results beside a side column on a computer (names break into
   four lines); the first tab called "Overview" (a new word for the same page, and too long in French and German).
 
+### The head of a player's other pages (27 December, live)
+
+- **What:** Results, Statistics, Insights, Library, its lists, Calendar, Achievements and People you follow have one small row: picture
+  with its ring, name, code, Member, ⋯, and the tabs right under it. On a phone it stays there while you scroll. The full head, with
+  the chips and the big buttons, is on the profile.
+- **Why this one:** Jan: the head of the other pages should be really compact. On a phone the first result stood 587 px down, now 455.
+- **Follow stays a button from a tablet up:** ours. It shows whether you follow them, and one button costs no height there.
+- **A long name is cut with "…":** ours. The tabs stand at the same height for everybody. The whole name is on the profile.
+- **The row itself stays on a phone, no second bar:** ours. The bar showed the same picture, name and tabs again, a little smaller,
+  a moment after they had gone: that looked like a jump. The row takes 109 px of the screen, the bar took 97. On a computer the bar
+  stays, it is one line of 58 px.
+- **It scrolls away in a low window** (a phone on its side, a browser with letters of 200 %): ours. It would take about half of the
+  screen there.
+- **Lost:** Share, Edit profile, Message and Compare take two taps on these pages; the tier, the place and the karma stand only on the
+  profile.
+
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 
 - **What:** "Show now" stays, the rest is behind ⋯, on the puzzle page too (`hidden_results/_actions.html.twig`); visitors see only what is filled in, you see "Add more about you".

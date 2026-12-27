@@ -11,7 +11,7 @@
 
 {% block content %}
 
-    <twig:PlayerHeader player="{{ player }}" tab="statistics" :heading="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="statistics" :slim="true" :heading="true" />
 
     {# The period, the scope and the members' filters live in the component and its URL (docs/features/player-statistics.md) #}
     <twig:PlayerStatistics

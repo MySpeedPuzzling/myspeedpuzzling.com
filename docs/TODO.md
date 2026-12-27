@@ -2586,9 +2586,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       puzzles solved solo with a time in the last 2 years (MspRatingCalculator::getProgress) - rename it (e.g.
       'Different puzzles') and explain what counts (repeats, other piece counts and pair/team results don't), all 6
       locales. Promised to Destanie (MSP #268, follow-up F113).
-- [ ] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
+- [x] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
       past, upcoming) instead of TomSelect's text score, and fix the option row that breaks when the highlighted name
-      wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15).
+      wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15). The row was the series'
+      name above its dates, whole since 2026-12-19 (#1063); the order 2026-12-27.
 - [x] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
       show the existing puzzle(s) and ask, and keep the EAN for a different puzzle. Multiscan 2026-12-09, the add form
       2026-12-19 (`docs/features/barcode-scanner/shared-barcodes.md`). Promised to Lior (MSP #282, follow-up F124) and

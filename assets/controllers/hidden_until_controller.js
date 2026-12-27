@@ -303,7 +303,8 @@ export default class extends Controller {
                         + (data.logo
                             ? `<img alt="" class="rounded-1 me-2 competition-optgroup-logo" src="${escape(data.logo)}" loading="lazy" width="24" height="24">`
                             : '')
-                        + escape(data.label || '')
+                        // One span, as in competition_picker_controller.js: a search highlight would split the name into columns
+                        + `<span>${escape(data.label || '')}</span>`
                         + '</div>',
                     no_results: () => `<div class="no-results">${(texts.noMatch || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</div>`,
                 },

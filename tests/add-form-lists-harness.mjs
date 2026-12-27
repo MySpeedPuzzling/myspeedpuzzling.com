@@ -772,6 +772,17 @@ async function scenario(item) {
     facts.competitionShown = competitionTom.control.querySelector('.item')?.textContent.trim() ?? null;
     facts.competitionRowsAfter = competitionTom.isOpen ? rows(competitionTom) : null;
 
+    // Words typed into the event picker: the rows as they stand, and which one Enter would take
+    if (item.typeCompetition) {
+        competitionTom.focus();
+        type(competitionTom, item.typeCompetition);
+        await wait(600);
+        await settle();
+        facts.competitionRowsTyped = rows(competitionTom);
+        facts.competitionMarked = competitionTom.activeOption?.textContent.trim() ?? null;
+        facts.competitionHeader = competitionTom.dropdown_content.querySelector('.optgroup-header')?.innerHTML ?? null;
+    }
+
     if (item.pickCompetition) {
         competitionTom.focus();
         competitionTom.addItem(item.pickCompetition);

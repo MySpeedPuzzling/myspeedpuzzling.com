@@ -15,7 +15,8 @@ import { Controller } from '@hotwired/stimulus';
  * so it is overridden here. Fetched editions leave the list again when the search is cleared, when the dropdown
  * closes, when the value changes and when the next answer arrives - except the chosen one: the default list never
  * grows. They are shown in the server's order (an edition named by every typed word first: "No. 1" is Jam No. 1, not
- * Jam No. 15), after the one-time events and series TomSelect matches itself.
+ * Jam No. 15), after the one-time events and series TomSelect matches itself. Those keep the server's order too while
+ * somebody types (live, recent past, upcoming), never TomSelect's own score of the words.
  *
  * The add form fetches the default list itself right after the page has drawn (`data-competition-options-url` on the
  * input, AddFormCompetitionsController) - the page carries only the option it opens with. Arriving options only add:
@@ -24,8 +25,10 @@ import { Controller } from '@hotwired/stimulus';
  * (edit time) embeds the whole list as before.
  */
 
-// Below any score TomSelect gives a matching one-time event or series - and above 0, which would hide the edition
-const FETCHED_EDITION_SCORE = 0.0001;
+// One score for every match: TomSelect then sorts by the order options were added, the server's. Fetched editions stand
+// below the one-time events and series - and above 0, which would hide them
+const OFFERED_SCORE = 1;
+const FETCHED_EDITION_SCORE = 0.5;
 
 export default class extends Controller {
     static values = {
@@ -292,9 +295,8 @@ export default class extends Controller {
                 .catch(() => callback([], []));
         };
 
-        // Fetched editions keep the server's choice and order: one equal score for the current answer (TomSelect then
-        // sorts by the order options were added), nothing for an older one. One-time events and series are scored by
-        // TomSelect as always and come first - the score is below any of theirs
+        // Fetched editions keep the server's choice and order: one score for the current answer, nothing for an older one.
+        // For one-time events and series TomSelect only says whether they match
         const scoreOffered = options.score;
         options.score = function (search) {
             const score = scoreOffered ? scoreOffered.call(this, search) : this.getScoreFunction(search);
@@ -302,7 +304,7 @@ export default class extends Controller {
 
             return (item) => {
                 if (item.fetchedFor === undefined) {
-                    return score(item);
+                    return score(item) > 0 ? OFFERED_SCORE : 0;
                 }
 
                 return item.fetchedFor === typed ? FETCHED_EDITION_SCORE : 0;

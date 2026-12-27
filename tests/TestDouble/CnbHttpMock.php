@@ -10,7 +10,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * The Czech National Bank's daily fixing in tests: a fixed file dated by the asked day, or - `$down` - no answer at all,
- * as the bank often is. Records the asked days. Static: the test browser reboots the kernel.
+ * as the bank often is. The monthly file of the other currencies has the Chilean peso. Records the asked days (a month as
+ * "2026-11"). Static: the test browser reboots the kernel.
  */
 final class CnbHttpMock
 {
@@ -30,6 +31,16 @@ final class CnbHttpMock
         return new MockHttpClient(static function (string $method, string $url, array $options): ResponseInterface {
             $query = [];
             parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+            if (is_string($query['year'] ?? null) && is_string($query['month'] ?? null)) {
+                $month = new \DateTimeImmutable(sprintf('%04d-%02d-01', (int) $query['year'], (int) $query['month']));
+                self::$askedDays[] = $month->format('Y-m');
+
+                return self::$down
+                    ? new MockResponse('', ['error' => 'Could not resolve host: www.cnb.cz'])
+                    : new MockResponse(sprintf("%s #11\nCountry|Currency|Amount|Code|Rate\nChile|peso|100|CLP|2.162\n", $month->modify('last day of this month')->format('d M Y')));
+            }
+
             $day = is_string($query['date'] ?? null) ? $query['date'] : '01.01.2026';
             self::$askedDays[] = $day;
 

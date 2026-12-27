@@ -75,7 +75,9 @@ at 15 % (Small Business Program; subscriptions after a year are 15 % anyway).
 ### Exchange rates - the bank is often down
 `CnbExchangeRates` reads `daily.txt?date=` (timeout 5 s). A conversion takes, in this order: a kept fixing at most
 4 days old → the bank's fixing of that day (kept) → the newest kept fixing of any age → `FallbackExchangeRates`
-(rounded constants, December 2026). The bank being down is an info log, never an error; the dashboard reads only kept
+(rounded constants, December 2026). The daily file has about 30 currencies; any other one the stores sell in (the first: Chilean
+pesos, 2026-12-27) comes from the bank's monthly file (`otherCurrenciesOn()`): fixed at the end of a month, valid and kept
+for the whole next one. The bank being down is an info log, never an error; the dashboard reads only kept
 rates with the fixed ones under them, so it never waits for the bank. Tests: `CnbHttpMock` (fixed file or down),
 `FakeStripeRevenueReader` - no test leaves the process.
 

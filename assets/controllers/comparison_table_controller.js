@@ -28,7 +28,10 @@ export default class extends Controller {
         this.copy = document.createElement('table');
         this.copy.className = 'cmp-table';
         this.scroller.appendChild(this.copy);
-        this.floatTarget.replaceChildren(this.scroller);
+
+        if (this.hasFloatTarget) {
+            this.floatTarget.replaceChildren(this.scroller);
+        }
 
         this.onPageChange = () => this.schedule(false);
         window.addEventListener('scroll', this.onPageChange, { passive: true });
@@ -141,8 +144,20 @@ export default class extends Controller {
         this.syncScroll();
     }
 
+    // The strip may come after the controller (the page still being put in place) or come anew, empty
+    floatTargetConnected(strip) {
+        if (this.scroller) {
+            strip.replaceChildren(this.scroller);
+            this.schedule(true);
+        }
+    }
+
     // Shown while the real header is under the site header and enough of the table is still on screen
     place() {
+        if (!this.hasFloatTarget) {
+            return;
+        }
+
         if (!this.hasTableTarget || !this.tableTarget.tHead) {
             this.floatTarget.classList.remove('is-pinned');
 

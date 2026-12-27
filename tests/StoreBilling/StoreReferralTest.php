@@ -92,6 +92,25 @@ final class StoreReferralTest extends KernelTestCase
         self::assertSame(intdiv($payout->paymentAmountCents, 10), $payout->payoutAmountCents);
     }
 
+    /** The bank's daily file has no Chilean peso: such a payment never reached the revenue (Sentry WEB-K6) */
+    public function testACurrencyTheBankFixesOnceAMonthReachesTheLedger(): void
+    {
+        $this->subscribe();
+        $this->paid('tx-clp', 'CLP', 5_490_000, TestClock::now());
+        $this->syncRevenue();
+
+        $database = self::getContainer()->get(Connection::class);
+        $amount = static fn (): mixed => $database->fetchOne("SELECT amount_czk FROM revenue_payment WHERE external_id = 'apple:tx-clp'");
+        self::assertSame(11869, $amount(), '5,490 pesos at 2.162 CZK per 100, in hellers');
+        $lastMonth = TestClock::now()->modify('first day of last month')->format('Y-m');
+        self::assertContains($lastMonth, CnbHttpMock::$askedDays);
+
+        CnbHttpMock::$askedDays = [];
+        $this->syncRevenue();
+        self::assertSame([], CnbHttpMock::$askedDays, 'kept for the whole month, the bank is not asked every ten minutes');
+        self::assertSame(11869, $amount());
+    }
+
     public function testAReturnedPaymentTakesTheShareBackUnlessItWasPaidOut(): void
     {
         $this->sentBy('player1');

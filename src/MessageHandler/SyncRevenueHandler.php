@@ -220,7 +220,10 @@ readonly final class SyncRevenueHandler
 
         $kept = $this->state->rateOn($pragueDay, $currency);
 
-        if ($kept !== null && new DateTimeImmutable($kept['day']) >= $pragueDay->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS))) {
+        // A currency the bank fixes once a month: the fixing at the end of the month before is valid the whole month
+        $validFrom = CnbExchangeRates::isFixedDaily($currency) ? $pragueDay : $pragueDay->modify('first day of this month');
+
+        if ($kept !== null && new DateTimeImmutable($kept['day']) >= $validFrom->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS))) {
             return $rates[$key] = $kept['rate'];
         }
 
@@ -231,6 +234,15 @@ readonly final class SyncRevenueHandler
 
                 if (isset($fixing['rates'][$currency])) {
                     return $rates[$key] = $fixing['rates'][$currency];
+                }
+
+                // Not in the daily file: one of the currencies the bank fixes once a month
+                $monthly = $this->cnb->otherCurrenciesOn($pragueDay);
+
+                if (isset($monthly['rates'][$currency])) {
+                    $this->messageBus->dispatch(new RecordExchangeRates($monthly['day'], [$currency => $monthly['rates'][$currency]]));
+
+                    return $rates[$key] = $monthly['rates'][$currency];
                 }
             } catch (\Throwable $e) {
                 $rates['bank-down'] = null;

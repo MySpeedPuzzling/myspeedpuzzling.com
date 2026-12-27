@@ -98,4 +98,13 @@ readonly final class SolveDate
 
         return $zone !== null ? $now->setTimezone(new DateTimeZone($zone)) : $now;
     }
+
+    /**
+     * That day as `finished_at` holds a day: midnight UTC of the player's calendar day, never the moment itself - a form
+     * field shows a date in UTC, so a moment with a zone would come out as the server's day again.
+     */
+    public static function dayOf(DateTimeImmutable $now, null|string $timezone): DateTimeImmutable
+    {
+        return new DateTimeImmutable(self::todayOf($now, $timezone)->format('Y-m-d') . ' 00:00:00', new DateTimeZone('UTC'));
+    }
 }

@@ -95,6 +95,35 @@ for good with `HintType::ProfileCompletion` (`dismiss-hint`).
 (`Players:CountryNudge`, with its own inline form). Never while getting started is left: it asks for both. Cost: no query
 while nothing is missing (the owner's row is already loaded), one (`IsHintDismissed::dismissedAmong()`) otherwise.
 
+## The day a new result starts with
+
+A result's date is the player's own calendar day, stored at midnight UTC as written and never converted (Jan,
+`time-and-clock/STATUS.md`, answer 6). Until December 2026 the add form started with the server's (UTC) day. In an
+American evening that was tomorrow: the calendar allows no later day than the device's today, so the field looked empty
+and still sent tomorrow. In a New Zealand morning it was yesterday, and nothing showed it.
+
+1. **The server starts with today in the stored zone** (`SolveDate::dayOf()`, no zone: UTC). The day is right at once, no
+   date changes before the eye.
+2. **The device has the last word** (`startOnOwnDay()` in `assets/datepicker_locale.js`, before the calendar or the
+   device's own date input takes the field): it knows where a traveller is, and the zone of a player who has none stored.
+
+The device corrects **only a day nobody chose**. `PuzzleAddController` marks the field of a fresh form
+(`data-starts-today` = the day it put in); a refused form, an official result's day (`?official_entry=`) and the edit form
+carry no mark. The first change - typed, picked, "When was it?" - takes the mark away for good. If the two days are more
+than one apart, no time zone explains it: the device's clock is wrong, the server's day stays and the calendar allows it.
+Any fault in the script leaves the server's day. Nothing is written to the profile.
+
+- **The edit form is left alone:** it shows the stored day, and an empty one is an answer ("I do not remember the date").
+- **The server refuses no future day** here, it never did; only the calendar does.
+- **Right after midnight** the form offers the new day, also for a puzzle finished at 23:50.
+- **Readers that compare with "today"** must expect UTC's tomorrow: `ActivityCalendarStreakCalculator` counts a streak
+  that reached it as running.
+- Days saved before stay as they are.
+- The stopwatch saves through the same form. "Mark as solved" and scanning many boxes use the stored zone alone.
+
+Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wrong clock, a fault), `SolveDateTest`,
+`PuzzleAddControllerTest`, `ActivityCalendarStreakCalculatorTest`.
+
 ## How to use it in a feature
 
 `tracked_at` and every other stored timestamp are UTC. Convert with the player's zone:

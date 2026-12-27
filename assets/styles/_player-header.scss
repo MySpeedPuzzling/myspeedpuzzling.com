@@ -99,7 +99,7 @@ button.player-chip:hover {
 // The tier's own colour: its icon, and a tint of it behind the name
 .player-chip-tier {
     background: color-mix(in srgb, var(--chip-color) 14%, $white);
-    color: $gray-800;
+    color: $gray-900;
 
     .rank-icon {
         color: var(--chip-color);
@@ -194,7 +194,7 @@ button.player-chip:hover {
 // In the viewer's line-up: tinted like a switched-on toggle, a tap opens the comparison
 .player-head-compare .more-btn.is-active {
     background: $primary-tint;
-    border-color: mix($primary, $white, 50%);
+    border-color: $primary-on-dark;
     color: $player-tab-active;
 
     &:hover,

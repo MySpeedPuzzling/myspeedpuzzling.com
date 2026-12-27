@@ -264,7 +264,7 @@
     min-height: 48px;
     padding: .6rem .9rem .6rem 2.7rem;
     // White like every other input of the form - a grey field reads as disabled
-    border: 1px solid $gray-400 !important;
+    border: 1px solid $field-edge !important;
     border-radius: $border-radius;
     background-color: $white;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c727f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");

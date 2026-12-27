@@ -57,15 +57,15 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 | Name | Hex | Sass | Usage |
 |------|-----|-------------|-------|
 | White | `#ffffff` | `$white` | Page background, card backgrounds |
-| Gray 100 | `#f6f9fc` | `$gray-100` | Subtle background tints |
-| Gray 200 | `#f3f5f9` | `$gray-200` / `$secondary` | Secondary backgrounds, section fills |
+| Gray 100 | `#f6f9fc` | `$gray-100` | Not for anything new: `$gray-200`. Still on the organiser and online event pages, the stripes of a league, the site's top bar, `.bg-secondary` and the apps' menu |
+| Gray 200 | `#f3f5f9` | `$gray-200` / `$secondary` | The one pale ground: tiles, a row under the mouse, section fills |
 | Gray 300 | `#e3e9ef` | `$gray-300` / `$border-color` | Borders, dividers |
-| Gray 400 | `#dae1e7` | `$gray-400` | Disabled borders |
+| Gray 400 | `#dae1e7` | `$gray-400` | Not for anything new: `$gray-300` for a line, `$edge` around something. Still on result pills, leagues, the organiser and online event pages |
 | Gray 500 | `#aeb4be` | `$gray-500` | Decoration only, too pale for words. Grey words, also the ones inside an empty field: `$text-soft` |
 | Gray 600 | `#7d879c` | `$gray-600` | Icons, ⋯, marks, lines, what is switched off. Never words |
 | Gray 700 | `#4b566b` | `$gray-700` / `$body-color` | Body text |
-| Gray 800 | `#373f50` | `$gray-800` / `$dark` / `$headings-color` | Headings, emphasis text |
-| Gray 900 | `#2b3445` | `$gray-900` | Strongest contrast, near-black |
+| Gray 800 | `#373f50` | `$gray-800` / `$dark` | Not for anything new: `$gray-900`. Still `.text-dark`, a few buttons, the apps' menu, parts of the organiser pages, the online event pages |
+| Gray 900 | `#2b3445` | `$gray-900` / `$headings-color` | Headings, names, numbers |
 
 ### The names of `DESIGN.md` in Sass
 
@@ -105,7 +105,7 @@ The sizes and what each is for: `DESIGN.md` "Typography" ("The Few Sizes Rule").
 
 ### Text Colors
 
-- **Headings**: `#373f50` (gray-800) - dark blue-gray, strong but not black
+- **Headings**: `#2b3445` (gray-900, `$headings-color`) - dark blue-gray, strong but not black
 - **Body text**: `#4b566b` (gray-700) - softer blue-gray for comfortable reading
 - **Links**: `#c7393b` (`$link-color`, `coral-ink`), underlined in running text, darker under the mouse (`DESIGN.md` "The Link Rule")
 - **Captions/secondary**: `#5b6478` (`$text-soft`, `.text-muted`)

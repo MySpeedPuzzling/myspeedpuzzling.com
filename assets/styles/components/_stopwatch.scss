@@ -257,7 +257,7 @@
         font-size: 0.8em;
         padding: 0.1rem 0.4rem;
         color: var(--#{$prefix}body-color);
-        background-color: var(--#{$prefix}gray-100);
+        background-color: $gray-200;
         border: 1px solid var(--#{$prefix}border-color);
         border-bottom-width: 2px;
         box-shadow: none;
@@ -289,7 +289,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--#{$prefix}gray-100);
+    background: $gray-200;
     color: $gray-600;
     font-size: 1.25rem;
 }
@@ -369,7 +369,7 @@
 
     &:hover {
         color: var(--#{$prefix}danger);
-        background: var(--#{$prefix}gray-100);
+        background: $gray-200;
     }
 }
 

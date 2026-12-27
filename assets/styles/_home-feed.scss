@@ -289,7 +289,7 @@ $hf-chips-fade: 28px;
     padding: 0 .875rem;
     border: 1px solid $gray-300;
     border-radius: 999px;
-    color: $gray-800;
+    color: $gray-900;
     background: $white;
     font-size: .875rem;
     font-weight: $font-weight-medium;
@@ -353,11 +353,11 @@ $hf-chips-fade: 28px;
     height: 44px;
     margin: -5px -.5rem -5px 0;
     border-radius: 50%;
-    color: $gray-800;
+    color: $gray-900;
     font-size: 1.125rem;
 
     &:hover {
-        background: $gray-100;
+        background: $gray-200;
         color: $primary-ink;
     }
 }
@@ -389,7 +389,7 @@ $hf-chips-fade: 28px;
         }
 
         &:hover {
-            background: $gray-100;
+            background: $gray-200;
         }
 
         // Selected: the primary tint and a primary icon; the text stays dark (no bar on the edge - Jan 2026-12-09)
@@ -426,7 +426,7 @@ $hf-chips-fade: 28px;
     text-decoration: none;
 
     &:hover {
-        background: $gray-100;
+        background: $gray-200;
         color: $primary-ink;
     }
 }
@@ -488,7 +488,7 @@ $hf-chips-fade: 28px;
 
 .hf-since-lead {
     font-weight: $font-weight-semibold;
-    color: $gray-800;
+    color: $gray-900;
 }
 
 .hf-since-part {
@@ -703,7 +703,7 @@ $hf-chips-fade: 28px;
 
         .lazy-img-wrapper {
             border: 1px solid $border-color;
-            background: $gray-100;
+            background: $gray-200;
         }
 
         img {
@@ -869,7 +869,7 @@ $hf-chips-fade: 28px;
     display: -webkit-box;
     margin-top: .25rem;
     overflow: hidden;
-    color: $gray-800;
+    color: $gray-900;
     font-size: .9375rem;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -929,7 +929,7 @@ $hf-chips-fade: 28px;
         object-fit: cover;
         border-radius: .625rem;
         scroll-snap-align: start;
-        background: $gray-100;
+        background: $gray-200;
     }
 
     &.is-strip .hf-photo {
@@ -981,7 +981,7 @@ $hf-chips-fade: 28px;
 
     &:hover,
     &:focus-visible {
-        background: $gray-100;
+        background: $gray-200;
         color: $gray-900;
     }
 
@@ -1174,7 +1174,7 @@ $hf-chips-fade: 28px;
     gap: .625rem;
     min-height: 44px;
     padding: .25rem 0;
-    border-top: 1px solid $gray-100;
+    border-top: 1px solid $gray-200;
     font-size: .875rem;
 
     .hf-name {
@@ -1190,7 +1190,7 @@ $hf-chips-fade: 28px;
 
     .lazy-img-wrapper {
         border: 1px solid $border-color;
-        background: $gray-100;
+        background: $gray-200;
     }
 
     img {
@@ -1317,7 +1317,7 @@ $hf-chips-fade: 28px;
 
 // A player's several finishes in a group: the person and "N puzzles" once, their puzzles under it
 .hf-player-block {
-    border-top: 1px solid $gray-100;
+    border-top: 1px solid $gray-200;
 
     > .hf-compact-list {
         margin: 0;
@@ -1374,7 +1374,7 @@ $hf-chips-fade: 28px;
 
     .lazy-img-wrapper {
         border: 1px solid $border-color;
-        background: $gray-100;
+        background: $gray-200;
     }
 
     img {
@@ -1443,7 +1443,7 @@ $hf-chips-fade: 28px;
 }
 
 .hf-card-note {
-    color: $gray-800;
+    color: $gray-900;
     font-size: .9375rem;
 
     p + .btn {
@@ -1587,7 +1587,7 @@ $hf-chips-fade: 28px;
     gap: .75rem;
     min-height: 48px;
     padding: .375rem 0;
-    border-bottom: 1px solid $gray-100;
+    border-bottom: 1px solid $gray-200;
     cursor: pointer;
 
     > .bi {
@@ -1656,7 +1656,7 @@ $hf-chips-fade: 28px;
     bottom: 0;
     padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
     background: $white;
-    border-top: 1px solid $gray-100;
+    border-top: 1px solid $gray-200;
 
     > .form-end {
         margin: 0;

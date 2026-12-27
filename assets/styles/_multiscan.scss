@@ -156,9 +156,9 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     min-height: 2.75rem;
     padding: .25rem 0;
     border: 0;
-    border-top: 1px solid rgba($gray-800, .1);
+    border-top: 1px solid rgba($gray-900, .1);
     background: none;
-    color: $gray-800;
+    color: $gray-900;
     font-size: $font-size-sm;
     text-align: start;
 
@@ -194,7 +194,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     border: 1px solid $primary;
     border-radius: .5rem;
     background: rgba($primary, .1);
-    color: $gray-800;
+    color: $gray-900;
     font-weight: 500;
 
     &[aria-checked="false"] {
@@ -262,7 +262,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     .multiscan-action-toggle {
         flex-shrink: 1; // a button keeps its width otherwise and pushes Apply off a small phone
         min-width: 0;
-        color: $gray-800;
+        color: $gray-900;
     }
 
     .multiscan-apply {
@@ -303,7 +303,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
         cursor: pointer;
         font-size: 0.9375rem;
 
-        &:hover { background: $gray-100; }
+        &:hover { background: $gray-200; }
         &.is-current { background: rgba($primary, 0.08); color: shade-color($primary, 30%); font-weight: 500; }
         &.is-none { color: $gray-500; }
     }
@@ -503,7 +503,7 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: $gray-100;
+    background: $gray-200;
     color: $gray-600;
     font-size: 0.8125rem;
     font-weight: 600;

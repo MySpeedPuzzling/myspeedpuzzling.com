@@ -36,7 +36,7 @@ $progression-muted: $text-soft;
 
     &:hover,
     &:focus-visible {
-        background: $gray-100;
+        background: $gray-200;
         color: inherit;
     }
 
@@ -177,7 +177,7 @@ $progression-muted: $text-soft;
     color: $progression-muted;
 
     strong {
-        color: $gray-800;
+        color: $gray-900;
     }
 }
 

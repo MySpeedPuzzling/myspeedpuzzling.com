@@ -392,7 +392,7 @@ $est-mint-text: $success-ink;
     &--c1 { background: #fde6ea; color: #a12a45; }
     &--c2 { background: $success-tint; color: #1d6b4f; }
     &--c3 { background: #fff1d6; color: #8a5a00; }
-    &--guest { background: $gray-100; color: $est-muted; border-style: dashed; border-color: $gray-400; }
+    &--guest { background: $gray-200; color: $est-muted; border-style: dashed; border-color: $edge; }
     &--masked { background: $gray-200; color: $est-muted; }
     &--self { background: rgba($primary, .1); color: $primary; }
     &--add { background: rgba($primary, .1); color: $primary; }

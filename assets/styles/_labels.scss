@@ -53,7 +53,7 @@
 }
 
 .label-pill--you {
-    border-color: mix($primary, $white, 50%);
+    border-color: $primary-on-dark;
     color: $primary-ink;
 }
 

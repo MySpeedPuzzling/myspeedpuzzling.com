@@ -47,6 +47,40 @@
 @import 'reboot';
 @import 'links';
 @import 'components';
+
+// The online event's pages keep their greys and pinks as they were walked: headings and names of fields a shade lighter,
+// the shapes while something loads, a label in the menu, a button that deletes (docs/TODO.md)
+:where(.links-as-before) {
+    h1, h2, h3, h4, h5, h6, dt,
+    .h1, .h2, .h3, .h4, .h5, .h6,
+    .form-label, .col-form-label, .field-label {
+        color: $gray-800;
+    }
+
+    .table:not(.table-dark) :is(thead, tbody) th {
+        color: $gray-800 !important;
+    }
+}
+
+.links-as-before {
+    .ls-bar, .ls-block, .ls-face, .lazy-img-wrapper {
+        background-color: $shape-bar-as-before;
+    }
+
+    .badge.bg-secondary {
+        color: $gray-800;
+    }
+
+    .membership-checks li {
+        color: $gray-800;
+    }
+
+    .btn-delete {
+        --#{$prefix}btn-hover-bg: #{tint-color($primary-ink, 92%)};
+        --#{$prefix}btn-active-bg: #{tint-color($primary-ink, 84%)};
+    }
+}
+
 @import 'window'; // before every page's own, so a window can still say otherwise
 @import 'action-list';
 
@@ -690,7 +724,7 @@ td.rank {
 
 .puzzle-name-matched b {
     font-weight: $font-weight-medium;
-    color: $gray-800;
+    color: $gray-900;
 }
 
 // A flex child that may shrink below its content, so `text-truncate` inside it cuts instead of pushing the row out
@@ -901,7 +935,7 @@ td.rank {
     }
 
     .notifications-dropdown-footer:hover {
-        background: $gray-100;
+        background: $gray-200;
     }
 }
 
@@ -1230,7 +1264,7 @@ canvas {
         }
 
         .puzzle-related-image {
-            border-color: $gray-400;
+            border-color: $edge;
         }
     }
 }

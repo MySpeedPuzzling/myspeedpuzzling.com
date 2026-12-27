@@ -4,7 +4,7 @@
 
 $pf-border: $progress-track;
 $pf-muted: $text-soft;
-$pf-ink: $gray-800;
+$pf-ink: $gray-900;
 $pf-coral-soft: mix($primary, $white, 10%);
 $pf-coral-ink: $primary-ink;
 $pf-group-soft: $success-tint;
@@ -335,7 +335,7 @@ a.pf-listing-name {
     cursor: pointer;
 
     &:hover {
-        background: $gray-100;
+        background: $gray-200;
     }
 
     .form-check-input {

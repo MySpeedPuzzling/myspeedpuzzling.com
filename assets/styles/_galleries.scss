@@ -26,7 +26,7 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 4 / 3;
-    background: $gray-100;
+    background: $gray-200;
 
     img {
         width: 100%;
@@ -44,7 +44,7 @@
     height: 48px;
     overflow: hidden;
     border-radius: .5rem;
-    background: $gray-100;
+    background: $gray-200;
     color: $gray-600;
 
     img {
@@ -107,7 +107,7 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 1;
-    background: $gray-100;
+    background: $gray-200;
 
     img {
         width: 100%;
@@ -149,7 +149,7 @@
     text-align: start;
 
     &:hover {
-        background: $gray-100;
+        background: $gray-200;
     }
 
     &:focus-visible {
@@ -219,7 +219,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: .5rem;
-    background: $gray-100;
+    background: $gray-200;
 
     img {
         width: 100%;

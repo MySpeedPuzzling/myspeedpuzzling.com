@@ -96,7 +96,7 @@ $community-card-radius: .75rem;
     -webkit-tap-highlight-color: transparent;
 
     &:hover {
-        color: $gray-800;
+        color: $gray-900;
     }
 }
 
@@ -105,7 +105,7 @@ $community-card-radius: .75rem;
     min-height: 48px;
     padding-inline: 1rem;
     border-radius: 28px;
-    background: $gray-100;
+    background: $gray-200;
 }
 
 .community-search-clear {
@@ -391,7 +391,7 @@ ol.community-most-active-list {
 
 // The count is what the list is about - it reads first after the name
 .community-most-active-list .players-person-value {
-    color: $gray-800;
+    color: $gray-900;
     font-weight: $font-weight-medium;
 }
 
@@ -476,11 +476,11 @@ ol.community-most-active-list {
     padding: 0;
     list-style: none;
     border-radius: $community-card-radius;
-    background: $gray-100;
+    background: $gray-200;
     overflow: hidden;
 
     li + li .community-sheet-row {
-        border-top: 1px solid $gray-200;
+        border-top: 1px solid $gray-300;
     }
 }
 

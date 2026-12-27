@@ -846,7 +846,7 @@ a.pr-team-link {
     }
 
     .rx-clap.is-on {
-        border-color: mix($primary, $white, 50%);
+        border-color: $primary-on-dark;
         color: $primary-ink;
     }
 

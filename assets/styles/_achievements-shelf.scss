@@ -4,12 +4,12 @@
 // achievement_detail.
 
 $shelf-line: $gray-300;
-$shelf-ink: $gray-800;
+$shelf-ink: $gray-900;
 // The site's primary for progress and "yours" (Jan 2026-10-11: amber only marks Achievement Points, the AP chip);
 // the coral ink where it is text or a border on white (#fe696a is 2.8:1, this is 4.6:1)
 $shelf-progress: $primary;
 $shelf-mine: $primary-ink;
-$shelf-tint: $gray-100;
+$shelf-tint: $gray-200;
 $shelf-press: scale(.97);
 
 // --- Progress bars: fill once when seen (progress_fill_controller.js - the closest next steps only, §8.6) --------------
@@ -404,7 +404,7 @@ $shelf-press: scale(.97);
 
 .achievement-tier-section {
     // The tier's own tint (the seals' metal: bronze, silver, gold, platinum, diamond) for the header band
-    --tier-tint: #{$gray-100};
+    --tier-tint: #{$gray-200};
     --tier-ink: #{$shelf-ink};
 
     margin-top: 1.25rem;

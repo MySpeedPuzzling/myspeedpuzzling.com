@@ -1,7 +1,7 @@
 # Dark mode in the apps (1.4.0) - every fixed light colour
 
-Written 2026-12-27 from main after 1.3.1. **Nothing here is built and no dark colour is chosen**: Jan picks the look in the
-design lab first. This file says what the apps paint themselves today, so that nothing stays bright by accident. The
+Written 2026-12-27 from main after 1.3.1. **Nothing here is built.** Jan picked the dark blue look the same
+day; the exact values can still move by a shade. This file says what the apps paint themselves today, so that nothing stays bright by accident. The
 website's colours are not in it.
 
 Read from the code, not walked on a phone. Lines marked **check** are how the platform is documented to behave and have to
@@ -101,8 +101,9 @@ All widgets of both apps follow the **phone** and have a dark look: iPhone `Comm
 (4 files), `CommunityWidget.kt:107-110`. They sit on the phone's own screen, so a switch inside the app should not change
 them. To look at once the colours are chosen: do their dark blue grounds still fit the new look.
 
-On Android `values-night` and `drawable-night` serve only the widgets today. A colour of the bars added there takes effect
-only when the app's theme stops being light.
+On Android `values-night` and `drawable-night` serve only the widgets today, and it must stay so: such a value takes effect on every
+phone set to dark, whatever the app's theme is, and paints a dark bar around a light page. The app's look is the setting plus the
+page, not the phone, so its colours come from one palette in the code, asked with the shell's own look.
 
 ## Traps
 
@@ -137,7 +138,11 @@ stored last. A dark app then never blinks white between two dark pages, and an o
 a guest has it too. On the website the same per browser.
 
 The shell stores the setting, not the look, so `auto` follows the phone also at the next launch. It tells the web view the same
-look, so the page's own `prefers-color-scheme` and the bars cannot disagree.
+look, so the page's own `prefers-color-scheme` and the bars cannot disagree. **Provisional until tried on both platforms:** can one web
+view change its answer per screen, without being made again? If not, the page takes its look from something the shell writes into it.
+
+**Switched off means not advertised.** A registered component is in the user agent, and the site would turn dark for it. So it is
+registered only in a build with its own flag (as `store-subscription`), and no tester build has the flag before the walk is done.
 
 Open points:
 
@@ -150,7 +155,7 @@ Open points:
 
 ## Order
 
-1. Jan's pick, colours as names with a light and a dark value (design session).
+1. ~~Jan's pick~~ dark blue (Jan, 2026-12-27). Colours as names with a light and a dark value come from the design session.
 2. The contract: how the page tells the shell its look, and how the shell says that it can (written down before any code).
 3. Both shells take their colours from the named pairs. Light looks exactly as before, dark stays switched off.
 4. Test builds, then the walk: every row above on both platforms, both looks, a change while the app runs, launch in each

@@ -1,0 +1,17 @@
+{#
+    The end of the buttons in the head of a series, an edition and an event: Share and ⋯, always side by side, so the ⋯ never stands
+    alone on a line of its own. On a phone Share is a round button with its icon as soon as its word does not fit beside the buttons
+    before it; no script measures anything (_event-detail.scss, the way of `.page-head-fold`). Without Share (a draft) the ⋯ alone.
+    Variables: is_public, title (_share_action.html.twig), more (the ⋯ as markup from a `set` block, may be empty)
+#}
+{%- set more = more|default('')|trim -%}
+{%- set share = include('event_parts/_share_action.html.twig', {is_public: is_public, title: title})|trim -%}
+{%- if share is empty -%}
+    {{ more|raw }}
+{%- else -%}
+    <span class="ev-actions-end{{ more is not empty ? ' ev-actions-end--more' }}" style="--ev-share-word: '{{ 'share'|trans|e('css') }}'">
+        <span class="ev-actions-room"><span class="ev-actions-pair">{{ share|raw }}{{ more|raw }}</span></span>
+        {# As wide as Share with its word and the ⋯, never seen #}
+        <span class="btn btn-outline-secondary ev-actions-twin" aria-hidden="true"><i class="bi bi-{{ is_android() ? 'share' : 'box-arrow-up' }} me-1"></i></span>
+    </span>
+{%- endif -%}

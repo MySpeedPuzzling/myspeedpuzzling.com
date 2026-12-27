@@ -144,8 +144,9 @@ something:
 - **Turned down:** "Add a result" (right for relaxed solves, but sounds like a competition), "Track" (alone on a button it could
   mean "start the clock now", and other languages have no short word), keeping all names.
 - **Stay:** "Add" in the top bar and "Add a puzzle" on the front page (the whole form, collection too), "Add your first puzzle" on an
-  empty list (its line says "With a time or without"), "Add to my profile" (takes over an official result), the conditions of
-  achievements. The apps' own texts follow with a release (their `CHANGELOG.md`).
+  empty list (its line says "With a time or without"), "Add to my profile" (takes over an official result). The apps' own texts
+  follow with a release (their `CHANGELOG.md`).
+- **Since 27 December:** English says "Add" and not "Log" on every button, title and achievement ("Add 5 first-attempt solves").
 
 ### People you follow (`wrd` follow, 26 December, live)
 

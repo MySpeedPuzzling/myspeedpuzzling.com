@@ -80,10 +80,10 @@ $shelf-press: scale(.97);
     }
 }
 
-// --- Closest next steps ----------------------------------------------------------------------------------------------
+// --- Closest next steps: a part of its own beside the medals, so a white card like them --------------------------------------
 
 .achievements-next {
-    @include grey-tile;
+    @include white-card;
     padding: .75rem .625rem;
 }
 
@@ -95,6 +95,13 @@ $shelf-press: scale(.97);
     margin: 0;
     padding: 0;
     list-style: none;
+
+    // A thin line between the steps, clear of the ground a row gets under the mouse
+    > li + li {
+        margin-top: .125rem;
+        padding-top: .125rem;
+        border-top: 1px solid $border-color;
+    }
 }
 
 .achievements-next-row {
@@ -111,7 +118,7 @@ $shelf-press: scale(.97);
 
     &:hover,
     &:focus-visible {
-        background: $white;
+        background: $gray-200;
         color: inherit;
     }
 

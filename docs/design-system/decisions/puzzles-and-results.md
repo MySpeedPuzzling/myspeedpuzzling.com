@@ -302,6 +302,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a white button in the box (ours: the wrong one of the two became quiet); a grey notice (it feels less like
   a reward).
 
+### Closest next steps (27 December, a tidying up, no pick)
+
+- **What:** the white card with the soft shadow and thin lines between the steps. Its bars stay coral, they are your own progress.
+- **The problem:** a grey tile beside the white cards of the medals looked switched off, though it is the most useful part of the page.
+- **Why this one:** ours: "The One Box Rule". It stands on its own on the page; a grey tile is for things inside a card.
+
 ## Marketplace, lending and events
 
 ### An offer (`offer`, 23 December, live)
@@ -371,6 +377,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The same card as everywhere; it still stands out, because it is bigger than the rows below. Online or in
   person, going or following: the words beside the date say it.
 - **Turned down:** a row like the others with a coral date: solid coral, close to the solid coral button.
+
+### The buttons at the top of an event (27 December, a tidying up, no pick)
+
+- **What:** the ways to take part come first, Share and ⋯ stand together at the end of a series, an edition and an event. On a phone
+  Share is only its icon when its word does not fit.
+- **The problem:** on a phone the ⋯ stood alone on a second line.
+- **Why this one:** ours: Share is the one button whose sign everybody knows. **Turned down:** Share always without its word (it
+  often fits); a bell without "Follow series" (it looks like notifications).
 
 ### Rounds above an event's participants (`rpl`, 25 December, live)
 

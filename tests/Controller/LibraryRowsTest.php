@@ -51,6 +51,32 @@ final class LibraryRowsTest extends WebTestCase
         self::assertSame(1, substr_count($this->row($page, PuzzleFixture::PUZZLE_500_01)->filter('.puzzle-row-body')->text(), '35:00'));
     }
 
+    /**
+     * docs/features/puzzle-card.md "The tap": somebody else's puzzle opens its card, from the picture and the name, and says where
+     * the VIEWER's box stands on it - one's own library opens the pages as before
+     */
+    public function testATapOnSomebodyElsesPuzzleOpensItsCard(): void
+    {
+        $boxes = fn (Crawler $page): array => array_map(
+            fn (string $puzzleId): array => $this->row($page, $puzzleId)->filter('.puzzle-row-picture, .puzzle-row-name')->extract(['data-opens-puzzle-card', 'data-card-box']),
+            [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_04],
+        );
+        $address = static fn (string $puzzleId, string $box): array => array_fill(0, 2, ['/en/puzzle-card/' . $puzzleId, $box]);
+        $browser = self::createClient();
+        $page = $browser->request('GET', self::PAGE);
+        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, ''), $address(PuzzleFixture::PUZZLE_500_04, '')], $boxes($page), 'A guest has no box');
+        self::assertCount(1, $page->filter('template#puzzle-card-waiting'));
+
+        // His own best on the first one, the second he has not solved: what is for members stands under the numbers
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, 'two'), $address(PuzzleFixture::PUZZLE_500_04, 'under')], $boxes($page));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertCount(0, $page->filter('[data-opens-puzzle-card], template#puzzle-card-waiting'));
+    }
+
     public function testAWishOnAnOwnRowIsTheHeartOnThePicture(): void
     {
         $browser = self::createClient();

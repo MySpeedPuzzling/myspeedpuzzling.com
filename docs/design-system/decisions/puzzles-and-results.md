@@ -64,7 +64,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, built, nothing opens it yet)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle and in the lists of results: waits for Jan)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -75,6 +75,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   waiting one stands under it with its words, never hidden.
 - **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
+- **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
+  the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
+- **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
+- **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").
 - **A lock only where a member really gets something:** while the picture is secret nobody has a prediction, so there is no lock
   and the box is the low one for everybody.
 - **"Not solved yet" is left out where nobody has solved the puzzle:** the sentence "Nobody has a time yet. Be the first." under it

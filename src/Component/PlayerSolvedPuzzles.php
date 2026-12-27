@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\PlacingFilter;
 use SpeedPuzzling\Web\Value\PlacingSummary;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
@@ -1457,6 +1458,21 @@ final class PlayerSolvedPuzzles
         }
 
         return $this->getPlayerBestSoloTimes->forPuzzles($viewer->playerId, $puzzleIds);
+    }
+
+    /**
+     * How high the viewer's box on a puzzle's card is (docs/features/puzzle-card.md "What a list says"), from what the page has
+     * loaded anyway: the owner's results are all here, of a visitor only their best solo times
+     *
+     * @param array<string, int> $myBestTimes getMyBestTimes(), asked once by the template
+     *
+     * @return array<string, PuzzleCardLines> by puzzle id
+     */
+    public function cardLines(array $myBestTimes): array
+    {
+        return $this->isOwner()
+            ? PuzzleCardLines::byPuzzle([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles])
+            : array_map(static fn (int $seconds): PuzzleCardLines => PuzzleCardLines::TwoWithPredictions, $myBestTimes);
     }
 
     public function getActiveFiltersCount(): int

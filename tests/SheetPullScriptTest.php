@@ -120,6 +120,39 @@ final class SheetPullScriptTest extends TestCase
         );
     }
 
+    /**
+     * docs/features/puzzle-card.md "The tap": the same script opens the puzzle's card
+     */
+    public function testATapOnAPuzzleOpensItsCard(): void
+    {
+        [$puzzle, $links] = $this->scenarios(['puzzle', 'puzzleLink']);
+
+        self::assertSame([
+            'opened' => [true, '/card/harbour', 'puzzle-card-name'],
+            'waits' => ['Harbour', '500 pieces', '/harbour?people=2'],
+            'two' => ['box has-two-lines', 'numbers'],
+            'picture' => [['https://msp.test/box.jpg', 72, 54]],
+            'address' => '/harbour?people=2',
+            'underTheViewer' => true,
+            'focusAfterTheViewer' => 'Big',
+            'sameRow' => [false, 'harbour-picture'],
+            'under' => [['numbers', 'box'], true],
+            'none' => [['numbers'], false, 1],
+            'person' => [true, null, '/card/anna', 'players-card-name'],
+        ], $puzzle);
+        self::assertSame([
+            'tap' => false,
+            'ctrl' => true,
+            'cmd' => true,
+            'shift' => true,
+            'middle' => true,
+            // The pages of online events stay as they are; a person's card opens there already
+            'onlineEvent' => true,
+            'personThere' => true,
+            'noWaitingCard' => true,
+        ], $links);
+    }
+
     public function testTheStyleGoesAsLongAsTheScript(): void
     {
         $style = $this->read('assets/styles/_sheet.scss');

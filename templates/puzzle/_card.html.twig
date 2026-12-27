@@ -4,6 +4,10 @@
     the player's card (players/_card.html.twig). A guest, and the organisers of a puzzle still kept secret, get the puzzle,
     the numbers and the way to its page.
 
+    data-puzzle-card-page: a link to the puzzle's page; opened from a list it gets the address of the row, which may name a tab
+    of that page (players_card_controller.js). While it loads: puzzle/_card_waiting.html.twig, a change of a part's height
+    goes into both.
+
     Inputs (PuzzleCardController): card (PuzzleCard), viewer_is_member (bool); null for a guest: puzzle_statuses
     (UserPuzzleStatuses), times (PuzzleCardTimes), box (PuzzleCardBox, null also where it would only
     repeat that nobody has solved it), ranking (PlayerRanking, only with a time of their own)
@@ -11,16 +15,21 @@
 {%- set puzzle_path = path('puzzle_detail', {puzzleId: card.puzzleId}) -%}
 <article class="players-card puzzle-card{{ is_ios() ? ' is-ios' }}" aria-labelledby="puzzle-card-name">
     <div class="players-card-head puzzle-card-head">
-        <span class="puzzle-card-picture{{ card.image is null ? ' is-empty' }}">
-            {%- if card.image is not null -%}
-                {# The name stands beside it #}
-                <img src="{{ card.image|puzzle_image('puzzle_small') }}" {{ puzzle_image_dimensions(card.imageRatio, 72, 66) }} alt="">
-            {%- else -%}
-                {{ own_icon('puzzle') }}
-            {%- endif -%}
-        </span>
+        {% if card.image is null %}
+            <span class="puzzle-card-picture is-empty">{{ own_icon('puzzle') }}</span>
+        {% else %}
+            {# A tap opens it as large as the screen, in the viewer of the results' photos; closing it leads back to the card #}
+            <span class="puzzle-card-picture" data-controller="photo-viewer" data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}" data-photo-viewer-texts-value="{{ {close: 'forms.close'|trans}|json_encode }}">
+                <a href="{{ card.image|thumbnail('puzzle_large') }}" data-turbo="false" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ card.image|puzzle_image('puzzle_small') }}" data-alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': card.manufacturerName ~ ' ' ~ card.name}) }}" aria-label="{{ 'puzzle_card.open_picture'|trans({'%name%': card.name}) }}">
+                    {#- The name stands beside it -#}
+                    <img src="{{ card.image|puzzle_image('puzzle_small') }}" {{ puzzle_image_dimensions(card.imageRatio, 72, 66) }} alt="">
+                    {#- -#}<span class="puzzle-card-picture-opens" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
+                    {#- -#}
+                </a>
+            </span>
+        {% endif %}
         <div class="players-card-who">
-            <h2 class="players-card-title puzzle-card-title{{ card.name|length > 32 ? ' is-long' }}" id="puzzle-card-name"><a href="{{ puzzle_path }}" data-turbo-frame="_top"{% if card.nameLanguage is not null %} lang="{{ card.nameLanguage }}"{% endif %}>{{ card.name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>
+            <h2 class="players-card-title puzzle-card-title{{ card.name|length > 32 ? ' is-long' }}" id="puzzle-card-name"><a href="{{ puzzle_path }}" data-puzzle-card-page data-turbo-frame="_top"{% if card.nameLanguage is not null %} lang="{{ card.nameLanguage }}"{% endif %}>{{ card.name }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a></h2>
             <div class="players-card-facts puzzle-card-facts">
                 <span>{{ 'pieces_count'|trans({'%count%': card.piecesCount})|raw }} · {{ card.manufacturerName }}</span>
                 {# Its line is there also without one, so the card has its height before this is known #}
@@ -72,6 +81,6 @@
         {% if puzzle_statuses is not null %}
             <a class="btn btn-outline-secondary players-card-action" href="{{ path('puzzle_add', {puzzleId: card.puzzleId}) }}" rel="nofollow" data-turbo-frame="_top">{{ own_icon('plus', 'line') }}{{ 'add_solving'|trans }}</a>
         {% endif %}
-        <a class="btn btn-primary players-card-action" href="{{ puzzle_path }}" data-turbo-frame="_top">{{ 'home_feed.menu.open_puzzle'|trans }}</a>
+        <a class="btn btn-primary players-card-action" href="{{ puzzle_path }}" data-puzzle-card-page data-turbo-frame="_top">{{ 'home_feed.menu.open_puzzle'|trans }}</a>
     </div>
 </article>

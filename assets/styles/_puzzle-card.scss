@@ -10,7 +10,24 @@ $puzzle-card-line: rgba($primary, .28);
     grid-template-columns: 72px minmax(0, 1fr) auto;
 }
 
-// The whole picture, never cut
+// The card's own width decides, not the screen's: it is a popover on a computer
+.puzzle-card {
+    container-type: inline-size;
+}
+
+// Large letters: the picture and × stand above the name, so the words have the whole width and none breaks in the middle
+.puzzle-card-head {
+    @container (max-width: 15.5rem) {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .players-card-who {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+    }
+}
+
+// The whole picture, never cut. A tap opens it as large as the screen
 .puzzle-card-picture {
     display: grid;
     place-items: center;
@@ -26,6 +43,19 @@ $puzzle-card-line: rgba($primary, .28);
         box-shadow: $shadow-picture;
     }
 
+    > a {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        border-radius: 6px;
+
+        &:focus-visible {
+            @include focus-ring;
+        }
+    }
+
     &.is-empty {
         border-radius: 6px;
         background: $gray-200;
@@ -33,6 +63,22 @@ $puzzle-card-line: rgba($primary, .28);
         font-size: 28px;
         line-height: 1;
     }
+}
+
+.puzzle-card-picture-opens {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: $white;
+    box-shadow: $shadow-pill;
+    color: $gray-900;
+    font-size: 11px;
+    line-height: 1;
 }
 
 .puzzle-card-title {
@@ -238,6 +284,18 @@ $puzzle-card-line: rgba($primary, .28);
     background: $gray-200;
     text-align: center;
     text-wrap: balance;
+}
+
+// While it loads (puzzle/_card_waiting.html.twig): its parts are the card's own, what is not known yet is a grey shape
+.puzzle-card-waiting {
+    .puzzle-card-waiting-numbers {
+        min-height: 3.6625rem;
+        margin-bottom: .875rem;
+    }
+
+    .puzzle-status-toggle-disc {
+        color: $gray-600;
+    }
 }
 
 // Four places, always: the first two are drawn anew by a stream (puzzle/_card_switches.html.twig)

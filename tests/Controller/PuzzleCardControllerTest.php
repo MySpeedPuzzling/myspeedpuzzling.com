@@ -127,6 +127,46 @@ final class PuzzleCardControllerTest extends WebTestCase
     }
 
     /**
+     * The picture opens as large as the screen, in the photos' viewer - without a picture there is nothing to open
+     */
+    public function testThePictureOpensBig(): void
+    {
+        $browser = self::createClient();
+        $with = $this->seedPuzzle(500, 'With a box', $this->seedManufacturer('Boxed'), image: 'harbour-box.jpg', imageRatio: 1.4);
+
+        $picture = $this->card($browser, $with)->filter('.puzzle-card-picture[data-controller="photo-viewer"] a[data-photo-viewer-target="item"]');
+        self::assertSame('Open the picture of With a box full size', $picture->attr('aria-label'));
+        self::assertStringContainsString('harbour-box', (string) $picture->attr('href'));
+        self::assertSame('photo-viewer#open', $picture->attr('data-action'));
+        self::assertSame('', $picture->filter('img')->attr('alt'), 'The link says it');
+
+        self::assertCount(0, $this->card($browser, $this->puzzle('Without'))->filter('.puzzle-card-picture a, [data-controller="photo-viewer"]'));
+    }
+
+    /**
+     * What stands in the card until it is there has the card's own parts, and only what the viewer's card has
+     */
+    public function testWhatWaitsHasThePartsOfTheCard(): void
+    {
+        $browser = self::createClient();
+        $page = $browser->request('GET', '/en/recent-activity');
+        self::assertResponseIsSuccessful();
+        $waiting = $page->filter('template#puzzle-card-waiting');
+        self::assertCount(1, $waiting->filter('#puzzle-card-name [data-waiting-name]'));
+        self::assertCount(0, $waiting->filter('[data-waiting-box], .puzzle-card-toggles, .puzzle-card-difficulty, .btn-outline-secondary'));
+        self::assertCount(2, $waiting->filter('a[data-puzzle-card-page]'));
+
+        TestingLogin::asPlayer($browser, self::MEMBER);
+        $waiting = $browser->request('GET', '/en/recent-activity')->filter('template#puzzle-card-waiting');
+        $card = $this->card($browser, PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $waiting->filter('[data-waiting-box].puzzle-card-box'));
+        self::assertCount(1, $waiting->filter('.puzzle-card-difficulty'));
+        self::assertCount($card->filter('.puzzle-status-toggle')->count(), $waiting->filter('.puzzle-status-toggle'));
+        self::assertSame(self::texts($card, '.puzzle-card-buttons > *'), self::texts($waiting, '.puzzle-card-buttons > *'));
+        self::assertCount(2, $card->filter('a[data-puzzle-card-page]'));
+    }
+
+    /**
      * Nobody gets a prediction before the picture is shown, so there is no lock either: it would promise a member something.
      * And where nobody has solved the puzzle, "Not solved yet" does not stand over the sentence that says the same.
      */
@@ -338,7 +378,8 @@ final class PuzzleCardControllerTest extends WebTestCase
 
             $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
             $statuses->reset();
-            self::assertSame($twoLines, $statuses->byPlayerId(self::FREE)->puzzleCardHasTwoLines($puzzle, predictionsOff: false), $case);
+            $lines = $statuses->byPlayerId(self::FREE)->puzzleCardLines[$puzzle] ?? null;
+            self::assertSame($twoLines, $lines?->areTwo(predictionsOff: false) ?? false, $case);
         }
     }
 

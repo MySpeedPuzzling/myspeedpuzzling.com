@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Results\ResultFact;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
+use SpeedPuzzling\Web\Value\Puzzler;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -108,6 +110,34 @@ final class RecentActivity
         )));
 
         return $this->cachedMyBestTimes = $this->getPlayerBestSoloTimes->forPuzzles($profile->playerId, $puzzleIds);
+    }
+
+    /**
+     * How high the viewer's box on a puzzle's card is (docs/features/puzzle-card.md "What a list says"), from what the list has
+     * anyway: the viewer's own results in it and their best solo times, which only somebody else's results need
+     *
+     * @return array<string, PuzzleCardLines> by puzzle id
+     */
+    public function getCardLines(): array
+    {
+        $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        if ($viewerId === null) {
+            return [];
+        }
+
+        $own = array_filter(
+            $this->getItems(),
+            static fn (RecentActivityItem $item): bool => $item->players === null ? $item->playerId === $viewerId : Puzzler::listContainsPlayer($item->players, $viewerId),
+        );
+        $lines = PuzzleCardLines::byPuzzle($own);
+
+        // One's own profile: every row is one's own
+        if (count($own) === count($this->getItems())) {
+            return $lines;
+        }
+
+        return [...$lines, ...array_map(static fn (int $seconds): PuzzleCardLines => PuzzleCardLines::TwoWithPredictions, $this->getMyBestTimes())];
     }
 
     /**

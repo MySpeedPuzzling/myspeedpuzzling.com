@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use SpeedPuzzling\Web\Results\RecentActivityItem;
+use SpeedPuzzling\Web\Results\SolvedPuzzle;
+
 /**
  * How high the viewer's box on the puzzle's card is, one line or two (docs/features/puzzle-card.md "Two lines or one") -
  * the one rule for the list that opens the card and for the card itself, so nothing moves when the card arrives:
@@ -36,6 +39,34 @@ enum PuzzleCardLines
             . " WHEN {$alias}.suspicious THEN '" . self::SOLO_WAITING . "'"
             . " WHEN {$alias}.unboxed OR {$alias}.puzzle_id IN (SELECT hidden.id FROM puzzle hidden WHERE hidden.hide_image_until IS NOT NULL AND hidden.hide_image_until > :now::timestamp) THEN '" . self::SOLO_WITHOUT_NEXT_TRY . "'"
             . " ELSE '" . self::SOLO . "' END";
+    }
+
+    /**
+     * The same from results a page has loaded anyway: all of one player's, or the ones it knows - a time it does not know counts
+     * as none. A secret picture is not known here.
+     *
+     * @param iterable<SolvedPuzzle|RecentActivityItem> $results the VIEWER's own
+     *
+     * @return array<string, self> by puzzle id, of the puzzles with a time
+     */
+    public static function byPuzzle(iterable $results): array
+    {
+        $kinds = [];
+
+        foreach ($results as $result) {
+            if ($result->time === null) {
+                continue;
+            }
+
+            $kinds[$result->puzzleId][match (true) {
+                $result->players !== null => $result->suspicious ? self::GROUP_WAITING : self::GROUP,
+                $result->suspicious => self::SOLO_WAITING,
+                $result->unboxed => self::SOLO_WITHOUT_NEXT_TRY,
+                default => self::SOLO,
+            }] = true;
+        }
+
+        return array_map(self::of(...), $kinds);
     }
 
     /**

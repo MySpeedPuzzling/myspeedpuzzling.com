@@ -9,6 +9,7 @@
 {%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
 {#- A visitor's own best times on these puzzles: one statement for every row shown -#}
 {%- set my_times = this.myBestTimes -%}
+{%- set card_lines = this.cardLines(my_times) -%}
 {%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">
@@ -39,6 +40,7 @@
                     result: puzzle,
                     attempts: solved_puzzle|length,
                     position: loop.index,
+                    card_lines: card_lines[puzzle.puzzleId] ?? null,
                     puzzle_url: puzzle_path_from_result(puzzle.puzzleId, category),
                     with_difficulty: this.withDifficulty,
                     tier: this.withDifficulty ? this.difficultyTiers[puzzle.puzzleId] ?? null : null,

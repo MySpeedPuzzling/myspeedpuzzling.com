@@ -46,7 +46,7 @@ readonly final class UserPuzzleStatuses
      * @param array<string, true> $organizationCollections The collections among them that belong to an organization: the club's puzzles, never the player's own (organization-collections.md)
      * @param array<string, true> $loansWithNote The lentPuzzleIds with a note: it is deleted at the return, so that asks first (docs/features/undo.md)
      * @param null|array<string, array<string, ItemContents>> $itemContents Mapping puzzleId -> [collectionId => what goes with the item] - only the items that hold something, null = nobody asked
-     * @param array<string, PuzzleCardLines> $puzzleCardLines Mapping puzzleId -> how high its card opens, of the puzzles with a time
+     * @param array<string, PuzzleCardLines> $puzzleCardLines Mapping puzzleId -> how high the player's box on its card is, of the puzzles with a time (puzzle_card())
      */
     public function __construct(
         public array $solved,
@@ -79,15 +79,6 @@ readonly final class UserPuzzleStatuses
     public function isSolved(string $puzzleId): bool
     {
         return isset($this->solvedLookup[$puzzleId]);
-    }
-
-    /**
-     * Does the player's box on the puzzle's card have two lines or one (PuzzleCardLines)? What a list says to the card it
-     * opens, so the card has its final height before its content comes.
-     */
-    public function puzzleCardHasTwoLines(string $puzzleId, bool $predictionsOff): bool
-    {
-        return ($this->puzzleCardLines[$puzzleId] ?? PuzzleCardLines::One)->areTwo($predictionsOff);
     }
 
     public function isLent(string $puzzleId): bool

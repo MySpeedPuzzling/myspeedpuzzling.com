@@ -25,6 +25,11 @@ const HANDLE = '<template id="sheet-handle"><button type="button" class="sheet-h
 const shell = (id, attributes, inside) => `<div class="modal fade" id="${id}" tabindex="-1" ${attributes}><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">${inside}</div></div></div>`;
 const { window } = new JSDOM(`<!doctype html><html><body data-controller="players-card">
     <a id="anna" href="/anna" data-player-card="/card/anna">Anna</a><a id="tom" href="/tom" data-player-card="/card/tom">Tom</a>
+    <div class="puzzle-row" id="harbour"><a id="harbour-picture" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two"><img id="harbour-box"></a>
+        <a id="harbour-name" class="puzzle-row-name" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two">Harbour</a></div>
+    <div class="puzzle-row"><a id="lake-name" class="puzzle-row-name" href="/lake" data-opens-puzzle-card="/card/lake" data-card-name="A lake with a name that needs a smaller size" data-card-facts="1000 pieces" data-card-box="under">Lake</a></div>
+    <div class="puzzle-row"><a id="moon-name" class="puzzle-row-name" href="/moon" data-opens-puzzle-card="/card/moon" data-card-name="Moon" data-card-facts="99 pieces" data-card-box="none">Moon</a></div>
+    <template id="puzzle-card-waiting"><div class="waits"><span data-waiting-picture></span><h2 id="puzzle-card-name"><a href="#" data-puzzle-card-page><span data-waiting-name></span></a></h2><span data-waiting-facts></span><i data-waiting-box></i><i data-waiting-numbers></i></div></template>
     <template id="player-card-waiting"><div>shapes</div></template>${HANDLE}
     ${shell('look', 'data-sheet="look"', `<div class="modal-body">
         <p id="text">Words</p><div data-sheet-grip id="name">Name</div><input id="range" type="range"><canvas id="chart"></canvas><textarea id="comment"></textarea>
@@ -255,6 +260,82 @@ const scenarios = {
         await click(card().querySelector('.sheet-handle'));
         facts.still = card().hidden;
         still = false;
+
+        return facts;
+    },
+
+    async puzzle() {
+        native(false);
+        // jsdom loads no picture
+        for (const [property, value] of Object.entries({ complete: true, naturalWidth: 400, naturalHeight: 300, currentSrc: 'https://msp.test/box.jpg' })) {
+            Object.defineProperty($('#harbour-box'), property, { value });
+        }
+        const parts = () => [...$('#puzzle-card').querySelectorAll('[data-waiting-box], [data-waiting-numbers]')].map((part) => (part.dataset.waitingBox === undefined ? 'numbers' : `box${part.className && ` ${part.className}`}`));
+        await click($('#harbour-picture'));
+        const facts = {
+            opened: [cardIsOpen(), $('#puzzle-card').getAttribute('src'), $('.players-card-dialog').getAttribute('aria-labelledby')],
+            waits: [$('[data-waiting-name]').textContent, $('[data-waiting-facts]').textContent, $('[data-puzzle-card-page]').getAttribute('href')],
+            two: parts(),
+            picture: [...$('[data-waiting-picture]').children].map(({ src, width, height }) => [src, width, height]),
+        };
+        // The card is there: its ways to the page are the row's
+        $('#puzzle-card').innerHTML = '<a data-puzzle-card-page href="/harbour">Open</a><span id="big"><a data-photo-viewer-target="item" href="/big.jpg">Big</a></span>';
+        $('#puzzle-card').dispatchEvent(new window.CustomEvent('turbo:frame-load', { bubbles: true }));
+        facts.address = $('[data-puzzle-card-page]').getAttribute('href');
+        // The big picture lies over it: neither a key nor the tap that closes it reaches the card
+        document.body.insertAdjacentHTML('beforeend', '<div class="lg-container"><p id="viewer">Big</p></div>');
+        document.documentElement.classList.add('lg-on');
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        document.documentElement.classList.remove('lg-on');
+        await click($('#viewer'));
+        facts.underTheViewer = cardIsOpen();
+        $('#big').dispatchEvent(new window.CustomEvent('lgAfterClose'));
+        facts.focusAfterTheViewer = document.activeElement.textContent;
+        $('.lg-container').remove();
+        // The name of the same row closes it
+        await click($('#harbour-name'));
+        facts.sameRow = [cardIsOpen(), document.activeElement.id];
+        await click($('#lake-name'));
+        facts.under = [parts(), $('#puzzle-card h2').classList.contains('is-long')];
+        await click($('#moon-name'));
+        facts.none = [parts(), $('#puzzle-card h2').classList.contains('is-long'), document.querySelectorAll('#puzzle-card').length];
+        // One card at a time, of a person too
+        await click($('#anna'));
+        facts.person = [cardIsOpen(), $('#puzzle-card'), $('#player-card').getAttribute('src'), $('.players-card-dialog').getAttribute('aria-labelledby')];
+        await click($('.players-card-scrim'));
+
+        return facts;
+    },
+
+    // What still follows the link: `true` = the script left the click alone
+    async puzzleLink() {
+        native(false);
+        const leftAlone = async (options = {}) => {
+            const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, ...options });
+            let answered = null;
+            // Above <body>, where the script listens
+            document.documentElement.addEventListener('click', () => { answered = event.defaultPrevented; }, { once: true });
+            $('#harbour-name').dispatchEvent(event);
+            await clock.advance(1);
+            const left = answered === false && !cardIsOpen();
+
+            if (cardIsOpen()) {
+                await click($('.players-card-scrim'));
+            }
+
+            return left;
+        };
+        const facts = { tap: await leftAlone(), ctrl: await leftAlone({ ctrlKey: true }), cmd: await leftAlone({ metaKey: true }), shift: await leftAlone({ shiftKey: true }), middle: await leftAlone({ button: 1 }) };
+        document.body.classList.add('links-as-before');
+        facts.onlineEvent = await leftAlone();
+        await click($('#anna'));
+        facts.personThere = cardIsOpen();
+        await click($('.players-card-scrim'));
+        document.body.classList.remove('links-as-before');
+        const waiting = $('#puzzle-card-waiting');
+        waiting.remove();
+        facts.noWaitingCard = await leftAlone();
+        document.body.append(waiting);
 
         return facts;
     },

@@ -26950,6 +26950,7 @@ puzzle_card:
     likely_for_members: "Your likely time, for members"
     fastest_pair: "Fastest pair"
     fastest_team: "Fastest team"
+    open_picture: "Open the picture of %name% full size"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

@@ -19,6 +19,7 @@
       - my_time (null|int): the viewer's best time on the puzzle, beside somebody else's
       - own_profile (bool): a feed of one's own results, on the own profile
       - row_class (string): what the list adds to the row's class
+      - card_lines (null|PuzzleCardLines): the viewer's own times on the puzzle, for its card (puzzle_card()); null: none known
       - puzzle_url (string), position (int: the first pictures load at once)
       - attempts (int): "Solved 5×" from 2 on
       - with_difficulty (bool), tier (null|DifficultyTier): members only - the disc on the picture
@@ -93,10 +94,11 @@
         </div>
     {%- endset -%}
 {%- endif -%}
+{%- set opens_card = puzzle_card(result.puzzleId, result.puzzleName, result.piecesCount, result.manufacturerName, lines: card_lines|default(null)) -%}
 <tr id="{{ row_id }}" class="result-row{{ has_menu ? ' result-row-own' }}{{ with_who ? ' result-row-people' }}{{ own ? ' result-row-you' }}{{ row_class|default('') is not empty ? ' ' ~ row_class }}" data-controller="row-link" data-action="click->row-link#open">
     <td class="result-row-picture">
         <div class="position-relative diff-corner-host">
-            <a href="{{ puzzle_url }}">
+            <a href="{{ puzzle_url }}"{{ opens_card|raw }}>
                 {{ include('_puzzle_row_image.html.twig', {image: result.puzzleImage, alt: picture_alt, position: position, ratio: result.puzzleImageRatio}) }}
             </a>
 
@@ -111,7 +113,7 @@
     {% endif %}
 
     <td class="result-row-puzzle">
-        <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
+        <a class="ps-puzzle-name" href="{{ puzzle_url }}"{{ opens_card|raw }} title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
             {%- if when_short is not null and not added_later -%}

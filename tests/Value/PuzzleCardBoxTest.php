@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\PuzzleCardBox;
 use SpeedPuzzling\Web\Value\PuzzleCardBoxLead;
 use SpeedPuzzling\Web\Value\PuzzleCardBoxSecondLine;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
+use SpeedPuzzling\Web\Value\PuzzleCardShape;
 
 /**
  * What the viewer's box on the puzzle's card says in every case (docs/features/puzzle-card.md "Your box").
@@ -118,6 +119,49 @@ final class PuzzleCardBoxTest extends TestCase
                 }
             }
         }
+    }
+
+    /**
+     * The list that opens the card says before it comes where the box stands and how high it is (PuzzleCardShape): the same as
+     * the card in every mix, but one a list cannot know
+     */
+    public function testTheListSaysTheShapeOfTheCard(): void
+    {
+        $kinds = ['solo', 'unboxed', 'pair', 'team', 'solo waits', 'pair waits', 'no time', 'secret picture'];
+        $seen = [];
+
+        for ($mix = 0; $mix < 2 ** count($kinds); $mix++) {
+            $results = array_values(array_filter($kinds, static fn (int $bit): bool => ($mix & (1 << $bit)) !== 0, ARRAY_FILTER_USE_KEY));
+            $times = self::times($results);
+            $pictureIsSecret = in_array('secret picture', $results, true);
+
+            foreach (['member', 'free', 'member, predictions off', 'free, predictions off'] as $viewer) {
+                $isMember = str_starts_with($viewer, 'member');
+                $predictionsOff = str_ends_with($viewer, 'off');
+
+                foreach (['better', 'first try', 'community', null] as $kindOfEstimate) {
+                    $estimate = $viewer !== 'member' || $pictureIsSecret ? null : self::estimate($kindOfEstimate);
+                    $box = PuzzleCardBox::decide($times, $isMember, $predictionsOff, $pictureIsSecret, $estimate);
+
+                    foreach ($times->solveCount === 0 ? [true, false] : [false] as $nobodySolved) {
+                        $case = sprintf('%s; %s; %s; %s', implode(', ', $results), $viewer, $kindOfEstimate ?? 'no estimate', $nobodySolved ? 'nobody' : 'somebody');
+                        $onTheCard = PuzzleCardShape::of($nobodySolved && $box->saysOnlyNotSolved($times) ? null : $box);
+                        $inTheList = PuzzleCardShape::expected($times->hasTime() ? $times->lines : null, $isMember, $predictionsOff, $nobodySolved, $estimate !== null);
+                        $seen[$onTheCard->value] = true;
+
+                        // No list knows that a picture is still secret: there the box comes above the numbers, not under them
+                        if ($pictureIsSecret && $viewer === 'free' && $times->hasTime() === false && $nobodySolved === false) {
+                            self::assertSame([PuzzleCardShape::One, PuzzleCardShape::Under], [$onTheCard, $inTheList], $case);
+                            continue;
+                        }
+
+                        self::assertSame($onTheCard, $inTheList, $case);
+                    }
+                }
+            }
+        }
+
+        self::assertCount(count(PuzzleCardShape::cases()), $seen, 'Every shape came');
     }
 
     /**

@@ -26682,6 +26682,7 @@ puzzle_card:
     likely_for_members: "あなたの予測タイム（メンバー向け）"
     fastest_pair: "最速ペア"
     fastest_team: "最速チーム"
+    open_picture: "%name%の画像を大きく表示する"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

@@ -26690,6 +26690,7 @@ puzzle_card:
     likely_for_members: "Tvůj pravděpodobný čas, pro členy"
     fastest_pair: "Nejrychlejší dvojice"
     fastest_team: "Nejrychlejší tým"
+    open_picture: "Otevřít obrázek puzzle %name% v plné velikosti"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

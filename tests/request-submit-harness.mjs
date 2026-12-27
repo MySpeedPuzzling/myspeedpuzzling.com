@@ -6,7 +6,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { addRequestSubmit } from '../assets/request_submit.js';
-import { rr } from '../assets/result_picture/engine.js';
 
 const { JSDOM } = createRequire(import.meta.url)('jsdom');
 
@@ -111,7 +110,11 @@ const scenarios = {
             delete form.dataset.again;
         });
     },
-    'a rounded box of a picture'() {
+    async 'a rounded box of a picture'() {
+        // The drawing engine measures on a canvas of its own as soon as it is loaded
+        globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
+        const { rr } = await import('../assets/result_picture/engine.js');
+        delete globalThis.document;
         const drawn = (methods, ...box) => {
             const calls = [];
             rr(Object.fromEntries(methods.map((name) => [name, (...at) => calls.push([name, ...at])])), ...box);

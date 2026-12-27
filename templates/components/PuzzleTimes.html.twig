@@ -432,7 +432,7 @@
         {% endif %}
         <div class="times-list mt-2 {{ rowsBelowCount > 0 ? 'mb-3' : list_space }}">
             <table class="times-table" role="table" id="puzzle-times" style="--times-digits: {{ this.times|length|plain_number|length }}">
-                {{ include('times/_head.html.twig', {explains: this.times|length > 1}, with_context = false) }}
+                {{ include('times/_head.html.twig', {explains: this.times|length > 1, social: true}, with_context = false) }}
 
                 <tbody role="rowgroup">
                 {# Only the top rows are rendered (PuzzleTimes::DEFAULT_LIMIT), the rest comes with the button below the table.
@@ -473,8 +473,8 @@
                             photos: this.photoCounts[best.timeId] ?? 0,
                             is_pair: this.category == 'duo',
                             team_page_label: best.players is defined and not nobody_claimed ? team_page_label : null,
-                            social: row_social,
                         }, with_context = false),
+                        social: row_social,
                         when: best,
                         behind_fastest: gap_to_leader,
                         behind_above: this.gapsToFaster[timeId] ?? gap_to_leader,
@@ -591,11 +591,10 @@
                                         {%- if (this.relaxPhotoCounts[lead.timeId] ?? 0) > 0 -%}
                                             {{ include('_result_pill.html.twig', {kind: 'photos', count: this.relaxPhotoCounts[lead.timeId], testid: 'result-photos-count'}, with_context = false) }}
                                         {%- endif -%}
-                                        {{- relax_social -}}
                                     {% endset %}
                                     {%~ set relax_when -%}
                                         {%- if lead.finishedAt is not null -%}
-                                            <time datetime="{{ result_date_machine(lead.finishedAt, lead.datePrecision) }}">{{ result_date(lead.finishedAt, lead.datePrecision, 'compact') }}</time>
+                                            <time datetime="{{ result_date_machine(lead.finishedAt, lead.datePrecision) }}">{{ result_date(lead.finishedAt, lead.datePrecision, 'digits') }}</time>
                                         {%- else -%}
                                             {{ 'relax_solvers.no_date'|trans }}
                                         {%- endif -%}
@@ -609,6 +608,7 @@
                                         people: lead.players,
                                         team_name: lead.teamName,
                                         facts: relax_facts,
+                                        social: relax_social,
                                         value: relax_when,
                                         href: path('puzzle_result_detail', {timeId: lead.timeId}),
                                         label: 'puzzle_times.leaderboard.result_detail'|trans({'%time%': 'puzzle_times.my_attempts.relax_solve'|trans}),

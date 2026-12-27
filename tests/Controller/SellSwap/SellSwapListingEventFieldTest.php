@@ -92,6 +92,15 @@ final class SellSwapListingEventFieldTest extends WebTestCase
         }
     }
 
+    public function testTheLineUnderTheChosenCountriesSaysWhatItIsFor(): void
+    {
+        $crawler = $this->signedInAsSellerA()->request('GET', '/de/verkaufs-tausch-liste-bearbeiten/' . PlayerFixture::PLAYER_WITH_STRIPE);
+
+        self::assertResponseIsSuccessful();
+        $options = $crawler->filter('select[name="edit_sell_swap_list_settings_form[shippingCountries][]"]')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value');
+        self::assertStringContainsString('"placeholder":"Suchen"', (string) $options);
+    }
+
     public function testSellerGoingNowhereGetsTheReminderOnly(): void
     {
         $browser = $this->signedInAsSellerA();

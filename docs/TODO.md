@@ -10,6 +10,9 @@ that would otherwise be forgotten. Newest section on top.
   they do, check that what was saved on another page meanwhile is not covered by the older values.
 - [ ] Remove the kill switch `ADD_FORM_KEEPS_TYPED` once it has been live a few weeks without trouble.
 
+## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
+- [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
+
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
@@ -28,6 +31,8 @@ that would otherwise be forgotten. Newest section on top.
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey
 - [ ] The same header with VoiceOver and TalkBack: name, code, "Member" (also with large letters, where it is not seen), the list behind the dots, the tabs
+- [ ] The profile with the small header (2026-12-27) on both phones: from tab to tab nothing in the header moves; Share opens the phone's own sheet; the tier,
+      place and karma are easy to hit (48 px on Android)
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
@@ -74,7 +79,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
-  `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go
+  `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go; once nobody else asks
+  them, `OnlineEventPages`, its Twig function and its test too
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
@@ -2412,11 +2418,9 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] If the filtered karma list (a kind or the last 12 months, ~110 ms on the dev copy) gets slow on production, store
   per-kind totals next to `player.karma` instead of deriving them per request.
 - [ ] lily.srv: add the `recalculate-karma` cron row (in `docs/features/karma.md`).
-## Progression on the profile header and navbar (`docs/features/player-header.md` "Progression", workstream C 2026-10-10)
+## Progression on the profile and in the navbar (`docs/features/player-header.md`, workstream C 2026-10-10)
 
-- [ ] Karma chip in the header's chip row (teal `.player-chip-karma`, only when > 0) - the slot is marked in
-  `templates/components/PlayerHeader.html.twig`, needs `player.karma` on the `byId()` row (workstream F)
-- [ ] Point the tier chip, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
+- [ ] Point the tier under the profile's tabs, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
   (today `methodology` / `xp_explainer`)
 - [ ] Pinning achievements in the showcase (today: highest tier first, newest first within a tier)
 - [ ] Player profile at 320 px: the page is 5 px too wide - measured on a static render (no JS), the chart card's
@@ -2722,7 +2726,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Android build is out.
 - [x] iPhone app: the tab bar is easier to see for people with impaired sight - a coral border around the active tab and a
       whiter bar (Jan's pick 2026-12-15, for 1.1.0: [native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar
-      contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+      look"; since 1.3.1 for whoever has Increase Contrast or Reduce Transparency on). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+- [ ] iPhone app, iOS 26.1 with Reduce Motion: the selected tab's coral is missing for up to four frames when the page under the
+      bar jumps from dark to white during a tap ([native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar look";
+      iOS 27.2 does not do it). Also there: a look at the bar on a real iPhone, and with VoiceOver's own voice.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator

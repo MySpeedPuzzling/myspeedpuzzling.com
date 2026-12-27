@@ -135,18 +135,16 @@ enum ProfileTabAvatar {
     /// not before this time; the wait doubles after each failure (1 min … 16 min) so a dead image host is not hammered
     private static var retry: (at: Date, delay: TimeInterval)?
 
-    /// The picture's diameter as the research drew it (proposal C), and the ring outside it: a 1.5 pt gap, a 1.5 pt line
-    /// (26 pt - about the glyphs' optical size)
+    /// The picture's diameter as the research drew it (proposal C; about the glyphs' optical size), and the ring on its
+    /// rim when selected: a 1.5 pt line, then a 1 pt gap that shows what is behind. On the rim, not around it: a ring
+    /// outside needs its room in both states, so the idle picture ended 3 pt above the other icons
     static let size: CGFloat = 26
-    static let ringGap: CGFloat = 1.5
     static let ringWidth: CGFloat = 1.5
-    /// Both states share one canvas, so the picture does not move when the ring appears
-    static var canvas: CGFloat { size + 2 * (ringGap + ringWidth) }
-    /// Empty space under the picture: the bar centres every image, so the ring ends where the glyphs end (their images
-    /// are 26.25 pt and end at the glyph - tools/store-assets/tabs/build_tab_icons.py) - one icon -> label gap for all
+    static let ringGap: CGFloat = 1
+    /// The bar centres every image: as tall as the glyphs' images (26.25 pt, they end at the glyph -
+    /// tools/store-assets/tabs/build_tab_icons.py) the picture ends on the same line - one icon -> label gap for all
     /// five tabs (Jan 2026-12-03)
     static let glyphImageHeight: CGFloat = 26.25
-    static var liftBelow: CGFloat { canvas - glyphImageHeight }
 
     /// A new scene has a new tab bar: the picture is set again by the next auth-state report
     static func forget() {
@@ -205,22 +203,25 @@ enum ProfileTabAvatar {
     }
 
     /// The picture as the tab shows it, idle and selected; untinted - the bar must not paint over a photo. Ringed when
-    /// selected, except where the whole tab has a border (TabBarContrast, iOS 26+: Jan 2026-12-15)
-    static func states(of picture: UIImage, ringed: Bool = !TabBarContrast.isAvailable) -> (idle: UIImage, selected: UIImage) {
-        let idle = draw(picture, ring: nil)
-        return (idle, ringed ? draw(picture, ring: TabBarStyle.selectedIcon) : idle)
+    /// selected: a picture has no filled form, so without the ring only colour would tell
+    static func states(of picture: UIImage) -> (idle: UIImage, selected: UIImage) {
+        (draw(picture, ring: nil), draw(picture, ring: TabBarStyle.selectedIcon))
     }
 
     private static func draw(_ picture: UIImage, ring: UIColor?) -> UIImage {
-        let image = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas + liftBelow)).image { _ in
-            let inset = ringGap + ringWidth
-            picture.draw(in: CGRect(x: inset, y: inset, width: size, height: size))
+        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: glyphImageHeight)).image { context in
+            let circle = CGRect(x: 0, y: glyphImageHeight - size, width: size, height: size)
+            picture.draw(in: circle)
             if let ring {
+                let gap = UIBezierPath(ovalIn: circle.insetBy(dx: ringWidth + ringGap / 2, dy: ringWidth + ringGap / 2))
+                gap.lineWidth = ringGap
+                context.cgContext.setBlendMode(.clear)
+                gap.stroke()
+                context.cgContext.setBlendMode(.normal)
                 ring.setStroke()
-                let ringRect = CGRect(x: ringWidth / 2, y: ringWidth / 2, width: canvas - ringWidth, height: canvas - ringWidth)
-                let path = UIBezierPath(ovalIn: ringRect)
-                path.lineWidth = ringWidth
-                path.stroke()
+                let line = UIBezierPath(ovalIn: circle.insetBy(dx: ringWidth / 2, dy: ringWidth / 2))
+                line.lineWidth = ringWidth
+                line.stroke()
             }
         }
         return image.withRenderingMode(.alwaysOriginal)

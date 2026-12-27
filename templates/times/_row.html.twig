@@ -3,8 +3,8 @@
     width decides the look (_times.scss):
       - from 835 px every fact in its column, one line per person
       - from 560 px the facts stand under the name, the numbers keep their columns
-      - below it two lines: name and time, then facts and gaps. What does not fit the second line is left out whole, the date
-        first - a tap on the row opens the result with everything
+      - below it two lines: name and time, then the date, the facts and, always at the same place on the right, the gaps,
+        applause and comments. Facts that do not fit go on the next line, nothing is left out
     The cells give up their table boxes, so the roles stand in the markup: a screen reader reads a table in every look.
 
     Inputs:
@@ -15,6 +15,7 @@
       - puzzle (null|markup): times/_puzzle.html.twig, on a list of times of many puzzles: a cell of its own after the people
       - team_name (null|string), claim (null|map: time_id, competition_id): _anonymous_puzzlers, "This was my team"
       - pills (markup): 1st try, Unboxed - never left out; facts (markup): times/_facts.html.twig
+      - social (markup): applause and comments, a cell of their own: the same place in every row
       - when (null|object with finishedAt, datePrecision): the day in its own column
       - behind_fastest, behind_above (null|int): seconds; left out = a list or a row without places
       - value (string|markup), href, label: the result the row opens
@@ -28,6 +29,8 @@
 {%- set with_puzzle = puzzle|default('')|trim is not empty -%}
 {#- Right behind the fastest: one number, where there is no column for each -#}
 {%- set same_gap = behind_fastest|default(null) is not null and behind_fastest is same as behind_above|default(null) -%}
+{#- The gaps as the narrow list says them: the facts beside them keep that much room free (_times.scss) -#}
+{%- set gap_texts = (same_gap ? [behind_above] : [behind_fastest|default(null), behind_above|default(null)])|filter(seconds => seconds is not null)|map(seconds => seconds|plainTime) -%}
 <tr id="{{ row_id }}" class="lb-row times-row{{ with_puzzle ? ' times-row-puzzle' : (lines ? ' times-row-lines') ~ (team ? ' times-row-team') }}{{ named is empty ? ' times-row-faceless' }}{{ own ? ' is-own' }}{{ class|default('') is not empty ? ' ' ~ class }}" role="row" data-controller="row-link" data-action="click->row-link#open"{% if testid|default(null) %} data-testid="{{ testid }}"{% endif %}>
     <td class="times-place" role="cell"{% if place_title|default(null) %} title="{{ place_title }}"{% endif %}>{{ place }}</td>
     <td class="times-people" role="cell">
@@ -47,7 +50,12 @@
     {%- endif %}
 
     <td class="times-more" role="none">
-        <span class="times-under" role="none"><span class="times-facts" role="cell">
+        <span class="times-under" role="none"{% if gap_texts is not empty %} data-gaps="{{ gap_texts|join(' ') }}" style="--times-signs: {{ gap_texts|length }}"{% endif %}><span class="times-date" role="cell">
+            {%- if when|default(null) is not null and when.finishedAt is not null -%}
+                <time datetime="{{ result_date_machine(when.finishedAt, when.datePrecision) }}">{{ result_date(when.finishedAt, when.datePrecision, 'digits') }}</time>
+            {%- endif -%}
+        </span>
+        <span class="times-facts" role="cell">
             {%- if pills|default('')|trim is not empty or (own and with_puzzle) %}<span class="times-pills">
                 {#- "You" stands beside the name; a narrow row with a picture has no room for it there -#}
                 {%- if own and with_puzzle %}{{ include('_label.html.twig', {kind: 'you', label: 'result_row.you'|trans, class: 'times-you'}, with_context = false) }}{% endif -%}
@@ -55,11 +63,7 @@
             </span>{% endif -%}
             {%- if facts|default('')|trim is not empty %}<span class="times-rest">{{ facts }}</span>{% endif -%}
         </span>
-        <span class="times-date" role="cell">
-            {%- if when|default(null) is not null and when.finishedAt is not null -%}
-                <time datetime="{{ result_date_machine(when.finishedAt, when.datePrecision) }}">{{ result_date(when.finishedAt, when.datePrecision, 'compact') }}</time>
-            {%- endif -%}
-        </span></span>
+        <span class="times-social social-fixed" role="cell">{{ social|default('') }}</span></span>
         {%- if behind_above is defined %}
         <span class="times-gaps" role="none">
             {%- for gap, seconds in {fastest: behind_fastest|default(null), above: behind_above|default(null)} -%}

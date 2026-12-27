@@ -42,10 +42,11 @@ solo time at that piece count) get the big picture in its own light ([glow](card
 
 - Two lines on a phone, columns on a computer, whose names stay under the menu.
 - The crown = behind the fastest, the arrow up = behind the one above.
-- A fact that does not fit is left out whole, the tap on the row has them all.
+- The date is in every row, on a phone the first thing under the name. What does not fit the line goes on the next one, nothing is left out.
+- Applause and comments have one place in every row (`.social-fixed`), the hands and the bubble each at one x.
 - Your row is pale coral with "You".
 - Places 1 to 3 are gold, silver and bronze on the leaderboards and in a round's results; the cup is for the winner of a round's
-  official results, whose rows open nothing and so leave nothing out.
+  official results.
 - In a list of times a name may end in "…" in two cases only: it is alone on its line and still longer than that, or it stands in a
   computer's one-line row and is longer than its column (22 letters fit).
 

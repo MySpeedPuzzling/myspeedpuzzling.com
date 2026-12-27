@@ -62,6 +62,7 @@ export async function refreshCommentCounts(countsUrl, root = document) {
 
                         if (entry !== null && typeof labels?.[id] === 'string') {
                             entry.setAttribute('aria-label', labels[id]);
+                            entry.setAttribute('title', labels[id]);
                         }
                     });
                 }

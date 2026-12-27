@@ -32,6 +32,7 @@ Jan does not type design commands: pick the step by the size of the change and j
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
 - **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
   the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
+- **Online events' pages stay as they are until March 2027** (`links-as-before`): ask `OnlineEventPages` / Twig `online_event_page()`.
 - **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral are settled (`docs/design-system/colour-unification.md`). Grey words are `$text-soft`,
   `$gray-600` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).
@@ -122,6 +123,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
   under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
+## The computer's top bar (`templates/desk_bar/`, DESIGN.md "The Top Bar Rule", `docs/design-system/top-bar.md`)
+- From 992 px on the web only (`is_web()`): words, More, Me. Phones and apps keep the header around it byte for byte; `html.desk-off`
+  (very large letters) shows that header on a computer too, so its old parts stay in `base.html.twig`.
+- **A new menu line goes into two lists**: `_account_menu_items.html.twig` (phones, apps) and `desk_bar/_me.html.twig` - or a reason in
+  `DeskBarTest`. Which word is lit: `DeskBarWord`.
+- One bell and one message badge per page, only restyled there. An offset from the top is `--header-height`, never a number.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:
@@ -146,6 +154,9 @@ address to nobody. Two independent halves:
   page moves it into a cookie and redirects to the clean address at once, venue.md "As built: the door").
 
 ## Frontend Architecture
+
+- **Scripts run in Safari 15 and in old Android WebViews too**: Babel translates syntax, it adds no missing function. No `.at(-1)`,
+  `Object.hasOwn`, `findLast`, `toSorted`, `structuredClone`, no `(?<!…)`: `NestedHasSelectorTest`.
 - **Form fields** (`docs/design-system/forms.md`): a form of a player's page starts with `{% form_theme form 'form/fields.html.twig' %}`; fields by hand include `form/_label`, `_help`, `_error`, `_choice` (switch, tick), such a form ends with `form/_end`. Star or "optional" is worked out by `FieldMarkExtension`; the option `field_mark` corrects it where the server says something else - never change `required` for the look. Pages move family by family; which organiser pages still say " * Required" is in the doc
 - **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`

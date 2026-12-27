@@ -7,7 +7,7 @@ export const SETTLED_MS = 2000;
 /** Somebody types or has something open: look again after this */
 export const BUSY_MS = 1000;
 
-const BUSY = '.modal.show, .offcanvas.show, .dropdown-menu.show, dialog[open], body.modal-open';
+const BUSY = '.modal.show, .offcanvas.show, .dropdown-menu.show, .desk-panel.is-open, dialog[open], body.modal-open';
 const TYPING = 'textarea, select, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])';
 
 /**

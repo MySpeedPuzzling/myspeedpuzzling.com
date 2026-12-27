@@ -200,7 +200,8 @@ final class LeagueYourPuzzleTest extends WebTestCase
     {
         $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful($url);
-        $content = (string) $this->browser->getResponse()->getContent();
+        // "Your puzzles" is a group of the menu Me on every page
+        $content = str_replace('<h2 class="desk-menu-head">Your puzzles</h2>', '', (string) $this->browser->getResponse()->getContent());
         self::assertStringContainsString('Amber Owls', $content, 'No canary: the league is not there: ' . $url);
         $name = $this->database->fetchOne('SELECT name FROM puzzle WHERE id = :puzzle', ['puzzle' => self::PUZZLE]);
         self::assertIsString($name);

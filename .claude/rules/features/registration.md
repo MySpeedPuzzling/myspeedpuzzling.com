@@ -30,7 +30,7 @@ processes payments. Every write runs under `CompetitionParticipantsLock` (`Seria
 - Who has a place, who waits and who owes what is read through `GetRegistrationRounds` (rounds, counts) and
   `GetRoundRegistrations` (people, as `PersonsRounds`) - never from the table yourself. The entry decides about the place; the
   row keeps independent facts (`registered_at`, `waiting_since`, `paid_at`, `checked_in_at`), none overwrites another. A wait
-  rests under a place got another way than by "Give a place".
+  rests under a place got another way than by "Give a spot".
 - All changes go through `RoundRegistrations`: `plan()` checks everything and changes nothing, `apply()` / `enter()` write.
   Refusals are `RoundRegistrationRefused` with a `RoundRegistrationRefusal`.
 - Places count people, also in pairs and teams. A free place belongs to those waiting (`taken + waiting >= places` = full for

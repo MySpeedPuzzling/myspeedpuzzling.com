@@ -38,22 +38,10 @@ every device), so you keep adding people while browsing and open the comparison 
 | D18 "+ Add" first (2026-10-03) | The "+ Add" button (white, `btn-outline-secondary`) leads the line-up strip, so it is seen without scrolling the strip on a phone. |
 | D19 Difficulty on the thumbnail (2026-10-03) | Members see the puzzle's difficulty tier on the bottom-right corner of its thumbnail (cards, rows and the table's puzzle column) instead of a small icon after "Brand · pieces": `_difficulty_corner.html.twig` + `.diff-corner` in `_user.scss` (white disc, tier name as tooltip and accessible name; reusable on any thumbnail inside a `.diff-corner-host` - the site had no thumbnail-corner pattern before). Free players see no tier there, as before. |
 
-### Header actions (D11) - measured 2026-10-03 in all 6 locales (real CSS, Rubik, mobile emulation)
+### In a player's header (D11)
 
-Smallest width where every label stays on one line with full padding (Message present, worst of favorite/favorite_on):
-
-| Row | en | cs | de | es | fr | ja | all 6 |
-|---|---|---|---|---|---|---|---|
-| Fav label + Msg + compare icon + ⋯ | 344 | 364 | 343 | 341 | 330 | **379** | **379** |
-| Star + Msg + compare icon + ⋯ | 291 | 277 | 298 | 287 | 291 | 306 | **306** |
-| Fav label + Msg + compare text + ⋯ | 405 | **424** | 423 | 407 | 396 | 406 | 424 |
-| No Message: Fav label + compare icon + ⋯ | 234 | 267 | 226 | 234 | 220 | 254 | 267 |
-
-So: **compare is icon-only everywhere** (a text label fits all locales only from 424 px, and at 768-991 px it would
-squeeze the name to 164 px in Czech); **Favorite becomes star-only below 380 px** when the row also holds Message
-(`max-width: 379.98px` + `:has(> .player-head-message)`; the label sits in its own span, `aria-label`/`title` carry
-the name). 360 px was not enough: ja "お気に入り"/"メッセージ" and cs "V oblíbených" wrap up to 378 px. The own-profile
-row (Share + Edit profile + ⋯) is unchanged.
+Since 2026-12-27 a line behind the header's ⋯ (`docs/features/player-header.md`), on every page of the player. Until then it was an icon
+button beside Follow and Message, on the profile only. On somebody's profile the row "You both solved 12 puzzles" leads to the comparison.
 
 ## Page `comparison` - `/{_locale}/compare` (the same English slug in every locale, like other newer routes), `IS_AUTHENTICATED_REMEMBERED`, `noindex`
 

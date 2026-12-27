@@ -149,7 +149,7 @@ function emptyFoot(img) {
         const c = mk(side, side);
         g = c.getContext('2d', { willReadFrequently: side === n });
         g.imageSmoothingQuality = 'high';
-        g.drawImage(steps.at(-1) ?? img, 0, 0, side, side);
+        g.drawImage(steps[steps.length - 1] ?? img, 0, 0, side, side);
         steps.push(c);
     }
     const part = tableUnder(g.getImageData(0, 0, n, n).data, n);
@@ -230,7 +230,7 @@ function straightLine(ends, n) {
             if (on.length > (best?.on.length ?? 0)) best = { slope, base, on };
         }
     if (!best) return null;
-    const [first, last] = [best.on[0][0], best.on.at(-1)[0]];
+    const [first, last] = [best.on[0][0], best.on[best.on.length - 1][0]];
     return last - first >= n * 0.5 && best.on.length >= (last - first) * 0.8 ? { ...best, first, last } : null;
 }
 // The pieces of a puzzle are cut both ways, the grain of wood goes one way. A foot with both is a puzzle filling the photo;

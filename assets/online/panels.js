@@ -169,7 +169,7 @@ export function readPanelTexts(element) {
  */
 export function panelTexts(own, page, { fill, choose }) {
     const lookup = (key) => {
-        if (own !== null && typeof own === 'object' && Object.hasOwn(own, key)) {
+        if (own !== null && typeof own === 'object' && Object.prototype.hasOwnProperty.call(own, key)) {
             return own[key];
         }
 

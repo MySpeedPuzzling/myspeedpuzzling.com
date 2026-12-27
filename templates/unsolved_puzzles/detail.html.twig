@@ -3,7 +3,7 @@
 {% block title %}{{ collection.name }}{% if logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_head_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="library" :slim="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="library" />
 
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
 <div data-controller="collection-filter{{ can_select ? ' collection-selection' }}"

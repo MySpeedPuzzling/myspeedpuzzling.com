@@ -394,6 +394,28 @@ final class EditTimeControllerTest extends WebTestCase
     /**
      * Every way the co-puzzlers of a result can be edited, each step on the result the one before it left
      */
+    /**
+     * docs/features/player-timezone.md "The day a new result starts with": the edit form shows the stored day, and no
+     * day is an answer too ("I do not remember the date")
+     */
+    #[TestWith(['2026-10-03 00:00:00', '03.10.2026'])]
+    #[TestWith([null, ''])]
+    public function testTheStoredDayIsNeverReplacedByToday(null|string $stored, string $shown): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET finished_at = :day, seconds_to_solve = CASE WHEN CAST(:day AS timestamp) IS NULL THEN NULL ELSE seconds_to_solve END WHERE id = :id',
+            ['day' => $stored, 'id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+
+        $field = $browser->request('GET', self::PAIR_EDIT_URL)->filter('input[name$="[finishedAt]"]');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($shown, $field->attr('value') ?? '');
+        self::assertNull($field->attr('data-starts-today'));
+    }
+
     public function testCoPuzzlersAreKeptAddedSwappedAndRemovedAsTheFormSaysThem(): void
     {
         $browser = self::createClient();

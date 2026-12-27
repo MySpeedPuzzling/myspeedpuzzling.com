@@ -16,16 +16,15 @@
         ({{ stats.codesLast30Days }} different codes, {{ stats.resolvedPercent }} % of them on a puzzle by now).
     </p>
 
-    <ul class="nav nav-tabs mb-4">
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'unknown' ? 'active' }}"
-               href="{{ path('admin_unknown_barcodes') }}">Still unknown</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'resolved' ? 'active' }}"
-               href="{{ path('admin_unknown_barcodes', {tab: 'resolved'}) }}">Resolved (last 30 days)</a>
-        </li>
-    </ul>
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: 'Which barcodes',
+        class: 'mb-4',
+        options: [
+            {label: 'Still unknown', href: path('admin_unknown_barcodes'), selected: active_tab == 'unknown'},
+            {label: 'Resolved (last 30 days)', href: path('admin_unknown_barcodes', {tab: 'resolved'}), selected: active_tab == 'resolved'},
+        ],
+    }, with_context = false) }}
 
     {% if groups is empty %}
         <div class="alert alert-info">

@@ -162,8 +162,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The player's pages already had it, and any number of tabs fits, in German too.
 - **Turned down:** small pills (look like filters: another page, or fewer things?); three and the rest under "More" (most
   pages hidden).
-- **The moderators' pages** have their own rows still (Bootstrap's `nav-tabs`), with the same colours: dark words, a coral line.
-  The light coral words they had were hard to read (2.8:1).
+- **Smaller, closer words on a phone** (27 December): more tabs in view, the same size as in the player's header. All five leaderboards
+  fit most phones, and where a row slides, the edge more often cuts a word, which says that there is more. Turned down: a script that
+  changes the gaps, because the row would move after it is drawn.
+- **The moderators' pages** had rows of their own (Bootstrap's `nav-tabs`). Most were no tabs: open, approved and rejected are less of the
+  same list. Now up to three states are the switch, four are pills, because four words with their numbers do not fit a phone.
 
 ## Filters
 

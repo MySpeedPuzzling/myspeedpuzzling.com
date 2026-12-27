@@ -105,6 +105,25 @@ $tabs-fade: 1.75rem;
     }
 }
 
+// A phone: smaller words close together, as in the player's header, so most rows fit whole and more words are cut by the edge than
+// end before it. The organisers' rows and the public standings follow after February 2027 (docs/TODO.md)
+@media (max-width: 575.98px) {
+    :where(.page-tabs:not(.mng-tabs, [data-standing-tabs])) .page-tab {
+        // Room for a finger, also around two Japanese signs
+        min-width: 44px;
+        padding: 0 7px;
+        font-size: .875rem;
+
+        &:where(:first-child) {
+            padding-left: 15px;
+        }
+
+        &:where(html.platform-android *) {
+            min-width: 48px;
+        }
+    }
+}
+
 // Material: the line is as wide as the words alone, however wide the tab and whatever stands behind them, round at the top
 html.platform-android {
     .page-tab.active::after {

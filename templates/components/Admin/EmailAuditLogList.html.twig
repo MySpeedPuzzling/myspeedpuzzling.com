@@ -10,16 +10,6 @@
                 placeholder="Filter by email..."
             >
         </div>
-        <div style="max-width: 160px;">
-            <select
-                data-model="on(change)|status"
-                class="form-select form-select-sm"
-            >
-                <option value="">All statuses</option>
-                <option value="sent" {{ this.status == 'sent' ? 'selected' }}>Sent</option>
-                <option value="failed" {{ this.status == 'failed' ? 'selected' }}>Failed</option>
-            </select>
-        </div>
         <div style="max-width: 200px;">
             <select
                 data-model="on(change)|emailType"
@@ -33,40 +23,21 @@
         </div>
     </div>
 
-    {# Status tabs #}
+    {# One status or all #}
     {% set counts = this.statusCounts %}
-    <ul class="nav nav-tabs mb-3">
-        <li class="nav-item">
-            <button class="nav-link py-2 px-3 fs-sm {{ this.status == '' ? 'active' : '' }}"
-                data-action="live#action"
-                data-live-action-param="filterByStatus"
-                data-live-status-param=""
-            >
-                All
-                <span class="badge bg-secondary">{{ counts.all }}</span>
-            </button>
-        </li>
-        <li class="nav-item">
-            <button class="nav-link py-2 px-3 fs-sm {{ this.status == 'sent' ? 'active' : '' }}"
-                data-action="live#action"
-                data-live-action-param="filterByStatus"
-                data-live-status-param="sent"
-            >
-                Sent
-                <span class="badge bg-success">{{ counts.sent }}</span>
-            </button>
-        </li>
-        <li class="nav-item">
-            <button class="nav-link py-2 px-3 fs-sm {{ this.status == 'failed' ? 'active' : '' }}"
-                data-action="live#action"
-                data-live-action-param="filterByStatus"
-                data-live-status-param="failed"
-            >
-                Failed
-                <span class="badge bg-danger">{{ counts.failed }}</span>
-            </button>
-        </li>
-    </ul>
+    {{ include('_seg_switch.html.twig', {
+        label: 'Status',
+        class: 'mb-3',
+        attributes: {'data-testid': 'email-states'},
+        chosen: {'aria-pressed': 'true'},
+        other: {'aria-pressed': 'false'},
+        options: {'': 'All', sent: 'Sent', failed: 'Failed'}|map((words, value) => {
+            label: words,
+            count: value == '' ? counts.all : counts[value],
+            selected: this.status == value,
+            attributes: {'data-action': 'live#action', 'data-live-action-param': 'filterByStatus', 'data-live-status-param': value},
+        }),
+    }, with_context = false) }}
 
     {# Table #}
     {% set entries = this.entries %}

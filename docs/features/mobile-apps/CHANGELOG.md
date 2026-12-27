@@ -39,6 +39,8 @@ server's path configuration, which already reaches every installed version.
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The player's picture on the Me tab keeps its proportions: a wide or a tall one was pressed into a square, now it fills the
+  circle from its middle as in the top bar *(iOS)*
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
   stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it

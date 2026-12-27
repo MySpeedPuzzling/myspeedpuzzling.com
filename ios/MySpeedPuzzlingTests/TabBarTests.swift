@@ -101,6 +101,41 @@ final class TabBarTests: XCTestCase {
         XCTAssertIdentical(bordered.idle, bordered.selected)
     }
 
+    /// A wide and a tall picture fill the circle in their own proportions, centred (they were pressed into a square)
+    func testAPictureThatIsNoSquareKeepsItsProportions() throws {
+        let side = ProfileTabAvatar.size
+        XCTAssertEqual(ProfileTabAvatar.filling(CGSize(width: 300, height: 100)), CGRect(x: -side, y: 0, width: 3 * side, height: side))
+        XCTAssertEqual(ProfileTabAvatar.filling(CGSize(width: 100, height: 300)), CGRect(x: 0, y: -side, width: side, height: 3 * side))
+        XCTAssertEqual(ProfileTabAvatar.filling(CGSize(width: 50, height: 50)), CGRect(x: 0, y: 0, width: side, height: side))
+
+        // Blue ends, a red square in the middle: only the red one is in the circle
+        for size in [CGSize(width: 300, height: 100), CGSize(width: 100, height: 300)] {
+            let picture = UIGraphicsImageRenderer(size: size).image { context in
+                UIColor.blue.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                UIColor.red.setFill()
+                context.fill(CGRect(x: (size.width - 100) / 2, y: (size.height - 100) / 2, width: 100, height: 100))
+            }
+            let round = ProfileTabAvatar.round(picture)
+            XCTAssertEqual(round.size, CGSize(width: side, height: side))
+            for point in [CGPoint(x: 1.5, y: side / 2), CGPoint(x: side - 1.5, y: side / 2), CGPoint(x: side / 2, y: 1.5), CGPoint(x: side / 2, y: side - 1.5)] {
+                let color = try XCTUnwrap(color(at: point, in: round))
+                XCTAssertGreaterThan(color.red, 0.9, "\(size) at \(point)")
+                XCTAssertLessThan(color.blue, 0.1, "\(size) at \(point)")
+            }
+        }
+    }
+
+    private func color(at point: CGPoint, in image: UIImage) -> (red: CGFloat, blue: CGFloat)? {
+        guard let cgImage = image.cgImage else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let width = CGFloat(cgImage.width), height = CGFloat(cgImage.height)
+        context?.draw(cgImage, in: CGRect(x: -point.x * image.scale, y: point.y * image.scale - height + 1, width: width, height: height))
+        return (CGFloat(pixel[0]) / 255, CGFloat(pixel[2]) / 255)
+    }
+
     /// A picture that failed to download is tried again later, waiting longer each time
     func testAFailedPictureIsRetriedWithBackoff() {
         XCTAssertEqual(ProfileTabAvatar.nextRetryDelay(after: nil), 60)

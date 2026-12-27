@@ -38,6 +38,16 @@
   "actions_menu": "Akce"
   "notifications_about_you": "Notifikace, nové pro tebe: %count%"
   "notifications_finishes": "Notifikace, nově složené puzzle"
+"top_bar":
+  "label": "Hlavní menu"
+  "your_puzzling": "Tvoje skládání"
+  "your_puzzles": "Tvoje puzzle"
+  "account": "Účet"
+  "help": "Nápověda"
+  "take_part": "Zapoj se"
+  "next": "Co dál?"
+  "referrals": "Doporučení"
+
 "footer":
   "created_with_love": "Vytvořili s láskou k puzzlím a zdrojovému kódu %simona% a %jan%"
   "tagline": "MySpeedPuzzling je největší speed puzzling platforma na světě a tracker časů skládání puzzle."

@@ -676,7 +676,9 @@ export default class extends Controller {
         }
 
         const row = trigger.matches('[data-row-link-target]') ? trigger.closest('[data-controller~="row-link"]') : null;
-        const menu = trigger.closest('.dropdown-menu')?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? null;
+        // The computer's top bar: the word stands right before its panel (desk_menu_controller.js)
+        const menu = trigger.closest('.desk-panel')?.previousElementSibling
+            ?? trigger.closest('.dropdown-menu')?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? null;
         this.busyTrigger = trigger;
         this.busyTrigger.setAttribute('aria-busy', 'true');
         this.pressed = row ?? menu ?? trigger;

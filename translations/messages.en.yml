@@ -27046,6 +27046,7 @@ result_row:
         when: "When"
         puzzle: "Puzzle"
         details: "Details"
+        social: "Applause and comments"
         place: "Place"
         date: "Date"
         time: "Time"

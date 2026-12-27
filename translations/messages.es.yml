@@ -26789,6 +26789,7 @@ result_row:
         when: "Cuándo"
         puzzle: "Puzzle"
         details: "Detalles"
+        social: "Aplausos y comentarios"
         place: "Puesto"
         date: "Fecha"
         time: "Tiempo"

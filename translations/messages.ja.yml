@@ -26778,6 +26778,7 @@ result_row:
         when: "日時"
         puzzle: "パズル"
         details: "詳細"
+        social: "拍手とコメント"
         place: "順位"
         date: "日付"
         time: "タイム"

@@ -14,31 +14,38 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
 
   | Width of the list | Look |
   |---|---|
-  | under 560 px | two lines: name and time, then the facts and the two gaps. One line above explains the two signs |
-  | from 560 px | gaps and time in columns, the facts under the name, the date under the time |
+  | under 560 px | two lines: name and time, then the date, the facts, the two gaps, applause and comments. One line above explains the two signs of the gaps |
+  | from 560 px | gaps and time in columns, under them the facts, applause and comments, the date |
   | from 835 px | everything in its column, one line per person; the names of the columns stay under the menu while you scroll |
 
 - On a phone it runs from edge to edge (`list-edge-room`); on a wider screen it is a white card. In our iPhone app the lines
   between the rows start at the face.
 - **Behind**: the crown = behind the fastest, the arrow up = behind the one above, on every list the same
-  (`times/_gap_sign.html.twig`). In columns the signs stand in the head only. Second place is behind the one above, who is the
+  (`times/_gap_sign.html.twig`). The sign stands beside the number in every row, in columns too: in a long list the head is out of
+  sight. Second place is behind the one above, who is the
   fastest: a phone says the number once.
 - **Facts**: 1st try and Unboxed are pills, they always stay. The rest is icons with a word, the most telling first: attempts,
-  the pair or team, photos, the event, applause and comments, the date last. What does not fit the line is left out whole,
-  never cut (only a team's or an event's name gets "…"); a tap on the row opens the result with everything.
+  the pair or team, photos, the event. **Nothing is left out**: what does not fit the line goes on the next one, only in the rows
+  that need it (only a team's or an event's name gets "…").
+- **The date is in every row, on a phone the first thing under the name**, so the eye finds it going down the list. In numbers, each
+  language in its own order ("28.9.2024", "2024/9/28", `result_date()` style `digits`): a phone has no room for the month's name.
+  English keeps it ("28 Sept 2024"), 3/10 is another day in London than in New York. The date may reach a few pixels over the empty edge before the gaps, the
+  facts keep 8 px. `TimesListDateGuardTest` refuses a style that could hide it.
+- **Applause and comments stand at one place in every row** (`.social-fixed`, `_result-social.scss`): the hands always at the same
+  x, the bubble too, whatever number stands beside the hands. At the end of the line on a phone, under the gaps from 560 px, a
+  column of their own from 835 px. There is room for three digits. "2 new" is a dot on the bubble, its label and title say the words. The
+  same part stands in the results of a player, Recent activity (`result-row.md`) and the feed's group rows.
 - **Names** (DESIGN.md "The Full Name Rule"): a name is cut only when it is alone on its line and still too long. About 22 letters
   fit beside every column, with "You" too. A team stands two to a line only where both names fit whole, else each has a line of
   its own. So the two gap columns are as narrow as their numbers; the words of the first one begin above the column before it.
-- **Room for the date**: a day with its year ("28. Sept. 2024", "2024年10月28日") and a gap over ten hours ("12:15:05") stand side by
+- **Room for the date**: a day with its year ("28 Sept 2024", "2024/10/28") and a gap over ten hours ("12:15:05") stand side by
   side in every language; the facts give the room, never the names.
-- **From 560 px applause and comments are never left out**, whatever stands before them: what does not fit goes on the next line.
-  Only on a phone a full line leaves them to the tap on the row.
 - **Applause and comments under a finger**: 33 px high and 44 px wide, never over the name above them, because a tap on applause sends
   somebody a notification. They reach 13 px under their line, 6 of them into the empty edge of the next row, and any link beside them
   lies on top (the event, the puzzle's picture).
-- **A change of these widths is measured** in all six languages, solo and pairs, at 835, 839 (the puzzle page on a computer), 957 and
+- **A change of these widths is measured** in all six languages, solo and pairs, at 320, 360, 390, 835, 839 (the puzzle page on a computer), 957 and
   1100 px, **signed in** (a visitor has no comment button): at least 8 px between a text and the next one, no text out of its row,
-  the pill, the applause with a count of two digits and the comments all there, a name of 22 letters whole.
+  the pill, the date, the applause with a count of three digits and the comments all there, the hands and the bubble at one x, a name of 22 letters whole.
 - **One's own row**: pale coral, a coral edge, "You". From place 11 down "#143 of 1,891 · top 7.6 %" stands above the list with
   "My row", which goes there.
 - **Places 1 to 3**: the leaderboards (Records, and the MSP Rating, Level, Achievements and Karma) keep their gold, silver and
@@ -61,7 +68,8 @@ with its neighbours, "139 more"): `puzzle-leaderboard-chart.md`.
   members, then the name and the brand (`times/_puzzle.html.twig`, a cell of its own). The dot between name and brand never stands
   at the end of a line: a brand that does not fit goes on the next one without it.
 - Everything in its column only from 1140 px, where a name of 22 letters fits; below it the puzzle stands under the name.
-- A phone up to 345 px wide gives the name a line of its own, the time stands beside the puzzle and the date is left to the tap.
+- A phone up to 345 px wide gives the name a line of its own, the time stands beside the puzzle, applause and comments a line under
+  the gaps.
 - "You" stands beside the name in columns, in front of the facts on a narrower list.
 - A team has one name on each line; people nobody has claimed yet are "+2" (`_anonymous_puzzlers.html.twig`).
 - The names of the columns stay under the leaderboards' tabs (`--times-tabs`), and so does the row "Jump to me" goes to.

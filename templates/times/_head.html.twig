@@ -9,6 +9,7 @@
       - who, value (string, optional): the words over the people and over the times
       - ranked (bool, optional): false = no places, so nobody is behind anybody
       - date (bool, optional): false = no column for the day
+      - social (bool, optional): the rows have a cell for applause and comments
       - follows (bool, optional): another list with the same columns stands right above, its head is enough for the eyes
 -#}
 {%- set ranked = ranked ?? true -%}
@@ -26,10 +27,15 @@
         {%- endif %}
 
         <td class="times-more" role="none">
-            <span class="times-facts" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></span>
             {%- if date ?? true %}
 
             <span class="times-date" role="columnheader">{{ 'result_row.column.date'|trans }}</span>
+            {%- endif %}
+
+            <span class="times-facts" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></span>
+            {%- if social|default(false) %}
+
+            <span class="times-social" role="columnheader"><span class="visually-hidden">{{ 'result_row.column.social'|trans }}</span></span>
             {%- endif %}
             {%- if ranked %}
 

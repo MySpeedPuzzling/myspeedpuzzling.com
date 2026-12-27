@@ -212,12 +212,21 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $reasons = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR)->filter('[data-testid="statistics-rating"]');
         self::assertCount(2, $reasons->filter('.card'));
+        self::assertMatchesRegularExpression('/"outOfRankings":"(opted_out|private)"/', html_entity_decode((string) $browser->getResponse()->getContent()));
         self::assertStringNotContainsString('#', $reasons->text());
         self::assertCount($wayBack === null ? 0 : 2, $reasons->filter('a[href$="#feature-ranking"]'));
 
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertCount(0, $crawler->filter('.profile-standing-cards'));
+        // Nobody else, not even in the component's props
+        foreach ([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES, null] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
+            self::assertCount(0, $crawler->filter('.profile-standing-cards'));
+            self::assertDoesNotMatchRegularExpression('/"outOfRankings":"(opted_out|private)"/', html_entity_decode((string) $browser->getResponse()->getContent()));
+        }
     }
 
     public function testAPlayerWithoutAResultHasNoHowFast(): void

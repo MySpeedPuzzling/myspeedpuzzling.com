@@ -3,7 +3,7 @@
     its part "How fast" (docs/features/player-statistics.md).
 
       player_id
-      out_of_rankings   null | 'opted_out' (by choice) | 'private' (the profile is) - then only the owner reads why
+      out_of_rankings   null | 'no_cards' | for the owner alone, who reads why: 'opted_out' (by choice) | 'private' (the profile is)
       own               true for the owner
       member            the viewer is a member: the skill tier, and for the owner how far they are from the ladder
 #}
@@ -14,7 +14,7 @@
         {% endif %}
         <twig:PlayerRatingProfile playerId="{{ player_id }}" :isOwnProfile="own and member" />
     </div>
-{% elseif own %}
+{% elseif own and out_of_rankings != 'no_cards' %}
     <div class="profile-standing-cards">
         {% for title, why in out_of_rankings == 'opted_out'
             ? {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.ranking_opted_out', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.ranking_opted_out'}

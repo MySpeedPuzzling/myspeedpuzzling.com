@@ -15,7 +15,8 @@
 
     {% set own = logged_user.profile is not null and logged_user.profile.playerId is same as player.playerId %}
     {% set member = logged_user.profile is not null and logged_user.profile.activeMembership %}
-    {% set out_of_rankings = player.rankingOptedOut ? 'opted_out' : (player.isPrivate ? 'private' : null) %}
+    {# Live keeps its props readable in the page: the reason is the owner's alone, a visitor's page says only that there is no card #}
+    {% set out_of_rankings = player.rankingOptedOut or player.isPrivate ? (own ? (player.rankingOptedOut ? 'opted_out' : 'private') : 'no_cards') : null %}
 
     {# The period, the scope and the members' filters live in the component and its URL (docs/features/player-statistics.md) #}
     <twig:PlayerStatistics

@@ -1098,19 +1098,17 @@ SQL, [
     }
 
     /**
-     * Whether rows of the import stand as "a puzzle I own" and nothing more - added, or found in the collection.
+     * Whether rows of the import stand for something of the player's - added, or found there already.
      */
-    public function hasAddedOwnedOnly(DataImport $import): bool
+    public function hasSettledRows(DataImport $import): bool
     {
         return $this->entityManager->createQueryBuilder()
             ->select('r.id')
             ->from(DataImportRow::class, 'r')
             ->where('r.import = :import')
-            ->andWhere('r.kind = :owned')
-            ->andWhere('r.state IN (:done)')
+            ->andWhere('r.state IN (:settled)')
             ->setParameter('import', $import)
-            ->setParameter('owned', DataImportRowKind::Owned->value)
-            ->setParameter('done', [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value])
+            ->setParameter('settled', [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value])
             ->setMaxResults(1)
             ->getQuery()
             ->getArrayResult() !== [];

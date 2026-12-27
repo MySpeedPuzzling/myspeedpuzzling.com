@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * A result edited in the window over a list: the list stays under it and is asked for again in its place
@@ -62,7 +63,7 @@ final class EditedResultInListTest extends WebTestCase
 
         $links = $browser->request('GET', '/en/recent-activity')->filter('.result-rows a[href*="/en/edit-time/"]');
         self::assertGreaterThan(0, $links->count());
-        self::assertSame(['modal-frame'], array_values(array_unique($links->extract(['data-turbo-frame']))));
+        self::assertSame(['modal-frame'], array_values(array_unique($links->each(static fn (Crawler $link): string => (string) $link->attr('data-turbo-frame')))));
 
         $link = $browser->request('GET', '/en/my-data/result/' . PuzzleSolvingTimeFixture::TIME_06)->filter('[data-testid="my-data-row-full-form"]');
         self::assertSame('modal-frame', $link->attr('data-turbo-frame'));
@@ -95,6 +96,6 @@ final class EditedResultInListTest extends WebTestCase
         $page = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
 
-        return $page->filter('#toast-container [data-floating-message-text]')->each(static fn ($message): string => trim($message->text()));
+        return $page->filter('#toast-container [data-floating-message-text]')->each(static fn (Crawler $message): string => trim($message->text()));
     }
 }

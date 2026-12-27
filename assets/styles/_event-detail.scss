@@ -141,113 +141,114 @@
     }
 }
 
-// Share and ⋯ (event_parts/_share_and_more.html.twig). On a phone they are one piece of the row, from two round buttons up to all the
-// room that is left. The unseen twin is as wide as both with Share's word; the "room" before it is 1px wide only while the twin
-// fits, else Share is its icon alone. On a computer Share always has its word and both go to the next line together
+// Share and ⋯ (event_parts/_share_and_more.html.twig): Share with its word, both go to the next line together
 .ev-actions-end {
-    @include media-breakpoint-up($title-wide-from) {
-        display: flex;
-        flex: none;
-        gap: .375rem;
-        align-items: center;
-    }
+    display: flex;
+    flex: none;
+    gap: .375rem;
+    align-items: center;
 }
 
 .ev-actions-room,
 .ev-actions-pair {
-    @include media-breakpoint-up($title-wide-from) {
-        display: contents;
-    }
+    display: contents;
 }
 
 .ev-actions-twin {
-    @include media-breakpoint-up($title-wide-from) {
-        display: none;
-    }
+    display: none;
 }
 
-@include media-breakpoint-down($title-wide-from) {
-    .ev-actions-end {
-        --ev-round: var(--btn-circle, 44px);
+// On a phone they are one piece of the row, from two round buttons up to all the room that is left. The unseen twin is as wide as
+// both with Share's word; the "room" before it is 1px wide only while the twin fits, else Share is its icon alone. A browser that
+// cannot ask for the room's width (Safari 15) keeps the way above
+@supports (container-type: inline-size) {
+    @include media-breakpoint-down($title-wide-from) {
+        .ev-actions-end {
+            --ev-round: var(--btn-circle, 44px);
 
-        display: flex;
-        flex: 1 1 var(--ev-round);
-        min-width: var(--ev-round);
+            display: flex;
+            flex: 1 1 var(--ev-round);
+            gap: 0;
+            align-items: stretch;
+            min-width: var(--ev-round);
 
-        &--more {
-            flex-basis: calc(2 * var(--ev-round) + .375rem);
-            min-width: calc(2 * var(--ev-round) + .375rem);
+            &--more {
+                flex-basis: calc(2 * var(--ev-round) + .375rem);
+                min-width: calc(2 * var(--ev-round) + .375rem);
 
-            > .ev-actions-twin {
-                margin-right: calc(var(--ev-round) + .375rem);
+                > .ev-actions-twin {
+                    margin-right: calc(var(--ev-round) + .375rem);
+                }
             }
         }
-    }
 
-    .ev-actions-twin {
-        flex: 0 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        visibility: hidden;
-        white-space: nowrap;
-
-        &::after {
-            content: ' ' var(--ev-share-word);
-        }
-    }
-
-    .ev-actions-room {
-        position: relative;
-        flex: 0 1000000 auto;
-        width: 1px;
-        container-type: inline-size;
-    }
-
-    .ev-actions-pair {
-        position: absolute;
-        top: 0;
-        left: 0;
-        display: flex;
-        gap: .375rem;
-        width: max-content;
-
-        // "Link copied" would be wider than the room: the tick says it and the word stays, the new words are heard
-        > .ev-action-share:has(> .bi-check2) {
-            > span {
-                @include visually-hidden;
-            }
+        .ev-actions-twin {
+            display: inline-block;
+            flex: 0 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            visibility: hidden;
+            white-space: nowrap;
 
             &::after {
-                content: var(--ev-share-word);
+                content: ' ' var(--ev-share-word);
             }
         }
-    }
 
-    @container (max-width: .5px) {
-        .ev-action-share {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: var(--ev-round);
-            padding-inline: 0;
+        .ev-actions-room {
+            position: relative;
+            display: block;
+            flex: 0 1000000 auto;
+            width: 1px;
+            container-type: inline-size;
+        }
 
-            > i {
-                margin: 0 !important;
-                line-height: 1;
+        .ev-actions-pair {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            gap: .375rem;
+            width: max-content;
 
-                // The icon font hangs its signs below the line of the words, here are none
-                &::before {
-                    display: block;
+            // "Link copied" would be wider than the room: the tick says it and the word stays, the new words are heard
+            > .ev-action-share:has(> .bi-check2) {
+                > span {
+                    @include visually-hidden;
+                }
+
+                &::after {
+                    content: var(--ev-share-word);
+                }
+            }
+        }
+
+        @container (max-width: .5px) {
+            .ev-action-share {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: var(--ev-round);
+                padding-inline: 0;
+
+                > i {
+                    margin: 0 !important;
+                    line-height: 1;
+
+                    // The icon font hangs its signs below the line of the words, here are none
+                    &::before {
+                        display: block;
+                    }
+                }
+
+                > span {
+                    @include visually-hidden;
                 }
             }
 
-            > span {
-                @include visually-hidden;
+            .ev-actions-pair > .ev-action-share:has(> .bi-check2)::after {
+                content: none;
             }
-        }
-
-        .ev-actions-pair > .ev-action-share:has(> .bi-check2)::after {
-            content: none;
         }
     }
 }

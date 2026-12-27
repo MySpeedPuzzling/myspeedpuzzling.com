@@ -146,7 +146,8 @@ something:
 - **Stay:** "Add" in the top bar and "Add a puzzle" on the front page (the whole form, collection too), "Add your first puzzle" on an
   empty list (its line says "With a time or without"), "Add to my profile" (takes over an official result). The apps' own texts
   follow with a release (their `CHANGELOG.md`).
-- **Since 27 December:** English says "Add" and not "Log" on every button, title and achievement ("Add 5 first-attempt solves").
+- **Since 27 December:** the English verb on buttons, invitations and achievements is "Add", not "Log" ("Add 5 first-attempt
+  solves"). In running text "log" may stay ("Every puzzle you log adds XP"), and so may the noun ("Time Log").
 
 ### People you follow (`wrd` follow, 26 December, live)
 

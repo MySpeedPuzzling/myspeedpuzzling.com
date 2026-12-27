@@ -112,7 +112,8 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
   4. **Share** - publicly visible pages only, always right before the ⋯ and on one line with it
      (`event_parts/_share_and_more.html.twig`), so the ⋯ never stands alone. On a phone Share is a round button with its
      icon as soon as its word does not fit beside the buttons before it; the other buttons keep their words. No script: an
-     unseen twin and an empty room share the width that is left (`_event-detail.scss`, as `.page-head-fold`).
+     unseen twin and an empty room share the width that is left (`_event-detail.scss`, as `.page-head-fold`). A browser without
+     container queries (Safari 15) keeps the word, and what does not fit goes to the next line.
   5. **⋯** - only for viewers the voters allow (`COMPETITION_EDIT` on the event/edition, `COMPETITION_SERIES_EDIT` on
      the series): the events page's menu (Edit, Rounds & puzzles, Participants, Results, Page content, Delete; series:
      Manage series, Add edition, Page content, Delete series; admins: Approve/Reject while pending). It returns to this

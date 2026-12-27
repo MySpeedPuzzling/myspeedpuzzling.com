@@ -67,10 +67,10 @@ final class LibraryRowsTest extends WebTestCase
         self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, ''), $address(PuzzleFixture::PUZZLE_500_04, '')], $boxes($page), 'A guest has no box');
         self::assertCount(1, $page->filter('template#puzzle-card-waiting'));
 
-        // His own best on the first one, the second he has not solved: what is for members stands under the numbers
+        // His own best on the first one, the second nobody has solved: its card has none
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $page = $browser->request('GET', self::PAGE);
-        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, 'two'), $address(PuzzleFixture::PUZZLE_500_04, 'under')], $boxes($page));
+        self::assertSame([$address(PuzzleFixture::PUZZLE_500_01, 'two'), $address(PuzzleFixture::PUZZLE_500_04, 'none')], $boxes($page));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $browser->request('GET', self::PAGE);

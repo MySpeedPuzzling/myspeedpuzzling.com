@@ -26674,6 +26674,7 @@ puzzle_card:
     best: "Deine Bestzeit"
     best_pair: "Deine Bestzeit zu zweit"
     best_team: "Deine Bestzeit im Team"
+    solved: "Gelegt"
     solved_times: "%count%× gelegt"
     no_time_yet: "%count%× gelegt, noch ohne Zeit"
     likely_for_members: "Deine Zeit, für Mitglieder"

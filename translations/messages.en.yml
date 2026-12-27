@@ -26934,6 +26934,7 @@ puzzle_card:
     best: "Your best"
     best_pair: "Your best as a pair"
     best_team: "Your best as a team"
+    solved: "Solved"
     solved_times: "solved %count%×"
     no_time_yet: "Solved %count%×, no time yet"
     likely_for_members: "Your likely time, for members"

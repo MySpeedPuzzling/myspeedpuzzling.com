@@ -206,7 +206,7 @@ $puzzle-card-line: rgba($primary, .28);
 .puzzle-card-numbers.is-empty {
     display: grid;
     place-items: center;
-    min-height: 3.5rem;
+    min-height: 3.6625rem;
     margin: 0 0 .875rem;
     padding: .25rem .75rem;
     border-radius: $card-border-radius;
@@ -249,10 +249,18 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     .players-card-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
         font-weight: $font-weight-medium;
 
         .own-icon {
+            display: inline-flex;
+            // The theme lifts an icon in a button, for one that stands in the line of its words
+            margin-top: 0;
             font-size: 17px;
+            line-height: 1;
             color: $primary-ink;
         }
 

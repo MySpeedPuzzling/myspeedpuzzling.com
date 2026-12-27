@@ -16,7 +16,7 @@
 {%- endif -%}
 {%- if items is not empty or card.solvedTimes > 0 -%}
     {{- include('_numbers.html.twig', {
-        items: items|merge([{label: 'puzzle_toggles.solved'|trans, value: card.solvedTimes|plain_number ~ '×'}]),
+        items: items|merge([{label: 'puzzle_card.solved'|trans, value: card.solvedTimes|plain_number ~ '×'}]),
         class: 'players-card-numbers puzzle-card-numbers',
     }, with_context = false) -}}
 {%- else -%}

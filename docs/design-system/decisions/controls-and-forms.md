@@ -277,7 +277,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### The day a new result starts with (27 December, being built)
 
-- **What:** "Date finished" of a new result starts with today where the player is. The device decides, and the time zone in the
+- **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the
   profile is the first guess. A date somebody typed or picked is never changed.
 - **The problem:** the form started with the server's day. In the evening in America that is tomorrow: the field looked empty and
   tomorrow was saved. In the morning in New Zealand it was yesterday, and nothing showed it.

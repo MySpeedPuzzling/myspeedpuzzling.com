@@ -21,6 +21,9 @@ enum NavBadge {
 
     /// 0 (or less) = no badge, 1-9 as they are, then "9+"
     static func text(_ count: Int) -> String? {
+#if MSP_STORE_SHOTS
+        if StoreShots.isOn { return nil }
+#endif
         if count <= 0 { return nil }
         return count > 9 ? "9+" : String(count)
     }

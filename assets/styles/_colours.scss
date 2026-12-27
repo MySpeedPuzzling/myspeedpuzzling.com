@@ -1,0 +1,77 @@
+// Colours by job (docs/design-system/colours-by-job.md)
+//
+// `$white` and the greys of _variables.scss say what a colour looks like, these names say what it is for. In the light each is
+// exactly the old name behind it; the dark look (dark.scss) gives them other values. So a rule that says `$card` turns with the
+// look, a rule that says `$white` does not: white words on coral, on a photo or on a dark plate stay `$white` on purpose.
+//
+// `…-old` = a grey the design system does not want for anything new (docs/design-system/README.md "Neutrals"): take the name
+// without `-old`.
+
+// Grounds
+$page:              $white !default;      // the page itself
+$back:              $gray-200 !default;   // a page whose cards lie on grey
+$card:              $white !default;      // a card, a list
+$raised:            $white !default;      // a window, an open list, the list behind ⋯
+$field:             $white !default;      // a field
+$button:            $white !default;      // a white button
+$plate:             $white !default;      // the chosen piece of a switch
+$fill:              $gray-200 !default;   // a grey tile, a chip, a row under the mouse
+$fill-old:          $gray-100 !default;
+$off:               $gray-200 !default;   // locked or switched off
+$track:             $gray-300 !default;   // the empty part of a bar, a shape while loading
+$track-old:         $gray-400 !default;
+$toast:             $gray-900 !default;   // a dark plate on the light page: the short message, a small hint
+$toast-old:         $gray-800 !default;
+$dim:               $gray-900 !default;   // the page behind a window, see-through: rgba($dim, $window-dim)
+
+// Words and icons ($text-soft, $primary-ink … say their job already and stay in _variables.scss)
+$ink:               $gray-900 !default;   // names, titles, numbers
+$ink-old:           $gray-800 !default;
+$text:              $gray-700 !default;   // sentences
+$quiet:             $gray-600 !default;   // icons, ⋯, marks; never words
+$pale:              $gray-500 !default;   // decoration, switched off; never words
+$pale-old:          $gray-400 !default;
+
+// Lines ($edge round a button, $field-edge round a field: _variables.scss)
+$line:              $gray-300 !default;   // between rows and parts
+$line-old:          $gray-400 !default;
+$line-pale:         $gray-200 !default;
+$behind:            $white !default;      // the gap round something that lies on a card: the colour of what is behind it
+
+// Always see-through
+$shadow-tone:       $gray-900 !default;   // the colour of a shadow; better a shared one, $shadow-card …
+$shadow-tone-old:   $gray-800 !default;
+$veil:              $gray-900 !default;   // a ground or a line a little darker than what lies under it, below 20 %
+$veil-black:        $black !default;
+
+// Where a sum goes to. A pale ground goes to the card, the word on it to black; in the dark that is a dark ground and a light word
+$tint-to:           $card !default;
+$shade-to:          $black !default;
+$ink-direction:     -1 !default;
+
+// instead of tint-color()
+@function ground-tint($color, $weight) {
+    @return mix($tint-to, $color, $weight);
+}
+
+// instead of shade-color(), for a word or a line
+@function word-shade($color, $weight) {
+    @return mix($shade-to, $color, $weight);
+}
+
+// instead of darken(), for a word or a line
+@function word-darken($color, $amount) {
+    @if $ink-direction < 0 {
+        @return darken($color, $amount);
+    }
+
+    @return lighten($color, $amount);
+}
+
+// Bootstrap's own grounds, the values it has anyway
+$body-bg:           $page !default;
+$card-bg:           $card !default;
+$list-group-bg:     $card !default;
+$modal-content-bg:  $raised !default;
+$dropdown-bg:       $raised !default;
+$input-bg:          $field !default;

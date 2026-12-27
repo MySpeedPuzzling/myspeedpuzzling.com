@@ -1,0 +1,29 @@
+{#
+    "My months" of the own profile (docs/features/my-months.md): the newest months with a solve, a few of their pictures and the
+    number of solves - each opens the Calendar on that month, which lists exactly so many. Nothing without a month.
+
+      months     list<PlayerMonth>: GetPlayerMonths::latest() of the owner
+      player_id  the owner's
+#}
+{% if months is not empty %}
+    <section class="my-months" aria-labelledby="my-months-title" data-testid="my-months">
+        {{ include('_part_head.html.twig', {title: 'activity_calendar.my_months.title'|trans, id: 'my-months-title'}, with_context = false) }}
+        <div class="ns-group my-months-rows">
+            {% for month in months %}
+                {% set this_year = month.year == now()|date('Y') %}
+                <a class="ns-row ns-row-open" href="{{ path('activity_calendar', {playerId: player_id, year: month.year, month: month.month}) }}" data-testid="my-month">
+                    <span class="my-months-name">{{ month.firstDay|format_date(pattern: this_year ? 'LLLL' : 'LLLL y', timezone: false)|capitalize }}</span>
+                    <span class="my-months-pictures" aria-hidden="true">
+                        {%- for picture in month.pictures -%}
+                            <img src="{{ picture.image|thumbnail('puzzle_small') }}" alt="" {{ puzzle_image_dimensions(picture.ratio, 80) }} loading="lazy">
+                        {%- endfor -%}
+                    </span>
+                    <span class="ns-row-value">{{ 'activity_calendar.solves'|trans({'%count%': month.solves}) }}</span>
+                    <i class="bi bi-chevron-right ns-row-go" aria-hidden="true"></i>
+                </a>
+            {% endfor %}
+            <a class="ns-row my-months-all" href="{{ path('activity_calendar', {playerId: player_id}) }}" data-testid="my-months-all">
+                {{- 'activity_calendar.my_months.all'|trans }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+    </section>
+{% endif %}

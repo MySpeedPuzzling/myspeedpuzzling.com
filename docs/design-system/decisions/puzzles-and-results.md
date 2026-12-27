@@ -316,6 +316,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. Up to five buttons per result, and "Not filled" told a visitor nothing. **Lost:** changing or
   deleting takes two taps.
 
+### My months (27 December, a trial: the Calendar's list first, the block on the profile after it)
+
+- **What:** on my own profile the three newest months, each with pictures and its number of solves. A tap opens the Calendar on that
+  month, and under the grid stands every solve of it. [my-months.md](../../features/my-months.md).
+- **Why this one:** Jan picked "My times and months" for the own profile. The rest is ours: a trial, small and easy to take out again.
+- **The number is the rows:** ours. A result that needs verification or is unfinished is in neither, so whoever taps "9 solves"
+  finds nine rows. **Lost:** on the Calendar such a result is found only by choosing its day; it stays on Results.
+- **A small row, not the table of Results:** ours. The column beside the month's statistics is too narrow for the table, and a chosen
+  day had this row already.
+- **Ten rows at first, directly under the grid:** ours. A tap on "40 solves" must land on them, and on a phone the streak and the
+  weekdays stand below the list: with all rows open they were forty rows down.
+- **A chosen day takes the month's place:** ours. One list under the grid, never two.
+- **Turned down:** the statistics above the list on a phone (a tap on "40 solves" would not land on solves); counting the extra rows
+  apart ("9 solves" over ten rows: the number says one thing and the list another).
+- **Open again when:** few people open it after four weeks. Then the block goes and only the row "Calendar" stays.
+
 ### New achievements to reveal (`rvl`, 25 December, live)
 
 - **What:** the pink box with the covered cards stays; "Reveal them" is the coral button, Share is white while they wait.

@@ -1,0 +1,101 @@
+// "My months" of the own profile (templates/activity_calendar/_my_months.html.twig): the rows are those of the settings
+// (_notification-settings.scss), only their columns are its own - the pictures of all months begin on one line
+
+$my-months-picture: 34px;
+
+// The name, the pictures, the number, the ›. On a phone "September 2025" takes a second line, the number never
+.my-months-rows {
+    > .ns-row-open {
+        display: grid;
+        grid-template-columns: minmax(min-content, 5.5rem) max-content minmax(max-content, 1fr) max-content;
+        column-gap: .625rem;
+
+        &:hover .my-months-name {
+            text-decoration: underline;
+        }
+    }
+
+    .ns-row-value {
+        grid-column: 3;
+        text-align: right;
+    }
+
+    .ns-row-go {
+        grid-column: 4;
+    }
+
+    > .my-months-all {
+        justify-content: center;
+        gap: .25rem;
+        color: $primary-ink;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        > .bi {
+            display: flex;
+        }
+    }
+}
+
+.my-months-name {
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+}
+
+.my-months-pictures {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: $my-months-picture;
+
+    img {
+        width: $my-months-picture;
+        height: $my-months-picture;
+        border-radius: .375rem;
+        object-fit: cover;
+    }
+
+}
+
+// Where the browser knows it, the names of all months share one width: "May" leaves no gap, "September" needs no guess
+@supports (grid-template-columns: subgrid) {
+    .my-months-rows {
+        display: grid;
+        grid-template-columns: auto max-content minmax(max-content, 1fr) max-content;
+        column-gap: .625rem;
+
+        > .ns-row {
+            grid-column: 1 / -1;
+        }
+
+        > .ns-row-open {
+            grid-template-columns: subgrid;
+        }
+    }
+}
+
+// Two pictures, a little smaller and closer: "September" and "12 resoluciones" still stand on one line
+@media (max-width: 359.98px) {
+    .my-months-rows {
+        column-gap: .5rem;
+
+        > .ns-row-open {
+            column-gap: .5rem;
+            padding-inline: .75rem;
+        }
+    }
+
+    .my-months-pictures img {
+        width: 28px;
+        height: 28px;
+
+        &:nth-child(n + 3) {
+            display: none;
+        }
+    }
+}

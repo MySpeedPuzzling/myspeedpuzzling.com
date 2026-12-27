@@ -110,6 +110,7 @@ final class HiddenResultCanaryTest extends WebTestCase
             'puzzle page' => '/en/puzzle/' . self::PUZZLE,
             'owner\'s profile' => '/en/player-profile/' . self::OWNER,
             'owner\'s results' => '/en/player-results/' . self::OWNER,
+            'owner\'s calendar' => '/en/activity-calendar/' . self::OWNER,
             'recent activity' => '/en/recent-activity',
             'solo 500 leaderboard' => '/en/ladder/solo/500-pieces',
             // Records live on the Times boards (/en/records redirects here)
@@ -196,6 +197,7 @@ final class HiddenResultCanaryTest extends WebTestCase
         self::assertStringContainsString(self::MARKER, $this->page('/en/puzzle/' . self::PUZZLE), 'puzzle page after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/player-profile/' . self::OWNER), 'owner\'s profile after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/player-results/' . self::OWNER), 'owner\'s results after the release');
+        self::assertStringContainsString(self::MARKER, $this->page('/en/activity-calendar/' . self::OWNER), 'owner\'s calendar after the release');
         self::assertStringContainsString(self::MARKER, $this->page('/en/result/' . $id), 'result detail after the release');
 
         $this->viewAs(PlayerFixture::PLAYER_REGULAR);

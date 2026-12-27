@@ -4161,3 +4161,8 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [x] The words of the questions that stay: an offer, a time, a loan with a note.
 - [x] The address `remove_puzzle_from_collection` (`RemovePuzzleFromCollectionController` in `src/Controller/`) has no link on the site any more: remove it (the handler stays, the ⋯ list uses it).
 - [x] The Undo of an *added* wish removes the wish of that puzzle, not the one it was made for: the same after it was taken out and wished for again.
+
+## My months (`docs/features/my-months.md`, a trial, 2026-12-27)
+
+- [ ] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.
+- [ ] Four weeks after the block is live: how often is it opened? Few: only the row "Calendar" stays, how to take the block out stands in its doc.

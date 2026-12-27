@@ -7486,6 +7486,12 @@ official_results:
   "prev_month": "Předchozí měsíc"
   "next_month": "Další měsíc"
   "no_activity_this_month": "V kalendáři není v tomhle měsíci žádné puzzle."
+  "solves": "%count% složení|%count% složení|%count% složení"
+  "month_solves": "%month%, %count% složení|%month%, %count% složení|%month%, %count% složení"
+  "in_month": "{1}v lednu|{2}v únoru|{3}v březnu|{4}v dubnu|{5}v květnu|{6}v červnu|{7}v červenci|{8}v srpnu|{9}v září|{10}v říjnu|{11}v listopadu|[0,Inf[v prosinci"
+  "my_months":
+    "title": "Moje měsíce"
+    "all": "Všechny měsíce"
   "no_solvings_on_day": "V kalendáři není v tento den žádné puzzle."
   "clear_selection": "Zrušit výběr"
   "first_attempt_marker": "Poprvé"

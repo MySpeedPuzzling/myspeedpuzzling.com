@@ -41,7 +41,7 @@ is made a flex box, its line box would push the disc below the corner). "Unknown
 | Marketplace cards | `marketplace/_listing_card` | `MarketplaceListing::getDifficultyTiers()` |
 | Round results | `round_results` | `RoundResultsPage::$difficultyTiers` - **only puzzles whose picture is out**: a puzzle hidden until the round starts shows no tier |
 | Result detail (modal + page) | `puzzle_result/_puzzle` (small disc) | `PuzzleResultDetailController` |
-| Activity calendar, the picked day | `components/ActivityCalendar` | `ActivityCalendar::$selectedDayDifficultyTiers` |
+| Activity calendar, the solves of the month or of the picked day | `activity_calendar/_solve` | `ActivityCalendar::$difficultyTiers` |
 
 - **One service decides**: `ResolveDifficultyTiers::forViewer($viewer, $puzzleIds)` - `null` for anybody without an
   active membership (templates test `is not null`; nothing is queried), else `GetPuzzleDifficulty::tiersOf()`:

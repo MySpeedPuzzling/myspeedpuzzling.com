@@ -7407,6 +7407,12 @@ official_results:
   "prev_month": "Mes anterior"
   "next_month": "Mes siguiente"
   "no_activity_this_month": "En este mes no hay ningún puzzle en el calendario."
+  "solves": "%count% resolución|%count% resoluciones"
+  "month_solves": "%month%, %count% resolución|%month%, %count% resoluciones"
+  "in_month": "{1}en enero|{2}en febrero|{3}en marzo|{4}en abril|{5}en mayo|{6}en junio|{7}en julio|{8}en agosto|{9}en septiembre|{10}en octubre|{11}en noviembre|[0,Inf[en diciembre"
+  "my_months":
+    "title": "Mis meses"
+    "all": "Todos los meses"
   "no_solvings_on_day": "En este día no hay ningún puzzle en el calendario."
   "clear_selection": "Borrar selección"
   "first_attempt_marker": "Primer intento"

@@ -7478,6 +7478,12 @@ edition:
   "prev_month": "Mois précédent"
   "next_month": "Mois suivant"
   "no_activity_this_month": "Aucun puzzle dans le calendrier pour ce mois."
+  "solves": "%count% résolution|%count% résolutions"
+  "month_solves": "%month%, %count% résolution|%month%, %count% résolutions"
+  "in_month": "{1}en janvier|{2}en février|{3}en mars|{4}en avril|{5}en mai|{6}en juin|{7}en juillet|{8}en août|{9}en septembre|{10}en octobre|{11}en novembre|[0,Inf[en décembre"
+  "my_months":
+    "title": "Mes mois"
+    "all": "Tous les mois"
   "no_solvings_on_day": "Aucun puzzle dans le calendrier pour ce jour."
   "clear_selection": "Effacer la sélection"
   "first_attempt_marker": "1er essai"

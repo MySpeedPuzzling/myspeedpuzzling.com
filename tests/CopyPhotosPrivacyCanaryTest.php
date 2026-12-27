@@ -50,6 +50,7 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
             '/en/sell-swap-list/' . self::OWNER,
             '/en/player-profile/' . self::OWNER,
             '/en/player-results/' . self::OWNER,
+            '/en/activity-calendar/' . self::OWNER,
             '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
             '/en/puzzle/' . PuzzleFixture::PUZZLE_500_03,
             '/en/marketplace',

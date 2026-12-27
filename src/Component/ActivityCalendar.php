@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
+use SpeedPuzzling\Web\Query\GetPlayerMonths;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Results\ActivityCalendarDay;
 use SpeedPuzzling\Web\Results\ActivityCalendarStreak;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\ShowAll;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -31,6 +33,12 @@ final class ActivityCalendar
 {
     use DefaultActionTrait;
 
+    /** Solves of the month shown at first: the streak and the weekdays stay near on a phone, where they stand under them */
+    public const int FIRST_ROWS = 10;
+
+    /** ... and added by every "Show more" */
+    public const int PAGE_SIZE = 50;
+
     #[LiveProp]
     public null|string $playerId = null;
 
@@ -45,6 +53,10 @@ final class ActivityCalendar
 
     #[LiveProp]
     public bool $streakOptedOut = false;
+
+    /** Not writable: changed only by showMore() and back to the start with another month */
+    #[LiveProp]
+    public int $limit = self::FIRST_ROWS;
 
     /** @var array<string, ActivityCalendarDay> */
     public array $daysByDate = [];
@@ -68,12 +80,15 @@ final class ActivityCalendar
     /** @var list<SolvedPuzzle> */
     public array $selectedDaySolvings = [];
 
+    /** @var list<SolvedPuzzle> Every solve of the month, the newest first: as many as "My months" says (GetPlayerMonths) */
+    public array $monthSolves = [];
+
     /**
-     * Difficulty tier of the selected day's puzzles for the images' corner - members only, null for everyone else
+     * Difficulty tier of the listed puzzles for the images' corner - members only, null for everyone else
      *
      * @var null|array<string, DifficultyTier>
      */
-    public null|array $selectedDayDifficultyTiers = null;
+    public null|array $difficultyTiers = null;
 
     public null|Chart $hourOfDayChart = null;
 
@@ -122,13 +137,17 @@ final class ActivityCalendar
         $this->hourBuckets = $this->getPlayerActivityCalendar->hourOfDayBucketsInMonth($playerId, $year, $month);
         $this->hourOfDayChart = $this->buildHourOfDayChart($this->hourBuckets);
 
-        $this->selectedDaySolvings = $this->loadSelectedDaySolvings();
-        // Only once a day is picked - the month grid has no pictures
-        $this->selectedDayDifficultyTiers = $this->selectedDaySolvings === []
+        // One reading for both lists: a chosen day is taken out of its month
+        $results = $this->loadMonthResults();
+        $this->monthSolves = array_values(array_filter($results, GetPlayerMonths::isListed(...)));
+        $this->selectedDaySolvings = $this->resultsOfSelectedDay($results);
+
+        $listed = $this->selectedDay === null ? $this->getShownMonthSolves() : $this->selectedDaySolvings;
+        $this->difficultyTiers = $listed === []
             ? null
             : $this->resolveDifficultyTiers->forViewer(
                 $this->retrieveLoggedUserProfile->getProfile(),
-                array_map(static fn (SolvedPuzzle $solve): string => $solve->puzzleId, $this->selectedDaySolvings),
+                array_map(static fn (SolvedPuzzle $solve): string => $solve->puzzleId, $listed),
             );
     }
 
@@ -144,6 +163,7 @@ final class ActivityCalendar
         $this->year = (int) $date->format('Y');
         $this->month = (int) $date->format('m');
         $this->selectedDay = null;
+        $this->limit = self::FIRST_ROWS;
     }
 
     #[LiveAction]
@@ -158,6 +178,7 @@ final class ActivityCalendar
         $this->year = (int) $date->format('Y');
         $this->month = (int) $date->format('m');
         $this->selectedDay = null;
+        $this->limit = self::FIRST_ROWS;
     }
 
     #[LiveAction]
@@ -174,6 +195,32 @@ final class ActivityCalendar
     public function clearSelection(): void
     {
         $this->selectedDay = null;
+    }
+
+    #[LiveAction]
+    public function showMore(): void
+    {
+        $this->limit += self::PAGE_SIZE;
+    }
+
+    // Offered only for a list that fits (_show_more.html.twig)
+    #[LiveAction]
+    public function showAllRows(): void
+    {
+        $this->limit = max($this->limit, ShowAll::UP_TO);
+    }
+
+    /**
+     * @return list<SolvedPuzzle>
+     */
+    public function getShownMonthSolves(): array
+    {
+        return array_slice($this->monthSolves, 0, $this->limit);
+    }
+
+    public function getShowMoreCount(): int
+    {
+        return min(self::PAGE_SIZE, max(0, count($this->monthSolves) - $this->limit));
     }
 
     /**
@@ -285,40 +332,48 @@ final class ActivityCalendar
     }
 
     /**
+     * Everything the player's lists have in this month, the newest first - also results that need verification and
+     * unfinished ones, which only the list of a day shows
+     *
      * @return list<SolvedPuzzle>
      */
-    private function loadSelectedDaySolvings(): array
+    private function loadMonthResults(): array
     {
-        if ($this->selectedDay === null || $this->playerId === null) {
+        assert($this->playerId !== null && $this->year !== null && $this->month !== null);
+
+        $from = new DateTimeImmutable(sprintf('%04d-%02d-01 00:00:00', $this->year, $this->month));
+        $to = $from->modify('last day of this month')->setTime(23, 59, 59);
+
+        $solo = $this->getPlayerSolvedPuzzles->soloByPlayerId($this->playerId, $from, $to);
+        ['duo' => $duo, 'team' => $team] = $this->getPlayerSolvedPuzzles->groupByPlayerId($this->playerId, $from, $to);
+        $results = [...$solo, ...$duo, ...$team];
+
+        // A result known to its month only has no day: after the ones that have
+        usort($results, static fn (SolvedPuzzle $a, SolvedPuzzle $b): int =>
+            [$b->datePrecision === DatePrecision::Day, $b->finishedAt ?? $b->trackedAt, $b->trackedAt]
+            <=> [$a->datePrecision === DatePrecision::Day, $a->finishedAt ?? $a->trackedAt, $a->trackedAt]);
+
+        return $results;
+    }
+
+    /**
+     * A result known to its month or year only stands on the first day of it in the database and belongs to no day
+     * (docs/features/data-import/date-precision.md)
+     *
+     * @param list<SolvedPuzzle> $results
+     * @return list<SolvedPuzzle>
+     */
+    private function resultsOfSelectedDay(array $results): array
+    {
+        if ($this->selectedDay === null) {
             return [];
         }
 
-        $dayStart = DateTimeImmutable::createFromFormat('!Y-m-d', $this->selectedDay);
-
-        if ($dayStart === false) {
-            return [];
-        }
-
-        $dayEnd = $dayStart->setTime(23, 59, 59);
-
-        $solo = $this->getPlayerSolvedPuzzles->soloByPlayerId($this->playerId, $dayStart, $dayEnd);
-        ['duo' => $duo, 'team' => $team] = $this->getPlayerSolvedPuzzles->groupByPlayerId($this->playerId, $dayStart, $dayEnd);
-
-        // A day of the calendar lists the results of that day - a result known to its month or year only stands on the
-        // first day of it in the database and belongs to no day (docs/features/data-import/date-precision.md)
-        $merged = array_values(array_filter(
-            array_merge($solo, $duo, $team),
-            static fn (SolvedPuzzle $result): bool => $result->datePrecision === DatePrecision::Day,
+        return array_values(array_filter(
+            $results,
+            fn (SolvedPuzzle $result): bool => $result->datePrecision === DatePrecision::Day
+                && $result->finishedAt?->format('Y-m-d') === $this->selectedDay,
         ));
-
-        usort($merged, static function (SolvedPuzzle $a, SolvedPuzzle $b): int {
-            $aDate = $a->finishedAt ?? $a->trackedAt;
-            $bDate = $b->finishedAt ?? $b->trackedAt;
-
-            return $bDate <=> $aDate;
-        });
-
-        return $merged;
     }
 
     /**

@@ -7890,6 +7890,12 @@ activity_calendar:
     prev_month: "Previous month"
     next_month: "Next month"
     no_activity_this_month: "No puzzles in the calendar this month."
+    solves: "%count% solve|%count% solves"
+    month_solves: "%month%, %count% solve|%month%, %count% solves"
+    in_month: "{1}in January|{2}in February|{3}in March|{4}in April|{5}in May|{6}in June|{7}in July|{8}in August|{9}in September|{10}in October|{11}in November|[0,Inf[in December"
+    my_months:
+        title: "My months"
+        all: "All months"
     no_solvings_on_day: "No puzzles in the calendar on this day."
     clear_selection: "Clear selection"
     first_attempt_marker: "First attempt"

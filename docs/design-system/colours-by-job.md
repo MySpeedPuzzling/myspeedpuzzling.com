@@ -74,8 +74,8 @@ Not read: the pages of online events, displays and tables on other sites. They k
 ## The proof
 
 `.github/workflows/styles.yml` runs when styles change. It compiles every sheet of main and of the pull request and writes into
-the run's summary which of them changed. A change of names must change none: give such a pull request the label `same-styles`,
-then one different byte is red. By hand: `node assets/build/compare-styles.js <folder before> <folder after> --same`.
+the run's summary which of them changed; that is never red. A change that must not show in the light can prove it by hand, one
+different byte is an error: `node assets/build/compare-styles.js <folder before> <folder after> --same`.
 
 ## A branch older than the names
 

@@ -16,14 +16,14 @@ request moves its item from here to the version's lines below when it merges; a 
   bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
   and no dark flash; compete and Stage are walked in a test build before the review. The camera and microphone texts below
   must be in the App Store by about 14 Feb, the Canadian event's tests are on 24 Feb
-- **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
+- **The version after 1.4.0 (1.4.1, or the next free number - Jan, 2026-12-28: no smaller version before 1.4.0):** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
-- **The same January release:** never a comma between the thousands in what the apps write themselves (both; Jan,
+- **The same version:** never a comma between the thousands in what the apps write themselves (both; Jan,
   2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
   "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **The same January release:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
+- **The same version:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
   widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
   say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
   `push_channel_followed`, six languages

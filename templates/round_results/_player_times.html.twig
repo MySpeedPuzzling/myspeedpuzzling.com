@@ -4,7 +4,7 @@
     round_results.html.twig, of round_results/_relay.html.twig, of the event page's "Latest results" and, below a round's
     published official results, of round_results/_official.html.twig. The rows are the list of times
     (docs/features/list-of-times.md "Results of a round"). Expects the page context plus puzzle and puzzle_results;
-    round_day_above (bool, optional): the page says the round's day above the list, its rows do not repeat it.
+    round_day_above (bool, optional): the page says the round's day above the list, the rows do not repeat it.
 #}
 {% set with_rank = page.hasOrganizerResults() %}
 {% set ranked_count = puzzle_results|filter(result => result.rank is not null)|length %}

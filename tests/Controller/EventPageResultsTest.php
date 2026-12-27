@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
@@ -139,6 +140,46 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame('Final standings', trim($button->text()));
         self::assertSame(self::SEASON_ONE_URL . '/standings/overall', $button->attr('href'));
         self::assertCount(1, $crawler->filter('[data-event-standing-link]'), 'once on the page');
+    }
+
+    /**
+     * An online event of one day says it at the top: a row repeats it only when its time is of another day. An event of
+     * several days does not say which of them its round was on: every row keeps its date.
+     */
+    #[DataProvider('lastDays')]
+    public function testOnTheEventPageARowLeavesOutTheOnlyDayOfTheEvent(null|string $lastDay, int $dates): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1000_01);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Puzzle Pals', 3600);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Corner Crew', 3000);
+        $connection = self::getContainer()->get(Connection::class);
+        // 28 February at 20:00 in Toronto: already the next day in UTC and in Prague
+        $connection->executeStatement(
+            "UPDATE competition SET is_online = true, date_from = '2025-02-28', date_to = :last WHERE slug = :slug",
+            ['last' => $lastDay, 'slug' => self::TRACKERLESS_EVENT_SLUG],
+        );
+        $id = $round->id->toString();
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2025-03-01 01:00:00', timezone = 'America/Toronto' WHERE id = :id", ['id' => $id]);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-02-28' WHERE competition_round_id = :id", ['id' => $id]);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-02-24' WHERE competition_round_id = :id AND seconds_to_solve = 3000", ['id' => $id]);
+
+        $inline = $this->get($browser, '/en/events/' . self::TRACKERLESS_EVENT_SLUG)->filter('[data-event-results-inline]');
+
+        self::assertCount(2, $inline->filter('[data-round-result-status]'));
+        $shown = $inline->filter('time.times-fact')->each(static fn (Crawler $time): string => (string) $time->attr('datetime'));
+        self::assertCount($dates, $shown);
+        self::assertContains('2025-02-24', $shown);
+    }
+
+    /**
+     * @return iterable<string, array{null|string, int}>
+     */
+    public static function lastDays(): iterable
+    {
+        yield 'one day' => ['2025-02-28', 1];
+        yield 'one day, no last day given' => [null, 1];
+        yield 'several days' => ['2025-03-02', 2];
     }
 
     /**

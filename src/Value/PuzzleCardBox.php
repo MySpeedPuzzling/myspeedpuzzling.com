@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\PuzzleCardTimes;
  * for every case, the template only writes it down:
  * - the time that counts leads: the own best, else the best together with somebody, else one that waits for verification;
  * - without a time the likely one, which a member sees - an average of everybody is never called theirs;
+ * - a lock only where a member gets something: none while the picture is kept secret, nobody has a prediction then;
  * - under the own best the next try: the range, or that the bar is high - a slower time is never announced for a repeat
  *   (docs/features/insights/prediction-feel.md, decision 13).
  */
@@ -44,7 +45,7 @@ readonly final class PuzzleCardBox
     /**
      * @param null|PersonalEstimate $estimate null also when none was asked for (usesEstimate(), no membership, switched off)
      */
-    public static function decide(PuzzleCardTimes $times, bool $isMember, bool $predictionsOff, null|PersonalEstimate $estimate): self
+    public static function decide(PuzzleCardTimes $times, bool $isMember, bool $predictionsOff, bool $pictureIsSecret, null|PersonalEstimate $estimate): self
     {
         $hasTwoLines = $times->lines->areTwo($predictionsOff);
 
@@ -52,7 +53,7 @@ readonly final class PuzzleCardBox
             $nextTry = match (true) {
                 $hasTwoLines === false => null,
                 $isMember === false => PuzzleCardBoxSecondLine::ForMembers,
-                // Hidden picture, or none that rests on their own solves: the high box with the best time alone
+                // None that rests on their own solves (a time to predict from always gives one)
                 $estimate?->basis !== EstimateBasis::YourSolves => null,
                 $estimate->leadsWithOwnBest() => PuzzleCardBoxSecondLine::BarHigh,
                 default => PuzzleCardBoxSecondLine::NextTry,
@@ -80,11 +81,19 @@ readonly final class PuzzleCardBox
         }
 
         return match (true) {
-            $predictionsOff => new self(PuzzleCardBoxLead::NoEstimate, null, $hasTwoLines),
+            $predictionsOff, $pictureIsSecret => new self(PuzzleCardBoxLead::NoEstimate, null, $hasTwoLines),
             $isMember === false => new self(PuzzleCardBoxLead::ForMembers, null, $hasTwoLines),
             $estimate === null => new self(PuzzleCardBoxLead::NoEstimate, null, $hasTwoLines),
             $estimate->isCommunity() => new self(PuzzleCardBoxLead::Community, null, $hasTwoLines, estimate: $estimate),
             default => new self(PuzzleCardBoxLead::Likely, null, $hasTwoLines, estimate: $estimate),
         };
+    }
+
+    /**
+     * It would only say "Not solved yet" - over "Nobody has a time yet" that is the same thing twice, so there it is left out
+     */
+    public function saysOnlyNotSolved(PuzzleCardTimes $times): bool
+    {
+        return $this->lead === PuzzleCardBoxLead::NoEstimate && $times->solveCount === 0;
     }
 }

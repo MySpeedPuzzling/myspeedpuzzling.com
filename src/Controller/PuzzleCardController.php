@@ -85,8 +85,12 @@ final class PuzzleCardController extends AbstractController
             $times = $this->getPuzzleCardTimes->ofPlayer($viewer->playerId, $card->puzzleId);
             $ranking = $times->bestSoloSeconds === null ? null : $this->getRanking->ofPuzzleForPlayer($card->puzzleId, $viewer->playerId);
             // Nothing is asked without a membership or with the predictions off
-            $estimates = PuzzleCardBox::usesEstimate($times) ? $this->resolvePersonalEstimates->forViewer($viewer, [$card->puzzleId]) : null;
-            $box = PuzzleCardBox::decide($times, $viewer->activeMembership, $viewer->timePredictionsOptedOut, $estimates?->of($card->puzzleId));
+            $estimates = PuzzleCardBox::usesEstimate($times) && $card->isPictureSecret === false ? $this->resolvePersonalEstimates->forViewer($viewer, [$card->puzzleId]) : null;
+            $box = PuzzleCardBox::decide($times, $viewer->activeMembership, $viewer->timePredictionsOptedOut, $card->isPictureSecret, $estimates?->of($card->puzzleId));
+
+            if ($card->hasNoNumbers() && $box->saysOnlyNotSolved($times)) {
+                $box = null;
+            }
         }
 
         $response = $this->render($inFrame ? 'puzzle/_card_frame.html.twig' : 'puzzle/card.html.twig', [

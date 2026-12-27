@@ -74,8 +74,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The time that counts leads:** a pair's verified time stands before a faster one of mine that waits for verification, and the
   waiting one stands under it with its words, never hidden.
 - **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
-- **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills. The price: one line
-  alone in the high box, in the middle, where the picture is still secret and nothing is predicted.
+- **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
+- **A lock only where a member really gets something:** while the picture is secret nobody has a prediction, so there is no lock
+  and the box is the low one for everybody.
+- **"Not solved yet" is left out where nobody has solved the puzzle:** the sentence "Nobody has a time yet. Be the first." under it
+  says the same, and two grey boxes for one thing are one too many.
 - **The words under the heart and the collection do not change** ("Wishlist", not "On wishlist"): the ring, the full icon and the
   weight say it. Reason: ours, four places in a row on a small phone have no room for longer words.
 

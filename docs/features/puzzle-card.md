@@ -48,12 +48,17 @@ the fastest team; without any time the number of solves; nobody at all: a senten
 | no time | the likely time; the usual one of everybody, called so; or that it is for members | - |
 
 - The pair comes before the team, also when the team was faster.
-- The next try needs a time an estimate can rest on: alone, with the picture. Where only a first-try estimate exists the line stays empty.
+- The next try needs a time an estimate can rest on: alone, with the picture.
 - Predictions switched off: no estimate, no lock, one line.
+- The puzzle's picture still secret: the same, for everybody. Nobody has a prediction until it is shown, and a lock may only stand
+  where a member really gets something.
+- Nobody has solved the puzzle and there is nothing to predict: no box. "Not solved yet" would stand over "Nobody has a time yet",
+  the same thing twice. A solve without a time of the viewer's own keeps the box, and so does a free player's lock.
 - A private partner has neither a name nor an id here.
 
 **Two lines or one.** The box is 62 or 94 px high whatever stands in it. `PuzzleCardLines` is the one rule, for the card and for the list:
-`UserPuzzleStatuses::puzzleCardHasTwoLines()` answers from the statuses a list has loaded anyway. A list that opens the card
+`UserPuzzleStatuses::puzzleCardHasTwoLines()` answers from the statuses a list has loaded anyway (the same statement knows the few
+secret pictures). It does not know that a box is left out. A list that opens the card
 hands it over, and nothing moves when the content comes.
 
 ## The switches

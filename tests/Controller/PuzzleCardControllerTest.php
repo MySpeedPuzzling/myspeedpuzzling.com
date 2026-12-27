@@ -126,6 +126,54 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::assertStringContainsString('kept-secret-box', (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * Nobody gets a prediction before the picture is shown, so there is no lock either: it would promise a member something.
+     * And where nobody has solved the puzzle, "Not solved yet" does not stand over the sentence that says the same.
+     */
+    public function testNoLockAndNothingSaidTwiceWhileThePictureIsSecret(): void
+    {
+        $browser = self::createClient();
+        $brand = $this->seedManufacturer('Kept too');
+        $secret = new DateTimeImmutable('2099-01-01');
+        $untouched = $this->seedPuzzle(500, 'Untouched', $brand, hideImageUntil: $secret);
+        $noClock = $this->seedPuzzle(500, 'No clock', $brand, hideImageUntil: $secret);
+        $timed = $this->seedPuzzle(500, 'Timed', $brand, hideImageUntil: $secret);
+
+        foreach ([self::FREE, self::MEMBER] as $viewer) {
+            $this->solo($viewer, $noClock, null);
+            $this->solo($viewer, $timed, 3000);
+        }
+
+        $this->countNumbers($untouched, $noClock, $timed);
+
+        foreach ([self::FREE, self::MEMBER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            $card = $this->card($browser, $untouched);
+            self::assertCount(0, $card->filter('.puzzle-card-box'));
+            self::assertCount(1, $card->filter('.puzzle-card-numbers.is-empty'));
+
+            $card = $this->card($browser, $noClock);
+            self::assertSame('no_estimate', $card->filter('.puzzle-card-box')->attr('data-lead'), 'Solved without a time: that is said');
+
+            $card = $this->card($browser, $timed);
+            $box = $card->filter('.puzzle-card-box');
+            self::assertSame(['own_best', null], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+            self::assertStringNotContainsString('has-two-lines', (string) $box->attr('class'));
+
+            foreach ([$untouched, $noClock, $timed] as $puzzle) {
+                self::assertCount(0, $this->card($browser, $puzzle)->filter('[data-bs-target="#membersExclusiveModal"]'));
+            }
+        }
+
+        // Control: once the picture is shown a free player meets the lock, over the same sentence
+        $this->database()->update('puzzle', ['hide_image_until' => '2000-01-01'], ['id' => $untouched]);
+        TestingLogin::asPlayer($browser, self::FREE);
+        $card = $this->card($browser, $untouched);
+        self::assertSame('for_members', $card->filter('.puzzle-card-box')->attr('data-lead'));
+        self::assertCount(1, $card->filter('.puzzle-card-numbers.is-empty'));
+    }
+
     public function testNumbersWithoutASoloTime(): void
     {
         $browser = self::createClient();
@@ -253,6 +301,7 @@ final class PuzzleCardControllerTest extends WebTestCase
             'pair' => fn (string $puzzle): string => $this->seedTime(self::FREE, $puzzle, 2000, $day, teamId: $team),
             'pair waits' => fn (string $puzzle): string => $this->seedTime(self::FREE, $puzzle, 80, $day, suspicious: true, teamId: $team),
             'no time' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, null),
+            'secret picture' => fn (string $puzzle): int|string => $this->database()->update('puzzle', ['hide_image_until' => '2099-01-01'], ['id' => $puzzle]),
         ];
         $expected = [
             [['solo'], 'own_best', true],
@@ -265,6 +314,8 @@ final class PuzzleCardControllerTest extends WebTestCase
             [['pair', 'pair waits'], 'pair_best', false],
             [['pair waits'], 'waiting', false],
             [['pair waits', 'solo waits'], 'waiting', false],
+            [['solo', 'secret picture'], 'own_best', false],
+            [['pair', 'solo waits', 'secret picture'], 'pair_best', true],
             [['no time'], 'for_members', false],
             [[], 'for_members', false],
         ];

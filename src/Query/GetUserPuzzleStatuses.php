@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\CollectionType;
@@ -21,6 +22,7 @@ final class GetUserPuzzleStatuses implements ResetInterface
 
     public function __construct(
         private readonly Connection $database,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -81,7 +83,7 @@ SQL;
 
         /** @var array<array{puzzle_id: string, lent_puzzle_id: string|null, collection_id: string|null, collection_name: string|null, sell_swap_item_id: string|null, holder_name: string|null, owner_name: string|null, listing_type: string|null, reserved: bool|null, collection_type: string|null, collection_icon: string|null, collection_color: string|null, of_organization: bool|null, contents: string|null, kind_of_time: string|null, status: string}> $rows */
         $rows = $this->database
-            ->executeQuery($query, ['playerId' => $playerId])
+            ->executeQuery($query, ['playerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')])
             ->fetchAllAssociative();
 
         // Process results into separate arrays

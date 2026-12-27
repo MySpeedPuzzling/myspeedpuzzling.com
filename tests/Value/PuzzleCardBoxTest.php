@@ -41,7 +41,8 @@ final class PuzzleCardBoxTest extends TestCase
         null|PuzzleCardBoxSecondLine $secondLine,
         bool $twoLines,
     ): void {
-        $box = PuzzleCardBox::decide(self::times($results), $viewer !== 'free', $viewer === 'member, predictions off', self::estimate($estimate));
+        $pictureIsSecret = in_array('secret picture', $results, true);
+        $box = PuzzleCardBox::decide(self::times($results), $viewer !== 'free', $viewer === 'member, predictions off', $pictureIsSecret, self::estimate($estimate));
 
         self::assertSame($lead, $box->lead);
         self::assertSame($seconds, $box->seconds);
@@ -56,7 +57,9 @@ final class PuzzleCardBoxTest extends TestCase
     {
         yield 'own time, a better next try' => [['solo'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::NextTry, true];
         yield 'own time, the bar is high' => [['solo'], 'member', 'slower', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::BarHigh, true];
-        yield 'own time, the picture still secret' => [['solo'], 'member', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, true];
+        yield 'own time, the picture still secret' => [['solo', 'secret picture'], 'member', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
+        yield 'own time, the picture still secret, free: no lock' => [['solo', 'secret picture'], 'free', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
+        yield 'a pair counts, the own time waits, the picture still secret' => [['pair', 'solo waits', 'secret picture'], 'free', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
         yield 'own time, an estimate that is not from own solves' => [['solo'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::SOLO, null, true];
         yield 'own time, free' => [['solo'], 'free', null, PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::ForMembers, true];
         yield 'own time, predictions off' => [['solo'], 'member, predictions off', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
@@ -79,6 +82,8 @@ final class PuzzleCardBoxTest extends TestCase
         yield 'not solved, no pace yet' => [[], 'member', 'community', PuzzleCardBoxLead::Community, null, null, false];
         yield 'not solved, nothing to say' => [[], 'member', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
         yield 'not solved, free' => [[], 'free', null, PuzzleCardBoxLead::ForMembers, null, null, false];
+        yield 'not solved, the picture still secret' => [['secret picture'], 'member', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
+        yield 'not solved, the picture still secret, free: no lock' => [['secret picture'], 'free', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
         yield 'not solved, predictions off' => [[], 'member, predictions off', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
     }
 
@@ -88,21 +93,24 @@ final class PuzzleCardBoxTest extends TestCase
      */
     public function testEveryMixKeepsTheHeightAndTheLocks(): void
     {
-        $kinds = ['solo', 'unboxed', 'pair', 'team', 'solo waits', 'pair waits', 'no time'];
+        $kinds = ['solo', 'unboxed', 'pair', 'team', 'solo waits', 'pair waits', 'no time', 'secret picture'];
 
         for ($mix = 0; $mix < 2 ** count($kinds); $mix++) {
             $results = array_values(array_filter($kinds, static fn (int $bit): bool => ($mix & (1 << $bit)) !== 0, ARRAY_FILTER_USE_KEY));
             $times = self::times($results);
+            $pictureIsSecret = in_array('secret picture', $results, true);
 
             foreach (['member', 'free', 'member, predictions off'] as $viewer) {
                 foreach (['better', 'slower', 'first try', 'community', null] as $estimate) {
                     $case = sprintf('%s; %s; %s', implode(', ', $results), $viewer, $estimate ?? 'no estimate');
                     $maySee = $viewer === 'member';
-                    $box = PuzzleCardBox::decide($times, $viewer !== 'free', $viewer === 'member, predictions off', self::estimate($estimate));
+                    $box = PuzzleCardBox::decide($times, $viewer !== 'free', $viewer === 'member, predictions off', $pictureIsSecret, $pictureIsSecret ? null : self::estimate($estimate));
 
                     self::assertSame($times->lines->areTwo($viewer === 'member, predictions off'), $box->hasTwoLines, $case);
                     self::assertTrue($box->secondLine === null || $box->hasTwoLines, $case);
                     self::assertTrue($box->estimate === null || $maySee, $case);
+                    // A lock only where a member gets something
+                    self::assertTrue(($box->lead !== PuzzleCardBoxLead::ForMembers && $box->secondLine !== PuzzleCardBoxSecondLine::ForMembers) || ($viewer === 'free' && $pictureIsSecret === false), $case);
                     self::assertTrue($box->estimate === null || PuzzleCardBox::usesEstimate($times), $case);
                     self::assertSame($times->hasTime(), $box->lead->isOwnTime(), $case);
                     self::assertSame($times->hasTime(), $box->seconds !== null, $case);
@@ -113,14 +121,33 @@ final class PuzzleCardBoxTest extends TestCase
     }
 
     /**
-     * @param list<string> $results
+     * "Not solved yet" alone is left out over "Nobody has a time yet" - never a solve without a time, nor a lock
+     */
+    public function testOnlyTheBoxWithNothingButNotSolvedIsLeftOut(): void
+    {
+        $says = static function (array $results, bool $isMember, null|string $estimate): bool {
+            /** @var list<string> $results */
+            $times = self::times($results);
+
+            return PuzzleCardBox::decide($times, $isMember, false, false, self::estimate($estimate))->saysOnlyNotSolved($times);
+        };
+
+        self::assertTrue($says([], true, null));
+        self::assertFalse($says(['no time'], true, null));
+        self::assertFalse($says([], true, 'first try'));
+        self::assertFalse($says([], false, null));
+        self::assertFalse($says(['solo waits'], true, null));
+    }
+
+    /**
+     * @param list<string> $results 'secret picture' among them = the puzzle's picture is still kept secret
      */
     private static function times(array $results): PuzzleCardTimes
     {
         $has = array_fill_keys($results, true);
 
         return new PuzzleCardTimes(
-            solveCount: count($results),
+            solveCount: count(array_diff($results, ['secret picture'])),
             bestSoloSeconds: match (true) {
                 isset($has['solo']) => self::SOLO,
                 isset($has['unboxed']) => self::UNBOXED,
@@ -131,8 +158,8 @@ final class PuzzleCardBoxTest extends TestCase
             waitingSoloSeconds: isset($has['solo waits']) ? self::SOLO_WAITING : null,
             waitingGroupSeconds: isset($has['pair waits']) ? self::GROUP_WAITING : null,
             lines: PuzzleCardLines::of(array_filter([
-                PuzzleCardLines::SOLO => isset($has['solo']),
-                PuzzleCardLines::SOLO_UNBOXED => isset($has['unboxed']),
+                PuzzleCardLines::SOLO => isset($has['solo']) && isset($has['secret picture']) === false,
+                PuzzleCardLines::SOLO_WITHOUT_NEXT_TRY => isset($has['unboxed']) || (isset($has['solo']) && isset($has['secret picture'])),
                 PuzzleCardLines::SOLO_WAITING => isset($has['solo waits']),
                 PuzzleCardLines::GROUP => isset($has['pair']) || isset($has['team']),
                 PuzzleCardLines::GROUP_WAITING => isset($has['pair waits']),

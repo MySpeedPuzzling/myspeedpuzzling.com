@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PuzzleCardTimes;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
@@ -20,6 +21,7 @@ readonly final class GetPuzzleCardTimes
 {
     public function __construct(
         private Connection $database,
+        private ClockInterface $clock,
         private GetPlayerPuzzleTimes $getPlayerPuzzleTimes,
         private PrivateProfileAccess $privateProfileAccess,
     ) {
@@ -34,7 +36,7 @@ readonly final class GetPuzzleCardTimes
         }
 
         $kindOfTime = PuzzleCardLines::sqlKindOfTime('pst');
-        [$solo, $soloUnboxed, $soloWaiting, $group, $groupWaiting] = [PuzzleCardLines::SOLO, PuzzleCardLines::SOLO_UNBOXED, PuzzleCardLines::SOLO_WAITING, PuzzleCardLines::GROUP, PuzzleCardLines::GROUP_WAITING];
+        [$solo, $soloWithoutNextTry, $soloWaiting, $group, $groupWaiting] = [PuzzleCardLines::SOLO, PuzzleCardLines::SOLO_WITHOUT_NEXT_TRY, PuzzleCardLines::SOLO_WAITING, PuzzleCardLines::GROUP, PuzzleCardLines::GROUP_WAITING];
 
         $query = <<<SQL
 WITH mine AS (
@@ -57,7 +59,7 @@ best_together AS (
 )
 SELECT
     COALESCE(bool_or(mine.kind = '{$solo}'), false) AS has_solo,
-    COALESCE(bool_or(mine.kind = '{$soloUnboxed}'), false) AS has_solo_unboxed,
+    COALESCE(bool_or(mine.kind = '{$soloWithoutNextTry}'), false) AS has_solo_without_next_try,
     COALESCE(bool_or(mine.kind = '{$group}'), false) AS has_group,
     min(mine.seconds_to_solve) FILTER (WHERE mine.kind = '{$soloWaiting}') AS waiting_solo_seconds,
     min(mine.seconds_to_solve) FILTER (WHERE mine.kind = '{$groupWaiting}') AS waiting_group_seconds,
@@ -78,12 +80,12 @@ SELECT
 FROM mine
 SQL;
 
-        /** @var array{has_solo: bool, has_solo_unboxed: bool, has_group: bool, waiting_solo_seconds: null|int, waiting_group_seconds: null|int, partners: null|string} $row */
-        $row = $this->database->fetchAssociative($query, ['playerId' => $playerId, 'puzzleId' => $puzzleId]);
+        /** @var array{has_solo: bool, has_solo_without_next_try: bool, has_group: bool, waiting_solo_seconds: null|int, waiting_group_seconds: null|int, partners: null|string} $row */
+        $row = $this->database->fetchAssociative($query, ['playerId' => $playerId, 'puzzleId' => $puzzleId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')]);
 
         $kinds = array_filter([
             $solo => $row['has_solo'],
-            $soloUnboxed => $row['has_solo_unboxed'],
+            $soloWithoutNextTry => $row['has_solo_without_next_try'],
             $soloWaiting => $row['waiting_solo_seconds'] !== null,
             $group => $row['has_group'],
         ]);

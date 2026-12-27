@@ -74,4 +74,6 @@ card. Nothing opens it yet - the tap in the lists comes with its own change.
   `PuzzleCardLines` is the one rule for both: what changes the box changes it there.
 - **The two switches have their own class** `.puzzle-card-switches-<id>`, drawn anew by `_status_toggles_stream` from the statuses
   alone. Never `.puzzle-toggles-<id>` in the card: that stream puts the page's four switches there.
-- A picture or puzzle kept secret: grey place without an address; the whole card is a 404 for everybody but the organisers.
+- A picture kept secret: grey place without an address, and no prediction, so no lock and one line. A puzzle kept secret: the whole
+  card is a 404 for everybody but the organisers.
+- Nobody has solved it and nothing to predict: no box, the sentence in place of the numbers says it.

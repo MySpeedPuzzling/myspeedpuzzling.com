@@ -14,7 +14,7 @@
 {%- elseif card.fastestTeam is not null -%}
     {%- set items = [{label: 'puzzle_card.fastest_team'|trans, value: card.fastestTeam|puzzlingTime}] -%}
 {%- endif -%}
-{%- if items is not empty or card.solvedTimes > 0 -%}
+{%- if not card.hasNoNumbers -%}
     {{- include('_numbers.html.twig', {
         items: items|merge([{label: 'puzzle_card.solved'|trans, value: card.solvedTimes|plain_number ~ '×'}]),
         class: 'players-card-numbers puzzle-card-numbers',

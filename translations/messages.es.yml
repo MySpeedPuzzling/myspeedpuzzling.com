@@ -2737,7 +2737,7 @@ badges:
     "title": "Las tres cosas que más gustan a los miembros"
     "difficulty":
       "title": "Sabe lo difícil que es un puzzle"
-      "text": "La dificultad de cada puzzle, tu nivel y cuánto debería llevarte un puzzle antes incluso de abrir la caja."
+      "text": "La dificultad de cada puzzle, tu nivel de habilidad y cuánto debería llevarte un puzzle antes incluso de abrir la caja."
       "predicted": "Tu tiempo previsto: %time%"
     "progress":
       "title": "Mira cómo ganas velocidad"
@@ -2766,7 +2766,7 @@ badges:
         "title": "La dificultad del puzzle en todas partes"
         "text": "Un icono de dificultad en cada puzzle, un filtro por dificultad y orden de más fácil o más difícil primero."
       "predictions":
-        "title": "Tu nivel y tus tiempos previstos"
+        "title": "Tu nivel de habilidad y tus tiempos previstos"
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
@@ -8065,7 +8065,7 @@ comparison_similar:
     view_profile: "Ver perfil"
     nobody: "Ahora mismo no hay nadie nuevo a tu ritmo — resuelve algunos puzzles más y vuelve a intentarlo"
     footnote: "Elegido entre jugadores con perfil público que participan en las clasificaciones."
-    tier_title: "Nivel para %pieces% piezas"
+    tier_title: "Nivel de habilidad para %pieces% piezas"
     reason:
         speed: "Velocidad parecida"
         skill: "Top %their% % en %pieces% piezas; tú, top %yours% %"
@@ -9250,11 +9250,11 @@ player_header:
     link_copied: "Enlace copiado"
     member: "Miembro"
     private_profile: "Perfil privado"
-    skill_tier: "Nivel"
-    tier_title: "Nivel para %pieces% piezas"
-    no_tier_yet: "Aún sin nivel"
-    no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel"
-    tier_locked_title: "Los niveles son para miembros"
+    skill_tier: "Nivel de habilidad"
+    tier_title: "Nivel de habilidad para %pieces% piezas"
+    no_tier_yet: "Habilidad: aún no"
+    no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel de habilidad"
+    tier_locked_title: "Los niveles de habilidad son para miembros"
     tier_locked: "Para miembros"
     tier_among: "Entre el %percent% mejor"
     karma: "Karma"

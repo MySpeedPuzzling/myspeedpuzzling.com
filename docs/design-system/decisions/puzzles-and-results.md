@@ -353,8 +353,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Without a tier or a membership** "No tier yet" or the lock is the big one: Jan saw it drawn. The lock never stands alone, and a guest
   has none: a page does not open with nothing but what one cannot see (ours).
 - **The first three of the ladder wear its medal** (ours): the sign was there already.
-- **Turned down:** a small white card with a name above each number (what we suggested: every number says what it is, but nothing speaks
-  first); a plain line of words (24 px lower, but on a phone "#13" had only a cup to explain it).
+- **French, Spanish and Czech never say only "level" here:** ours. Tier and XP level had the same word there, and now they stand one under
+  the other: "Niv. 50" and below it "Niveau, for members". The line says the name the tier has everywhere ("nivel de habilidad", "úroveň
+  dovedností"), and its short form where that does not fit at 320: "Compétence" in French, and "Habilidad: aún no", "Dovednost: zatím ne".
 
 ### Solo, pair, team first on Results (`rsw`, 27 December, part of the profile's redesign)
 

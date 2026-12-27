@@ -6,9 +6,11 @@
 // - A window with its own history entry (dynamic_modal_controller.js, data-modal-history) pauses Turbo's history, and
 //   Turbo gives the page a new identifier when it starts again: the place and the shown rows (rows_in_steps.js) of the
 //   old one were forgotten. The page keeps its identifier.
-// - A list whose further rows are not remembered (Home's feed) comes back much shorter: its old place is gone and Turbo
-//   stops at the very end, in the footer. Then the page starts at the top - or at the last row of a list that came back as
-//   far as it may (kept_rows.js, KeptRows::UP_TO), with "Show more" under it.
+// - A list whose further rows are not remembered comes back much shorter: its old place is gone and Turbo stops at the very
+//   end, in the footer. Then the page starts at the top - or at the last row of a list that came back as far as it may
+//   (kept_rows.js, KeptRows::UP_TO), with "Show more" under it.
+// - Home's feed (`data-back-at-top`) always starts at the top: it comes with its first few cards and loads the next ones
+//   only while their place is still below - any old place further down would be the footer, for good (docs/TODO.md).
 //
 // Never answer Back with `location.href`: the page is then another document and starts at the top. The pages of online
 // events do it until after 28 February 2027 (docs/TODO.md "Back on the web"): on the way from them and to them Back is the
@@ -57,7 +59,9 @@ export function installBackOnTheWeb(history, win = window) {
         // Turbo has scrolled by now
         const place = history.getRestorationDataForIdentifier(history.restorationIdentifier).scrollPosition;
 
-        if (back && place !== undefined && place.y - win.scrollY > win.innerHeight) {
+        if (back && win.document.querySelector('[data-back-at-top]') !== null) {
+            win.scrollTo(0, 0);
+        } else if (back && place !== undefined && place.y - win.scrollY > win.innerHeight) {
             win.scrollTo(0, endOfKeptRows(win));
         }
 

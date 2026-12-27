@@ -127,12 +127,33 @@ final class BackOnTheWebTest extends TestCase
                 seen.push(win.scrollY);
             }
             // Kept rows, but not all of them: the last one with "Show more" at the bottom of the screen
-            doc.querySelector = () => ({ querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 100 }) }) });
+            doc.querySelector = (selector) => selector === '[data-kept-rows]' ? { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 100 }) }) } : null;
             history.data = { scrollPosition: { x: 0, y: 9000 } };
             win.scrollY = 4400;
             doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: 'restore' } }));
             doc.dispatchEvent(new Event('turbo:load'));
             seen.push(win.scrollY);
+            process.stdout.write(seen.join(' '));
+            JS));
+    }
+
+    /**
+     * Home's feed comes back with its first cards only: always the top, also when the old place is there by chance. A link
+     * scrolls by itself
+     */
+    public function testHomeStartsAtTheTop(): void
+    {
+        self::assertStringContainsString('data-back-at-top', (string) file_get_contents(__DIR__ . '/../templates/home_feed/feed.html.twig'));
+        self::assertSame('0 700', $this->script(<<<'JS'
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? {} : null;
+            history.data = { scrollPosition: { x: 0, y: 700 } };
+            const seen = [];
+            for (const action of ['restore', 'advance']) {
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                win.scrollY = 700;
+                doc.dispatchEvent(new Event('turbo:load'));
+                seen.push(win.scrollY);
+            }
             process.stdout.write(seen.join(' '));
             JS));
     }

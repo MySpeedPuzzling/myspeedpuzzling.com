@@ -103,8 +103,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
   cost the whole way there again.
 - **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
-- **Home still starts at the top** when it comes back much shorter than it was left. **Why:** ours: what came meanwhile
-  stands on top, so the old place would be another card.
+- **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
+  them, so the old place would be another card or the footer.
 
 ## One of several
 

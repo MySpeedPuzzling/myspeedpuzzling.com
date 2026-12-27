@@ -74,7 +74,7 @@ final class InsightsControllerTest extends WebTestCase
         $html = (string) $browser->getResponse()->getContent();
 
         $this->assertEverySection($page);
-        self::assertCount(2, $page->filter('a.page-tab.active[href="' . self::URL . '"]'), 'the own profile tab, in the header and its compact bar');
+        self::assertCount(1, $page->filter('a.page-tab.active[href="' . self::URL . '"]'), 'the own tab, once: the small header has no second bar');
         self::assertCount(1, $page->filter('[data-testid="insights-findings"]'));
         self::assertCount(4, $page->filter('[data-testid="insights-tiles"] dt'));
 

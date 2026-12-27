@@ -1,0 +1,329 @@
+// The player header on every page but the profile (`:slim="true"`, docs/features/player-header.md "The small header"): one row
+// of 52 px - picture with its ring, name over "#CODE · Member", ⋯ - and the tabs right under it, at every width. It is in the
+// page once. Below 992 px it stays under the site's header while the page scrolls, where the window is high enough; from 992 px it
+// becomes the thin bar there once it has scrolled away (slim_header_controller.js: `is-stuck`). Loaded after _player-header.scss and
+// _progression-profile.scss, whose parts it makes smaller.
+
+$slim-side: 1rem; // the page's own side room (base.html.twig, `px-3`)
+$slim-air: 4px;   // above the row, so its ring never touches the site's header
+$slim-line-above: .5rem;  // room for a finger and the focus ring around "Member": its line cuts what is outside
+$slim-line-below: .25rem; // not over the tabs
+$slim-tuck: 1px;  // the row reaches this far under the site's header, so a rounded height never leaves a line between them
+
+// The page's own box is around it; as the bar it is one itself (`.container`)
+.player-header--slim:not(.is-stuck) .player-slim-inner {
+    max-width: none;
+    padding: 0;
+}
+
+.player-slim {
+    .player-head {
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        column-gap: .875rem;
+        align-items: center;
+        min-height: 52px;
+        padding-left: 4px; // the ring stands outside the picture
+    }
+
+    .player-head-avatar {
+        padding: 0;
+    }
+
+    .lb-avatar.lb-avatar-xl {
+        width: 44px;
+        height: 44px;
+
+        .lb-avatar-img {
+            font-size: 1.125rem;
+        }
+
+        .lb-flag.fi {
+            right: -5px;
+            bottom: -2px;
+            width: 16px;
+            height: 12px;
+            line-height: 12px;
+        }
+    }
+
+    // One line each, whatever is in them: the tabs stand at the same height for everybody
+    .player-head-name {
+        margin: 0;
+        overflow: hidden;
+        font-size: 1.125rem;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .player-head-meta {
+        // One line high: "Member" that does not fit beside the code wraps with its dot and is not seen, never cut in two. It is
+        // still read aloud, and `hidden` lets the browser bring it in sight when it gets the focus
+        flex-wrap: wrap;
+        row-gap: 1.5rem;
+        align-content: flex-start;
+        height: calc(1.4em + #{$slim-line-above + $slim-line-below});
+        margin-top: -$slim-line-above;
+        margin-right: -$slim-line-below;
+        margin-bottom: -$slim-line-below;
+        padding: $slim-line-above $slim-line-below $slim-line-below 0;
+        overflow: hidden;
+        font-size: .8125rem;
+        line-height: 1.4;
+        white-space: nowrap;
+
+        // A code longer than the line
+        > :first-child {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .player-head-actions {
+        grid-column: auto;
+        align-self: center;
+        margin: 0;
+    }
+
+    // On a phone in the list of ⋯ only
+    .player-head-favorite {
+        @media (max-width: 767.98px) {
+            display: none;
+        }
+    }
+
+    .player-head-tabs {
+        margin-top: .25rem;
+    }
+
+    @media (min-width: 992px) {
+        .player-head-name {
+            font-size: 1.375rem;
+            line-height: 1.25;
+        }
+
+        .player-head-meta {
+            font-size: .875rem;
+        }
+
+        .player-head-tabs {
+            margin-top: .5rem;
+        }
+    }
+}
+
+.xp-avatar-ring-slim {
+    --xp-ring-width: 2.5px;
+    --xp-ring-gap: 1.5px;
+
+    display: block;
+}
+
+// Phones and tablets: the header itself stays. Nothing in it changes when it gets there, so nothing can jump
+@media (max-width: 991.98px) {
+    .player-header--slim .player-slim-inner {
+        max-width: none;
+        padding: 0;
+    }
+
+    // The row's room to stay is the whole page, not a box of its own height
+    .player-header--slim {
+        display: contents;
+    }
+
+    // The line the script watches: it ends where the row begins, and takes no room
+    .player-slim-start {
+        height: 1px;
+        margin-top: -($slim-air + $slim-tuck + 1px);
+    }
+
+    .player-slim {
+        position: relative;
+        // Under the site's header (.sticky-top, $zindex-sticky 1020) and its menus, over the page - as .compact-bar
+        z-index: $zindex-sticky - 10;
+        margin-bottom: 1rem;
+        padding-top: $slim-air + $slim-tuck;
+        background: $white;
+
+        // A hidden private profile has no tabs, whose line would end the row
+        &:not(:has(.player-head-tabs)) {
+            padding-bottom: $slim-air;
+        }
+    }
+
+    // It would take half of a phone held sideways, or of one with letters twice as large (`em` here follows the browser's
+    // letters): there it scrolls away like the rest. slim_header_controller.js asks the same question
+    @media (min-height: 26em) {
+        .player-slim {
+            position: sticky;
+            // 0 in the newer apps, where no site's header is
+            top: max(0px, calc(var(--header-height, 97px) - #{$slim-tuck}));
+        }
+    }
+
+    // Without tabs there is no line under it: it gets one while the page runs under it
+    .player-header--slim.is-stuck .player-slim:not(:has(.player-head-tabs))::after {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 1px;
+        background: $gray-300;
+        content: "";
+    }
+}
+
+// From edge to edge
+@media (max-width: 575.98px) {
+    .player-slim {
+        margin-inline: -$slim-side;
+        padding-inline: $slim-side;
+    }
+}
+
+// The page has empty sides here: white there too, painted only, so it makes no page wider (50vw counts a scroll bar)
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .player-slim::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: inherit;
+        box-shadow: 0 0 0 100vmax $white;
+        clip-path: inset(0 -100vmax);
+        content: "";
+    }
+}
+
+@keyframes slim-header-arrives {
+    from {
+        transform: translateY(-110%);
+        opacity: 0;
+    }
+}
+
+// Computers: the row of 58 px that the profile and the puzzle page have (.player-bar), made of the same parts. The header keeps
+// its place in the page meanwhile (its height is set by the script), so nothing under it moves
+@media (min-width: 992px) {
+    .player-slim-start {
+        display: none;
+    }
+
+    .player-header--slim.is-stuck {
+        .player-slim {
+            position: fixed;
+            z-index: $zindex-sticky - 10;
+            top: var(--header-height, 97px);
+            right: 0;
+            left: 0;
+            border-bottom: 1px solid $gray-300;
+            background: $white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
+        }
+
+        .player-slim-inner {
+            display: flex;
+            align-items: stretch;
+            column-gap: .625rem;
+            min-height: 58px;
+        }
+
+        // Their parts stand in the bar's own row
+        .player-head,
+        .player-head-actions {
+            display: contents;
+        }
+
+        .player-head-avatar {
+            align-self: center;
+            margin-left: 4px;
+        }
+
+        .lb-avatar.lb-avatar-xl {
+            width: 34px;
+            height: 34px;
+
+            .lb-avatar-img {
+                font-size: 1rem;
+            }
+
+            .lb-flag.fi {
+                bottom: -3px;
+            }
+        }
+
+        .player-head-info {
+            flex: 0 1 auto;
+            align-self: center;
+            line-height: 1.25;
+        }
+
+        .player-head-name {
+            font-size: .875rem;
+            font-weight: $font-weight-normal;
+            line-height: 1.25;
+        }
+
+        .player-head-meta {
+            height: calc(1.25em + #{$slim-line-above + $slim-line-below});
+            font-size: .75rem;
+            line-height: 1.25;
+
+            > :not(:first-child) {
+                display: none;
+            }
+        }
+
+        .player-head-favorite {
+            display: none;
+        }
+
+        .player-head-tabs {
+            display: flex;
+            flex: 0 1 auto;
+            order: 1;
+            min-width: 0;
+            margin: 0 0 0 auto;
+        }
+
+        .page-tabs {
+            display: flex;
+            min-width: 0;
+            border-bottom: 0;
+        }
+
+        .page-tabs-scroller {
+            gap: 1.5rem;
+        }
+
+        .page-tab {
+            min-height: 0;
+            font-size: .9375rem;
+        }
+
+        .more-menu {
+            order: 2;
+            align-self: center;
+            margin-left: 1.25rem;
+        }
+
+        // A hidden private profile
+        .player-slim-inner:not(:has(.player-head-tabs)) .more-menu {
+            margin-left: auto;
+        }
+    }
+
+    .player-header--slim.is-arriving .player-slim {
+        animation: slim-header-arrives .2s ease;
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+}
+
+// Tab and Shift+Tab: what gets the focus never stops under the row that stays. No weight of its own, so a row or a field that
+// knows better keeps its room
+:where(.player-header--slim ~ *) :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .5rem);
+}

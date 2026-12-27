@@ -1,8 +1,8 @@
 {#
     The header of every page of one player (docs/features/player-header.md): avatar · name · #CODE · chips, the primary
     actions as buttons and every action behind ⋯, the player's pages as tabs, and the compact bar that takes its place
-    once the tabs scroll away (compact_bar_controller.js, shared with the puzzle page). The owner's own form and history
-    pages get a one-line strip instead ($compact).
+    once the tabs scroll away (compact_bar_controller.js, shared with the puzzle page). That is the profile; the player's
+    other pages have it as one small row ($slim), the owner's own form and history pages a one-line strip ($compact).
     What a private profile shows is decided by PrivateProfileAccess (player.isPrivate = hidden from this viewer).
 #}
 {% set display_name = this.isHidden ? 'secret_puzzler_name'|trans : player_display_name(player.playerName, player.code) %}
@@ -26,6 +26,47 @@
             <a class="player-strip-section" href="{{ path(this.currentTab.routeName, this.currentTab.routeParameters(player.playerId)) }}"{% if this.currentTab.nofollow %} rel="nofollow"{% endif %}>{{ this.currentTab.translationKey|trans }}</a>
         {% endif %}
     </nav>
+{% elseif slim %}
+    {# One row and the tabs, once in the page: below 992 px it stays under the site's header while the page scrolls, from
+       992 px it is the thin bar there once it has scrolled away (slim_header_controller.js, _player-header-slim.scss) #}
+    <div {{ attributes.defaults({class: 'player-header player-header--slim'}) }} {{ stimulus_controller('slim-header') }}>
+        <div class="player-slim-start" {{ stimulus_target('slim-header', 'start') }}></div>
+        <div class="player-slim" {{ stimulus_target('slim-header', 'row') }}>
+            <div class="container player-slim-inner">
+                <div class="player-head">
+                    <div class="player-head-avatar">
+                        <twig:XpRing :player="player" variant="slim">{{ include('_player_avatar.html.twig', avatar_args|merge({size: 'xl'})) }}</twig:XpRing>
+                    </div>
+
+                    <div class="player-head-info">
+                        {% set name_tag = heading ? 'h1' : 'div' %}
+                        {# Cut to one line, so the tabs stand at one height for everybody #}
+                        <{{ name_tag }} class="player-head-name" title="{{ display_name }}">{{ display_name }}</{{ name_tag }}>
+                        <div class="player-head-meta facts-line">
+                            <span>#{{ player.code|upper }}</span>
+                            {%- if player.activeMembership and not this.isHidden %}
+                                <span><span class="facts-dot" aria-hidden="true">·</span> {{ include('player/_member_word.html.twig', with_context = false) }}</span>
+                            {%- endif %}
+                        </div>
+                    </div>
+
+                    <div class="player-head-actions" data-nosnippet>
+                        {# From 768 px beside the name, it shows a state; on a phone it is in the list only #}
+                        {% if not this.isOwnProfile %}
+                            {{ include('player/_follow_button.html.twig', {player: player, header: this}, with_context = false) }}
+                        {% endif %}
+                        {{ include('player/_header_actions_menu.html.twig', {header: this}) }}
+                    </div>
+                </div>
+
+                {% if this.tabs is not empty %}
+                    <div class="player-head-tabs">
+                        {{ include('player/_header_tabs.html.twig', {header: this}) }}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 {% else %}
     {% set return_path = app.request.requestUri %}
     <div {{ attributes.defaults({class: 'player-header'}) }} {{ stimulus_controller('compact-bar') }}>
@@ -62,7 +103,7 @@
                 <div class="player-head-meta facts-line">
                     <span>#{{ player.code|upper }}</span>
                     {%- if show_member %}
-                        <span><span class="facts-dot" aria-hidden="true">·</span> {% if sells_membership() %}<a class="player-head-member" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi me-1') }}{{ 'player_header.member'|trans }}</a>{% else %}<span class="player-head-member">{{ own_icon('gem', 'line', 'bi') }} {{ 'player_header.member'|trans }}</span>{% endif %}</span>
+                        <span><span class="facts-dot" aria-hidden="true">·</span> {{ include('player/_member_word.html.twig', with_context = false) }}</span>
                     {%- endif %}
                     {%- if role_badge is not null %}
                         <span><span class="facts-dot" aria-hidden="true">·</span> <span class="player-head-role" title="{{ ('player_header.role_' ~ role_badge ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: role_badge == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ role_badge)|trans }}</span></span>
@@ -155,17 +196,7 @@
                         {{ own_icon('edit', 'line', 'bi me-1') }}{{ 'menu.edit_profile'|trans }}
                     </a>
                 {% else %}
-                    {# Filled while the player is in the viewer's favorites - a toggle that shows its state. Below 380 px,
-                       next to Message, only its star: the label is in aria-label/title (_player-header.scss) #}
-                    {% if this.isInViewersFavorites %}
-                        <a class="btn btn-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="light"{% endif %} rel="nofollow" href="{{ path('remove_player_from_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.remove_from_favorites'|trans }}" aria-label="{{ 'player_header.favorite_on'|trans }}, {{ 'profile.remove_from_favorites'|trans }}">
-                            {{ own_icon('fav', 'line', 'bi me-1 own-icon--solid') }}<span class="player-head-favorite-label">{{ 'player_header.favorite_on'|trans }}</span>
-                        </a>
-                    {% else %}
-                        <a class="btn btn-outline-primary player-head-favorite" data-turbo-prefetch="false"{% if is_native_app() %} data-native-haptic="success"{% endif %} rel="nofollow" href="{{ path('add_player_to_favorite', {playerId: player.playerId, return: return_path}) }}" title="{{ 'profile.add_to_favorites'|trans }}" aria-label="{{ 'profile.add_to_favorites'|trans }}">
-                            {{ own_icon('fav', 'line', 'bi me-1') }}<span class="player-head-favorite-label">{{ 'player_header.favorite'|trans }}</span>
-                        </a>
-                    {% endif %}
+                    {{ include('player/_follow_button.html.twig', {player: player, header: this}, with_context = false) }}
 
                     {% if this.canMessage %}
                         <a class="btn btn-outline-primary player-head-message" href="{{ path('start_conversation', {recipientId: player.playerId}) }}" data-turbo="true" data-turbo-frame="modal-frame" rel="nofollow">

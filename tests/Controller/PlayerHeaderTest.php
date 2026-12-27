@@ -6,18 +6,28 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Component\PlayerHeader;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
 /**
  * The player header on the pages that show it (docs/features/player-header.md): who sees which actions, tabs and chips.
  */
 final class PlayerHeaderTest extends WebTestCase
 {
+    use InteractsWithTwigComponents;
+
     public function testSomeoneElsesProfileOffersFavoriteAndMessageAndTheirPublicPages(): void
     {
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
@@ -141,14 +151,14 @@ final class PlayerHeaderTest extends WebTestCase
     public function testCompareAddsSomebodyNotInTheViewersLineUp(): void
     {
         // PLAYER_ADMIN's line-ups are empty
-        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/puzzle-library/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         $form = $crawler->filter('.player-head-actions > form.player-head-compare');
         self::assertCount(1, $form);
         self::assertSame('/en/compare/add', $form->attr('action'));
         self::assertSame('post', $form->attr('method'));
         self::assertSame('p-' . PlayerFixture::PLAYER_WITH_STRIPE, $form->filter('input[name="subject"]')->attr('value'));
-        self::assertSame('/en/puzzle-library/' . PlayerFixture::PLAYER_WITH_STRIPE, $form->filter('input[name="return"]')->attr('value'));
+        self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $form->filter('input[name="return"]')->attr('value'));
         self::assertNotEmpty($form->filter('input[name="_token"]')->attr('value'));
 
         // An icon only: the label is its name
@@ -293,6 +303,111 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertSame('Library', trim($current->text()));
         self::assertSame('true', $current->attr('aria-current'));
         self::assertCount(0, $crawler->filter('h1.player-head-name'));
+    }
+
+    public function testTheOtherPagesHaveOneSmallRowWithEveryActionBehindTheDots(): void
+    {
+        $results = '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE;
+        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, $results);
+        $header = $crawler->filter('.player-header--slim');
+
+        self::assertCount(1, $header);
+        self::assertSame('Sarah Williams', trim($header->filter('h1.player-head-name')->text()));
+        self::assertSame('Sarah Williams', $header->filter('.player-head-name')->attr('title'), 'A long name is cut, so it is in the title too');
+        self::assertStringStartsWith('#', trim($header->filter('.player-head-meta > span')->first()->text()));
+        self::assertCount(2, $header->filter('.player-head-meta > span'), 'The code and Member, nothing else');
+        self::assertCount(1, $header->filter('.player-head-meta .player-head-member'));
+        self::assertSame(['Profile', 'Results', 'Statistics', 'Library'], $this->tabLabels($crawler));
+
+        // What the row does not show is not in the page: once ⋯, once the tabs, no chips, no buttons but Follow
+        self::assertCount(1, $header->filter('.more-menu'));
+        self::assertCount(1, $header->filter('.page-tabs'));
+        self::assertCount(0, $crawler->filter('.player-bar, .player-chip, .player-head-role, .player-head-message, .player-head-compare, .xp-level-tab'));
+        self::assertSame(['player-head-favorite', 'more-menu'], $header->filter('.player-head-actions')->children()->each(
+            static fn (Crawler $child): string => str_contains((string) $child->attr('class'), 'player-head-favorite') ? 'player-head-favorite' : (str_contains((string) $child->attr('class'), 'more-menu') ? 'more-menu' : '?'),
+        ));
+
+        // Behind the dots, with the way back to this page
+        $menu = $header->filter('.dropdown-menu');
+        self::assertCount(1, $menu->filter('a[href*="/en/add-player-to-favorites/"][href*="return=' . $results . '"]'));
+        self::assertCount(1, $menu->filter('a[href="/en/messages/new/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
+        self::assertSame($results, $menu->filter('form[action="/en/compare/add"] input[name="return"]')->attr('value'));
+        self::assertCount(1, $menu->filter('[data-testid="block-player"]'));
+        self::assertCount(0, $menu->filter('[id]'));
+    }
+
+    public function testTheOwnSmallRowHasShareAndEditBehindTheDots(): void
+    {
+        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-results/' . PlayerFixture::PLAYER_ADMIN);
+        $header = $crawler->filter('.player-header--slim');
+
+        self::assertCount(1, $header->filter('.player-head-actions')->children(), 'The dots alone');
+        self::assertCount(1, $header->filter('.dropdown-menu button[data-controller="share-link"]'));
+        self::assertCount(1, $header->filter('.dropdown-menu a[href="/en/edit-profile"]'));
+        self::assertCount(0, $crawler->filter('.player-head-role, [data-own-organization], [data-player-artist-pages], .player-head-private'), 'These signs are on the profile');
+        self::assertSame(['Profile', 'Results', 'Statistics', 'Insights', 'Library'], $this->tabLabels($crawler));
+
+        // The ring is the way to the level, its number is read to a screen reader
+        $ring = $header->filter('a.xp-avatar-ring-slim');
+        self::assertStringStartsWith('/en/my/xp-history?return=', (string) $ring->attr('href'));
+        self::assertStringStartsWith('Level ', (string) $ring->attr('aria-label'));
+    }
+
+    public function testTheSmallRowOfAHiddenPrivateProfile(): void
+    {
+        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-results/' . PlayerFixture::PLAYER_PRIVATE);
+        $header = $crawler->filter('.player-header--slim');
+
+        self::assertSame('Hidden Puzzler', trim($header->filter('h1.player-head-name')->text()));
+        self::assertSame('Hidden Puzzler', $header->filter('.player-head-name')->attr('title'));
+        self::assertCount(1, $header->filter('.player-head-meta > span'));
+        self::assertCount(0, $header->filter('.page-tabs, .xp-avatar-ring'));
+        self::assertCount(1, $header->filter('.more-menu'));
+    }
+
+    public function testShareIsWhiteWhenThePageHasACoralButtonOfItsOwn(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $container = self::getContainer();
+        $player = $container->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_WITH_STRIPE);
+        assert($player->userId !== null);
+        $account = $container->get(UserAccountRepository::class)->findByUserId($player->userId);
+        assert($account !== null);
+        $container->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($account, 'main', $account->getRoles()));
+
+        $look = [];
+
+        foreach ([false, true] as $pageHasCoralButton) {
+            $component = $this->mountTwigComponent('PlayerHeader', [
+                'player' => $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE),
+                'tab' => 'profile',
+                'pageHasCoralButton' => $pageHasCoralButton,
+            ]);
+            assert($component instanceof PlayerHeader);
+            self::assertTrue($component->isOwnProfile);
+            $look[] = $component->hasQuietShare;
+        }
+
+        self::assertSame([false, true], $look);
+    }
+
+    public function testOnlyTheProfileHasTheFullHeader(): void
+    {
+        $full = [];
+
+        foreach ((new Finder())->files()->in(__DIR__ . '/../../templates')->name('*.twig')->contains('<twig:PlayerHeader ') as $template) {
+            preg_match_all('~<twig:PlayerHeader [^>]*>~', $template->getContents(), $headers);
+
+            foreach ($headers[0] as $header) {
+                if (preg_match('~ :(slim|compact)="true"~', $header) !== 1) {
+                    $full[] = $template->getRelativePathname();
+                }
+            }
+        }
+
+        self::assertSame(['player_profile.html.twig'], $full, 'Every other page of a player takes the small row (:slim="true") or, for an own form, the strip (:compact="true")');
     }
 
     public function testOwnerFormPagesGetTheStripInsteadOfTheHeader(): void

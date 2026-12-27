@@ -1,0 +1,163 @@
+import { Controller } from '@hotwired/stimulus';
+
+const COMPUTER = '(min-width: 992px)';
+
+// As in _player-header-slim.scss: a phone held sideways and one with very large letters let the row scroll away
+const HIGH_ENOUGH = '(min-height: 26em)';
+
+/**
+ * The small header of the player pages (components/PlayerHeader.html.twig `slim`, _player-header-slim.scss) while the page
+ * scrolls. It is in the page once, so there is one ⋯ and one row of tabs to reach.
+ *
+ * - Below 992 px CSS alone keeps it under the site's header. `is-stuck` only says that it stands there: the Android app's bar
+ *   and what is docked under it turn grey together (_native-app.scss). In a low window nothing stays and the height is 0.
+ * - From 992 px `is-stuck` makes it the thin bar once it has scrolled away. It keeps its height in the page, so nothing under
+ *   it moves; going back it takes its own place when that place is as low as the bar, so there is no moment without either.
+ *
+ * `--compact-bar-height` on <html> is the height of what stands there, as compact_bar_controller.js publishes it: "Jump to me",
+ * anchors and the lists' own sticky parts land below it.
+ */
+export default class extends Controller {
+    static targets = ['start', 'row'];
+
+    connect() {
+        this.computer = window.matchMedia(COMPUTER);
+        this.highEnough = window.matchMedia(HIGH_ENOUGH);
+        this.arrange = () => this.watch();
+        this.arrived = () => this.element.classList.remove('is-arriving');
+
+        this.arrived();
+        this.rowTarget.addEventListener('animationend', this.arrived);
+        window.addEventListener('resize', this.arrange, { passive: true });
+        this.highEnough.addEventListener?.('change', this.arrange);
+
+        if (typeof ResizeObserver !== 'undefined') {
+            // The letters may arrive later, or grow with the browser's own setting
+            this.sizes = new ResizeObserver(() => this.publishHeight());
+            this.sizes.observe(this.rowTarget);
+        }
+
+        this.watch();
+    }
+
+    disconnect() {
+        this.forget();
+        this.sizes?.disconnect();
+        this.rowTarget.removeEventListener('animationend', this.arrived);
+        window.removeEventListener('resize', this.arrange);
+        this.highEnough.removeEventListener?.('change', this.arrange);
+
+        // Turbo keeps <html> between pages - the next one may have no header
+        document.documentElement.style.removeProperty('--compact-bar-height');
+    }
+
+    /** Anew after every change of the window: the site's header may have another height, the row another form */
+    watch() {
+        this.forget();
+
+        // Turned from one form into the other (a tablet on its side): the next look decides anew
+        if (this.asComputer !== undefined && this.asComputer !== this.computer.matches) {
+            this.element.classList.remove('is-stuck', 'is-arriving');
+            this.element.style.height = '';
+        }
+
+        this.asComputer = this.computer.matches;
+        this.publishHeight();
+
+        if (!this.stays()) {
+            this.element.classList.remove('is-stuck');
+
+            return;
+        }
+
+        if (typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const header = this.headerHeight();
+
+        if (this.computer.matches) {
+            this.look(this.element, header, (entry) => entry.isIntersecting === false && entry.boundingClientRect.top < header && this.stick(true));
+            this.look(this.element, header + this.height, (entry) => entry.isIntersecting && this.stick(false));
+
+            return;
+        }
+
+        // The row reaches 1 px under the site's header
+        const line = Math.max(0, header - 1);
+        this.look(this.startTarget, line, (entry) => this.stick(entry.isIntersecting === false && entry.boundingClientRect.top < line));
+    }
+
+    stays() {
+        return this.computer.matches || this.highEnough.matches;
+    }
+
+    look(element, line, tell) {
+        const observer = new IntersectionObserver((entries) => tell(entries.at(-1)), { rootMargin: `-${line}px 0px 0px 0px` });
+
+        observer.observe(element);
+        this.observers.push(observer);
+    }
+
+    forget() {
+        this.observers?.forEach((observer) => observer.disconnect());
+        this.observers = [];
+    }
+
+    stick(stuck) {
+        if (this.element.classList.contains('is-stuck') === stuck) {
+            return;
+        }
+
+        if (this.computer.matches) {
+            // Its list opened in the other form would stand beside its button
+            this.element.querySelectorAll('[data-bs-toggle="dropdown"]').forEach((toggle) => {
+                window.bootstrap?.Dropdown.getInstance(toggle)?.hide();
+            });
+            this.element.style.height = stuck ? `${this.element.getBoundingClientRect().height}px` : '';
+            this.element.classList.toggle('is-arriving', stuck);
+        }
+
+        this.element.classList.toggle('is-stuck', stuck);
+    }
+
+    /** The height of the row while it stays, also before it does */
+    publishHeight() {
+        if (!this.stays()) {
+            this.height = 0;
+            document.documentElement.style.setProperty('--compact-bar-height', '0px');
+
+            return;
+        }
+
+        this.height = this.computer.matches ? this.heightOfTheBar() : this.rowTarget.offsetHeight - (this.headerHeight() > 0 ? 1 : 0);
+
+        if (this.height > 0) {
+            document.documentElement.style.setProperty('--compact-bar-height', `${this.height}px`);
+        }
+    }
+
+    // Read in one go, so nobody sees it
+    heightOfTheBar() {
+        const { classList, style } = this.element;
+        const stuck = classList.contains('is-stuck');
+
+        if (!stuck) {
+            style.height = `${this.element.getBoundingClientRect().height}px`;
+            classList.add('is-stuck');
+        }
+
+        const height = this.rowTarget.offsetHeight;
+
+        if (!stuck) {
+            classList.remove('is-stuck');
+            style.height = '';
+        }
+
+        return height;
+    }
+
+    headerHeight() {
+        return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 0;
+    }
+}

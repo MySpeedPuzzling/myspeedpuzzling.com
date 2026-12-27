@@ -18,6 +18,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
+- [ ] The small header of a player's pages (`docs/features/player-header.md`, 2026-12-27) on a real iPhone and Android phone, in the browser and in the apps:
+      scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
+      whole page from the list, Back - the same place, the bar and the row in the same grey
+- [ ] The same header with VoiceOver and TalkBack: name, code, "Member" (also with large letters, where it is not seen), the list behind the dots, the tabs
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once

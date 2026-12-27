@@ -6,7 +6,7 @@
 {% block meta_description %}{{ 'collections.meta.description'|trans({'%name%': profile_head_name(player)}) }}{% endblock %}
 
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="library" />
+    <twig:PlayerHeader player="{{ player }}" tab="library" :slim="true" />
 
     {# The header names the player and its Library tab the page - the title stays for search engines and screen readers #}
     {% if isOwnProfile %}

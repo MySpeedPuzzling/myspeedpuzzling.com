@@ -147,14 +147,15 @@ const scenarios = {
         window.innerHeight = 800;
         document.querySelector('section').style.setProperty('--library-safe-bottom', '100px');
         const bar = document.createElement('div');
-        bar.className = 'compact-bar is-visible';
-        bar.getBoundingClientRect = () => ({ bottom: 190 });
+        bar.className = 'player-header--slim is-stuck';
+        bar.innerHTML = '<div class="player-slim"></div>';
+        bar.firstChild.getBoundingClientRect = () => ({ bottom: 190 });
         document.body.append(bar);
         const { onStart, scrollFn, scrollSensitivity } = globalThis.sortables[0];
         onStart({ item: document.querySelector('[data-collection="a"]') });
         const scrolls = (offsetY, clientY) => scrollFn(0, offsetY, null, { clientY }) === 'continue';
         const answer = { up: [100, 230, 260].map((y) => scrolls(-10, y)), down: [600, 660, 790].map((y) => scrolls(10, y)), reached: scrollSensitivity > 190 + 48 && scrollSensitivity > 100 + 48 };
-        bar.className = 'compact-bar';
+        bar.className = 'player-header--slim';
 
         return { ...answer, upWithoutTheBar: [40, 100].map((y) => scrolls(-10, y)) };
     },

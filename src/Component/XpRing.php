@@ -19,6 +19,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * Variants:
  *  - header: the player header's avatar - the arc, a "Lv 12" tab under it, the whole avatar a link (own XP history,
  *    or how levels work for anybody else)
+ *  - slim: the small header of the other player pages - the same link, the arc only
  *  - bar: the compact bar's small avatar - the arc only
  *  - nav: the navbar avatar of the signed-in player - the arc only
  *
@@ -31,6 +32,7 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 final class XpRing
 {
     public const string VARIANT_HEADER = 'header';
+    public const string VARIANT_SLIM = 'slim';
     public const string VARIANT_BAR = 'bar';
     public const string VARIANT_NAV = 'nav';
 

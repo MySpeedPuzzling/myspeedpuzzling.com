@@ -793,10 +793,20 @@ html.native-app.native-keyboard-up {
 // with its hairline, so their strips stay white. iOS needs nothing here: WebKit fills the area under the glass bar
 // with the docked strip's own white.
 html.native-top-bar-lift {
-    // The puzzle page's and the player pages' compact bar (compact_bar_controller.js) - shown only while docked
+    // The puzzle page's and the profile's compact bar (compact_bar_controller.js) - shown only while docked
     .compact-bar {
         background: $gray-200;
         box-shadow: none;
+    }
+
+    // The small header of the other player pages while it stands under the bar (slim_header_controller.js)
+    .player-header--slim.is-stuck .player-slim {
+        background: $gray-200;
+        box-shadow: none;
+
+        &::before {
+            box-shadow: 0 0 0 100vmax $gray-200;
+        }
     }
 
     // The events page's toolbar once it sticks under the bar (events_page_controller.js)

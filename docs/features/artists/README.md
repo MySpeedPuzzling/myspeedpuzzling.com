@@ -268,7 +268,7 @@ As built (details in STATUS.md "P6 as built"):
   survivor. **Delete** ("unused") is refused while the artist has maintainers or a pending claim.
 - **Profile link both ways.** The artist page: "On MySpeedPuzzling: <player>" for each maintainer the viewer may see
   (`GetArtistMaintainers::onPage()` - `PrivateProfileAccess::sqlIsPublic()` + `HiddenPlayers::sqlExclude()`). The player
-  header: a small "Artist" link (several pages = "Artist: A, B") from `PlayerProfile::$artistPages` - a subselect of
+  header on the profile (the small header of the other pages has none): a small "Artist" link (several pages = "Artist: A, B") from `PlayerProfile::$artistPages` - a subselect of
   `GetPlayerProfile::byId()` (`GetArtistMaintainers::sqlPagesOf()`, no statement more; only pages that exist), shown
   only when the profile is not hidden from the viewer (`PlayerHeader::$isHidden`); a blocked player's profile is a 404
   anyway. Canaries: `PrivateProfileCanaryTest` (artist page + header), `BlocklistCanaryTest` (artist page).

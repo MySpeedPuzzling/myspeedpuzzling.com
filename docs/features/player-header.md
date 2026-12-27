@@ -1,6 +1,7 @@
 # Player header (issue #224)
 
-Status: **built 2026-10-03**, variant "A + B" of the design canvas.
+Status: **built 2026-10-03**, variant "A + B" of the design canvas. Since 2026-12-27 it stands in full on the profile only: every
+other page has "The small header" (below).
 
 - Issue: https://github.com/MySpeedPuzzling/myspeedpuzzling.com/issues/224
 - Design canvas: https://claude.ai/artifact/M45MsP7nY6Hmm7HMDr6NQU (today, variant A on phones, its edge cases,
@@ -57,7 +58,52 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
   It is the puzzle page's bar, generalised: `compact_bar_controller.js`, `.compact-bar*` (`_compact-bar.scss`),
   `--compact-bar-height`. Its `head` target is the tab row (the actions row on a hidden profile).
 
+### The small header (2026-12-27): every page but the profile
+
+`:slim="true"`. One row and the tabs right under it, at every width, so the page's own content starts 130 px higher on a phone:
+
+```
+(◯) Clara Berg                         [☆ Follow] ⋯      ☆ from 768 px, somebody else's page
+    #CLARAB · Member
+ Profile   Results   Statistics   Library
+```
+
+| | |
+|---|---|
+| The row | 52 px high: picture 44 (52 with its ring), 14 px, name over the code, ⋯ 44 (Android 48). Name 18 px, code 13 px; from 992 px 22 and 14 |
+| The tabs | 4 px under the row, from 992 px 8 px. They stand at the same height for everybody: a long name is one line, cut with "…", and whole in its `title` |
+| Stays | the level ring (a link to the level, its number for a screen reader: `XpRing` `variant="slim"`), the flag, Member, the H1 where the page has none |
+| Only on the profile | "Lv 12", tier, place, karma, organizations, Artist, Private profile, the team's and the moderators' sign, the buttons Share, Edit profile, Message and Compare with its "New" |
+| Behind ⋯ | everything one can do, as before. Follow is there too; from 768 px it is also a button, because it shows a state |
+| Hidden private profile | picture, "Hidden Puzzler", code, ⋯, Follow from 768 px; no tabs |
+
+**What the row does not show is not in the page**: no chips, no second ⋯ and no second tabs, and the
+question for the viewer's organizations is asked on the profile only. `PlayerHeaderTest` holds that only the profile has the full header.
+
+**While the page scrolls** (`slim_header_controller.js`, `_player-header-slim.scss`):
+
+- **Below 992 px the row itself stays** under the site's header, plain `position: sticky`. A second bar would show the same picture,
+  name and tabs a little smaller a moment later. Nothing in the row changes when it gets there, and it reaches 1 px under the
+  site's header, so a rounded height leaves no line between them. Its white reaches the screen's edges as paint only
+  (`box-shadow`, cut by `clip-path`): `50vw` counts a scroll bar and would make the page wider. One box around it clips sideways,
+  `<main>` - never a second one (the lesson of Home's chips, `HomeFeedOneClipTest`).
+- **In a window lower than 26em it does not stay** (`min-height: 26em`, in the styles and the script): it would take half of a phone
+  held sideways (about 200 of 390 px), or of one whose browser has letters of 200 %. No other bar comes then, and the height it tells is 0.
+- **"Member" is there whole or not at all**: what does not fit beside the code wraps with its dot out of the one line. It stays in the
+  page for a screen reader.
+- **A hidden private profile has no tabs** and so no line under it: it gets the thin line while the page runs under it.
+- **From 992 px it becomes the bar of 58 px** that the profile has, once it has scrolled away: the same elements in one row
+  (`is-stuck`). Its place in the page keeps its height, so nothing under it moves. Going back it takes its own place as soon as
+  that is as low as the bar, so there is never a moment without either.
+- **`--compact-bar-height`** is the height of whichever stands there. "Jump to me", anchors, the search that goes to the top and the
+  names of the columns land below it. What gets the focus by Tab or Shift+Tab stops below it too (`scroll-margin-top`).
+- **Android app**: the row turns grey together with the app's bar (`is-stuck`, `_native-app.scss`), like every strip docked there.
+
+The profile can take it with the same word. Then `compact_bar_controller.js` is the puzzle page's alone.
+
 ### Who sees what
+
+The full header, on the profile:
 
 `isHidden` = `player.isPrivate and not own` (`isPrivate` already means *hidden from this viewer* -
 `PrivateProfileAccess` decides it in `GetPlayerProfile`). A player the viewer blocked is a 404 before the header.
@@ -66,7 +112,7 @@ bar with it while scrolling a form. Visitors never reach these pages (403/404). 
 |---|---|---|---|---|
 | Name | real name or `#CODE` | same | "Hidden Puzzler" | same rules |
 | Chips | tier rules · MSP place (Member, Private profile on the #CODE line) | tier rules · MSP place (Member on the #CODE line) | none | locked tier · MSP place |
-| Buttons | Share (quiet white while achievements wait to be revealed: "Reveal them" is the coral one) · Edit profile | Favorite · Message (if `canMessage`) · compare icon | Favorite · Message (if `canMessage`) | Favorite (→ sign-in) · compare icon (→ sign-in) |
+| Buttons | Share (quiet white while the page has a coral button of its own: `:pageHasCoralButton="true"`, or achievements wait to be revealed) · Edit profile | Favorite · Message (if `canMessage`) · compare icon | Favorite · Message (if `canMessage`) | Favorite (→ sign-in) · compare icon (→ sign-in) |
 | ⋯ menu | Share profile, Edit profile, Who can see my profile (if private) / Export data, Referral Program | Add to/Remove from favorites, Send message (if `canMessage`) / Add to comparison - or Open comparison + Remove from comparison, Share profile / Block player | no comparison items | Add to favorites, Add to comparison (→ sign-in), Share profile |
 | Tabs | 5 | 4 (no Insights) | none | 4 |
 
@@ -123,12 +169,13 @@ The tier rides on the profile row (`GetPlayerProfile::byId()`) - no query (2026-
 
 | Template | `<twig:PlayerHeader …>` |
 |---|---|
-| `player_profile` | `tab="profile" :heading="true"` (the name is the page's H1) |
-| `player_results` | `tab="results" :heading="true"` |
-| `player_statistics` | `tab="statistics" :heading="true"` |
-| `player_favorite_puzzlers`, `activity_calendar`, `player_achievements` | `tab="profile" :within="true"`: pages behind the profile without a tab of their own. The tab "Profile" is marked and leads back up |
-| `puzzle_library` | `tab="library"` (its own H1, visually hidden) |
-| list views: `collections/detail`, `wishlist/detail`, `unsolved_puzzles/detail`, `solved_puzzles/detail`, `sell-swap/detail`, `lend-borrow/detail`, `lend-borrow/private` | `tab="library"` (`aria-current="true"`, not `"page"`) |
+| `player_profile` | `tab="profile" :heading="true"` (the name is the page's H1); `:pageHasCoralButton="true"` while the page itself has a coral button |
+| `player_results` | `tab="results" :slim="true" :heading="true"` |
+| `player_statistics` | `tab="statistics" :slim="true" :heading="true"` |
+| `insights` | `tab="insights" :slim="true"` |
+| `player_favorite_puzzlers` (with `:heading="true"`), `activity_calendar`, `player_achievements`, `player_achievements_hidden` | `tab="profile" :slim="true" :within="true"`: pages behind the profile without a tab of their own. The tab "Profile" is marked and leads back up |
+| `puzzle_library` | `tab="library" :slim="true"` (its own H1, visually hidden) |
+| list views: `collections/detail`, `wishlist/detail`, `unsolved_puzzles/detail`, `solved_puzzles/detail`, `sell-swap/detail`, `lend-borrow/detail` | `tab="library" :slim="true"` (`aria-current="true"`, not `"page"`) |
 | owner-only: `collections/{create,edit,edit_system,edit-item-comment}`, `wishlist/edit`, `unsolved_puzzles/edit`, `solved_puzzles/edit`, `sell-swap/{edit_settings,history}`, `lend-borrow/{edit_settings,history}` | `tab="library" :compact="true"` (strip) |
 | `export-puzzler-data` | `:compact="true"` (strip without a section) |
 
@@ -138,19 +185,21 @@ label key, owner-only flag and nofollow.
 ## Code
 
 - `src/Component/PlayerHeader.php`, `src/Value/PlayerHeaderTab.php`
-- `templates/components/PlayerHeader.html.twig` (header, bar, strip, block modal - rendered once),
+- `templates/components/PlayerHeader.html.twig` (header and bar, small row, strip),
+  `templates/player/_follow_button.html.twig`, `templates/player/_member_word.html.twig` (the header and the small row),
   `templates/player/_header_actions_menu.html.twig` (⋯, in header and bar: no ids, `data-nosnippet`),
   `templates/player/_header_tabs.html.twig`, `templates/player/_share_profile_button.html.twig`
 - `assets/controllers/share_link_controller.js`: the share sheet, otherwise copy + "Link copied" for 2 s (a menu stays
   open 1.2 s to show it). The shared title follows the player's own privacy setting, never the viewer.
 - `assets/controllers/scroll_tabs_controller.js`, `assets/controllers/compact_bar_controller.js` (was
-  `puzzle_bar_controller.js`)
-- `assets/styles/_player-header.scss`, `assets/styles/_compact-bar.scss`, avatar `xl` in `_leaderboard.scss`
+  `puzzle_bar_controller.js`), `assets/controllers/slim_header_controller.js`
+- `assets/styles/_player-header.scss`, `assets/styles/_player-header-slim.scss`, `assets/styles/_compact-bar.scss`, avatar `xl` in `_leaderboard.scss`
 - Favorite/Remove links carry `?return=` (the current page): `ToggleFavoritePlayerController` goes back there
   (`ReturnUrl::tryFrom()`), otherwise to the profile as before.
 - `PlayerProfileController` no longer runs `GetRanking::allForPlayer()`, `GetFavoritePlayers::forPlayerId()` and
   `GetTags::allGroupedPerPuzzle()` - the template had not used them.
-- Tests: `tests/Controller/PlayerHeaderTest.php`; `PlayerBlocklistTest` counts the block action twice (header + bar).
+- Tests: `tests/Controller/PlayerHeaderTest.php`; `PlayerBlocklistTest` counts the block action twice on the profile
+  (header + bar).
 
 ## The page "People you follow" (personal since 2026-10-03)
 

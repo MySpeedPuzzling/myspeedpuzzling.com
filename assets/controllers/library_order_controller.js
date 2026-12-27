@@ -125,7 +125,7 @@ export default class extends Controller {
         const reach = 48;
 
         if (offsetY < 0) {
-            const bar = document.querySelector('.compact-bar.is-visible');
+            const bar = document.querySelector('.player-header--slim.is-stuck .player-slim');
 
             return clientY < (bar ? bar.getBoundingClientRect().bottom : 0) + reach;
         }

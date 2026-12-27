@@ -19,7 +19,8 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * The header of every page of one player (docs/features/player-header.md): who it is, what can be done with them and
- * their pages as tabs - or, on the owner's own form and history pages ($compact), a one-line strip.
+ * their pages as tabs - in full on the profile, as one small row on the other pages ($slim), or, on the owner's own form
+ * and history pages ($compact), a one-line strip.
  */
 #[AsTwigComponent]
 final class PlayerHeader
@@ -37,6 +38,15 @@ final class PlayerHeader
     /** The owner's form and history pages: a one-line strip instead of the header */
     public bool $compact = false;
 
+    /**
+     * Every page but the profile: one small row (picture, name, #CODE, Member, ⋯) and the tabs, which stays in sight while
+     * the page scrolls. The chips, the other signs and the big buttons are on the profile.
+     */
+    public bool $slim = false;
+
+    /** The page has a coral button of its own ("Add a time"): one per screen, so the header's Share is the white one */
+    public bool $pageHasCoralButton = false;
+
     /** The player's name is the page's <h1> - on the pages without one of their own */
     public bool $heading = false;
 
@@ -48,8 +58,8 @@ final class PlayerHeader
     public bool $isOwnProfile = false;
 
     /**
-     * The own profile while achievements wait to be revealed: "Reveal them" in the showcase is the page's coral button
-     * (AchievementsShowcase), so Share is a quiet white one until they are
+     * Share is a quiet white button: the page says so ($pageHasCoralButton), or achievements wait to be revealed on the own
+     * profile - "Reveal them" in the showcase is the coral one then (AchievementsShowcase)
      */
     public bool $hasQuietShare = false;
 
@@ -118,11 +128,14 @@ final class PlayerHeader
             return;
         }
 
-        $this->hasQuietShare = $this->isOwnProfile
+        $this->hasQuietShare = $this->slim === false
+            && $this->isOwnProfile
             && $this->currentTab === PlayerHeaderTab::Profile
             && $this->within === false
-            && $player->activeMembership
-            && $this->achievementsToReveal->countFor($player) > 0;
+            && (
+                $this->pageHasCoralButton
+                || ($player->activeMembership && $this->achievementsToReveal->countFor($player) > 0)
+            );
 
         // A hidden private profile has nothing but its profile page
         if ($this->isHidden === false) {
@@ -148,6 +161,10 @@ final class PlayerHeader
             // The query only for the few who switched direct messages off
             $this->canMessage = $player->allowDirectMessages
                 || $this->hasExistingConversation->acceptedBetween($viewer->playerId, $player->playerId);
+        }
+
+        if ($this->slim) {
+            return;
         }
 
         $this->tierChip = $this->tierChip($viewer?->activeMembership === true);

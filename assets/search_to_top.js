@@ -59,7 +59,8 @@ function endOfContent(field) {
     return Math.max(0, ...Array.from(parts, (part) => part.getBoundingClientRect().bottom));
 }
 
-const onPhone = () => window.matchMedia(PHONE).matches;
+/** The pages that stay as they are until the online events of February 2027 are over keep the browser's own way (docs/TODO.md) */
+const wanted = () => window.matchMedia(PHONE).matches && !document.body.classList.contains('links-as-before');
 
 /**
  * Called on the tap's `mousedown`, which would focus the field next. Returns whether the field has the focus from here: then
@@ -69,7 +70,7 @@ const onPhone = () => window.matchMedia(PHONE).matches;
 export function bringSearchUp(field) {
     const page = document.scrollingElement;
 
-    if (document.activeElement === field || !page || !onPhone() || !inPage(field)) {
+    if (document.activeElement === field || !page || !wanted() || !inPage(field)) {
         return false;
     }
 
@@ -103,7 +104,7 @@ export function bringSearchUp(field) {
 export function holdPage(field) {
     const page = document.scrollingElement;
 
-    if ((page?.scrollTop ?? 0) > 0 && onPhone() && inPage(field)) {
+    if ((page?.scrollTop ?? 0) > 0 && wanted() && inPage(field)) {
         keepRoom(field, page);
     }
 }

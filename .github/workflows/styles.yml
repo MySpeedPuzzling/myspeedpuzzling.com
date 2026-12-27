@@ -1,7 +1,8 @@
 # What a change of the styles really changes (docs/design-system/colours-by-job.md "The proof"). Only when styles or their
 # build changed. The table stands in the run's summary; it fails when
 #   - the names by job would change a sheet (assets/build/colours-by-job.js), or
-#   - the pull request has the label `same-styles` and a sheet is not the same to the byte.
+#   - a sheet is not the same to the byte in a pull request that renames everything (it brings the list of what is left for a
+#     person) or has the label `same-styles`.
 name: Styles
 
 on:
@@ -61,4 +62,6 @@ jobs:
                 run: |
                     git config --global --add safe.directory "$PWD"
                     git worktree add --quiet /tmp/main HEAD^1
+                    left=tests/colours-left-for-a-person.json
+                    if [ -f "$left" ] && [ ! -f "/tmp/main/$left" ]; then SAME=--same; fi
                     { echo "### Against main"; node assets/build/compare-styles.js /tmp/main . $SAME; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

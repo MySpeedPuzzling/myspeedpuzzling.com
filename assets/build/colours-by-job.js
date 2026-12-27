@@ -15,6 +15,7 @@
  * Needs nothing but Node, so it also runs as a single file taken from another branch (--catch-up).
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
@@ -366,24 +367,41 @@ function catchUp(root) {
         stop(`Main as it was before the renaming clashes with this branch in:\n${git('diff', '--name-only', '--diff-filter=U')}\nSolve that, commit, and run the same command again.`);
     }
 
-    const { changes } = run(root, true);
+    // The rules as they were that day, or this branch would say something else than main
+    const day = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'colours-by-job-')), 'tool.js');
+    fs.writeFileSync(day, execFileSync('git', ['show', `${renaming}:assets/build/colours-by-job.js`], { cwd: root }));
+    const { changes } = require(day).run(root, true);
     const files = Object.keys(changes);
 
     if (files.length > 0) {
         git('commit', '--quiet', '-m', 'Colours by job, as on main (assets/build/colours-by-job.js)', '--', ...files);
     }
 
-    // Where the two still differ, it is this branch's own change in a line next to a renamed one
     try {
-        git('merge', '--no-edit', '-X', 'ours', renaming);
+        git('merge', '--no-edit', renaming);
     } catch {
-        stop('Your files are renamed. Merging the renaming itself clashes outside the styles: solve that and commit, then merge origin/main as always.');
-    }
+        const clashes = git('diff', '--name-only', '--diff-filter=U').split('\n');
 
-    const again = count(run(root, true).changes);
+        // In the styles both sides are renamed: where they still differ, it is this branch's own change beside a renamed line
+        for (const file of clashes.filter((name) => name.startsWith(STYLES))) {
+            const sides = [2, 1, 3].map((side) => {
+                const copy = path.join(path.dirname(day), String(side));
+                fs.writeFileSync(copy, execFileSync('git', ['show', `:${side}:${file}`], { cwd: root }));
 
-    if (again > 0) {
-        stop(`${again} more places are renamed now, look at them (git diff) and commit.`);
+                return copy;
+            });
+
+            fs.writeFileSync(path.join(root, file), execFileSync('git', ['merge-file', '-p', '--ours', ...sides]));
+            git('add', '--', file);
+        }
+
+        const others = clashes.filter((name) => !name.startsWith(STYLES));
+
+        if (others.length > 0) {
+            stop(`Your styles are renamed. Left to solve and commit, then merge origin/main as always:\n${others.join('\n')}`);
+        }
+
+        git('commit', '--no-edit');
     }
 
     console.log(`Done: ${count(changes)} places in ${files.length} files. Now merge origin/main as always and compile the styles.`);

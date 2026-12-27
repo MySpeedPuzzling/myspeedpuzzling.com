@@ -86,9 +86,9 @@ The bursts, without any spread in the code:
 
 | Page | What it does | |
 |---|---|---|
-| Control room | `live.json` every 2.5 s, **every 1 s in the countdown**. Each answer = 2 SQL statements, 1 Redis call, a presigned GET per participant photo and a new Mercure key. Messages every 20 s, studio invites 20 s (3 s while one is open), people 60 s. 3 Mercure streams | [code] |
-| Stage / moderation / studio | state every 5 s, a presence POST every 10 s while publishing, lists 20 s | [code] |
-| One host with 4 tabs open in the countdown | **~99 requests a minute** from one address and one browser. That is above the bot-blocker's 90 a minute per IP + User-Agent, and no exemption is documented for host pages | [code] - **check in Run A** |
+| Control room | `live.json` every 2.5 s, **every 1 s in the countdown** (`online_control_controller.js`). Each answer = 2 SQL statements, 1 Redis call, a presigned GET per participant photo and a new Mercure key [to re-measure in the dry run]. Messages every 20 s, people 60 s (`people.js` NET_MS). With video, "Bring to the stage" reads the day's Stage (`online_stage_state`): every 15 s, 8 s while a guest stands, 3 s while one is asked (`console_invites.js`). 3 Mercure streams [to re-measure in the dry run] | [code] |
+| Stage (hosts' page) / moderation | Stage: state every 5 s and on the hosts' signal, a presence beat every 10 s (`online_stage_controller.js`); "Join the stage" = on air (camera + microphone in the hall, and in the public stage meeting while spectators are allowed). Moderation lists 20 s [to re-measure in the dry run]. The round's studio is retired: `online_studio` = 302 to the Broadcast while it is on, else to the Stage; its invites are gone (the control room's `ask_guest` / `thank_guest` on the Stage instead) | [code] |
+| One host with 3 tabs open in the countdown (control room, Stage, moderation) | counted from the code with the studio's tab as a 4th: **~99 requests a minute** from one address and one browser [to re-measure in the dry run]. That is above the bot-blocker's 90 a minute per IP + User-Agent, and no exemption is documented for host pages | [code] - **check in Run A** |
 | "Watch the stage" (spectator; since 2026-12 the round's studio takes none - its `watch/token` answers `watch_moved` 404) | per event day, `/en/online-competitions/{id}/stage/watch` (`online_stage_watch_controller.js`): on load HTML, `…/stage/watch/state` (no `/-/time`: the offset comes from its `serverNowMs`), `…/stage/watch/token` (= 1 `addParticipant` at Cloudflare, a hidden viewer of the day's **public stage meeting**, never the hall); people once joined, then every 60 s (`people.js` NET_MS). State every 15 s, at the stage's `changesAtMs` and 0-2 s after every push on the day's stopwatch topics (`online.board`, `online.stage`, another round's clock), 1 native EventSource. Anonymous state answers are shared (`SharedAnswers`, 2 s); a signed-in viewer's is built for them. **At most 200** in the stage meeting (`ONLINE_WATCH_MAX_SPECTATORS`); more get `stage_full` 409 and try again in ~60 s. **Only while the event's "Allow spectators" is on and the day has a hall** - else every page, state and key is a 404 | [code] |
 
 ### 1.4 The whole evening
@@ -110,7 +110,7 @@ Assumptions [estimate]: 150 puzzlers in ~130 entries (solo, a few pairs and team
 | **The minute after time's up** | ~1,000 within 0.5 s at end+1 s, then ~200 board reads within 2 s, ~130 end stills, ~77 req/s of 3-s beats until the next round | ×1.5 | ×2 |
 | Review | hosts only: list 30 s, photos read straight from R2. Plus the 2-hour "decision" polls of the phones: 60 s each = ~3 req/s | | |
 | Spectators | 4 requests each on load, then 200 × (state / 15 s + people / 60 s) ≈ 17 req/s; in a finish wave up to one state read per spectator every 1-2 s (one per board push, spread 0-2 s) ≈ 100-200 req/s | same | 200 (k6) |
-| Hosts | ~2 req/s each, ~5 req/s in the countdown | | 2-3 real hosts |
+| Hosts (control room + Stage + moderation) | ~2 req/s each, ~5 req/s in the countdown [to re-measure in the dry run] | | 2-3 real hosts |
 | Uploads (presign + event per photo) | ~4.3 photos/s, ~13/s in the last 3 minutes | ~5 / ~15 | ~8.7 / ~26 |
 
 **Connections:**
@@ -155,7 +155,7 @@ All numbers are on the test's own clock (k6, the browser's `getStats()`), unless
 | Clock sync under load | every phone shows GO within 250 ms of the true GO (p99), p95 ≤ 50 ms (locally 4 ms). The offset error = the page's server time minus the generator's NTP time, with lily's own NTP state (`timedatectl`/`chronyc`) recorded before and after: p99 ≤ 100 ms, **also from the North American generator** |
 | Uploads | presign → PUT → acknowledged p95 ≤ 2 s from Europe, ≤ 4 s from North America (R2 is in the EU jurisdiction; not measured from Canada yet, venue.md §6) |
 | Queues | the `async` transport's oldest message < 60 s at any time (`VerifyOnlineMedia`); e-mails sent meanwhile are not delayed more than that |
-| A host with 4 tabs | a real host browser keeps control room, stage, moderation and studio open through two countdowns: no 403, no challenge page, no `429`. **It runs from an ordinary home or mobile line** - not from a generator (the test router skips the bot-blocker) and not from an operator address (CrowdSec ignores those), or it proves nothing |
+| A host with 3 tabs | a real host browser keeps control room, Stage (joined: camera + microphone on air) and moderation open through two countdowns: no 403, no challenge page, no `429`. **It runs from an ordinary home or mobile line** - not from a generator (the test router skips the bot-blocker) and not from an operator address (CrowdSec ignores those), or it proves nothing |
 
 ### 2.2 Video (Run B, 1×, sandbox)
 
@@ -264,8 +264,10 @@ Flags on **every** browser, no exception (in the code, not an option):
   "Start in 10 s" `--start-in` seconds after the last device joined), spectator ("Watch the stage" of the event day; a 404
   = "Allow spectators" off, which fails it).
   **Stage host** (`--stage N`; `STAGE_HOST_EMAIL` / `STAGE_HOST_PASSWORD`, else the host's account - one account in the
-  control room and on the stage at once worked locally): the event day's stage page, "Start camera and microphone"
-  (pressed until the hall is there), on the stage, the Host scene, Go live. Its fake camera is the clip, its fake
+  control room and on the stage at once worked locally): the event day's Stage page (the normal kind has no scenes and
+  no Go live - joining is going on air), "Join the stage" (pressed until the hall is there and the call bar shows);
+  on air = the page shows the host on the stage (its Hide button not off), "Hosts on air" and its own camera in the
+  preview, all three within 30 s (else the bar's "Join the stage" is pressed once). Its fake camera is the clip, its fake
   microphone a speech-like gliding, pulsing tone (`input/tone.wav`; an input - the browser's output stays muted). A
   steady sine does not do: the page asks for noise suppression, which took it away (energy 0.00002 a second against
   0.17 for the speech-like file, measured). Judged on its camera's biggest layer against the clip's rate (≤ 30), on

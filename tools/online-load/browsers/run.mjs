@@ -12,9 +12,10 @@
  * - spectators: the event day's "Watch the stage" page (a hidden viewer of the day's public stage meeting, never the hall -
  *   only while the event's "Allow spectators" is on: else the page answers 404, which fails the spectator);
  * - stage hosts (--stage): signed in like a host (STAGE_HOST_EMAIL / STAGE_HOST_PASSWORD, else HOST_*), the event day's
- *   stage page: "Start camera and microphone" (fake camera = the clip, fake microphone = a 440 Hz tone - an input; the
- *   browser's output stays muted), joins the stage, the Host scene, "Go live" - its camera and voice go to every page
- *   of the day (venue-parts.md §3);
+ *   Stage page (the normal kind: no scenes, no Go live - joining is going on air): "Join the stage" (fake camera = the
+ *   clip, fake microphone = --stage-audio - an input; the browser's output stays muted), then on air = listed on the
+ *   stage + "Hosts on air" + its own camera in the preview - its camera and voice go to every page of the day
+ *   (venue-parts.md §3 "As built: A - Stage");
  * - lounge viewers (--lounge): a personal link on a computer-sized window (16 tiles a page), joins as a camera, taps
  *   Finished --lounge-after seconds after the start and opens the lounge's Puzzle wall (--lounge-tab wall: the round's
  *   cameras still solving; Everyone = the lounge's cameras) - every tile's painted frames and height are read.
@@ -556,8 +557,12 @@ async function host(index) {
 const isShown = async (page, selector) => page.locator(selector).first().isVisible().catch(() => false);
 
 /**
- * A host on the stage (templates/online_stage/page.html.twig, online_stage_controller.js): camera + microphone in the
- * day's hall, on the stage, the Host scene, Go live - the way a host starts the evening
+ * A host on the event day's Stage (templates/online_stage/page.html.twig, online_stage_controller.js; venue-parts.md §3
+ * "As built: A0", "A - Stage"): the Stage of the normal kind has no scenes and no Go live - **joining is going on air**
+ * (StageOnAir::forStage()). The host presses "Join the stage" (`start`): camera + microphone start in the day's hall and
+ * the page joins the stage by itself. On air = what the page shows for it, all three at once: the host listed on the
+ * stage (the bar's Hide button is not `is-off` = `me.onAir`), the badge "Hosts on air" (`liveBadge.is-live` = the
+ * state's `live`) and the host's own camera in its preview (`selfVideo` shown = the camera published)
  */
 async function stageHost(index) {
     const device = await openDevice('stage', `Stage host ${index + 1}`);
@@ -566,8 +571,8 @@ async function stageHost(index) {
     await signIn(page, stageLogin.email, stageLogin.password);
     await page.goto(`${site.baseUrl}/en/online-competitions/${roster.competitionId}/stage?round=${roster.roundId}`, { waitUntil: 'domcontentloaded' });
 
-    // "Start camera and microphone" says error_not_connected until the hall's session is there: pressed again until
-    // the page shows Mute (= its camera and microphone run)
+    // "Join the stage" says error_not_connected until the hall's session is there: pressed again until the page shows
+    // its call bar (Mute = camera and microphone run)
     const until = Date.now() + 90000;
     let started = false;
 
@@ -588,35 +593,32 @@ async function stageHost(index) {
 
     device.joinedAtMs = Date.now();
 
-    // On the stage: the first camera joins by itself while nobody is on it, any other presses Join
-    if (await isShown(page, '[data-online-stage-target="join"]')) {
-        await page.locator('[data-online-stage-target="join"]').first().click().catch(() => {});
-        await page.waitForTimeout(1500);
-    }
-
-    await page.locator('[data-online-stage-scene="host"]').first().click().catch(() => note(device, 'no Host scene button'));
-    await page.waitForTimeout(1500);
-
-    if (await isShown(page, '[data-online-stage-target="goLive"]')) {
-        await page.locator('[data-online-stage-target="goLive"]').first().click().catch(() => {});
-    }
-
-    // Live = the page offers Off air
-    const liveUntil = Date.now() + 20000;
+    const listed = '[data-online-stage-target="hide"]:not(.is-off)';
+    const onAir = async () => (await isShown(page, listed))
+        && (await isShown(page, '[data-online-stage-target="liveBadge"].is-live'))
+        && (await isShown(page, '[data-online-stage-target="selfVideo"]'));
+    const liveUntil = Date.now() + 30000;
+    let pressedJoin = false;
 
     while (Date.now() < liveUntil && !stopping) {
-        if (await isShown(page, '[data-online-stage-target="offAir"]')) {
+        if (await onAir()) {
             device.onAirAtMs = Date.now();
             break;
+        }
+
+        // The page's own join after the start did not land (a refused act): the bar's button says "Join the stage" then
+        if (!pressedJoin && Date.now() > device.joinedAtMs + 10000 && !(await isShown(page, listed)) && (await isShown(page, '[data-online-stage-target="hide"]'))) {
+            pressedJoin = true;
+            await page.locator('[data-online-stage-target="hide"]').first().click().catch(() => {});
         }
 
         await page.waitForTimeout(1000);
     }
 
     if (device.onAirAtMs === undefined) {
-        await snapshot(device, 'the stage did not go live (no Off air button)');
+        await snapshot(device, 'the host did not get on air in 30 s (not listed on the stage, no "Hosts on air", or no own camera)');
     } else {
-        log(`${device.label} on air (Host scene)`);
+        log(`${device.label} on air (on the stage with camera and microphone)`);
     }
 
     const error = page.locator('[data-online-stage-target="error"]').first();

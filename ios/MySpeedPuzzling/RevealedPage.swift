@@ -1,4 +1,5 @@
 import HotwireNative
+import OSLog
 import UIKit
 import WebKit
 
@@ -61,6 +62,22 @@ enum RevealedPage {
         }
     }
 
+    /// How a screen that appears again is held by Hotwire: the session it tells of its appearing starts its visit
+    enum Hold: String {
+        /// The session of its stack, which knows a page of its own
+        case live
+        /// That session has shown no page yet: Hotwire starts no visit for a page that appears
+        case liveWithoutPage = "live without a page"
+        /// Another session, or none any more: Hotwire replaced it after iOS ended the page (Navigator.recreateWebView)
+        case replaced
+    }
+
+    static func hold(of screen: VisitableViewController) -> Hold? {
+        guard let session = session(of: screen) else { return nil }
+        guard screen.visitableDelegate === session else { return .replaced }
+        return session.topmostVisitable == nil ? .liveWithoutPage : .live
+    }
+
     static func isSettled(_ session: Session) -> Bool {
         guard let active = session.activeVisitable, let topmost = session.topmostVisitable else { return true }
         return active === topmost
@@ -116,6 +133,9 @@ final class TurboMessageHandler: NSObject, WKScriptMessageHandler {
 /// is missing, so a healthy screen costs nothing.
 @MainActor
 final class LostPage {
+    /// Also in builds without reports, so a walk sees it: `simctl spawn <udid> log stream --predicate 'category == "LostPage"'`
+    nonisolated static let logger = Logger(subsystem: "com.myspeedpuzzling.app", category: "LostPage")
+
     enum Verdict: Equatable { case fine, wait, load }
 
     nonisolated static let delay: TimeInterval = 1.5

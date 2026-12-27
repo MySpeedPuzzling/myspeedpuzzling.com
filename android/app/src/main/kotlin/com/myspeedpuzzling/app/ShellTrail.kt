@@ -107,7 +107,7 @@ object ShellTrail {
 class RenderProcessWatch(
     private val inner: HotwireLogger,
     private val now: () -> Long = System::currentTimeMillis,
-    private val appInFront: () -> Boolean = Companion::appInFront,
+    private val inFrontForMs: () -> Long? = { timeInFront(android.os.SystemClock.elapsedRealtime()) },
 ) : HotwireLogger {
     override var logLevel: HotwireLogLevel
         get() = inner.logLevel
@@ -125,6 +125,10 @@ class RenderProcessWatch(
             watch(msg)
         } catch (e: Exception) {
             Log.w("RenderProcessWatch", "render-process report failed", e)
+        } catch (e: OutOfMemoryError) {
+            // Hotwire's line of a bridge message carries the whole message, and it is only known once it is built. No room
+            // for it: not a line watched for here, and looking must never be what ends the app (Sentry ANDROID-Q)
+            Log.w("RenderProcessWatch", "a log line too large to look at")
         }
     }
 
@@ -140,10 +144,11 @@ class RenderProcessWatch(
         val didCrash = didCrash(line)
         ShellTrail.renderProcessGone(didCrash)
         // Android ending the renderer of an app in the background (memory) is ordinary: Hotwire reloads the pages and
-        // the player never sees it (checked on the emulator 2026-12-11, every tab back). Only a crash, or an end while
-        // the app is in front (the page reloads under the player's eyes), is an event; the rest stays a breadcrumb
-        // (Jan: Sentry is for what players feel - ANDROID-3)
-        if (!isWorthAnEvent(didCrash, appInFront())) return
+        // the player never sees it (checked on the emulator 2026-12-11, every tab back). The app often hears of it only
+        // on the return, 60-115 ms after it is in front again. Only a crash, or an end while the player has been looking
+        // for a while (the page reloads under their eyes), is an event; the rest stays a breadcrumb (Jan: Sentry is for
+        // what players feel - ANDROID-3)
+        if (!isWorthAnEvent(didCrash, inFrontForMs())) return
         if (!shouldReport(now(), lastReportedAt)) return
         lastReportedAt = now()
         Log.w("RenderProcessWatch", "WebView render process gone (crash: $didCrash): reported")
@@ -163,6 +168,23 @@ class RenderProcessWatch(
 
     companion object {
         const val DEDUPE_MS = 10_000L
+
+        /** In front this long: an end heard now happened in front, not while the app was away */
+        const val SETTLED_IN_FRONT_MS = 3_000L
+
+        @Volatile private var inFrontSince: Long? = null
+
+        /** MainActivity's onStart / onStop */
+        fun cameToFront(now: Long = android.os.SystemClock.elapsedRealtime()) {
+            inFrontSince = now
+        }
+
+        fun leftFront() {
+            inFrontSince = null
+        }
+
+        /** How long the app's pages have been in front, null while they are not */
+        fun timeInFront(now: Long): Long? = inFrontSince?.let { now - it }
 
         /** Hotwire's line: `onRenderProcessGone` padded, then the attributes - `[…, didCrash: true]` */
         fun isRenderProcessGone(line: String): Boolean = line.trimStart().startsWith("onRenderProcessGone")
@@ -194,7 +216,8 @@ class RenderProcessWatch(
             return Triple(tab, stage, detail)
         }
 
-        fun isWorthAnEvent(didCrash: Boolean?, appInFront: Boolean): Boolean = didCrash == true || appInFront
+        fun isWorthAnEvent(didCrash: Boolean?, inFrontForMs: Long?): Boolean =
+            didCrash == true || (inFrontForMs != null && inFrontForMs >= SETTLED_IN_FRONT_MS)
 
         /** The process's own importance: no lifecycle library needed, and right even before an activity exists */
         fun appInFront(): Boolean {

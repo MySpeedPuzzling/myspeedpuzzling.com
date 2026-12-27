@@ -23,8 +23,9 @@ use SpeedPuzzling\Web\Value\Statistics\StatisticsPeriod;
  * - activeDays and the streak: the activity calendar's days (GetPlayerActivityCalendar), the streak over all of them
  *   instead of one month.
  *
- * "Now" is the player's own day. A result's day is stored as typed and never converted, and the form offers the day in
- * UTC - west of Greenwich an evening's result is already on "tomorrow", so a streak may end one day ahead of today.
+ * "Now" is the player's own day. A result's day is stored as typed and never converted. Until December 2026 the form
+ * offered the day in UTC (a player without a time zone and without scripts still gets it) - west of Greenwich such an
+ * evening's result is on "tomorrow", so a streak may end one day ahead of today.
  */
 readonly final class NativeWidgetStats
 {

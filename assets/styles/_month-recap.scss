@@ -254,7 +254,7 @@
     }
 
     small {
-        color: var(--rpe-muted);
+        color: $text-soft;
         font-weight: 400;
     }
 
@@ -264,7 +264,7 @@
 }
 
 .mre-note {
-    color: var(--rpe-muted);
+    color: $text-soft;
     font-size: .875rem;
     line-height: 1.4;
     margin: 0 0 .75rem;
@@ -323,7 +323,7 @@
 
     button {
         aspect-ratio: 1;
-        background: var(--rpe-ground);
+        background: $gray-200;
         border: 0;
         border-radius: 12px;
         overflow: hidden;

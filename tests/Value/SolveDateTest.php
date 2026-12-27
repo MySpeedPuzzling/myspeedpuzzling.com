@@ -83,6 +83,29 @@ final class SolveDateTest extends TestCase
         self::assertNotNull(SolveDate::fromParts('2026', '10', '15', SolveDate::todayOf($now, 'Asia/Tokyo')));
     }
 
+    /**
+     * @return iterable<string, array{string, null|string, string}>
+     */
+    public static function days(): iterable
+    {
+        yield 'Los Angeles in the evening' => ['2026-10-15 03:30:00', 'America/Los_Angeles', '2026-10-14'];
+        yield 'Auckland in the morning' => ['2026-10-14 20:00:00', 'Pacific/Auckland', '2026-10-15'];
+        yield 'no zone known' => ['2026-10-15 03:30:00', null, '2026-10-15'];
+        // The same UTC time on both sides of the clock change
+        yield 'Los Angeles, the last night of summer time' => ['2026-11-01 07:30:00', 'America/Los_Angeles', '2026-11-01'];
+        yield 'Los Angeles, the first night of winter time' => ['2026-11-02 07:30:00', 'America/Los_Angeles', '2026-11-01'];
+        yield 'Auckland, the last night of winter time' => ['2026-09-26 11:30:00', 'Pacific/Auckland', '2026-09-26'];
+        yield 'Auckland, the first night of summer time' => ['2026-09-27 11:30:00', 'Pacific/Auckland', '2026-09-28'];
+    }
+
+    #[DataProvider('days')]
+    public function testThePlayersDayIsMidnightUtcOfTheirDay(string $now, null|string $timezone, string $day): void
+    {
+        $stored = SolveDate::dayOf(new DateTimeImmutable($now, new DateTimeZone('UTC')), $timezone);
+
+        self::assertSame($day . 'T00:00:00+00:00', $stored->format('c'));
+    }
+
     private static function today(): DateTimeImmutable
     {
         return new DateTimeImmutable(self::TODAY);

@@ -80,6 +80,7 @@ use SpeedPuzzling\Web\Value\ResultPhotoRef;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use SpeedPuzzling\Web\Value\ResultEntryCheck;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\SolveDate;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
@@ -171,7 +172,8 @@ final class PuzzleAddController extends AbstractController
 
         $activePuzzle = null;
         $activeStopwatch = null;
-        $data = new PuzzleAddFormData($this->clock->now());
+        // The player's today, not the server's; the browser has the last word (`starts_today` below)
+        $data = new PuzzleAddFormData(SolveDate::dayOf($this->clock->now(), $userProfile->timezone));
 
         // The new result's id and a new puzzle's id travel in the form - rendered on GET, kept through a refused
         // submit - so the same form sent twice saves once (docs/features/duplicate-results.md, Layer 1)
@@ -853,6 +855,9 @@ final class PuzzleAddController extends AbstractController
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
+            // Only a fresh form's own day may become the device's today (docs/features/player-timezone.md "The day a new
+            // result starts with") - never what was sent, never the day of an official result
+            'starts_today' => $request->isMethod('GET') && $officialEntry === null,
             'copuzzler_picker' => $this->coPuzzlerPicker->formState($groupPlayers),
             'filled_team_name' => $teamName,
             'hide_new_puzzle' => $data->puzzle === null || trim($data->puzzle) === '' || Uuid::isValid($data->puzzle) || $data->brand === null,

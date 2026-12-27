@@ -193,11 +193,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
   long way. Until the reason is known, ask before you shorten another row of filters.
 
-### The search moves up while you type (`srch`, 25 December, on trial)
+### The search moves up while you type (`srch`, `srchok`, 27 December, live)
 
 - **What:** on a phone the field goes to the top of the screen, so the first results are seen above the keyboard.
-- **Why this one:** ours. **Lost:** the page moves once. It is tried on a real iPhone and a real Android phone before
-  everybody gets it.
+- **The problem:** the keyboard covers half of the screen, so you typed and did not see what you found.
+- **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and said "Good, for everybody".
+- **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
 
 ## Forms
 
@@ -274,6 +275,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. What you are about to tap must not move, and what is missing must be readable before you choose.
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
+
+### The day a new result starts with (27 December, being built)
+
+- **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the
+  profile is the first guess. A date somebody typed or picked is never changed.
+- **The problem:** the form started with the server's day. In the evening in America that is tomorrow: the field looked empty and
+  tomorrow was saved. In the morning in New Zealand it was yesterday, and nothing showed it.
+- **Why this one:** ours. The device knows where a traveller is, and most players have no time zone in their profile. The guess
+  first, so that no date changes before your eyes.
+- **Turned down:** the time zone of the profile alone (wrong on a journey, missing for most). Today in an edited result without a
+  date: empty means "I do not remember the date", and today would undo that answer.
+- **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
 ### "1st try" and Unboxed in the add form (24 December, live)
 

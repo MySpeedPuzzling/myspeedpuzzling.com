@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { addClearButton, fitDeviceInput, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions } from '../datepicker_locale.js';
+import { addClearButton, fitDeviceInput, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions, startOnOwnDay } from '../datepicker_locale.js';
 
 // The page language's month and weekday names, loaded only on a page that needs them (English is flatpickr's own)
 const L10N = {
@@ -45,6 +45,13 @@ export default class extends Controller {
             const userOptions = picker.dataset.datepickerOptions !== undefined ? JSON.parse(picker.dataset.datepickerOptions) : {};
 
             keepGivenValue(picker);
+
+            // The day a new result starts with: the player's today
+            const latest = startOnOwnDay(picker);
+
+            if (latest !== null) {
+                userOptions.maxDate = latest;
+            }
 
             const instance = flatpickr(picker, pickerOptions(userOptions, {
                 pageLang,

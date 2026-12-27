@@ -32,6 +32,14 @@ final class CrashReportingTests: XCTestCase {
         XCTAssertFalse(WebProcessWatch.isInFront(inWindow: true, appState: .inactive))
     }
 
+    /// The page is a tag, not the group: one problem is one issue in Sentry. Android's StuckScreen.fingerprint is the same
+    func testStuckScreensAreGroupedByHowFarTheVisitGot() {
+        XCTAssertEqual(CrashReporting.stuckFingerprint(path: "/en/puzzle/:id", stage: .started), ["screen-stuck", "started"])
+        XCTAssertEqual(CrashReporting.stuckFingerprint(path: "/ja/puzzle/:id", stage: .started), ["screen-stuck", "started"])
+        XCTAssertEqual(CrashReporting.stuckFingerprint(path: "/en/puzzle/:id", stage: .proposed), ["screen-stuck", "proposed"])
+        XCTAssertEqual(CrashReporting.stuckFingerprint(path: "/native/en/welcome", stage: .started), ["screen-stuck", "/native/en/welcome"])
+    }
+
     func testAnEventLeavesWithoutUrlsAndWithOnlyTheInstallationId() {
         let event = Event(level: .error)
         event.message = SentryMessage(formatted: "failed https://myspeedpuzzling.com/en/player/0191f3a2-7b4c-7d8e-9f01-23456789abcd?return=/x")

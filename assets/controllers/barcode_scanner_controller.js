@@ -3,6 +3,7 @@ import { ContinuousReads, HelperBudget, ReadAcceptance, canonicalCode } from '..
 import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { haptic } from '../haptics.js';
 import { SHOWN_AGAIN_EVENT, TAB_LEFT_EVENT, installNativeTabFront } from '../native_tab_front.js';
+import { isZbarGlobalReady, loadZbarScript } from '../zbar_scripts.js';
 
 // docs/features/barcode-scanner/README.md (§5.2 camera, §5.3 frames and acceptance)
 const DEFAULT_ZOOM = 1.5;
@@ -29,15 +30,15 @@ const ZBAR_SOURCES = [
         // Fetched first: a source whose .wasm does not arrive is skipped before any of its scripts runs
         wasm: '/barcode-scanner/zbar-wasm-0.9.15/zbar.wasm',
         scripts: [
-            '/barcode-scanner/zbar-wasm-0.9.15/zbar-wasm.js',
-            '/barcode-scanner/zbar-wasm-0.9.15/barcode-detector-polyfill.js',
+            { src: '/barcode-scanner/zbar-wasm-0.9.15/zbar-wasm.js', global: 'zbarWasm' },
+            { src: '/barcode-scanner/zbar-wasm-0.9.15/barcode-detector-polyfill.js', global: 'barcodeDetectorPolyfill' },
         ],
     },
     {
         name: 'cdn',
         scripts: [
-            'https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.9.15/dist/index.js',
-            'https://cdn.jsdelivr.net/npm/@undecaf/barcode-detector-polyfill@0.9.21/dist/index.js',
+            { src: 'https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.9.15/dist/index.js', global: 'zbarWasm' },
+            { src: 'https://cdn.jsdelivr.net/npm/@undecaf/barcode-detector-polyfill@0.9.21/dist/index.js', global: 'barcodeDetectorPolyfill' },
         ],
     },
 ];
@@ -819,19 +820,19 @@ export default class extends Controller {
                     await response.arrayBuffer();
                 }
 
-                for (const src of source.scripts) {
+                for (const script of source.scripts) {
                     // A script still downloading when the time is up may still run later - as good as ran
                     downloading = true;
                     try {
-                        await this._loadScript(src);
+                        await loadZbarScript(script);
                     } finally {
                         // An error event = the script never ran; only the time running out leaves it pending
                         downloading = false;
                     }
-                    ran = ran || typeof zbarWasm !== 'undefined';
+                    ran = ran || isZbarGlobalReady('zbarWasm');
                 }
 
-                if (typeof zbarWasm === 'undefined' || typeof barcodeDetectorPolyfill === 'undefined' || !barcodeDetectorPolyfill.BarcodeDetectorPolyfill) {
+                if (!isZbarGlobalReady('zbarWasm') || !isZbarGlobalReady('barcodeDetectorPolyfill') || !barcodeDetectorPolyfill.BarcodeDetectorPolyfill) {
                     throw new Error('the scripts define no decoder');
                 }
                 await zbarWasm.getInstance();
@@ -844,29 +845,10 @@ export default class extends Controller {
             console.error(`Barcode decoder (${source.name}) could not be loaded:`, e);
             this.zbarFailures = (this.zbarFailures || []).concat(source.name);
 
-            return { Zbar: null, ran: ran || downloading || typeof zbarWasm !== 'undefined' };
+            return { Zbar: null, ran: ran || downloading || isZbarGlobalReady('zbarWasm') };
         } finally {
             window.clearTimeout(timer);
         }
-    }
-
-    _loadScript(src) {
-        return new Promise((resolve, reject) => {
-            // Skip if already loaded
-            if (document.querySelector(`script[src="${src}"]`)) {
-                resolve();
-                return;
-            }
-            const script = document.createElement('script');
-            script.src = src;
-            script.onload = resolve;
-            script.onerror = (e) => {
-                // A failed tag would make the next try "already loaded"
-                script.remove();
-                reject(e);
-            };
-            document.head.appendChild(script);
-        });
     }
 
     _engineState(name, detector) {

@@ -23,9 +23,11 @@ final class MspRatingLadderControllerTest extends WebTestCase
     {
         $browser = self::createClient();
 
-        $browser->request('GET', '/en/msp-rating');
+        $crawler = $browser->request('GET', '/en/msp-rating');
 
         $this->assertResponseIsSuccessful();
+        // On a phone everybody's search goes to the top (assets/search_to_top.js)
+        self::assertCount(1, $crawler->filter('.search-field[data-controller~="search-to-top"]'));
     }
 
     public function testLoggedInUserCanAccessPage(): void

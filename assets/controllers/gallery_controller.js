@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { readyToZoom } from '../viewer_zoom.js';
 
 /**
  * lightGallery 2.7.2's fullscreen plugin listens on the document under a multi-line list of event names: its `on()`
@@ -100,6 +101,7 @@ export default class extends Controller {
                 autoplayVideoOnSlide: true,
                 zoomFromOrigin: false,
             });
+            readyToZoom(gallery);
             this.galleries.push(gallery);
 
             const container = document.getElementById('lg-container-' + gallery.lgId);

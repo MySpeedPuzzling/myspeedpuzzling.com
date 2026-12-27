@@ -87,6 +87,99 @@ final class DatePickerScriptTest extends TestCase
         self::assertSame([0, 1, 6, 5, 1], $results['regions']);
     }
 
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function devicesTodays(): iterable
+    {
+        yield 'Los Angeles in the evening, no zone stored' => ['America/Los_Angeles', '2026-10-15T03:30:00Z', '15.10.2026', '14.10.2026'];
+        yield 'Los Angeles, its zone stored' => ['America/Los_Angeles', '2026-10-15T03:30:00Z', '14.10.2026', '14.10.2026'];
+        yield 'Auckland in the morning, no zone stored' => ['Pacific/Auckland', '2026-10-14T20:00:00Z', '14.10.2026', '15.10.2026'];
+        yield 'at home in Auckland, now in Los Angeles' => ['America/Los_Angeles', '2026-10-15T03:30:00Z', '15.10.2026', '14.10.2026'];
+        yield 'Los Angeles, the first night of winter time' => ['America/Los_Angeles', '2026-11-02T07:30:00Z', '02.11.2026', '01.11.2026'];
+        yield 'Auckland, the first night of summer time' => ['Pacific/Auckland', '2026-09-27T11:30:00Z', '27.09.2026', '28.09.2026'];
+        yield 'over the end of a year' => ['Pacific/Auckland', '2026-12-31T20:00:00Z', '31.12.2026', '01.01.2027'];
+    }
+
+    /**
+     * docs/features/player-timezone.md "The day a new result starts with"
+     */
+    #[DataProvider('devicesTodays')]
+    public function testAFreshResultStartsWithTheDevicesToday(string $zone, string $now, string $server, string $expected): void
+    {
+        [$day] = $this->startingDays([['now' => $now, 'server' => $server]], $zone);
+
+        self::assertSame(['value' => $expected, 'mark' => $expected, 'latest' => null, 'changes' => $server === $expected ? [] : [$expected]], $day);
+    }
+
+    public function testTheServersDayStaysWhereTheDeviceHasNoSay(): void
+    {
+        $results = $this->startingDays([
+            // Typed, or brought back by the browser: no longer the day the server put in
+            ['now' => '2026-10-14T12:00:00Z', 'server' => '15.10.2026', 'value' => '03.10.2026'],
+            ['now' => '2026-10-14T12:00:00Z', 'server' => '15.10.2026', 'value' => ''],
+            // Not a fresh form (edit, refused, an official result): no mark
+            ['now' => '2026-10-14T12:00:00Z', 'server' => null, 'value' => '15.10.2026'],
+            // A clock years behind: the calendar has to allow the server's day; years ahead it does anyway
+            ['now' => '2019-01-01T12:00:00Z', 'server' => '15.10.2026'],
+            ['now' => '2031-01-01T12:00:00Z', 'server' => '15.10.2026'],
+            // Two days: no zone explains it
+            ['now' => '2026-10-13T12:00:00Z', 'server' => '15.10.2026'],
+            // A fault
+            ['now' => '', 'server' => '15.10.2026', 'broken' => true],
+        ]);
+
+        self::assertSame(['03.10.2026', '', '15.10.2026', '15.10.2026', '15.10.2026', '15.10.2026', '15.10.2026'], array_column($results, 'value'));
+        self::assertSame([null, null, null, '15.10.2026', null, '15.10.2026', null], array_column($results, 'latest'));
+        self::assertSame([], array_merge(...array_column($results, 'changes')));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $cases
+     * @return list<array{value: string, mark: null|string, latest: null|string, changes: list<string>}>
+     */
+    private function startingDays(array $cases, string $zone = 'UTC'): array
+    {
+        /** @var list<array{value: string, mark: null|string, latest: null|string, changes: list<string>}> $days */
+        $days = $this->runInNodeRaw(['startingDays' => $cases], $zone)['startingDays'];
+
+        return $days;
+    }
+
+    /**
+     * Before: a day the calendar does not allow left the field empty to the eye and still sent it.
+     */
+    #[DataProvider('visitorZones')]
+    public function testTheStartingDayIsSeenAndSentByTheCalendarAndByTheDevicesOwnInput(string $zone): void
+    {
+        $cases = [];
+
+        foreach ([false, true] as $touchFirst) {
+            foreach ([-1, 0, 1, 40] as $offset) {
+                $cases[] = ['offset' => $offset, 'touchFirst' => $touchFirst];
+            }
+        }
+
+        /** @var list<array{native: bool, today: string, server: string, typed: string, fresh: array{sent: string, seen: string, chosen: int, marked: bool}, picked: array{sent: string, seen: string, chosen: int, marked: bool}, again: array{sent: string, seen: string, chosen: int, marked: bool}}> $results */
+        $results = $this->runInNodeRaw(['startingDaysInField' => $cases], $zone)['startingDaysInField'];
+
+        foreach ($cases as $i => $case) {
+            $result = $results[$i];
+            $name = sprintf('%s, %d days, %s', $zone, $case['offset'], $case['touchFirst'] ? 'touch' : 'mouse');
+
+            self::assertSame($case['touchFirst'], $result['native'], $name);
+            self::assertSame($case['offset'] === 40 ? $result['server'] : $result['today'], $result['fresh']['sent'], $name);
+            self::assertSame(1, $result['fresh']['chosen'], $name);
+            self::assertNotSame('', $result['fresh']['seen'], $name);
+            self::assertTrue($result['fresh']['marked'], $name);
+
+            foreach (['picked', 'again'] as $state) {
+                self::assertSame($result['typed'], $result[$state]['sent'], $name . ', ' . $state);
+                self::assertFalse($result[$state]['marked'], $name . ', ' . $state);
+            }
+        }
+    }
+
     #[DataProvider('visitorZones')]
     public function testThePickedDayIsShownWithItsWeekdayInThePageLanguage(string $zone): void
     {

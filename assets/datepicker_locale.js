@@ -207,6 +207,52 @@ export function keepGivenValue(element) {
     }
 }
 
+const FORM_DAY = /^(\d{2})\.(\d{2})\.(\d{4})$/;
+
+/**
+ * A new result starts with today, and only the device knows which day that is for the player: the server guesses from
+ * the stored time zone (none = UTC), so an evening in Los Angeles got tomorrow - which the calendar does not allow, so the
+ * field looked empty and still sent it. `data-starts-today` = the day the server put in (d.m.Y); the add form gives it
+ * to a fresh form only. Called before flatpickr takes the field, the calendar and the device's own input both start right.
+ *
+ * Only an untouched field: its value is still that day and nothing changed it (a change takes the mark away, also from a
+ * copy of the page that Back shows). More than a day apart no zone explains - the device's clock is wrong and the
+ * server's day stays. Any fault leaves the field as the server filled it.
+ *
+ * Returns the last day the calendar has to allow when that is the server's (a clock that runs behind), else null.
+ */
+export function startOnOwnDay(field, now = new Date()) {
+    try {
+        const given = field.dataset.startsToday;
+        const parts = FORM_DAY.exec(given ?? '');
+
+        if (parts === null || field.value !== given) {
+            return null;
+        }
+
+        const own = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const server = Date.UTC(Number(parts[3]), Number(parts[2]) - 1, Number(parts[1]));
+        const days = Math.round((own - server) / 86400000);
+        let latest = null;
+
+        if (Math.abs(days) === 1) {
+            const day = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+            field.value = day;
+            field.dataset.startsToday = day;
+            // The form's checks that read the day (first try, the event's date) may have asked with the other one
+            field.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (days < 0) {
+            latest = given;
+        }
+
+        field.addEventListener('change', () => delete field.dataset.startsToday, { once: true });
+
+        return latest;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * flatpickr options of one `.date-picker` input: its `data-datepicker-options` (`userOptions`) with the visitor's
  * first day of the week on the page language's names (`l10n`: a flatpickr locale object, empty for English), and -

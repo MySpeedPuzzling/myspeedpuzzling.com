@@ -4,7 +4,7 @@ import { bringSearchUp, holdPage } from '../search_to_top.js';
 
 /**
  * On a phone a tap into a list's search (templates/filters/_search.html.twig, on its frame) brings it to the top of the page:
- * search_to_top.js. Only on an admin's page until it was tried on real phones (docs/features/feature_flags.md).
+ * search_to_top.js.
  */
 export default class extends Controller {
     connect() {

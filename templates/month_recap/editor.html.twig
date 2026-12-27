@@ -58,11 +58,18 @@
     <header class="rpe-head">
         {% if is_web() %}<a class="rpe-icon web-back" href="{{ back_url }}" aria-label="{{ 'month_recap.back'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
         <h1 class="rpe-head__title{{ is_native_app() ? ' visually-hidden' }}">{{ facts.title }}</h1>
-        <div class="rpe-formats" role="group" aria-label="{{ 'result_picture.format.label'|trans }}">
-            {% for format in ['post', 'story'] %}
-                <button type="button" value="{{ format }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}" data-month-recap-target="format" data-action="month-recap#pickFormat">{{ ('result_picture.format.' ~ format)|trans }}</button>
-            {% endfor %}
-        </div>
+        {{ include('_seg_switch.html.twig', {
+            options: ['post', 'story']|map((format, i) => {
+                label: ('result_picture.format.' ~ format)|trans,
+                selected: i == 0,
+                attributes: {value: format, 'data-month-recap-target': 'format', 'data-action': 'month-recap#pickFormat'},
+            }),
+            label: 'result_picture.format.label'|trans,
+            class: 'rpe-formats',
+            fit: true,
+            chosen: {'aria-pressed': 'true'},
+            other: {'aria-pressed': 'false'},
+        }, with_context = false) }}
         <button type="button" class="rpe-icon" disabled aria-label="{{ 'result_picture.undo'|trans }}" title="{{ 'result_picture.undo'|trans }}" data-month-recap-target="undo" data-action="month-recap#undo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
     </header>
 

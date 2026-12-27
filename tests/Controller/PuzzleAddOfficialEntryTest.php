@@ -44,6 +44,8 @@ final class PuzzleAddOfficialEntryTest extends WebTestCase
         self::assertSame(PuzzleFixture::PUZZLE_1000_05, $this->value($crawler, 'puzzle'));
         self::assertSame(['1', '0', '0'], [$this->value($crawler, 'timeHours'), $this->value($crawler, 'timeMinutes'), $this->value($crawler, 'timeSeconds')]);
         self::assertSame($this->roundDay()->format('d.m.Y'), $this->value($crawler, 'finishedAt'));
+        // The round's day: the browser must not put its own today over it
+        $this->assertSelectorNotExists('[data-starts-today]');
         self::assertSame(OfficialResultsFixture::COMPETITION_RESULTS_CUP, $this->value($crawler, 'competition'));
         // Solo: nobody to puzzle with, the picker as always
         self::assertCount(0, $crawler->filter('input[name="group_players[]"]'));

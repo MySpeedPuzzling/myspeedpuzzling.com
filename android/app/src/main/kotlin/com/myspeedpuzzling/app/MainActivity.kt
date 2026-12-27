@@ -118,6 +118,7 @@ class MainActivity : HotwireActivity() {
     override fun onStart() {
         // The system may have changed the configuration while the app was behind, without telling the activity
         AppLanguage.keep(this)
+        RenderProcessWatch.cameToFront()
         super.onStart()
         // Back in front: the tab in front's page brings itself up to date (ShownAgain) - never the hidden tabs' pages
         if (::bottomNavigationController.isInitialized) tellShownAgain(bottomNavigationController.currentTab)
@@ -158,6 +159,7 @@ class MainActivity : HotwireActivity() {
         connectionWatch.stop()
         preloadHandler.removeCallbacksAndMessages(null)
         preloadPlan.onBackground()
+        RenderProcessWatch.leftFront()
         super.onStop()
     }
 

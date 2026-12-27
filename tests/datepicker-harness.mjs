@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { typedClockTime } from '../assets/typed_clock_time.js';
-import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions, regionFirstDay } from '../assets/datepicker_locale.js';
+import { addClearButton, firstDayOfWeek, fitDeviceInput, formatShown, isTouchFirst, keepGivenValue, labelShownInput, openOverWindow, pickerOptions, regionFirstDay, startOnOwnDay } from '../assets/datepicker_locale.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -313,12 +313,88 @@ function overWindow() {
     return result;
 }
 
+const dayText = (date) => [date.getDate(), date.getMonth() + 1].map((part) => String(part).padStart(2, '0')).join('.') + `.${date.getFullYear()}`;
+
+// The add form's date in a fresh form: the server's day, `now` = the device's clock
+function startingDay({ now, server, value = server, broken = false }) {
+    const dom = setupDom('en');
+    const element = dom.window.document.querySelector('input');
+    const changes = [];
+    element.value = value;
+
+    if (server !== null) {
+        element.dataset.startsToday = server;
+    }
+
+    element.addEventListener('change', () => changes.push(element.value));
+    const latest = startOnOwnDay(element, broken ? null : new Date(now));
+    const result = { value: element.value, mark: element.dataset.startsToday ?? null, latest, changes };
+    dom.window.close();
+
+    return result;
+}
+
+// The same through the real flatpickr, its calendar and the device's own input. `offset` = how many days the server's day
+// is from the device's today (flatpickr's "today" is the real one)
+function startingDayInField({ offset, touchFirst }) {
+    const dom = setupDom('en');
+    const doc = dom.window.document;
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: touchFirst ? PHONE : DESKTOP, language: 'en-GB' }, configurable: true, writable: true });
+    const flatpickr = require('flatpickr');
+    const element = doc.querySelector('input');
+    const server = new Date();
+    server.setDate(server.getDate() + offset);
+    element.value = dayText(server);
+    element.dataset.startsToday = element.value;
+    const make = () => {
+        const options = { altInput: true, dateFormat: 'd.m.Y', maxDate: 'today' };
+        const latest = startOnOwnDay(element);
+
+        if (latest !== null) {
+            options.maxDate = latest;
+        }
+
+        return flatpickr(element, pickerOptions(options, { pageLang: 'en', visitorLocale: 'en-GB', defaultFormat: flatpickr.formatDate, touchFirst }));
+    };
+    let instance = make();
+    const state = () => ({
+        sent: element.value,
+        seen: instance.mobileInput ? instance.mobileInput.value : instance.altInput.value,
+        chosen: instance.selectedDates.length,
+        marked: element.dataset.startsToday !== undefined,
+    });
+    const result = { native: instance.mobileInput !== undefined, today: dayText(new Date()), server: dayText(server), fresh: state() };
+
+    // "When was it?" and the player's own pick: a day set with its change event is theirs, also once the field is set up again
+    const typed = new Date();
+    typed.setDate(typed.getDate() - 1);
+
+    if (instance.mobileInput) {
+        instance.mobileInput.value = `${typed.getFullYear()}-${String(typed.getMonth() + 1).padStart(2, '0')}-${String(typed.getDate()).padStart(2, '0')}`;
+        instance.mobileInput.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    } else {
+        instance.setDate(dayText(typed), true, 'd.m.Y');
+    }
+
+    result.typed = dayText(typed);
+    result.picked = state();
+    instance.destroy();
+    instance = make();
+    result.again = state();
+    instance.destroy();
+    dom.window.close();
+
+    return result;
+}
+
 // isTouchFirst() for a window whose matchMedia answers `touch` for "(hover: none) and (pointer: coarse)"
 const touchFirstOf = ({ touch, broken }) => isTouchFirst(broken ? { matchMedia: () => { throw new Error('no'); } } : {
     matchMedia: (query) => ({ matches: query === '(hover: none) and (pointer: coarse)' ? touch : false }),
 });
 
 process.stdout.write(JSON.stringify({
+    startingDays: (input.startingDays ?? []).map(startingDay),
+    startingDaysInField: (input.startingDaysInField ?? []).map(startingDayInField),
     clockTimes: (input.clockTimes ?? []).map(typedClockTime),
     overWindow: input.overWindow ? overWindow() : null,
     typedInPicker: (input.typedInPicker ?? []).map(typedInPicker),

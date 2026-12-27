@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\ConfirmImportUploaded;
 use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\RereadImport;
 use SpeedPuzzling\Web\Message\StartImport;
+use SpeedPuzzling\Web\Message\StartImportSheetOver;
 use SpeedPuzzling\Web\Query\GetImportAddScreen;
 use SpeedPuzzling\Web\Query\GetImportRowsToFix;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
@@ -130,7 +131,11 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame(RereadImportOutcome::NothingBetter, $this->reread($import));
     }
 
-    public function testResultsMadeAlreadyStayAndOnlyTheRestIsReadAgain(): void
+    /**
+     * The rows that made results say "and I own it" now. Read in place they could not: a row that was added keeps what
+     * it is, and its puzzle would never get into the collection.
+     */
+    public function testResultsMadeAlreadyStayAndTheirPuzzlesGoIntoTheCollection(): void
     {
         $player = $this->playerWithCatalogue('results');
         $import = $this->uploaded($player);
@@ -139,16 +144,29 @@ final class RereadImportTest extends KernelTestCase
         $alpha = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_row WHERE import_id = :id AND row_number = 2', ['id' => $import]);
         self::assertIsString($alpha);
         $this->addAndWork($import, $player, [$alpha]);
-        self::assertCount(1, $this->resultsOf($player));
+        $results = $this->resultsOf($player);
+        self::assertCount(1, $results);
+        self::assertSame(0, $this->owned($player));
+        // The piece count of another one was wrong in the file, and the player typed the right one
+        $this->pairingDatabase()->executeStatement("UPDATE data_import_row SET answers = '{\"pieces\": {\"text\": \"500\", \"value\": 500}}', cells = REPLACE(CAST(cells AS TEXT), '500', '3')::jsonb WHERE import_id = :id AND row_number = 4", ['id' => $import]);
 
-        self::assertSame(RereadImportOutcome::InPlace, $this->reread($import));
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
         $this->workImportsQueue();
-        $this->pair($import);
+        $new = $this->newestImport($player);
+        self::assertNotSame($import, $new);
+        $this->pair($new);
+        self::assertSame(['both', 'both', 'owned'], $this->kindsOf($new));
+        $this->addAndWork($new, $player);
 
+        // The same result, untouched - and its puzzle is in the collection, the one with the typed piece count too. The
+        // pair without a partner waits for a name.
         self::assertSame('added', $this->rowNow($alpha)['state']);
-        self::assertSame(['result', 'both', 'owned'], $this->kindsOf($import));
-        $this->addAndWork($import, $player);
-        self::assertCount(1, $this->resultsOf($player));
+        self::assertSame($results, $this->resultsOf($player));
+        self::assertSame(
+            ['Zq Reread Alpha', 'Zq Reread Gamma'],
+            $this->pairingDatabase()->fetchFirstColumn('SELECT puzzle.name FROM collection_item JOIN puzzle ON puzzle.id = collection_item.puzzle_id WHERE collection_item.player_id = :id ORDER BY puzzle.name', ['id' => $player->id->toString()]),
+        );
+        self::assertSame('waiting', $this->pairingDatabase()->fetchOne('SELECT state FROM data_import_row WHERE import_id = :id AND row_number = 3', ['id' => $new]));
     }
 
     /**
@@ -167,7 +185,11 @@ final class RereadImportTest extends KernelTestCase
         $this->addAndWork($import, $player, [$alpha]);
         self::assertCount(1, $this->resultsOf($player));
 
-        self::assertSame(RereadImportOutcome::InPlace, $this->reread($import));
+        // "Start over for this sheet", as the player taps it
+        $sheet = $this->sheetOf($import);
+        $this->emptyQueue();
+        $this->pairingEntityManager()->clear();
+        $this->bus()->dispatch(new StartImportSheetOver($import, $player->id->toString(), $sheet, $this->pairingCount('SELECT mapping_version FROM data_import_sheet WHERE id = :id', ['id' => $sheet])));
         $this->workImportsQueue();
 
         // Only the one that waits is asked about - as the page that lists them has it

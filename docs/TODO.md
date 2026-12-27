@@ -75,6 +75,8 @@ that would otherwise be forgotten. Newest section on top.
   `links-as-before` in `assets/tom_select_cursor_room.js` and its case in `TomSelectCursorRoomScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
+- [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
+  `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
   words of a phone too: the `:not()` in `assets/styles/_tabs.scss` goes
 - [ ] After 28 February: the days on the online events' moderation page (`online_moderation/page.html.twig`, Bootstrap's `nav-pills`) become
@@ -472,7 +474,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Enter times, "Unsent results": the switches (scan the next tag, open a table, My tables) belong to the settings, not under a problem; at 1280 the sheet could be 560 px wide
 - [ ] Enter times at 375: "Week 4 Division / B" leaves the letter alone beside the pill - a space that does not break before the last word
 - [ ] Seating at 320: a very long pair name ("The Extraordinarily Patient ...") breaks inside a word
-- [ ] Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
+- [x] (2026-12-26, #1848; a try on a real phone is left) Puzzle picker: after a brand only, or after a puzzle chosen with a mouse, the field shrinks 22-24 px when it loses the focus; in Chromium at 375 px the first tap on the field below can be lost (needs a second tap, nothing saved wrong). Also before the redesign (21ceb5d0f). Check on a real phone before touching the shared picker.
 
 ## Event day (`docs/features/organizer-pages.md` "The event day", PR #992, 2026-12-17)
 - [ ] German and Czech still say "Sie" / "vy" in the stopwatch's reveal texts, round formats, the desk's puzzle errors and the
@@ -1446,7 +1448,7 @@ every modal and sheet on the site and in the apps and unify:
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
-- [ ] Add form pickers: real matches before "Add as a new puzzle / brand", the first match highlighted (web + apps) - in progress
+- [x] Add form pickers: real matches before "Add as a new puzzle / brand", the first match highlighted (web + apps)
 - [ ] Pending-proposal badge hidden from guests (web + apps) - in progress
 - [ ] Launch screen background white on iOS and Android - #571
 - [ ] Ban page pre-fill "Hi," instead of "Hi Jan," - done (lily.srv b79f759); **apps and the ban page** (Jan: option b,
@@ -2462,14 +2464,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
   `convert-to-series` with `keepAsEdition: false` + an edition backfill (survey production first).
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
-- [ ] **"Date finished" is prefilled with the server's (UTC) day, not the player's**: `PuzzleAddFormData` and
-  `EditPuzzleSolvingTimeFormData` set `finishedAt = new DateTimeImmutable()` and PHP runs in UTC, so a solve logged in
-  the Americas in the evening (after ~19:00-20:00 local = midnight UTC) is saved as the next day unless the player
-  changes the date. Found on Canadian Speed Puzzlers (2026-10-13, MSP #270): their evening events' results land a day
-  late (`finished_at` = next day, `tracked_at` 00-05 UTC), so the ±1-day date rule picks the wrong edition or none when
-  editions are on consecutive days (BYOP Tue/Wed), and calendars, streaks and "today" stats shift too. Fix: prefill
-  from the browser's local date (or the player's time zone), never the server day - check every entry point (add form,
-  stopwatch finish, multiscan quick-add, API v1 default); dates already saved stay as they are.
+- [ ] The player's day outside the add form (the form itself: 2026-12-27, `docs/features/player-timezone.md` "The day a new
+  result starts with"): "Mark as solved" and scanning many boxes refuse today's day in a far-east morning when no time zone
+  is stored; API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already gets the
+  player's); the calendar's "today" mark and its last month follow UTC.
 
 ## Organizations and drafts (`docs/features/organizations/README.md`, PR #252)
 
@@ -2573,10 +2571,11 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [x] Brand doughnut chart on player statistics: with 7+ brands the legend overflows and the last line is cut off.
       Promised to Fredrik (MSP #216, follow-up F77). Fixed by the statistics redesign 2026-12-11: brands are bars now,
       no doughnut (docs/features/player-statistics.md) - tell Fredrik.
-- [ ] Add-time/edit-time event picker: make it clear that picking a series (e.g. Euro Jigsaw Jam) is enough - one entry
+- [x] Add-time/edit-time event picker: make it clear that picking a series (e.g. Euro Jigsaw Jam) is enough - one entry
       covers every edition and both LIVE and FLEX runs, and MySpeedPuzzling matches the right edition by puzzle/date
       automatically, also when the edition is added later (a player saved a FLEX jam time without any event because the
-      edition looked like the LIVE jam only). Promised to Carsten (MSP #257, follow-up F104).
+      edition looked like the LIVE jam only). Promised to Carsten (MSP #257, follow-up F104). The sentence stands
+      under the field (`series_picker.hint`).
 - [ ] Public API v1: endpoints to create and edit competitions/events (POST/PATCH, today /api/v1/competitions is GET
       only), so an organiser like Puzzle Rush can sync events from their own site instead of setting them up twice in
       MSP. Promised to Rob (MSP #261, follow-up F107).

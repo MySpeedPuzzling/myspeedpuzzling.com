@@ -41,6 +41,9 @@ final class MspWebViewController: HotwireWebViewController {
         load: { [weak self] in self?.loadLostPage() }
     )
 
+    /// How Hotwire held this screen when it appeared last, for the lost-page report
+    private var holdAtAppear: RevealedPage.Hold?
+
     /// A page that counts as loaded and has nothing in it (EmptyPage.swift)
     private lazy var emptyPage = EmptyPageWatch(
         page: { [weak self] in
@@ -68,6 +71,9 @@ final class MspWebViewController: HotwireWebViewController {
     }
 
     override func viewWillAppear(_ animated: Bool) {
+        holdAtAppear = RevealedPage.hold(of: self)
+        // The template, never the path itself: paths carry tokens
+        LostPage.logger.debug("appears \(DiagnosticsScrubber.pathTemplate(of: self.initialVisitableURL), privacy: .public): \(self.holdAtAppear?.rawValue ?? "-", privacy: .public), reason \(String(describing: self.appearReason), privacy: .public)")
         super.viewWillAppear(animated)
         // A sheet's page never runs under its bar (GlassTopBar): the path configuration decided it when the screen was
         // made, this catches a page of the default context shown inside a sheet's stack
@@ -166,7 +172,10 @@ final class MspWebViewController: HotwireWebViewController {
 
     private func loadLostPage() {
         guard let session = RevealedPage.session(of: self) else { return }
-        CrashReporting.reportLostPage(path: DiagnosticsScrubber.pathTemplate(of: currentVisitableURL))
+        let path = DiagnosticsScrubber.pathTemplate(of: currentVisitableURL)
+        let hold = holdAtAppear?.rawValue ?? "unknown"
+        LostPage.logger.warning("lost its page, loads again: \(path, privacy: .public), held: \(hold, privacy: .public)")
+        CrashReporting.reportLostPage(path: path, hold: hold)
         session.visit(self, reload: true)
         // Hotwire's topmost page is the one that appeared last - told here, as no transition will
         session.visitableViewDidAppear(self)

@@ -54,7 +54,7 @@ builds only), not in a secret.
 | Kind | Android | iOS |
 |---|---|---|
 | Crashes | Java/Kotlin uncaught exceptions + NDK native crashes | signals, Mach exceptions, uncaught NSExceptions |
-| Not responding | ANR (main thread blocked 5 s) | app hangs (main thread blocked 2 s) and watchdog terminations |
+| Not responding | ANR (main thread blocked 5 s) | watchdog terminations (app hangs until 1.3.0, see "Noise" below) |
 | Out of memory | (the system's low-memory kill is not a crash; breadcrumbs only) | out-of-memory terminations |
 | **Stuck screen** | our watchdog (below) | our watchdog (below) |
 | **Page does not scroll** | our detector (below) | - (the cause found was page-level, fixed for both) |
@@ -62,14 +62,14 @@ builds only), not in a secret.
 
 ### Stuck screen watchdog (our own, both apps)
 
-A web screen that is **in front** and has **no rendered page** after **15 s** (iOS from 1.2.1, TestFlight 1.2.0: 30 s - its reports on 1.1.1 were
-slow connections whose page came a few seconds later) (counted only while the app is in the
+A web screen that is **in front** and has **no rendered page** after **30 s** (iOS from 1.2.1, Android from
+1.3.1; 15 s before - most of those reports were slow connections whose page came a few seconds later) (counted only while the app is in the
 foreground; a hidden app pauses it) sends one Sentry event `Screen stuck without a page` (level warning) with:
 the screen's path template, how it got there (visit proposed / started / never started), seconds waited, whether the
 WebView is attached to this screen, the session's ready state, and the breadcrumbs. Fingerprint
-`["screen-stuck", <path template>]`, at most one event per screen instance. A rendered page, an error screen (which
+`["screen-stuck", <how far the visit got>]` (by path until 1.3.0; `…/welcome` keeps its path, see "Noise"), at most one event per screen instance. A rendered page, an error screen (which
 already has its own visit-error beacon) or leaving the screen clears it - on iOS until the screen loads again (Back, a
-reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `["screen-lost-page", <path template>]`)
+reload; since 2026-12-13). iOS also sends `Screen lost its page` (fingerprint `["screen-lost-page"]`, by path until 1.3.0; tag `screen.hold`)
 when a screen in front had no web view and was loaded again - native-chrome.md "Back after a deploy". This catches the blank tab that caused the
 2026-12-09 reports (a screen that never got a visit at all) and any future visit that hangs.
 
@@ -229,7 +229,40 @@ Crash logs" become **Yes**, not linked to the user, App functionality. The priva
 
 ## Alerts
 
-Sentry alert rules in both projects: a new issue → e-mail to the team; an issue seen by 5+ users (installations) in an hour → e-mail.
+Sentry alert rules for both projects, e-mails to Jan (since 2026-12-27):
+
+| Rule | E-mails when |
+|---|---|
+| `6483689` new, regressed or reappeared error or crash | level error or fatal: at once |
+| `6580812` a warning hits 5+ installations in a day | level warning (our own watchdogs), at most once a day per issue |
+| `6483690` an issue hits 5+ installations in an hour | any level |
+| `6483656` / `6483658` high priority issues | Sentry's own default, one per project |
+
+Before that every new issue sent one, warnings too, and the watchdogs grouped by page and language: one problem was up to
+18 issues and as many e-mails.
+
+### Noise: what the first weeks taught (2026-12-27)
+
+All open issues of both projects were read one by one. Not a problem of ours, so archived in Sentry and mostly not sent any
+more from 1.3.1 on; a fix in the apps reaches new versions only, 1.0.0-1.3.0 go on sending:
+
+- **App hangs (iOS, `IOS-B`)**: 22 of 30 an idle run loop (up to 30 minutes), the rest inside the keyboard, the camera, the
+  pasteboard. The SDK calls the feature deprecated for its false positives (gone in 10). Off; MetricKit would be the
+  successor, not switched on: new kinds of reports, to be decided on their own.
+- **WebView render process gone (Android, `ANDROID-3`)**: never a crash. Of five reports from the foreground that were read,
+  four came 60-115 ms after the return to the app: ended for memory while away, heard of on the way back. Reported only
+  after 3 s in front (`RenderProcessWatch.SETTLED_IN_FRONT_MS`) or for a crash.
+- **The stores' test robots (Android, `ANDROID-A`, `-B`, `-F`)**: three device models, nearly always a new installation id, a
+  288 x 448 screen, side-loaded. They open the libraries' own activities without data and stay on the guests' welcome page. Archived for good; the welcome
+  page keeps a group of its own (`StuckScreen.fingerprint`), else every upload would look like five stuck players. The price: a real guest stuck
+  there goes unseen too.
+- **Not noise, cause open: "Screen lost its page" (iOS)**: the screen loads again by itself after 1.5 s. Suspected: Hotwire
+  replaces the session after iOS ended the page (`Navigator.recreateWebView`) and the screens under the top one still belong to
+  the old one. Two simulator walks (2026-12-27) did not reproduce it, so nothing was changed on a guess. The tag
+  `screen.hold` tells from 1.3.1 on: `replaced` confirms it; `live without a page` = the session has shown no page yet; `live`
+  = another cause.
+- **Our own reporting ended the app once (`ANDROID-Q`)**: Hotwire's log line of a bridge message holds the whole message, and
+  `RenderProcessWatch` built it only to look at it. Running out of memory there is caught now.
 
 ## As built
 
@@ -266,8 +299,8 @@ else), Sentry Android Gradle plugin 6.28.0.
 
   `RenderProcessWatch` sits in front of Hotwire's logger, because Hotwire 1.4.1 reports a dead renderer only in its log
   line `onRenderProcessGone`. It sends an error event "WebView render process gone" (tag `webview.did_crash`), at most
-  one per 10 s, because every tab's WebView hears the same death, and **only for a crash or while the app is in front**
-  (`isWorthAnEvent`, the process importance): Android ending the renderer of an app in the background for memory is
+  one per 10 s, because every tab's WebView hears the same death, and **only for a crash or once the app has been in front for 3 s**
+  (`isWorthAnEvent`, `MainActivity.onStart` / `onStop`): Android ending the renderer of an app in the background for memory is
   ordinary, Hotwire reloads every tab (checked on the emulator 2026-12-11, in front and in the background) and it stays a
   breadcrumb - Sentry carries what players feel (Jan 2026-12-11, ANDROID-3). Hotwire's own recovery is unchanged.
   The same watcher turns a page's own loading stages into breadcrumbs `app.page` (`page started` / `page visible` /
@@ -279,8 +312,8 @@ else), Sentry Android Gradle plugin 6.28.0.
   - Every second while the screen is started, it asks whether the screen is in front: resumed, the tab selected
     (`MainActivity.isFrontNavigator`), and the screen is its navigator's `currentDestination` (no sheet or pushed
     screen over it). Hidden and preloaded tabs are resumed too, so the lifecycle alone cannot tell.
-  - It counts only time in front, and `onStop` pauses it. After 15 s it fires once, the warning "Screen stuck without
-    a page". Fingerprint `screen-stuck` + path template; tags `screen.path` / `.tab` / `.visit` / `.webview`; context
+  - It counts only time in front, and `onStop` pauses it. After 30 s it fires once, the warning "Screen stuck without
+    a page". Fingerprint `screen-stuck` + how far the visit got; tags `screen.path` / `.tab` / `.visit` / `.webview`; context
     `stuck_screen` with the seconds waited, the session's ready state, the tab's last proposal and `page_stage` - the
     page's own last loading stage and how long ago (`ShellTrail.lastPageStage`, e.g. "page started 14 s ago"; tag
     `screen.page` without the seconds).
@@ -364,7 +397,7 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   (`MSPSentryDSN` in Info.plist ← `MSP_SENTRY_DSN`: set in `Config/Release.xcconfig`, empty in `Debug.xcconfig`) and
   never while hosting unit tests. Environment from `Environment.baseURL`: `production` / `sandbox` / `development`
   (anything else, e.g. the local stack). Release = SDK default. Tags `app.platform=ios`, `app.build`.
-  Options: crash handler, app hangs (2 s), watchdog terminations (which is how the SDK reports OOM on iOS), auto
+  Options: crash handler, watchdog terminations (which is how the SDK reports OOM on iOS), auto
   sessions on; **`enableSwizzling = false`** (so no network/touch/screen breadcrumbs, no failed-request events, no
   automatic spans - page titles carry player names), plus network breadcrumbs, failed requests, network tracking,
   performance tracing, UIViewController/user-interaction/file/CoreData tracing explicitly off, `tracesSampleRate` nil,
@@ -385,7 +418,7 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
 - `StuckScreen.swift` - the watchdog: `StuckScreenClock` (pure) + `StuckScreenWatch` (1 s timer, owned by each
   `MspWebViewController`). Counts while the screen is in the window, top of its stack, nothing presented over that stack,
   app active; at most 2 s per tick (a suspended app adds nothing). Ended by `visitableDidRender` or the error screen,
-  started again by the screen's next load, over for good after its one report. The event: message `Screen stuck without a page`, warning, fingerprint `["screen-stuck", <template>]`, tags
+  started again by the screen's next load, over for good after its one report. The event: message `Screen stuck without a page`, warning, fingerprint `["screen-stuck", <visit>]`, tags
   `screen.path` / `screen.visit` / `screen.web_view_attached`, context `stuck_screen` (path, `visit` = `proposed` -
   never started - or `started`, seconds waited, web view attached, the web view's own path, `document.readyState` if the
   page answers within 1 s, `in_sheet`). A sheet's own screen counts (it is in front); the screen under it does not.
@@ -411,7 +444,7 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
   request finished), failed (`visitableDidFailRequest`, `error` kind + `status`); `tab` selected / started over;
   `sheet` opened / closed (a sheet's root screen); `bridge` (FrameGuard's `OwnPageOnlyHandler`, the one place every
   bridge message passes); `webview`; `watchdog`. The SDK adds app lifecycle, connectivity and memory warnings.
-- `PrivacyInfo.xcprivacy` - Crash Data, Performance Data (app hangs) and Other Diagnostic Data (not linked, not
+- `PrivacyInfo.xcprivacy` - Crash Data, Performance Data (app hangs, until 1.3.0) and Other Diagnostic Data (not linked, not
   tracking, app functionality - the same three as the SDK's manifest; App Store Connect already says Yes to all three)
   + the SDK's required-reason APIs
   (system boot time 35F9.1, file timestamp C617.1; UserDefaults was already there). The SDK's own manifest also ships
@@ -433,7 +466,7 @@ Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, s
 - `IOS-6` app hang: a local build in our own simulator.
 
 **How to send a test event**: the launch argument `-MSPSentrySelfTest crash` crashes the app 5 s after launch (the report
-goes out on the next launch); `-MSPSentrySelfTest hang` blocks the main thread for 4 s instead. It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,
+goes out on the next launch). It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,
 never into a shipped build:
 ```bash
 cd ios && xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling -configuration Release \
@@ -443,7 +476,7 @@ xcrun simctl install <simulator> build/rel/Build/Products/Release-iphonesimulato
 xcrun simctl launch <simulator> com.myspeedpuzzling.app -MSPSentrySelfTest crash   # crashes after 5 s
 xcrun simctl launch <simulator> com.myspeedpuzzling.app                            # sends it
 ```
-Launch with `simctl`, not from Xcode: an attached debugger swallows the crash and turns off hang tracking. A Debug
+Launch with `simctl`, not from Xcode: an attached debugger swallows the crash. A Debug
 build sends with `MSP_SENTRY_DSN = https:/$()/…` (the iOS DSN) in `Config/Local.xcconfig`.
 
 **Verified 2026-12-09** (simulator, iPhone 17, iOS 26.1, Release builds launched with `simctl` / an uncommitted
@@ -460,7 +493,7 @@ XCUITest walk):
   `screen-stuck` + path.
 - Web content process terminated (`IOS-3`): the app's WebContent processes killed - one event for the burst (4 web
   views: `count` + `paths`), a breadcrumb each, and Hotwire's reload still rendered the page in front.
-- App hang (`IOS-4`): `-MSPSentrySelfTest hang` - "App Hang Fully Blocked", 4.4-5.2 s.
+- App hang (`IOS-4`, reported until 1.3.0): the self test's `hang` of that time - "App Hang Fully Blocked", 4.4-5.2 s.
 - Silent in a normal session: tab switches (incl. the preloaded tabs), push + back, the sign-in sheet (`sheet opened` /
   `sheet closed` crumbs), each screen up ≥ 18 s - no event.
 - Not verified: watchdog / out-of-memory terminations (need a device and real memory pressure), the background pause

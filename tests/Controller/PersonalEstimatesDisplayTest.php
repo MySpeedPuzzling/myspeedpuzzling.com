@@ -34,7 +34,7 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
     use RelaxSolveSeeding;
 
     /** What only a member with a prediction has on the page: its range and the button to what it rests on */
-    private const string A_PREDICTION = '[data-testid="estimate-card-zones"], [data-testid="estimate-card-more"], [data-testid="estimate-card-title"]';
+    private const string A_PREDICTION = '.est-card__info, [data-testid="estimate-card-zones"], [data-testid="estimate-card-more"], [data-testid="estimate-card-title"]';
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string FREE = PlayerFixture::PLAYER_REGULAR;
 
@@ -75,6 +75,8 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         self::assertCount(0, $bar->filter('.range-bar__flag'));
         // What it rests on is one tap away, on the time too: the button follows the bar, whose layers stay inside it
         self::assertCount(1, $card->filter('.range-bar ~ button[data-testid="estimate-card-more"]'));
+        self::assertCount(1, $card->filter('button'), 'the sign that it opens is a drawing in the one button');
+        self::assertCount(1, $card->filter('button[data-testid="estimate-card-more"] > i.est-card__info[aria-hidden="true"]'));
         self::assertStringContainsString('isolation: isolate;', (string) file_get_contents(__DIR__ . '/../../assets/styles/_range-bar.scss'));
         self::assertMatchesRegularExpression('/^Your (pace and|own) .*solve/', (string) $card->filter('button[data-testid="estimate-card-more"]')->attr('data-estimate-sheet-basis-value'));
         self::assertDoesNotMatchRegularExpression('/\d+ in \d+|half of/', $card->text());

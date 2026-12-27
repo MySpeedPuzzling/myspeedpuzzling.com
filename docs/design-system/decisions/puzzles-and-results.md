@@ -64,6 +64,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
+### A sign that the prediction opens (`ptap`, 27 December, live)
+
+- **What:** the small info sign in the corner of the prediction, only where a tap opens what it rests on. It is part of the one button
+  over the prediction, so a screen reader still meets one.
+- **The problem:** a tap opened the window, but nothing showed it, so few people would find the explanation.
+- **Why this one:** ours. It is the sign "Details" under it has, the card gets no taller and there are no new words.
+- **Turned down:** no sign, as before: calm, but few people will find the explanation.
+
 ### What the puzzle page asks for (`himp`, 26 December, live)
 
 - **What:** one quiet line under the chips for everybody signed in: "The barcode is missing. Got the box? Scan it". One thing at a

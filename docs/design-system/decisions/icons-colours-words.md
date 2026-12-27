@@ -95,7 +95,7 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
-### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.3.1)
+### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.4.0)
 
 - **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the
   bar. The picture on Me has a coral ring when it is selected.
@@ -146,6 +146,16 @@ something:
 - **Beside it a quiet kind,** dark with a line, for side ways beside facts, in page heads, notices and hints.
 - **Why this one:** ours: the light red is hard to read in small letters, and the line helps who does not see red well.
 - **Turned down:** dark words with a line everywhere: the calmest, but a page of links gets many lines.
+
+### Which pages stay as they are until March (27 December, live)
+
+- **What:** one class, `OnlineEventPages`, knows the pages of online events, the displays, the projector stopwatch and results entry. The
+  pages themselves ask it, and the apps' path configuration can.
+- **The problem:** the names of these pages were a pattern inside the layout. Nothing else could ask it, and the apps have to know such a
+  page before it is loaded.
+- **Why this one** (ours): the same pages stay as they are for every change of the look, so one list, never a second copy that
+  disagrees one day.
+- **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
 
 ## Words and numbers
 

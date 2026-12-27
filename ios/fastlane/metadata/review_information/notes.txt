@@ -16,7 +16,7 @@ DEMO ACCOUNTS (private profiles)
 IN-APP PURCHASE
 Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-renewable subscriptions, StoreKit prices, renewal and cancellation terms, Terms of Use, Privacy Policy, Restore purchases. Members-only locks lead there too. After a sandbox purchase the membership is active at once (status page with Manage subscription) and member features unlock. The 1-week free offer is shown only to accounts that never had a membership, so the demo account sees the paid plans. Prices appear only there; no link to buy elsewhere. A membership bought on our website also works here (3.1.3(b)).
 
-REFERRAL PROGRAM (new in 1.3.1)
+REFERRAL PROGRAM (new in 1.4.0)
 Me tab > Referral Program: a member shares their link and gets 10% of what invited players pay for membership. The paywall's optional code field only credits that member: no discount, nothing unlocked, no reward for installs or ratings.
 
 ACCOUNT DELETION (5.1.1(v))

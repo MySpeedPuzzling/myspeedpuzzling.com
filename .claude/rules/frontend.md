@@ -32,6 +32,7 @@ Jan does not type design commands: pick the step by the size of the change and j
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
 - **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
   the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
+- **Online events' pages stay as they are until March 2027** (`links-as-before`): ask `OnlineEventPages` / Twig `online_event_page()`.
 - **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral are settled (`docs/design-system/colour-unification.md`). Grey words are `$text-soft`,
   `$gray-600` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).
@@ -154,8 +155,8 @@ address to nobody. Two independent halves:
 
 ## Frontend Architecture
 
-- **Scripts run in Safari 15 and in old Android WebViews too**: Babel translates syntax, it adds no missing function. No `.at(-1)`,
-  `Object.hasOwn`, `findLast`, `toSorted`, `structuredClone`, no `(?<!…)`: `NestedHasSelectorTest`.
+- **Scripts run in Safari 15 and old Android WebViews too**; Babel adds no missing function (`.at(-1)`, `findLast`, `:has()` in
+  `querySelector()` …): the list is in `NestedHasSelectorTest`. `requestSubmit()` is fine (`request_submit.js`).
 - **Form fields** (`docs/design-system/forms.md`): a form of a player's page starts with `{% form_theme form 'form/fields.html.twig' %}`; fields by hand include `form/_label`, `_help`, `_error`, `_choice` (switch, tick), such a form ends with `form/_end`. Star or "optional" is worked out by `FieldMarkExtension`; the option `field_mark` corrects it where the server says something else - never change `required` for the look. Pages move family by family; which organiser pages still say " * Required" is in the doc
 - **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`

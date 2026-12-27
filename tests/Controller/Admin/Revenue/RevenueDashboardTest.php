@@ -185,6 +185,46 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame((string) $rows->count(), $crawler->filter('[data-card="new"] [data-total]')->text(), 'the card counts the same rows');
     }
 
+    public function testAPaymentOutsideTheDailyFixingTakesTheMonthlyList(): void
+    {
+        $paidAt = TestClock::now();
+        $database = self::getContainer()->get(Connection::class);
+        $database->insert('store_subscription', [
+            'id' => '018d0000-0000-0000-0000-0000000fe002',
+            'store' => 'app_store',
+            'store_key' => 'revenue-other-currency',
+            'environment' => 'production',
+            'player_id' => PlayerFixture::PLAYER_REGULAR,
+            'product_id' => 'puzzlership.monthly',
+            'plan' => 'puzzlership_monthly',
+            'state' => 'active',
+            'auto_renew' => 'true',
+            'last_snapshot' => json_encode(['transaction' => ['transactionId' => 'tx-clp', 'price' => 5_990_000, 'currency' => 'CLP', 'purchaseDate' => $paidAt->getTimestamp() * 1000]], JSON_THROW_ON_ERROR),
+            'created_at' => $paidAt->format('Y-m-d H:i:s'),
+            'updated_at' => $paidAt->format('Y-m-d H:i:s'),
+            'last_synced_at' => $paidAt->format('Y-m-d H:i:s'),
+        ]);
+        $amount = static fn (): mixed => $database->fetchOne("SELECT amount_czk FROM revenue_payment WHERE external_id = 'apple:tx-clp'");
+
+        CnbHttpMock::$down = true;
+        $this->sync();
+        self::assertFalse($amount(), 'no rate at all yet: it waits for the next sync');
+
+        CnbHttpMock::reset();
+        CnbHttpMock::$monthNotPublished = true;
+        $this->sync();
+        self::assertFalse($amount(), 'an empty list is no rate either');
+
+        CnbHttpMock::reset();
+        $this->sync();
+        self::assertSame(14975, self::number($amount()), '5,990 pesos at CZK 2.5 per 100');
+        self::assertSame([$paidAt->modify('first day of previous month')->format('Y-n')], CnbHttpMock::$askedMonths, 'the list of the month before is the valid one');
+
+        CnbHttpMock::reset();
+        $this->sync();
+        self::assertSame([], CnbHttpMock::$askedMonths, 'kept - not asked again by every sync');
+    }
+
     public function testWebhookAndStoreSyncsStayInTheirLane(): void
     {
         $bus = self::getContainer()->get(MessageBusInterface::class);

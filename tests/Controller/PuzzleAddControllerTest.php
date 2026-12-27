@@ -771,6 +771,7 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input#puzzle_add_form_collection[disabled]'), 'control: a member picks');
         self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $crawler->filter('[name="puzzle_add_form[collection]"]')->attr('value'));
         self::assertSame('private', $crawler->filter('[name="puzzle_add_form[collectionVisibility]"] option[selected]')->attr('value'));
+        self::assertNotContains('', $crawler->filter('[name="puzzle_add_form[collectionVisibility]"] option')->extract(['value']), 'no empty line before the answers');
         self::assertCount(0, $crawler->filter('label[for="puzzle_add_form_collectionVisibility"] .field-optional'), 'an answer is chosen already');
         self::assertCount(1, $crawler->filter('label[for="puzzle_add_form_collectionDescription"] .field-optional'), 'control');
         self::assertCount(1, $crawler->filter('[data-puzzle-add-form-target="newCollectionFields"]'));

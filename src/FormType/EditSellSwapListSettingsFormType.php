@@ -83,7 +83,12 @@ final class EditSellSwapListSettingsFormType extends AbstractType
             'choices' => $this->getCountryChoicesGroupedByRegion(),
             'choice_translation_domain' => false,
             'choice_attr' => CountryChoices::choiceAttr(...),
-            'tom_select_options' => CountryChoices::TOM_SELECT_OPTIONS,
+            'tom_select_options' => [
+                ...CountryChoices::TOM_SELECT_OPTIONS,
+                // Under the chosen countries stands the line to search in: it says so, empty it looked like a mistake
+                'placeholder' => $this->translator->trans('forms.search'),
+                'hidePlaceholder' => false,
+            ],
         ]);
 
         $builder->add('shippingCost', TextType::class, [

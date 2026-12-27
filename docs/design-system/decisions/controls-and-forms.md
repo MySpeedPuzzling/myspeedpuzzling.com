@@ -212,6 +212,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
+### No empty line in a field (27 December, being built)
+
+- **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
+  the countries a seller ships to says "Search".
+- **The problem:** the empty answer saved "Only me" without saying so, and the empty line looked like a mistake.
+- **Why this one:** ours. What is chosen is what is saved. A field for one country needs no such word: since 26 December the
+  cursor stands beside the chosen country.
+
 ### Own fields keep "optional" at each one (`sms`, 26 December, live)
 
 - **Why this one:** reason not recorded; it stays as today. We had suggested saying it once.

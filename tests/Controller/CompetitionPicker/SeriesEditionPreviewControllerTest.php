@@ -73,6 +73,7 @@ final class SeriesEditionPreviewControllerTest extends WebTestCase
         self::assertStringContainsString('d-none', (string) $crawler->filter('[data-series-edition-preview-target="list"]')->attr('class'));
         self::assertCount(2, $crawler->filter('.sp-edition'));
         self::assertCount(1, $crawler->filter('#series-edition-search:not([name])'), 'no field of the form around it');
+        self::assertSame('search-field', $crawler->filter('.search-field:has(#series-edition-search)')->attr('data-controller'), 'a tap into it does not move the form');
     }
 
     public function testMatchedByTheDayWhenExactlyOneEditionIsNear(): void

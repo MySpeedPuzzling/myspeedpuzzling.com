@@ -199,6 +199,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the keyboard covers half of the screen, so you typed and did not see what you found.
 - **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and said "Good, for everybody".
 - **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
+- **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
+  the line that says what was chosen stood under the head.
 
 ## Forms
 

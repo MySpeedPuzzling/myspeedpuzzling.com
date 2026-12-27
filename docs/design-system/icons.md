@@ -195,6 +195,7 @@ an icon that has one.
 | `search` | search |
 | `bell` | notifications; follow an event, a series, an organisation (filled in the button's own colour while followed) |
 | `edit` | edit |
+| `eplus` | for organisers: a calendar with a plus |
 | `lines` | the menu More (three lines) |
 | `plus` | add: always the plain plus, the button around it is the circle |
 | `private` | a private player, in place of a photo, from 32 px |

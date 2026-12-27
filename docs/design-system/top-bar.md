@@ -31,6 +31,8 @@ A guest: … More · search · the globe with the language · Sign in · Create 
 - **One bell, one number of messages** in a page, for every width: the bar only gives them another look.
 - **The shield** has no number. Its menu is the moderators' shared list with the count of each queue, none for 0, in English.
 - A line that is new says so for its time (`_label.html.twig`), a free trial stands at Membership.
+- **Buttons** are the site's own ([buttons.md](buttons.md)), 40 px high like the search: Add and Create an account coral, Sign in white
+  with a grey line. Add as its plus alone is a circle.
 - An open menu, a hovered word: a grey field (`$gray-200`). No line in a menu has a colour of its own.
 
 ## How a menu opens
@@ -41,6 +43,12 @@ A guest: … More · search · the globe with the language · Sign in · Create 
   the lines. Escape closes and gives the focus back to the word.
 - One thing open at a time, the bell's list included. Leaving the page closes it, and it is closed on Back.
 - **Without JavaScript** a word that has the focus shows its menu (`scripting: none`), and the footer leads everywhere as before.
+
+## What it weighs
+
+About 3 KB more per page for a guest, 4 KB for a player, 5 KB for an admin (compressed), half of it the icons' drawings; the style sheet is 2 KB larger, once. They stay in
+the page: loaded on the first hover they would come late, and without JavaScript never; one shared sheet of icons would be a second way
+to print them ([icons.md](icons.md)).
 
 ## Sizes
 

@@ -10,10 +10,10 @@
     {{- desk.toggle('languages', 'desk-only desk-tool desk-tool--globe', globe, false, 'footer.language'|trans) -}}
     {%- set languages -%}<ul class="desk-menu-lines">{{ include('desk_bar/_languages.html.twig', {class: 'desk-menu-line', check: true}) }}</ul>{%- endset -%}
     {{- desk.panel('languages', languages, 'end', {'data-controller': 'locale-preference'}) -}}
-    <a class="desk-only desk-button" href="{{ path('my_profile') }}">{{ 'menu.sign_in'|trans }}</a>
-    <a class="desk-only desk-button desk-button--main" href="{{ path('register') }}">{{ 'auth.register.title'|trans }}</a>
+    <a class="desk-only btn btn-outline-secondary desk-button" href="{{ path('my_profile') }}">{{ 'menu.sign_in'|trans }}</a>
+    <a class="desk-only btn btn-primary desk-button" href="{{ path('register') }}">{{ 'auth.register.title'|trans }}</a>
 {%- else -%}
-    <a class="desk-only desk-button desk-button--main desk-button--add" rel="nofollow" href="{{ path('puzzle_add') }}" title="{{ 'menu.puzzle_add'|trans }}">{{ own_icon('plus') }}<span>{{ 'menu.puzzle_add'|trans }}</span></a>
+    <a class="desk-only btn btn-primary desk-button desk-button--add" rel="nofollow" href="{{ path('puzzle_add') }}" title="{{ 'menu.puzzle_add'|trans }}">{{ own_icon('plus') }}<span>{{ 'menu.puzzle_add'|trans }}</span></a>
     <a class="desk-only desk-tool" rel="nofollow" href="{{ path('stopwatch') }}" title="{{ 'menu.stopwatch'|trans }}" aria-label="{{ 'menu.stopwatch'|trans }}"{{ currentRoute starts with 'stopwatch' ? ' aria-current="page"' }}>{{ own_icon('time') }}</a>
     {%- if is_granted('PUZZLE_MODERATION_ACCESS') -%}
         {%- set shield_word -%}{{ own_icon('shield') }}{%- endset -%}

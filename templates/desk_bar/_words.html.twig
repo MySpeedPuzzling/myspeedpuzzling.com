@@ -49,7 +49,7 @@
                     {href: path('feedback', private_address ? {} : {url: app.request.uri}), icon: 'comment', label: 'menu.feedback'|trans, attributes: {rel: 'nofollow'}|merge(no_analytics|default(false) ? {} : {'data-turbo': 'true'})|merge(guest ? {} : {'data-turbo-frame': 'modal-frame'})},
                     {href: path('feature_requests'), icon: 'tip', label: 'native_app.menu.rows.feature_requests'|trans, current: currentRoute == 'feature_requests'},
                     {href: path('puzzles_needing_improvement'), icon: 'wrench', label: 'puzzles_needing_improvement.footer_link'|trans, current: currentRoute == 'puzzles_needing_improvement', attributes: {rel: 'nofollow'}},
-                    {href: path('for_organizers'), icon: 'event', label: 'native_app.menu.rows.for_organizers'|trans, current: currentRoute == 'for_organizers'},
+                    {href: path('for_organizers'), icon: 'eplus', label: 'native_app.menu.rows.for_organizers'|trans, current: currentRoute == 'for_organizers'},
                     {href: path('for_artists'), icon: 'edit', label: 'native_app.menu.rows.for_artists'|trans, current: currentRoute == 'for_artists'},
                     {href: path('for_developers'), icon: 'code', label: 'native_app.menu.rows.for_developers'|trans, current: currentRoute == 'for_developers'},
                 ]) -}}

@@ -11,7 +11,7 @@
         var bar = document.querySelector('.has-desk-bar > .navbar > .container');
         if (!bar || !window.matchMedia('(min-width: 992px)').matches) { return; }
         page.classList.remove.apply(page.classList, steps);
-        var last = bar.querySelector('.desk-word--me, a.desk-button--main:not(.desk-button--add)');
+        var last = bar.querySelector('.desk-word--me, .btn-primary:not(.desk-button--add)');
         var fits = function () {
             var end = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) - parseFloat(getComputedStyle(last).marginRight);
             return last.getBoundingClientRect().right <= end + 1;

@@ -359,6 +359,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **It grows with the window:** Jan: "on big screen it looks condensed so add some". The menus get wider with it, never taller.
 - **Turned down:** a panel from the side (it covers the page and is a phone's way); one popup with everything; the search as wide
   as the free space (it pushed the words together); the bar as wide as the window (at 1920 px the logo is far from the page).
+- **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
+  menus work without JavaScript.
+- **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
 ### Titles (`ttl`, 23 December, live)

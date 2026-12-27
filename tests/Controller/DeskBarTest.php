@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -244,13 +245,19 @@ final class DeskBarTest extends WebTestCase
 
         foreach ($links as $link) {
             assert($link instanceof \DOMElement);
-            $path = (string) parse_url($link->getAttribute('href'), PHP_URL_PATH);
+            $href = $link->getAttribute('href');
 
-            if ($path === '' || !str_starts_with($path, '/')) {
+            // Another website, a place on this page, a file
+            if (!str_starts_with($href, '/') || str_starts_with($href, '//')) {
                 continue;
             }
 
-            $match = $router->match($path);
+            try {
+                $match = $router->match((string) parse_url($href, PHP_URL_PATH));
+            } catch (ResourceNotFoundException) {
+                continue;
+            }
+
             $route = $match['_canonical_route'] ?? $match['_route'] ?? '';
             assert(is_string($route));
             $routes[] = $route;

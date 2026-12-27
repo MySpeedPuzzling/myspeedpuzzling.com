@@ -74,15 +74,11 @@ $desk-field: $gray-200;
             }
         }
 
-        a:focus-visible,
+        a:not(.btn):focus-visible,
         button:focus-visible {
             @include focus-ring($inside: true);
 
             border-radius: 10px;
-        }
-
-        .desk-button:focus-visible {
-            @include focus-ring;
         }
 
         .own-icon > svg {
@@ -151,7 +147,10 @@ $desk-field: $gray-200;
 
             .bi-chevron-down {
                 width: 9px;
+                color: inherit;
                 font-size: 9px;
+                // As strong as the word
+                -webkit-text-stroke: .7px;
                 transition: transform .15s;
             }
 
@@ -189,14 +188,14 @@ $desk-field: $gray-200;
             gap: 4px;
             margin-right: -8px;
             margin-left: 2px;
-            padding-top: 2px;
         }
 
         // The player's face, the level ring 4 px outside it (XpRing)
         .desk-face {
             display: block;
             height: 26px;
-            margin: -1px 0;
+            // As much room as the other words' icons, so all the words stand on one line
+            margin: calc(var(--icon) - 26px) 0 -1px;
             line-height: 0;
 
             .lb-avatar {
@@ -256,47 +255,36 @@ $desk-field: $gray-200;
             }
         }
 
+        // The site's own buttons (docs/design-system/buttons.md), as high as the search beside them
         .desk-button {
+            --#{$prefix}btn-padding-y: 0;
+            --#{$prefix}btn-padding-x: 18px;
+            --#{$prefix}btn-font-size: calc(var(--letter) * 15);
+
             display: flex;
             flex: none;
             align-items: center;
+            justify-content: center;
             gap: 6px;
             height: 40px;
-            margin-right: calc(4px + var(--u) * .025);
-            padding: 0 14px;
-            border-radius: 10px;
-            box-shadow: inset 0 0 0 1px $gray-400;
-            color: $gray-900;
-            font-size: calc(var(--letter) * 15);
-            font-weight: $font-weight-medium;
-            text-decoration: none;
+            min-height: 0;
             white-space: nowrap;
 
-            &:hover {
-                background: $desk-field;
+            + .desk-button {
+                margin-left: 8px;
             }
 
             > .own-icon {
                 width: 1em;
                 height: 1em;
-            }
-        }
-
-        .desk-button--main {
-            margin-right: 0;
-            box-shadow: none;
-            background: $primary;
-            color: $white;
-
-            &:hover {
-                background: $icon-on;
-                color: $white;
+                margin: 0;
             }
         }
 
         .desk-button--add {
+            --#{$prefix}btn-padding-x: 16px;
+
             margin-right: calc(4px + var(--u) * .025);
-            padding-left: 11px;
         }
 
         .desk-tool,
@@ -334,6 +322,7 @@ $desk-field: $gray-200;
             justify-content: center;
             gap: 5px;
             width: auto;
+            margin-right: 8px;
             padding: 0 8px;
             font-size: calc(var(--letter) * 14);
             font-weight: $font-weight-medium;
@@ -617,9 +606,13 @@ $desk-field: $gray-200;
                 background: $desk-field;
             }
 
-            &[aria-current] {
+            // Not by the colour alone: Japanese letters do not get bolder
+            &[aria-current] > span {
                 color: $primary-ink;
                 font-weight: $font-weight-medium;
+                text-decoration: underline;
+                text-underline-offset: .25em;
+                text-decoration-thickness: 1px;
             }
         }
 
@@ -675,9 +668,9 @@ $desk-field: $gray-200;
 
     :root.desk-tighter:not(.desk-off) .has-desk-bar {
         .desk-button--add {
-            justify-content: center;
+            --#{$prefix}btn-padding-x: 0;
+
             width: 40px;
-            padding: 0;
         }
 
         .desk-tool--globe {
@@ -708,6 +701,20 @@ $desk-field: $gray-200;
 
         .desk-word {
             min-width: 52px;
+        }
+
+        // A guest's two buttons
+        .desk-button:not(.desk-button--add) {
+            --#{$prefix}btn-padding-x: 12px;
+
+            + .desk-button {
+                margin-left: 6px;
+            }
+        }
+
+        .desk-tool--globe {
+            width: 36px;
+            margin-right: 2px;
         }
     }
 }

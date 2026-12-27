@@ -28,7 +28,7 @@ final class HiddenUntilScriptTest extends TestCase
         self::assertSame(1, $facts['fetched']);
         self::assertIsString($facts['header']);
         self::assertStringContainsString('competition-optgroup-logo', $facts['header']);
-        self::assertStringContainsString('Teams 1000', $facts['header']);
+        self::assertStringContainsString('<span>Teams 1000</span>', $facts['header'], 'one piece in the flex header, else a search highlight splits it into columns');
         self::assertSame(['Teams', 'Final'], $facts['rows']);
         self::assertSame('Teams', $facts['shown'], 'the chosen round shows as its card');
         self::assertFalse($facts['isOpen'], 'picking closes it (the keyboard goes away on mobile)');

@@ -30,7 +30,6 @@ final class OwnProfileTest extends WebTestCase
     use ProfileSeeding;
 
     private const string PROFILE = '/en/player-profile/';
-    private const string QUIET_SHARE = '.player-head-actions button.btn-outline-primary[data-controller="share-link"]';
 
     private KernelBrowser $browser;
     private string $player;
@@ -47,7 +46,7 @@ final class OwnProfileTest extends WebTestCase
         $page = $this->profile();
         self::assertSame('Add a time', $this->words($page, '.profile-latest .nothing-here-button'));
         self::assertSame([], $this->waysIn($page), 'no rows and no zeros');
-        self::assertCount(1, $page->filter(self::QUIET_SHARE), '"Add a time" is the one coral button');
+        self::assertCount(1, $page->filter('main .btn-primary'), '"Add a time" is the one coral button');
         self::assertCount(0, $page->filter('[data-testid="profile-times"], .profile-body-more'));
         self::assertSame('Say something about yourself', $this->words($page, '[data-testid="profile-info-add"]'));
 
@@ -57,7 +56,6 @@ final class OwnProfileTest extends WebTestCase
         self::assertSame('Add a time', $this->words($page, '.profile-latest-add a.btn-primary'));
         self::assertCount(0, $page->filter('[data-testid="all-results"], [data-testid="profile-times"], [data-testid="results-moved"], [data-testid="my-months"]'));
         self::assertSame([], $this->waysIn($page));
-        self::assertCount(1, $page->filter(self::QUIET_SHARE));
 
         $this->solve(2900, daysAgo: 1);
         $page = $this->profile();
@@ -66,7 +64,6 @@ final class OwnProfileTest extends WebTestCase
         // The months lead to the Calendar, no row says it again
         self::assertSame(['way-to-achievements'], $this->waysIn($page));
         self::assertCount(1, $page->filter('.profile-body-side [data-testid="my-months"] [data-testid="my-month"]'));
-        self::assertCount(0, $page->filter(self::QUIET_SHARE), 'Share is the coral one again');
 
         // The size has its line from the third timed solve, "usually" from the sixth
         $this->solve(2800, daysAgo: 2);

@@ -6,66 +6,67 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
-use SpeedPuzzling\Web\Component\PlayerHeader;
-use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\Finder\Finder;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\UX\TwigComponent\Test\InteractsWithTwigComponents;
 
 /**
- * The player header on the pages that show it (docs/features/player-header.md): who sees which actions, tabs and chips.
+ * The player header on the pages that show it, and the line under the profile's tabs (docs/features/player-header.md): who sees
+ * which actions, tabs and numbers.
  */
 final class PlayerHeaderTest extends WebTestCase
 {
     use InteractsWithTwigComponents;
 
-    public function testSomeoneElsesProfileOffersFavoriteAndMessageAndTheirPublicPages(): void
+    public function testSomebodyElsesProfileHasFollowAndTheRestBehindTheDots(): void
     {
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $actions = $crawler->filter('.player-head .player-head-actions');
+        $actions = $crawler->filter('.player-head-actions.player-head-actions--profile');
+        self::assertSame(['Follow', 'More actions'], $this->buttons($actions));
         self::assertCount(1, $actions->filter('a.btn-outline-primary[href*="/en/add-player-to-favorites/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
-        self::assertCount(1, $actions->filter('a.btn[href="/en/messages/new/' . PlayerFixture::PLAYER_WITH_STRIPE . '"][data-turbo-frame="modal-frame"]'));
 
-        // Favorite, Message, compare, ⋯ - in this order; Favorite can fold to its star next to Message (_player-header.scss)
-        $known = ['player-head-favorite', 'player-head-message', 'player-head-compare', 'more-menu'];
-        self::assertSame($known, $actions->children()->each(
-            static fn (Crawler $child): string => array_values(array_intersect($known, explode(' ', (string) $child->attr('class'))))[0] ?? '?',
-        ));
-        self::assertSame('Follow', trim($actions->filter('.player-head-favorite .player-head-favorite-label')->text()));
+        $menu = $actions->filter('.dropdown-menu');
+        self::assertCount(1, $menu->filter('a[href="/en/messages/new/' . PlayerFixture::PLAYER_WITH_STRIPE . '"][data-turbo-frame="modal-frame"]'));
+        self::assertCount(1, $menu->filter('form[action="/en/compare/add"]'));
+        self::assertCount(1, $crawler->filter('.more-menu[data-nosnippet], [data-nosnippet] .more-menu'), 'One header, one menu');
 
         // Insights are the viewer's own: not a tab on someone else's pages
         self::assertSame(['Profile', 'Results', 'Statistics', 'Library'], $this->tabLabels($crawler));
         self::assertSame('page', $crawler->filter('.player-head-tabs .page-tab.active')->attr('aria-current'));
         self::assertSame('nofollow', $crawler->filter('.player-head-tabs .page-tab[href*="/en/player-statistics/"]')->attr('rel'));
 
-        // Membership is a word on the #CODE line; the tier chip says "not yet" to a member viewer when there is no tier
+        // Membership is a word on the #CODE line; a member is told when there is no tier yet, under the tabs
         self::assertCount(1, $crawler->filter('.player-head-meta a.player-head-member[href="/en/membership"]'));
-        self::assertStringContainsString('No tier yet', $crawler->filter('.player-head .player-head-chips')->text());
+        self::assertCount(1, $crawler->filter('a[data-testid="standing-tier"][href*="#skill-tier"]'));
+        self::assertCount(0, $crawler->filter('.player-header [data-testid^="standing-"]'));
 
         // The name is the page's one H1
         self::assertCount(1, $crawler->filter('h1'));
         self::assertSame('Sarah Williams', trim($crawler->filter('h1.player-head-name')->text()));
     }
 
-    public function testTheMenuIsInTheHeaderAndInTheCompactBar(): void
+    public function testTheProfileHasTheHeaderOfTheOtherPages(): void
     {
-        $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        // The rows differ in Share (own) or in nothing (somebody else's), so the tabs stay where they are from page to page
+        $profile = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        self::ensureKernelShutdown();
+        $results = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
-        self::assertCount(1, $crawler->filter('.player-head .more-menu[data-nosnippet] .dropdown-menu'));
-        self::assertCount(1, $crawler->filter('.player-bar .more-menu[data-nosnippet] .dropdown-menu'));
-        self::assertNotNull($crawler->filter('.player-bar')->attr('inert'));
-        self::assertCount(4, $crawler->filter('.player-bar .page-tab'));
-        self::assertCount(1, $crawler->filter('.player-bar .page-tab[href*="/en/player-statistics/"][rel="nofollow"]'));
+        self::assertMatchesRegularExpression('/^Lv \d+$/', $profile->filter('.player-head-avatar .xp-level-tab')->text());
+
+        foreach (['.player-head-avatar', '.player-head-info'] as $part) {
+            self::assertSame(
+                str_replace('player-profile', 'player-results', $profile->filter('.player-header--slim ' . $part)->html()),
+                str_replace('player-profile', 'player-results', $results->filter('.player-header--slim ' . $part)->html()),
+            );
+        }
+
+        self::assertSame($this->tabLabels($profile), $this->tabLabels($results));
     }
 
     public function testAFavoriteIsAFilledButtonThatRemovesIt(): void
@@ -100,8 +101,10 @@ final class PlayerHeaderTest extends WebTestCase
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         $actions = $crawler->filter('.player-head .player-head-actions');
-        self::assertCount(1, $actions->filter('button.btn-primary[data-controller="share-link"]'));
-        self::assertCount(1, $actions->filter('a.btn[href="/en/edit-profile"]'));
+        // Share is the one button, quiet like every other in the row; Edit is behind the dots
+        self::assertSame(['Share', 'More actions'], $this->buttons($actions));
+        self::assertCount(1, $actions->filter('button.btn-outline-primary.player-head-share[data-controller="share-link"]'));
+        self::assertCount(1, $actions->filter('.dropdown-menu a[href="/en/edit-profile"]'));
         self::assertCount(0, $crawler->filter('[href*="/en/add-player-to-favorites/"]'));
         self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
 
@@ -113,39 +116,36 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(0, $menu->filter('a[href="/en/who-can-see-my-profile"]'));
     }
 
-    public function testOwnPrivateProfileLinksTheAllowListAndHasNoTierChip(): void
+    public function testOwnPrivateProfileLinksTheAllowListAndHasNoTier(): void
     {
         $crawler = $this->page(PlayerFixture::PLAYER_PRIVATE, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE);
 
-        self::assertCount(1, $crawler->filter('.player-head-meta a.player-head-private[href="/en/who-can-see-my-profile"]'));
+        self::assertCount(1, $crawler->filter('.profile-about-card a.player-head-private[href="/en/who-can-see-my-profile"]'));
         self::assertCount(1, $crawler->filter('.player-head .dropdown-menu a[href="/en/who-can-see-my-profile"]'));
-        self::assertCount(0, $crawler->filter('.player-chip-tier'));
-        self::assertStringNotContainsString('No tier yet', $crawler->filter('.player-head')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="standing-tier"]'));
     }
 
-    public function testGuestSeesTheLockedTierAndNoMessage(): void
+    public function testGuestSeesNoLockAndNoMessage(): void
     {
         $crawler = $this->page(null, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
 
-        self::assertCount(1, $crawler->filter('.player-head-chips button.player-chip[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="standing-tier"], .player-header [data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(1, $crawler->filter('.player-head-actions > a[href*="/en/add-player-to-favorites/"]'));
         // The QR code of the profile's link is for everybody (docs/features/profile-link.md)
         self::assertCount(0, $crawler->filter('.player-head-actions a[data-turbo-frame="modal-frame"]:not([href*="/profile-qr-code/"])'));
         self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));
     }
 
-    public function testHiddenPrivateProfileShowsNoNameNoChipsNoTabs(): void
+    public function testHiddenPrivateProfileShowsNoNameNoStandingNoTabs(): void
     {
         $crawler = $this->page(null, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE);
 
         self::assertSame('Hidden Puzzler', trim($crawler->filter('h1.player-head-name')->text()));
-        self::assertCount(0, $crawler->filter('.player-head-chips'));
+        self::assertCount(0, $crawler->filter('[data-testid="player-standing"], .player-signs'));
         self::assertCount(0, $crawler->filter('.page-tabs'));
         // Nothing to compare: no button, no menu items
-        self::assertCount(0, $crawler->filter('.player-head-compare'));
         self::assertCount(0, $crawler->filter('.dropdown-menu [href^="/login?return="]'));
         self::assertStringNotContainsString('comparison', $crawler->filter('.player-head .dropdown-menu')->text());
-        self::assertCount(1, $crawler->filter('.player-head-actions[data-compact-bar-target="head"]'));
     }
 
     public function testCompareAddsSomebodyNotInTheViewersLineUp(): void
@@ -153,31 +153,17 @@ final class PlayerHeaderTest extends WebTestCase
         // PLAYER_ADMIN's line-ups are empty
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $form = $crawler->filter('.player-head-actions > form.player-head-compare');
+        $form = $crawler->filter('.player-head-actions .dropdown-menu form[action="/en/compare/add"]');
         self::assertCount(1, $form);
-        self::assertSame('/en/compare/add', $form->attr('action'));
         self::assertSame('post', $form->attr('method'));
         self::assertSame('p-' . PlayerFixture::PLAYER_WITH_STRIPE, $form->filter('input[name="subject"]')->attr('value'));
         self::assertSame('/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $form->filter('input[name="return"]')->attr('value'));
         self::assertNotEmpty($form->filter('input[name="_token"]')->attr('value'));
 
-        // An icon only: the label is its name
-        $button = $form->filter('button[type="submit"].more-btn');
-        self::assertSame('Add to comparison', $button->attr('aria-label'));
-        self::assertSame('Add to comparison', $button->attr('title'));
-        // No label text - only the "New" badge on its top edge, hidden from screen readers (the name is the label)
-        self::assertSame('New', trim($button->text()));
-        self::assertSame('true', $button->filter('.player-head-compare__new')->attr('aria-hidden'));
-
-        // The ⋯ menu - in the header and in the compact bar - offers the same, without ids
-        foreach (['.player-head', '.player-bar'] as $where) {
-            $menu = $crawler->filter($where . ' .dropdown-menu');
-            self::assertCount(1, $menu->filter('form[action="/en/compare/add"] button.dropdown-item'), $where);
-            self::assertStringContainsString('Add to comparison', $menu->text(), $where);
-            self::assertCount(0, $menu->filter('.badge, .label-pill'), $where . ': no "New" badge in the menu');
-            self::assertCount(0, $menu->filter('form[action="/en/compare/remove"]'), $where);
-            self::assertCount(0, $menu->filter('[id]'), $where);
-        }
+        self::assertStringContainsString('Add to comparison', $form->text());
+        $menu = $crawler->filter('.player-head .dropdown-menu');
+        self::assertCount(0, $menu->filter('.badge, .label-pill'), 'No "New" badge in the menu');
+        self::assertCount(0, $menu->filter('form[action="/en/compare/remove"]'));
 
         // The old 1:1 page is gone from the header
         self::assertCount(0, $crawler->filter('[href*="/compare-with-puzzler/"]'));
@@ -187,13 +173,6 @@ final class PlayerHeaderTest extends WebTestCase
     {
         // PLAYER_WITH_STRIPE has PLAYER_ADMIN in the Solo line-up
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
-
-        self::assertCount(0, $crawler->filter('.player-head-actions form.player-head-compare'));
-        $link = $crawler->filter('.player-head-actions > .player-head-compare > a.more-btn.is-active');
-        self::assertCount(1, $link);
-        self::assertSame('/en/compare?kind=solo', $link->attr('href'));
-        self::assertSame('Open comparison', $link->attr('title'));
-        self::assertSame('Open comparison', $link->attr('aria-label'));
 
         $menu = $crawler->filter('.player-head .dropdown-menu');
         self::assertCount(1, $menu->filter('a.dropdown-item[href="/en/compare?kind=solo"]'));
@@ -209,23 +188,21 @@ final class PlayerHeaderTest extends WebTestCase
         $crawler = $this->page(null, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
 
         // Back to the profile after signing in
-        $link = $crawler->filter('.player-head-actions > .player-head-compare > a.more-btn');
+        $link = $crawler->filter('.player-head-actions .dropdown-menu a[href^="/login?return="]');
         self::assertCount(1, $link);
         self::assertStringStartsWith('/login?return=', (string) $link->attr('href'));
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR, rawurldecode((string) $link->attr('href')));
-        self::assertSame('Add to comparison', $link->attr('aria-label'));
-        self::assertSame($link->attr('href'), $crawler->filter('.player-head .dropdown-menu a[href^="/login?return="]')->attr('href'));
+        self::assertStringContainsString('Add to comparison', $link->text());
 
         // No forms for guests - the page stays the same for every guest
         self::assertCount(0, $crawler->filter('form[action^="/en/compare/"]'));
-        self::assertCount(0, $crawler->filter('.player-head-message'));
+        self::assertCount(0, $crawler->filter('.player-header a[href*="/messages/new/"]'));
     }
 
     public function testOwnProfileHasNoCompare(): void
     {
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
-        self::assertCount(0, $crawler->filter('.player-head-compare'));
         self::assertCount(0, $crawler->filter('form[action^="/en/compare/"]'));
         self::assertCount(0, $crawler->filter('.player-head-favorite'));
     }
@@ -237,15 +214,14 @@ final class PlayerHeaderTest extends WebTestCase
         // PLAYER_ADMIN is not on PLAYER_PRIVATE's allow list
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE, $browser);
 
-        self::assertCount(0, $crawler->filter('.player-head-compare'));
         self::assertCount(0, $crawler->filter('form[action^="/en/compare/"]'));
 
         // …while PLAYER_WITH_FAVORITES, who is on it, may compare her
         $crawler = $this->page(PlayerFixture::PLAYER_WITH_FAVORITES, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE, $browser);
-        self::assertCount(1, $crawler->filter('.player-head-actions > form.player-head-compare'));
+        self::assertCount(1, $crawler->filter('form[action="/en/compare/add"]'));
     }
 
-    public function testRankingOptOutHidesTheTierChipCompletely(): void
+    public function testRankingOptOutHidesTheTierCompletely(): void
     {
         $browser = self::createClient();
         $browser->getContainer()->get(Connection::class)->executeStatement(
@@ -254,11 +230,10 @@ final class PlayerHeaderTest extends WebTestCase
         );
 
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
-        self::assertStringNotContainsString('No tier yet', $crawler->filter('.player-head')->text());
-        self::assertCount(0, $crawler->filter('.player-chip-tier'));
+        self::assertCount(0, $crawler->filter('[data-testid="standing-tier"]'));
 
         $crawler = $this->page(null, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
-        self::assertCount(0, $crawler->filter('[data-bs-target="#membersExclusiveModal"].player-chip'));
+        self::assertCount(0, $crawler->filter('[data-testid="standing-tier"]'));
     }
 
     public function testMemberViewerSeesTheTier(): void
@@ -272,9 +247,12 @@ final class PlayerHeaderTest extends WebTestCase
 
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
 
-        $chip = $crawler->filter('.player-chip-tier');
+        $chip = $crawler->filter('a[data-testid="standing-tier"]');
         self::assertCount(1, $chip);
-        self::assertSame('Expert', trim($chip->text()));
+        self::assertSame('Expert', trim($chip->filter('.player-standing-value')->text()));
+        // The tier's limit in words that are true for everybody in it - her own share (12.4 %) is not here
+        self::assertSame('Among the top 15%', trim($chip->filter('.player-standing-under')->text()));
+        self::assertCount(1, $crawler->filter('.player-standing-part--big[data-testid="standing-tier"]'));
     }
 
     public function testMessageNeedsOpenDirectMessagesOrAnAcceptedConversation(): void
@@ -292,7 +270,7 @@ final class PlayerHeaderTest extends WebTestCase
 
         // PLAYER_REGULAR started an accepted conversation with PLAYER_ADMIN
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $browser);
-        self::assertCount(1, $crawler->filter('.player-head-actions > a[data-turbo-frame="modal-frame"]'));
+        self::assertCount(1, $crawler->filter('.player-header a[href*="/messages/new/"]'));
     }
 
     public function testAListViewShowsLibraryAsItsSection(): void
@@ -313,7 +291,7 @@ final class PlayerHeaderTest extends WebTestCase
 
         self::assertCount(1, $header);
         self::assertSame('Sarah Williams', trim($header->filter('h1.player-head-name')->text()));
-        self::assertSame('Sarah Williams', $header->filter('.player-head-name')->attr('title'), 'A long name is cut, so it is in the title too');
+        self::assertSame('Sarah Williams', $header->filter('.player-head-name')->attr('title'), 'A very long name is cut, so it is in the title too');
         self::assertStringStartsWith('#', trim($header->filter('.player-head-meta > span')->first()->text()));
         self::assertCount(2, $header->filter('.player-head-meta > span'), 'The code and Member, nothing else');
         self::assertCount(1, $header->filter('.player-head-meta .player-head-member'));
@@ -322,7 +300,7 @@ final class PlayerHeaderTest extends WebTestCase
         // What the row does not show is not in the page: once ⋯, once the tabs, no chips, no buttons but Follow
         self::assertCount(1, $header->filter('.more-menu'));
         self::assertCount(1, $header->filter('.page-tabs'));
-        self::assertCount(0, $crawler->filter('.player-bar, .player-chip, .player-head-role, .player-head-message, .player-head-compare, .xp-level-tab'));
+        self::assertCount(0, $crawler->filter('.player-chip, .player-head-role, [data-testid="player-standing"]'));
         self::assertSame(['player-head-favorite', 'more-menu'], $header->filter('.player-head-actions')->children()->each(
             static fn (Crawler $child): string => str_contains((string) $child->attr('class'), 'player-head-favorite') ? 'player-head-favorite' : (str_contains((string) $child->attr('class'), 'more-menu') ? 'more-menu' : '?'),
         ));
@@ -351,6 +329,7 @@ final class PlayerHeaderTest extends WebTestCase
         $ring = $header->filter('a.xp-avatar-ring-slim');
         self::assertStringStartsWith('/en/my/xp-history?return=', (string) $ring->attr('href'));
         self::assertStringStartsWith('Level ', (string) $ring->attr('aria-label'));
+        self::assertSame('true', $ring->filter('.xp-level-tab')->attr('aria-hidden'), 'The level is read once');
     }
 
     public function testTheSmallRowOfAHiddenPrivateProfile(): void
@@ -365,49 +344,21 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $header->filter('.more-menu'));
     }
 
-    public function testShareIsWhiteWhenThePageHasACoralButtonOfItsOwn(): void
+    public function testALongNameTakesTwoLinesInsteadOfBeingCut(): void
     {
         $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $long = [];
 
-        $container = self::getContainer();
-        $player = $container->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_WITH_STRIPE);
-        assert($player->userId !== null);
-        $account = $container->get(UserAccountRepository::class)->findByUserId($player->userId);
-        assert($account !== null);
-        $container->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($account, 'main', $account->getRoles()));
-
-        $look = [];
-
-        foreach ([false, true] as $pageHasCoralButton) {
-            $component = $this->mountTwigComponent('PlayerHeader', [
-                'player' => $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE),
-                'tab' => 'profile',
-                'pageHasCoralButton' => $pageHasCoralButton,
-            ]);
-            assert($component instanceof PlayerHeader);
-            self::assertTrue($component->isOwnProfile);
-            $look[] = $component->hasQuietShare;
+        foreach (['Ida Holm', 'Rosa Wintergarden', 'Maximiliane Featherstone', 'パズル大好きな人', ''] as $name) {
+            $browser->getContainer()->get(Connection::class)->executeStatement(
+                'UPDATE player SET name = :name WHERE id = :id',
+                ['name' => $name === '' ? null : $name, 'id' => PlayerFixture::PLAYER_WITH_STRIPE],
+            );
+            $class = (string) $this->page(null, '/en/player-results/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser)->filter('.player-head-name')->attr('class');
+            $long[] = trim(str_replace('player-head-name', '', $class));
         }
 
-        self::assertSame([false, true], $look);
-    }
-
-    public function testOnlyTheProfileHasTheFullHeader(): void
-    {
-        $full = [];
-
-        foreach ((new Finder())->files()->in(__DIR__ . '/../../templates')->name('*.twig')->contains('<twig:PlayerHeader ') as $template) {
-            preg_match_all('~<twig:PlayerHeader [^>]*>~', $template->getContents(), $headers);
-
-            foreach ($headers[0] as $header) {
-                if (preg_match('~ :(slim|compact)="true"~', $header) !== 1) {
-                    $full[] = $template->getRelativePathname();
-                }
-            }
-        }
-
-        self::assertSame(['player_profile.html.twig'], $full, 'Every other page of a player takes the small row (:slim="true") or, for an own form, the strip (:compact="true")');
+        self::assertSame(['', 'is-long', 'is-long is-longer', 'is-long', ''], $long);
     }
 
     public function testOwnerFormPagesGetTheStripInsteadOfTheHeader(): void
@@ -417,7 +368,6 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('nav.player-strip'));
         self::assertSame('Library', trim($crawler->filter('.player-strip-section')->text()));
         self::assertCount(0, $crawler->filter('.player-head'));
-        self::assertCount(0, $crawler->filter('.player-bar'));
     }
 
     public function testStatisticsAndTabPagesHaveOneHeading(): void
@@ -448,6 +398,20 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    /**
+     * The names of the buttons in the row, the ones in the list behind the dots left out.
+     *
+     * @return list<string>
+     */
+    private function buttons(Crawler $actions): array
+    {
+        return $actions->children()->each(static function (Crawler $child): string {
+            $button = $child->filter('.more-menu')->count() > 0 ? $child->filter('button, summary')->first() : $child;
+
+            return trim((string) ($button->attr('aria-label') ?? $button->text()));
+        });
     }
 
     /**

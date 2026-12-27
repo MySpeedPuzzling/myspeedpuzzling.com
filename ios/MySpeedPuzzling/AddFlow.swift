@@ -124,7 +124,7 @@ final class MspTabBarController: HotwireTabBarController {
         }
     }
 
-    /// The white plate behind the glass bar and the border around the selected tab (TabBarContrast.swift)
+    /// The bar's look on iOS 26+: the white plate, the selected tab's colour and line (TabBarContrast.swift)
     private let contrast = TabBarContrast()
 
     override func viewDidLayoutSubviews() {

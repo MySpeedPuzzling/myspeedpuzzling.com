@@ -52,7 +52,6 @@ for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLEl
     globalThis[name] = name === 'window' ? window : window[name];
 }
 window.isNativeApp = input.app !== false;
-window.document.documentElement.toggleAttribute('data-back-in-place', input.back !== false);
 window.scrollTo = () => {};
 
 const fetched = [];

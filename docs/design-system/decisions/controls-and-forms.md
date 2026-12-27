@@ -97,6 +97,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** the same word at the end of the list, big enough to hit, with an arrow, quiet and dark. **Why this one:** ours.
 - **Turned down:** a round button that follows you: it lies on the pictures and close to the bar at the bottom.
 
+### Back keeps your place (27 December, live; being built: online events, after 28 February)
+
+- **What:** Back and Forward show the page where you left it, with the rows you had opened, at once and without sliding.
+- **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
+  cost the whole way there again.
+- **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
+- **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
+  them, so the old place would be another card or the footer.
+
 ## One of several
 
 ### One of a few (`switch`, 23 December, live)
@@ -199,6 +208,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the keyboard covers half of the screen, so you typed and did not see what you found.
 - **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and said "Good, for everybody".
 - **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
+- **Not in the add and edit form:** ours. There the search picks one date of a series. After the choice the page stayed up, and
+  the line that says what was chosen stood under the head.
 
 ## Forms
 
@@ -211,6 +222,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   nothing is cut.
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
+
+### No empty line in a field (27 December, being built)
+
+- **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
+  the countries a seller ships to says "Search".
+- **The problem:** the empty answer saved "Only me" without saying so, and the empty line looked like a mistake.
+- **Why this one:** ours. What is chosen is what is saved. A field for one country needs no such word: since 26 December the
+  cursor stands beside the chosen country.
+- **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.
 
 ### Own fields keep "optional" at each one (`sms`, 26 December, live)
 
@@ -288,6 +308,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
+### The event list while you type (27 December, being built)
+
+- **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series
+  come after them.
+- **The problem:** as soon as you typed, the shortest names came first, so an event of years ago could stand above the one
+  of last weekend.
+- **Why this one:** ours, asked for by an organiser. You add a result soon after the event.
+- **Lost:** a name that is exactly what you typed can stand lower than a longer one.
+
 ### "1st try" and Unboxed in the add form (24 December, live)
 
 - **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.
@@ -338,6 +367,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** names wrap; in a dense list of times they may end in "…" on one line. "The Full Name Rule".
 - **Why this one:** ours for whole names: half a name helps nobody. Jan for the one line in lists of times, where a tap has
   the whole name.
+
+### A part's link with very large letters (27 December, live)
+
+- **What:** the link beside the name of a part ("All 32 results") goes under the name when the name's longest word has no room beside it.
+- **The problem:** with letters twice as big, "Your latest results" on a phone read "late / st / resu / lts": the link took the room.
+- **Why this one** (ours): with normal letters nothing moves, the link stays beside a name of two lines as before.
+- **Turned down:** the link under the name whenever both do not fit on one line. It would move links on many pages that are fine today.
 
 ### Folds (`fold`, `dfold`, 23 December, live)
 

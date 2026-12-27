@@ -18,14 +18,14 @@
 {% set social_row = same is not empty ? same|first : row %}
 {% set social_html %}
     {%- if social_row.timeId is not null -%}
-        {{- include('result_social/_compact_social.html.twig', {
+        <span class="social-fixed">{{- include('result_social/_compact_social.html.twig', {
             time_id: social_row.timeId,
             rx: (group_social.rx|default({}))[social_row.timeId|lower]|default(null),
             rc: (group_social.rc|default({}))[social_row.timeId|lower]|default(null),
             people: social_row.members is not empty ? social_row.members : [social_row.actor],
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items', 'hub_feed_group'] ? path('hub') : app.request.requestUri,
             surface: 'feed',
-        }) -}}
+        }) -}}</span>
     {%- endif -%}
 {% endset %}
 <li class="hf-compact{{ show_puzzle ? ' hf-compact-with-thumb' }}">

@@ -269,7 +269,7 @@ readonly final class PlayerProfile
         public null|int $mspRatingRankBefore = null,
         /**
          * GetPlayerProfile::byId() only: the skill tier at PlayerHeader::TIER_PIECES_COUNT pieces. Members-only data -
-         * shown through PlayerHeader::tierChip() and the player card's rules, never on its own.
+         * shown through PlayerStanding and the player card's rules, never on its own.
          */
         public null|SkillTier $skillTier = null,
         /**

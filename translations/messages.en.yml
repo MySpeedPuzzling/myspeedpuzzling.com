@@ -9756,6 +9756,9 @@ player_header:
     no_tier_yet: "No tier yet"
     no_tier_yet_title: "Not enough %pieces%-piece results for a skill tier yet"
     tier_locked_title: "Skill tiers are for members"
+    tier_locked: "For members"
+    tier_among: "Among the top %percent%"
+    karma: "Karma"
     more_actions: "More actions"
     compare: "Add to comparison"
     compare_open: "Open comparison"
@@ -9763,7 +9766,6 @@ player_header:
 player_progress:
     ring_label: "Level %level%, %xp% XP. How levels work"
     ring_label_own: "Level %level%, %xp% XP. Where your XP came from"
-    msp_chip: "#%rank% MSP Rating"
     msp_chip_title: "Place %rank% on the MSP Rating ladder (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
@@ -11725,7 +11727,6 @@ progression_hub:
     fair_play_link: "Fair play & trust"
     help_label: "How progress works"
 karma:
-    chip: "%karma% karma"
     chip_title: "Karma: accepted contributions to the puzzle database"
     infinite_title: "Infinite karma - thank you for everything you do for MySpeedPuzzling"
     leaderboard:
@@ -27045,6 +27046,7 @@ result_row:
         when: "When"
         puzzle: "Puzzle"
         details: "Details"
+        social: "Applause and comments"
         place: "Place"
         date: "Date"
         time: "Time"

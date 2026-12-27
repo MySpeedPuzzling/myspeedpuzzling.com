@@ -6,7 +6,7 @@
       - time: PuzzleSolver, PuzzleSolversGroup, UnfinishedPuzzleResult ... (teamId, teamName, the event's fields)
       - attempts (int), photos (int)
       - is_pair (bool), team_page_label (null|string): the link to the pair's or team's page, its name when it has one
-      - more (markup): what only this list knows; social (markup): applause and comments, always the last
+      - more (markup): what only this list knows
 -#}
 {%- if attempts|default(1) > 1 -%}
     {{ include('_result_pill.html.twig', {kind: 'attempts', label: attempts ~ '×', title: 'puzzle_times.leaderboard.attempts'|trans({'%count%': attempts})}, with_context = false) }}
@@ -17,4 +17,3 @@
 {%- if photos|default(0) > 0 -%}{{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}, with_context = false) }}{%- endif -%}
 {{- more|default('') -}}
 {{- include('_competition_badge.html.twig', {time: time}, with_context = false) -}}
-{{- social|default('') -}}

@@ -63,7 +63,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         self::assertStringContainsString('▲ 2 places since', $crawler->filter('[data-testid="lb-position"]')->text());
     }
 
-    public function testTheProfileHeaderChipAndTheLazyBlock(): void
+    public function testThePlaceUnderTheTabsAndTheLazyBlock(): void
     {
         $browser = $this->browser('2026-06-21 12:00');
         $this->world();
@@ -71,7 +71,7 @@ final class MspRatingHistoryPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertSame("▲\u{a0}2", trim($crawler->filter('.player-chip-competition .player-chip-move [aria-hidden="true"]')->first()->text()));
+        self::assertSame("▲\u{a0}2", trim($crawler->filter('[data-testid="standing-place"] .player-chip-move [aria-hidden="true"]')->first()->text()));
         self::assertCount(1, $crawler->filter('turbo-frame#msp-rating-history[loading="lazy"]'));
 
         // Off the ladder: neither the arrow nor the block

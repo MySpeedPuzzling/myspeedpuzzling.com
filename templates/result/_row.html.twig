@@ -3,7 +3,7 @@
     opens. One markup, two looks (_result-row.scss, `.result-rows` around the list):
       - on a computer (from 992 px) a row of a real table, every fact in its column
       - below it the row of the puzzle lists: picture · name and time, "500 pieces · Brand · 2 Sep", the people of a pair
-        or team, then the pills and facts, applause and comments last - without those PPM and the estimated finish time
+        or team, then the pills and facts, applause and comments at the end of the last line - without those PPM and the estimated finish time
         are shown only where the last line has room
     What only one of the two looks shows: `result-row-phone` / `result-row-wide`. A tap on the row opens the result
     (row_link_controller.js); a relay team's result opens the event's round.
@@ -149,15 +149,6 @@
                     </span>
                 {%- endif -%}
                 {%- if personal_best -%}<span class="result-row-best result-row-wide">{{ 'puzzle_result.personal_best'|trans }}</span>{%- endif -%}
-                {#- Applause + comments of the result the row opens; its other attempts' are on the result detail -#}
-                {{- include('result_social/_compact_social.html.twig', {
-                    time_id: time_id,
-                    rx: rx|default(null),
-                    rc: rc|default(null),
-                    people: result.players is null ? [result] : result.players,
-                    return_url: return_url,
-                    surface: surface,
-                }) -}}
             {% endset %}
             {{ include('_leaderboard_time_badges.html.twig', {
                 time: result,
@@ -184,6 +175,20 @@
                 <span class="result-row-phone result-row-mine">{{ 'my_time'|trans }} <span class="tabular-nums">{{ my_time|puzzlingTime }}</span></span>
             {%- endif -%}
         </div>
+    </td>
+
+    <td class="result-row-social">
+        {#- Applause + comments of the result the row opens; its other attempts' are on the result detail -#}
+        <span class="social-fixed">
+            {{- include('result_social/_compact_social.html.twig', {
+                time_id: time_id,
+                rx: rx|default(null),
+                rc: rc|default(null),
+                people: result.players is null ? [result] : result.players,
+                return_url: return_url,
+                surface: surface,
+            }) -}}
+        </span>
     </td>
 
     {% if with_place|default(false) %}

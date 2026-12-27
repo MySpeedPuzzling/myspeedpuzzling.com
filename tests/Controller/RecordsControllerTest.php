@@ -83,12 +83,14 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertSame('table', $table->attr('role'));
         $heads = $table->filter('[role="columnheader"]')->each(static fn (Crawler $head): string => $head->attr('aria-label') ?? trim($head->text()));
-        self::assertSame(['#', 'Name', 'Puzzle', 'Details', 'Date', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
+        self::assertSame(['#', 'Name', 'Puzzle', 'Date', 'Details', 'Applause and comments', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
 
         $rows = $table->filter('tr.times-row');
         self::assertGreaterThan(0, $rows->count());
         $rows->each(static function (Crawler $row) use ($heads): void {
             self::assertCount(count($heads), $row->filter('[role="cell"]'));
+            // The date never gives way: the first in its line, in every row
+            self::assertCount(1, $row->filter('.times-under > .times-date:first-child time[datetime]'));
         });
     }
 

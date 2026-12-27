@@ -8,7 +8,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
 ## Back on the web (`.claude/rules/frontend.md` "Turbo Configuration", 2026-12-24)
-- [ ] Swipe back and forward in Safari on a real iPhone **on the sandbox** (production has it off, `docs/features/feature_flags.md` "Back on the web"), on a long list: the page before comes at the old place, nothing flashes and nothing slides in twice. Then remove the switch
+- [ ] After 28 February 2027: Back to and from the pages of online events is still a full page load that starts at the top (`links-as-before`). `loadsInFull`, `address`, `loading` and the `turbo:before-render` listener in `assets/back_in_place.js` go, and `testBackFromAndToAPageOfAnOnlineEventLoadsThePageInFull` in `BackOnTheWebTest`
 - [ ] Step 2: keep a copy of the lists for Back like the apps do (`NativeSnapshotPolicy`, `native_page_cache.js`), so nothing waits for the server. Open: the unread counts of the web's header stand outside the `<main>` that is refreshed; copies have to go on signing out, on another account and after a saved form (that code runs in the apps only); no copy after a form or older than 10 minutes
 - [ ] Home's feed on the web waits for step 2, on purpose: loaded again it is another page than the one that was left - what came meanwhile stands on top (the open page keeps it behind "N new"), the line "since your last visit" has moved, a session can have become one card. To land at the old card the server would have to give the feed as of the old moment, so a copy like in the apps is the way
 - [ ] Two lists still come back with their first rows only: the puzzles of an event collection and the questions about a puzzle (frame in frame, `event_collection/_cards.html.twig`, `puzzle_qa/_list_rows.html.twig`)
@@ -22,6 +22,8 @@ that would otherwise be forgotten. Newest section on top.
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey
 - [ ] The same header with VoiceOver and TalkBack: name, code, "Member" (also with large letters, where it is not seen), the list behind the dots, the tabs
+- [ ] The profile with the small header (2026-12-27) on both phones: from tab to tab nothing in the header moves; Share opens the phone's own sheet; the tier,
+      place and karma are easy to hit (48 px on Android)
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
@@ -2406,11 +2408,9 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] If the filtered karma list (a kind or the last 12 months, ~110 ms on the dev copy) gets slow on production, store
   per-kind totals next to `player.karma` instead of deriving them per request.
 - [ ] lily.srv: add the `recalculate-karma` cron row (in `docs/features/karma.md`).
-## Progression on the profile header and navbar (`docs/features/player-header.md` "Progression", workstream C 2026-10-10)
+## Progression on the profile and in the navbar (`docs/features/player-header.md`, workstream C 2026-10-10)
 
-- [ ] Karma chip in the header's chip row (teal `.player-chip-karma`, only when > 0) - the slot is marked in
-  `templates/components/PlayerHeader.html.twig`, needs `player.karma` on the `byId()` row (workstream F)
-- [ ] Point the tier chip, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
+- [ ] Point the tier under the profile's tabs, the ring's visitor link and the cards' "?" links to the "How it works" hub once it exists
   (today `methodology` / `xp_explainer`)
 - [ ] Pinning achievements in the showcase (today: highest tier first, newest first within a tier)
 - [ ] Player profile at 320 px: the page is 5 px too wide - measured on a static render (no JS), the chart card's
@@ -2586,9 +2586,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       puzzles solved solo with a time in the last 2 years (MspRatingCalculator::getProgress) - rename it (e.g.
       'Different puzzles') and explain what counts (repeats, other piece counts and pair/team results don't), all 6
       locales. Promised to Destanie (MSP #268, follow-up F113).
-- [ ] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
+- [x] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
       past, upcoming) instead of TomSelect's text score, and fix the option row that breaks when the highlighted name
-      wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15).
+      wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15). The row was the series'
+      name above its dates, whole since 2026-12-19 (#1063); the order 2026-12-27.
 - [x] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
       show the existing puzzle(s) and ask, and keep the EAN for a different puzzle. Multiscan 2026-12-09, the add form
       2026-12-19 (`docs/features/barcode-scanner/shared-barcodes.md`). Promised to Lior (MSP #282, follow-up F124) and
@@ -2715,7 +2716,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Android build is out.
 - [x] iPhone app: the tab bar is easier to see for people with impaired sight - a coral border around the active tab and a
       whiter bar (Jan's pick 2026-12-15, for 1.1.0: [native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar
-      contrast"). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+      look"; since 1.3.1 for whoever has Increase Contrast or Reduce Transparency on). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+- [ ] iPhone app, iOS 26.1 with Reduce Motion: the selected tab's coral is missing for up to four frames when the page under the
+      bar jumps from dark to white during a tap ([native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar look";
+      iOS 27.2 does not do it). Also there: a look at the bar on a real iPhone, and with VoiceOver's own voice.
 - [ ] Android app: the same question for its tab bar - the pink tile behind the active tab has 1.2:1 against the white bar
       (Jan 2026-12-15: separately, it does not block iOS).
 - [x] Moderators earn karma for time verifications (a decision on a suspicious time), like for other moderator

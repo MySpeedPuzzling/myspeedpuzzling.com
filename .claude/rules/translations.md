@@ -45,6 +45,8 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - **"Spot"**, never "place", for a person's seat at an event, in a round, pair or team (registration, waitlists, claims; Jan
   2026-12-27) - "place" is the ranking ("the place in that round"), a seat at a table, a town or venue, and the position in a
   waitlist. English only: the other languages keep the word they have.
+- **The skill tier has one name** (docs/design-system/decisions/puzzles-and-results.md, `pline`): fr "niveau de compétence", es "nivel de habilidad", cs "úroveň
+  dovedností"; where it must be short "Compétence", "Habilidad", "Dovednost". Never "niveau", "nivel", "úroveň" alone: that is the XP level.
 - **Leagues** (`league*` blocks, leagues.md): people read team, player, week (or **round** - a league's own word for one date, its texts in `league_round.*`, league-divisions.md; event rounds stay "nights"), night, league, division, **side** (a team-of-teams group - never "group" except the wizard's "Do teams play in different groups?") - never "edition", "leg", "entrant", "standing" or "rival" (the one exemption: the wizard card's "… add up to a final standing"). "The ticketing export", never a vendor's name.
 - The puzzle code field is called **Brand code** in every locale (catalogue.md, puzzle names and codes).
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).

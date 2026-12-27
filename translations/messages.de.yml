@@ -9252,6 +9252,9 @@ player_header:
     no_tier_yet: "Noch keine Stufe"
     no_tier_yet_title: "Noch nicht genug Ergebnisse mit %pieces% Teilen für eine Stufe"
     tier_locked_title: "Stufen sind für Mitglieder"
+    tier_locked: "Für Mitglieder"
+    tier_among: "Unter den besten %percent%"
+    karma: "Karma"
     more_actions: "Weitere Aktionen"
     compare: "Zum Vergleich hinzufügen"
     compare_open: "Vergleich öffnen"
@@ -11389,7 +11392,6 @@ karma:
         direct_edit: "%count% Bearbeitung|%count% Bearbeitungen"
         merge_request: "%count% zusammengeführtes Duplikat|%count% zusammengeführte Duplikate"
         puzzle_added: "%count% neues Puzzle|%count% neue Puzzles"
-    chip: "%karma% Karma"
     chip_title: "Karma: angenommene Beiträge zur Puzzle-Datenbank"
     infinite_title: "Unendliches Karma - danke für alles, was du für MySpeedPuzzling tust"
     explainer:
@@ -11561,7 +11563,6 @@ pieces_filter:
 
 player_progress:
     how_it_works: "So funktioniert's"
-    msp_chip: "#%rank% MSP Rating"
     msp_chip_title: "Platz %rank% in der MSP Rating Rangliste (%pieces% Teile)"
     ring_label: "Level %level%, %xp% XP. So funktionieren Level"
     ring_label_own: "Level %level%, %xp% XP. Woher deine XP kamen"
@@ -26785,6 +26786,7 @@ result_row:
         when: "Wann"
         puzzle: "Puzzle"
         details: "Details"
+        social: "Applaus und Kommentare"
         place: "Platz"
         date: "Datum"
         time: "Zeit"

@@ -355,7 +355,7 @@ free_trial_started:
         <p>Tout ce qu'ont les membres est débloqué pour vous jusqu'au <b>%trialEndsAt%</b>. Sans carte, rien à résilier - il se termine tout seul.</p>
         <p>Par où commencer :</p>
         <ul>
-            <li><a href="%profileUrl%">Analyses sur votre profil</a> - votre niveau, la difficulté des puzzles et les prévisions de temps</li>
+            <li><a href="%profileUrl%">Analyses sur votre profil</a> - votre niveau de compétence, la difficulté des puzzles et les prévisions de temps</li>
             <li><a href="%statisticsUrl%">Statistiques et graphiques détaillés</a> - l'évolution de vos temps</li>
             <li><a href="%pickerUrl%">Que faire comme prochain puzzle ?</a> - avec les filtres réservés aux membres</li>
             <li><a href="%collectionsUrl%">Vos propres collections</a> - avec vos temps et prévisions</li>

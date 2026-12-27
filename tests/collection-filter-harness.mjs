@@ -896,13 +896,7 @@ const scenarios = {
         await settle();
         result.fifty = facts();
 
-        // Back: as many rows as were shown on that history entry - with the switch of back_in_place.js
-        window.sessionStorage.clear();
-        await mount(names, { steps: true });
-        tap('showMore');
-        await mount(names, { steps: true });
-        result.backWithoutTheSwitch = facts().rows;
-        document.documentElement.toggleAttribute('data-back-in-place', true);
+        // Back: as many rows as were shown on that history entry
         window.sessionStorage.clear();
         await mount(names, { steps: true });
         tap('showMore');
@@ -924,7 +918,6 @@ const scenarios = {
         tap('showMore');
         await mount(names, { steps: true, query: window.location.search });
         result.backToTheFilteredRows = facts();
-        document.documentElement.toggleAttribute('data-back-in-place', false);
 
         return result;
     },

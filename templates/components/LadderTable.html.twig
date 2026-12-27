@@ -46,7 +46,7 @@
     {% if items is not empty %}
     <div class="times-list times-list-puzzles mt-3 mb-3">
         <table class="times-table" role="table" style="--times-digits: {{ this.totalCount|plain_number|length }}"{% if full_board %} data-controller="times-board" data-times-board-nothing-more-value="{{ 'leaderboards.nothing_more'|trans }}"{% endif %}>
-            {{ include('times/_head.html.twig', {explains: items|length > 1, puzzle: true}, with_context = false) }}
+            {{ include('times/_head.html.twig', {explains: items|length > 1, puzzle: true, social: true}, with_context = false) }}
 
             <tbody role="rowgroup"{% if full_board %} id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ROWS_ID') }}"{% endif %}>
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}

@@ -355,7 +355,7 @@ free_trial_started:
         <p>Do <b>%trialEndsAt%</b> máš odemčeno všechno, co mají členové. Bez karty, nic se neruší - skončí samo.</p>
         <p>Kam se podívat nejdřív:</p>
         <ul>
-            <li><a href="%profileUrl%">Přehledy na tvém profilu</a> - tvoje výkonnostní úroveň, obtížnost puzzle a předpovědi časů</li>
+            <li><a href="%profileUrl%">Přehledy na tvém profilu</a> - tvoje úroveň dovedností, obtížnost puzzle a předpovědi časů</li>
             <li><a href="%statisticsUrl%">Podrobné statistiky a grafy</a> - jak se tvoje časy vyvíjejí</li>
             <li><a href="%pickerUrl%">Co mám skládat příště?</a> - s filtry pro členy</li>
             <li><a href="%collectionsUrl%">Vlastní sbírky</a> - s tvými časy a předpověďmi</li>

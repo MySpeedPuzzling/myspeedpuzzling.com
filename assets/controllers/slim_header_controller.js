@@ -6,7 +6,7 @@ const COMPUTER = '(min-width: 992px)';
 const HIGH_ENOUGH = '(min-height: 26em)';
 
 /**
- * The small header of the player pages (components/PlayerHeader.html.twig `slim`, _player-header-slim.scss) while the page
+ * The small header of the player pages (components/PlayerHeader.html.twig, _player-header-slim.scss) while the page
  * scrolls. It is in the page once, so there is one ⋯ and one row of tabs to reach.
  *
  * - Below 992 px CSS alone keeps it under the site's header. `is-stuck` only says that it stands there: the Android app's bar

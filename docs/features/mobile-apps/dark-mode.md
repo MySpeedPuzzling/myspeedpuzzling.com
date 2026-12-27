@@ -133,6 +133,9 @@ Names become final when the first 1.4.0 build goes to testers; then `NativeContr
 While a page is still loading, rule 2 does not count yet: the shell keeps the ground of the look it expects, from the setting it
 stored last. A dark app then never blinks white between two dark pages, and an online event page starts light at once.
 
+**Each phone remembers its own choice** (Jan, 2026-12-27), never the player's account: it is known before the first page loads, and
+a guest has it too. On the website the same per browser.
+
 The shell stores the setting, not the look, so `auto` follows the phone also at the next launch. It tells the web view the same
 look, so the page's own `prefers-color-scheme` and the bars cannot disagree.
 
@@ -142,10 +145,8 @@ Open points:
   shell repaints the bars once.
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
-- **A guest, or a player on two phones:** is the choice kept per phone or on the account? Per phone is simpler and is known
-  before the first page. For the design session and Jan.
-- Which addresses get `look: "light"`: the pages with `links-as-before` in `base.html.twig`, `live_results/_layout.html.twig` and
-  `online_broadcast_seat/page.html.twig`. The list has to come from the same place as that class, with a test that keeps both equal.
+- **Which addresses get `look: "light"`:** the pages with the body class `links-as-before`. The design session moves that decision
+  into one PHP class, which the templates and the path configuration both ask, with a test that keeps them equal. No second list.
 
 ## Order
 

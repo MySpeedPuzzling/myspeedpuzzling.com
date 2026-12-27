@@ -141,6 +141,11 @@ The shell stores the setting, not the look, so `auto` follows the phone also at 
 look, so the page's own `prefers-color-scheme` and the bars cannot disagree. **Provisional until tried on both platforms:** can one web
 view change its answer per screen, without being made again? If not, the page takes its look from something the shell writes into it.
 
+**An app already out never gets a dark page.** The server decides it on the first request: `PlatformDetector::hasBridgeComponent('appearance')`
+(Twig `native_bridge_component()`) reads the list in the user agent. Both shells register their components at launch, before any web
+view exists, and give every web view the same user agent: tabs, sheets, the native requests and the "temporarily limited" page. No
+version number and no answer from the page's JavaScript is needed.
+
 **Switched off means not advertised.** A registered component is in the user agent, and the site would turn dark for it. So it is
 registered only in a build with its own flag (as `store-subscription`), and no tester build has the flag before the walk is done.
 
@@ -152,6 +157,15 @@ Open points:
   as it is in front.
 - **Which addresses get `look: "light"`:** the pages with the body class `links-as-before`. The design session moves that decision
   into one PHP class, which the templates and the path configuration both ask, with a test that keeps them equal. No second list.
+
+## Checklist for 1.4.0
+
+- [ ] Online event pages: light bars and no dark flash, also on the way in and on Back
+- [ ] Studio walks compete and Stage in a test build with the dark look, before the review
+- [ ] iPhone, dark: the plate behind the tab bar's glass at 75 % instead of 65 %. Computed only (at 65 % the idle icons over a white
+      picture fall under 3:1), so measure it in the first test build
+- [ ] The logo needs a second picture for dark (top bar, launch, loading). That is Jan's to decide first; the logo stays as it is until then
+- [ ] An app without the component, 1.3.0 and 1.3.1 included, gets the light site and no switch
 
 ## Order
 

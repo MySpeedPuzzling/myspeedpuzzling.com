@@ -34,6 +34,7 @@ final class DeskMenuScriptTest extends TestCase
     public function testAMouseOpensByRestingAndHasTimeToReachTheMenu(): void
     {
         self::assertSame(['before' => 'none', 'after' => 'more'], self::$facts['aMouseRests']);
+        self::assertSame(['still' => 'none', 'moved' => 'more'], self::$facts['aPageUnderAMouseAtRest'], 'Back from the keyboard with the mouse on a word opens nothing');
         self::assertSame(['after' => 'none'], self::$facts['aMouseCrosses'], 'Only crossing the bar opens nothing');
         self::assertSame(['between' => 'more', 'inMenu' => 'more', 'justLeft' => 'more', 'after' => 'none'], self::$facts['theWayFromTheWordToItsMenu']);
     }

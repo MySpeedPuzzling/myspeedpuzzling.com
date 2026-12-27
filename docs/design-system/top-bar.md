@@ -38,8 +38,9 @@ A guest: … More · search · the globe with the language · Sign in · Create 
 
 ## How a menu opens
 
-- On hover after 200 ms, gone 500 ms after the mouse left the word and its menu; at once from one menu to the next. A click
-  opens and closes as well, so a finger and a trackpad work the same.
+- On hover after 200 ms, gone 500 ms after the mouse left the word and its menu; the next word's menu takes its place after the
+  same 200 ms. Only once the mouse has moved on this page: Back from the keyboard opens nothing. A click opens and closes as
+  well, so a finger and a trackpad work the same.
 - **Keyboard:** the word is a button (`aria-expanded`, `aria-controls`), its panel stands right behind it, so Tab goes on into
   the lines. Escape closes and gives the focus back to the word.
 - One thing open at a time, the bell's list included. Leaving the page closes it, and it is closed on Back.

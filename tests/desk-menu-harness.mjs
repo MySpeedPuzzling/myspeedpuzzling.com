@@ -34,7 +34,7 @@ let fits = 0;
 
 const $ = (id) => window.document.getElementById(id);
 
-async function freshPage() {
+async function freshPage({ moved = true } = {}) {
     application?.stop();
     window?.close();
     clock.reset();
@@ -58,6 +58,10 @@ async function freshPage() {
     application.handleError = (error) => { throw error; };
     application.register('desk-menu', DeskMenuController);
     await application.start();
+
+    if (moved) {
+        pointer('pointermove', 'field', 'mouse', true);
+    }
 }
 
 const opened = () => ['more', 'me'].filter((id) => $(`desk-${id}`).classList.contains('is-open') && $(`word-${id}`).getAttribute('aria-expanded') === 'true').join() || 'none';
@@ -82,6 +86,16 @@ const scenarios = {
         await clock.advance(2);
 
         return { before, after: opened() };
+    },
+    async aPageUnderAMouseAtRest() {
+        await freshPage({ moved: false });
+        enter('word-more');
+        await clock.advance(1000);
+        const still = opened();
+        pointer('pointermove', 'word-more', 'mouse', true);
+        await clock.advance(201);
+
+        return { still, moved: opened() };
     },
     async aMouseCrosses() {
         enter('word-more');

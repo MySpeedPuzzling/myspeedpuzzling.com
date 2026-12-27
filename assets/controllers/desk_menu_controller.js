@@ -13,6 +13,7 @@ const COMPUTER = '(min-width: 992px)';
  *
  * - A mouse opens by resting on the word and closes a moment after it left the word and the menu; a click opens and
  *   keeps it open, a second one closes it, and then the word stays quiet until the mouse has left it.
+ * - A page that comes under a mouse at rest (Back from the keyboard) opens nothing: the mouse has to move first.
  * - A finger or a pen only taps. A keyboard: Enter or Space, the arrows inside, Tab through and out, Escape.
  * - One thing is open at a time: also the bell's list and the search close a menu, and a menu closes the bell's list.
  *
@@ -26,10 +27,12 @@ export default class extends Controller {
         this.open = null;
         this.held = false;
         this.quiet = null;
+        this.moved = false;
         this.events = new AbortController();
         const { signal } = this.events;
 
         document.addEventListener('pointerdown', (event) => this.isInside(event.target) || this.close(), { signal });
+        document.addEventListener('pointermove', (event) => this.firstMove(event), { signal, once: true, passive: true });
         // The search field, a window, the page: wherever the keyboard goes
         document.addEventListener('focusin', (event) => this.isInside(event.target) || this.close(), { signal });
         document.addEventListener('keydown', (event) => this.pressed(event), { signal });
@@ -46,8 +49,18 @@ export default class extends Controller {
         this.events.abort();
     }
 
+    /** `pointerenter` comes before it, so the word under the first move is entered here */
+    firstMove(event) {
+        this.moved = true;
+        const under = [...this.wordTargets, ...this.panelTargets].find((element) => element.contains(event.target));
+
+        if (under !== undefined) {
+            this.enter({ pointerType: event.pointerType, currentTarget: under });
+        }
+    }
+
     enter(event) {
-        if (event.pointerType !== 'mouse') {
+        if (event.pointerType !== 'mouse' || !this.moved) {
             return;
         }
 

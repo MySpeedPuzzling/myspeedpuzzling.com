@@ -751,7 +751,7 @@ final class AddFormListsScriptTest extends TestCase
      */
     public function testTypingKeepsTheServersOrderOfEvents(): void
     {
-        $option = static fn (string $value, string $name): array => ['value' => $value, 'text' => "<div>{$name}</div>", 'keywords' => $name];
+        $option = static fn (string $value, string $name): array => ['value' => $value, 'text' => $name, 'keywords' => $name];
 
         $facts = $this->scenario([
             'name' => 'competition-typed',

@@ -193,11 +193,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** reason not recorded. We had suggested six and the rest in "Filters", because on a phone the row slides a
   long way. Until the reason is known, ask before you shorten another row of filters.
 
-### The search moves up while you type (`srch`, 25 December, on trial)
+### The search moves up while you type (`srch`, `srchok`, 27 December, live)
 
 - **What:** on a phone the field goes to the top of the screen, so the first results are seen above the keyboard.
-- **Why this one:** ours. **Lost:** the page moves once. It is tried on a real iPhone and a real Android phone before
-  everybody gets it.
+- **The problem:** the keyboard covers half of the screen, so you typed and did not see what you found.
+- **Why this one:** ours. First only admins had it, to try it on real phones. Jan tried it and said "Good, for everybody".
+- **Lost:** the page moves once. The pages of online events wait until their events of February 2027 are over.
 
 ## Forms
 

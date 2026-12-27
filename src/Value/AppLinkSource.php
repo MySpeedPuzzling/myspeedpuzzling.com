@@ -11,6 +11,7 @@ namespace SpeedPuzzling\Web\Value;
 enum AppLinkSource: string
 {
     case Footer = 'footer';
+    case Menu = 'menu';
     case AppPage = 'app_page';
     case Newsletter = 'newsletter';
     case Email = 'email';

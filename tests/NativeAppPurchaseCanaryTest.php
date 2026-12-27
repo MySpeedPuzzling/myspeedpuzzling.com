@@ -132,6 +132,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'membership/_free_trial_offer.html.twig' => 'included by membership.html.twig only',
         'membership/_plan_switch.html.twig' => 'included by membership.html.twig only',
         'membership/_free_trial_start_form.html.twig' => 'every include sits behind is_web() (membership page, members modal, Insights lock, offer modal)',
+        'desk_bar/_me.html.twig' => 'base.html.twig renders the computer\'s top bar under is_web() only (DeskBarTest)',
         '_footer.html.twig' => 'base.html.twig renders the footer under is_web() only',
         'native/_menu_items.html.twig' => 'the apps\' menu links a member (only) to their status page, membership/native.html.twig',
         'native/more.html.twig' => 'the apps\' More page links a member (only) to their status page, membership/native.html.twig (NativeMorePageTest)',
@@ -506,7 +507,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
         self::assertGreaterThan(0, $crawler->filter('#membersExclusiveModal a[href="/en/membership"], #membersExclusiveModal form[action="/en/membership/start-free-trial"]')->count(), 'control: the web modal offers membership');
-        self::assertCount(1, $crawler->filter('a[href="/en/referral-program"]'), 'control: the web menu has the referral program');
+        self::assertCount(2, $crawler->filter('a[href="/en/referral-program"]'), 'control: the web menus (phones, computer) have the referral program');
 
         $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();

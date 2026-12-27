@@ -40,6 +40,16 @@
   "notifications_finishes": "通知、新しい完成記録"
 "navigation":
   "home": "ホーム"
+"top_bar":
+  "label": "メインメニュー"
+  "your_puzzling": "あなたの記録"
+  "your_puzzles": "あなたのパズル"
+  "account": "アカウント"
+  "help": "ヘルプ"
+  "take_part": "参加する"
+  "next": "次は何を？"
+  "referrals": "紹介"
+
 "footer":
   "created_with_love": "%simona%と%jan%によってパズルとコードへの愛を込めて作成されました"
   "tagline": "MySpeedPuzzlingは世界最大のスピードパズルプラットフォームであり、ジグソーパズルのタイムトラッカーです。"

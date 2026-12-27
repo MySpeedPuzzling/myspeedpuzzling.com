@@ -45,7 +45,7 @@ final class ApiUsageControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Falls back to the player's own usage, where the foreign token's requests are not
         self::assertStringNotContainsString('Not yours', $crawler->filter('body')->text());
-        self::assertStringNotContainsString('99', $crawler->filter('body')->text());
+        self::assertStringNotContainsString('99', $crawler->filter('#main-content')->text());
     }
 
     public function testAnOwnAppShowsItsUsageOverAllUsers(): void

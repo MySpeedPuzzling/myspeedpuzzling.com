@@ -1,0 +1,28 @@
+{#
+    One group of a menu of the computer's top bar (docs/design-system/top-bar.md): its heading and its lines.
+    Line: {href, icon (own_icon name or a `bi-…` glyph), label, current (bool: this page), new (bool), pill (words),
+    attributes ({name: value}; '' = only the name), hidden (bool: not for this person)}
+#}
+{% macro group(heading, lines) -%}
+    {%- set shown = lines|filter(line => not (line.hidden ?? false)) -%}
+    <h2 class="desk-menu-head">{{ heading }}</h2>
+    <ul class="desk-menu-lines">
+        {%- for line in shown -%}
+            <li><a class="desk-menu-line" href="{{ line.href }}"{{ line.current|default(false) ? ' aria-current="page"' }}{% for name, value in line.attributes|default({}) %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>
+                {{- include('_icon_named.html.twig', {name: line.icon}, with_context = false) -}}
+                <span>{{ line.label }}</span>
+                {%- if line.new|default(false) %}{{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% elseif line.pill|default(null) %}{{ include('_label.html.twig', {label: line.pill}, with_context = false) }}{% endif -%}
+            </a></li>
+        {%- endfor -%}
+    </ul>
+{%- endmacro %}
+
+{# The word of a menu, a button; its panel (`desk-<name>`) stands right after it, so Tab goes on into it #}
+{% macro toggle(name, class, inner, lit = false, label = null) -%}
+    <button type="button" class="{{ class }}" aria-expanded="false" aria-controls="desk-{{ name }}"{{ lit ? ' aria-current="true"' }}{% if label is not null %} aria-label="{{ label }}" title="{{ label }}"{% endif %} data-desk-menu-target="word" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave desk-menu#toggle">{{ inner }}</button>
+{%- endmacro %}
+
+{# The panel around a menu, `place`: where it stands to its word (desk_menu_controller.js `place()`) #}
+{% macro panel(name, inner, place = 'start', attributes = {}) -%}
+    <div class="desk-panel" id="desk-{{ name }}" data-desk-menu-target="panel" data-desk-menu-place="{{ place }}" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave click->desk-menu#chosen"{% for key, value in attributes %} {{ key }}="{{ value }}"{% endfor %}><div class="desk-panel-box">{{ inner }}</div></div>
+{%- endmacro %}

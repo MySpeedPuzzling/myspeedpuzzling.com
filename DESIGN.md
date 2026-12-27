@@ -316,6 +316,10 @@ a coral edge. *Sister pages* are tabs, *less of a list* is a filter, *many optio
 **The Tabs Rule.** A tab leads to a sister page: dark words, a coral line under the open one, no icons. What shows the *same* page in
 another way is the switch, right over what it changes; the two never look alike. → [switches-and-tabs.md](docs/design-system/switches-and-tabs.md#tabs)
 
+**The Top Bar Rule.** On a computer the site's sections are words with an icon, everything of yours is in *Me* and the rest in *More*. Both
+open on hover and on a click, never as a panel from the side, and the open page has its word lit.
+→ [top-bar.md](docs/design-system/top-bar.md)
+
 **The Filter Rule.** The same everywhere: search on top, under it one row of pills, "Filters" first, the order at the right of the count.
 A pill with a value is tinted and says it. Kept on Back, empty on a fresh visit. → [filters.md](docs/design-system/filters.md)
 

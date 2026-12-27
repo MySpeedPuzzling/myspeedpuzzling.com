@@ -1,0 +1,66 @@
+{#
+    The computer's top bar, its left half: the words of the site and More (docs/design-system/top-bar.md). From 992 px and
+    on the web only - phones, tablets and the apps keep the header around it (base.html.twig includes this behind is_web()).
+#}
+{%- import 'desk_bar/_macros.html.twig' as desk -%}
+{%- set lit = desk_bar_word() -%}
+{%- set guest = logged_user.profile is null -%}
+<nav class="desk-only desk-words" aria-label="{{ 'top_bar.label'|trans }}">
+    {%- for word in [
+        {name: 'home', route: 'hub', icon: 'home', label: 'native_app.titles.home'},
+        {name: 'puzzles', route: 'puzzles', icon: 'puzzle', label: 'native_app.titles.puzzles'},
+        {name: 'marketplace', route: 'marketplace', icon: 'offer', label: 'marketplace.title'},
+        {name: 'community', route: 'players', icon: 'team', label: 'menu.community'},
+        {name: 'leaderboards', route: 'msp_rating_ladder', icon: 'place', label: 'menu.ladder'},
+        {name: 'events', route: 'events', icon: 'event', label: 'menu.events'},
+    ] -%}
+        <a class="desk-word" href="{{ path(word.route) }}"{% if lit == word.name %} aria-current="{{ currentRoute == word.route ? 'page' : 'true' }}"{% endif %}>{{ own_icon(word.icon, lit == word.name ? 'on' : 'line') }}<span>{{ word.label|trans }}</span></a>
+    {%- endfor -%}
+
+    {%- set more_word -%}
+        {{ own_icon('lines', lit == 'more' ? 'on' : 'line') }}<span>{{ 'native_chrome.more.title'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></span>
+    {%- endset -%}
+    {{- desk.toggle('more', 'desk-word', more_word, lit == 'more') -}}
+    {%- set more -%}
+        <div class="desk-menu-columns desk-menu-columns--3">
+            <div>
+                {{- desk.group('footer.column.discover'|trans, [
+                    {href: path('puzzle_picker'), icon: 'next', label: 'top_bar.next'|trans, current: currentRoute == 'puzzle_picker', hidden: not guest},
+                    {href: path('comparison'), icon: 'compare', label: 'comparison.title'|trans, current: currentRoute == 'comparison', attributes: {rel: 'nofollow'}},
+                    {href: path('partner_finder'), icon: 'pplus', label: 'partner_finder.gate.footer_link'|trans, current: currentRoute == 'partner_finder'},
+                    {href: path('recent_activity'), icon: 'period', label: 'native_app.menu.short.latest_times'|trans, current: currentRoute == 'recent_activity'},
+                    {href: path('puzzle_brands'), icon: 'brand', label: 'footer.group.brands'|trans, current: currentRoute == 'puzzle_brands'},
+                    {href: path('artists'), icon: 'artist', label: 'native_app.menu.short.artists'|trans, current: currentRoute == 'artists'},
+                    {href: path('multiscan'), icon: 'bi-upc-scan', label: 'multiscan.title'|trans, current: currentRoute == 'multiscan', attributes: {rel: 'nofollow'}},
+                ]) -}}
+            </div>
+            <div>
+                {{- desk.group('top_bar.help'|trans, [
+                    {href: path('getting_started'), icon: 'sign', label: 'onboarding.guide.link'|trans, current: currentRoute == 'getting_started'},
+                    {href: path('guides'), icon: 'book', label: 'native_app.menu.short.guides'|trans, current: currentRoute == 'guides'},
+                    {href: path('faq'), icon: 'faq', label: 'menu.faq'|trans, current: currentRoute == 'faq'},
+                    {href: path('contact'), icon: 'help', label: 'support.menu_label'|trans, current: currentRoute == 'contact'},
+                    {href: path('get_app', {from: 'menu'}), icon: 'bi-phone', label: 'footer.get_app'|trans, hidden: not (ios_app_is_public() or android_app_is_public()), attributes: {rel: 'nofollow', 'data-turbo': 'false'}},
+                ]) -}}
+            </div>
+            <div>
+                {{- desk.group('top_bar.take_part'|trans, [
+                    {href: path('membership'), icon: 'gem', label: 'menu.membership'|trans, current: currentRoute == 'membership', hidden: not guest, attributes: {rel: 'nofollow'}},
+                    {href: path('feedback', private_address ? {} : {url: app.request.uri}), icon: 'comment', label: 'menu.feedback'|trans, attributes: {rel: 'nofollow'}|merge(no_analytics|default(false) ? {} : {'data-turbo': 'true'})|merge(guest ? {} : {'data-turbo-frame': 'modal-frame'})},
+                    {href: path('feature_requests'), icon: 'tip', label: 'native_app.menu.rows.feature_requests'|trans, current: currentRoute == 'feature_requests'},
+                    {href: path('puzzles_needing_improvement'), icon: 'wrench', label: 'puzzles_needing_improvement.footer_link'|trans, current: currentRoute == 'puzzles_needing_improvement', attributes: {rel: 'nofollow'}},
+                    {href: path('for_organizers'), icon: 'eplus', label: 'native_app.menu.rows.for_organizers'|trans, current: currentRoute == 'for_organizers'},
+                    {href: path('for_artists'), icon: 'edit', label: 'native_app.menu.rows.for_artists'|trans, current: currentRoute == 'for_artists'},
+                    {href: path('for_developers'), icon: 'code', label: 'native_app.menu.rows.for_developers'|trans, current: currentRoute == 'for_developers'},
+                ]) -}}
+            </div>
+        </div>
+        {%- if not guest -%}
+            <div class="desk-menu-foot">
+                {{- own_icon('world') -}}
+                <ul class="desk-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'desk-language'}) }}</ul>
+            </div>
+        {%- endif -%}
+    {%- endset -%}
+    {{- desk.panel('more', more) -}}
+</nav>

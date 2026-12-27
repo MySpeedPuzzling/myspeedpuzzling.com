@@ -122,6 +122,13 @@ Jan does not type design commands: pick the step by the size of the change and j
 - In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
   under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
+## The computer's top bar (`templates/desk_bar/`, DESIGN.md "The Top Bar Rule", `docs/design-system/top-bar.md`)
+- From 992 px on the web only (`is_web()`): words, More, Me. Phones and apps keep the header around it byte for byte; `html.desk-off`
+  (very large letters) shows that header on a computer too, so its old parts stay in `base.html.twig`.
+- **A new menu line goes into two lists**: `_account_menu_items.html.twig` (phones, apps) and `desk_bar/_me.html.twig` - or a reason in
+  `DeskBarTest`. Which word is lit: `DeskBarWord`.
+- One bell and one message badge per page, only restyled there. An offset from the top is `--header-height`, never a number.
+
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
 address to nobody. Two independent halves:

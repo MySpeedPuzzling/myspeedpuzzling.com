@@ -40,6 +40,16 @@
   "notifications_finishes": "Notificaciones, puzzles recién terminados"
 "navigation":
   "home": "Inicio"
+"top_bar":
+  "label": "Menú principal"
+  "your_puzzling": "Tu actividad"
+  "your_puzzles": "Tus puzles"
+  "account": "Cuenta"
+  "help": "Ayuda"
+  "take_part": "Participa"
+  "next": "¿Y ahora qué?"
+  "referrals": "Referidos"
+
 "footer":
   "created_with_love": "Creado con amor por los puzzles y el código por %simona% y %jan%"
   "tagline": "MySpeedPuzzling es la mayor plataforma de speed puzzling del mundo y el mayor tracker de tiempos de puzzle."

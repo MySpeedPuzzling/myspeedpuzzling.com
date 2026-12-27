@@ -195,11 +195,14 @@ final class ModeratorAccessTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/admin/puzzle-change-requests');
 
-        self::assertCount(1, $crawler->filter('a[href="/admin/puzzle-merge-requests"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/puzzle-approvals"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/time-verification"]'));
+        // The phones' menu and the shield of the computer's top bar
+        foreach (['header .dropdown-menu', '#desk-shield'] as $menu) {
+            foreach (['puzzle-merge-requests', 'puzzle-approvals', 'time-verification', 'artists'] as $queue) {
+                self::assertCount(1, $crawler->filter($menu . ' a[href="/admin/' . $queue . '"]'), $menu . ': ' . $queue);
+            }
+        }
+
         self::assertCount(0, $crawler->filter('a[href="/admin/box-text-mismatches"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/artists"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/moderators"]'));
         self::assertCount(0, $crawler->filter('a[href="/admin/vouchers"]'));
     }

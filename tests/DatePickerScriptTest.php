@@ -107,14 +107,14 @@ final class DatePickerScriptTest extends TestCase
     #[DataProvider('devicesTodays')]
     public function testAFreshResultStartsWithTheDevicesToday(string $zone, string $now, string $server, string $expected): void
     {
-        [$day] = $this->runInNodeRaw(['startingDays' => [['now' => $now, 'server' => $server]]], $zone)['startingDays'];
+        [$day] = $this->startingDays([['now' => $now, 'server' => $server]], $zone);
 
         self::assertSame(['value' => $expected, 'mark' => $expected, 'latest' => null, 'changes' => $server === $expected ? [] : [$expected]], $day);
     }
 
     public function testTheServersDayStaysWhereTheDeviceHasNoSay(): void
     {
-        $results = $this->runInNodeRaw(['startingDays' => [
+        $results = $this->startingDays([
             // Typed, or brought back by the browser: no longer the day the server put in
             ['now' => '2026-10-14T12:00:00Z', 'server' => '15.10.2026', 'value' => '03.10.2026'],
             ['now' => '2026-10-14T12:00:00Z', 'server' => '15.10.2026', 'value' => ''],
@@ -127,12 +127,23 @@ final class DatePickerScriptTest extends TestCase
             ['now' => '2026-10-13T12:00:00Z', 'server' => '15.10.2026'],
             // A fault
             ['now' => '', 'server' => '15.10.2026', 'broken' => true],
-        ]])['startingDays'];
+        ]);
 
-        self::assertIsArray($results);
         self::assertSame(['03.10.2026', '', '15.10.2026', '15.10.2026', '15.10.2026', '15.10.2026', '15.10.2026'], array_column($results, 'value'));
         self::assertSame([null, null, null, '15.10.2026', null, '15.10.2026', null], array_column($results, 'latest'));
         self::assertSame([], array_merge(...array_column($results, 'changes')));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $cases
+     * @return list<array{value: string, mark: null|string, latest: null|string, changes: list<string>}>
+     */
+    private function startingDays(array $cases, string $zone = 'UTC'): array
+    {
+        /** @var list<array{value: string, mark: null|string, latest: null|string, changes: list<string>}> $days */
+        $days = $this->runInNodeRaw(['startingDays' => $cases], $zone)['startingDays'];
+
+        return $days;
     }
 
     /**

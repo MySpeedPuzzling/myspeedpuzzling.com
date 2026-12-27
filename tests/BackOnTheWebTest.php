@@ -220,6 +220,60 @@ final class BackOnTheWebTest extends TestCase
     }
 
     /**
+     * stay_in_place.js: after a change in a window the page is asked for again with the rows that are shown and stays where it
+     * is. A page that came back much shorter goes to the end of its rows, Home to the top. Any other refresh, another request
+     * and the pages of online events are left alone. The address a filter wrote is Turbo's before it starts
+     */
+    public function testAPageRefreshedUnderAWindowStaysInItsPlace(): void
+    {
+        self::assertSame([
+            'stays' => ['/here?search=a', 'page', 'preserve', '[{"of":"results"}]', 900],
+            'shorter' => 4024,
+            'home' => 0,
+            'a frame' => '-',
+            'plain' => ['/here?search=a', 'page', null, '-', 900],
+            'online event' => ['/here?search=a', 'page', null, '-', 900],
+        ], json_decode($this->script(<<<'JS'
+            const { installStayInPlace } = await import('./assets/stay_in_place.js');
+            const base = 'https://example.test';
+            const asked = [];
+            const session = { history, navigator: { currentVisit: null }, refresh: (url, options) => asked.push(options.scroll ?? null) };
+            let list = [{ dataset: { keptRows: '{"of":"results"}' } }];
+            let home = null;
+            doc.querySelectorAll = () => list;
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
+            history.location = new URL(base + '/here');
+            win.location.href = base + '/here?search=a';
+            installStayInPlace(session, win);
+            const run = (options, { left = 900, back = 900, target = doc.documentElement } = {}) => {
+                win.scrollY = left;
+                session.refresh(win.location.href, options);
+                const scroll = asked.at(-1);
+                session.navigator.currentVisit = { action: 'replace', refresh: { scroll } };
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: target });
+                doc.dispatchEvent(request);
+                win.scrollY = back;
+                doc.dispatchEvent(new Event('turbo:load'));
+                return [history.location.href.replace(base, ''), history.restorationIdentifier, scroll, decodeURIComponent(headers['X-Kept-Rows'] ?? '-'), win.scrollY];
+            };
+            const seen = {
+                stays: run({ scroll: 'preserve' }),
+                shorter: run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4],
+            };
+            home = {};
+            seen.home = run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4];
+            home = null;
+            seen['a frame'] = run({ scroll: 'preserve' }, { target: {} })[3];
+            seen.plain = run({});
+            doc.body = body('links-as-before');
+            seen['online event'] = run({ scroll: 'preserve' });
+            process.stdout.write(JSON.stringify(seen));
+            JS), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * kept_for_back.js: what a script had opened (the events page's year of past events) belongs to the history entry - the
      * same page visited anew starts as it always does
      */

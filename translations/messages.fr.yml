@@ -1771,6 +1771,7 @@ competition_referees:
   "time_deleted": "Nous avons supprimé toutes les preuves. Personne ne saura jamais ce qui vient de se passer !"
   "profile_saved": "Modifications du profil sauvegardées !"
   "time_edited": "Les informations modifiées ont été sauvegardées."
+  "time_edited_left_out": "Le résultat n'est plus dans cette liste à cause de votre filtre."
   "player_not_found": "Le joueur que vous avez essayé de trouver n'est pas enregistré chez nous !"
   "puzzle_not_found": "Le puzzle que vous avez essayé de trouver n'existe pas sur notre plateforme !"
   "puzzler_added_to_favorites": "Vous suivez maintenant ce puzzleur."

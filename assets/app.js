@@ -57,6 +57,7 @@ installCursorRoom();
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { installKeptRows } from './kept_rows.js';
+import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -112,6 +113,9 @@ if (!window.isNativeApp) {
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
+
+// A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
+installStayInPlace(Turbo.session);
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.

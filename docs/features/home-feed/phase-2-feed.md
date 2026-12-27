@@ -1576,6 +1576,14 @@ during scrolling", with a thin line of the card behind above it.
   either clip alone holds an animated element wider than the page (without any the page pans), so it cannot tell which
   one the phone needs. Guard: `HomeFeedOneClipTest`.
 
+**One puzzle again and again (2026-12-27).** A session (busy card) of one puzzle only is `cards/_same_puzzle.html.twig`: the quiet
+row (`_row.html.twig` with `times`) with "×N" after the name and the times under each other, each opening its own result.
+- **Data:** `FeedCard::isOnePuzzleAgain()`; still the type `busy` with its `feed-busy-` id ("↑ N new" merges sessions by it), but
+  never a lazy frame. `result()` is its fastest result: the row opens it and shows its applause and comments, read in the
+  page's two statements for finishes, never summed.
+- **Names:** the pair or team only when the same people did every one, else the player alone (`sessionPeople()`).
+- **Tests:** `FeedAssemblerTest`, `HomeFeedGroupSocialTest::testOnePuzzleFinishedAgainAndAgainIsOneRowWithItsTimes`.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

@@ -47,6 +47,9 @@ readonly final class FeedCard
     // allow; a bigger group (a whole event's puzzle) renders its rows inline as before
     public const int LAZY_MAX_ROWS = 300;
 
+    // One puzzle again and again: up to this many times all stand on the card
+    public const int TIMES_SHOWN = 5;
+
     /**
      * @param list<FeedRow> $rows a group card's finishes
      * @param array<string, int|string|bool|null> $extra
@@ -73,7 +76,7 @@ readonly final class FeedCard
     {
         $rows = count($this->rows);
 
-        return in_array($this->type, [self::MORE, self::BUSY, self::PUZZLE_GROUP], true) && $rows >= self::LAZY_MIN_ROWS && $rows <= self::LAZY_MAX_ROWS;
+        return $this->isOnePuzzleAgain() === false && in_array($this->type, [self::MORE, self::BUSY, self::PUZZLE_GROUP], true) && $rows >= self::LAZY_MIN_ROWS && $rows <= self::LAZY_MAX_ROWS;
     }
 
     /**
@@ -163,6 +166,71 @@ readonly final class FeedCard
     public function puzzles(): array
     {
         return self::byPuzzle($this->rows);
+    }
+
+    /**
+     * A session of one puzzle only ("Tree Decorating ×3"): shown as one finish with all its times
+     * (`cards/_same_puzzle.html.twig`), there is nothing to open
+     */
+    public function isOnePuzzleAgain(): bool
+    {
+        return $this->type === self::BUSY && count($this->puzzles()) === 1;
+    }
+
+    /**
+     * The one result the card is about - what it opens, and whose applause and comments it carries: a finish, or the best
+     * time of one puzzle finished again and again. Null for every other card
+     */
+    public function result(): null|FeedRow
+    {
+        return match (true) {
+            $this->type === self::FINISH => $this->row,
+            $this->isOnePuzzleAgain() => $this->puzzles()[0]['rows'][0],
+            default => null,
+        };
+    }
+
+    /**
+     * The times that stand on the card of one puzzle finished again and again, the fastest first. When they are too many
+     * "+N" takes the last one's line, so it never says "+1" in the room of the time it hides
+     *
+     * @return list<FeedRow>
+     */
+    public function timesShown(): array
+    {
+        $rows = $this->puzzles()[0]['rows'] ?? [];
+
+        return count($rows) > self::TIMES_SHOWN ? array_slice($rows, 0, self::TIMES_SHOWN - 1) : $rows;
+    }
+
+    /**
+     * Whom one puzzle finished again and again names: the pair or team when the same people did every one of them, else
+     * the player whose session it is (once alone, once in a pair)
+     *
+     * @return list<FeedMember>
+     */
+    public function sessionPeople(): array
+    {
+        $first = $this->rows[0] ?? null;
+
+        if ($first === null) {
+            return [];
+        }
+
+        $people = static function (FeedRow $row): array {
+            $ids = $row->participantIds;
+            sort($ids);
+
+            return [count($row->members), $ids];
+        };
+
+        foreach ($this->rows as $row) {
+            if ($people($row) !== $people($first)) {
+                return $first->actor !== null ? [$first->actor] : [];
+            }
+        }
+
+        return $first->members !== [] ? $first->members : ($first->actor !== null ? [$first->actor] : []);
     }
 
     /**

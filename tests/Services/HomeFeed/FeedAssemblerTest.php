@@ -150,6 +150,46 @@ final class FeedAssemblerTest extends TestCase
         self::assertSame(1, $card->peopleCount());
     }
 
+    public function testASessionOfOnePuzzleIsAboutItsFastestResultAndHasNothingToOpen(): void
+    {
+        $rows = [
+            self::row(50, 'sharon', 'italy', seconds: 437),
+            self::row(40, 'sharon', 'italy', seconds: 396),
+            self::row(30, 'sharon', 'italy', seconds: null),
+            self::row(20, 'sharon', 'italy', seconds: 614),
+        ];
+        $card = static fn (string $type, array $rows): FeedCard => new FeedCard(type: $type, domId: 'feed-busy', at: new DateTimeImmutable('2026-10-14 11:00:00'), rows: $rows);
+
+        $again = $card(FeedCard::BUSY, $rows);
+        self::assertTrue($again->isOnePuzzleAgain());
+        self::assertFalse($again->opensLater(), 'Its times are on the card, no frame asks for them');
+        self::assertSame($rows[1], $again->result());
+
+        self::assertSame([396, 437, 614, null], array_map(static fn (FeedRow $row): null|int => $row->seconds, $again->timesShown()));
+        // Five all stand there, of six four and "+2" - never "+1"
+        $times = static fn (int $count): array => array_map(static fn (int $minute): FeedRow => self::row($minute, 'sharon', 'italy'), range(1, $count));
+        self::assertCount(5, $card(FeedCard::BUSY, $times(5))->timesShown());
+        self::assertCount(4, $card(FeedCard::BUSY, $times(6))->timesShown());
+
+        // Two puzzles are a session with a list; several people on one puzzle are a puzzle group
+        $mixed = $card(FeedCard::BUSY, [...$rows, self::row(10, 'sharon', 'other')]);
+        self::assertFalse($mixed->isOnePuzzleAgain());
+        self::assertTrue($mixed->opensLater());
+        self::assertNull($mixed->result());
+        self::assertFalse($card(FeedCard::PUZZLE_GROUP, $rows)->isOnePuzzleAgain());
+    }
+
+    public function testASessionOfOnePuzzleNamesThePairOnlyWhenThePairDidEveryOne(): void
+    {
+        $card = static fn (FeedRow ...$rows): FeedCard => new FeedCard(type: FeedCard::BUSY, domId: 'feed-busy', at: new DateTimeImmutable('2026-10-14 11:00:00'), rows: array_values($rows));
+        $names = static fn (FeedCard $card): array => array_map(static fn (FeedMember $member): null|string => $member->playerId, $card->sessionPeople());
+
+        self::assertSame(['sharon', 'pia'], $names($card(self::row(50, 'sharon', with: 'pia'), self::row(40, 'sharon', with: 'pia'), self::row(30, 'sharon', with: 'pia'))));
+        self::assertSame(['sharon'], $names($card(self::row(50, 'sharon', with: 'pia'), self::row(40, 'sharon'), self::row(30, 'sharon', with: 'pia'))));
+        self::assertSame(['sharon'], $names($card(self::row(50, 'sharon', with: 'pia'), self::row(40, 'sharon', with: 'ciara'), self::row(30, 'sharon', with: 'pia'))));
+        self::assertSame(['sharon'], $names($card(self::row(50, 'sharon'), self::row(40, 'sharon'), self::row(30, 'sharon'))));
+    }
+
     public function testAGroupsRowsArePerPlayerInTheOrderOfTheirLatestFinish(): void
     {
         $private = new FeedRow(
@@ -204,7 +244,7 @@ final class FeedAssemblerTest extends TestCase
     /**
      * @param list<string> $photos
      */
-    private static function row(int $minute, string $actor, string $puzzle = 'p', int $weight = FeedWeight::PLAIN, null|FeedFacts $facts = null, null|int $seconds = 3600, array $photos = [], null|string $image = 'puzzle.jpg', string $type = 'solo'): FeedRow
+    private static function row(int $minute, string $actor, string $puzzle = 'p', int $weight = FeedWeight::PLAIN, null|FeedFacts $facts = null, null|int $seconds = 3600, array $photos = [], null|string $image = 'puzzle.jpg', string $type = 'solo', null|string $with = null): FeedRow
     {
         return new FeedRow(
             id: Uuid::uuid7()->toString(),
@@ -214,14 +254,15 @@ final class FeedAssemblerTest extends TestCase
             facts: $facts ?? new FeedFacts(relax: $seconds === null),
             actorId: $actor,
             actor: new FeedMember($actor, 'Name', 'code', null, 'cz', false),
-            participantIds: [$actor],
+            participantIds: $with === null ? [$actor] : [$actor, $with],
             piecesCount: 1000,
             puzzleId: $puzzle,
             puzzleName: 'Puzzle ' . $puzzle,
             puzzleImage: $image,
             timeId: Uuid::uuid7()->toString(),
             seconds: $seconds,
-            puzzlingType: $type,
+            puzzlingType: $with === null ? $type : 'duo',
+            members: $with === null ? [] : [new FeedMember($actor, 'Name', 'code', null, 'cz', false), new FeedMember($with, 'Name', 'code', null, 'cz', false)],
             photos: $photos,
         );
     }

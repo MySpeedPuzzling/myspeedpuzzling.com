@@ -1,0 +1,47 @@
+{#
+    One puzzle finished again and again in one session (a busy card of one puzzle, FeedCard::isOnePuzzleAgain()): the quiet
+    row of a finish (_row.html.twig) with "×3" after the puzzle's name and every time under each other. Nothing to open -
+    "Finished 3 puzzles" over one cover and a list of one line said less in more room (Jan, 2026-12-27).
+
+    The row opens the best time's result, and the applause and comments are that result's own (as in every "×N" row,
+    phase-3-reactions-share.md "Everywhere") - never summed.
+#}
+{% set row = card.result %}
+{% set people = card.sessionPeople %}
+{% set first = card.rows|first %}
+{% set name = player_display_name(first.actor.playerName, first.actor.playerCode) %}
+{% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
+{% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
+{% set rc = row.timeId is not null ? (rc_summaries|default({}))[row.timeId|lower]|default(null) : null %}
+{% set rx_names = people|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode)) %}
+{% set head_end %}
+    <div class="hf-head-end">
+        {{ include('home_feed/_when.html.twig', {at: card.at}) }}
+        {{ include('home_feed/_menu.html.twig', {
+            list: {title: row.puzzleName, picture: row.puzzleImage, pieces: row.piecesCount, brand: row.brandName},
+            card: card,
+            row: first,
+            step: card.reason in ['own', 'followed'] ? null : 'finishes_from',
+            hide_name: card.reason in ['own', 'followed'] ? null : name,
+            open_url: puzzle_path_from_result(row.puzzleId, row.puzzlingType),
+            open_label: 'home_feed.menu.open_puzzle'|trans,
+        }) }}
+    </div>
+{% endset %}
+<article class="hf-card hf-card-row hf-card-busy{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head {{ card.domId }}-people" data-at="{{ card.at|date('U') }}">
+    {{ include('home_feed/cards/_row.html.twig', {head_end: head_end, milestone: false, times: card.puzzles[0].rows, people: people}) }}
+    <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': row.puzzleName}) }}"></a>
+    {% if rx is not null %}
+        {{ include('result_social/_post_footer.html.twig', {
+            time_id: row.timeId,
+            counts: reactions_shown() ? rx : null,
+            mode: viewer_id is null ? 'guest' : (row.involves(viewer_id) ? 'own' : 'react'),
+            inline: false,
+            label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
+            return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
+            comments_url: comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: row.timeId, focus: 'comments'}) : null,
+            comments_count: rc is not null ? rc.count : null,
+            comments_unread: rc is not null ? rc.unread : null,
+        }) }}
+    {% endif %}
+</article>

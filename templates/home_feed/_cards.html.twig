@@ -13,7 +13,7 @@
    rows on open reads its own (group_frame.html.twig) #}
 {% set group_time_ids = [] %}
 {% for card in cards %}
-    {% if card.type in ['puzzle_group', 'busy', 'more'] and not card.opensLater %}
+    {% if card.type in ['puzzle_group', 'busy', 'more'] and not card.opensLater and not card.onePuzzleAgain %}
         {% set group_time_ids = group_time_ids|merge(card.rows|filter(r => r.timeId is not null)|map(r => r.timeId)) %}
     {% endif %}
 {% endfor %}
@@ -23,5 +23,5 @@
 {# The big picture the visitor most likely sees first ("faster than you" may stand above it) #}
 {% set first_moment = first_page ? cards|slice(0, 2)|filter(card => card.moment is not null and card.row.puzzleImage is not null)|first|default(null) : null %}
 {% for card in cards %}
-    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries, position: first_page ? loop.index : null, leads: first_moment is not null and card.domId == first_moment.domId}) }}
+    {{ include('home_feed/cards/' ~ (card.onePuzzleAgain ? '_same_puzzle' : card.type) ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts, rc_summaries: rc_summaries, position: first_page ? loop.index : null, leads: first_moment is not null and card.domId == first_moment.domId}) }}
 {% endfor %}

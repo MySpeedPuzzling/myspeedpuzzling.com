@@ -1860,6 +1860,13 @@ $hf-chips-fade: 28px;
     }
 }
 
+// Several times stand higher than the text beside them: the icons stay right under the text, not under the last time
+@media (min-width: 360px) {
+    .hf-list > .hf-card-row.hf-card-busy > .post-footer {
+        grid-row: 2;
+    }
+}
+
 // The picture keeps its own shape in the middle of the 64 px square
 .hf-line-picture {
     display: flex;
@@ -1915,6 +1922,12 @@ $hf-chips-fade: 28px;
     }
 }
 
+// "×3" after the name: the same puzzle three times
+.hf-line-count {
+    color: $text-soft;
+    white-space: nowrap;
+}
+
 .hf-line-who {
     display: flex;
     flex-wrap: wrap;
@@ -1961,6 +1974,35 @@ $hf-chips-fade: 28px;
         line-height: 1.2;
     }
 
+    // One puzzle finished again and again: the best time as on every row, the others quieter under it
+    .hf-line-times {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: .125rem;
+    }
+
+    .hf-line-time {
+        color: $gray-900;
+        line-height: 1.2;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        + .hf-line-time .hf-time {
+            color: $text-soft;
+            font-size: .875rem;
+            font-weight: $font-weight-normal;
+        }
+    }
+
+    .hf-line-times-rest {
+        color: $text-soft;
+        font-size: .8125rem;
+    }
+
     // "15 min ⋯": the 44 px target hangs out on every side, its dots end where the time ends
     .hf-head-end {
         margin: -.75rem -.875rem -.75rem 0;
@@ -1980,6 +2022,12 @@ $hf-chips-fade: 28px;
         align-items: center;
         gap: .25rem .5rem;
         margin-top: .25rem;
+
+        .hf-line-times {
+            flex-flow: row wrap;
+            align-items: baseline;
+            gap: .125rem .5rem;
+        }
 
         .hf-head-end {
             margin-left: auto;

@@ -1,0 +1,126 @@
+{#
+    The line under the profile's tabs (src/Component/PlayerStanding.php, docs/features/player-header.md): the skill tier is the big one,
+    the place on the MSP Rating ladder and karma stand quiet beside it. Without a tier to show, the first of what is there takes its place.
+    Every part leads to the page that explains it, with the way back here.
+#}
+{% macro number(part) %}
+    {%- if part.medal|default(null) -%}
+        <span class="lb-rank-podium lb-rank-podium-{{ part.medal }}"><span class="visually-hidden">#</span>{{ part.medal }}</span>
+    {%- else -%}
+        {{ part.value }}
+    {%- endif -%}
+    {%- if part.gained|default(0) != 0 and part.since is not null -%}
+        {%- set up = part.gained > 0 %}
+        <span class="player-chip-move {{ up ? 'lb-move-up' : 'lb-move-down' }}"><span aria-hidden="true">{{ up ? '▲' : '▼' }}&nbsp;{{ part.gained|abs|plain_number }}</span><span class="visually-hidden"> {{ ('msp_rating.move.' ~ (up ? 'up' : 'down') ~ '_title')|trans({'%count%': part.gained|abs, '%since%': part.since|events_date('MMMd')}) }}</span></span>
+    {%- endif -%}
+{% endmacro %}
+
+{%- if not this.isHidden -%}
+    {% set back = {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)} %}
+    {% set pieces = constant('SpeedPuzzling\\Web\\Component\\PlayerHeader::TIER_PIECES_COUNT') %}
+    {% set parts = [] %}
+
+    {% if this.tier == 'tier' %}
+        {% set tier_name = player.skillTier.name|lower %}
+        {# "Among the top 15%": what the tier stands for, true for everybody in it - never the player's own share #}
+        {% set parts = parts|merge([{
+            key: 'tier',
+            rank: tier_name,
+            value: ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans,
+            under: this.tierTopPercent is null ? null : 'player_header.tier_among'|trans({'%percent%': (this.tierTopPercent / 100)|format_percent_number}),
+            url: path('methodology', back) ~ '#skill-tier',
+            title: 'player_header.tier_title'|trans({'%pieces%': pieces}),
+        }]) %}
+    {% elseif this.tier == 'no_tier_yet' %}
+        {% set parts = parts|merge([{
+            key: 'tier',
+            rank: 'unknown',
+            value: 'player_header.no_tier_yet'|trans,
+            under: null,
+            quiet: true,
+            url: path('methodology', back) ~ '#skill-tier',
+            title: 'player_header.no_tier_yet_title'|trans({'%pieces%': pieces}),
+        }]) %}
+    {% elseif this.tier == 'locked' %}
+        {% set parts = parts|merge([{
+            key: 'tier',
+            rank: 'locked',
+            value: 'player_header.skill_tier'|trans,
+            under: 'player_header.tier_locked'|trans,
+            quiet: true,
+            url: null,
+            title: 'player_header.tier_locked_title'|trans,
+        }]) %}
+    {% endif %}
+
+    {% if this.mspRatingRank is not null %}
+        {% set parts = parts|merge([{
+            key: 'place',
+            icon: 'place',
+            value: '#' ~ this.mspRatingRank,
+            medal: this.mspRatingRank <= 3 ? this.mspRatingRank : null,
+            gained: this.mspRatingPlacesGained,
+            since: this.mspRatingMoveSince,
+            under: 'ladder.board.msp_rating'|trans,
+            url: path('msp_rating_ladder', back),
+            title: 'player_progress.msp_chip_title'|trans({'%rank%': this.mspRatingRank, '%pieces%': pieces}),
+        }]) %}
+    {% endif %}
+
+    {% if this.hasKarma %}
+        {% set infinite = karma_infinite(player.playerId) %}
+        {% set parts = parts|merge([{
+            key: 'karma',
+            icon: 'thumb',
+            value: infinite ? '∞' : player.karma|plain_number,
+            infinite: infinite,
+            under: 'player_header.karma'|trans,
+            url: path(this.isOwnProfile ? 'karma_history' : 'karma_leaderboard', back),
+            title: (infinite ? 'karma.infinite_title' : 'karma.chip_title')|trans,
+        }]) %}
+    {% endif %}
+
+    {% if parts is not empty %}
+        <div class="player-standing" data-testid="player-standing">
+            {% for part in parts %}
+                {% set tag = part.url is null ? 'button' : 'a' %}
+                <{{ tag }} class="player-standing-part{{ loop.first ? ' player-standing-part--big' }}{{ part.quiet|default(false) ? ' is-quiet' }}" data-testid="standing-{{ part.key }}" title="{{ part.title }}"
+                    {%- if part.url is null %} type="button" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal"{% else %} href="{{ part.url }}" rel="nofollow"{% endif %}>
+                    {% if loop.first %}
+                        <span class="player-standing-sign player-standing-sign--{{ part.key }}"{% if part.rank|default(null) %} style="--player-standing-color: var(--rank-{{ part.rank }})"{% endif %}>
+                            {%- if part.rank|default(null) -%}
+                                <svg class="rank-icon" width="22" height="22" aria-hidden="true"><use href="/rank-icons-sprite.svg#rank-{{ part.rank }}"/></svg>
+                            {%- else -%}
+                                {{ own_icon(part.icon, 'line', 'bi') }}
+                            {%- endif -%}
+                        </span>
+                    {% endif %}
+                    <span class="player-standing-words">
+                        <span class="player-standing-value{{ part.infinite|default(false) ? ' karma-infinite' }}">{{ _self.number(part) }}</span>
+                        {% if part.under is not null %}<span class="player-standing-under">{{ part.under }}</span>{% endif %}
+                    </span>
+                </{{ tag }}>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {# The signs hardly anybody has: the team or a moderator (docs/features/community-moderators.md), and who looks after artist pages #}
+    {% if this.role is not null or player.artistPages is not empty %}
+        <p class="player-signs">
+            {% if this.role is not null %}
+                <span class="player-head-role" title="{{ ('player_header.role_' ~ this.role ~ '_title')|trans }}">{{ include('_icon_named.html.twig', {name: this.role == 'team' ? 'bi-patch-check-fill' : 'shield'}, with_context = false) }} {{ ('player_header.role_' ~ this.role)|trans }}</span>
+            {% endif %}
+            {% if player.artistPages is not empty %}
+                <span data-player-artist-pages>{{ own_icon('artist', 'line', 'bi me-1') -}}
+                    {%- if player.artistPages|length == 1 -%}
+                        {%- set artist_page = player.artistPages|first -%}
+                        <a class="text-reset" href="{{ path('artist_detail', {slug: artist_page.slug}) }}" title="{{ 'artists.header_link_title'|trans({'%name%': artist_page.name}) }}">{{ 'artists.header_link'|trans }}</a>
+                    {%- else -%}
+                        {{ 'artists.header_link'|trans }}:
+                        {%- for artist_page in player.artistPages %} <a class="text-reset" href="{{ path('artist_detail', {slug: artist_page.slug}) }}">{{ artist_page.name }}</a>{{ not loop.last ? ',' }}{% endfor %}
+                    {%- endif -%}
+                </span>
+            {% endif %}
+        </p>
+    {% endif %}
+{%- endif -%}

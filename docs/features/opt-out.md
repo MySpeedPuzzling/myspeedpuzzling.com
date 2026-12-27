@@ -31,7 +31,7 @@ Hides skill tier and MSP Rating ranking. The player is excluded from the MSP Rat
 
 **Affected templates:**
 - `templates/player_profile.html.twig` — hides PlayerSkillProfile and PlayerRatingProfile components (own profile shows explanation message)
-- `templates/components/PlayerHeader.html.twig` — no tier chip at all (not even the members' lock), `PlayerHeader::tierChip()`
+- `templates/components/PlayerStanding.html.twig` — no tier at all (not even the members' lock), `src/Component/PlayerStanding.php`
 - `templates/components/PuzzleTimes.html.twig` — hides skill tier icons in puzzle time listings
 - `templates/components/LadderTable.html.twig` — hides skill tier icons in fastest puzzle tables
 - `templates/added_time_recap.html.twig` — hides ranking and progress sections
@@ -94,7 +94,7 @@ opt-outs.
 
 - **Data keeps counting** - karma is still derived and stored on `player.karma`; switching back shows everything again
 - **Query-level filtering** - `GetXpLeaderboard::karma()` leaves opted-out players out of the karma list (every kind and period)
-- **UI** - `templates/components/PlayerHeader.html.twig`: no karma chip for anybody, owner included;
+- **UI** - `templates/components/PlayerStanding.html.twig`: no karma for anybody, owner included;
   `templates/karma/history.html.twig`: the owner still sees everything, with a "hidden from others" note
 - **Not affected** - review queues and admin pages (moderation context), the owner's own hub / activity / digest lines
 - **Form** - `FeatureSwitchesFormType` (`karma`, on = shown), shown together with the XP switch (karma launches with XP);

@@ -1,6 +1,5 @@
-// The player header on every page but the profile (`:slim="true"`, docs/features/player-header.md "The small header"): one row
-// of 52 px - picture with its ring, name over "#CODE · Member", ⋯ - and the tabs right under it, at every width. It is in the
-// page once. Below 992 px it stays under the site's header while the page scrolls, where the window is high enough; from 992 px it
+// The player header on every page of a player (docs/features/player-header.md "The header"): one row of 52 px - picture with its
+// ring, name over "#CODE · Member", a button, ⋯ - and the tabs right under it, at every width. It is in the page once. Below 992 px it stays under the site's header while the page scrolls, where the window is high enough; from 992 px it
 // becomes the thin bar there once it has scrolled away (slim_header_controller.js: `is-stuck`). Loaded after _player-header.scss and
 // _progression-profile.scss, whose parts it makes smaller.
 
@@ -25,10 +24,6 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         padding-left: 4px; // the ring stands outside the picture
     }
 
-    .player-head-avatar {
-        padding: 0;
-    }
-
     .lb-avatar.lb-avatar-xl {
         width: 44px;
         height: 44px;
@@ -39,7 +34,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
 
         .lb-flag.fi {
             right: -5px;
-            bottom: -2px;
+            bottom: 10px; // above the level's sign
             width: 16px;
             height: 12px;
             line-height: 12px;
@@ -54,6 +49,56 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         line-height: 1.3;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        // Two lines as high as the one, so the tabs stay where they are
+        @mixin two-lines {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            font-size: .9375rem;
+            line-height: 1.1;
+            white-space: normal;
+        }
+
+        @media (max-width: 379.98px) {
+            &.is-long {
+                @include two-lines;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            &.is-longer {
+                @include two-lines;
+            }
+        }
+    }
+
+    // A name in two lines breaks at the same place on every page: where the profile's round button is missing, its room stays free
+    @media (max-width: 767.98px) {
+        .player-head:not(:has(.player-head-actions--profile)) .player-head-name.is-longer {
+            margin-right: calc(44px + .5rem);
+
+            html.platform-android & {
+                margin-right: calc(48px + .5rem);
+            }
+        }
+    }
+
+    @media (max-width: 379.98px) {
+        .player-head:not(:has(.player-head-actions--profile)) .player-head-name.is-long {
+            margin-right: calc(44px + .5rem);
+
+            html.platform-android & {
+                margin-right: calc(48px + .5rem);
+            }
+        }
+    }
+
+    // Beside two buttons on the narrowest phones: the gem alone
+    .player-head-member-word {
+        @media (max-width: 379.98px) {
+            @include visually-hidden;
+        }
     }
 
     .player-head-meta {
@@ -80,16 +125,31 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         }
     }
 
-    .player-head-actions {
-        grid-column: auto;
-        align-self: center;
-        margin: 0;
-    }
-
-    // On a phone in the list of ⋯ only
-    .player-head-favorite {
-        @media (max-width: 767.98px) {
+    // Below 768 px its own button is on the profile only, round and without its word; on the other pages it is in the list of ⋯
+    @media (max-width: 767.98px) {
+        .player-head-favorite {
             display: none;
+        }
+
+        .player-head-actions--profile > .btn {
+            display: inline-flex;
+            flex: none;
+            width: 44px;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 1.125rem;
+
+            html.platform-android & {
+                width: 48px;
+            }
+
+            .bi {
+                margin-right: 0 !important;
+            }
+
+            > span {
+                @include visually-hidden;
+            }
         }
     }
 
@@ -118,6 +178,31 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     --xp-ring-gap: 1.5px;
 
     display: block;
+}
+
+// "Lv 12" on the lower edge of the picture. It takes no room
+.xp-level-tab {
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 5px;
+    border: 2px solid $white;
+    border-radius: 999px;
+    // The band's ink (white text >= 5.1:1 on every band; Level 50 = the gold with dark text)
+    background: var(--xp-level-ink, #{$progress-indigo});
+    color: var(--xp-level-ink-text, #{$white});
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+
+    // The thin bar of a computer has no room under the picture
+    .player-header--slim.is-stuck & {
+        @media (min-width: 992px) {
+            display: none;
+        }
+    }
 }
 
 // Phones and tablets: the header itself stays. Nothing in it changes when it gets there, so nothing can jump
@@ -202,7 +287,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
     }
 }
 
-// Computers: the row of 58 px that the profile and the puzzle page have (.player-bar), made of the same parts. The header keeps
+// Computers: the row of 58 px that the puzzle page has too (.compact-bar), made of the same parts. The header keeps
 // its place in the page meanwhile (its height is set by the script), so nothing under it moves
 @media (min-width: 992px) {
     .player-slim-start {
@@ -274,7 +359,8 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             }
         }
 
-        .player-head-favorite {
+        .player-head-favorite,
+        .player-head-share {
             display: none;
         }
 

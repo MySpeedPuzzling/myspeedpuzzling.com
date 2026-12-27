@@ -9324,6 +9324,9 @@ player_header:
     no_tier_yet: "Pas encore de niveau"
     no_tier_yet_title: "Pas encore assez de résultats en %pieces% pièces pour un niveau"
     tier_locked_title: "Les niveaux sont réservés aux membres"
+    tier_locked: "Pour les membres"
+    tier_among: "Dans le top %percent%"
+    karma: "Karma"
     more_actions: "Plus d’actions"
     compare: "Ajouter à la comparaison"
     compare_open: "Ouvrir la comparaison"
@@ -9331,7 +9334,6 @@ player_header:
 player_progress:
     ring_label: "Niveau %level%, %xp% XP. Comment fonctionnent les niveaux"
     ring_label_own: "Niveau %level%, %xp% XP. D'où viennent vos XP"
-    msp_chip: "#%rank% MSP Rating"
     msp_chip_title: "Rang %rank% au classement MSP Rating (%pieces% pièces)"
     how_it_works: "Comment ça marche"
     showcase:
@@ -11479,7 +11481,6 @@ progression_hub:
     help_label: "Comment fonctionne la progression"
 
 karma:
-    chip: "%karma% karma"
     chip_title: "Karma : contributions acceptées à la base de données de puzzles"
     infinite_title: "Karma infini - merci pour tout ce que vous faites pour MySpeedPuzzling"
     leaderboard:

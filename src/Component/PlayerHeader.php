@@ -4,26 +4,23 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
-use DateTimeImmutable;
-use Psr\Clock\ClockInterface;
-use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\HasExistingConversation;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
-use SpeedPuzzling\Web\Value\MspRatingTimeline;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PlayerHeaderTab;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * The header of every page of one player (docs/features/player-header.md): who it is, what can be done with them and
- * their pages as tabs - in full on the profile, as one small row on the other pages ($slim), or, on the owner's own form
- * and history pages ($compact), a one-line strip.
+ * their pages as tabs, or, on the owner's own form and history pages ($compact), a one-line strip.
  */
 #[AsTwigComponent]
 final class PlayerHeader
 {
+    /** The size the skill tier and the MSP Rating are of */
     public const int TIER_PIECES_COUNT = 500;
 
     public null|PlayerProfile $player = null;
@@ -37,15 +34,6 @@ final class PlayerHeader
     /** The owner's form and history pages: a one-line strip instead of the header */
     public bool $compact = false;
 
-    /**
-     * Every page but the profile: one small row (picture, name, #CODE, Member, ⋯) and the tabs, which stays in sight while
-     * the page scrolls. The chips, the other signs and the big buttons are on the profile.
-     */
-    public bool $slim = false;
-
-    /** The page has a coral button of its own ("Add a time", "Reveal them"): one per screen, so the header's Share is the white one */
-    public bool $pageHasCoralButton = false;
-
     /** The player's name is the page's <h1> - on the pages without one of their own */
     public bool $heading = false;
 
@@ -56,8 +44,11 @@ final class PlayerHeader
 
     public bool $isOwnProfile = false;
 
-    /** Share is a quiet white button: the page has the coral one ($pageHasCoralButton) */
-    public bool $hasQuietShare = false;
+    /** The profile itself, not a page behind it: the one with the owner's Share, and with Follow on a phone too */
+    public bool $isProfile = false;
+
+    /** Classes for a name that needs two lines on a phone (_player-header-slim.scss) */
+    public string $nameLength = '';
 
     /** A private profile this viewer may not see (PrivateProfileAccess decided it in GetPlayerProfile) */
     public bool $isHidden = false;
@@ -76,23 +67,6 @@ final class PlayerHeader
     /** ComparisonSubjectRef::toString() of this player - what the add/remove forms send */
     public null|string $comparisonRef = null;
 
-    /** 'tier' | 'no_tier_yet' | 'locked' | null - see tierChip() */
-    public null|string $tierChip = null;
-
-    /**
-     * The player's place on the MSP Rating ladder, from their profile row (null = not on the ladder, or a hidden
-     * private profile) - the competition chip.
-     */
-    public null|int $mspRatingRank = null;
-
-    /**
-     * Places gained (negative = lost) since the day the ladder's movement compares with - the chip's arrow, null when
-     * there is nothing to compare (new on the ladder, no stored day) (docs/features/msp-rating-history.md)
-     */
-    public null|int $mspRatingPlacesGained = null;
-
-    public null|DateTimeImmutable $mspRatingMoveSince = null;
-
     /**
      * The XP level ring around the avatar (docs/features/xp-levels/launch-2026-10.md): not for a player who opted out
      * of the experience system, nor for a private profile hidden from this viewer.
@@ -102,7 +76,6 @@ final class PlayerHeader
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HasExistingConversation $hasExistingConversation,
-        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -123,7 +96,8 @@ final class PlayerHeader
             return;
         }
 
-        $this->hasQuietShare = $this->isOwnProfile && $this->pageHasCoralButton;
+        $this->isProfile = $this->currentTab === PlayerHeaderTab::Profile && $this->within === false;
+        $this->nameLength = $this->isHidden ? '' : self::nameLength(PlayerDisplayName::of($player->playerName, $player->code));
 
         // A hidden private profile has nothing but its profile page
         if ($this->isHidden === false) {
@@ -150,42 +124,14 @@ final class PlayerHeader
             $this->canMessage = $player->allowDirectMessages
                 || $this->hasExistingConversation->acceptedBetween($viewer->playerId, $player->playerId);
         }
-
-        if ($this->slim) {
-            return;
-        }
-
-        $this->tierChip = $this->tierChip($viewer?->activeMembership === true);
-        $this->mspRatingRank = $this->isHidden || $player->rankingOptedOut ? null : $player->mspRatingRank;
-
-        if ($this->mspRatingRank !== null && $player->mspRatingRankBefore !== null) {
-            $this->mspRatingPlacesGained = $player->mspRatingRankBefore - $this->mspRatingRank;
-            $this->mspRatingMoveSince = MspRatingTimeline::moveReferenceDay($this->clock->now(), GetPlayerRatingRanking::MOVE_DAYS);
-        }
     }
 
-    /**
-     * Opted out of rankings = nothing at all; not ranked yet = a quiet "No tier yet" (members only, like the tier);
-     * private profiles have no tiers, so they never get the "yet" or the lock either
-     */
-    private function tierChip(bool $viewerIsMember): null|string
+    /** Beside two round buttons a phone has room for about 18 letters, the narrowest one for about 12; a capital takes half a letter more */
+    private static function nameLength(string $name): string
     {
-        $player = $this->player;
-        assert($player !== null);
+        // Letters twice as wide (Japanese) count twice
+        $width = mb_strwidth($name) + intdiv((int) preg_match_all('/\p{Lu}/u', $name), 2);
 
-        if ($this->isHidden || $player->rankingOptedOut) {
-            return null;
-        }
-
-        if ($viewerIsMember === false) {
-            return $player->isPrivateProfile ? null : 'locked';
-        }
-
-        // The tier rides on the player's profile row (GetPlayerProfile::byId()) - no query of its own
-        if ($player->skillTier !== null) {
-            return 'tier';
-        }
-
-        return $player->isPrivateProfile ? null : 'no_tier_yet';
+        return ($width > 12 ? ' is-long' : '') . ($width > 18 ? ' is-longer' : '');
     }
 }

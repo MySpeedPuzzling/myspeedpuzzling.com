@@ -319,21 +319,42 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   "More" as the last tab (it says nothing about what is in it); Results beside a side column on a computer (names break into
   four lines); the first tab called "Overview" (a new word for the same page, and too long in French and German).
 
-### The head of a player's other pages (27 December, live)
+### One small head on every page of a player (`phead`, 27 December, live)
 
-- **What:** Results, Statistics, Insights, Library, its lists, Calendar, Achievements and People you follow have one small row: picture
-  with its ring, name, code, Member, ⋯, and the tabs right under it. On a phone it stays there while you scroll. The full head, with
-  the chips and the big buttons, is on the profile.
-- **Why this one:** Jan: the head of the other pages should be really compact. On a phone the first result stood 587 px down, now 455.
-- **Follow stays a button from a tablet up:** ours. It shows whether you follow them, and one button costs no height there.
-- **A long name is cut with "…":** ours. The tabs stand at the same height for everybody. The whole name is on the profile.
+- **What:** Profile, Results, Statistics, Insights, Library, its lists, Calendar, Achievements and People you follow have one small row:
+  picture with its ring, name, code, Member, ⋯, and the tabs right under it, at the same height on every page. On a phone it stays there
+  while you scroll. On the profile it has one more round button: Share on your own, Follow on somebody else's.
+- **Why this one:** Jan: the head of the other pages should be really compact. On a phone their first result stood 587 px down, then 455.
+  The profile kept its big head for some hours, and going from Profile to Results moved the name, the tabs and everything under them.
+  Now nothing moves, and somebody else's first result comes 70 px earlier.
+- **Follow stays a button from a tablet up on every page:** ours. It shows whether you follow them, and one button costs no height there.
+- **A long name is two smaller lines on a phone, as high as the one:** ours. The tabs stand at the same height for everybody and the name
+  can be read. The drawing cut it with "…"; that is left for names longer still.
+- **"Lv 12" stands on the edge of the picture on every page:** ours. The drawing had the ring alone, and nobody had decided to take the
+  number away. It takes no room, and shown on the profile alone it would come and go with every tab.
 - **The row itself stays on a phone, no second bar:** ours. The bar showed the same picture, name and tabs again, a little smaller,
   a moment after they had gone: that looked like a jump. The row takes 109 px of the screen, the bar took 97. On a computer the bar
   stays, it is one line of 58 px.
 - **It scrolls away in a low window** (a phone on its side, a browser with letters of 200 %): ours. It would take about half of the
   screen there.
-- **Lost:** Share, Edit profile, Message and Compare take two taps on these pages; the tier, the place and the karma stand only on the
-  profile.
+- **Turned down:** the profile keeping its big head; tier, place and karma as lines in the card further down (the first result comes much
+  later, and what a player is proud of is no longer at the top).
+- **Lost:** Message, Compare and Edit profile take two taps; own organizations and "Private profile" moved down to "About you".
+
+### Under the profile's tabs the tier is big (`pline`, 27 December, live)
+
+- **What:** the skill tier with its sign on a pale square, the biggest thing under the tabs; place on the MSP Rating ladder and karma stand
+  small beside it. No boxes. Under the tier what it stands for: "Among the top 15%".
+- **The problem:** three coloured pills side by side, all equally loud, in a row that needed two lines in German and without a membership.
+- **Why this one:** Jan's pick, he gave no reason. Ours for it: the tier is what people recognise themselves by, a place and a number only
+  say something once you know the ladder.
+- **"Among the top 15%", not "Top 15%":** ours. It is the limit of the tier. The player's own share is on Statistics as "Top 12.4%", and the
+  same words would make two different numbers of it. Under the middle no share is said, it would be no praise.
+- **Without a tier or a membership** "No tier yet" or the lock is the big one: Jan saw it drawn. The lock never stands alone, and a guest
+  has none: a page does not open with nothing but what one cannot see (ours).
+- **The first three of the ladder wear its medal** (ours): the sign was there already.
+- **Turned down:** a small white card with a name above each number (what we suggested: every number says what it is, but nothing speaks
+  first); a plain line of words (24 px lower, but on a phone "#13" had only a cup to explain it).
 
 ### Solo, pair, team first on Results (`rsw`, 27 December, part of the profile's redesign)
 

@@ -188,7 +188,7 @@ final class ProfileLinkTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::JOHN);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . self::JOHN);
-        self::assertSame('http://localhost/@johnny', $crawler->filter('.player-head-actions button.btn-primary[data-controller="share-link"]')->attr('data-share-link-url-value'));
+        self::assertSame('http://localhost/@johnny', $crawler->filter('.player-head-actions button.player-head-share[data-controller="share-link"]')->attr('data-share-link-url-value'));
         $qr = (string) $crawler->filter('.player-head a[href*="profile-qr-code"]')->attr('href');
 
         $crawler = $browser->request('GET', $qr, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);

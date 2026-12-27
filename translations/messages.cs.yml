@@ -9332,6 +9332,9 @@ player_header:
     no_tier_yet: "Zatím bez úrovně"
     no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně"
     tier_locked_title: "Úrovně jsou pro členy"
+    tier_locked: "Pro členy"
+    tier_among: "Mezi %percent% nejlepších"
+    karma: "Karma"
     more_actions: "Další akce"
     compare: "Přidat do porovnání"
     compare_open: "Otevřít porovnání"
@@ -9339,7 +9342,6 @@ player_header:
 player_progress:
     ring_label: "Úroveň %level%, %xp% XP. Jak fungují úrovně"
     ring_label_own: "Úroveň %level%, %xp% XP. Odkud se vzaly tvoje XP"
-    msp_chip: "#%rank% MSP Rating"
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
@@ -11483,7 +11485,6 @@ progression_hub:
     help_label: "Jak funguje pokrok"
 
 karma:
-    chip: "Karma %karma%"
     chip_title: "Karma: přijaté příspěvky do databáze puzzlí"
     infinite_title: "Nekonečná karma - díky za všechno, co pro MySpeedPuzzling děláš"
     leaderboard:

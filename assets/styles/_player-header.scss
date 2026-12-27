@@ -1,6 +1,6 @@
-// The player header (templates/components/PlayerHeader.html.twig, docs/features/player-header.md): the puzzle page
-// header's scale and colours for a person. Phones: avatar · name, #CODE, chips, then the actions on a row of their own,
-// then the page tabs. From 768 px the actions sit right of the name. The compact bar: _compact-bar.scss + .player-bar.
+// The player header (templates/components/PlayerHeader.html.twig, docs/features/player-header.md): its parts, and the one-line
+// strip of the owner's form and history pages. How they stand in the row, stay while the page scrolls and become the thin bar:
+// _player-header-slim.scss. The line under the profile's tabs: _player-standing.scss.
 
 $player-tab-active: $primary-ink; // 5.2:1 on white
 
@@ -10,134 +10,33 @@ $player-tab-active: $primary-ink; // 5.2:1 on white
 
 .player-head {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    column-gap: .875rem;
-    align-items: start;
-
-    @media (min-width: 768px) {
-        grid-template-columns: 72px minmax(0, 1fr) auto;
-        column-gap: 1rem;
-    }
-
-    @media (min-width: 992px) {
-        grid-template-columns: 96px minmax(0, 1fr) auto;
-        column-gap: 1.5rem;
-    }
 }
 
 .player-head-info {
     min-width: 0;
-    // Long names and codes wrap anywhere, nothing is cut
-    overflow-wrap: anywhere;
 }
 
 .player-head-name {
-    margin: 0 0 .2rem;
-    font-size: 1.25rem;
     font-weight: 500;
-    line-height: 1.25;
     color: $gray-900;
-
-    // Small phones: a long name would take many lines next to the avatar
-    @media (max-width: 379.98px) {
-        font-size: 1.125rem;
-    }
-
-    @media (min-width: 992px) {
-        margin-top: .5rem;
-        font-size: 1.75rem;
-        line-height: 1.2;
-    }
 }
 
 .player-head-meta {
-    font-size: .875rem;
-    line-height: 1.35;
     color: $lb-secondary;
 }
 
-.player-head-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .375rem;
-    margin-top: .5rem;
-}
-
-.player-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .3125rem;
-    min-height: 24px;
-    padding: .125rem .5625rem;
-    border: 0;
-    border-radius: 999px;
-    background: $gray-200;
-    color: $gray-700;
-    font-family: inherit;
-    font-size: .75rem;
-    font-weight: 500;
-    line-height: 1.2;
-    white-space: nowrap;
-    text-decoration: none;
-
-    .rank-icon {
-        flex-shrink: 0;
-        width: 16px;
-        height: 16px;
-    }
-
-    .bi {
-        font-size: .75rem;
-    }
-}
-
-a.player-chip:hover,
-button.player-chip:hover {
-    color: $gray-900;
-}
-
-// The tier's own colour: its icon, and a tint of it behind the name
-.player-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, $white);
-    color: $gray-900;
-
-    .rank-icon {
-        color: var(--chip-color);
-    }
-}
-
-.player-chip-member {
-    background: $primary-tint;
-    color: $primary-ink;
-
-    &:hover {
-        color: darken($primary-ink, 10%) !important;
-    }
-}
-
-// The two primary actions and ⋯ - big enough for a thumb. They share the row by their labels' length; a label too
-// long for a small phone (German "Profil bearbeiten" at 320 px) wraps inside its button, never cut, ⋯ stays on the row.
 .player-head-actions {
-    grid-column: 1 / -1;
     display: flex;
     gap: .5rem;
-    margin-top: .875rem;
 
     > .btn {
-        flex: 1 1 auto;
-        min-width: 0;
-        min-height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: .25rem .875rem;
+        min-height: 44px;
+        padding: .25rem 1.125rem;
         line-height: 1.2;
-        text-align: center;
-        text-wrap: balance;
-
-        @media (max-width: 359.98px) {
-            padding-inline: .625rem;
-        }
+        white-space: nowrap;
 
         html.platform-android & {
             min-height: 48px;
@@ -145,89 +44,11 @@ button.player-chip:hover {
     }
 
     > .more-menu {
-        flex: 0 0 auto;
-    }
-
-    @media (min-width: 768px) {
-        grid-column: auto;
-        align-self: start;
-        margin-top: 0;
-
-        > .btn {
-            flex: 0 0 auto;
-            padding-inline: 1.125rem;
-            white-space: nowrap;
-        }
-    }
-
-    @media (min-width: 992px) {
-        margin-top: .5rem;
-    }
-}
-
-// Compare (docs/features/player-comparison.md, D11): an icon in every locale, 44 × 44 like ⋯ - a label would fit all six
-// locales only from 424 px. A form (add) or a link (open, sign in), in a box of its own so the row's .btn rules miss it.
-.player-head-actions > .player-head-compare {
-    flex: 0 0 auto;
-    display: flex;
-    margin: 0;
-}
-
-// "New" on the icon's top edge - centred, so a long word ("Nouveau") never runs into the ⋯ button beside it.
-// Three classes on purpose: Bootstrap's `.btn .badge { position: relative }` would otherwise keep it in the button's flow.
-.player-head-compare .more-btn {
-    position: relative;
-}
-
-.player-head-compare .more-btn .player-head-compare__new {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translate(-50%, -55%);
-    padding: .125rem .3rem;
-    font-size: .5625rem;
-    line-height: 1;
-    letter-spacing: .02em;
-    pointer-events: none;
-}
-
-// In the viewer's line-up: tinted like a switched-on toggle, a tap opens the comparison
-.player-head-compare .more-btn.is-active {
-    background: $primary-tint;
-    border-color: $primary-on-dark;
-    color: $player-tab-active;
-
-    &:hover,
-    &:focus-visible {
-        background: mix($primary, $white, 20%);
-        border-color: $player-tab-active;
-        color: $player-tab-active;
-    }
-}
-
-// Below 380 px Favorite is its star alone when the row also holds Message - measured in all 6 locales (Rubik, real CSS):
-// with its label the row needs up to 379 px (ja "お気に入り"/"メッセージ", cs "V oblíbených"), star-only 306 px; without
-// Message it needs at most 267 px and keeps the label. aria-label/title name the button.
-@media (max-width: 379.98px) {
-    .player-head-actions:has(> .player-head-message) > .player-head-favorite {
-        flex: 0 0 44px;
-        width: 44px;
-        padding: 0;
-        font-size: 1.25rem;
-
-        .bi {
-            margin-right: 0 !important;
-        }
-
-        .player-head-favorite-label {
-            @include visually-hidden;
-        }
+        flex: none;
     }
 }
 
 .player-head-tabs {
-    margin-top: .5rem;
-
     // The own header has five tabs: all of them fit a phone 390 px wide in every language, so nothing is out of sight. "New"
     // would push the last one out
     @media (max-width: 575.98px) {
@@ -244,113 +65,36 @@ button.player-chip:hover {
     .page-tabs {
         margin-bottom: 0;
     }
+}
 
-    @media (min-width: 992px) {
-        margin-top: 1.25rem;
+// A skill tier as a pill, in the tier's own colour: a tint behind the name, the icon in full (ComparisonSimilarSpeed.html.twig)
+.player-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3125rem;
+    min-height: 24px;
+    padding: .125rem .5625rem;
+    border-radius: 999px;
+    background: $gray-200;
+    color: $gray-700;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+
+    .rank-icon {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
     }
 }
 
-// The compact bar of the player pages. Phones: avatar · name, #CODE · ⋯, the tabs on a row under them.
-// 992 px+: one row - avatar · name · tabs · ⋯, the tabs' underline on the bar's edge.
-.player-bar-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: .625rem;
-    padding-top: .375rem;
+.player-chip-tier {
+    background: color-mix(in srgb, var(--chip-color) 14%, $white);
+    color: $gray-900;
 
-    > .lb-avatar {
-        order: 1;
-    }
-
-    > .compact-bar-text {
-        order: 2;
-    }
-
-    > .more-menu {
-        order: 3;
-    }
-
-    > .page-tabs {
-        order: 4;
-        flex: 0 0 100%;
-        // A flex item: without this it grows to all its tabs instead of scrolling them
-        min-width: 0;
-        margin-top: .125rem;
-        margin-bottom: 0;
-        border-bottom: 0;
-
-        // From edge to edge, like the row under the header (_tabs.scss)
-        @media (max-width: 575.98px) {
-            flex-basis: 100vw;
-        }
-    }
-
-    .page-tab {
-        min-height: 44px;
-        font-size: .875rem;
-
-        // As under the header above
-        @media (max-width: 575.98px) {
-            padding: 0 5px;
-        }
-    }
-
-    .label-pill--new {
-        @media (max-width: 575.98px) {
-            display: none;
-        }
-    }
-
-    &.player-bar-no-tabs {
-        padding-bottom: .375rem;
-    }
-
-    @media (min-width: 992px) {
-        flex-wrap: nowrap;
-        align-items: stretch;
-        min-height: 58px;
-        padding-top: 0;
-
-        > .lb-avatar,
-        > .compact-bar-text,
-        > .more-menu {
-            align-self: center;
-        }
-
-        > .compact-bar-text {
-            flex: 0 1 auto;
-        }
-
-        > .page-tabs {
-            order: 3;
-            display: flex;
-            flex: 0 1 auto;
-            min-width: 0;
-            margin: 0 0 0 auto;
-        }
-
-        > .more-menu {
-            order: 4;
-            margin-left: 1.25rem;
-        }
-
-        .page-tabs-scroller {
-            gap: 1.5rem;
-        }
-
-        .page-tab {
-            min-height: 0;
-            font-size: .9375rem;
-        }
-
-        &.player-bar-no-tabs {
-            padding-bottom: 0;
-
-            > .more-menu {
-                margin-left: auto;
-            }
-        }
+    .rank-icon {
+        color: var(--chip-color);
     }
 }
 

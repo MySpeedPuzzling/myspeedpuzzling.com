@@ -390,7 +390,7 @@ Pool: `analytics_studio_cache` in `config/packages/cache.php` (`adapters: ['cach
 |---|---|---|
 | Puzzle difficulty tier/score | members (`puzzle_detail` "Insights" panel, `ResolveDifficultyTiers::forViewer()`, `_difficulty_corner`) | `GetPuzzleDifficulty::forPuzzleList()` / `tiersOf()` called directly |
 | A player's time prediction | the player themself, members, not opted out (`PuzzleDetailController`, `ResolvePersonalEstimates`) | `GetPlayerPredictions::forPuzzles()` directly; opt-out honoured; private never |
-| Skill tier of another player | members see others' tiers (`PlayerHeader::tierChip()`, lock for others) | `player_skill` read directly; `ranking_opted_out` honoured |
+| Skill tier of another player | members see others' tiers (`PlayerStanding`, lock for others) | `player_skill` read directly; `ranking_opted_out` honoured |
 | MSP Rating | public ladder (private never) | `player_elo` directly; opt-out honoured |
 | Compare line-ups | free capped (Solo you + 1), members 10 | the studio's own compare of 2-4 entrants, no line-up persistence, no `comparison_subject` writes |
 | Charts, first-try filters on compare / leaderboard | members | studio's own first-try numbers from §2.5/§2.6 |

@@ -39,7 +39,7 @@ player's name is nobody's contribution. A moderator deciding one in the web revi
 internal API, nobody earns anything (`KarmaDerivation::itemsCte()`).
 
 **Kudos:** the players in `KARMA_INFINITE_PLAYER_IDS` (comma-separated, set in the lily.srv compose file - never in this
-public repository) show "∞ karma", golden and glowing, on the profile chip, the karma list and their own karma pages
+public repository) show "∞ karma", golden and glowing, under the profile's tabs, on the karma list and their own karma pages
 (`InfiniteKarma`, Twig `karma_infinite()`). Display only - their karma is derived and ranked by the real number.
 
 "Has an EAN" = the stored `ean` holds at least 8 digits in a row (`KarmaDerivation::HAS_EAN`) - catalogue numbers and
@@ -107,7 +107,7 @@ Launch: run the command once before the XP readiness marker flips (`docs/feature
 
 `player.karma_opted_out` (Jan, 2026-10-11) - its own switch in Settings → Features ("Karma", off = hidden,
 `EditFeaturesOptions::$karmaOptedOut`, shown with the other progression switches once XP is launched), independent of
-the XP opt-out and the ranking opt-out (karma ignores both). Opted out: no karma chip on the profile for anybody (the
+the XP opt-out and the ranking opt-out (karma ignores both). Opted out: no karma on the profile for anybody (the
 owner included), left out of the karma list under every filter (`GetXpLeaderboard::karma()`). Kept as before: the
 derivation and `player.karma` (recalculated as usual - switching it back shows everything again), the owner's history
 page (with a "hidden from others" note), the hub/digest lines about the owner's own week, the review queues and admin
@@ -120,7 +120,7 @@ pages (moderation context, not public).
 | `karma_history` (`/en/my/karma`, owner only, `KarmaHistoryController`) | "What did I get my karma for?": total, breakdown by kind, every item newest first (50 per page) linking its puzzle, merged-away copies in grey as not counted. PlayerHeader compact strip. 2 derivation statements (scoped) |
 | `karma_explainer` (`/en/how-karma-works`, public) | The "For everyone" deep page of the "How it works" hub: what counts, duplicates, "declined work never takes karma away", "karma buys nothing and gives no XP"; signed in: own karma (from the profile row, no query) + history link |
 | `xp_leaderboard?tab=karma` | The karma list: everybody free; filter by kind (All / New puzzles / Fixes & merges / Moderation = `KarmaGroup`) and period (all time / last 12 months = `KarmaPeriod`). Default = `player.karma` (~4 ms); a kind or period = one aggregate over the derivation (~110 ms on the dev copy). The viewer's own row comes in the same statement (pinned below, within the filters). Never private profiles (global rankings stay closed to them, allow list included), admins listed like everybody, `HiddenPlayers` applied so places close up. Opt-outs of XP or rankings do not apply - karma is neither |
-| Profile header | Teal chip "N karma" when > 0 (`karma/_karma_chip.html.twig`): own → history, others → the karma list. `karma` rides on the `GetPlayerProfile` row - no query |
+| Profile | "Karma" and the number in the line under the tabs when > 0 (`components/PlayerStanding.html.twig`): own → history, others → the karma list. `karma` rides on the `GetPlayerProfile` row - no query |
 | Review queues (`/admin/puzzle-change-requests`, `/admin/puzzle-merge-requests`, `/admin/puzzle-approvals`) | Next to each request: the proposer's karma and acceptance rate (`admin/_proposer_track_record.html.twig`), one statement per page. Rate = approved / (approved + rejected) change + merge requests, self-decided and outdated left out. Nobody decided yet = "First suggestion" (approval queue: "First contribution", only without karma), never a low number |
 | Admin | Karma on `/admin/moderation/history/{playerId}` and a column on `/admin/moderators` |
 

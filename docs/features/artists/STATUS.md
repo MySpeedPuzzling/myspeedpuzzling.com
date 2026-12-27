@@ -260,7 +260,7 @@ The living record of what is built (design of record: [README.md](README.md)).
   claims" with its badge (and "Artists" is active only on its own pages now). Templates `artist/claim.html.twig`,
   `artist/request.html.twig`, `artist/edit.html.twig`, `admin/artist_claims.html.twig`; the artist page's
   "On MySpeedPuzzling: …", "Edit page", "This is me" / "Your claim … is waiting" (page 1 only); For artists' last
-  section; the player header's "Artist" link (`data-player-artist-pages`).
+  section; the profile's "Artist" link (`data-player-artist-pages`, since 2026-12-27 under the line of numbers).
 - **Golden files**: the round results pages' goldens were rewritten (`UPDATE_GOLDEN=1`) - the key menu's "Artist
   claims" link for the admin entrant, and the GlobalSearch live component's id (it follows the lines of
   `base.html.twig`).

@@ -209,6 +209,8 @@ export function installFormSetAside({ history, navigator }, application, win = w
             && !kept.block.isConnected;
     };
 
+    let stopListening = null;
+
     /** The set-aside form in the place of the fresh one; returns what looks at it once its controllers are connected */
     const putBack = (fresh) => {
         const { block } = kept;
@@ -235,11 +237,15 @@ export function installFormSetAside({ history, navigator }, application, win = w
 
             return handleError.call(application, error, message, detail);
         };
+        stopListening = () => {
+            application.handleError = handleError;
+            stopListening = null;
+        };
 
         fresh.replaceWith(block);
 
         return () => {
-            application.handleError = handleError;
+            stopListening?.();
 
             if (failed || !block.isConnected) {
                 block.replaceWith(fresh);
@@ -266,6 +272,10 @@ export function installFormSetAside({ history, navigator }, application, win = w
         // As late as it gets: until the new page takes its place, the page left stands complete
         event.detail.render = (current, next) => {
             try {
+                // A page whose render never came to its end
+                stopListening?.();
+                check = null;
+
                 const leaving = current.querySelector(BLOCK);
                 const coming = next.querySelector(BLOCK);
 

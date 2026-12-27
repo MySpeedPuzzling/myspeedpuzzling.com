@@ -149,6 +149,16 @@ final class FormSetAsideScriptTest extends TestCase
         self::assertSame('20.12.2026', self::page($this->scenario('past midnight with a chosen day'))['day']);
     }
 
+    public function testARenderThatNeverEndedLeavesNothingBehind(): void
+    {
+        $facts = $this->scenario('a render that never ended');
+
+        self::assertSame([true, true, true], [$facts['listening'], $facts['after'], $facts['plain']]);
+        self::assertSame([], $facts['errors']);
+        self::assertSame(1, self::page($facts)['forms']);
+        self::assertNotNull(self::page($facts)['id']);
+    }
+
     public function testAWindowLeftOpenIsShut(): void
     {
         $facts = $this->scenario('a window left open');

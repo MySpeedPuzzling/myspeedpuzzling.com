@@ -517,6 +517,23 @@ async function run(input) {
 
             return { back: first, fresh: `id-${made + 1}`, errors, saves: server.saves.length };
         },
+        async 'a render that never ended'() {
+            const { handleError } = application;
+            const isPlain = () => application.handleError === handleError;
+            const hold = (event) => event.stopImmediatePropagation();
+            type('comment', 'typed');
+            await go('/en/messages');
+            // The form is in the next page already, and nobody hears that the page was drawn
+            w.addEventListener('turbo:render', hold, true);
+            await back();
+            w.removeEventListener('turbo:render', hold, true);
+            const listening = !isPlain();
+            await go('/en/messages');
+            const after = isPlain();
+            await back();
+
+            return { listening, after, plain: isPlain(), back: now(), errors };
+        },
         async 'a window left open'() {
             type('comment', 'typed');
             $('#pace').classList.add('show');

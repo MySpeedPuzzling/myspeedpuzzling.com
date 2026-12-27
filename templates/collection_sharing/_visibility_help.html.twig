@@ -1,17 +1,15 @@
 {#
-    Under the visibility field of a collection form (custom collections and the main collection): what the three
-    choices mean, and - once the collection is saved as "Only people I choose" - the way to the people it is shared
-    with. Server-rendered, no JavaScript: choosing it and saving leads to the sharing page by itself.
+    Under the question "Who can see it?" of a collection form without the people right there (custom collections and the main
+    collection): that they are picked after saving, and - once the collection is saved as "Only people I choose" - the way
+    to them instead. Server-rendered, no JavaScript: choosing it and saving leads to the sharing page by itself.
     Parameters: sharing_url (null on the create form), is_shared (the saved visibility).
 #}
-<div class="form-text">
-    {{ 'collections.form.visibility_help'|trans }}
-    {{ 'collection_sharing.form_help'|trans }}
-</div>
 {% if sharing_url|default(null) is not null and is_shared|default(false) %}
     <p class="form-text mb-0">
         <a href="{{ sharing_url }}" data-turbo-frame="_top" class="link-button" data-testid="collection-sharing-choose-link">
             {{ own_icon('shared', 'line', 'bi me-1') }}{{ 'collection_sharing.choose_people'|trans }}
         </a>
     </p>
+{% else %}
+    <div class="form-text">{{ 'collection_sharing.form_help'|trans }}</div>
 {% endif %}

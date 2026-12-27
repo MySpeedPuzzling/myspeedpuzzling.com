@@ -214,7 +214,7 @@ final class CollectionSharingControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/edit-puzzle-collection/' . self::MEMBER);
         $form = $crawler->filter('form[name="edit_system_collection_form"]')->form();
-        $form['edit_system_collection_form[visibility]'] = '2';
+        $form['edit_system_collection_form[visibility]'] = 'shared';
         $browser->submit($form);
         self::assertResponseRedirects(self::MAIN_URL);
     }

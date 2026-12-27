@@ -13,7 +13,7 @@ Section 11 records Jan's answers to the eleven open questions (asked interactive
 The feature has three parts. All three share one read model (`GetSharedResultPhotos`), one link mechanism, one preview card and one set of access rules.
 
 - **A. Share my photos.** The player's photo wall (every photo they show to others, today's "See all" grid `player_photos`) can be shared by an unguessable link `/g/{token}` with a preview card drawn on the server (og:image). The player starts from "Share my photos" (on the own photo row and grid, in "My galleries" and on the You page, so a private player can reach it too). They can reset the link or stop sharing at any time.
-- **B. Galleries (albums).** A player curates galleries of their **own** finishes. Each gallery has a title, an optional description, a cover, its own order, and a visibility of **Only me / Chosen people / Anyone with the link / On my profile**. "Add to gallery" works from the photo viewer, from the grid in bulk and from the result. Players get 3 galleries free; members get unlimited, from the day galleries switch on (Q 7).
+- **B. Galleries (albums).** A player curates galleries of their **own** finishes. Each gallery has a title, an optional description, a cover, its own order, and a visibility of **Only me / Only people I choose / Anyone with the link / On my profile**. "Add to gallery" works from the photo viewer, from the grid in bulk and from the result. Players get 3 galleries free; members get unlimited, from the day galleries switch on (Q 7).
 - **C. Event photos.** Every publicly visible event and edition gets a **Photos** page with two tabs:
   - **Official**: uploaded by the event's organisers and maintainers.
   - **Community**: photos any signed-in player uploads to the event, plus the shared finish photos of the event's results.
@@ -573,7 +573,7 @@ Every state change is a POST; `StateChangingGetRoutesTest` stays green. The sing
 - `templates/gallery/`:
   - `page.html.twig` (token page): header with title, "by {owner}", description, counts and a Share button (who sees it: 6.7); the owner bar with Manage; the grid via the **`gallery` variant** of `result_photos/_tiles.html.twig`; the footer line "Photos are shown by the players who took them and can be switched off any time.", "Report gallery" and "Block this player".
   - `manage.html.twig` (`my_gallery`): every item, greyed items with badges, drag to arrange, cover, Add photos, Share / visibility, "Shared by link · Stop · Reset link", Delete.
-  - `_form.html.twig`: title, description, visibility as four radio rows with hints (canvas `New-iOS`): Only me "A private gallery"; Chosen people "Players you pick, like a shared collection"; Anyone with the link "Not on your profile, not in search"; On my profile "Shown with your Photos row".
+  - `_form.html.twig`: title, description, visibility as four radio rows with hints (canvas `New-iOS`): Only me (no hint); Only people I choose "Players you pick, like a shared collection"; Anyone with the link "Not on your profile, not in search"; On my profile "Shown with your Photos row".
   - `_private_link_warning.html.twig`, `_show_photos_prompt.html.twig`, `_picker_tiles.html.twig`, `_profile_row.html.twig`, `my_galleries.html.twig`, `player_galleries.html.twig`, `link_gone.html.twig`, `_add_to_gallery_modal.html.twig`, `_lapsed_line.html.twig`.
 - **The `gallery` variant of the tiles partial.** Today's partial assumes "no masked row, so no player id to hide" and always emits the `puzzle_result_detail` URL and the profile link. The variant emits neither when the result or the credited player is masked for the viewer (a private owner's link gallery seen by a guest, a private teammate), and the alt text then carries no code. `data-*` carry no player id for masked items.
 - `templates/gallery_sharing/page.html.twig` reuses the collection picker partials (`ShareGalleryFormType`, TomSelect + favourite chips), plus the "won't see it" line per chosen person (3.2).
@@ -1826,7 +1826,7 @@ Chosen people, the profile, "Show these photos to others?" and gallery reports, 
 every new route answers 404 before anything is read and the touched pages are byte-identical (walked, see Verified).
 
 **Built:**
-- Visibility: `GalleryVisibility::offeredForAlbums()` = all four (Only me, Chosen people, Anyone with the link, On my
+- Visibility: `GalleryVisibility::offeredForAlbums()` = all four (Only me, Only people I choose, Anyone with the link, On my
   profile) - New gallery's radio rows, `gallery_visibility`, `CreateGallery` / `ChangeGalleryVisibility`. The photo wall
   keeps its own rules (link or nothing). Neither Chosen nor the profile needs a private owner's warning (both need the
   allow list for a private owner); leaving the link for Chosen ends it ("Stop sharing?" asks first), and so does leaving
@@ -1940,7 +1940,7 @@ refused (GET and handler); a hidden gallery 404s for others and shows a banner t
 
 **Browser walk (web, 2026-12-08, a clone of the dev database - migrations already current; five walk-only players and
 nine copies of real-shaped finishes seeded in the clone; the clone's photo files are not in the dev storage, so tiles
-show the placeholder):** New gallery with the four rows → Chosen people → the people's page → Walk Friend chosen →
+show the placeholder):** New gallery with the four rows → Only people I choose → the people's page → Walk Friend chosen →
 all six finishes added from the picker → the prompt opened by itself ("3 photos · 3 finishes", the pair line) → Show
 them (the owner's own three switched, the friend-added pair result untouched); the friend: "Shared with you", the
 owner's profile row, the gallery page on a phone with Report / Block; a stranger: the one 404; a private member: chose
@@ -1964,10 +1964,10 @@ Screenshots in the PR.
   race on the `result_media` row (TODO).
 - The prompt on `my_gallery` is a static dialog (the G1/G2 warning precedent) opened by `?prompt=1`; from the "Add to
   gallery" modal the modal itself turns into the prompt (a frame answer; the "added" flash shows when it is answered).
-- Choosing Chosen people (New gallery or the sharing card) lands on `gallery_sharing`, not on the prompt; the prompt is
+- Choosing "Only people I choose" (New gallery or the sharing card) lands on `gallery_sharing`, not on the prompt; the prompt is
   then on `my_gallery`'s line.
 - `gallery_show_photos` GET with nothing left to switch redirects to `my_gallery` (never "0 photos"); changing a
-  working link to Chosen people or the profile asks first ("The link stops working at once"), like Stop sharing.
+  working link to "Only people I choose" or the profile asks first ("The link stops working at once"), like Stop sharing.
 - The owner's profile row lists their On-my-profile and Chosen albums (Chosen marked) even without a photo shown;
   others see only albums showing them a photo - the EXISTS does not count photos, so a profile can read a row that
   shows nothing (accepted: +1 statement, no row).

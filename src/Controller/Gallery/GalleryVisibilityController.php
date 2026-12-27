@@ -20,12 +20,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Who sees an album (docs/features/galleries.md §4.1, §6.7) - the buttons of the sharing card on `my_gallery`: Only me /
- * Chosen people / Anyone with the link / On my profile, Stop sharing, Use the old link again, Confirm a Paused link.
+ * Only people I choose / Anyone with the link / On my profile, Stop sharing, Use the old link again, Confirm a Paused link.
  * Back on the page the link waits with Share and Copy, so the system share sheet opens from a second, live tap. A
  * private player's link carries the warning's confirmation (`privateOwnerConfirmed=1`, the warning dialog of the page)
  * - without it nothing changes.
  *
- * Where it goes back to: "Chosen people" (and the switch on the people's page, `return=sharing`) to `gallery_sharing`,
+ * Where it goes back to: "Only people I choose" (and the switch on the people's page, `return=sharing`) to `gallery_sharing`,
  * where the owner chooses them; a shared album holding finishes only the owner sees to `my_gallery?prompt=1` - "Show
  * these photos to others?" opens there (§4.1 "The prompt"); anything else to `my_gallery`.
  */

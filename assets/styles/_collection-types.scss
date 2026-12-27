@@ -348,6 +348,21 @@
     z-index: 2;
 }
 
+// Under a collection's name: the facts wrap whole. The line's own edge (.facts-line) makes it one layer: it lies above the whole
+// item's link and lets a tap through, all but the link to the people
+.library-meta.facts-line {
+    display: flex;
+    position: relative;
+    z-index: 2;
+    overflow: visible;
+    white-space: normal;
+    pointer-events: none;
+
+    .library-shared {
+        pointer-events: auto;
+    }
+}
+
 // "Shared with you": whose it is
 .library-owner {
     display: flex;

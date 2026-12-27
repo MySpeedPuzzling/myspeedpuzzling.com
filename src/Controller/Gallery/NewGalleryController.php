@@ -92,7 +92,7 @@ final class NewGalleryController extends AbstractController
                 ));
 
                 $this->addFlash('success', $this->translator->trans('gallery.flash.created', ['%title%' => trim((string) $data->title)]));
-                // Chosen people: on to choosing them; finishes only the owner sees in a shared album: the prompt (§4.1)
+                // Only people I choose: on to choosing them; finishes only the owner sees in a shared album: the prompt (§4.1)
                 $target = match (true) {
                     $data->visibility === GalleryVisibility::Chosen => $this->generateUrl('gallery_sharing', ['galleryId' => $galleryId]),
                     $resultIds !== [] && $data->visibility->isShared() && $this->getGalleryShareReadiness->of($galleryId, $owner->playerId)->hasSwitchable()

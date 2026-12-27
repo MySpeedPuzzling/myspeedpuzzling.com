@@ -595,7 +595,7 @@ borrow_request:
     how_to_answer: "パズルごとに返事をしてください：OK、もう持っていない、または今回は見送り。OKするとチャットが開き、受け渡しを決められます。"
     answer: "返事する"
     no_addresses: "メールアドレスは決して共有しません。返事はMySpeedPuzzlingの中で行います。"
-    opt_out: "パズルコレクションを公開しているため、このメールが届いています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">このメールを停止</a>"
+    opt_out: "あなたのパズルコレクションをほかの人が見られるため、このメールが届いています。<a href=\"%settingsUrl%\">メール設定</a> · <a href=\"%unsubscribeUrl%\">このメールを停止</a>"
 listing_request:
     subject: "%buyer%さんがあなたの販売/交換リストのパズル%count%個をリクエストしました"
     preheader: "MySpeedPuzzlingでパズルごとにワンタップで回答できます。"

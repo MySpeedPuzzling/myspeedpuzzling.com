@@ -63,7 +63,7 @@
             <p class="fs-sm mb-2">{{ 'gallery.my.explainer_text'|trans }}</p>
             <ul class="fs-sm mb-3 ps-3">
                 {% for visibility in ['only_me', 'chosen', 'link', 'profile'] %}
-                    <li><strong>{{ ('gallery.visibility.' ~ visibility)|trans }}</strong> - {{ ('gallery.visibility_hint.' ~ visibility)|trans }}</li>
+                    <li><strong>{{ ('gallery.visibility.' ~ visibility)|trans }}</strong>{% if visibility != 'only_me' %} - {{ ('gallery.visibility_hint.' ~ visibility)|trans }}{% endif %}</li>
                 {% endfor %}
             </ul>
             <p class="fs-sm text-muted mb-0">{{ 'gallery.my.explainer_free'|trans({'%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}</p>

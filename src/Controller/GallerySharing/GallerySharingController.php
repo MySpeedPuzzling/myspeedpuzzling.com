@@ -27,7 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Who can see <album>" (docs/features/galleries.md §6.2 `gallery_sharing`, §3.2): the people an album "Chosen people"
+ * "Who can see <album>" (docs/features/galleries.md §6.2 `gallery_sharing`, §3.2): the people an album "Only people I choose"
  * is shared with - the collection_sharing page (the same player picker and favourites one tap away), keyed by the
  * gallery id, never the token. Choosing people is free (no membership, unlike custom collections). A private owner
  * reads for each chosen person who is not on their allow list "X won't see it", with "Add to my list".

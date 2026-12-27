@@ -73,16 +73,12 @@ final class CollectionFormType extends AbstractType
         if ($options['with_visibility'] === true) {
             $builder->add('visibility', EnumType::class, [
                 'class' => CollectionVisibility::class,
-                'choices' => [CollectionVisibility::Private, CollectionVisibility::Shared, CollectionVisibility::Public],
-                'label' => 'form.visibility',
+                'choices' => CollectionVisibility::choices(),
+                'label' => 'collections.form.who_sees',
                 'expanded' => true,
                 'required' => true,
                 'field_mark' => FieldMark::None, // starts with an answer
-                'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
-                    CollectionVisibility::Private => 'collections.form.visibility.private',
-                    CollectionVisibility::Public => 'collections.form.visibility.public',
-                    CollectionVisibility::Shared => 'collections.form.visibility.shared',
-                },
+                'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
             ]);
         }
 

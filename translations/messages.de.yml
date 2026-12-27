@@ -38,10 +38,6 @@
   "actions_menu": "Aktionen"
   "notifications_about_you": "Benachrichtigungen, neu für dich: %count%"
   "notifications_finishes": "Benachrichtigungen, neu gelegte Puzzles"
-"form":
-  "visibility": "Sichtbarkeit"
-  "visibility_public": "Öffentlich"
-  "visibility_private": "Privat"
 "footer":
   "created_with_love": "Mit Liebe für Puzzles und Code erstellt von %simona% und %jan%"
   "tagline": "MySpeedPuzzling ist die weltweit größte Speedpuzzeln-Plattform und der Zeit-Tracker für deine Puzzles."
@@ -3746,14 +3742,14 @@ badges:
     "default_help": "Vorausgewählt, wann immer du ein Puzzle zu einer Sammlung hinzufügst. Ohne Standard ist es Puzzle-Sammlung."
     "name": "Name"
     "description": "Beschreibung"
-    "visibility_help": "Öffentliche Sammlungen sind für alle Benutzer sichtbar, private nur für dich."
     "type": "Was ist drin?"
     "icon": "Symbol"
     "color": "Farbe"
     "who_sees": "Wer kann sie sehen?"
+    "who_sees_list": "Wer kann sie sehen?"
     "visibility":
       "private": "Nur ich"
-      "shared": "Nur Leute, die ich auswähle"
+      "shared": "Nur Personen, die ich auswähle"
       "public": "Alle"
     "people": "Wer sie sehen kann"
     "people_help": "Sonst sieht niemand die Sammlung, und niemand wird benachrichtigt, wenn du jemanden hinzufügst."
@@ -3767,7 +3763,7 @@ badges:
     "created": "Sammlung wurde erfolgreich erstellt."
     "updated": "Sammlung wurde erfolgreich aktualisiert."
     "deleted": "Sammlung wurde erfolgreich gelöscht."
-    "system_updated": "Sichtbarkeit der Puzzle-Sammlung wurde erfolgreich aktualisiert."
+    "system_updated": "Puzzle-Sammlung wurde erfolgreich aktualisiert."
     "comment_updated": "Kommentar wurde erfolgreich aktualisiert."
     "membership_required": "Das Erstellen von Sammlungen ist eine Premium-Funktion. Hol dir eine Mitgliedschaft und ordne deine Puzzles in beliebig vielen Sammlungen!"
     "puzzle_added": "Puzzle wurde erfolgreich zur Sammlung hinzugefügt."
@@ -3784,11 +3780,7 @@ badges:
     "help_text": "Möchtest du Puzzles in mehrere Sammlungen ordnen?"
     "only_main": "Für weitere Sammlungen brauchst du eine Mitgliedschaft. Deine Angaben sind noch da: Speichere noch einmal, dann kommt das Puzzle in „%collection%“."
     "unlock_link": "Mit Mitgliedschaft freischalten"
-  "visibility":
-    "public": "Öffentlich"
-    "private": "Privat"
-  "public": "Öffentlich"
-  "change_to_public_hint": "Auf öffentlich ändern zum Teilen"
+  "change_to_public_hint": "Zum Teilen „Alle“ wählen"
   "private_page":
     "title": "Diese Liste ist privat"
     "message": "%name% zeigt sie anderen nicht."
@@ -3826,7 +3818,6 @@ badges:
     "meta":
       "title": "Puzzle-Sammlung bearbeiten"
     "submit": "Änderungen speichern"
-    "info": "Du kannst nur die Sichtbarkeit deiner Puzzle-Sammlung ändern. Name und Beschreibung können nicht geändert werden."
   "remove_puzzle": "Aus Sammlung entfernen"
   "move_puzzle": "Puzzle in Sammlung verschieben"
   "copy_puzzle": "Puzzle in Sammlung kopieren"
@@ -3834,7 +3825,6 @@ badges:
   "copy_to_collection": "In Sammlung kopieren"
   "add_puzzle": "Puzzle zur Sammlung hinzufügen"
   "moving_from": "Verschieben von %collection%"
-  "private": "Privat"
   "move_puzzle_submit": "Verschieben"
   "copy_puzzle_submit": "Kopieren"
   "no_move_target": "Keine verfügbaren Sammlungen"
@@ -3906,13 +3896,11 @@ badges:
   "description": "Puzzles in deiner Sammlung, die du noch nicht gelöst hast"
   "edit":
     "meta":
-      "title": "Sichtbarkeit ungelöster Puzzles bearbeiten"
+      "title": "Ungelöste Puzzles bearbeiten"
     "submit": "Änderungen speichern"
-    "title": "Sichtbarkeit ungelöster Puzzles bearbeiten"
+    "title": "Ungelöste Puzzles bearbeiten"
   "flash":
-    "updated": "Die Sichtbarkeit der ungelösten Puzzles wurde erfolgreich aktualisiert."
-  "form":
-    "visibility_help": "Die öffentliche Liste ungelöster Puzzles ist für alle Benutzer sichtbar, privat nur für dich."
+    "updated": "Die Liste ungelöster Puzzles wurde erfolgreich aktualisiert."
   "meta":
     "title": "Ungelöste Puzzles"
   "name": "Ungelöste Puzzles"
@@ -3927,16 +3915,15 @@ badges:
   "title_other": "Wunschliste von %name%"
   "description": "Puzzles, die du bekommen möchtest"
   "edit":
-    "title": "Sichtbarkeit der Wunschliste bearbeiten"
+    "title": "Wunschliste bearbeiten"
     "meta":
-      "title": "Sichtbarkeit der Wunschliste bearbeiten"
+      "title": "Wunschliste bearbeiten"
     "submit": "Änderungen speichern"
   "form":
-    "visibility_help": "Die öffentliche Wunschliste ist für alle Benutzer sichtbar, privat nur für dich."
     "remove_on_add": "Automatisch von der Wunschliste entfernen"
     "remove_on_add_help": "Wenn aktiviert, wird dieses Puzzle automatisch von deiner Wunschliste entfernt, wenn du es zu einer Sammlung hinzufügst, eine Lösungszeit hinzufügst oder es ausleihst."
   "flash":
-    "updated": "Die Sichtbarkeit der Wunschliste wurde erfolgreich aktualisiert."
+    "updated": "Die Wunschliste wurde erfolgreich aktualisiert."
     "added": "Puzzle wurde zu deiner Wunschliste hinzugefügt."
     "removed": "Puzzle wurde von deiner Wunschliste entfernt."
     "login_required": "Du musst angemeldet sein, um deine Wunschliste zu verwalten."
@@ -4193,14 +4180,12 @@ badges:
   "title_other": "Gelöste Puzzles von %name%"
   "description": "Alle Puzzles, die du gelöst hast"
   "edit":
-    "title": "Sichtbarkeit gelöster Puzzles bearbeiten"
+    "title": "Gelöste Puzzles bearbeiten"
     "meta":
-      "title": "Sichtbarkeit gelöster Puzzles bearbeiten"
+      "title": "Gelöste Puzzles bearbeiten"
     "submit": "Änderungen speichern"
-  "form":
-    "visibility_help": "Öffentliche Liste gelöster Puzzles ist für alle sichtbar, privat nur für dich."
   "flash":
-    "updated": "Sichtbarkeit der gelösten Puzzles wurde erfolgreich aktualisiert."
+    "updated": "Die Liste gelöster Puzzles wurde erfolgreich aktualisiert."
   "private": "Diese Liste gelöster Puzzles ist privat"
 "status":
   "borrowed": "Geliehen"
@@ -10898,9 +10883,9 @@ collection_sharing:
     add_submit: "Hinzufügen"
     add_title: "Personen hinzufügen"
     added: "Zur Liste hinzugefügt."
-    change_visibility: "Sichtbarkeit ändern"
+    change_visibility: "Ändern, wer sie sieht"
     choose_people: "Personen auswählen…"
-    form_help: "Nur Personen, die ich auswähle: Du wählst sie nach dem Speichern aus, und sonst sieht niemand die Sammlung."
+    form_help: "Die Personen wählst du nach dem Speichern aus."
     intro: "Nur du und die Personen auf dieser Liste sehen diese Sammlung. Wer hinzugefügt wird, bekommt keine Nachricht - die Sammlung findet man in deiner Puzzlebibliothek."
     limit_note: "Eine Sammlung kann mit bis zu %limit% Personen geteilt werden."
     limit_reached: "Diese Sammlung ist mit %limit% Personen geteilt, mehr geht nicht. Entferne jemanden, um eine weitere Person hinzuzufügen."
@@ -10916,11 +10901,10 @@ collection_sharing:
     shared_with_you: "Mit dir geteilt"
     short_title: "Wer sie sehen kann"
     status:
-        private: "Diese Sammlung ist gerade privat, also siehst nur du sie. Die Personen unten sehen sie, sobald du „Nur Personen, die ich auswähle“ wählst."
-        public: "Diese Sammlung ist gerade öffentlich, also sieht sie jeder. Wähle „Nur Personen, die ich auswähle“, um sie nur den Personen unten zu zeigen."
+        private: "Gerade siehst nur du diese Sammlung. Die Personen unten sehen sie, sobald du „Nur Personen, die ich auswähle“ wählst."
+        public: "Gerade sehen alle diese Sammlung. Wähle „Nur Personen, die ich auswähle“, um sie nur den Personen unten zu zeigen."
     suggestions: "Leute, denen du folgst:"
     title: "Wer „%name%“ sehen kann"
-    visibility_shared: "Nur Personen, die ich auswähle"
     with_you:
         intro: "Sammlungen, die andere Spieler mit dir teilen."
         title: "Mit dir geteilt"
@@ -14905,7 +14889,7 @@ my_fields:
         edit: "Bearbeiten"
         fill: "Ausfüllen"
     collection_item:
-        private_note: "Diese Felder siehst nur du. Auf der Seite deiner Sammlung erscheinen sie nie - auch nicht, wenn die Sammlung öffentlich ist."
+        private_note: "Diese Felder siehst nur du. Auf der Seite deiner Sammlung erscheinen sie nie - auch nicht, wenn alle die Sammlung sehen."
         none: "Möchtest du dir mehr zu deinem Exemplar notieren - Zustand, Preis, Aufbewahrungsort? Lege eigene Felder an; nur du siehst sie."
         saved: "Gespeichert."
         not_saved: "Dein Kommentar ist gespeichert. Deine eigenen Felder konnten nicht gespeichert werden - bitte versuche es noch einmal."
@@ -21923,10 +21907,9 @@ gallery:
     visibility:
         only_me: "Nur ich"
         link: "Alle mit dem Link"
-        chosen: "Ausgewählte Personen"
+        chosen: "Nur Personen, die ich auswähle"
         profile: "Auf meinem Profil"
     visibility_hint:
-        only_me: "Eine private Galerie."
         link: "Nicht auf deinem Profil, nicht in der Suche."
         chosen: "Spieler, die du auswählst, wie bei einer geteilten Sammlung."
         profile: "Bei deiner Fotoreihe angezeigt."
@@ -21935,7 +21918,7 @@ gallery:
         edit_title: "Galerie bearbeiten"
         title: "Titel"
         description: "Beschreibung"
-        visibility: "Wer sie sehen kann"
+        visibility: "Wer kann sie sehen?"
         create: "Galerie erstellen"
         save: "Speichern"
         with_results: "1 gelegtes Puzzle kommt hinein.|%count% gelegte Puzzles kommen hinein."
@@ -22077,7 +22060,7 @@ gallery_sharing:
     native_title: "Wer sie sieht"
     intro: "Nur du und die Personen auf dieser Liste sehen diese Galerie. Niemand wird benachrichtigt, wenn du ihn hinzufügst - man findet sie unter Meine Galerien bei „Mit dir geteilt“ und auf deinem Profil."
     status:
-        other: "Die Galerie ist gerade „%visibility%“. Die Personen unten sehen sie, sobald du „Ausgewählte Personen“ wählst."
+        other: "Die Galerie ist gerade „%visibility%“. Die Personen unten sehen sie, sobald du „Nur Personen, die ich auswähle“ wählst."
     switch: "Nur ihnen zeigen"
     private_profile: "Dein Profil ist privat. Die Personen hier öffnen diese Galerie nur, wenn sie auch auf der Liste stehen, wer dein Profil sehen darf."
     add_help: "Suche nach Name oder Spielercode. Niemand wird benachrichtigt."

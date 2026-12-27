@@ -40,11 +40,6 @@ accessibility:
     notifications_about_you: "Notifications, new for you: %count%"
     notifications_finishes: "Notifications, new finishes"
 
-form:
-    visibility: "Visibility"
-    visibility_public: "Public"
-    visibility_private: "Private"
-
 footer:
     created_with_love: "Created with love for puzzles and code by %simona% and %jan%"
     tagline: "MySpeedPuzzling is the world's largest speed puzzling platform and jigsaw puzzle time tracker."
@@ -4365,11 +4360,11 @@ collections:
         default_help: "Preselected whenever you add a puzzle to a collection. Without a default, that is Puzzle Collection."
         name: "Name"
         description: "Description"
-        visibility_help: "Public collections are visible to all users, private collections only to you."
         type: "What is in it?"
         icon: "Icon"
         color: "Colour"
         who_sees: "Who can see it?"
+        who_sees_list: "Who can see it?"
         visibility:
             private: "Only me"
             shared: "Only people I choose"
@@ -4386,7 +4381,7 @@ collections:
         created: "Collection was successfully created."
         updated: "Collection was successfully updated."
         deleted: "Collection was successfully deleted."
-        system_updated: "Puzzle collection visibility was successfully updated."
+        system_updated: "Puzzle collection was successfully updated."
         comment_updated: "Comment was successfully updated."
         membership_required: "Creating collections is a premium feature. Get membership to organize your puzzles into unlimited collections!"
         login_required_add: "You must be logged in to add puzzles to collections."
@@ -4403,12 +4398,7 @@ collections:
         help_text: "Want to organize puzzles into multiple collections?"
         only_main: "Adding to other collections needs a membership. What you filled in is still here: save again and the puzzle goes to \"%collection%\"."
         unlock_link: "Unlock with membership"
-    visibility:
-        public: "Public"
-        private: "Private"
-    public: "Public"
-    private: "Private"
-    change_to_public_hint: "Change to public for sharing"
+    change_to_public_hint: "Choose “Everybody” to share it"
     system_name: "Puzzle Collection"
     export_button: "Export"
     barcodes_hint:
@@ -4437,7 +4427,6 @@ collections:
         meta:
             title: "Edit Puzzle Collection"
         submit: "Save Changes"
-        info: "You can only change the visibility of your Puzzle Collection. Name and description cannot be modified."
     edit_comment:
         title: "Edit Comment"
         meta:
@@ -4535,14 +4524,12 @@ unsolved_puzzles:
     title_other: "Unsolved Puzzles of %name%"
     description: "Puzzles in your collection, but haven't solved yet"
     edit:
-        title: "Edit Unsolved Puzzles Visibility"
+        title: "Edit Unsolved Puzzles"
         meta:
-            title: "Edit Unsolved Puzzles Visibility"
+            title: "Edit Unsolved Puzzles"
         submit: "Save Changes"
-    form:
-        visibility_help: "Public unsolved puzzles list is visible to all users, private only to you."
     flash:
-        updated: "Unsolved puzzles visibility was successfully updated."
+        updated: "Unsolved puzzles list was successfully updated."
     private: "This list of unsolved puzzles is private"
 
 solved_puzzles:
@@ -4553,14 +4540,12 @@ solved_puzzles:
     title_other: "Solved Puzzles of %name%"
     description: "All puzzles you have completed"
     edit:
-        title: "Edit Solved Puzzles Visibility"
+        title: "Edit Solved Puzzles"
         meta:
-            title: "Edit Solved Puzzles Visibility"
+            title: "Edit Solved Puzzles"
         submit: "Save Changes"
-    form:
-        visibility_help: "Public solved puzzles list is visible to all users, private only to you."
     flash:
-        updated: "Solved puzzles visibility was successfully updated."
+        updated: "Solved puzzles list was successfully updated."
     private: "This list of solved puzzles is private"
 
 wish_list:
@@ -4571,16 +4556,15 @@ wish_list:
     title_other: "Wish List of %name%"
     description: "Puzzles you want to get"
     edit:
-        title: "Edit Wish List Visibility"
+        title: "Edit Wish List"
         meta:
-            title: "Edit Wish List Visibility"
+            title: "Edit Wish List"
         submit: "Save Changes"
     form:
-        visibility_help: "Public wish list is visible to all users, private only to you."
         remove_on_add: "Automatically remove from wish list"
         remove_on_add_help: "When checked, this puzzle will be automatically removed from your wish list when you add it to any collection, add a solving time, or borrow it."
     flash:
-        updated: "Wish list visibility was successfully updated."
+        updated: "Wish list was successfully updated."
         added: "Puzzle was added to your wish list."
         removed: "Puzzle was removed from your wish list."
         login_required: "You must be logged in to manage your wish list."
@@ -11232,9 +11216,9 @@ collection_sharing:
     add_submit: "Add"
     add_title: "Add people"
     added: "Added to the list."
-    change_visibility: "Change visibility"
+    change_visibility: "Change who sees it"
     choose_people: "Choose people…"
-    form_help: "Only people I choose: you pick them after saving, and nobody else sees the collection."
+    form_help: "You pick the people after saving."
     intro: "Only you and the people on this list see this collection. Nobody is told when you add them - they find it in your library."
     limit_note: "A collection can be shared with up to %limit% people."
     limit_reached: "This collection is shared with %limit% people, the most there can be. Remove somebody to add another."
@@ -11250,11 +11234,10 @@ collection_sharing:
     shared_with_you: "Shared with you"
     short_title: "Who can see it"
     status:
-        private: "This collection is private right now, so only you see it. The people below see it once you choose \"Only people I choose\"."
-        public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
+        private: "Right now only you see this collection. The people below see it once you choose \"Only people I choose\"."
+        public: "Right now everybody sees this collection. Choose \"Only people I choose\" to show it to the people below only."
     suggestions: "People you follow:"
     title: "Who can see “%name%”"
-    visibility_shared: "Only people I choose"
     with_you:
         intro: "Collections other players chose to show you."
         title: "Shared with you"
@@ -15148,7 +15131,7 @@ my_fields:
         edit: "Edit"
         fill: "Fill in"
     collection_item:
-        private_note: "Only you see these fields. They are never shown on your collection's page - not even when the collection is public."
+        private_note: "Only you see these fields. They are never shown on your collection's page - not even when everybody can see the collection."
         none: "Want to note more about your copy - its condition, what you paid, where it is? Add your own fields; only you will see them."
         saved: "Saved."
         not_saved: "Your comment is saved. Your own fields could not be saved - please try again."
@@ -22176,10 +22159,9 @@ gallery:
     visibility:
         only_me: "Only me"
         link: "Anyone with the link"
-        chosen: "Chosen people"
+        chosen: "Only people I choose"
         profile: "On my profile"
     visibility_hint:
-        only_me: "A private gallery."
         link: "Not on your profile, not in search."
         chosen: "Players you pick, like a shared collection."
         profile: "Shown with your Photos row."
@@ -22188,7 +22170,7 @@ gallery:
         edit_title: "Edit gallery"
         title: "Title"
         description: "Description"
-        visibility: "Who can see it"
+        visibility: "Who can see it?"
         create: "Create gallery"
         save: "Save"
         with_results: "1 finish goes into it.|%count% finishes go into it."
@@ -22330,7 +22312,7 @@ gallery_sharing:
     native_title: "Who can see it"
     intro: "Only you and the people on this list see this gallery. Nobody is told when you add them - they find it in My galleries under “Shared with you” and on your profile."
     status:
-        other: "Right now the gallery is “%visibility%”. The people below see it once you choose “Chosen people”."
+        other: "Right now the gallery is “%visibility%”. The people below see it once you choose “Only people I choose”."
     switch: "Show it to them only"
     private_profile: "Your profile is private. The people here open this gallery only when they are also on the list of who can see your profile."
     add_help: "Search by name or player code. Nobody gets a notification."

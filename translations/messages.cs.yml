@@ -38,10 +38,6 @@
   "actions_menu": "Akce"
   "notifications_about_you": "Notifikace, nové pro tebe: %count%"
   "notifications_finishes": "Notifikace, nově složené puzzle"
-"form":
-  "visibility": "Viditelnost"
-  "visibility_public": "Veřejná"
-  "visibility_private": "Soukromá"
 "footer":
   "created_with_love": "Vytvořili s láskou k puzzlím a zdrojovému kódu %simona% a %jan%"
   "tagline": "MySpeedPuzzling je největší speed puzzling platforma na světě a tracker časů skládání puzzle."
@@ -3826,11 +3822,11 @@ recap_progress:
     "default_help": "Předvybraná pokaždé, když přidáváš puzzle do sbírky. Bez výchozí sbírky je to Sbírka puzzle."
     "name": "Název"
     "description": "Popis"
-    "visibility_help": "Veřejné sbírky vidí všichni uživatelé, soukromé jen ty."
     "type": "Co v ní je?"
     "icon": "Ikona"
     "color": "Barva"
     "who_sees": "Kdo ji uvidí?"
+    "who_sees_list": "Kdo seznam uvidí?"
     "visibility":
       "private": "Jen já"
       "shared": "Jen lidé, které vyberu"
@@ -3847,7 +3843,7 @@ recap_progress:
     "created": "Sbírka byla úspěšně vytvořena."
     "updated": "Sbírka byla úspěšně upravena."
     "deleted": "Sbírka byla úspěšně smazána."
-    "system_updated": "Viditelnost Sbírky puzzle byla úspěšně upravena."
+    "system_updated": "Sbírka puzzle byla úspěšně upravena."
     "comment_updated": "Komentář byl úspěšně upraven."
     "membership_required": "Vytváření sbírek je prémiová funkce. Získej členství a uspořádej si puzzle do neomezeného množství sbírek!"
     "puzzle_added": "Puzzle bylo úspěšně přidáno do sbírky."
@@ -3864,11 +3860,7 @@ recap_progress:
     "help_text": "Chceš si uspořádat puzzle do více sbírek?"
     "only_main": "Přidávání do dalších sbírek je součástí členství. Vše vyplněné tu zůstalo: ulož formulář znovu a puzzle se přidá do „%collection%“."
     "unlock_link": "Odemknout s členstvím"
-  "visibility":
-    "public": "Veřejná"
-    "private": "Soukromá"
-  "public": "Veřejná"
-  "change_to_public_hint": "Změň na veřejnou pro sdílení"
+  "change_to_public_hint": "Pro sdílení zvol „Všichni“"
   "system_name": "Sbírka puzzle"
   "export_button": "Export"
   "barcodes_hint":
@@ -3896,7 +3888,6 @@ recap_progress:
     "meta":
       "title": "Upravit Sbírku puzzle"
     "submit": "Uložit změny"
-    "info": "Můžeš změnit pouze viditelnost své Sbírky puzzle. Název a popis nelze upravit."
   "remove_puzzle": "Odebrat ze sbírky"
   "move_puzzle": "Přesunout puzzle do sbírky"
   "copy_puzzle": "Zkopírovat puzzle do sbírky"
@@ -3909,7 +3900,6 @@ recap_progress:
   "no_move_target_message": "Nejsou žádné další sbírky, kam by šlo puzzle přesunout. Vytvoř si vlastní sbírky a puzzle si uspořádej."
   "no_copy_target": "Žádné dostupné sbírky"
   "no_copy_target_message": "Nejsou žádné další sbírky, kam by šlo puzzle zkopírovat. Vytvoř si vlastní sbírky a puzzle si uspořádej."
-  "private": "Soukromá"
   "add_puzzle": "Přidat puzzle do sbírky"
   "private_page":
     "title": "Tento seznam je soukromý"
@@ -3986,13 +3976,11 @@ recap_progress:
   "description": "Puzzle ve tvé sbírce, která ještě nemáš složená"
   "edit":
     "meta":
-      "title": "Upravit viditelnost nesložených puzzlí"
+      "title": "Upravit nesložené puzzle"
     "submit": "Uložit změny"
-    "title": "Upravit viditelnost nesložených puzzlí"
+    "title": "Upravit nesložené puzzle"
   "flash":
-    "updated": "Viditelnost nesložených puzzlí byla úspěšně aktualizována."
-  "form":
-    "visibility_help": "Veřejný seznam nesložených puzzlí je viditelný pro všechny uživatele, soukromý pouze pro tebe."
+    "updated": "Seznam nesložených puzzlí byl úspěšně aktualizován."
   "meta":
     "title": "Nesložené puzzle"
   "name": "Nesložené puzzle"
@@ -4124,18 +4112,17 @@ recap_progress:
   "on_wishlist": "Na seznamu přání"
   "auto_remove_enabled": "Automatické odebrání povoleno"
   "edit":
-    "title": "Upravit viditelnost seznamu přání"
+    "title": "Upravit seznam přání"
     "submit": "Uložit změny"
     "meta":
-      "title": "Upravit viditelnost seznamu přání"
+      "title": "Upravit seznam přání"
   "form":
-    "visibility_help": "Veřejný seznam přání je viditelný pro všechny uživatele, soukromý pouze pro tebe."
     "remove_on_add": "Automaticky odebrat ze seznamu přání"
     "remove_on_add_help": "Pokud je zaškrtnuto, puzzle se automaticky odebere z tvého seznamu přání, když ho přidáš do jakékoli sbírky, přidáš čas skládání nebo si ho vypůjčíš."
   "flash":
     "added": "Puzzle bylo přidáno na tvůj seznam přání."
     "removed": "Puzzle bylo odebráno z tvého seznamu přání."
-    "updated": "Viditelnost seznamu přání byla úspěšně aktualizována."
+    "updated": "Seznam přání byl úspěšně aktualizován."
     "login_required": "Pro správu seznamu přání se přihlas."
   "login_required": "Pro přidávání puzzlí na seznam přání se přihlas."
 "sell_swap_list":
@@ -4275,13 +4262,11 @@ recap_progress:
   "private": "Tento seznam složených puzzlí je soukromý"
   "edit":
     "meta":
-      "title": "Upravit viditelnost složených puzzlí"
-    "title": "Upravit viditelnost složených puzzlí"
+      "title": "Upravit složené puzzle"
+    "title": "Upravit složené puzzle"
     "submit": "Uložit změny"
-  "form":
-    "visibility_help": "Veřejný seznam složených puzzlí je viditelný pro všechny, soukromý pouze pro tebe."
   "flash":
-    "updated": "Viditelnost složených puzzlí byla úspěšně aktualizována."
+    "updated": "Seznam složených puzzlí byl úspěšně aktualizován."
 "status":
   "solved": "Složeno"
   "wishlist": "Na přání"
@@ -10987,9 +10972,9 @@ collection_sharing:
     add_submit: "Přidat"
     add_title: "Přidat lidi"
     added: "Přidáno na seznam."
-    change_visibility: "Změnit viditelnost"
+    change_visibility: "Změnit, kdo ji uvidí"
     choose_people: "Vybrat lidi…"
-    form_help: "Jen lidé, které vyberu: vybereš je po uložení a nikdo jiný sbírku neuvidí."
+    form_help: "Lidi vybereš po uložení."
     intro: "Tuhle sbírku vidíš jen ty a lidé na tomto seznamu. Přidaní lidé nedostanou žádné upozornění - sbírku najdou ve tvé puzzle knihovně."
     limit_note: "Sbírku můžeš sdílet nejvýš s %limit% lidmi."
     limit_reached: "Tahle sbírka je sdílená s %limit% lidmi, víc to nejde. Někoho odeber, abys mohl(a) přidat dalšího."
@@ -11005,11 +10990,10 @@ collection_sharing:
     shared_with_you: "Sdíleno s tebou"
     short_title: "Kdo ji vidí"
     status:
-        private: "Tahle sbírka je teď soukromá, takže ji vidíš jen ty. Lidé níže ji uvidí, jakmile zvolíš „Jen lidé, které vyberu“."
-        public: "Tahle sbírka je teď veřejná, takže ji vidí všichni. Zvol „Jen lidé, které vyberu“, a uvidí ji jen lidé níže."
+        private: "Tuhle sbírku teď vidíš jen ty. Lidé níže ji uvidí, jakmile zvolíš „Jen lidé, které vyberu“."
+        public: "Tuhle sbírku teď vidí všichni. Zvol „Jen lidé, které vyberu“, a uvidí ji jen lidé níže."
     suggestions: "Lidé, které sleduješ:"
     title: "Kdo vidí „%name%“"
-    visibility_shared: "Jen lidé, které vyberu"
     with_you:
         intro: "Sbírky, které ti ostatní hráči chtěli ukázat."
         title: "Sdíleno s tebou"
@@ -14904,7 +14888,7 @@ my_fields:
         edit: "Upravit"
         fill: "Vyplnit"
     collection_item:
-        private_note: "Tato pole vidíš jen ty. Na stránce tvé sbírky se nikdy nezobrazí - ani když je sbírka veřejná."
+        private_note: "Tato pole vidíš jen ty. Na stránce tvé sbírky se nikdy nezobrazí - ani když sbírku vidí všichni."
         none: "Chceš si ke svému kusu poznamenat víc - stav, kolik stál, kde ho máš? Přidej si vlastní pole; uvidíš je jen ty."
         saved: "Uloženo."
         not_saved: "Komentář je uložen. Tvoje vlastní pole se nepodařilo uložit - zkus to prosím znovu."
@@ -21922,10 +21906,9 @@ gallery:
     visibility:
         only_me: "Jen já"
         link: "Kdokoli s odkazem"
-        chosen: "Vybraní lidé"
+        chosen: "Jen lidé, které vyberu"
         profile: "Na mém profilu"
     visibility_hint:
-        only_me: "Soukromá galerie."
         link: "Není na tvém profilu ani ve vyhledávání."
         chosen: "Hráči, které vybereš, jako u sdílené sbírky."
         profile: "Zobrazí se u řady tvých fotek."
@@ -21934,7 +21917,7 @@ gallery:
         edit_title: "Upravit galerii"
         title: "Název"
         description: "Popis"
-        visibility: "Kdo ji uvidí"
+        visibility: "Kdo ji uvidí?"
         create: "Vytvořit galerii"
         save: "Uložit"
         with_results: "Přidá se do ní 1 složení.|Přidají se do ní %count% složení.|Přidá se do ní %count% složení."
@@ -22076,7 +22059,7 @@ gallery_sharing:
     native_title: "Kdo ji uvidí"
     intro: "Tuhle galerii vidíš jen ty a lidé na tomto seznamu. Nikomu nepřijde upozornění, když ho přidáš - najde ji v Mých galeriích pod „Sdíleno s tebou“ a na tvém profilu."
     status:
-        other: "Galerie je teď „%visibility%“. Lidé níž ji uvidí, až zvolíš „Vybraní lidé“."
+        other: "Galerie je teď „%visibility%“. Lidé níž ji uvidí, až zvolíš „Jen lidé, které vyberu“."
     switch: "Ukázat ji jen jim"
     private_profile: "Tvůj profil je soukromý. Lidé tady galerii otevřou, jen když jsou i na seznamu těch, kdo vidí tvůj profil."
     add_help: "Hledej podle jména nebo kódu hráče. Nikomu nepřijde upozornění."

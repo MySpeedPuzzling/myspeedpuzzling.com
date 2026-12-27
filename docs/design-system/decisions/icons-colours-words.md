@@ -159,6 +159,22 @@ something:
 - **Only words:** still one list, so who may see, write to or ask whom is as before. Addresses, code and the API say
   "favorite". A split into two lists would be a task of its own.
 
+### Who can see it (`whos`, 27 December, being built)
+
+- **What:** Everybody / Only people I choose / Only me, for a player's own collections and lists: where it is chosen, under the
+  title of the page and in the library. The question above the choices is "Who can see it?".
+- **Why this one:** Jan's pick on 27 December. The words answer the question with people, so there is nothing to work out. Before,
+  one chose "Everybody" for a collection and its page then said "Public".
+- **Turned down:** Public / Chosen people / Private: shorter, but "private" does not say whether people you chose can see it.
+- **One order** (ours): from narrow to wide, Only me first, Everybody last. What is chosen beforehand did not change.
+- **Galleries** keep the two choices only they have, "On my profile" and "Anyone with the link"; "Chosen people" there became
+  "Only people I choose".
+- **On somebody else's page** these words never stand, "I" would be the wrong person: a chosen viewer reads "Shared with you",
+  everybody else "This list is private".
+- **Keep their own words:** an organization's collection ("Only the team"), an event's list. The API says public / shared / private.
+- **In code:** `CollectionVisibility::choices()` and `translationKey()`, `collections.form.visibility.*`. A form sends the answer's
+  name, never its position: with positions, a page left open while the order changed would save another answer than the picked one.
+
 ### Dates and the time of day (`wrd`, 26 December, live)
 
 - **What:** his pick: "8 Oct 2026", this year "8 Oct"; "19:30". A full month stays full: "8 October 2026". In lists of

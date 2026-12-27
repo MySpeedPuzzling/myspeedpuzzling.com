@@ -595,7 +595,7 @@ borrow_request:
     how_to_answer: "Odpovězte u každého puzzle: ano, už ho nemáte, nebo tentokrát ne. Po odpovědi ano se otevře chat, ve kterém se domluvíte na předání."
     answer: "Odpovědět"
     no_addresses: "E-mailové adresy nikdy nesdílíme: odpovídáte přímo v MySpeedPuzzling."
-    opt_out: "Tento e-mail dostáváte, protože je vaše sbírka puzzlí veřejná. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už neposílat</a>"
+    opt_out: "Tento e-mail dostáváte, protože vaši sbírku puzzlí mohou vidět i ostatní. <a href=\"%settingsUrl%\">Nastavení e-mailů</a> · <a href=\"%unsubscribeUrl%\">Už neposílat</a>"
 listing_request:
     subject: "{1}%buyer% si říká o puzzle z tvého seznamu na prodej/výměnu|[2,4]%buyer% si říká o %count% puzzle z tvého seznamu na prodej/výměnu|[0,Inf[%buyer% si říká o %count% puzzlí z tvého seznamu na prodej/výměnu"
     preheader: "Odpověz jedním klepnutím u každého puzzle na MySpeedPuzzling."

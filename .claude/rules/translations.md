@@ -39,6 +39,9 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
   tiempo, Ajouter un temps, タイムを追加) - never "Add solving", "Add my time"; "Add another time" after a saved one.
 - **"Follow"**, never "favorite", for people (Jan 2026-12-26): the button Follow / Following, the filter Following, the page and
   menu "People you follow". One list as before: code, addresses and the API keep `favorite`. Pages of online events never had it.
+- **"Everybody / Only people I choose / Only me"** say who sees a player's own collections and lists (Jan 2026-12-27; de Alle /
+  Nur Personen, die ich auswähle / Nur ich) - never "Public", "Private" or "Visibility" as the state's name; one key set,
+  `collections.form.visibility.*`. Galleries add "On my profile" and "Anyone with the link"; organizations have their own words.
 - **Leagues** (`league*` blocks, leagues.md): people read team, player, week (or **round** - a league's own word for one date, its texts in `league_round.*`, league-divisions.md; event rounds stay "nights"), night, league, division, **side** (a team-of-teams group - never "group" except the wizard's "Do teams play in different groups?") - never "edition", "leg", "entrant", "standing" or "rival" (the one exemption: the wizard card's "… add up to a final standing"). "The ticketing export", never a vendor's name.
 - The puzzle code field is called **Brand code** in every locale (catalogue.md, puzzle names and codes).
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).

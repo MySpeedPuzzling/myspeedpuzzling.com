@@ -42,7 +42,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - **A gallery** (`type=gallery`, galleries G3): the reporter must be able to see it - `GalleryAccess::mayReport()`, the
   gallery matrix decided for the reporter (not the request's viewer): a gallery "Anyone with the link" only with
   `?proof=` (`GalleryReportProof`, an HMAC of its id + current token that the gallery page renders - never the token;
-  a reset closes it), "Chosen people" / "On my profile" by who the reporter is, never blocked either way, never hidden,
+  a reset closes it), "Only people I choose" / "On my profile" by who the reporter is, never blocked either way, never hidden,
   never their own - else the 404 an unknown id gets, checked **before the form renders** (GET too) and again in the
   handler. No "Inappropriate picture" for a gallery (its words). A guest's "Report gallery" goes to sign in with the
   report's address as `return`. The copy keeps the owner, the gallery id, source and visibility, title and description,

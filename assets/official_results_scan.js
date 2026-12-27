@@ -10,6 +10,7 @@
  */
 
 import { parseLiveEntryRoute } from './live_entry_route.js';
+import { isZbarGlobalReady, loadZbarScript } from './zbar_scripts.js';
 
 // Each source: the decoder's .wasm (fetched first - a source whose .wasm does not arrive is skipped before any of its
 // scripts runs), then zbar-wasm and the polyfill that depends on it
@@ -81,36 +82,6 @@ export function parseNameTagUrl(text) {
     return tag !== null && tag.kind === 'participant' ? { competitionId: tag.competitionId, participantId: tag.id } : null;
 }
 
-function loadScript({ src, global }) {
-    return new Promise((resolve, reject) => {
-        if (window[global] !== undefined) {
-            resolve();
-
-            return;
-        }
-
-        const existing = document.querySelector(`script[src="${src}"]`);
-
-        if (existing !== null) {
-            // Still loading - the EAN scanner asked first
-            existing.addEventListener('load', () => resolve(), { once: true });
-            existing.addEventListener('error', reject, { once: true });
-
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.src = src;
-        script.onload = () => resolve();
-        script.onerror = (error) => {
-            // A failed tag would make the next try "still loading"
-            script.remove();
-            reject(error);
-        };
-        document.head.appendChild(script);
-    });
-}
-
 /**
  * Whether this browser reads QR codes itself (BarcodeDetector with `qr_code`) - else the page needs zbar.
  */
@@ -153,13 +124,13 @@ async function loadZbar() {
                 }
 
                 for (const script of source.scripts) {
-                    await loadScript(script);
+                    await loadZbarScript(script);
                 }
             })()]);
 
             return;
         } catch (e) {
-            if (typeof zbarWasm !== 'undefined') {
+            if (isZbarGlobalReady('zbarWasm')) {
                 return;
             }
         } finally {
@@ -178,15 +149,13 @@ async function qrDetectorClass() {
         } else {
             await loadZbar();
 
-            detectorClass = typeof barcodeDetectorPolyfill !== 'undefined' && barcodeDetectorPolyfill.BarcodeDetectorPolyfill
-                ? barcodeDetectorPolyfill.BarcodeDetectorPolyfill
-                : null;
+            detectorClass = (isZbarGlobalReady('barcodeDetectorPolyfill') && barcodeDetectorPolyfill.BarcodeDetectorPolyfill) || null;
         }
     }
 
     if (detectorClass === null) {
         // Asked again on the next scan (the connection may be back) - unless a decoder's scripts already ran
-        if (typeof zbarWasm === 'undefined') {
+        if (!isZbarGlobalReady('zbarWasm')) {
             detectorClass = undefined;
         }
 

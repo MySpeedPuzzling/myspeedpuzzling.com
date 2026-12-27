@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { getComponent } from '@symfony/ux-live-component';
+import { componentOf } from '../live_component_ready.js';
 import { subscribe, wake } from '../page_ticker.js';
 import { chooseTranslation } from '../translation_choice.js';
 
@@ -53,7 +53,12 @@ export default class extends Controller {
         document.addEventListener('visibilitychange', this.onInteraction);
         window.addEventListener('online', this.onOnline);
 
-        getComponent(this.element).then((component) => {
+        componentOf(this.element).then((component) => {
+            // The page went, or the controller came again meanwhile and has it already
+            if (component === null || this.component === component) {
+                return;
+            }
+
             this.component = component;
 
             component.on('render:finished', () => {

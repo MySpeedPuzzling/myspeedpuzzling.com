@@ -24,6 +24,10 @@
 // transition is 0.35 s and Bootstrap's own fallback timer fires 5 ms after it.
 export const TRANSITION_SETTLED_MS = 600;
 
+// A window that finished opening while it waited may be closing by then (its form's answer closes it): looked at again, at
+// most this often - never for ever, a flag of a page that went may stay on
+const MAX_WAITS = 4;
+
 /** True while the instance has a show / hide on its way */
 function isTransitioning(instance, element) {
     if (instance._isTransitioning === true) {
@@ -59,6 +63,17 @@ export function disposeBootstrapInstance(instance, setTimer = (callback, ms) => 
         }
     };
 
+    let waits = 0;
+    const disposeOnceSettled = () => {
+        if (instance._element && instance._isShown === false && isTransitioning(instance, instance._element) && ++waits < MAX_WAITS) {
+            setTimer(disposeOnceSettled, TRANSITION_SETTLED_MS);
+
+            return;
+        }
+
+        dispose();
+    };
+
     if (isTransitioning(instance, instance._element)) {
         if (typeof instance._showElement === 'function') {
             // A Modal left while the grey behind it still fades in: its next step would show it - and because its page is
@@ -66,7 +81,7 @@ export function disposeBootstrapInstance(instance, setTimer = (callback, ms) => 
             instance._showElement = () => {};
         }
 
-        setTimer(dispose, TRANSITION_SETTLED_MS);
+        setTimer(disposeOnceSettled, TRANSITION_SETTLED_MS);
 
         return;
     }

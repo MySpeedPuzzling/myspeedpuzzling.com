@@ -65,6 +65,7 @@ final class VouchersControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/admin/vouchers?origin=bought');
         self::assertResponseIsSuccessful();
+        self::assertSame('Available 1', $crawler->filter('[data-testid="voucher-states"] [aria-current]')->text());
         $rows = $crawler->filter('tbody tr');
         self::assertCount(1, $rows);
         self::assertStringContainsString('Bought', $rows->text());

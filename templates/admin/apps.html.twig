@@ -110,7 +110,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body p-3">
             {{ _self.card_header('Signed-in players per day', 'Each line counts the players signed in on that UTC day. Somebody on the web and in an app is in both lines. Android before its launch day = testers.', 'logs') }}
-            <div class="mb-3" style="height: 240px">{{ render_chart(active_chart) }}</div>
+            <div class="mb-3" style="height: 240px" data-controller="plain-number-chart">{{ render_chart(active_chart) }}</div>
             {% set active_total = active_by_use.web.players + active_by_use.app.players + active_by_use.both.players %}
             <div class="table-responsive">
                 <table class="small-table small-table-tight fs-sm" data-active>

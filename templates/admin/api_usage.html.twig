@@ -188,7 +188,7 @@ note: summary.apps ~ (summary.apps == 1 ? ' app · ' : ' apps · ') ~ summary.to
                     <div class="card-body">
                         <h2 class="h5 mb-1">Requests per day</h2>
                         <p class="fs-sm text-muted mb-2">The busiest apps and tokens of the table, the rest summed as "Everybody else". Days are UTC.</p>
-                        <div style="height: 280px">
+                        <div style="height: 280px" data-controller="plain-number-chart">
                             {{ render_chart(chart) }}
                         </div>
                     </div>

@@ -195,6 +195,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** like the feed's card (with seven attempts the list starts a whole picture lower); first, best, latest
   (short, but the others are hidden).
 
+### A results window where every time waits for verification (`resv`, `dresv`, 27 December, being built)
+
+- **What:** the fastest time stays large, with the label "Verification needed" beside it (below it where the line is too short).
+  No place, no gaps, no sentence. The list keeps its label on every line; a single attempt has no list and says it once, beside the time.
+- **The problem:** the time stood there like any other, and only the list below said that it still waits.
+- **Why this one:** ours: people came for the time, and the window looks like every other one. Jan said yes to it, his own reason is
+  not recorded.
+- **Turned down:** no large time, only the list (nothing unchecked stands large, but the window looks empty and the time is easy to miss).
+
 ### Numbers at a glance (`glance`, 23 December, live)
 
 - **What:** one white card, your number on top, more is green and less is red with an arrow and words.

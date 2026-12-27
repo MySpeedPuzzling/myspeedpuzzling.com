@@ -251,4 +251,3 @@ These keep today's look. They are no example for anything new.
 - the menu, the Me page, the bar at the bottom and the bar at the top
 - the order of the profile (`prof`)
 - what comes first in a result (`lvlq`)
-- a results window where every time still waits for verification (`resv`)

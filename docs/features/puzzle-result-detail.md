@@ -58,7 +58,8 @@ All in `GetPuzzleResultDetail::byTimeId()`, every case answers `PuzzleResultNotF
 
 Suspicious times (`suspicious = true`) are listed for everybody who may see the subject, with the "Verification
 needed" badge - like the row on the player's profile they open from, and so a link mailed about one opens signed out
-too. They are never the best attempt and never part of the standing. Guards: `BlocklistCanaryTest::testResultDetailOfABlockedPlayerDoesNotExistForTheBlocker`,
+too. They are never part of the standing and never the best attempt, unless every timed attempt waits: then the fastest of
+them stands large with the badge beside it, without a place, gaps or a sentence (a single attempt says it only there). Guards: `BlocklistCanaryTest::testResultDetailOfABlockedPlayerDoesNotExistForTheBlocker`,
 `PrivateProfileCanaryTest::testResultDetailOf*`.
 
 ## Standing
@@ -134,7 +135,8 @@ the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
 
 `PuzzleResultHeadline` decides what stands there, `PuzzleResultHeadlineTest` holds every case:
 
-- **The time**, big: "Time" for one attempt, else "Best time · 16.1 PPM". Right of it the place, "#98 of 1,891".
+- **The time**, big: "Time" for one attempt, else "Best time · 16.1 PPM". Right of it the place, "#98 of 1,891" - or, when
+  every time waits for verification, the badge "Verification needed" (`.pr-best-waits`).
 - **The share** ("top 5.2 %") above the place and the line with the dot: only in the faster half and from 10 places on
   (`RankShare::MIN_TOTAL`), else the word "Place". The first one reads "fastest".
 - **Two gaps**: to the place above, and to the fastest - that one only in the faster half and when the one above is not

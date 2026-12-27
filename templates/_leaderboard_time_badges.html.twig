@@ -11,12 +11,14 @@
       - photos (int, optional): the camera of a puzzle page leaderboard row - how many photos of the result the viewer
         would see on its result detail (docs/features/result-photos.md "As built: phase 3"); a plain pill, the row
         itself opens the result detail
+      - verification_said (bool, optional): the label "Verification needed" stands beside the time already (the result
+        detail of one attempt), so it is not said twice
       - facts (string, optional): the row's facts, already rendered (the profile's rank, a prediction) - after the pills,
         before the event line
 #}
 {%- set attempts = attempts|default(1) -%}
 {%- set team_link = team_page_label|default(null) is not null and time.teamId is defined and time.teamId is not null -%}
-{%- set suspicious = time.suspicious is defined and time.suspicious -%}
+{%- set suspicious = time.suspicious is defined and time.suspicious and not verification_said|default(false) -%}
 {%- set photos = photos|default(0) -%}
 {#- A {% set %} block is safe markup - trimming it here would make it plain text, escaped when printed -#}
 {%- set facts = facts|default('') -%}

@@ -246,6 +246,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         self::assertCount(4, $crawler->filter('li.pr-attempt'));
         self::assertCount(0, $crawler->filter('a[href*="/edit-time/"]'));
         self::assertCount(1, $crawler->filter('[data-testid="suspicious-badge"]'));
+        self::assertCount(0, $crawler->filter('.pr-best-waits'), 'A time that counts stands large');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->modal($browser, $timeId);
@@ -274,6 +275,24 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         // A guest - e.g. the player opening a mailed link signed out - and then another player
         $this->assertSuspiciousResultShown($browser, $timeId, 'a guest');
 
+        // All of them wait: the fastest stays large with the label beside it, compared with nothing and nobody
+        $crawler = $this->modal($browser, $timeId);
+        self::assertSame('00:10:00', $crawler->filter('.pr-best-waits .pr-best-time')->text());
+        self::assertSame('Verification needed', $crawler->filter('.pr-best-waits [data-testid="result-time-waits"]')->text());
+        self::assertCount(4, $crawler->filter('li.pr-attempt [data-testid="suspicious-badge"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-place"], [data-testid="result-gaps"], [data-testid="result-sentence"], .pr-delta'));
+
+        // The only attempt has no list: it says so once, beside the time
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE id IN (:a, :b, :c)', [
+            'a' => PuzzleSolvingTimeFixture::TIME_06,
+            'b' => PuzzleSolvingTimeFixture::TIME_07,
+            'c' => PuzzleSolvingTimeFixture::TIME_08,
+        ]);
+        $crawler = $this->modal($browser, $timeId);
+        self::assertCount(1, $crawler->filter('li.pr-attempt'));
+        self::assertCount(1, $crawler->filter('.pr-best-waits [data-testid="result-time-waits"]'));
+        self::assertCount(1, $crawler->filter('.result-pill-verification'));
+
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $this->assertSuspiciousResultShown($browser, $timeId, 'another player');
     }
@@ -291,7 +310,7 @@ final class PuzzleResultDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/result/' . $timeId);
 
         self::assertResponseIsSuccessful($who);
-        self::assertGreaterThan(0, $crawler->filter('[data-testid="suspicious-badge"]')->count(), $who);
+        self::assertGreaterThan(0, $crawler->filter('.result-pill-verification')->count(), $who);
         self::assertStringContainsString('result-preview-box.jpg', (string) $crawler->filter('meta[property="og:image"]')->attr('content'), $who);
     }
 

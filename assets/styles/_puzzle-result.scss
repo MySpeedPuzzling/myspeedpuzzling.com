@@ -335,6 +335,14 @@ a.pr-team-link {
     line-height: 1.1;
 }
 
+// The time waits for verification: its label beside it, under it where the line is too short for both
+.pr-best-waits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+
 .pr-place {
     margin-left: auto;
     text-align: right;

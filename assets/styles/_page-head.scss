@@ -311,6 +311,28 @@
     }
 }
 
+// A browser that cannot ask for the room's width (Safari 15): every button keeps its word, and one without a place goes to the next line
+@supports not (container-type: inline-size) {
+    .page-head-buttons {
+        flex-wrap: wrap;
+    }
+
+    .page-head-fold,
+    .page-head-room {
+        display: contents;
+    }
+
+    .page-head-fold > .page-head-twin {
+        display: none;
+    }
+
+    .page-head-room > .btn {
+        position: relative;
+        width: auto;
+        height: auto;
+    }
+}
+
 // ---- A part of the page ------------------------------------------------------------------------------------------------
 
 .part-head {

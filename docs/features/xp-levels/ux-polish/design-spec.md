@@ -67,6 +67,7 @@ Sources cited below:
   - "+50 AP".
 - **Why on someone else's page too:** it answers "how close is she to Diamond?", the natural question when looking at a friend's achievements. The data is the same catalogue the page already loads, so it costs no query.
 - **Why 3:** three is what P1 tested. More would push the shelf below the first screen on a phone.
+- A white card with thin lines between the steps (since 27 December 2026, before a grey tile).
 - From 992 px the block becomes a side column next to the shelf (desktop mockup), so the shelf starts at the top.
 
 ### Filters

@@ -30,9 +30,9 @@ result, an event, a series, an organization, a gallery, a list a player made pub
 | Page | Where Share sits | Gate | Since |
 |---|---|---|---|
 | Puzzle (`puzzle_detail`) | "⇪" in the corner of the picture (its name for screen readers and as the tooltip; beside the puzzle's name from 992 px; until 2026-12-23 a chip under the buttons), **and** the first item after Add solving / Stopwatch in ⋯ - so the compact bar that replaces the header while scrolling has it too. Not a fourth square beside Add / Start / ⋯: measured 2026-12-15, the row then needs 346-378 px in de, es, fr and pushed ⋯ off 360-390 px phones | not while a competition keeps the puzzle secret (`is_shareable`: `hide_until` in the future - only its organisers see the page) | 2026-12-15 |
-| Event (`event_detail`), edition (`edition_detail`) | a labelled button after the follow star in the header (`event_parts/_share_action.html.twig`) | `is_publicly_visible` - no drafts, unapproved events or organiser-only pages | 2026-12-15 |
-| Series (`competition_series_detail`) | the same, after its follow star | `series_publicly_visible` | 2026-12-15 |
-| Organization (`organization_detail`) | the same, after its follow star | `organization.isPublic` (no draft, no organization waiting for approval) | 2026-12-15 |
+| Event (`event_detail`), edition (`edition_detail`) | a labelled button at the end of the header's buttons, right before the ⋯; on a phone without room for its word a round one (`event_parts/_share_and_more.html.twig`) | `is_publicly_visible` - no drafts, unapproved events or organiser-only pages | 2026-12-15 |
+| Series (`competition_series_detail`) | the same | `series_publicly_visible` | 2026-12-15 |
+| Organization (`organization_detail`) | a labelled button after its follow star (`event_parts/_share_action.html.twig`) | `organization.isPublic` (no draft, no organization waiting for approval) | 2026-12-15 |
 | A player's lists: collections, system collection, wishlist, solved, unsolved, sell & swap, lending | `_share_button.html.twig` in the list header (owner only, while the list is public - the callers' existing gates) | unchanged | 2026-12-15 (before: a dropdown with the address in a text field and a copy button + "Tag us @MySpeedPuzzling" - a web widget that could not hand the link to another app) |
 | Player profile | own profile: Share button in the header; everybody's: "Share profile" in ⋯ | - | earlier |
 | Result | "Share link" in a result's ⋯ (feed, result detail); the own result's share sheet for pictures | the result's own rules | earlier |

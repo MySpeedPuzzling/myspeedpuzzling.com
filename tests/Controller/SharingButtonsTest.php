@@ -81,6 +81,8 @@ final class SharingButtonsTest extends WebTestCase
         self::assertCount(1, $share, $path);
         $this->assertSharesLink($share, 'http://localhost' . $path, $icon);
         self::assertNotSame('', (string) $share->attr('data-share-link-title-value'));
+        // Share and the organisers' ⋯ after it are one piece of the row, except on an organization's page
+        self::assertCount(str_contains($path, '/organizations/') ? 0 : 1, $crawler->filter('.ev-detail-actions > .ev-actions-end:last-child .ev-action-share'), $path);
     }
 
     #[DataProvider('provideDraftEventPages')]
@@ -95,6 +97,7 @@ final class SharingButtonsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-draft-banner]'), $path);
         self::assertCount(0, $crawler->filter('.ev-action-share'), $path);
+        self::assertCount(1, $crawler->filter('.ev-detail-actions .ev-manage'), 'the ⋯ stands there without Share');
     }
 
     #[DataProvider('providePlatforms')]

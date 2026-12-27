@@ -64,7 +64,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 [logo]  Session 3                                          (H1 = the organiser's name, unchanged, `.page-title`)
         Organized by Riverbend Jigsaw Association · Who can enter: 18+      (byline, each part only when set)
         [Online] · 5 Dec 2026 · Recurring · 3 rounds       (facts line)
-[I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [⋯]   (phones: a row of its own; from 992 px beside the name)
+[I'm going] [☆ Follow series] [Registration ↗] [Website ↗] [Share] [⋯]   (phones: a row of its own; from 992 px beside the name)
         The organiser's description, plain text, line breaks kept.
 ```
 
@@ -109,7 +109,12 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
      past only) - `utm_source=myspeedpuzzling` like every external link.
      "Website ↗" stays a button here on purpose: without a registration link it may be the only way to sign up. On an
      organization's page it is only one of its places on the web, so there it is a quiet link.
-  4. **⋯** - only for viewers the voters allow (`COMPETITION_EDIT` on the event/edition, `COMPETITION_SERIES_EDIT` on
+  4. **Share** - publicly visible pages only, always right before the ⋯ and on one line with it
+     (`event_parts/_share_and_more.html.twig`), so the ⋯ never stands alone. On a phone Share is a round button with its
+     icon as soon as its word does not fit beside the buttons before it; the other buttons keep their words. No script: an
+     unseen twin and an empty room share the width that is left (`_event-detail.scss`, as `.page-head-fold`). A browser without
+     container queries (Safari 15) keeps the word, and what does not fit goes to the next line.
+  5. **⋯** - only for viewers the voters allow (`COMPETITION_EDIT` on the event/edition, `COMPETITION_SERIES_EDIT` on
      the series): the events page's menu (Edit, Rounds & puzzles, Participants, Results, Page content, Delete; series:
      Manage series, Add edition, Page content, Delete series; admins: Approve/Reject while pending). It returns to this
      page; **Delete** returns to the parent (events page, or the series page for an edition).
@@ -120,7 +125,7 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
 ## Series page
 
 ```
-header (Follow series · Website · ⋯ Manage series / Add edition / Page content)
+header (Follow series · Website · Share · ⋯ Manage series / Add edition / Page content)
 facts strip: 21 editions · since May 2025 · 7 upcoming dates · next Tue 13 Oct
 ┌ Next ─────────────────────────────────────────────┐
 │ [TUE 13 OCT] Individual 500                        │
@@ -184,7 +189,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 ## Edition page and one-time event page
 
 ```
-header (crumb with the series; I'm going · Follow series · Registration ↗ · Website ↗ · ⋯)
+header (crumb with the series; I'm going · Follow series · Registration ↗ · Website ↗ · Share · ⋯)
 facts strip: next Wed 21 Oct · 18:45 New York Time · 5 rounds with results
 Rounds · 6
   [ Show 4 earlier rounds ]                         (<details>; opens itself when a #round-<id> link points inside)

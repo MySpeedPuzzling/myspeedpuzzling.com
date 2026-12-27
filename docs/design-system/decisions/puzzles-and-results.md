@@ -28,7 +28,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   at all.
 - **Open again when:** the feed looks dull again.
 
-### One puzzle again and again is one row (`feed`, 27 December, waits for Jan's yes)
+### One puzzle again and again is one row (`feed`, 27 December, Jan said yes on 28 December)
 
 - **What:** a session of one puzzle only is the row of an ordinary finish with "×3" after the name and every time on it.
 - **The problem:** Jan saw "Finished 3 puzzles" over one small cover, and "Show all 3 puzzles" opened a list of one line with

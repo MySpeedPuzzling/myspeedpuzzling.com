@@ -233,6 +233,7 @@ final class BackOnTheWebTest extends TestCase
             'a frame' => '-',
             'plain' => ['/here?search=a', 'page', null, '-', 900],
             'online event' => ['/here?search=a', 'page', null, '-', 900],
+            'overtaken by a page of the cache' => 4400,
         ], json_decode($this->script(<<<'JS'
             const { installStayInPlace } = await import('./assets/stay_in_place.js');
             const base = 'https://example.test';
@@ -245,7 +246,7 @@ final class BackOnTheWebTest extends TestCase
             history.location = new URL(base + '/here');
             win.location.href = base + '/here?search=a';
             installStayInPlace(session, win);
-            const run = (options, { left = 900, back = 900, target = doc.documentElement } = {}) => {
+            const run = (options, { left = 900, back = 900, target = doc.documentElement, overtakenBy = null } = {}) => {
                 win.scrollY = left;
                 session.refresh(win.location.href, options);
                 const scroll = asked.at(-1);
@@ -254,6 +255,12 @@ final class BackOnTheWebTest extends TestCase
                 const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
                 Object.defineProperty(request, 'target', { value: target });
                 doc.dispatchEvent(request);
+                const said = () => doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: session.navigator.currentVisit.action } }));
+                said();
+                if (overtakenBy !== null) {
+                    session.navigator.currentVisit = overtakenBy;
+                    said();
+                }
                 win.scrollY = back;
                 doc.dispatchEvent(new Event('turbo:load'));
                 return [history.location.href.replace(base, ''), history.restorationIdentifier, scroll, decodeURIComponent(headers['X-Kept-Rows'] ?? '-'), win.scrollY];
@@ -269,6 +276,8 @@ final class BackOnTheWebTest extends TestCase
             seen.plain = run({});
             doc.body = body('links-as-before');
             seen['online event'] = run({ scroll: 'preserve' });
+            doc.body = body('');
+            seen['overtaken by a page of the cache'] = run({ scroll: 'preserve' }, { left: 9000, back: 4400, overtakenBy: { action: 'restore', refresh: {} } })[4];
             process.stdout.write(JSON.stringify(seen));
             JS), true, flags: JSON_THROW_ON_ERROR));
     }

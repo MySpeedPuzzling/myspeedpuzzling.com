@@ -11,6 +11,7 @@ export function installStayInPlace(session, win = window) {
     const { history, navigator } = session;
     const refresh = session.refresh.bind(session);
     let place = null;
+    const staysNow = () => navigator.currentVisit?.refresh?.scroll === 'preserve';
 
     session.refresh = (url, options = {}) => {
         if (options.scroll !== 'preserve') {
@@ -36,11 +37,17 @@ export function installStayInPlace(session, win = window) {
             return;
         }
 
-        const stays = navigator.currentVisit?.refresh?.scroll === 'preserve';
-        place = stays ? win.scrollY : null;
+        place = staysNow() ? win.scrollY : null;
 
-        if (stays) {
+        if (place !== null) {
             askForRows(detail.fetchOptions, shownRows(doc));
+        }
+    });
+
+    // Left before the answer came, for a page out of the cache: that one asks for nothing, and the place is not its own
+    doc.addEventListener('turbo:visit', () => {
+        if (!staysNow()) {
+            place = null;
         }
     });
 

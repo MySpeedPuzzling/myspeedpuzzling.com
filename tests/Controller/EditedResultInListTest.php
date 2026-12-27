@@ -37,10 +37,12 @@ final class EditedResultInListTest extends WebTestCase
         $this->edit($browser);
         self::assertSame([self::SAVED], $this->messagesOn($browser, $list), 'it is in the list');
 
-        // The next page is another one: the edited result is forgotten with it
-        $this->edit($browser);
-        self::assertSame([self::SAVED], $this->messagesOn($browser, '/en/recent-activity'));
-        self::assertSame([], $this->messagesOn($browser, $list . '?' . $filter));
+        // Refreshed was a page without such a list: the edited result is forgotten with it
+        foreach (['/en/recent-activity', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, '/en/result/' . PuzzleSolvingTimeFixture::TIME_06] as $page) {
+            $this->edit($browser);
+            self::assertSame([self::SAVED], $this->messagesOn($browser, $page), $page);
+            self::assertSame([], $this->messagesOn($browser, $list . '?' . $filter), $page);
+        }
     }
 
     /**

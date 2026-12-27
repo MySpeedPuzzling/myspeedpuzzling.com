@@ -4143,6 +4143,8 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] After 28 February 2027: the ⋯ of a row on the results desk (`results_desk_controller.js`) with `moreIcon()` of `assets/more_icon.js`, then off the list in `MoreIconGuardTest`.
 - [ ] March 2027: the online rounds' settings get the shared end of a form, too: take `old_end` out of `organizer/_edit_row.html.twig` and out of the embeds in `online_rounds/` and `online_advance/`.
 - [ ] After 28 February 2027: the one keyboard ring (DESIGN.md "The Focus Rule") also on the organiser pages and those of a live online round: `$focus-kept-pages` in `components/_buttons.scss` goes, with the rules for `$focus-kept`.
+- [ ] After 28 February 2027: `ink` for the headings and names of fields on the pages of online events too, and the one grey while they load: the two blocks `.links-as-before` in `app.scss` and `$shape-bar-as-before` go, and the typed colour in `_live-event-pill.scss`.
+- [ ] When the menu is decided: the apps' menu (`_native-app.scss`: tiles, words, language row) takes `$gray-200` and `$gray-900` along, and the site's top bar with it.
 - [ ] After 28 February 2027: the thin line of a flag also there: the grey shadow for `$focus-kept` in `.shadow-custom` (`app.scss`) goes.
 - [ ] After 28 February 2027: the coral lift of the outline buttons on the pages of a live round (`$soft-lift` in `components/_buttons.scss`) goes.
 

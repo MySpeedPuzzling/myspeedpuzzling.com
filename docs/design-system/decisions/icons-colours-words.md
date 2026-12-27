@@ -79,6 +79,16 @@ something:
   softer; the orange is closer to coral than the yellow was.
 - **Jan's earlier choice** was the pale grey for pages not redone yet; when most were, he took the darker one.
 
+### One value for each quiet grey and the light coral (27 December, a tidying up, no pick)
+
+- **What:** values that nobody could tell apart became one: the pale ground, the line between rows, the edge around something, our dark blue
+  for headings and names of fields, the light coral, the very pale red of a button that deletes.
+- **Why:** they were typed at different times, not chosen.
+- **Seen a little:** the search field for a co-puzzler and the circle of a membership plan were too weak for a field; they have the
+  edge of every other field.
+- **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
+  e-mails, the organisers' own parts and the pages of online events (after 28 February).
+
 ### White words on coral, and on the tier colours (`tierw`, 22 and 25 December, live)
 
 - **What:** both stay white.

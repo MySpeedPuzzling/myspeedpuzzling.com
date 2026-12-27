@@ -203,7 +203,7 @@ $cmp-bleed: 1rem;
     &--locked {
         gap: .375rem;
         padding: 0 .875rem;
-        background: $gray-100;
+        background: $gray-200;
         color: $cmp-muted;
         cursor: pointer;
     }
@@ -231,7 +231,7 @@ $cmp-bleed: 1rem;
 
         &:hover {
             background: $gray-200;
-            color: $gray-800;
+            color: $gray-900;
         }
     }
 
@@ -1147,13 +1147,13 @@ $cmp-field-room: .3125rem;
     margin-top: .25rem;
     border: 0;
     border-radius: 8px;
-    background: $gray-100;
+    background: $gray-200;
     color: $cmp-text;
     font-size: .875rem;
     font-weight: 500;
 
     &:hover {
-        background: $gray-200;
+        background: $gray-300;
     }
 
     &:focus-visible {
@@ -1192,7 +1192,7 @@ $cmp-field-room: .3125rem;
     }
 
     &:hover:not(:disabled) {
-        background: $gray-100;
+        background: $gray-200;
     }
 
     &:focus-visible {
@@ -1275,9 +1275,9 @@ $cmp-field-room: .3125rem;
     width: 100%;
     min-height: 44px;
     padding: .375rem .75rem;
-    border: 1px dashed $gray-400;
+    border: 1px dashed $edge;
     border-radius: 10px;
-    background: $gray-100;
+    background: $gray-200;
     color: $cmp-muted;
     font-size: .875rem;
     text-align: left;

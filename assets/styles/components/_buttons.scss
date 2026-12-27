@@ -160,10 +160,10 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-bg: #{$white};
   --#{$prefix}btn-border-color: #{$edge};
   --#{$prefix}btn-hover-color: #{$primary-ink};
-  --#{$prefix}btn-hover-bg: #{tint-color($primary-ink, 92%)};
+  --#{$prefix}btn-hover-bg: #{$primary-tint};
   --#{$prefix}btn-hover-border-color: #{$primary-ink};
   --#{$prefix}btn-active-color: #{$primary-ink};
-  --#{$prefix}btn-active-bg: #{tint-color($primary-ink, 84%)};
+  --#{$prefix}btn-active-bg: #{$primary-tint};
   --#{$prefix}btn-active-border-color: #{$primary-ink};
   --#{$prefix}btn-disabled-color: #{$primary-ink};
   --#{$prefix}btn-disabled-bg: #{$white};

@@ -21,7 +21,7 @@
 
 ## The change against another time
 
-Green `#1d7a4a` for more, red `#a8393b` for less (Jan, 2026-12-23), grey for the same. Never by the colour alone: an arrow
+Green `#17714a` (`$success-ink`) for more, red `#a8393b` for less (Jan, 2026-12-23), grey for the same. Never by the colour alone: an arrow
 stands before it, a screen reader hears "Up" or "Down", and the words say what it is compared with. Only on amounts (puzzles,
 pieces, hours, days). A solving time gets no colour: more is not better there.
 

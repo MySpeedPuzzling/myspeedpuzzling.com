@@ -14,7 +14,7 @@
 .table-secondary,
 .table-secondary > th,
 .table-secondary > td {
-  background-color: $gray-100;
+  background-color: $gray-200;
 }
 .table>:not(:last-child)>:last-child>* {
   border-bottom-color: darken($border-color, 12%);

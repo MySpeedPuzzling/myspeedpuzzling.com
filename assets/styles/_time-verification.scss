@@ -78,7 +78,7 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: $border-radius;
-  background-color: $gray-100;
+  background-color: $gray-200;
   color: $gray-600;
   font-size: 1.5rem;
 
@@ -109,7 +109,7 @@
     height: 100%;
     padding: .75rem 1rem;
     border-radius: $border-radius;
-    background-color: $gray-100;
+    background-color: $gray-200;
     font-size: $font-size-sm;
   }
 
@@ -138,7 +138,7 @@
   .tv-quote {
     margin: 0;
     padding: .375rem .75rem;
-    border-left: 3px solid $gray-400;
+    border-left: 3px solid $edge;
     font-style: italic;
   }
 
@@ -188,7 +188,7 @@
   width: fit-content;
   margin-bottom: .5rem;
   list-style: none;
-  color: $gray-800;
+  color: $gray-900;
   font-size: $font-size-sm;
   text-decoration: underline dotted;
   text-underline-offset: .2em;
@@ -219,7 +219,7 @@
   margin: 1rem 0 0;
   padding: .75rem 1rem;
   border-radius: $border-radius;
-  background-color: $gray-100;
+  background-color: $gray-200;
   font-size: $font-size-sm;
 
   > div {
@@ -238,7 +238,7 @@
 
   dt {
     font-weight: $font-weight-medium;
-    color: $gray-800;
+    color: $gray-900;
   }
 
   dd {

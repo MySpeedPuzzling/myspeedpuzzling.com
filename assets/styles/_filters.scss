@@ -32,7 +32,7 @@
 }
 
 @mixin filter-pill-on {
-    border-color: mix($primary, $white, 50%);
+    border-color: $primary-on-dark;
     background: $primary-tint;
 }
 

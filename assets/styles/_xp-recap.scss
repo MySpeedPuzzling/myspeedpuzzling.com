@@ -46,7 +46,7 @@
 
   &:is(a, button):hover,
   &:is(a, button):focus-visible {
-    background: $gray-100;
+    background: $gray-200;
     color: $body-color;
   }
 }

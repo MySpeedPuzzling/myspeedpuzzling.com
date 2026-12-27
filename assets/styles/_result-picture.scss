@@ -622,7 +622,7 @@
 
     &[aria-pressed="true"] {
         background: $primary-tint;
-        border-color: mix($primary, $white, 50%); // as the filter pills
+        border-color: $primary-on-dark; // as the filter pills
     }
 
     // "Whole photo" and the photo's filters: no tick says that they are on

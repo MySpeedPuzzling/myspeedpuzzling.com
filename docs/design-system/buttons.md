@@ -48,7 +48,7 @@ The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/c
 
 | | Coral | White with a coral icon | White without coral | Deleting |
 |---|---|---|---|---|
-| under the mouse, pressed, chosen | `coral-hover` | coral, white words and icon | `ground` | a very pale red, a `coral-ink` line |
+| under the mouse, pressed, chosen | `coral-hover` | coral, white words and icon | `ground` | `coral-tint`, a `coral-ink` line |
 | its list is open | | stays white | stays white | |
 | switched off | paler | paler | paler | paler |
 

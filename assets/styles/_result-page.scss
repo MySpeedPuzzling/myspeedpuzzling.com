@@ -152,7 +152,7 @@
   gap: .3rem;
   padding: .2rem .65rem;
   border-radius: 50rem;
-  box-shadow: 0 .2rem .6rem -.1rem rgba($dark, .25);
+  box-shadow: 0 .2rem .6rem -.1rem rgba($gray-900, .25);
   font-size: .8125rem;
   font-weight: 500;
   background: $success-tint;
@@ -173,7 +173,7 @@
 .rp-time {
   position: relative;
   margin: 0 0 .25rem;
-  color: $dark;
+  color: $gray-900;
   font-size: min(5.1rem, 80cqi / var(--em));
   font-weight: 700;
   line-height: .95;
@@ -238,7 +238,7 @@
 .rp-line,
 .rp-meta {
   margin: .125rem 0 0;
-  color: $dark;
+  color: $gray-900;
 }
 
 @media (min-width: 992px) {
@@ -257,7 +257,7 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 
-  a { color: $dark; }
+  a { color: $gray-900; }
 
   @media (min-width: 992px) { font-size: 1.25rem; }
 }
@@ -383,7 +383,7 @@
   padding: 5.5cqw;
   border-radius: 5cqw;
   background: $white;
-  color: $dark;
+  color: $gray-900;
   line-height: 1.15;
 
   b,
@@ -435,7 +435,7 @@
 .rp-share__hint {
   flex: 1 0 100%;
   margin: 0;
-  color: $dark;
+  color: $gray-900;
   font-size: .875rem;
   line-height: 1.35;
 
@@ -610,7 +610,7 @@
     position: absolute;
     top: 0;
     left: clamp(2.25rem, var(--own), 100% - 2.25rem);
-    color: $dark;
+    color: $gray-900;
     font-size: 1rem;
     font-weight: 600;
     transform: translateX(-50%);
@@ -718,7 +718,7 @@
     position: absolute;
     bottom: calc(100% + .375rem);
     left: 50%;
-    color: $dark;
+    color: $gray-900;
     font-size: 1rem;
     font-weight: 600;
     transform: translateX(-50%);
@@ -769,7 +769,7 @@
     border-radius: 4px;
   }
 
-  i { background: $gray-400; }
+  i { background: $edge; }
 
   @media (min-width: 992px) { height: 1.25rem; }
 }
@@ -778,7 +778,7 @@
 .rp-tries__key s { background: repeating-linear-gradient(115deg, rgba($success, .65) 0 2px, rgba($success, .16) 2px 6px); }
 
 .rp-try__time {
-  color: $dark;
+  color: $gray-900;
   font-weight: 500;
   text-align: right;
   white-space: nowrap;
@@ -807,7 +807,7 @@
 }
 
 .rp-try.is-current {
-  .rp-try__date { color: $dark; font-weight: 600; }
+  .rp-try__date { color: $gray-900; font-weight: 600; }
   .rp-try__time { font-weight: 700; }
   .rp-try__bar i { background: $primary; }
 }
@@ -833,7 +833,7 @@
   width: 100%;
 
   .is-placed { fill: $primary; }
-  .is-open { fill: $gray-400; }
+  .is-open { fill: $edge; }
 }
 
 .rp-people-title {
@@ -859,7 +859,7 @@
     > span:nth-child(2) {
       flex: 1;
       min-width: 0;
-      color: $dark;
+      color: $gray-900;
       overflow-wrap: anywhere;
     }
 
@@ -908,7 +908,7 @@
   width: 100%;
   min-height: 3.25rem;
   padding: .5rem .75rem;
-  color: $dark;
+  color: $gray-900;
   font-size: .9375rem;
   font-weight: 500;
   line-height: 1.25;
@@ -989,7 +989,7 @@
 
 .rp-stat__title,
 .rp-tiles :is(.recap-level, .recap-row-pending) .recap-row-title > :first-child {
-  color: $dark;
+  color: $gray-900;
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
@@ -1028,7 +1028,7 @@
   .recap-levelup-pill { order: 2; max-width: 100%; white-space: normal; }
   .recap-row-sub { order: 3; }
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
-  .recap-xp-plus { order: 5; color: $dark; font-size: .875rem; }
+  .recap-xp-plus { order: 5; color: $gray-900; font-size: .875rem; }
 
   .recap-bar .progress-line__fill {
     --new: calc(var(--from) / max(var(--to), .0001) * 100%);
@@ -1106,7 +1106,7 @@
   line-height: 1.35;
 
   b {
-    color: $dark;
+    color: $gray-900;
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.35;
@@ -1150,7 +1150,7 @@
     border: 2px solid $white;
     border-radius: 50%;
     background: $primary;
-    box-shadow: 0 1px 3px rgba($dark, .35);
+    box-shadow: 0 1px 3px rgba($gray-900, .35);
   }
 }
 

@@ -49,7 +49,7 @@
     margin: 0 3px 3px 0;
     padding: 1px 5px;
     background: $gray-200;
-    color: $gray-800;
+    color: $gray-900;
     border: 0 solid $gray-300;
 }
 .ts-wrapper.multi .ts-control > div.active {
@@ -160,7 +160,7 @@
     cursor: default;
 }
 .ts-dropdown .active {
-    background-color: $gray-100;
+    background-color: $gray-200;
     color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .active.create {
@@ -258,7 +258,7 @@
     position: absolute;
     right: 0.75rem;
     top: 50%;
-    color: $gray-800;
+    color: $gray-900;
     opacity: 0.4;
     margin-top: -12px;
     line-height: 20px;
@@ -388,7 +388,7 @@
 .ts-dropdown,
 .ts-control,
 .ts-control input {
-    color: $gray-800;
+    color: $gray-900;
     font-family: inherit;
     font-size: inherit;
     line-height: 1.5;
@@ -467,14 +467,14 @@
     border: 1px dashed rgba($primary-ink, 0.55);
     border-radius: 0.5rem;
     background: rgba($primary, 0.07);
-    color: $gray-800;
+    color: $gray-900;
     cursor: pointer;
     opacity: 1;
 }
 .ts-dropdown .create.create--new.active {
     border-style: solid;
     background: rgba($primary, 0.14);
-    color: $gray-800;
+    color: $gray-900;
 }
 // The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
@@ -543,7 +543,7 @@
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
-    background: $gray-100;
+    background: $gray-200;
     border-radius: 3px;
     padding: 2px 4px;
 

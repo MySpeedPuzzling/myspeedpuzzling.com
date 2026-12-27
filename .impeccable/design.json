@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T23:49:16Z",
+  "generatedAt": "2026-12-27T00:17:07Z",
   "title": "Design System: MySpeedPuzzling",
   "extensions": {
     "colorMeta": {
@@ -100,11 +100,11 @@
         "canonical": "#2b3445",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -115,11 +115,11 @@
         "canonical": "#4b566b",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -130,11 +130,11 @@
         "canonical": "#7d879c",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -145,11 +145,11 @@
         "canonical": "#5b6478",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -160,11 +160,11 @@
         "canonical": "#e3e9ef",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -175,11 +175,11 @@
         "canonical": "#cfd7e2",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -190,11 +190,11 @@
         "canonical": "#858fa3",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -205,11 +205,11 @@
         "canonical": "#aeb4be",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -220,11 +220,11 @@
         "canonical": "#6b768c",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -235,11 +235,11 @@
         "canonical": "#f3f5f9",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -250,11 +250,11 @@
         "canonical": "#ffffff",
         "tonalRamp": [
           "#2b3445",
-          "#373f50",
           "#4b566b",
+          "#5b6478",
           "#7d879c",
           "#aeb4be",
-          "#dae1e7",
+          "#cfd7e2",
           "#e3e9ef",
           "#f3f5f9"
         ]
@@ -778,7 +778,7 @@
       "kind": "button",
       "description": "Deletes, removes or turns down: white with coral-ink words, never solid red.",
       "html": "<button type=\"button\" class=\"ds-delete\">Delete</button>",
-      "css": ".ds-delete{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-delete:hover,.ds-delete:focus-visible{background:#fbefef;border-color:#c7393b}.ds-delete:active{background:#f6dfe0;border-color:#c7393b}.ds-delete:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
+      "css": ".ds-delete{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-delete:hover,.ds-delete:focus-visible{background:#ffeded;border-color:#c7393b}.ds-delete:active{background:#ffeded;border-color:#c7393b}.ds-delete:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}"
     },
     {
       "name": "Only an icon",
@@ -793,14 +793,14 @@
       "kind": "input",
       "description": "The name above, a 48 px box with a dark grey edge, a hint only where people really go wrong.",
       "html": "<label class=\"ds-name\" for=\"ds-f1\">Puzzle name<span class=\"ds-star\" aria-hidden=\"true\">*</span></label><input class=\"ds-field\" id=\"ds-f1\" placeholder=\"Name or code\"><div class=\"ds-hint\">As it stands on the box.</div>",
-      "css": ".ds-name{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#373f50;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-star{margin-left:.15em;color:#c7393b}.ds-field{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out}.ds-field::placeholder{color:#5b6478;opacity:1}.ds-field:focus{outline:0;border-color:#2b3445;box-shadow:inset 0 0 0 1px #2b3445}.ds-field:disabled{border-color:#e3e9ef;background:#f3f5f9;color:#5b6478}.ds-hint{font-family:Rubik,sans-serif;margin-top:.375rem;color:#5b6478;font-size:.875rem;line-height:1.4}"
+      "css": ".ds-name{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-star{margin-left:.15em;color:#c7393b}.ds-field{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out}.ds-field::placeholder{color:#5b6478;opacity:1}.ds-field:focus{outline:0;border-color:#2b3445;box-shadow:inset 0 0 0 1px #2b3445}.ds-field:disabled{border-color:#e3e9ef;background:#f3f5f9;color:#5b6478}.ds-hint{font-family:Rubik,sans-serif;margin-top:.375rem;color:#5b6478;font-size:.875rem;line-height:1.4}"
     },
     {
       "name": "Field with an error",
       "kind": "input",
       "description": "The error takes the place of the hint and says what to do.",
       "html": "<label class=\"ds-name-2\" for=\"ds-f2\">Pieces</label><input class=\"ds-wrong\" id=\"ds-f2\" value=\"0\" aria-invalid=\"true\" aria-describedby=\"ds-e2\"><div class=\"ds-error\" id=\"ds-e2\"><svg class=\"ds-error-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><g stroke-width=\"1.7\"><path d=\"M12 4.2 20.6 19a1 1 0 0 1-.9 1.5H4.3a1 1 0 0 1-.9-1.5L12 4.2Z\"/><path d=\"M12 10v4.5\"/></g><circle cx=\"12\" cy=\"17.3\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>Write how many pieces it has.</div>",
-      "css": ".ds-name-2{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#373f50;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-wrong{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out;border-color:#c7393b;box-shadow:inset 0 0 0 1px #c7393b}.ds-wrong:focus{outline:0}.ds-error{font-family:Rubik,sans-serif;position:relative;margin-top:.375rem;padding-left:24px;color:#c7393b;font-size:.875rem;line-height:1.4}.ds-error-i{position:absolute;top:calc(.7em - 9px);left:0;width:18px;height:18px}"
+      "css": ".ds-name-2{font-family:Rubik,sans-serif;display:flex;align-items:baseline;margin-bottom:.375rem;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.35}.ds-wrong{font-family:Rubik,sans-serif;display:block;box-sizing:border-box;width:100%;padding:11px .875rem;border:1px solid #858fa3;border-radius:10px;background:#fff;color:#2b3445;font-size:1rem;font-weight:400;line-height:1.5;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out;border-color:#c7393b;box-shadow:inset 0 0 0 1px #c7393b}.ds-wrong:focus{outline:0}.ds-error{font-family:Rubik,sans-serif;position:relative;margin-top:.375rem;padding-left:24px;color:#c7393b;font-size:.875rem;line-height:1.4}.ds-error-i{position:absolute;top:calc(.7em - 9px);left:0;width:18px;height:18px}"
     },
     {
       "name": "Tabs",
@@ -814,14 +814,14 @@
       "kind": "nav",
       "description": "The end of a list whose pages have addresses of their own.",
       "html": "<nav class=\"ds-pages\" aria-label=\"Pages\"><a class=\"ds-page\" href=\"#\" aria-label=\"Page 2\"><svg class=\"ds-page-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0\"/></svg></a><span class=\"ds-page-here\">Page 3 of 24</span><a class=\"ds-page\" href=\"#\" aria-label=\"Page 4\"><svg class=\"ds-page-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708\"/></svg></a></nav>",
-      "css": ".ds-pages{font-family:Rubik,sans-serif;display:grid;grid-template-columns:48px auto 48px;align-items:center;justify-content:center;column-gap:.5rem}.ds-page{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:48px;height:48px;border:1px solid #e3e9ef;border-radius:50%;background:#fff;color:#2b3445;font-size:1rem}.ds-page:hover{border-color:#dae1e7;background:#f6f9fc}.ds-page:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-page-i{display:block}.ds-page-here{min-width:7.5rem;padding:0 .25rem;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums;text-align:center}"
+      "css": ".ds-pages{font-family:Rubik,sans-serif;display:grid;grid-template-columns:48px auto 48px;align-items:center;justify-content:center;column-gap:.5rem}.ds-page{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:48px;height:48px;border:1px solid #e3e9ef;border-radius:50%;background:#fff;color:#2b3445;font-size:1rem}.ds-page:hover{border-color:#cfd7e2;background:#f3f5f9}.ds-page:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-page-i{display:block}.ds-page-here{min-width:7.5rem;padding:0 .25rem;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums;text-align:center}"
     },
     {
       "name": "Labels",
       "kind": "chip",
       "description": "What a thing is, in one or two words: a grey line is a fact, a coral line is about you, solid coral is new.",
       "html": "<span class=\"ds-label\"><svg class=\"ds-label-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8.75\" r=\"6\"/><path d=\"M17.3 9.7a6 6 0 1 1-7.4 7.7\"/><path d=\"M9 6.5v4.5\"/></svg>Sell</span> <span class=\"ds-label ds-label-you\">You</span> <span class=\"ds-label ds-label-new\">New</span>",
-      "css": ".ds-label{font-family:Rubik,sans-serif;display:inline-flex;align-items:center;gap:.25rem;padding:1px 7px;border:1px solid #cfd7e2;border-radius:14px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.25;vertical-align:middle}.ds-label-i{flex:none;font-size:13px}.ds-label-you{border-color:#ffb4b5;color:#c7393b}.ds-label-new{padding:2px 8px;border-color:transparent;background:#fe696a;color:#fff}"
+      "css": ".ds-label{font-family:Rubik,sans-serif;display:inline-flex;align-items:center;gap:.25rem;padding:1px 7px;border:1px solid #cfd7e2;border-radius:14px;background:#fff;color:#4b566b;font-size:.6875rem;font-weight:500;line-height:1.25;vertical-align:middle}.ds-label-i{flex:none;font-size:13px}.ds-label-you{border-color:#ffb3b3;color:#c7393b}.ds-label-new{padding:2px 8px;border-color:transparent;background:#fe696a;color:#fff}"
     },
     {
       "name": "Result pills",
@@ -835,7 +835,7 @@
       "kind": "chip",
       "description": "One row above a list, \"Filters\" first; one with a value is tinted, says it and has its own cross.",
       "html": "<div class=\"ds-filters\" role=\"group\" aria-label=\"Filters\"><button type=\"button\" class=\"ds-filter\"><svg class=\"ds-filter-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M11.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9.05 3a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0V3zM4.5 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M2.05 8a2.5 2.5 0 0 1 4.9 0H16v1H6.95a2.5 2.5 0 0 1-4.9 0H0V8zm9.45 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m-2.45 1a2.5 2.5 0 0 1 4.9 0H16v1h-2.05a2.5 2.5 0 0 1-4.9 0H0v-1z\"/></svg>Filters<span class=\"ds-filter-n\">1</span></button><span class=\"ds-filter ds-filter-on\"><button type=\"button\" class=\"ds-filter-open\"><svg class=\"ds-filter-own\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"#ee5253\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect fill=\"#ee5253\" x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path stroke=\"#fff\" d=\"M8 10l4-3.5 4 3.5M8 14l4 3.5 4-3.5\"/></svg>Hard</button><button type=\"button\" class=\"ds-filter-x\" aria-label=\"Remove filter Hard\"><svg class=\"ds-filter-x-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z\"/></svg></button></span><button type=\"button\" class=\"ds-filter\" aria-pressed=\"false\"><svg class=\"ds-filter-own\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path fill=\"#fe696a\" fill-opacity=\".28\" d=\"M8 6.5l1.3-2a1.5 1.5 0 0 1 1.25-.7h2.9a1.5 1.5 0 0 1 1.25.7l1.3 2h2.75a2.5 2.5 0 0 1 2.5 2.5v8.75a2.5 2.5 0 0 1-2.5 2.5H5.25a2.5 2.5 0 0 1-2.5-2.5V9a2.5 2.5 0 0 1 2.5-2.5z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>With a photo</button></div>",
-      "css": ".ds-filters{font-family:Rubik,sans-serif;display:flex;gap:.4rem;margin:-5px -4px;padding:5px 4px;overflow-x:auto;scrollbar-width:none}.ds-filter{position:relative;display:inline-flex;flex:none;align-items:center;gap:.35rem;box-sizing:border-box;min-height:36px;padding:0 .75rem 0 .65rem;border:1px solid #cfd7e2;border-radius:999px;background:#fff;color:#2b3445;font:500 .875rem/1.2 Rubik,sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}.ds-filter:hover{border-color:#aeb4be}.ds-filter-on,.ds-filter-on:hover{border-color:#ffb4b5}.ds-filter:focus-visible,.ds-filter-open:focus-visible,.ds-filter-x:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-filter::after{position:absolute;inset:-5px 0;content:\"\"}.ds-filter-i{font-size:16px}.ds-filter-own{flex:none;font-size:18px}.ds-filter-n{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;margin:0 -.2rem 0 .1rem;padding:0 .3rem;border-radius:999px;background:#fe696a;color:#fff;font-size:.75rem;line-height:1}.ds-filter-on{gap:0;padding:0;background:#ffeded}.ds-filter-on::after{content:none}.ds-filter-open,.ds-filter-x{display:inline-flex;align-items:center;height:34px;padding:0;border:0;border-radius:inherit;background:none;color:inherit;font:inherit;cursor:pointer}.ds-filter-open{gap:.35rem;padding-left:.65rem}.ds-filter-x{justify-content:center;width:34px}.ds-filter-x-i{font-size:12px}"
+      "css": ".ds-filters{font-family:Rubik,sans-serif;display:flex;gap:.4rem;margin:-5px -4px;padding:5px 4px;overflow-x:auto;scrollbar-width:none}.ds-filter{position:relative;display:inline-flex;flex:none;align-items:center;gap:.35rem;box-sizing:border-box;min-height:36px;padding:0 .75rem 0 .65rem;border:1px solid #cfd7e2;border-radius:999px;background:#fff;color:#2b3445;font:500 .875rem/1.2 Rubik,sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}.ds-filter:hover{border-color:#aeb4be}.ds-filter-on,.ds-filter-on:hover{border-color:#ffb3b3}.ds-filter:focus-visible,.ds-filter-open:focus-visible,.ds-filter-x:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-filter::after{position:absolute;inset:-5px 0;content:\"\"}.ds-filter-i{font-size:16px}.ds-filter-own{flex:none;font-size:18px}.ds-filter-n{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:20px;height:20px;margin:0 -.2rem 0 .1rem;padding:0 .3rem;border-radius:999px;background:#fe696a;color:#fff;font-size:.75rem;line-height:1}.ds-filter-on{gap:0;padding:0;background:#ffeded}.ds-filter-on::after{content:none}.ds-filter-open,.ds-filter-x{display:inline-flex;align-items:center;height:34px;padding:0;border:0;border-radius:inherit;background:none;color:inherit;font:inherit;cursor:pointer}.ds-filter-open{gap:.35rem;padding-left:.65rem}.ds-filter-x{justify-content:center;width:34px}.ds-filter-x-i{font-size:12px}"
     },
     {
       "name": "Card",
@@ -881,14 +881,14 @@
       "kind": "custom",
       "description": "Picture, name, pieces and brand, one line of facts with icons; solved on the picture's upper corner, the difficulty on the lower one.",
       "html": "<div class=\"ds-puzzle\"><a class=\"ds-picture\" href=\"#\" aria-label=\"Old Harbour\"><span class=\"ds-solved\" role=\"img\" aria-label=\"Solved\"><svg class=\"ds-disc-i\" viewBox=\"0 0 16 16\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z\"/></svg></span><span class=\"ds-difficulty\" role=\"img\" aria-label=\"Difficulty: Average\"><svg class=\"ds-disc-i ds-difficulty-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"currentColor\" stroke=\"none\"/></svg></span></a><div class=\"ds-puzzle-body\"><a class=\"ds-puzzle-name\" href=\"#\">Old Harbour</a><div class=\"ds-puzzle-meta\"><span class=\"ds-pieces\">500 pieces</span> · Ravensburger</div><div class=\"ds-facts\"><span class=\"ds-fact ds-fact-you\"><svg class=\"ds-fact-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"13.5\" r=\"7.75\"/><path d=\"M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9\"/><path d=\"M12 9.25v4.25H8.5\"/></svg>You 35:00</span><span class=\"ds-fact\"><svg class=\"ds-fact-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 7.5h2.7a2.6 2.6 0 1 1 4.6 0H15a1.75 1.75 0 0 1 1.75 1.75v2.7a2.6 2.6 0 1 1 0 4.6v2.7A1.75 1.75 0 0 1 15 21H5a1.75 1.75 0 0 1-1.75-1.75v-10A1.75 1.75 0 0 1 5 7.5z\"/><path d=\"M6.75 14.4l2.35 2.35 4.15-4.6\" stroke-width=\"1.75\"/></svg>12×</span></div></div></div>",
-      "css": ".ds-puzzle{font-family:Rubik,sans-serif;display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:.875rem;align-items:center;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-picture{position:relative;display:block;height:60px;border-radius:8px;background:#e9edf2;box-shadow:0 3px 6px rgba(43,52,69,.22)}.ds-solved,.ds-difficulty{position:absolute;right:-6px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(43,52,69,.2), 0 3px 8px rgba(43,52,69,.22)}.ds-solved{top:-6px;color:#fe696a;font-size:.8125rem}.ds-difficulty{bottom:-6px;color:#a88f00;font-size:1rem}.ds-disc-i{display:block}.ds-difficulty-i{stroke-width:1.8}.ds-puzzle-body{min-width:0}.ds-puzzle-name{display:block;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.25;text-decoration:none}.ds-puzzle-name:hover{text-decoration:underline}.ds-picture:focus-visible,.ds-puzzle-name:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-puzzle-meta{margin-top:.1rem;color:#5b6478;font-size:.8125rem;line-height:1.5}.ds-pieces{color:#2b3445;font-weight:500}.ds-facts{display:flex;flex-wrap:wrap;gap:.1rem .75rem;margin-top:.3rem;color:#4b566b;font-size:.8125rem;line-height:1.5}.ds-fact{display:inline-flex;align-items:center;gap:.3rem;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-fact-i{flex:none;color:#5b6478;font-size:1rem}.ds-fact-you{color:#c7393b;font-weight:500}.ds-fact-you .ds-fact-i{color:#fe696a}"
+      "css": ".ds-puzzle{font-family:Rubik,sans-serif;display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:.875rem;align-items:center;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-picture{position:relative;display:block;height:60px;border-radius:8px;background:#e3e9ef;box-shadow:0 3px 6px rgba(43,52,69,.22)}.ds-solved,.ds-difficulty{position:absolute;right:-6px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(43,52,69,.2), 0 3px 8px rgba(43,52,69,.22)}.ds-solved{top:-6px;color:#fe696a;font-size:.8125rem}.ds-difficulty{bottom:-6px;color:#a88f00;font-size:1rem}.ds-disc-i{display:block}.ds-difficulty-i{stroke-width:1.8}.ds-puzzle-body{min-width:0}.ds-puzzle-name{display:block;color:#2b3445;font-size:1rem;font-weight:500;line-height:1.25;text-decoration:none}.ds-puzzle-name:hover{text-decoration:underline}.ds-picture:focus-visible,.ds-puzzle-name:focus-visible{outline:2px solid #2b3445;outline-offset:2px}.ds-puzzle-meta{margin-top:.1rem;color:#5b6478;font-size:.8125rem;line-height:1.5}.ds-pieces{color:#2b3445;font-weight:500}.ds-facts{display:flex;flex-wrap:wrap;gap:.1rem .75rem;margin-top:.3rem;color:#4b566b;font-size:.8125rem;line-height:1.5}.ds-fact{display:inline-flex;align-items:center;gap:.3rem;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-fact-i{flex:none;color:#5b6478;font-size:1rem}.ds-fact-you{color:#c7393b;font-weight:500}.ds-fact-you .ds-fact-i{color:#fe696a}"
     },
     {
       "name": "List of times",
       "kind": "custom",
       "description": "Who, how fast, how far behind: two lines on a phone, your row pale coral with \"You\".",
       "html": "<ol class=\"ds-times\"><li class=\"ds-time\"><span class=\"ds-place\">1</span><span class=\"ds-face\" aria-hidden=\"true\">A</span><a class=\"ds-who\" href=\"#\">Player one</a><a class=\"ds-clock\" href=\"#\">00:39:32</a><span class=\"ds-under\"><span class=\"ds-try\"><svg class=\"ds-try-i\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\"/><circle cx=\"12\" cy=\"12\" r=\"5.25\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\"/></svg>1st try</span>7 Dec</span></li><li class=\"ds-time ds-time-own\"><span class=\"ds-place\">2</span><span class=\"ds-face\" aria-hidden=\"true\">B</span><a class=\"ds-who\" href=\"#\">Player two</a><span class=\"ds-you\">You</span><a class=\"ds-clock\" href=\"#\">00:39:56</a><span class=\"ds-under\">24 Nov</span></li></ol>",
-      "css": ".ds-times{font-family:Rubik,sans-serif;margin:0;padding:0;list-style:none;border-block:1px solid #e3e9ef;background:#fff;color:#4b566b;font-size:.75rem;font-variant-numeric:tabular-nums}.ds-time{position:relative;display:flex;flex-wrap:wrap;align-items:center;column-gap:.5rem;padding:.4375rem 10px .4375rem 74px}.ds-time+.ds-time{border-top:1px solid #e3e9ef}.ds-time-own{background:#ffeded;box-shadow:inset 4px 0 #fe696a}.ds-place{position:absolute;top:.4375rem;left:10px;color:#2b3445;font-size:.9375rem;line-height:22px}.ds-face{position:absolute;top:14px;left:38px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e9edf2;color:#5b6478;font-size:.8125rem;font-weight:600}.ds-who{color:#2b3445;font-size:.9375rem;font-weight:500;line-height:22px;text-decoration:none}.ds-you{box-sizing:border-box;padding:1px 7px;border:1px solid #ffb4b5;border-radius:14px;background:#fff;color:#c7393b;font-size:.6875rem;font-weight:500;line-height:1.25}.ds-clock{margin-left:auto;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:22px;text-decoration:none}.ds-who:hover,.ds-clock:hover{text-decoration:underline}.ds-who:focus-visible,.ds-clock:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}.ds-under{display:flex;flex:0 0 100%;align-items:center;gap:.5rem;height:20px}.ds-try{display:inline-flex;align-items:center;gap:3px;box-sizing:border-box;height:18px;padding:0 6px;border:1.5px solid #69b3fe;border-radius:999px;background:#f0f7ff;color:#0f65bd;font-size:.6875rem;font-weight:500}.ds-try-i{flex:none}"
+      "css": ".ds-times{font-family:Rubik,sans-serif;margin:0;padding:0;list-style:none;border-block:1px solid #e3e9ef;background:#fff;color:#4b566b;font-size:.75rem;font-variant-numeric:tabular-nums}.ds-time{position:relative;display:flex;flex-wrap:wrap;align-items:center;column-gap:.5rem;padding:.4375rem 10px .4375rem 74px}.ds-time+.ds-time{border-top:1px solid #e3e9ef}.ds-time-own{background:#ffeded;box-shadow:inset 4px 0 #fe696a}.ds-place{position:absolute;top:.4375rem;left:10px;color:#2b3445;font-size:.9375rem;line-height:22px}.ds-face{position:absolute;top:14px;left:38px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e3e9ef;color:#5b6478;font-size:.8125rem;font-weight:600}.ds-who{color:#2b3445;font-size:.9375rem;font-weight:500;line-height:22px;text-decoration:none}.ds-you{box-sizing:border-box;padding:1px 7px;border:1px solid #ffb3b3;border-radius:14px;background:#fff;color:#c7393b;font-size:.6875rem;font-weight:500;line-height:1.25}.ds-clock{margin-left:auto;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:22px;text-decoration:none}.ds-who:hover,.ds-clock:hover{text-decoration:underline}.ds-who:focus-visible,.ds-clock:focus-visible{outline:2px solid #2b3445;outline-offset:2px;border-radius:4px}.ds-under{display:flex;flex:0 0 100%;align-items:center;gap:.5rem;height:20px}.ds-try{display:inline-flex;align-items:center;gap:3px;box-sizing:border-box;height:18px;padding:0 6px;border:1.5px solid #69b3fe;border-radius:999px;background:#f0f7ff;color:#0f65bd;font-size:.6875rem;font-weight:500}.ds-try-i{flex:none}"
     },
     {
       "name": "Notice",
@@ -909,7 +909,7 @@
       "kind": "custom",
       "description": "One 10 px bar with its number beside it in words: coral when it is about you, grey when it is not.",
       "html": "<div class=\"ds-progress\"><div class=\"ds-progress-head\"><span class=\"ds-progress-name\">Gold</span><span class=\"ds-progress-number\">42 / 50</span></div><div class=\"ds-track\" role=\"progressbar\" aria-label=\"Gold\" aria-valuenow=\"42\" aria-valuemin=\"0\" aria-valuemax=\"50\"><div class=\"ds-fill\"></div></div></div>",
-      "css": ".ds-progress{font-family:Rubik,sans-serif;min-width:16rem;font-size:1rem;line-height:1.5}.ds-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:0 .75rem;margin-bottom:.375rem}.ds-progress-name{color:#2b3445;font-weight:500}.ds-progress-number{color:#4b566b;font-size:.9375em;font-variant-numeric:tabular-nums}.ds-track{height:10px;overflow:hidden;border-radius:99px;background:#e3e8ef}.ds-fill{width:84%;height:100%;border-radius:inherit;background:#fe696a}"
+      "css": ".ds-progress{font-family:Rubik,sans-serif;min-width:16rem;font-size:1rem;line-height:1.5}.ds-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:0 .75rem;margin-bottom:.375rem}.ds-progress-name{color:#2b3445;font-weight:500}.ds-progress-number{color:#4b566b;font-size:.9375em;font-variant-numeric:tabular-nums}.ds-track{height:10px;overflow:hidden;border-radius:99px;background:#e3e9ef}.ds-fill{width:84%;height:100%;border-radius:inherit;background:#fe696a}"
     },
     {
       "name": "Fold",
@@ -930,7 +930,7 @@
       "kind": "custom",
       "description": "An empty list shows a faint drawing of its rows, invites with one sentence and has one button that helps.",
       "html": "<div class=\"ds-empty\"><div class=\"ds-ghosts\" aria-hidden=\"true\"><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div><div class=\"ds-ghost\"><span class=\"ds-ghost-picture\"></span><span class=\"ds-ghost-words\"><span class=\"ds-bar\"></span><span class=\"ds-bar ds-bar-short\"></span></span></div></div><div class=\"ds-empty-words\"><p class=\"ds-empty-title\">Which puzzle would you love to have?</p><p class=\"ds-empty-text\">Tap the heart on a puzzle.</p><button type=\"button\" class=\"ds-empty-button\">Find a puzzle</button></div></div>",
-      "css": ".ds-empty{font-family:Rubik,sans-serif;}.ds-ghosts{-webkit-mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent);mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent)}.ds-ghost{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-ghost-picture{flex:none;box-sizing:border-box;width:56px;height:56px;border:1.5px dashed #cfd7e2;border-radius:10px}.ds-ghost-words{flex:1;min-width:0}.ds-bar{display:block;width:72%;height:10px;margin:.45rem 0;border-radius:5px;background:#e9edf2}.ds-bar-short{width:50%}.ds-empty-words{position:relative;max-width:460px;margin:-1.5rem auto 0;color:#4b566b;font-size:1rem;line-height:1.45;text-align:center}.ds-empty-title{margin:0;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:1.3}.ds-empty-text{margin:.25rem 0 0}.ds-empty-button{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:1.75rem;background:#fe696a;color:#fff;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-empty-button:hover,.ds-empty-button:focus-visible{background:#fe4042;border-color:#fe4042}.ds-empty-button:active{background:#fe4042;border-color:#fe4042}.ds-empty-button:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-empty-button{width:100%;min-height:44px;margin-top:.875rem;line-height:1.2}"
+      "css": ".ds-empty{font-family:Rubik,sans-serif;}.ds-ghosts{-webkit-mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent);mask-image:linear-gradient(#000 25%,rgba(0,0,0,.3) 75%,transparent)}.ds-ghost{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;border-bottom:1px solid #e3e9ef}.ds-ghost-picture{flex:none;box-sizing:border-box;width:56px;height:56px;border:1.5px dashed #cfd7e2;border-radius:10px}.ds-ghost-words{flex:1;min-width:0}.ds-bar{display:block;width:72%;height:10px;margin:.45rem 0;border-radius:5px;background:#e3e9ef}.ds-bar-short{width:50%}.ds-empty-words{position:relative;max-width:460px;margin:-1.5rem auto 0;color:#4b566b;font-size:1rem;line-height:1.45;text-align:center}.ds-empty-title{margin:0;color:#2b3445;font-size:1.0625rem;font-weight:500;line-height:1.3}.ds-empty-text{margin:.25rem 0 0}.ds-empty-button{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #fe696a;border-radius:1.75rem;background:#fe696a;color:#fff;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-empty-button:hover,.ds-empty-button:focus-visible{background:#fe4042;border-color:#fe4042}.ds-empty-button:active{background:#fe4042;border-color:#fe4042}.ds-empty-button:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-empty-button{width:100%;min-height:44px;margin-top:.875rem;line-height:1.2}"
     },
     {
       "name": "List behind the three dots",
@@ -944,7 +944,7 @@
       "kind": "custom",
       "description": "Asked before something is gone: the button says what it does, Cancel changes nothing, there is no cross.",
       "html": "<div class=\"ds-question\" role=\"alertdialog\" aria-labelledby=\"ds-q1\" aria-describedby=\"ds-q2\"><h2 class=\"ds-question-title\" id=\"ds-q1\">Delete this result?</h2><p class=\"ds-question-text\" id=\"ds-q2\">The time and its photos will be gone.</p><div class=\"ds-question-buttons\"><button type=\"button\" class=\"ds-question-no\">Cancel</button><button type=\"button\" class=\"ds-question-yes\">Delete</button></div></div>",
-      "css": ".ds-question{font-family:Rubik,sans-serif;box-sizing:border-box;width:min(420px,100%);padding:1.5rem;border-radius:16px;background:#fff;color:#4b566b;box-shadow:0 12px 40px rgba(43,52,69,.35)}.ds-question-title{margin:0;color:#2b3445;font-size:1.25rem;font-weight:500;line-height:1.25}.ds-question-text{margin:.5rem 0 0;font-size:1rem;line-height:1.5}.ds-question-buttons{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:1.25rem}.ds-question-no{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-no:hover,.ds-question-no:focus-visible{background:#f3f5f9}.ds-question-no:active{background:#f3f5f9}.ds-question-no:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-yes{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-yes:hover,.ds-question-yes:focus-visible{background:#fbefef;border-color:#c7393b}.ds-question-yes:active{background:#f6dfe0;border-color:#c7393b}.ds-question-yes:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-no,.ds-question-yes{min-width:6.5rem}"
+      "css": ".ds-question{font-family:Rubik,sans-serif;box-sizing:border-box;width:min(420px,100%);padding:1.5rem;border-radius:16px;background:#fff;color:#4b566b;box-shadow:0 12px 40px rgba(43,52,69,.35)}.ds-question-title{margin:0;color:#2b3445;font-size:1.25rem;font-weight:500;line-height:1.25}.ds-question-text{margin:.5rem 0 0;font-size:1rem;line-height:1.5}.ds-question-buttons{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:1.25rem}.ds-question-no{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#2b3445;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-no:hover,.ds-question-no:focus-visible{background:#f3f5f9}.ds-question-no:active{background:#f3f5f9}.ds-question-no:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-yes{font-family:Rubik,sans-serif;box-sizing:border-box;padding:.625rem 1.375rem;border:1px solid #cfd7e2;border-radius:1.75rem;background:#fff;color:#c7393b;font-size:.9375rem;font-weight:500;line-height:1.5;cursor:pointer;transition:color .25s ease-in-out,background-color .25s ease-in-out,border-color .25s ease-in-out,box-shadow .2s ease-in-out}.ds-question-yes:hover,.ds-question-yes:focus-visible{background:#ffeded;border-color:#c7393b}.ds-question-yes:active{background:#ffeded;border-color:#c7393b}.ds-question-yes:focus-visible{outline:2px solid #2b3445;outline-offset:2px;box-shadow:0 0 0 2px #fff}.ds-question-no,.ds-question-yes{min-width:6.5rem}"
     },
     {
       "name": "Quiet line",

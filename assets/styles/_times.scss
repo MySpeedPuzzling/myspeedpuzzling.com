@@ -146,7 +146,7 @@ $times-picture: 52px;
 
     &.is-own {
         background: $primary-tint;
-        box-shadow: inset 4px 0 $primary;
+        box-shadow: $bar-coral;
     }
 
     > .times-place {
@@ -645,7 +645,7 @@ $times-picture: 52px;
         width: 100%;
         min-height: 44px;
         border: 0;
-        background: $gray-100;
+        background: $gray-200;
         color: $primary-ink;
         font-size: .875rem;
         font-weight: $font-weight-medium;
@@ -885,7 +885,7 @@ $times-picture: 52px;
         }
 
         &:hover {
-            background-color: $gray-100;
+            background-color: $gray-200;
         }
 
         &.is-own:hover {
@@ -1156,7 +1156,7 @@ $times-picture: 52px;
 
     .lb-gap-row > td {
         border-block: 1px solid $border-color;
-        background: $gray-100;
+        background: $gray-200;
         font-size: .875rem;
     }
 

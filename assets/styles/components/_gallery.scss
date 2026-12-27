@@ -137,11 +137,11 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
   align-items: center;
   min-height: 44px;
   padding: .5rem 1rem;
-  color: $gray-800;
+  color: $gray-900;
   text-decoration: none;
 
   &:hover, &:focus-visible {
-    background: $gray-100;
+    background: $gray-200;
     color: $gray-900;
   }
 

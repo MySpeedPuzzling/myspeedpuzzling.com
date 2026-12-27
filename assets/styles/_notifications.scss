@@ -22,7 +22,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     grid-template-columns: $ntf-avatar minmax(0, 1fr) $ntf-picture;
     gap: 0 $ntf-gap;
     padding: 8px $ntf-pad;
-    color: $gray-800;
+    color: $gray-900;
     font-size: .875rem;
     line-height: 1.25rem;
 
@@ -56,11 +56,11 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     }
 
     &.row-link:hover {
-        background: $gray-100;
+        background: $gray-200;
     }
 
     &.row-link:active {
-        background: $gray-200;
+        background: $gray-300;
     }
 
     a:not(.btn, .ntf-quiet) {
@@ -167,7 +167,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $gray-800;
+    background: $gray-900;
     color: $white;
     font-size: .6875rem;
     font-weight: $font-weight-semibold;
@@ -207,7 +207,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 // The whole name, on as many lines as it needs - never cut
 .ntf-puzzle > a,
 .ntf-puzzle > span:first-child {
-    color: $gray-800;
+    color: $gray-900;
 }
 
 .ntf-text {
@@ -445,7 +445,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
     @media (hover: hover) {
         &:not(.is-open):hover {
-            background: $gray-100;
+            background: $gray-200;
         }
     }
 
@@ -523,7 +523,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     border-radius: 50%;
     background: $white;
     box-shadow: $shadow-disc;
-    color: $gray-800;
+    color: $gray-900;
     font-size: .6875rem;
     line-height: 1;
 
@@ -555,7 +555,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     border-top: 1px solid $gray-200;
 
     &.row-link:hover {
-        background: $gray-100;
+        background: $gray-200;
     }
 
     .ntf-picture,

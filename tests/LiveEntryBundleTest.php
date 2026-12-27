@@ -71,13 +71,14 @@ use Symfony\Component\Process\Process;
  *   a whole evening): 264.7 KB - a sent result stays "Saved" offline, one clash one card, the planned puzzle is never
  *   switched off; budget 265 KB / 74 KB gzip; 2026-12-18 (who played, official-results.md "Who played"): 264.7 → 266.4 KB / 74.3 KB
  *   gzip - the pair's/team's three-way choice on the confirm step (official_results_line_up.js, pure); budget 267 KB / 74.5 KB gzip;
- *   + the league's "not counted in …" under the choice and the mark in the recent entries (UX review): 267.05 KB / 74.6 KB gzip; budget 268 KB / 75 KB gzip;
+ *   + the league's "not counted in …" under the choice and the mark in the recent entries (UX review): 267.05 KB / 74.6 KB gzip; budget 268 KB / 75 KB gzip. 2026-12-27 (each decoder
+ *   script runs once per document, zbar_scripts.js shared with the EAN scanner): 268.0 KB / 75.0 KB gzip; budget 268.5 KB / 75.5 KB gzip;
  * - one file of its own: `live_entry` shares no split chunk with `app`, so the site's pages keep their script tags.
  */
 final class LiveEntryBundleTest extends TestCase
 {
-    private const int MINIFIED_BUDGET_BYTES = 268_000;
-    private const int GZIP_BUDGET_BYTES = 75_000;
+    private const int MINIFIED_BUDGET_BYTES = 268_500;
+    private const int GZIP_BUDGET_BYTES = 75_500;
     private const string ENTRYPOINTS = __DIR__ . '/../public/build/entrypoints.json';
 
     /** @var null|array{modules: list<string>, packages: list<string>, dynamicImports: list<string>, minifiedBytes: int, gzipBytes: int} */

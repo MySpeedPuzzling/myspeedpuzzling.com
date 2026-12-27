@@ -10,8 +10,8 @@
 // - a script that ran is never run again, whatever became of it;
 // - the tag goes once it has run - Turbo cannot bring it back with a page's copy.
 
-/** @type {Map<string, Promise<void>>} */
-const asked = new Map();
+/** @type {Object<string, Promise<unknown>>} src → its one download */
+const asked = {};
 
 /** Whether the script's global can be used - `typeof` throws for a `const` whose script failed half way */
 export function isZbarGlobalReady(name) {
@@ -22,29 +22,26 @@ export function isZbarGlobalReady(name) {
     }
 }
 
-/** @param {{src: string, global: 'zbarWasm'|'barcodeDetectorPolyfill'}} script */
-export function loadZbarScript({ src, global }) {
+/** @param {{src: string, global: 'zbarWasm'|'barcodeDetectorPolyfill'}} source */
+export async function loadZbarScript({ src, global }) {
     if (isZbarGlobalReady(global)) {
-        return Promise.resolve();
+        return;
     }
 
-    if (!asked.has(src)) {
-        asked.set(src, new Promise((resolve, reject) => {
-            const script = document.createElement('script');
+    if (!asked[src]) {
+        const script = document.createElement('script');
+
+        asked[src] = new Promise((resolve, reject) => {
             script.src = src;
-            script.onload = () => {
-                script.remove();
-                resolve();
-            };
-            script.onerror = (error) => {
-                // It never ran: the next try downloads it again
-                script.remove();
-                asked.delete(src);
-                reject(error);
-            };
+            script.onload = resolve;
+            script.onerror = reject;
             document.head.appendChild(script);
-        }));
+        }).catch((error) => {
+            // It never ran: the next try downloads it again
+            delete asked[src];
+            throw error;
+        }).finally(() => script.remove());
     }
 
-    return asked.get(src);
+    await asked[src];
 }

@@ -9,9 +9,12 @@ const require = createRequire(import.meta.url);
 registerHooks({
     resolve(specifier, context, nextResolve) {
         // The scenarios bring their own lookup
-        return specifier === '@symfony/ux-live-component'
-            ? { url: 'data:text/javascript,export const getComponent = null', format: 'module', shortCircuit: true }
-            : nextResolve(specifier, context);
+        const stub = {
+            '@symfony/ux-live-component': 'export const getComponent = null',
+            '@hotwired/stimulus': 'export class Controller {}',
+        }[specifier];
+
+        return stub ? { url: `data:text/javascript,${stub}`, format: 'module', shortCircuit: true } : nextResolve(specifier, context);
     },
 });
 const { JSDOM } = require('jsdom');
@@ -93,6 +96,10 @@ const scenarios = {
         assert.equal(disposed, 1);
         assert.equal(timers.length, 0);
     },
+    // The usual case on the add form: the third person's window was never opened
+    async 'a window: never opened'() {
+        disposeBootstrapInstance(null, () => assert.fail('nothing to wait for'));
+    },
     async 'a window: never waits for ever'() {
         const timers = [];
         let disposed = 0;
@@ -100,6 +107,23 @@ const scenarios = {
         disposeBootstrapInstance(instance, (callback) => timers.push(callback));
         for (let round = 0; round < 10 && timers.length > 0; round++) { timers.shift()(); }
         assert.equal(disposed, 1);
+    },
+    async 'the comparison table: its header strip comes later'() {
+        globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+        const frames = [];
+        globalThis.requestAnimationFrame = (callback) => frames.push(callback);
+        const { default: ComparisonTable } = await import('../assets/controllers/comparison_table_controller.js');
+        const table = Object.assign(new ComparisonTable(), { hasFloatTarget: false, hasTableTarget: false });
+        Object.defineProperty(table, 'floatTarget', { configurable: true, get() { throw new Error('Missing target element "float"'); } });
+        table.connect();
+        frames.shift()();
+
+        const strip = document.createElement('div');
+        table.hasFloatTarget = true;
+        Object.defineProperty(table, 'floatTarget', { value: strip });
+        table.floatTargetConnected(strip);
+        frames.shift()();
+        assert.equal(strip.querySelectorAll('table.cmp-table').length, 1);
     },
     async 'the feed: a component that comes late is found'() {
         const element = document.body.appendChild(document.createElement('div'));

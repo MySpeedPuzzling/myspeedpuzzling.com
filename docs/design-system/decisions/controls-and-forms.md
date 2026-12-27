@@ -376,6 +376,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Not yet:** the windows of the results desk, the participants sheet and the control room, until the online events of
   February 2027 are over: people who run an event see nothing change before it.
 
+### One sheet in the apps, with a handle (27 December, being built)
+
+- **What:** every sheet has a handle and goes down with a finger; one that is only looked at has no ×. "The sheet in the apps" in
+  windows.md.
+- **The problem:** Jan: "there is 2 different card types (opening)". A result faded in, had a × and could not be pulled; a player's
+  card came up from below, had a handle and felt "more like native".
+- **Why this one:** Jan's pick is the feel of the player card, so its limits and its spring are everybody's.
+- **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
+- **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
+  have to colour the strips behind its bars again in every frame of the pull.
+- **Before:** no handle, because these windows could not be dragged (polish.md, 9 December). Now they can.
+
 ### Titles (`ttl`, 23 December, live)
 
 - **What:** one size for a page, one for a part, no icon beside them; buttons with icon and word below on a phone. "The Page

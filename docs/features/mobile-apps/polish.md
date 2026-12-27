@@ -108,7 +108,8 @@ dimmed page showed at its 16 px corners - it read as a page, not as a sheet.
 - **Unchanged on purpose**: the `.modal` keeps scrolling (not the sheet's content), so a tall sheet rises to the top as
   the player scrolls - an expanding sheet - and nothing inside is clipped (Tom Select dropdowns, the time form's
   pickers); the keyboard handling (keyboard.md, `KeyboardFocus`) scrolls the same box as before. No drag handle:
-  Material shows one only on a sheet that can be dragged, and these close by ✕ / the backdrop / Back.
+  Material shows one only on a sheet that can be dragged, and these close by ✕ / the backdrop / Back. (Since 2026-12-27 sheets
+  that can be dragged come one after another, with a handle: `docs/design-system/windows.md` "The sheet in the apps".)
 - **Walked** on the Android emulator (Suggest a change, the new style injected over DevTools: before / after / scrolled).
   iOS not walked - the same CSS.
 - Not chosen: tall forms full screen (b), or these forms as the shells' native sheets (c - a new build, bigger).

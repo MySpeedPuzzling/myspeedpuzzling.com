@@ -14,8 +14,8 @@ Until 28 February 2027 the results desk, the participants sheet and "End the rou
 - **Phones,** in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
   (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
   the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
-  a photo over the whole screen goes on in its black. A grab handle only where a finger can pull
-  the window down (the achievement); anywhere else it promises a drag that is not there.
+  a photo over the whole screen goes on in its black. A handle only where a finger can pull the window down
+  ([the sheet in the apps](#the-sheet-in-the-apps)); anywhere else it promises a drag that is not there.
 - **From 576px:** a card in the middle, 16px corners, 1.5rem inside.
 - **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
@@ -24,6 +24,24 @@ Until 28 February 2027 the results desk, the participants sheet and "End the rou
   A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
 - Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+
+## The sheet in the apps
+
+On a phone in the apps, never on the website or a wide screen (Jan, 2026-12-27; being built: the player card and the result have
+it, the other windows follow). `data-sheet="look"` beside `data-modal-size`, or on a `.modal` written into its page; the player
+card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_sheet.scss`.
+
+- **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `gray-600`): a real button named "Close", the first
+  stop of VoiceOver and TalkBack. It stays while the content scrolls.
+- **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Android's Back close it. The × is still in the
+  page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
+- **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.
+- **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
+  96px or a flick closes, less springs back. The limits are those the player card has always had: do not change them.
+- **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
+  range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
+- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
+  finger pulls the dim stays. With reduced motion nothing slides.
 
 ## A sheet from the bottom
 

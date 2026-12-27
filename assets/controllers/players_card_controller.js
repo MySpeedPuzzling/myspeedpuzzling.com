@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { SheetPull, SLIDE_MS, isStill, sheetHandle } from '../sheet_pull.js';
 
 /**
  * The player card (docs/features/players-page/README.md "The player card"). Sits once on <body>; a tap on an element with
@@ -7,8 +8,8 @@ import { Controller } from '@hotwired/stimulus';
  *   - from 576 px up a popover next to the person, kept inside the viewport,
  *   - below that a full-width bottom sheet over a scrim.
  * One card at a time, loaded into <turbo-frame id="player-card"> (PlayerCardController). Closes on × (inside the card,
- * data-players-card-close), Escape, the scrim, a tap outside or - the sheet - a swipe down; focus moves into the card and
- * back to the person. In the apps the sheet has a handle and no ×.
+ * data-players-card-close), Escape, the scrim, a tap outside or - the sheet - a pull down (sheet_pull.js); focus moves into
+ * the card and back to the person. In the apps the sheet has a handle and no ×, and it goes down however it is closed.
  * Ctrl/Cmd/Shift/Alt-click and the middle button keep opening the profile in a new tab, and so does a click inside
  * something that lies over the page (IGNORED) - the card would open under it.
  *
@@ -26,13 +27,6 @@ const GAP = 8;
 const EDGE = 12;
 // The popover starts this far into a person row - right of the avatar and the name, not at the row's far end
 const NAME_WIDTH = 220;
-// The sheet: a pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it - the same as the
-// achievement sheet (achievement_sheet_controller.js). The finger moves SLOP px down before it drags the sheet
-const CLOSE_DISTANCE = 96;
-const FLICK_VELOCITY = 0.6;
-const FLICK_MIN = 24;
-const SLOP = 8;
-const SLIDE_MS = 180;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -46,8 +40,8 @@ export default class extends Controller {
         this.openingEvent = null;
         this.focusOnLoad = false;
         this.scrollFrame = null;
-        this.drag = null;
-        this.slideTimer = null;
+        this.pull = null;
+        this.leaving = null;
         this.media = window.matchMedia(POPOVER_MEDIA);
 
         this.onTap = this.onTap.bind(this);
@@ -57,10 +51,6 @@ export default class extends Controller {
         this.onScroll = this.onScroll.bind(this);
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
-        this.onTouchStart = this.onTouchStart.bind(this);
-        this.onTouchMove = this.onTouchMove.bind(this);
-        this.onTouchEnd = this.onTouchEnd.bind(this);
-        this.onTouchCancel = this.onTouchCancel.bind(this);
 
         // Back may bring a copy of the page that was taken with a card open
         this.element.querySelectorAll(':scope > .players-card-layer').forEach((layer) => layer.remove());
@@ -69,10 +59,11 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener('click', this.onTap);
-        this.close({ restoreFocus: false });
+        this.close({ restoreFocus: false, slides: false });
         this.layer?.remove();
         this.layer = null;
         this.dialog = null;
+        this.pull = null;
     }
 
     onTap(event) {
@@ -105,7 +96,14 @@ export default class extends Controller {
         const wasOpen = this.isOpen();
 
         this.ensureLayer();
-        this.resetDrag();
+
+        // The one before still goes down: gone, so this one comes up from below again
+        if (this.leaving !== null) {
+            this.putAway();
+            void this.layer.offsetWidth;
+        }
+
+        this.pull.reset();
         this.dialog.scrollTop = 0;
         this.anchor = anchor;
         this.url = url;
@@ -150,15 +148,30 @@ export default class extends Controller {
         return this.anchor !== null && this.anchor.isConnected ? this.anchor : null;
     }
 
-    close({ restoreFocus = true } = {}) {
+    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed */
+    close({ restoreFocus = true, slides = window.isNativeApp === true } = {}) {
         // Not isOpen(): a layer that went away with its page still has its listeners
         if (this.layer === null || this.layer.hidden) {
             return;
         }
 
-        this.layer.hidden = true;
-        this.resetDrag();
-        this.removeFrame();
+        const goesDown = slides && this.layer.isConnected && this.isSheet() && !isStill();
+
+        if (this.leaving !== null) {
+            if (!goesDown) {
+                this.putAway();
+            }
+
+            return;
+        }
+
+        // Closed for everybody from here on; only the eyes still see it go
+        if (goesDown) {
+            this.layer.classList.add('is-leaving');
+            this.leaving = setTimeout(() => this.putAway(), SLIDE_MS);
+        } else {
+            this.putAway();
+        }
 
         document.removeEventListener('click', this.onDocumentClick);
         document.removeEventListener('keydown', this.onKeydown);
@@ -182,8 +195,22 @@ export default class extends Controller {
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
     }
 
+    putAway() {
+        const wasLeaving = this.leaving !== null;
+        clearTimeout(this.leaving);
+        this.leaving = null;
+        this.layer.hidden = true;
+        this.layer.classList.remove('is-leaving');
+        this.pull.reset();
+        this.removeFrame();
+
+        if (wasLeaving) {
+            document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
+        }
+    }
+
     isOpen() {
-        return this.layer !== null && this.layer.isConnected && this.layer.hidden === false;
+        return this.layer !== null && this.layer.isConnected && this.layer.hidden === false && this.leaving === null;
     }
 
     ensureLayer() {
@@ -192,7 +219,7 @@ export default class extends Controller {
         }
 
         // A page refreshed in place throws away what the server did not send - the layer too, open or not
-        this.close({ restoreFocus: false });
+        this.close({ restoreFocus: false, slides: false });
 
         const layer = document.createElement('div');
         layer.className = 'players-card-layer';
@@ -210,16 +237,26 @@ export default class extends Controller {
         dialog.setAttribute('role', 'dialog');
         dialog.setAttribute('aria-labelledby', 'players-card-name');
         dialog.tabIndex = -1;
-        dialog.addEventListener('touchstart', this.onTouchStart, { passive: true });
-        dialog.addEventListener('touchmove', this.onTouchMove, { passive: false });
-        dialog.addEventListener('touchend', this.onTouchEnd);
-        dialog.addEventListener('touchcancel', this.onTouchCancel);
+
+        // The apps: the handle, the first stop of a screen reader too
+        const handle = sheetHandle();
+
+        if (handle !== null) {
+            handle.setAttribute('data-players-card-close', '');
+            dialog.append(handle);
+            // Android: a pull on the sheet never loads the page behind it again
+            dialog.setAttribute('data-native-prevent-pull-to-refresh', '');
+        }
 
         layer.append(scrim, dialog);
         document.body.appendChild(layer);
 
         this.layer = layer;
         this.dialog = dialog;
+        this.pull = new SheetPull(dialog, {
+            active: () => this.isOpen() && this.isSheet(),
+            close: () => this.close({ slides: true }),
+        });
     }
 
     removeFrame() {
@@ -352,7 +389,7 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.close({ restoreFocus: false });
+        this.close({ restoreFocus: false, slides: false });
 
         if (this.turboIsOff()) {
             window.location.assign(event.detail.response.url);
@@ -385,89 +422,6 @@ export default class extends Controller {
         }
 
         this.close({ restoreFocus: false });
-    }
-
-    // ---- The sheet follows a finger that pulls it down while its content is at the top ----
-
-    onTouchStart(event) {
-        this.drag = this.isSheet() && event.touches.length === 1 && this.slideTimer === null
-            ? { startX: event.touches[0].clientX, startY: event.touches[0].clientY, y: 0, lastY: 0, lastTime: 0, velocity: 0, moving: false }
-            : null;
-    }
-
-    onTouchMove(event) {
-        const drag = this.drag;
-
-        if (drag === null || event.touches.length !== 1) {
-            return;
-        }
-
-        const y = event.touches[0].clientY;
-
-        if (!drag.moving) {
-            const pull = y - drag.startY;
-
-            // Up, sideways, or the content is not at its top: an ordinary scroll
-            if (pull < 0 || this.dialog.scrollTop > 0 || Math.abs(event.touches[0].clientX - drag.startX) > Math.max(pull, SLOP)) {
-                this.drag = null;
-                return;
-            }
-
-            if (pull < SLOP) {
-                return;
-            }
-
-            drag.moving = true;
-            drag.startY = y;
-            this.dialog.style.transition = 'none';
-        } else if (event.timeStamp > drag.lastTime) {
-            drag.velocity = (y - drag.lastY) / (event.timeStamp - drag.lastTime);
-        }
-
-        event.preventDefault();
-        drag.y = Math.max(0, y - drag.startY);
-        drag.lastY = y;
-        drag.lastTime = event.timeStamp;
-        this.dialog.style.transform = `translateY(${drag.y}px)`;
-    }
-
-    onTouchEnd() {
-        const drag = this.drag;
-        this.drag = null;
-
-        if (drag === null || !drag.moving) {
-            return;
-        }
-
-        const closes = drag.y > CLOSE_DISTANCE || (drag.velocity > FLICK_VELOCITY && drag.y > FLICK_MIN);
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (closes && still) {
-            this.close();
-            return;
-        }
-
-        this.dialog.style.transition = still ? 'none' : `transform ${SLIDE_MS}ms ease-out`;
-        this.dialog.style.transform = closes ? 'translateY(100%)' : '';
-
-        if (closes) {
-            this.slideTimer = setTimeout(() => this.close(), SLIDE_MS);
-        }
-    }
-
-    onTouchCancel() {
-        this.resetDrag();
-    }
-
-    resetDrag() {
-        clearTimeout(this.slideTimer);
-        this.slideTimer = null;
-        this.drag = null;
-
-        if (this.dialog !== null) {
-            this.dialog.style.transition = '';
-            this.dialog.style.transform = '';
-        }
     }
 
     onKeydown(event) {

@@ -48,7 +48,7 @@
         @include focus-ring;
     }
 
-    // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×
+    // Phones: the full width at the bottom. In the apps with a handle instead of the × (_sheet.scss)
     .is-sheet & {
         top: auto;
         right: 0;
@@ -64,16 +64,6 @@
 
     .native-app .is-sheet & {
         border-radius: 28px 28px 0 0;
-
-        &::before {
-            content: "";
-            display: block;
-            width: 36px;
-            height: 5px;
-            margin: .65rem auto 0;
-            border-radius: 9px;
-            background: $edge;
-        }
     }
 }
 
@@ -118,8 +108,9 @@
     font-size: .875rem;
     line-height: 1.45;
 
+    // Right under the handle (_sheet.scss)
     .native-app .is-sheet & {
-        padding-top: .75rem;
+        padding-top: 0;
     }
 
     .is-sheet &.is-ios {

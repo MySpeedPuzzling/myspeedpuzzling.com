@@ -69,7 +69,7 @@ html.native-app {
         }
     }
 
-    body:has(> .modal-backdrop.show) .players-card-scrim {
+    body:has(> .modal-backdrop.show:not(.is-leaving)) .players-card-scrim {
         opacity: 0;
     }
 

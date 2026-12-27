@@ -82,6 +82,7 @@
 }
 
 @import 'window'; // before every page's own, so a window can still say otherwise
+@import 'sheet';
 @import 'action-list';
 
 // Our own icon set (docs/design-system/icons.md)

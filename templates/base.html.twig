@@ -616,6 +616,8 @@
                  style="display: none;"></div>
         {% endif %}
         {%~ if is_native_app() %}
+            {# The strip on top of every sheet: a button, so a tap and a screen reader close it too (sheet_pull.js) #}
+            <template id="sheet-handle"><button type="button" class="sheet-handle" aria-label="{{ 'forms.close'|trans }}"></button></template>
             {# The apps' bridge elements - at the end, so nothing above moves (the live components' ids follow their line).
                `~` keeps the web's output byte-identical (golden tests).
                auth-state: the shell starts the other tabs over when this changes - signed in or out, or another account

@@ -944,7 +944,7 @@ loading_place:
     "solves": "%number% resolución|%number% resoluciones"
     "events": "%number% evento|%number% eventos"
     "since": "aquí desde %year%"
-    "both_solved": "Ambos habéis resuelto %number% puzzle|Ambos habéis resuelto %number% puzzles"
+    "both_solved": "Ambos han resuelto %number% puzzle|Ambos han resuelto %number% puzzles"
     "usually": "normalmente %time%"
   "about_you":
     "title": "Sobre ti"
@@ -9225,8 +9225,8 @@ player_results:
     solved_earlier: "Resuelto el %date%"
     fact:
         best: "Tus %pieces% piezas más rápidas hasta ahora"
-        best_pair: "Vuestras %pieces% piezas más rápidas en esta pareja hasta ahora"
-        best_team: "Vuestras %pieces% piezas más rápidas en este equipo hasta ahora"
+        best_pair: "Sus %pieces% piezas más rápidas en esta pareja hasta ahora"
+        best_team: "Sus %pieces% piezas más rápidas en este equipo hasta ahora"
         faster_than_first: "%time% más rápido que la primera vez"
         faster_than_last: "%time% más rápido que la última vez"
         number: "Resultado número %number%"

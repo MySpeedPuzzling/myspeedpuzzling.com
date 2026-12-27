@@ -199,7 +199,7 @@ final class PlayerResultsControllerTest extends WebTestCase
         $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertSame('Your latest results', trim($page->filter('[data-testid="latest-results"] .part-title')->text()));
         self::assertSame('Search and filters are on Results, the average time is on Statistics', trim($page->filter('[data-testid="results-moved"]')->text()));
-        self::assertSame(['way-to-achievements', 'way-to-calendar'], $this->waysIn($page), 'No row for nobody: no pair, no team, nobody followed');
+        self::assertSame(['way-to-achievements'], $this->waysIn($page), 'No row for nobody: no pair, no team, nobody followed; the months lead to the Calendar');
     }
 
     public function testAPlayerWithoutAResultSaysItInOneSentence(): void

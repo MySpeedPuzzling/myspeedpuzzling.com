@@ -60,6 +60,7 @@ final class DeskBarTest extends WebTestCase
             $this->lines($page, 'more'),
         );
         self::assertSame(self::LANGUAGES, $page->filter('#desk-languages a')->each(static fn (Crawler $link): string => $link->text()));
+        self::assertSame(['English'], $page->filter('#desk-languages a:not([href])')->each(static fn (Crawler $link): string => $link->text()), 'A page has no link to itself');
         self::assertSame(['my_profile', 'register'], $this->routes($page->filter('a.desk-button')));
         self::assertCount(0, $page->filter('#desk-me, #desk-shield'));
         self::assertSame('More', $page->filter('.desk-word[aria-current]')->text());

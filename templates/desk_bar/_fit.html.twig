@@ -1,8 +1,9 @@
 {#
     What the computer's top bar leaves out when its words do not fit (a long language, large letters), decided here, right
-    after the header and before anything is drawn: nothing moves while the page loads. The steps are classes on <html>
+    after the header and before anything is drawn: nothing moves while the page loads. The steps are classes on the page
     (_desk-bar.scss), the last one brings back the header of before. Asked again when the window changes
-    (desk_menu_controller.js).
+    (desk_menu_controller.js). While it measures nothing in the bar may move (desk-measuring): with "reduce motion" every
+    element has a transition of 0.01 ms, and a width read then is still the one of the step before.
 #}
 <script>
     window.fitDeskBar = function () {
@@ -11,14 +12,17 @@
         var bar = document.querySelector('.has-desk-bar > .navbar > .container');
         if (!bar || !window.matchMedia('(min-width: 992px)').matches) { return; }
         page.classList.remove.apply(page.classList, steps);
+        page.classList.add('desk-measuring');
         var last = bar.querySelector('.desk-word--me, .btn-primary:not(.desk-button--add)');
         var fits = function () {
             var end = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight) - parseFloat(getComputedStyle(last).marginRight);
-            return last.getBoundingClientRect().right <= end + 1;
+            return end + 1 >= last.getBoundingClientRect().right;
         };
         for (var i = 0; last && i < steps.length && !fits(); i++) {
             page.classList.add(steps[i]);
         }
+        void bar.offsetWidth;
+        page.classList.remove('desk-measuring');
     };
     window.fitDeskBar();
 </script>

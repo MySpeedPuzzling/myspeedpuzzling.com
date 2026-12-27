@@ -30,7 +30,8 @@ A guest: … More · search · the globe with the language · Sign in · Create 
 - **Messages, the bell, the stopwatch and the shield** have no word and so no coral line: the open one has the grey field.
 - **One bell, one number of messages** in a page, for every width: the bar only gives them another look.
 - **The shield** has no number. Its menu is the moderators' shared list with the count of each queue, none for 0, in English.
-- A line that is new says so for its time (`_label.html.twig`), a free trial stands at Membership.
+- A line that is new says so for its time (`_label.html.twig`), a free trial stands at Membership: 8 px after the word, never at
+  the end of the line, where it looks like a button.
 - **Buttons** are the site's own ([buttons.md](buttons.md)), 40 px high like the search: Add and Create an account coral, Sign in white
   with a grey line. Add as its plus alone is a circle.
 - An open menu, a hovered word: a grey field (`$gray-200`). No line in a menu has a colour of its own.

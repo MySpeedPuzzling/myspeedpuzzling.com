@@ -947,7 +947,7 @@ SQL, ['player' => self::ORGANISER]);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('No nights yet', $crawler->filter('[data-league-wizard-review]')->text());
         self::assertCount(0, $crawler->filter('[data-league-wizard-rules], form[data-league-wizard-publish]'));
-        self::assertSame('/en/league-wizard/' . $leagueId . '/places', $crawler->filter('a.btn-primary')->attr('href'));
+        self::assertSame('/en/league-wizard/' . $leagueId . '/places', $crawler->filter('a.btn-primary:not(.desk-button)')->attr('href'));
 
         // ... and from the league's own page while it is not published
         $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId);

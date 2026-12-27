@@ -159,7 +159,7 @@ export default class extends Controller {
             this.open === word ? (this.held = true) : this.show(word, true);
         }
 
-        const lines = [...this.panelOf(word).querySelectorAll('a')];
+        const lines = [...this.panelOf(word).querySelectorAll('a[href]')];
         const next = lines.indexOf(at) + (event.key === 'ArrowDown' ? 1 : -1);
 
         (next < 0 ? word : lines[Math.min(next, lines.length - 1)]).focus();

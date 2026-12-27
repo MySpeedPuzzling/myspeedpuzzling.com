@@ -1,8 +1,10 @@
 {#
     The six languages by name: the foot of More for a signed-in player, the globe's menu for a guest. The same page in the
-    other language, as _language_menu.html.twig (routeParamsXx / currentRoute from base.html.twig).
+    other language, as _language_menu.html.twig (routeParamsXx / currentRoute from base.html.twig). The language one
+    reads now is no link: a page never links to itself (its address is on `noindex` pages too).
 #}
 {%- set by_locale = {en: ['English', routeParamsEn], cs: ['Čeština', routeParamsCs], de: ['Deutsch', routeParamsDe], fr: ['Français', routeParamsFr], es: ['Español', routeParamsEs], ja: ['日本語', routeParamsJa]} -%}
 {%- for locale, language in by_locale -%}
-    <li><a class="{{ class }}" lang="{{ locale }}" hreflang="{{ locale }}" href="{{ currentRoute ? path(currentRoute, language[1]) : path('homepage', {_locale: locale}) }}"{{ app.request.locale == locale ? ' aria-current="true"' }} data-action="locale-preference#save" data-locale-preference-locale-param="{{ locale }}"><span>{{ language[0] }}</span>{% if check|default(false) and app.request.locale == locale %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% endif %}</a></li>
+    {%- set current = app.request.locale == locale -%}
+    <li><a class="{{ class }}" lang="{{ locale }}"{% if current %} aria-current="true"{% else %} hreflang="{{ locale }}" href="{{ currentRoute ? path(currentRoute, language[1]) : path('homepage', {_locale: locale}) }}" data-action="locale-preference#save" data-locale-preference-locale-param="{{ locale }}"{% endif %}><span>{{ language[0] }}</span>{% if check|default(false) and current %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% endif %}</a></li>
 {%- endfor -%}

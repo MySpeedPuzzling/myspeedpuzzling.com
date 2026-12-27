@@ -88,7 +88,7 @@ $desk-field: $gray-200;
             margin: 0;
         }
 
-        // No moving into place when a step below begins or ends: window.fitDeskBar measures right after it
+        // No moving into place when a step below begins or ends
         .desk-word,
         .desk-tool,
         .desk-search,
@@ -498,12 +498,13 @@ $desk-field: $gray-200;
                 line-height: 1;
             }
 
-            > .label-pill,
-            > .bi-check-lg {
-                margin-left: auto;
+            // Right after its word (8 px): alone at the end of the line it looks like a button
+            > .label-pill {
+                margin-left: -3px;
             }
 
             > .bi-check-lg {
+                margin-left: auto;
                 color: $primary-ink;
                 font-size: 18px;
             }
@@ -602,7 +603,7 @@ $desk-field: $gray-200;
             text-decoration: none;
             white-space: nowrap;
 
-            &:hover {
+            &[href]:hover {
                 background: $desk-field;
             }
 
@@ -745,11 +746,21 @@ $desk-field: $gray-200;
     }
 }
 
-// No JavaScript: a word that has the focus shows its menu, and Tab reaches the lines
+// window.fitDeskBar reads widths right after each step: a transition, even one of 0.01 ms, would still give the old ones
+.desk-measuring .has-desk-bar,
+.desk-measuring .has-desk-bar * {
+    transition: none !important;
+}
+
+// No JavaScript: a word that has the focus shows its menu, and Tab goes on into the lines. The menus are only invisible here,
+// not gone: a line that appears with the focus of its word is gone again before Tab has reached it
 @media (min-width: 992px) and (scripting: none) {
-    .has-desk-bar {
+    :root:not(.desk-off) .has-desk-bar {
         .desk-panel {
             left: 12px;
+            display: block;
+            opacity: 0;
+            pointer-events: none;
         }
 
         .desk-panel:not(#desk-more) {
@@ -759,7 +770,9 @@ $desk-field: $gray-200;
 
         [aria-controls]:focus + .desk-panel,
         .desk-panel:focus-within {
-            display: block;
+            z-index: 2;
+            opacity: 1;
+            pointer-events: auto;
         }
     }
 }

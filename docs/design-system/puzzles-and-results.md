@@ -10,6 +10,8 @@ solo time at that piece count) get the big picture in its own light ([glow](card
 
 - A finish with photos shows its photos, without the glow.
 - The order stays newest first. The viewer's own time is on the card.
+- One puzzle finished three times or more in one go is one row too: "×3" after its name, the fastest time as on every row, the others
+  smaller and grey under it, nothing to open. Up to five times stand there, of more the four fastest and "+N".
 
 ## A puzzle in a list
 

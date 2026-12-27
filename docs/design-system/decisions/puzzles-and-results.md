@@ -28,6 +28,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   at all.
 - **Open again when:** the feed looks dull again.
 
+### One puzzle again and again is one row (`feed`, 27 December, Jan said yes on 28 December)
+
+- **What:** a session of one puzzle only is the row of an ordinary finish with "×3" after the name and every time on it.
+- **The problem:** Jan saw "Finished 3 puzzles" over one small cover, and "Show all 3 puzzles" opened a list of one line with
+  the same cover. It was one puzzle three times.
+- **Why this one:** the times are what differs, so they are what is seen; the feed stays calm, and there is nothing to open.
+- **Use something else when:** the session has two puzzles or more: then the covers and "Show all" tell more.
+
 ### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
 
 - **Why this one:** Jan had made it green so that people notice it, and it does that.

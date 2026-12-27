@@ -65,7 +65,7 @@ paths:
 
 # Home feed (Home as the catch-up feed)
 
-Loaded when you touch the feed's code, templates, assets or docs. Design of record:
+Design of record:
 `docs/features/home-feed/phase-2-feed.md` (plan, decisions D1-D22 and the design decisions, "As built"); the All
 chip's ranking `docs/features/home-feed/ranking.md`; master plan `docs/features/home-feed/README.md`. Update them when
 behaviour changes.
@@ -147,7 +147,7 @@ behaviour changes.
   (pill = `btn btn-primary btn-sm rounded-pill`, toggles = `btn-check` + `btn-outline-secondary`); cards =
   card border + `$box-shadow-sm`. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
-  (`FeedCard::byPuzzle()`, "×N" on the cover); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
+  (`byPuzzle()`, "×N" on the cover); a session of one puzzle = the quiet row, all times on it (`_same_puzzle.html.twig`); a puzzle group opens fastest first (`rowsFastestFirst()`, relax last), its
   title bolds only the puzzle's name (sentence split around a marker, no `|raw`); under a full-width photo caption,
   event and post footer start at the photo's edge. Customize in the site modal: actions in the
   fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (the puzzle page's compact-bar approach; sticky spiked on iOS - Jan 2026-12-09); the apps keep sticky.

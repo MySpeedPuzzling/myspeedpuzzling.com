@@ -18,7 +18,8 @@ import io.sentry.SentryLevel
  * error screen (it has its own visit-error beacon) or the screen going away settles it; at most one event per screen.
  */
 object StuckScreen {
-    const val LIMIT_MS = 15_000L
+    /** As on iOS: at 15 s most reports were slow connections whose page came a few seconds later */
+    const val LIMIT_MS = 30_000L
     const val TICK_MS = 1_000L
     const val MESSAGE = "Screen stuck without a page"
 
@@ -83,11 +84,18 @@ object StuckScreen {
         val pageStage: String = "none",
     )
 
-    /** The Sentry event of a stuck screen; its fingerprint groups by the path template */
+    /**
+     * One Sentry issue per way of being stuck, whatever the page (the path is a tag): grouped by path, one problem was an
+     * issue and an e-mail per page and language. The guests' welcome page keeps its own: the stores' test robots open it.
+     */
+    fun fingerprint(path: String, progress: Progress): List<String> =
+        listOf("screen-stuck", if (path.endsWith("/welcome")) path else progress.key)
+
+    /** The Sentry event of a stuck screen */
     fun event(report: Report): SentryEvent = SentryEvent().apply {
         level = SentryLevel.WARNING
         message = io.sentry.protocol.Message().apply { message = MESSAGE }
-        fingerprints = listOf("screen-stuck", report.path)
+        fingerprints = fingerprint(report.path, report.progress)
         setTag("screen.path", report.path)
         setTag("screen.tab", report.tab)
         setTag("screen.visit", report.progress.key)

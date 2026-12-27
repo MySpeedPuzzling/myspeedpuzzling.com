@@ -28,8 +28,8 @@ request moves its item from here to the version's lines below when it merges; a 
 
 ## 1.3.1 - in preparation
 
-New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The other lines are copies of the
-server's path configuration, which already reaches every installed version.
+New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The lines about the bundled path
+configuration are copies of the server's, which already reaches every installed version.
 
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
   item, the supporters on the own profile. The pages come from the server and appear from this version on
@@ -44,6 +44,14 @@ server's path configuration, which already reaches every installed version.
   circle from its middle as in the top bar *(iOS)*
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
   stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
+- The app no longer ends when memory runs out while its own error reporting looks at one of Hotwire's log lines (Sentry
+  ANDROID-Q) *(Android)* - [crash-reporting.md](crash-reporting.md) "Noise"
+- Error reports without the noise: a page that does not load is reported after 30 s, not 15, as on the iPhone; a page Android
+  ended while the app was away is no longer reported as ended in front of the player *(Android)*; no more app hang
+  reports, nearly all of them an idle app *(iOS)*; one problem is one issue in Sentry, whatever the page or language
+  *(both)* - [crash-reporting.md](crash-reporting.md) "Alerts", "Noise"
+- "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
+  sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -

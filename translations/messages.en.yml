@@ -23701,7 +23701,17 @@ puzzle_qa:
         removed: "Removed."
 
 records:
+  # On the page; <title> keeps the long words (ladder.meta.records)
   heading:
+    solo: "Fastest %pieces%-piece puzzle times"
+    pairs: "Fastest %pieces%-piece pair times"
+    groups: "Fastest %pieces%-piece team times"
+    # With a country or a period behind it
+    narrowed:
+      solo: "%pieces%-piece records"
+      pairs: "%pieces%-piece pair records"
+      groups: "%pieces%-piece team records"
+    last_12_months: "12 months"
   subtitle: "Everyone's fastest time. Pick a piece count and a period to find the record you are after."
   filters:
     type: "Solo, pairs or teams"

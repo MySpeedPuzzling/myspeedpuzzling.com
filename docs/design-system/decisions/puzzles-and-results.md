@@ -203,6 +203,19 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan kept green and red, which the drawings had dropped: they tell him something at once (2).
 - **Turned down:** no card (light, but lost between two cards); a list, one per line (never tight, but the tallest).
 
+### The top of Records (`rtop`, 27 December, being built)
+
+- **What:** a short title on one line of a phone ("Fastest 500-piece puzzle times"), then the buttons. The sentence about the
+  page stands under the list, also under an empty one. The long words stay in `<title>` and the description.
+- **With a country or a period:** "500-piece records · Germany · 2026", the parts in one order. Where one line is too short, a whole part
+  goes to the next one. The flag beside the name is on a computer only, on a phone it would take the second line.
+- **The problem:** on a phone the title and the sentence took four lines and said what the buttons under them say again, so the
+  list started low.
+- **Why this one:** ours. The first record stands almost one row higher, and search engines still read every word (1).
+- **Turned down:** the buttons first, title and sentence both under the list: a little higher still, but the page would start
+  without a title, a little worse for search engines and for people who listen to the page.
+- **Use something else when:** the sentence says something people need before they choose. Then it stays above.
+
 ### The four "Records" on Statistics (`rcds`, 25 December, live)
 
 - **What:** no grey tiles, thin lines between, as the numbers above. **Why this one:** ours: one look for one job on one page

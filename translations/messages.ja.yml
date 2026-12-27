@@ -23436,7 +23436,17 @@ puzzle_qa:
         removed: "取り下げました。"
 
 records:
+  # On the page; <title> keeps the long words (ladder.meta.records)
   heading:
+    solo: "%pieces%ピースパズル最速タイム"
+    pairs: "%pieces%ピースのペア最速タイム"
+    groups: "%pieces%ピースのチーム最速タイム"
+    # With a country or a period behind it
+    narrowed:
+      solo: "%pieces%ピース記録"
+      pairs: "%pieces%ピースのペア記録"
+      groups: "%pieces%ピースのチーム記録"
+    last_12_months: "12か月"
   subtitle: "全員のベストタイムを速い順に表示します。ピース数と期間を選んで、探している記録を見つけましょう。"
   filters:
     type: "個人・ペア・チーム"

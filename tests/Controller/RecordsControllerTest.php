@@ -29,6 +29,8 @@ final class RecordsControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="records-filters"]'));
         // The active tab of the leaderboards
         self::assertSame('Records', trim($crawler->filter('nav.leaderboards-nav a.page-tab.active')->text()));
+        // What the page is for is said under the list, not above it
+        self::assertCount(1, $crawler->filter('[data-live-name-value="LadderTable"] ~ [data-testid="records-about"]'));
     }
 
     /**
@@ -111,53 +113,62 @@ final class RecordsControllerTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, non-empty-string, non-empty-string}>
+     * @return iterable<string, array{string, non-empty-string, non-empty-string, non-empty-string}>
      */
     public static function provideRecordPages(): iterable
     {
         yield 'solo 1000' => [
             '/en/ladder/solo/1000-pieces',
             'Fastest 1000-Piece Puzzle Times – Solo Records',
+            'Fastest 1000-piece puzzle times',
             "What's the fastest time to solve a 1000-piece jigsaw puzzle alone?",
         ];
 
         yield 'solo 500' => [
             '/en/ladder/solo/500-pieces',
             'Fastest 500-Piece Puzzle Times – Solo Records',
+            'Fastest 500-piece puzzle times',
             "What's the fastest time to solve a 500-piece jigsaw puzzle alone?",
         ];
 
         yield 'solo 2000 (new preset)' => [
             '/en/ladder/solo/2000-pieces',
             'Fastest 2000-Piece Puzzle Times – Solo Records',
+            'Fastest 2000-piece puzzle times',
             "What's the fastest time to solve a 2000-piece jigsaw puzzle alone?",
         ];
 
         yield 'pairs 1000' => [
             '/en/ladder/pairs/1000-pieces',
             'Fastest 1000-Piece Puzzle Times – Pair Records',
+            'Fastest 1000-piece pair times',
             'How fast can two people solve a 1000-piece jigsaw puzzle?',
         ];
 
         yield 'teams 500' => [
             '/en/ladder/groups/500-pieces',
             'Fastest 500-Piece Puzzle Times – Team Records',
+            'Fastest 500-piece team times',
             'How fast can a team solve a 500-piece jigsaw puzzle?',
         ];
 
         yield 'solo 1000 in a country' => [
             '/en/ladder/solo/1000-pieces/country/cz',
             'Fastest 1000-Piece Puzzle Times – Solo Records (Czechia)',
+            '1000-piece records · Czechia',
             'Czechia: the fastest solo 1000-piece jigsaw puzzle times',
         ];
     }
 
     /**
+     * The heading is short (one line of a phone); the long words stay where the search engines read them
+     *
      * @param non-empty-string $expectedTitle
+     * @param non-empty-string $expectedHeading
      * @param non-empty-string $expectedDescriptionStart
      */
     #[DataProvider('provideRecordPages')]
-    public function testRecordPagesAreTitledForTheFastestTimeSearches(string $path, string $expectedTitle, string $expectedDescriptionStart): void
+    public function testRecordPagesAreTitledForTheFastestTimeSearches(string $path, string $expectedTitle, string $expectedHeading, string $expectedDescriptionStart): void
     {
         $browser = self::createClient();
 
@@ -166,7 +177,7 @@ final class RecordsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($expectedTitle . ' – MySpeedPuzzling', $crawler->filter('title')->text());
         self::assertStringStartsWith($expectedDescriptionStart, $this->metaDescription($crawler));
-        self::assertStringStartsWith($expectedTitle, trim($crawler->filter('h1')->text()));
+        self::assertSame($expectedHeading, $crawler->filter('h1')->text());
         self::assertSame('http://localhost' . $path, $crawler->filter('link[rel="canonical"]')->attr('href'));
     }
 
@@ -178,6 +189,7 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Schnellste Zeiten für 1000-Teile-Puzzles – Solo-Rekorde (Tschechien) – MySpeedPuzzling', $crawler->filter('title')->text());
+        self::assertSame('Rekorde, 1000 Teile · Tschechien', $crawler->filter('h1')->text());
     }
 
     public function testAPresetAskedThroughTheRecordsPageMovesToItsOwnPath(): void
@@ -197,7 +209,7 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
-        self::assertStringStartsWith('Fastest 1200-Piece Puzzle Times', trim($crawler->filter('h1')->text()));
+        self::assertSame('Fastest 1200-piece puzzle times', $crawler->filter('h1')->text());
         self::assertSame('http://localhost/en/records?type=solo&pieces=1200', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertCount(1, $crawler->filter('.records-chip-form.active input[value="1200"]'));
     }
@@ -212,6 +224,7 @@ final class RecordsControllerTest extends WebTestCase
         self::assertSame('noindex, follow', $browser->getResponse()->headers->get('X-Robots-Tag'));
         // The canonical page is the board without its filters
         self::assertSame('http://localhost/en/ladder/solo/500-pieces', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        self::assertSame('500-piece records · 12 months', $crawler->filter('h1')->text());
         $period = $crawler->filter('#filter-period-on');
         self::assertSame('Last 12 months', trim($period->filter('.filter-pill-words')->text()));
         self::assertSame('/en/ladder/solo/500-pieces', $period->filter('a.filter-pill-remove')->attr('href'));
@@ -238,7 +251,9 @@ final class RecordsControllerTest extends WebTestCase
         ];
 
         foreach ($boards as $filters => [$title, $button, $href]) {
-            $board = $browser->request('GET', $noFilters . $filters)->filter('[data-live-name-value="LadderTable"]');
+            $page = $browser->request('GET', $noFilters . $filters);
+            $board = $page->filter('[data-live-name-value="LadderTable"]');
+            self::assertCount(1, $page->filter('[data-live-name-value="LadderTable"] ~ [data-testid="records-about"]'), $filters);
 
             self::assertStringStartsWith($title, $board->filter('.nothing-here-title')->text(), $filters);
             self::assertSame($button, trim($board->filter('.nothing-here-button')->text()), $filters);
@@ -291,7 +306,7 @@ final class RecordsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $crawler = $browser->request('GET', '/de/rangliste/einzelspieler/500-teile?country=cz');
-        self::assertStringContainsString('(Tschechien)', $crawler->filter('h1')->text());
+        self::assertSame('Rekorde, 500 Teile · Tschechien', $crawler->filter('h1')->text());
         self::assertSame('Tschechien', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
         self::assertMatchesRegularExpression('/^Tschechien \(\d+\)$/', trim($crawler->filter('#records-country option[selected]')->text()));
 
@@ -338,6 +353,7 @@ final class RecordsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('/en/ladder/solo/500-pieces/country/cz', $crawler->filter('.filter-bar a.filter-clear')->attr('href'));
+        self::assertSame('500-piece records · Czechia · 12 months', $crawler->filter('h1')->text());
     }
 
     private function metaDescription(Crawler $crawler): string

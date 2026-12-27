@@ -23444,7 +23444,17 @@ puzzle_qa:
         removed: "Entfernt."
 
 records:
+  # On the page; <title> keeps the long words (ladder.meta.records)
   heading:
+    solo: "Schnellste Zeiten für %pieces% Teile"
+    pairs: "Schnellste Paare für %pieces% Teile"
+    groups: "Schnellste Teams für %pieces% Teile"
+    # With a country or a period behind it
+    narrowed:
+      solo: "Rekorde, %pieces% Teile"
+      pairs: "Paar-Rekorde, %pieces% Teile"
+      groups: "Team-Rekorde, %pieces% Teile"
+    last_12_months: "12 Monate"
   subtitle: "Die Bestzeit von allen, die schnellste zuerst. Wähle Teilezahl und Zeitraum und finde den Rekord, den du suchst."
   filters:
     type: "Einzel, Paare oder Teams"

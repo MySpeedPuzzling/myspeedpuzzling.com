@@ -23440,7 +23440,17 @@ puzzle_qa:
         removed: "Retiré."
 
 records:
+  # On the page; <title> keeps the long words (ladder.meta.records)
   heading:
+    solo: "Meilleurs temps, %pieces% pièces"
+    pairs: "Meilleurs duos, %pieces% pièces"
+    groups: "Meilleures équipes, %pieces% pièces"
+    # With a country or a period behind it
+    narrowed:
+      solo: "Records, %pieces% pièces"
+      pairs: "Records duo, %pieces% pièces"
+      groups: "Records par équipe, %pieces% pièces"
+    last_12_months: "12 mois"
   subtitle: "Le meilleur temps de chacun, du plus rapide au plus lent. Choisissez un nombre de pièces et une période pour trouver le record qui vous intéresse."
   filters:
     type: "Solo, paires ou équipes"

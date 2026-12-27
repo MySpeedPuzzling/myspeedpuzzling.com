@@ -1501,9 +1501,21 @@ canvas {
     overflow-wrap: break-word;
 }
 
-// The window has the same title in its head
-.legal-window h1 {
-    display: none;
+// Over a sign-up in the apps (_legal_window.html.twig). The window's head has the title already, and nothing in it is
+// larger than that
+.legal-window {
+    h1 {
+        display: none;
+    }
+
+    h2 {
+        font-size: $heading-size;
+        margin-top: 1.5rem;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
 }
 
 .global-search-overlay {

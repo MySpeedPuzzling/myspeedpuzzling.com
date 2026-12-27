@@ -91,6 +91,27 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame(['/en/faq'], $this->paths($fresh, 'requests'));
     }
 
+    /**
+     * native_back_address.js: the address a script gave the list (its filters, a search) is the one Back opens and the one
+     * its copy is filed under. Without it the list opened first came back with the other one's search. No screen is added:
+     * as many presses of Back as before. The pages of online events stay as they are until after 28 February 2027
+     */
+    public function testBackOpensAListAtTheAddressItWasLeftWith(): void
+    {
+        $input = ['scenario' => 'back-to-a-searched-list', 'cacheControl' => 'no-preview', 'module' => true];
+        $before = ['searched at /en/list', '/en/puzzle/1 fetched at /en/puzzle/1', 'searched at /en/list'];
+
+        $faulty = $this->harness($input);
+        self::assertSame($before, $faulty['seen'], 'the fault it repairs');
+
+        $repaired = $this->harness([...$input, 'address' => true]);
+        self::assertSame(['searched at /en/list?search=x', '/en/puzzle/1 fetched at /en/puzzle/1', '/en/list fetched at /en/list'], $repaired['seen']);
+        self::assertSame([], $repaired['requests'], 'each from its own copy, at once as before');
+        self::assertSame($faulty['screensAdded'], $repaired['screensAdded']);
+
+        self::assertSame($before, $this->harness([...$input, 'address' => true, 'onlineEvent' => true])['seen']);
+    }
+
     public function testAForwardVisitAlwaysLoadsThePage(): void
     {
         $result = $this->harness(['scenario' => 'forward-revisit', 'cacheControl' => 'no-preview', 'module' => true]);

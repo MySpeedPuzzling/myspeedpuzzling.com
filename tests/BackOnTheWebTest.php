@@ -290,6 +290,48 @@ final class BackOnTheWebTest extends TestCase
     }
 
     /**
+     * In the apps "Show 50 more" drops the kept copy, so Back loads the page there as well: it came with its first 50 rows. They
+     * say `turbo:visit` before the request. No press of Back more than before: nothing is added to the history
+     */
+    public function testTheAppsAskForTheRowsTooAndBackNeedsNoMorePresses(): void
+    {
+        self::assertMatchesRegularExpression('~^installKeptRows\(Turbo\.session\);$~m', (string) file_get_contents(__DIR__ . '/../assets/app.js'), 'For everybody, not only on the web');
+
+        self::assertSame('[["-","[{\"of\":\"results\"}]","-"],0]', $this->script(<<<'JS'
+            const { installKeptRows } = await import('./assets/kept_rows.js');
+            const { installStayInPlace } = await import('./assets/stay_in_place.js');
+            const kept = new Map();
+            let entries = 0;
+            const added = () => { entries++; };
+            Object.assign(history, { push: added, update: added, location: new URL('https://msp.test/list') });
+            Object.assign(win, { addEventListener() {}, history: { pushState: added }, sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) } });
+            win.location = { href: 'https://msp.test/list?sort=newest' };
+            const session = { history, navigator: { currentVisit: null }, refresh() {} };
+            installKeptRows(session, win);
+            installStayInPlace(session, win);
+            const show = (rows) => { doc.querySelectorAll = () => rows === null ? [] : [{ dataset: { keptRows: rows } }]; };
+            const visit = (action, entry) => {
+                history.restorationIdentifier = entry;
+                session.navigator.currentVisit = { action, restorationIdentifier: entry };
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: doc.documentElement });
+                doc.dispatchEvent(request);
+                show(null);
+                doc.dispatchEvent(new Event('turbo:load'));
+                return decodeURIComponent(headers['X-Kept-Rows'] ?? '-');
+            };
+            show(null);
+            visit('advance', 'list');
+            show('{"of":"results"}');
+            const asked = [visit('advance', 'other'), visit('restore', 'list'), visit('restore', 'other')];
+            session.refresh('https://msp.test/list?sort=newest', { scroll: 'preserve' });
+            process.stdout.write(JSON.stringify([asked, entries]));
+            JS));
+    }
+
+    /**
      * kept_for_back.js: what a script had opened (the events page's year of past events) belongs to the history entry - the
      * same page visited anew starts as it always does
      */

@@ -35,7 +35,7 @@
     {#- Whose round it is, on every platform: people come here from a shared link -#}
     {% set event_link %}<a href="{{ event_url }}" data-round-event>{{ event.name }}</a>{% endset %}
     {#- Its day is not known yet: its week, never a made-up day (RoundDay). Without a known time only the day -#}
-    {% set round_day_above = true %}
+    {% set round_day_above = true -%}
     {% set round_day = round.dayKnown ? round.localStartsAt|events_date('yMMMEd') : week_of(round.startsAt, round.timezone) %}
     {{ include('_page_head.html.twig', {
         title: heading,

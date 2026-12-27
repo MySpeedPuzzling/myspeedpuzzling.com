@@ -2156,6 +2156,22 @@ $times-picture: 52px;
     }
 }
 
+// A phone's row of one line in a round is high enough for a finger, the line in the middle. The people of an event keep their rows
+@container times (max-width: #{$times-wide - 0.02}) {
+    .times-list-event:not(.times-list-people) .times-row-event {
+        align-content: center;
+        min-height: 2.75rem;
+
+        &.times-row-gapless:not(.times-row-several) {
+            grid-template-rows: none;
+
+            > .times-people {
+                grid-row: 1;
+            }
+        }
+    }
+}
+
 // A small phone, a zoomed one: a smaller face
 @container times (max-width: 345px) {
     .times-row-event:not(.times-row-several, .times-row-faceless) {

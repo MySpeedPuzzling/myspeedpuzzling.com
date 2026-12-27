@@ -114,6 +114,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
 - **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
   travel along.
+- **Delete in the "…" menu of a row** keeps the place too. It led to the top of your results, without your filters.
+- **A row of My data opens the window on a phone too**, not only from the wide table. **Why:** a page could only lead back to the
+  top of the list. The page is still there for a new tab.
 - **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
   Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
 - **When the order moves it**, the page stays where it is and does not go after the row.

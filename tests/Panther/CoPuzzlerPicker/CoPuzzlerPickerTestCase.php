@@ -18,11 +18,8 @@ use SpeedPuzzling\Web\Value\TeamComposition;
 use Symfony\Component\Panther\Client;
 
 /**
- * The picker is driven as PLAYER_ADMIN: admins get it whatever PAIRS_TEAMS_PICKER_PUBLIC says
- * (docs/features/feature_flags.md), so these tests do not depend on the rollout flag.
- *
- * The admin has no pair/team history in the fixtures, so each test seeds the one it needs straight
- * into its own database - the one the browser talks to (var/panther_db_url.txt).
+ * The picker is driven as PLAYER_ADMIN, who has no pair/team history in the fixtures, so each test seeds the one it
+ * needs straight into its own database - the one the browser talks to (var/panther_db_url.txt).
  */
 abstract class CoPuzzlerPickerTestCase extends AbstractPantherTestCase
 {

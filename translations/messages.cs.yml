@@ -577,11 +577,7 @@ puzzle_result:
   "not_in_list": "(není v seznamu)"
   "choose_manufacturer": "Vybrat výrobce ze seznamu"
   "time_from_stopwatch": "Čas ze stopek"
-  "add_puzzler": "Přidat skupinového skládájícího"
-  "group_puzzling": "Skládání ve dvojici/skupině"
   "competition_result": "Výsledek ze soutěže"
-  "teamplayer": "Spoluskládající"
-  "player_code_info": "Vyber z lidí, které sleduješ, nebo zadej kód hráče (začíná na #). Pokud skládající nemá účet na myspeedpuzzling.com, zadej prosím jeho jméno."
   "mode":
     "speed_puzzling": "Speed Puzzling"
     "relax": "Relax (bez času)"

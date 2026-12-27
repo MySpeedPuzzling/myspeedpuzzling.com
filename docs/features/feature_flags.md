@@ -61,6 +61,15 @@ the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` b
 lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
 membership page, #730), removed earlier that day together with the card.
 
+## Retired: `PAIRS_TEAMS_PICKER_PUBLIC` (removed 2026-12-27)
+
+Removed 2026-12-27, Jan: the Solo / Pair / Team picker (`docs/features/pairs-and-teams/README.md`) is the add/edit form's only
+way to say who solved it - on for everybody since 2026-09-20. The old co-puzzler rows (`_group_puzzler_input.html.twig`,
+`add_copuzzler_controller.js`), their texts, `CoPuzzlerPicker::isEnabled()`, the parameter and the Twig global are gone. There is
+no kill switch any more: a fault of the picker is fixed forward. The field stays `group_players[]`, so a form of the old rows
+still saves; one with an empty row is refused and keeps what was typed (`CoPuzzlerPickerTest`, `PuzzleAddControllerTest`,
+`EditTimeControllerTest`). A box `.env` that still sets the flag is harmless - nothing reads it.
+
 ## Retired: `TYPED_BARCODE` (removed 2026-12-24)
 
 Removed 2026-12-24, Jan: typing a barcode in the add form (`docs/features/barcode-scanner/typed-barcode.md`) is for
@@ -705,17 +714,6 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
   `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
-
-## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)
-
-- **Feature:** the Solo / Pair / Team picker of the add/edit time form (`docs/features/pairs-and-teams/README.md`)
-- **Flag:** env var `PAIRS_TEAMS_PICKER_PUBLIC` → parameter `pairsTeamsPickerPublic` (`config/services.php`), read through `CoPuzzlerPicker::isEnabled()` and exposed as Twig global `pairs_teams_picker_public`. Twig global — keep it resolvable in `.env` (see the operational note at the top).
-- **Default:** **ON** since launch (2026-09-20, Jan's call: full rollout, fix forward). It is the kill switch now: `0` sends everybody but admins (`is_granted('ADMIN_ACCESS')`) back to the old co-puzzler rows. Only the *form UI* is gated: teams are resolved for every group time, the "Pairs & teams" page, team pages and filters are live for everyone.
-- **Gated files:**
-  - `src/Services/CoPuzzlerPicker.php` — `isEnabled()`, the single decision point
-  - `src/Controller/PuzzleAddController.php`, `src/Controller/EditTimeController.php` — pass `copuzzler_picker_enabled`; the old rows' favorites query only runs while the old UI renders
-  - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
-- **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
 ## The online venue's time-lapse (`ONLINE_TIMELAPSE`)
 

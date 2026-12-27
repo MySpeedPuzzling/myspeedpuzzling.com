@@ -528,11 +528,7 @@ loading_place:
   "not_in_list": "(no en la lista)"
   "choose_manufacturer": "Elegir un fabricante de la lista"
   "time_from_stopwatch": "Tiempo del cronómetro"
-  "add_puzzler": "Añadir co-puzzlero del grupo"
-  "teamplayer": "Co-puzzlero"
-  "player_code_info": "Elige entre la gente que sigues o ingresa el código del jugador (comienza con #). Si el puzzlero no tiene una cuenta en myspeedpuzzling.com, por favor ingresa su nombre."
   "competition_result": "Resultado de competición"
-  "group_puzzling": "Armando en pareja/grupo"
   "mode":
     "speed_puzzling": "Speed Puzzling"
     "relax": "Relax (sin tiempo)"

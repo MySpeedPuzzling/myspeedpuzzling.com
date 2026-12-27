@@ -199,9 +199,10 @@ readonly final class SyncRevenueHandler
     /**
      * The CZK rate of the currency on the day: a recent kept fixing, else the bank's fixing of the day, else the newest
      * kept one of any age, else FallbackExchangeRates. The bank being down never stops the sync (it is often down).
-     */
-    /**
-     * @param \ArrayObject<string, null|string> $rates this run's answers; key `bank-down` = the bank failed once already
+     * A currency outside the daily fixing takes the bank's monthly list instead.
+     *
+     * @param \ArrayObject<string, null|string> $rates this run's answers; keys `daily-down` and `monthly-down` = that
+     *                                                 list of the bank failed once already
      */
     private function ensureRate(DateTimeImmutable $day, string $currency, \ArrayObject $rates): null|string
     {
@@ -218,36 +219,28 @@ readonly final class SyncRevenueHandler
             return $rates[$key];
         }
 
+        $daily = CnbExchangeRates::isFixedDaily($currency);
+        $down = $daily ? 'daily-down' : 'monthly-down';
+        $oldest = $daily ? $pragueDay->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS)) : $pragueDay->modify('first day of previous month');
         $kept = $this->state->rateOn($pragueDay, $currency);
 
-        // A currency the bank fixes once a month: the fixing at the end of the month before is valid the whole month
-        $validFrom = CnbExchangeRates::isFixedDaily($currency) ? $pragueDay : $pragueDay->modify('first day of this month');
-
-        if ($kept !== null && new DateTimeImmutable($kept['day']) >= $validFrom->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS))) {
+        if ($kept !== null && $kept['day'] >= $oldest->format('Y-m-d')) {
             return $rates[$key] = $kept['rate'];
         }
 
-        if (!$rates->offsetExists('bank-down')) {
+        if (!$rates->offsetExists($down)) {
             try {
-                $fixing = $this->cnb->fixingOn($pragueDay);
+                $fixing = $daily ? $this->cnb->fixingOn($pragueDay) : $this->cnb->otherCurrenciesOn($pragueDay);
                 $this->messageBus->dispatch(new RecordExchangeRates($fixing['day'], $fixing['rates']));
 
                 if (isset($fixing['rates'][$currency])) {
                     return $rates[$key] = $fixing['rates'][$currency];
                 }
-
-                // Not in the daily file: one of the currencies the bank fixes once a month
-                $monthly = $this->cnb->otherCurrenciesOn($pragueDay);
-
-                if (isset($monthly['rates'][$currency])) {
-                    $this->messageBus->dispatch(new RecordExchangeRates($monthly['day'], [$currency => $monthly['rates'][$currency]]));
-
-                    return $rates[$key] = $monthly['rates'][$currency];
-                }
             } catch (\Throwable $e) {
-                $rates['bank-down'] = null;
-                $this->logger->info('The Czech National Bank fixing could not be read - older or fixed rates are used in this run', [
+                $rates[$down] = null;
+                $this->logger->info('The Czech National Bank rates could not be read - older or fixed rates are used in this run', [
                     'day' => $pragueDay->format('Y-m-d'),
+                    'currency' => $currency,
                     'exception' => $e,
                 ]);
             }

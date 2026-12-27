@@ -9,9 +9,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * The Czech National Bank's daily fixing in tests: a fixed file dated by the asked day, or - `$down` - no answer at all,
- * as the bank often is. The monthly file of the other currencies has the Chilean peso. Records the asked days (a month as
- * "2026-11"). Static: the test browser reboots the kernel.
+ * The Czech National Bank's daily fixing and its monthly list of other currencies in tests: fixed files dated by the
+ * asked day or month, or - `$down` - no answer at all, as the bank often is. Records what was asked. Static: the test browser reboots the kernel.
  */
 final class CnbHttpMock
 {
@@ -20,10 +19,18 @@ final class CnbHttpMock
     /** @var list<string> */
     public static array $askedDays = [];
 
+    /** @var list<string> */
+    public static array $askedMonths = [];
+
+    /** The bank answers 200 with an empty body for a month whose list is not out yet */
+    public static bool $monthNotPublished = false;
+
     public static function reset(): void
     {
         self::$down = false;
         self::$askedDays = [];
+        self::$askedMonths = [];
+        self::$monthNotPublished = false;
     }
 
     public static function client(): MockHttpClient
@@ -33,12 +40,7 @@ final class CnbHttpMock
             parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
             if (is_string($query['year'] ?? null) && is_string($query['month'] ?? null)) {
-                $month = new \DateTimeImmutable(sprintf('%04d-%02d-01', (int) $query['year'], (int) $query['month']));
-                self::$askedDays[] = $month->format('Y-m');
-
-                return self::$down
-                    ? new MockResponse('', ['error' => 'Could not resolve host: www.cnb.cz'])
-                    : new MockResponse(sprintf("%s #11\nCountry|Currency|Amount|Code|Rate\nChile|peso|100|CLP|2.162\n", $month->modify('last day of this month')->format('d M Y')));
+                return self::otherCurrencies($query['year'], $query['month']);
             }
 
             $day = is_string($query['date'] ?? null) ? $query['date'] : '01.01.2026';
@@ -61,5 +63,27 @@ United Kingdom|pound|1|GBP|30.000
 USA|dollar|1|USD|24.000
 TXT);
         });
+    }
+
+    private static function otherCurrencies(string $year, string $month): MockResponse
+    {
+        self::$askedMonths[] = $year . '-' . $month;
+
+        if (self::$down) {
+            return new MockResponse('', ['error' => 'Could not resolve host: www.cnb.cz']);
+        }
+
+        if (self::$monthNotPublished) {
+            return new MockResponse('');
+        }
+
+        $header = (new \DateTimeImmutable(sprintf('%d-%02d-01', (int) $year, (int) $month)))->modify('last day of this month')->format('d M Y');
+
+        return new MockResponse(<<<TXT
+{$header} #{$month}
+Country|Currency|Amount|Code|Rate
+Albania|lek|100|ALL|27.000
+Chile|peso|100|CLP|2.500
+TXT);
     }
 }

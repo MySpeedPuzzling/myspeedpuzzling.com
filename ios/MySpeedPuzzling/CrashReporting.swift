@@ -2,14 +2,14 @@ import Foundation
 import Sentry
 import UIKit
 
-/// Crash, app-hang and stuck-screen reports to Sentry (docs/features/mobile-apps/crash-reporting.md, #708) - project
+/// Crash and stuck-screen reports to Sentry (docs/features/mobile-apps/crash-reporting.md, #708) - project
 /// `speedpuzzling/ios`. Only a build with a DSN sends anything: `MSP_SENTRY_DSN` is set for Release in
 /// Config/Release.xcconfig and empty for Debug (a developer sets it in Local.xcconfig for a test). Never while hosting
 /// the unit tests.
 ///
-/// What it sends: crashes (signals, Mach exceptions, uncaught NSExceptions), app hangs (main thread blocked 2 s),
-/// watchdog and out-of-memory terminations, the web content process terminating, and our stuck-screen watchdog
-/// (StuckScreen.swift) - each with the trail of the shell's own breadcrumbs (visits, tabs, sheets, bridge messages).
+/// What it sends: crashes (signals, Mach exceptions, uncaught NSExceptions), watchdog and out-of-memory terminations, the web
+/// content process terminating, and our stuck-screen watchdog (StuckScreen.swift) - each with the trail of the shell's own
+/// breadcrumbs (visits, tabs, sheets, bridge messages).
 /// What it never sends: the account, an e-mail, a name, the IP (`sendDefaultPii` off, the project drops IPs), screenshots,
 /// the view hierarchy, session replays, traces, profiles, network breadcrumbs, a full URL. Every breadcrumb and event
 /// passes DiagnosticsScrubber. The only id is the SDK's own random installation id (users affected, crash-free users) -
@@ -49,10 +49,11 @@ enum CrashReporting {
             options.environment = environment(baseURL: Environment.baseURL)
             options.sendDefaultPii = false
 
-            // Crashes, app hangs (2 s), watchdog and out-of-memory terminations - the SDK's defaults, said out loud
+            // Crashes, watchdog and out-of-memory terminations - the SDK's defaults, said out loud. No app hangs: all 30 of
+            // the first weeks (Sentry IOS-B) were an idle app or Apple's own code, and the SDK drops the feature in 10 for its
+            // false positives. A main thread blocked for good still ends as a watchdog termination
             options.enableCrashHandler = true
-            options.enableAppHangTracking = true
-            options.appHangTimeoutInterval = 2
+            options.enableAppHangTracking = false
             options.enableWatchdogTerminationTracking = true
             options.enableAutoSessionTracking = true
 
@@ -204,6 +205,12 @@ enum CrashReporting {
     @MainActor private static var terminatedPaths: [String] = []
     @MainActor private static var terminatedInFront: String?
 
+    /// One Sentry issue per way of being stuck, whatever the page (the path is a tag): grouped by path, one problem was an
+    /// issue and an e-mail per page and language. The guests' welcome page keeps its own, as on Android (the stores' robots)
+    static func stuckFingerprint(path: String, stage: StuckVisitStage) -> [String] {
+        ["screen-stuck", path.hasSuffix("/welcome") ? path : stage.rawValue]
+    }
+
     /// The stuck-screen watchdog's one report for a screen (StuckScreen.swift)
     static func reportStuckScreen(path: String, stage: StuckVisitStage, waited: TimeInterval, webViewAttached: Bool, webViewPath: String?, readyState: String, presented: Bool) {
         guard isRunning else { return }
@@ -212,7 +219,7 @@ enum CrashReporting {
 
         let event = Event(level: .warning)
         event.message = SentryMessage(formatted: "Screen stuck without a page")
-        event.fingerprint = ["screen-stuck", path]
+        event.fingerprint = stuckFingerprint(path: path, stage: stage)
         event.tags = [
             "screen.path": path,
             "screen.visit": stage.rawValue,
@@ -231,15 +238,15 @@ enum CrashReporting {
     }
 
     /// A screen in front had lost the web view and loads its page again (RevealedPage.swift LostPage): the player saw a
-    /// dead page for a moment, from a cause not known yet
-    static func reportLostPage(path: String) {
+    /// dead page for a moment. `hold`: how Hotwire held the screen as it appeared (RevealedPage.Hold)
+    static func reportLostPage(path: String, hold: String) {
         guard isRunning else { return }
-        breadcrumb("watchdog", "screen lost its page \(path)", data: ["path": path], level: .warning)
+        breadcrumb("watchdog", "screen lost its page \(path)", data: ["path": path, "hold": hold], level: .warning)
 
         let event = Event(level: .warning)
         event.message = SentryMessage(formatted: "Screen lost its page")
-        event.fingerprint = ["screen-lost-page", path]
-        event.tags = ["screen.path": path]
+        event.fingerprint = ["screen-lost-page"]
+        event.tags = ["screen.path": path, "screen.hold": hold]
         SentrySDK.capture(event: event)
     }
 
@@ -258,7 +265,7 @@ enum CrashReporting {
     // MARK: Self test (never in a shipped build)
 
     /// `-MSPSentrySelfTest crash` on the launch command (simctl/Xcode) crashes the app 5 s after launch - its report is
-    /// sent on the next launch; `-MSPSentrySelfTest hang` blocks the main thread for 4 s 5 s after launch (an app hang).
+    /// sent on the next launch.
     /// Compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` in SWIFT_ACTIVE_COMPILATION_CONDITIONS on the
     /// xcodebuild command line (crash-reporting.md "As built → iOS")
     private static func startSelfTest() {
@@ -268,11 +275,6 @@ enum CrashReporting {
             breadcrumb("selftest", "crash requested")
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 SentrySDK.crash()
-            }
-        case "hang":
-            breadcrumb("selftest", "hang requested")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-                Thread.sleep(forTimeInterval: 4)
             }
         default:
             break

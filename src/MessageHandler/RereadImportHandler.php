@@ -27,11 +27,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * Two ways, by what the import made (docs/features/data-import/layouts.md "Read before we knew it"):
  *
- * - **nothing yet, or results only**: "Start over" for its sheets. The rows that wait or were left out are read as the
- *   export they are; a row that was added keeps what it was;
- * - **puzzles for the collection**: those rows can not say more any more - what they made is what Undo takes back. The
- *   same rows are read as a new import instead, and "never twice" leaves the collection as it is: a solved puzzle that
- *   is in it already gets its result only.
+ * - **nothing yet**: "Start over" for its sheets, the rows are read as the export they are;
+ * - **anything**: those rows can not say more any more - what they made is what Undo takes back. The same rows are read
+ *   as a new import instead, and "never twice" adds only what is missing: a solved puzzle that is in the collection
+ *   already gets its result, a result that is there already gets its puzzle into the collection.
  */
 #[AsMessageHandler]
 readonly final class RereadImportHandler
@@ -96,7 +95,7 @@ readonly final class RereadImportHandler
             return RereadImportOutcome::NothingBetter;
         }
 
-        $asNew = $this->rows->hasAddedOwnedOnly($import);
+        $asNew = $this->rows->hasSettledRows($import);
 
         if (($asNew || $import->isFinished()) && $this->slots->isFullFor($import->player->id->toString())) {
             return RereadImportOutcome::NoFreePlace;

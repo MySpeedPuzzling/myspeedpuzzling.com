@@ -43,7 +43,7 @@
     <string name="stats_this_year">Tento rok</string>
     <plurals name="stats_solved" tools:ignore="ImpliedQuantity">
         <item quantity="one">složené puzzle</item>
-        <item quantity="few">složené puzzle</item>
+        <item quantity="few">složená puzzle</item>
         <item quantity="many">složeného puzzle</item>
         <item quantity="other">složených puzzlí</item>
     </plurals>

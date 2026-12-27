@@ -157,7 +157,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         super.onStop()
     }
 
-    // A screen in front without a rendered page for 15 s is reported once (StuckScreen, crash-reporting.md)
+    // A screen in front without a rendered page for 30 s is reported once (StuckScreen, crash-reporting.md)
     private val stuck = StuckScreen.Ticker(
         name = { "${navigator.configuration.name} ${ReportScrubber.pathTemplate(location)}" },
         inFront = {

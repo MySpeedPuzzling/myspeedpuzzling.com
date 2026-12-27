@@ -13,8 +13,7 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
-  prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
-  Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
+  prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
 - **The same January release:** never a comma between the thousands in what the apps write themselves (both; Jan,
@@ -24,25 +23,36 @@ request moves its item from here to the version's lines below when it merges; a 
   widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
   say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
   `push_channel_followed`, six languages
-- **The next version that changes Android anyway:** the own widget's Czech label for two to four puzzles is "složená puzzle",
-  as on the iPhone (Android; `stats_solved`, quantity `few`, in `values-cs/widget_strings.xml` still says "složené puzzle")
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 
 ## 1.3.1 - in preparation
 
-New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The other lines are copies of the
-server's path configuration, which already reaches every installed version.
+New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The lines about the bundled path
+configuration are copies of the server's, which already reaches every installed version.
 
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
   item, the supporters on the own profile. The pages come from the server and appear from this version on
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The questions for the camera and the microphone name what online competitions use today: the camera for the live video
+  of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
+  retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
+  Before the Canadian online event's tests on 24 Feb *(iOS)* - [venue-parts.md](../online-competitions/venue-parts.md)
 - The player's picture on the Me tab keeps its proportions: a wide or a tall one was pressed into a square, now it fills the
   circle from its middle as in the top bar *(iOS)*
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
   stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
+- The app no longer ends when memory runs out while its own error reporting looks at one of Hotwire's log lines (Sentry
+  ANDROID-Q) *(Android)* - [crash-reporting.md](crash-reporting.md) "Noise"
+- Error reports without the noise: a page that does not load is reported after 30 s, not 15, as on the iPhone; a page Android
+  ended while the app was away is no longer reported as ended in front of the player *(Android)*; no more app hang
+  reports, nearly all of them an idle app *(iOS)*; one problem is one issue in Sentry, whatever the page or language
+  *(both)* - [crash-reporting.md](crash-reporting.md) "Alerts", "Noise"
+- "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
+  sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
+- The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"

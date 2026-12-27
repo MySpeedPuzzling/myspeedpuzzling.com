@@ -12,15 +12,16 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * days after 14:30 Prague time - a weekend or holiday answers with the last fixing before it, the date in its first
  * line says which. Read by the revenue sync only, stored as ExchangeRate rows.
  *
- * The daily file has about 30 currencies. The stores sell in more (the first: Chilean pesos, December 2026): the bank fixes
- * the other ones once a month, on its last working day, valid for the whole next month - the same format.
+ * The fixing holds some 30 currencies. All others (a payment in Chilean pesos) are in the bank's monthly list "FX rates
+ * of other currencies", in the same format: out on a month's last working day, valid for the month after it.
  */
 final readonly class CnbExchangeRates
 {
     private const string URL = 'https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/daily.txt';
-    private const string OTHER_CURRENCIES_URL = 'https://www.cnb.cz/en/financial-markets/foreign-exchange-market/fx-rates-of-other-currencies/fx-rates-of-other-currencies/fx_rates.txt';
 
-    /** What the daily file has (December 2026) - every other currency is fixed once a month */
+    private const string MONTHLY_URL = 'https://www.cnb.cz/en/financial-markets/foreign-exchange-market/fx-rates-of-other-currencies/fx-rates-of-other-currencies/fx_rates.txt';
+
+    /** The currencies of the daily fixing (December 2026) */
     private const array DAILY = [
         'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW',
         'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'XDR', 'ZAR',
@@ -41,26 +42,30 @@ final readonly class CnbExchangeRates
      */
     public function fixingOn(DateTimeImmutable $day): array
     {
-        $response = $this->httpClient->request('GET', self::URL, [
-            'query' => ['date' => $day->format('d.m.Y')],
-            'timeout' => 5,
-            'max_duration' => 8,
-        ]);
-
-        return self::parse($response->getContent());
+        return $this->read(self::URL, ['date' => $day->format('d.m.Y')]);
     }
 
     /**
-     * The currencies the daily file does not have, as they are valid on the day: fixed at the end of the month before
+     * The list of other currencies that is valid on the day: the one of the month before it
      *
      * @return array{day: DateTimeImmutable, rates: array<string, string>} CZK for one unit of each currency
      */
     public function otherCurrenciesOn(DateTimeImmutable $day): array
     {
-        $month = $day->modify('first day of last month');
+        $month = $day->modify('first day of previous month');
 
-        $response = $this->httpClient->request('GET', self::OTHER_CURRENCIES_URL, [
-            'query' => ['year' => $month->format('Y'), 'month' => $month->format('n')],
+        return $this->read(self::MONTHLY_URL, ['year' => $month->format('Y'), 'month' => $month->format('n')]);
+    }
+
+    /**
+     * @param array<string, string> $query
+     *
+     * @return array{day: DateTimeImmutable, rates: array<string, string>}
+     */
+    private function read(string $url, array $query): array
+    {
+        $response = $this->httpClient->request('GET', $url, [
+            'query' => $query,
             'timeout' => 5,
             'max_duration' => 8,
         ]);

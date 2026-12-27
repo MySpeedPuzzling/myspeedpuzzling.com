@@ -23,7 +23,7 @@ final class EditedResultInListTest extends WebTestCase
     // TIME_06: PLAYER_REGULAR alone on PUZZLE_500_02, 36:40
     private const string EDIT_URL = '/en/edit-time/' . PuzzleSolvingTimeFixture::TIME_06 . '?context=profile';
     private const string SAVED = 'Edited information has been saved.';
-    private const string LEFT_OUT = self::SAVED . ' It is no longer in this list because of your filter.';
+    private const string LEFT_OUT = 'Saved. Your filter now hides this result.';
 
     #[DataProvider('provideLists')]
     public function testTheMessageSaysWhenAFilterLeavesTheResultOut(string $list, string $filter): void

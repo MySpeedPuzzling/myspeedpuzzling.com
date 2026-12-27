@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 /**
  * The page loaded again after a result was edited in the window over it: which result that was, and whether the list left it
- * out because of its filters. Then base.html.twig says so with "Edited information has been saved." and forgets the result.
+ * out because of its filters. Then base.html.twig says so in place of "Edited information has been saved." and forgets the result.
  */
 final readonly class EditedResultInList
 {

@@ -114,7 +114,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
 - **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
   travel along.
-- **When your filter leaves the result out now**, the message says so. Else a changed result would just be gone.
+- **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
+  Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
 - **When the order moves it**, the page stays where it is and does not go after the row.
 - **When there is something to read** ("The photo could not be uploaded right now"), the page starts at the top as before.
   **Why:** such a message stands above the list and does not float: at the old place nobody would see it.

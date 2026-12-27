@@ -1727,7 +1727,7 @@ competition_referees:
   "time_deleted": "¡Hemos eliminado toda evidencia. ¡Nadie sabrá jamás lo que acaba de pasar!"
   "profile_saved": "¡Cambios del perfil guardados!"
   "time_edited": "La información editada ha sido guardada."
-  "time_edited_left_out": "El resultado ya no está en esta lista por tu filtro."
+  "time_edited_left_out": "Guardado. Tu filtro oculta ahora este resultado."
   "player_not_found": "¡El jugador que trataste de encontrar no está registrado con nosotros!"
   "puzzle_not_found": "¡El puzzle que trataste de encontrar no existe en nuestra plataforma!"
   "puzzler_added_to_favorites": "Ahora sigues a este puzzlero."

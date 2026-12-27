@@ -2101,7 +2101,7 @@ competition_referees:
   "time_deleted": "すべての証拠を削除しました。今起こったことを誰も知ることはありません！"
   "profile_saved": "プロフィール変更が保存されました！"
   "time_edited": "編集された情報が保存されました。"
-  "time_edited_left_out": "絞り込みの条件により、この記録は一覧に表示されなくなりました。"
+  "time_edited_left_out": "保存しました。絞り込みの条件により、この記録は表示されていません。"
   "player_not_found": "探しているプレイヤーは当サイトに登録されていません！"
   "puzzle_not_found": "探しているパズルは当プラットフォームに存在しません！"
   "puzzler_added_to_favorites": "このパズラーをフォローしました。"

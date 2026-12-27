@@ -2235,7 +2235,7 @@ flashes:
     time_deleted: "We've deleted all evidence. No one will ever know what just happened!"
     profile_saved: "Profile changes saved!"
     time_edited: "Edited information has been saved."
-    time_edited_left_out: "It is no longer in this list because of your filter."
+    time_edited_left_out: "Saved. Your filter now hides this result."
     player_not_found: "The player you tried to find is not registered with us!"
     puzzle_not_found: "The puzzle you tried to find does not exist on our platform!"
     collection_not_found: "The collection you were looking for doesn't exist!"

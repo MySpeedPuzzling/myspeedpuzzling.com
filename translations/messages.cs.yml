@@ -26785,6 +26785,7 @@ result_row:
         when: "Kdy"
         puzzle: "Puzzle"
         details: "Podrobnosti"
+        social: "Potlesk a komentáře"
         place: "Umístění"
         date: "Datum"
         time: "Čas"

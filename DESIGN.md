@@ -282,8 +282,8 @@ Wishlist and collection change at once, with Undo; what Undo could not bring bac
 **The Result Line Rule.** Our signature: the picture left in its own proportions, the name, one `meta` line of facts, the time right in
 `ink`. The whole line opens; other actions wait behind one grey ⋯. → [puzzles-and-results.md](docs/design-system/puzzles-and-results.md#one-result)
 
-**The List Of Times Rule.** One table for who, how fast, how far behind: two lines on a phone, columns on a computer. A fact that does
-not fit is left out whole, a tap on the row has them all. Your row is pale coral with "You". → [list-of-times.md](docs/features/list-of-times.md)
+**The List Of Times Rule.** One table for who, how fast, how far behind: two lines on a phone, columns on a computer. The date
+is in every row, applause and comments have one place, a fact that does not fit goes on the next line. Your row is pale coral with "You". → [list-of-times.md](docs/features/list-of-times.md)
 
 **The People Of A Result Rule.** Outside of a list, face and name of each are one link, side by side where whole names fit, else under
 each other. Their lines are lower than anything else that is tapped, so they read as one team; nothing else may be.

@@ -14,6 +14,7 @@
         {% if with_who|default(false) %}<th scope="col" class="result-col-who">{{ 'result_row.column.who'|trans }}</th>{% endif %}
         <th scope="col" class="result-col-puzzle">{{ 'result_row.column.puzzle'|trans }}</th>
         <th scope="col" class="result-col-labels"><span class="visually-hidden">{{ 'result_row.column.details'|trans }}</span></th>
+        <th scope="col" class="result-col-social"><span class="visually-hidden">{{ 'result_row.column.social'|trans }}</span></th>
         {% if with_place|default(false) %}<th scope="col" class="result-col-place">{{ 'result_row.column.place'|trans }}</th>{% endif %}
         {% if not feed|default(false) and (with_ppm ?? true) %}<th scope="col" class="result-col-ppm">PPM</th>{% endif %}
         <th scope="col" class="{{ feed|default(false) ? 'result-col-when' : 'result-col-day' }}">{{ ('result_row.column.' ~ (feed|default(false) ? 'when' : 'date'))|trans }}</th>

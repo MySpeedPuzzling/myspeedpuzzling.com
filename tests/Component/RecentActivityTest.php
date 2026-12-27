@@ -63,7 +63,7 @@ final class RecentActivityTest extends WebTestCase
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $columns = ['Picture', 'Who', 'Puzzle', 'Details', 'When', 'Time', 'Actions'];
+        $columns = ['Picture', 'Who', 'Puzzle', 'Details', 'Applause and comments', 'When', 'Time', 'Actions'];
 
         // On a player's own profile the puzzle leads
         foreach (

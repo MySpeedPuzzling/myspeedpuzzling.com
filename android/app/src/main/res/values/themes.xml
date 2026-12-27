@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+    <!-- Brand red for what the system draws outside our theme: notifications. The app itself takes mspCoral (palette.xml) -->
     <color name="msp_primary">#FE696A</color>
-    <!-- The selected tab's pill in the bottom bar: a light tint of the brand red instead of Material You lilac -->
-    <color name="msp_primary_container">#FFE1E1</color>
-    <!-- The site's secondary text grey: the top bar's search field placeholder -->
-    <color name="msp_text_secondary">#7D879C</color>
 
     <!-- Light only (the site has no dark mode): a phone in dark mode still gets light bars around the light page -->
-    <style name="MspTheme" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/msp_primary</item>
-        <item name="colorSecondary">@color/msp_primary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondaryContainer">@color/msp_primary_container</item>
+    <style name="MspTheme" parent="MspPalette">
+        <item name="colorPrimary">?attr/mspCoral</item>
+        <item name="colorSecondary">?attr/mspCoral</item>
+        <item name="colorOnPrimary">?attr/mspOnCoral</item>
+        <item name="colorSecondaryContainer">?attr/mspTabTile</item>
         <!-- White surfaces like the page (R2-1, Night 2026-12-04, native-chrome.md): Material 3's baseline tints them
              lilac (#FEF7FF) - the status bar and top bar (colorSurface), the window and progress screen before a page
              paints (colorBackground / windowBackground), sheets (SurfaceContainerLow), dialogs (High), menus -->
@@ -38,7 +34,7 @@
     <style name="MspTheme.ActionMenuText" parent="TextAppearance.Material3.LabelLarge">
         <item name="textAllCaps">false</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/msp_primary</item>
+        <item name="android:textColor">?attr/mspBarTint</item>
     </style>
 
     <!-- Launch splash: the logo on the splash ground (tools/store-assets/icon/build_splash.py), then MspTheme -->

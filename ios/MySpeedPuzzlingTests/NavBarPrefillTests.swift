@@ -187,11 +187,11 @@ final class NavBarPrefillTests: XCTestCase {
         TopBarAppearance.applySheet(to: screen)
         TopBarAppearance.applySheet(to: screen)
 
-        XCTAssertEqual(stack.view.backgroundColor, .white, "the sheet's glass no longer shows through")
+        XCTAssertEqual(stack.view.backgroundColor, Palette.page, "the sheet's glass no longer shows through")
         let backdrops = stack.view.subviews.filter { $0 is TopBarAppearance.SheetBarBackdrop }
         XCTAssertEqual(backdrops.count, 1, "one backdrop, however often the screen lays out")
         let backdrop = try XCTUnwrap(backdrops.first)
-        XCTAssertEqual(backdrop.backgroundColor, .white)
+        XCTAssertEqual(backdrop.backgroundColor, Palette.page)
         XCTAssertFalse(backdrop.isUserInteractionEnabled)
         let order = stack.view.subviews
         XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: backdrop)), try XCTUnwrap(order.firstIndex(of: stack.navigationBar)),

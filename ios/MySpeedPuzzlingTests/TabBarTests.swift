@@ -86,19 +86,24 @@ final class TabBarTests: XCTestCase {
         XCTAssertNotNil(Bundle.main.url(forResource: "LICENSE-phosphor", withExtension: "txt"), "the icons' MIT notice ships with the app")
     }
 
-    func testTheRingedPictureKeepsThePictureInPlace() {
-        let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
-        let states = ProfileTabAvatar.states(of: picture, ringed: true)
+    func testTheRingedPictureKeepsThePictureInPlace() throws {
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { context in
+            UIColor.green.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))
+        }
+        let states = ProfileTabAvatar.states(of: picture)
         XCTAssertEqual(states.idle.size, states.selected.size)
-        XCTAssertEqual(states.idle.size.width, ProfileTabAvatar.size + 2 * (ProfileTabAvatar.ringGap + ProfileTabAvatar.ringWidth))
-        // Room under the picture, so the ring keeps off the label (Jan 2026-12-03)
-        // (the renderer rounds the height to whole pixels)
-        XCTAssertEqual(states.idle.size.height, states.idle.size.width + ProfileTabAvatar.liftBelow, accuracy: 0.5)
+        // As tall as the glyphs' images and drawn down to the edge: every icon ends on one line (Jan 2026-12-03; the
+        // renderer rounds the height to whole pixels)
+        XCTAssertEqual(states.idle.size.height, ProfileTabAvatar.glyphImageHeight, accuracy: 0.5)
+        let middle = ProfileTabAvatar.size / 2
+        for image in [states.idle, states.selected] {
+            XCTAssertEqual(try XCTUnwrap(color(at: CGPoint(x: middle, y: middle), in: image)).red, 0, accuracy: 0.1, "the green picture")
+        }
+        let rim = CGPoint(x: middle, y: 25.3)
+        XCTAssertEqual(try XCTUnwrap(color(at: rim, in: states.idle)).red, 0, accuracy: 0.1)
+        XCTAssertGreaterThan(try XCTUnwrap(color(at: rim, in: states.selected)).red, 0.8, "the coral ring, on the rim")
         XCTAssertEqual(states.selected.renderingMode, .alwaysOriginal)
-        // iOS 26+: the border around the tab replaces the ring
-        XCTAssertNotIdentical(states.idle, states.selected)
-        let bordered = ProfileTabAvatar.states(of: picture, ringed: false)
-        XCTAssertIdentical(bordered.idle, bordered.selected)
     }
 
     /// A wide and a tall picture fill the circle in their own proportions, centred (they were pressed into a square)
@@ -155,17 +160,37 @@ final class TabBarTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.idle, .white), 4.5)
     }
 
+    /// Who asked the phone for more contrast or less transparency keeps the strong look (Jan 2026-12-27)
+    func testTheStrongLookIsForWhoAskedThePhone() {
+        XCTAssertEqual(TabBarLook.wanted(increaseContrast: false, reduceTransparency: false), .soft)
+        XCTAssertEqual(TabBarLook.wanted(increaseContrast: true, reduceTransparency: false), .strong)
+        XCTAssertEqual(TabBarLook.wanted(increaseContrast: false, reduceTransparency: true), .strong)
+        XCTAssertEqual(TabBarLook.wanted(increaseContrast: true, reduceTransparency: true), .strong)
+    }
+
+    /// The soft look: the selected label is text (4.5:1), its icon a sign (3:1), and the colour is opaque, so what lies
+    /// under the bar changes neither
+    func testTheSelectedTabIsReadableOnTheSoftMarker() throws {
+        let fill = try XCTUnwrap(TabBarLook.soft.markerFill)
+        XCTAssertEqual(fill.cgColor.alpha, 1)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedLabel, fill), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(TabBarStyle.selectedIcon.resolvedColor(with: UITraitCollection(accessibilityContrast: .normal)), fill), 3.0)
+        XCTAssertLessThan(TabBarLook.soft.plateOpacity, TabBarLook.strong.plateOpacity)
+    }
+
     /// Jan 2026-12-15 ("2A"): a border around the selected tab, 3:1 against the bar (graphics) even where a black
     /// picture lies under the plate
-    func testTheBorderStandsOutFromTheBar() {
-        let plateOverBlack = UIColor(white: TabBarContrast.plateOpacity, alpha: 1)
-        XCTAssertGreaterThanOrEqual(contrast(TabBarContrast.borderColor, .white), 4.5)
-        XCTAssertGreaterThanOrEqual(contrast(TabBarContrast.borderColor, plateOverBlack), 3.0)
+    func testTheStrongBorderStandsOutFromTheBar() {
+        let look = TabBarLook.strong
+        let plateOverBlack = UIColor(white: look.plateOpacity, alpha: 1)
+        XCTAssertNil(look.markerFill)
+        XCTAssertGreaterThanOrEqual(contrast(look.lineColor, .white), 4.5)
+        XCTAssertGreaterThanOrEqual(contrast(look.lineColor, plateOverBlack), 3.0)
         XCTAssertGreaterThanOrEqual(contrast(.black, plateOverBlack), 4.5)
     }
 
     /// On the system's own bar: fails when a new iOS builds it differently (players then see the system's look)
-    func testThePlateAndTheBorderFindTheirPlaceInTheSystemBar() throws {
+    func testTheLookFindsItsPlaceInTheSystemBar() throws {
         try XCTSkipUnless(TabBarContrast.isAvailable, "The classic bar is unchanged")
         let controller = UITabBarController()
         controller.viewControllers = ["Home", "Puzzles", "Add", "Community", "Me"].map { title in
@@ -196,6 +221,21 @@ final class TabBarTests: XCTestCase {
         XCTAssertEqual(border.midX, tabs[1].midX, accuracy: 1)
         XCTAssertEqual(border.width, tabs[1].width, accuracy: 1)
         XCTAssertFalse(contrast.border.isUserInteractionEnabled)
+
+        // The colour lies inside the marker, under everything the glass shows: never over the icon and the label
+        let marker = try XCTUnwrap(contrast.border.superview)
+        XCTAssertTrue(contrast.fill.isDescendant(of: marker))
+        XCTAssertIdentical(contrast.fill, contrast.fill.superview?.subviews.first)
+        XCTAssertEqual(contrast.fill.convert(contrast.fill.bounds, to: controller.tabBar).midX, tabs[1].midX, accuracy: 1)
+        XCTAssertFalse(contrast.fill.isUserInteractionEnabled)
+
+        // Both looks go on the same views and back
+        for look in [TabBarLook.strong, .soft] {
+            contrast.wear(look)
+            XCTAssertEqual(contrast.fill.backgroundColor, look.markerFill)
+            XCTAssertEqual(contrast.border.layer.borderWidth, look.lineWidth)
+            XCTAssertEqual(contrast.plate.backgroundColor?.cgColor.alpha ?? 0, look.plateOpacity, accuracy: 0.01)
+        }
     }
 
     /// Buttons in two rows, or none yet: no plate

@@ -241,13 +241,13 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |
 | something for members, somebody hidden | the glass, lending without a membership, the trial, private players | [What is locked](decisions/messages-and-states.md#what-is-locked-and-who-is-hidden) |
 | an icon, a face, a flag | our set, new signs, one icon with two meanings, private player, no photo, the Master sign | [Icons](decisions/icons-colours-words.md#icons) |
-| a colour, a shadow, a link | the four shared colours, white on coral, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
+| a colour, a shadow, a link | the four shared colours, white on coral, the iPhone's tab bar, shadows, links | [Colours](decisions/icons-colours-words.md#colours) |
 | words, dates, numbers | capitals, tone, dates, "Add a time", "Follow", thousands, prices, countries, round names | [Words and numbers](decisions/icons-colours-words.md#words-and-numbers) |
 
 ## Not decided yet
 
 These keep today's look. They are no example for anything new.
 
-- the menu, the Me page, the bar at the bottom and the bar at the top
+- the menu, the Me page, the bar at the bottom (which tabs; its colours on the iPhone are decided: `iosbar`) and the bar at the top
 - the order of the profile (`prof`)
 - what comes first in a result (`lvlq`)

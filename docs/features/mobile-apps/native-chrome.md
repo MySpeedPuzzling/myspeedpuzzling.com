@@ -830,7 +830,7 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   anyway). **Add** = a brand-coral disc
   (#FE696A) with a white bold plus, an untinted image, still a normal tab with its label (VoiceOver / TalkBack, the
   lozenge / tile, re-tap to reset keep working). **Profile** of a signed-in player = their picture (the initial on
-  coral until it loads), with a coral ring (1.5 gap + 1.5 line) when selected. Only the glyphs used are in the
+  coral until it loads), with a coral ring on its rim (1.5 line + 1 gap) when selected. Only the glyphs used are in the
   repo: `tools/store-assets/tabs/phosphor/` (seven) + `tools/store-assets/tabs/lucide/` (puzzle) + `build_tab_icons.py`,
   which writes the iOS image sets (`Assets.xcassets/Tab*`, SVG, vector data kept for the Large Content Viewer; none
   for Puzzles) and the Android vectors (`res/drawable/ic_tab_*`) - rerun it after changing a glyph, size or colour,
@@ -845,9 +845,10 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. **Every icon ends on one line** (Jan
   2026-12-03: one icon → label gap on all five tabs, 4 pt): the bar centres each image, so each image ends exactly at
   its shape - the glyph images are 26.25 pt (Phosphor's box at 30 pt), cut so each glyph's visible bottom is the
-  image's bottom edge (the Puzzles symbol is drawn the same way - `TabSymbol`); the disc (30 pt, 16 pt plus) and the picture (26 pt, ring 32 pt) get empty space under them on
-  a taller image, so they end on the same line and the bigger disc rises above the glyphs instead of reaching down to
-  "Add". The unselected picture ends 3 pt higher than its ring would (same image size in both states - no jump). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
+  image's bottom edge (the Puzzles symbol is drawn the same way - `TabSymbol`); the disc (30 pt, 16 pt plus) gets empty space under it on
+  a taller image, so it ends on the same line and the bigger disc rises above the glyphs instead of reaching down to
+  "Add"; the picture (26 pt, its ring on the rim since 2026-12-27) fills an image as tall as the glyphs' and has the same
+  size in both states - no jump. Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
   - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
     `unselectedItemTintColor` and `UITabBarAppearance` item colours - seen on 26.1 and 27.2), the fill drawn in the icon
     coral #E5484D; the bar's tint is the label's #C22B2F (it colours the selected label);
@@ -895,34 +896,67 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the
   page text does grow), so they still fit; iOS's bar does not grow either (Large Content Viewer instead).
 
-## Tab bar contrast (Jan's pick 2026-12-15, "2A")
+## Tab bar look (Jan's picks 2026-12-15 "2A" and 2026-12-27 "b")
 
-A player wrote that the bar and its active-tab marker are hard to see for people with impaired sight. Measured: the glass
-bar's grey marker has 1.1-1.2:1 against the bar (graphics need 3:1); over a busy picture the selected label fell to 3.1:1
-(text needs 4.5:1). iOS's own settings work on our bar (Reduce Transparency = a solid bar, Increase Contrast = a milkier
-one), but the marker stays as faint. Jan chose from real renders (three backgrounds, five markers): **a white plate at 85 %
-behind the glass** (selected label over the picture 4.9:1) and **a coral #C22B2F border, 2 pt, around the selected tab** (5.4:1).
+**Why there are two looks.** A player wrote that the bar and its active-tab marker are hard to see for people with impaired
+sight. Measured: the glass bar's grey marker has 1.1-1.2:1 against the bar (graphics need 3:1); over a busy picture the
+selected label fell to 3.1:1 (text needs 4.5:1). Since 1.1.0 everybody had a white plate at 85 % behind the glass and a hard
+coral border. On 2026-12-27 Jan found that too much was given up for it (the grey, hardly any glass left), and iOS knows
+who needs it. So `TabBarLook` (in `TabBarContrast.swift`) has:
 
-`TabBarContrast.swift`, iOS 26+ (the classic bar of iOS 17-18 is solid and has no marker - unchanged):
+| | Plate behind the glass | Marker | Line | Who |
+|---|---|---|---|---|
+| `soft` | white 65 % | #FFEDED, the site's `$primary-tint` | 1 pt #F2A19E | everybody |
+| `strong` | white 85 % | the system's grey | 2 pt #C22B2F | Increase Contrast or Reduce Transparency is on |
+
+A change of either setting reaches the running app at once (`darkerSystemColorsStatusDidChangeNotification`,
+`reduceTransparencyStatusDidChangeNotification`). In both looks the picture on Me has its coral ring: it has no filled form,
+so without the ring only colour would say that Me is selected.
+
+Lowest contrast over a white list, a colourful picture, a dark photo and black, on 26.1 and 27.2, read from simulator
+pictures (the system draws the label a little darker than its #C22B2F):
+
+| | Needed | `soft` | Everybody's look 1.1.0-1.3.0 | The system's glass without a plate |
+|---|---|---|---|---|
+| Selected label | 4.5 | 5.2 | 4.6 | 1.7 |
+| Selected icon | 3 | 3.5 | 2.3 | 1.2 |
+| Idle icon | 3 | 3.3 | 5.4 | 2.0 |
+| Line against the bar, over the colourful picture | - | 1.7 | 5.3 | - |
+
+With Increase Contrast on, the strong look's label has 6.4:1 and its icon 3.3:1 at least. The soft marker is opaque: what
+lies under the bar changes neither the label nor the icon on it. **65 % is the lowest plate**: at 60 % the idle icons have 2.9:1
+over black on 26.1. The soft marker itself has 1.0-1.1:1 against a light bar and its line 1.7-2.0:1, so the selected tab is also told by
+the filled icon or the ring (3.5:1), never by the marker alone.
+
+How it is made, iOS 26+ (the classic bar of iOS 17-18 is solid and has no marker - unchanged):
 - Our own views, because the glass bar ignores `UITabBarAppearance`'s background, `selectionIndicatorTintColor`,
   `selectionIndicatorImage` and `isTranslucent` (26.1 and 27.2; `isTranslucent = false` only ends the page above the bar).
 - They find their place by what the bar shows - its buttons (`UIControl`) and the view that covers the selected one - never
   by a private class's name. A bar built differently gets neither: the system's look. `TabBarTests` checks it on a real
   `UITabBarController`, so a new iOS on CI shows it.
-- **The border is a subview of the system's marker**: it fades, travels and returns with the glass on a tap and under a
+- **One place**: `TabBarContrast` needs a `UITabBar` and the selected index, nothing of the controller around it, so the
+  bar can move into another container. `MspTabBarController` only calls `update` after its layout.
+- **The line is a subview of the system's marker**: it fades, travels and returns with the glass on a tap and under a
   sliding finger, no animation of ours (filmed on both).
+- **The marker's colour lies inside the marker's glass**, under the icon and the label the glass shows. Beside the glass it
+  is lost: iOS 27.2 puts a new grey view directly under the glass after every tap, on top of ours - right in a still
+  picture, grey after the first tap (filmed). A view over the glass covers icon and label.
 - **The plate lies behind the glass, at the bar's bottom.** Inside the glass view the marker looks past the plate and turns
   black over dark content (tried). The price: under a pressing finger the glass grows a few points past the plate.
 - **Buttons and marker are kept light** (`overrideUserInterfaceStyle`): iOS 26.1 turns the bar's inside dark over dark
   content whatever lies between - white labels on the white plate. Setting it on the bar itself does not reach them.
-- The picture on Me has no coral ring of its own there (`ProfileTabAvatar.states(ringed:)`); on iOS 17-18 it keeps it.
+- **Known on 26.1, not on 27.2**: in the first one to three frames of a tap (60 a second) the marker's sides run to a slight point, in the
+  strong look as in the soft one (there since 1.1.0; a dark line shows it more). Tried without success: UIKit's capsule corner
+  (`cornerConfiguration`) and giving the corner the spring of the marker's size.
+- **The picture on Me ends on the glyphs' line** ("Tab bar" above): its ring is drawn on its rim, not around it, so the image is
+  as tall as the glyphs' and needs no room kept free (before, the idle picture ended 3 pt higher than the other icons).
 
-**Known limit**: over a nearly black page the plate turns grey and the selected label has 3.5:1 (26.1) / 4.2:1 (27.2), under
-the 4.5:1 for text (the border 4.3:1 / 5.0:1, the other labels over 15:1). `plateOpacity` 1 would give 4.9:1 and no glass.
+Seen on 26.1 and 27.2 simulators: both looks over four pages, both settings switched on and off while the app runs, taps, a
+press and a sliding finger filmed; signed in through all five tabs, with a sheet open. `TabBarContrastWalkTests` reads the
+line from screenshots against a running site. Not seen: a real iPhone, VoiceOver's own voice.
 
-Walked on 26.1 and 27.2 signed out, over white and near-black pages, with Reduce Transparency, with Increase Contrast and
-with neither (`TabBarContrastWalkTests`); a made-up picture on Me with a temporary build. Not walked: a real iPhone.
-Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a dark label): docs/TODO.md, on its own.
+Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a dark label): docs/TODO.md, on its own. Jan
+likes it as it is (2026-12-27).
 
 ## WP13 - No dead taps
 

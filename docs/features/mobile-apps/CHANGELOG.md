@@ -31,8 +31,8 @@ request moves its item from here to the version's lines below when it merges; a 
 
 ## 1.3.1 - in preparation
 
-New for players: the referral program and a fuller "Puzzlers I follow" widget on Android. The other lines are copies of the
-server's path configuration, which already reaches every installed version.
+New for players: the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
+widget on Android. Most other lines are copies of the server's path configuration, which already reaches every installed version.
 
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
   item, the supporters on the own profile. The pages come from the server and appear from this version on
@@ -41,6 +41,10 @@ server's path configuration, which already reaches every installed version.
   [referral-program.md](../referral-program.md) "In the apps"
 - The player's picture on the Me tab keeps its proportions: a wide or a tall one was pressed into a square, now it fills the
   circle from its middle as in the top bar *(iOS)*
+- The tab bar in our coral instead of grey, with more glass: the selected tab lies on pale coral with a thin soft line; the
+  picture on Me ends on the same line as the other icons and has a coral ring when selected. Whoever has Increase Contrast
+  or Reduce Transparency on keeps the strong border and the whiter bar of 1.1.0; iOS 26 and newer *(iOS)* -
+  [native-chrome.md](native-chrome.md) "Tab bar look"
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
   stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
@@ -222,7 +226,7 @@ iOS: build 1386 (2026-12-16, everything below). Android: the closed test builds 
   streak and the active days *(iOS)* - [widget.md](widget.md) "My puzzling on iOS"
 - The tab bar is easier to see (a player asked, for people with impaired sight): a coral border around the selected tab and a
   whiter, less see-through bar, so the labels read better over pictures; iOS 26 and newer *(iOS)* -
-  [native-chrome.md](native-chrome.md) "Tab bar contrast"
+  [native-chrome.md](native-chrome.md) "Tab bar look"
 - The membership page can sell the cheaper versions of the membership to players with a percentage voucher; switched on by
   our server later *(both)* - [in-app-discounts.md](in-app-discounts.md)
 - The store's own rating window after a saved result: rare, never from a button, only after four weeks with the app

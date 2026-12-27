@@ -1,24 +1,52 @@
 import UIKit
 
-/// The glass tab bar made easier to see (Jan's pick 2026-12-15 "2A", asked for by a player - docs/features/mobile-apps/
-/// native-chrome.md "Tab bar contrast"), iOS 26+:
-/// - a white plate, 85 % opaque, behind the glass: over a busy picture the selected label had 3.1:1, now 4.9:1;
-/// - a coral border around the selected tab: the system's grey marker alone has 1.2:1 against the bar, the border 5.4:1.
+/// What the glass tab bar wears (Jan's pick 2026-12-27, "b" - docs/features/mobile-apps/native-chrome.md "Tab bar look").
+/// Everybody gets the soft one; who asked the phone for more contrast or less transparency keeps the strong one.
+struct TabBarLook: Equatable {
+    /// How much white lies behind the glass: 1 would be no glass at all
+    let plateOpacity: CGFloat
+    /// The selected tab's marker; nil = the system's grey
+    let markerFill: UIColor?
+    let lineColor: UIColor
+    let lineWidth: CGFloat
+
+    /// Coral instead of grey and more glass. 65 % is the least that keeps the idle icons at 3:1 over a black page on
+    /// iOS 26.1 (60 % gives 2.9:1). The line keeps the marker's shape where a warm picture shines through the bar
+    static let soft = TabBarLook(
+        plateOpacity: 0.65,
+        // The site's $primary-tint
+        markerFill: UIColor(red: 0xFF / 255, green: 0xED / 255, blue: 0xED / 255, alpha: 1),
+        lineColor: UIColor(red: 0xF2 / 255, green: 0xA1 / 255, blue: 0x9E / 255, alpha: 1),
+        lineWidth: 1
+    )
+
+    /// Jan's pick of 2026-12-15 ("2A"), asked for by a player with impaired sight: a border with 5.4:1 against the bar
+    static let strong = TabBarLook(plateOpacity: 0.85, markerFill: nil, lineColor: TabBarStyle.selectedLabel, lineWidth: 2)
+
+    /// Pure (TabBarTests)
+    static func wanted(increaseContrast: Bool, reduceTransparency: Bool) -> TabBarLook {
+        increaseContrast || reduceTransparency ? strong : soft
+    }
+
+    @MainActor static var current: TabBarLook {
+        wanted(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
+    }
+}
+
+/// Puts a `TabBarLook` on the system's glass tab bar, iOS 26+: a white plate behind the glass, a colour in the selected
+/// tab's marker and a line around it.
 ///
 /// Our own views, because the Liquid Glass bar ignores `UITabBarAppearance`'s background, `selectionIndicatorTintColor`
 /// and `selectionIndicatorImage` (seen on 26.1 and 27.2). They are placed by what the bar shows - its buttons
 /// (`UIControl`) and the marker, the view that covers the selected button - never by a private class's name. A bar built
 /// differently one day gets neither: the system's own look, nothing broken.
 /// The classic bar (iOS 17-18) is solid and has no marker: unchanged.
+/// It needs a `UITabBar` and nothing of the controller around it, so the bar can move into another container.
 @MainActor
-final class TabBarContrast {
-    static let plateOpacity: CGFloat = 0.85
-    static let borderWidth: CGFloat = 2
-    static let borderColor = TabBarStyle.selectedLabel
+final class TabBarContrast: NSObject {
     /// The bar's glass reaches this far past its buttons on every side (measured on 26.1 and 27.2)
     static let platterMargin: CGFloat = 4
 
-    /// Whether this iOS gets the border: the picture on Me then needs no coral ring of its own (ProfileTabAvatar)
     nonisolated static var isAvailable: Bool {
         if #available(iOS 26.0, *) { return true }
         return false
@@ -26,8 +54,29 @@ final class TabBarContrast {
 
     let plate = TabBarPlate()
     let border = TabMarkerBorder()
+    let fill = TabMarkerFill()
 
-    /// Puts both where the bar is now; true once they are in place (the bar lays its buttons out after its controller)
+    override init() {
+        super.init()
+        wear(.current)
+        // Switched in Settings or the Control Centre while the app runs: the bar follows at once
+        for change in [UIAccessibility.darkerSystemColorsStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(accessibilityChanged), name: change, object: nil)
+        }
+    }
+
+    @objc private func accessibilityChanged() {
+        wear(.current)
+    }
+
+    func wear(_ look: TabBarLook) {
+        plate.backgroundColor = UIColor.white.withAlphaComponent(look.plateOpacity)
+        fill.backgroundColor = look.markerFill
+        border.layer.borderWidth = look.lineWidth
+        border.layer.borderColor = look.lineColor.cgColor
+    }
+
+    /// Puts all three where the bar is now; true once they are in place (the bar lays its buttons out after its controller)
     @discardableResult
     func update(_ tabBar: UITabBar, selectedIndex: Int) -> Bool {
         guard Self.isAvailable else { return true }
@@ -36,6 +85,7 @@ final class TabBarContrast {
         guard let platter = Self.platterFrame(buttons: frames, in: tabBar.bounds) else {
             plate.removeFromSuperview()
             border.removeFromSuperview()
+            fill.removeFromSuperview()
             return false
         }
         // Behind the glass, never inside it: there the marker looks past the plate and turns black over dark content
@@ -45,12 +95,17 @@ final class TabBarContrast {
         // (seen on 26.1, not on 27.2). The app is light only, so the buttons - and the marker below - stay light
         for button in buttons { button.overrideUserInterfaceStyle = .light }
 
-        // Already on the marker: it moves with it
-        if let marker = border.superview, marker.isDescendant(of: tabBar) { return true }
+        // Already on the marker: they move with it
+        if border.isDescendant(of: tabBar), fill.isDescendant(of: tabBar) { return true }
         guard frames.indices.contains(selectedIndex), let marker = Self.marker(in: tabBar, over: frames[selectedIndex]) else { return false }
         marker.overrideUserInterfaceStyle = .light
-        border.frame = marker.bounds
-        marker.addSubview(border)
+        if border.superview !== marker {
+            border.frame = marker.bounds
+            marker.addSubview(border)
+        }
+        guard let glass = Self.glass(in: marker) else { return false }
+        fill.frame = glass.bounds
+        glass.insertSubview(fill, at: 0)
         return true
     }
 
@@ -80,13 +135,20 @@ final class TabBarContrast {
     /// The system's marker: the outermost view that is no button and covers exactly the selected one
     static func marker(in tabBar: UIView, over button: CGRect) -> UIView? {
         func find(_ view: UIView) -> UIView? {
-            for child in view.subviews where !(child is UIControl) && !(child is TabBarPlate) {
+            for child in view.subviews where !(child is UIControl) && !(child is TabBarCapsule) {
                 if isSame(child.convert(child.bounds, to: tabBar), button) { return child }
                 if let found = find(child) { return found }
             }
             return nil
         }
         return find(tabBar)
+    }
+
+    /// The marker's glass, which shows the selected icon and label: the last view with content of its own inside the
+    /// marker's own view. The colour lies in it, under them - above the system's grey, which iOS 27.2 puts back on top
+    /// of anything beside the glass after every tap (filmed)
+    static func glass(in marker: UIView) -> UIView? {
+        marker.subviews.first { !($0 is TabBarCapsule) }?.subviews.last { !$0.subviews.isEmpty }
     }
 
     private static func isSame(_ a: CGRect, _ b: CGRect) -> Bool {
@@ -100,6 +162,7 @@ class TabBarCapsule: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
     }
 
     @available(*, unavailable)
@@ -112,19 +175,10 @@ class TabBarCapsule: UIView {
 }
 
 /// The white plate behind the glass
-final class TabBarPlate: TabBarCapsule {
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = UIColor.white.withAlphaComponent(TabBarContrast.plateOpacity)
-    }
-}
+final class TabBarPlate: TabBarCapsule {}
 
-/// The border on the system's marker: a part of it, so it moves and grows with it
-final class TabMarkerBorder: TabBarCapsule {
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        layer.borderWidth = TabBarContrast.borderWidth
-        layer.borderColor = TabBarContrast.borderColor.cgColor
-    }
-}
+/// The line on the system's marker: a part of it, so it fades, travels and grows with it
+final class TabMarkerBorder: TabBarCapsule {}
+
+/// The marker's colour, inside its glass
+final class TabMarkerFill: TabBarCapsule {}

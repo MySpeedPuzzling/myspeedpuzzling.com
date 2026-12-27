@@ -38,7 +38,18 @@ const mk = (w, h) => {
 };
 const rr = (g, x, y, w, h, r) => {
     g.beginPath();
-    g.roundRect(x, y, w, h, r);
+    if (typeof g.roundRect === 'function') {
+        g.roundRect(x, y, w, h, r);
+        return;
+    }
+    // Safari before 16. No corner is larger than half a side, as there
+    const c = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.moveTo(x + c, y);
+    g.arcTo(x + w, y, x + w, y + h, c);
+    g.arcTo(x + w, y + h, x, y + h, c);
+    g.arcTo(x, y + h, x, y, c);
+    g.arcTo(x, y, x + w, y, c);
+    g.closePath();
 };
 function fit(g, text, max, size, weight, fam, min = 20) {
     while (size > min) {

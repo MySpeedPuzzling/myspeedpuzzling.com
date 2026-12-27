@@ -1412,7 +1412,11 @@ export default class extends Controller {
         this.editorPreview();
         this.renderEditorMeanwhile();
         // The planned puzzle stands there already: the time is what is missing
-        const first = cell.querySelector('[data-puzzle-row]:has([data-planned]) [data-row-at]:not([hidden])') ?? cell.querySelector('[data-editor-input]:not([hidden])');
+        // (Rows with a planned one looked up here: `:has()` in querySelector() ends the script in Safari before 15.4)
+        const first = [...cell.querySelectorAll('[data-puzzle-row]')]
+            .filter((row) => row.querySelector('[data-planned]') !== null)
+            .map((row) => row.querySelector('[data-row-at]:not([hidden])'))
+            .find((field) => field !== null) ?? cell.querySelector('[data-editor-input]:not([hidden])');
         first?.focus();
         first?.select?.();
     }

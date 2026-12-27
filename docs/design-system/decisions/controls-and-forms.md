@@ -364,6 +364,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
 
+### One dim for the whole screen (27 December, being built)
+
+- **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
+  bars dim and clear in the same moment as the page.
+- **The problem:** Jan: the page came apart into pieces when a window opened. A result and a player's card also dimmed in two
+  colours, and a window over a card made the page darker a second time.
+- **Why this one:** Jan: the pieces looked weird, not like a native app. Ours for the colour: it was already the rule, only the
+  apps still had black.
+- **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
+- **Not yet:** the windows of the results desk, the participants sheet and the control room, until the online events of
+  February 2027 are over: people who run an event see nothing change before it.
+
 ### Titles (`ttl`, 23 December, live)
 
 - **What:** one size for a page, one for a part, no icon beside them; buttons with icon and word below on a phone. "The Page

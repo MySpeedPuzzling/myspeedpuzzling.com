@@ -80,7 +80,7 @@ $evo-coral-ink: $primary-ink;
     pointer-events: auto;
 
     html.native-app & {
-        background: rgba($black, .5);
+        background: var(--window-dim);
     }
 
     .is-sheet & {

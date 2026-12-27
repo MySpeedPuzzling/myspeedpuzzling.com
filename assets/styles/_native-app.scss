@@ -25,24 +25,59 @@ html.native-app {
     // alone stayed black). 2 px off the edge it is no docked box, and WebKit shows the dimmed page there as it is; its
     // shadow covers those 2 px. The dimming is a translucent colour at full opacity, so the shadow matches it. Android
     // and iOS 17-18 draw the same as before.
-    $native-backdrop: rgba($black, .5);
-    --question-dim: #{$native-backdrop};
+    // One dim for every window in the apps, the dark blue of windows.md (Jan, 2026-12-27). `dim-as-before`: what keeps the one
+    // before until the online events of February 2027 are over - the list is in native_window_dim.js
+    --window-dim: #{rgba($gray-900, $window-dim)};
+    --question-dim: var(--window-dim);
+
+    &.dim-as-before {
+        --window-dim: #{rgba($black, .5)};
+    }
 
     .modal-backdrop,
     .offcanvas-backdrop {
         top: 2px;
-        background-color: $native-backdrop;
-        box-shadow: 0 -2px 0 0 $native-backdrop;
+        background-color: var(--window-dim);
+        box-shadow: 0 -2px 0 0 var(--window-dim);
 
         &.show {
             opacity: 1;
         }
     }
 
+    // Never darker a second time. A window over a window: the second dim stays away. A question inside a window dims the page
+    // with its own (_question.scss), the list behind a window's ⋯ with its shade (_action-list.scss), a window over the player
+    // card with Bootstrap's: the one before goes as that one comes
+    .modal-backdrop ~ .modal-backdrop,
+    body:has(.modal .modal.show > .modal-question) > .modal-backdrop,
+    body:has(.modal .action-list-shade:not([data-closing])) > .modal-backdrop {
+        opacity: 0;
+    }
+
+    // A <dialog> over a window is there at once
+    body:has(dialog.modal[open]) > .modal-backdrop {
+        opacity: 0;
+        transition: none;
+    }
+
+    .players-card-scrim {
+        background: var(--window-dim);
+        transition: opacity .15s linear; // as Bootstrap's dim
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+
+    body:has(> .modal-backdrop.show) .players-card-scrim {
+        opacity: 0;
+    }
+
     // The multiscan tray's own backdrop (_multiscan.scss: fixed, `inset: 0`, its translucent colour) - the same docked box
     .multiscan-sheet-backdrop {
         top: 2px;
-        box-shadow: 0 -2px 0 0 rgba($gray-900, $window-dim);
+        background: var(--window-dim);
+        box-shadow: 0 -2px 0 0 var(--window-dim);
     }
 
     // A label that leads somewhere (_labels.scss) is as high to hit as everything on Android. Here, not beside the label:

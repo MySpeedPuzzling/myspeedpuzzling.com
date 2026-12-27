@@ -119,6 +119,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
         self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
+        self::assertCount(6, $crawler->filter('[data-controller~="plain-number-chart"] canvas'), 'no comma between the thousands');
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] li'), 'Stripe\'s own fee is no payment row');
         self::assertStringContainsString('€6', $crawler->filter('[data-testid="revenue-payments"]')->text(), 'the price in the player\'s own currency');
         self::assertSame(['New subscriptions 3', 'Payments 2'], $crawler->filter('[data-testid="revenue-lists"] [role="tab"]')->each(static fn (Crawler $tab): string => self::text($tab->text())));

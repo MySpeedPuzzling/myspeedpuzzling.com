@@ -10,6 +10,7 @@
  * - Whoever listens to a click around the list (row_link_controller.js) hears only presses on its lines.
  * - A tap beside it lands on the shade, never on what lies under it.
  * - The focus moves into the list and comes back to the button.
+ * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
 import { ignoreSecondClick } from './question.js';
 
@@ -65,6 +66,40 @@ class ActionList {
 
         menu.tabIndex = -1;
         ((byKey && lines(menu)[0]) || menu).focus({ preventScroll: true });
+
+        // The pages of online events stay as they are until March 2027 (docs/TODO.md)
+        if (!byKey && !document.body.classList.contains('links-as-before')) {
+            this.showChosen();
+        }
+    }
+
+    // Only the list's own scrollTop: scrollIntoView() would move the page too
+    showChosen() {
+        const chosen = this.menu.querySelector('.dropdown-item[aria-current]');
+
+        if (chosen === null || this.menu.scrollHeight <= this.menu.clientHeight) {
+            return;
+        }
+
+        // Beside its button it may reach below the window, where its own scrolling brings no line into sight. Measured from the
+        // button: Bootstrap puts the list in its place only after this
+        if (this.head === null) {
+            const under = window.innerHeight - this.toggle.getBoundingClientRect().bottom - 12;
+
+            if (under < this.menu.offsetHeight) {
+                this.menu.style.maxHeight = `${Math.max(200, under)}px`;
+            }
+        }
+
+        const { top } = this.menu.getBoundingClientRect();
+        const head = this.head?.offsetHeight ?? 0;
+        const room = this.menu.clientHeight - head;
+        const line = chosen.getBoundingClientRect();
+
+        // In the middle, so its neighbours are there too; the browser stops at both ends of the list
+        if (line.top < top + head || line.bottom > top + head + room) {
+            this.menu.scrollTop += line.top - top - head - (room - line.height) / 2;
+        }
     }
 
     rise() {
@@ -142,6 +177,7 @@ class ActionList {
         this.menu.removeAttribute('data-closing');
         this.menu.removeAttribute('data-scrolls');
         this.menu.removeAttribute('tabindex');
+        this.menu.style.maxHeight = '';
 
         if (open === this) {
             open = null;

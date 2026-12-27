@@ -532,7 +532,12 @@ final class ComparisonTest extends WebTestCase
         // Brands stand by their number of puzzles, a list kept in the app cache - whichever test runs first fills it
         self::assertEqualsCanonicalizing(['Trefl', 'Ravensburger'], array_slice($chosen, 4));
 
+        // A puzzle two of them solved may lack their 2nd tries
+        $shown = static fn (): string => $component->render()->crawler()->filter('label[for="comparison-show-any"]')->text();
+        self::assertSame('Times from 2+', $shown());
+
         $component->call('removeFilter', ['filter' => 'times']);
+        self::assertSame('Solved by 2+', $shown());
         $component->call('removeFilter', ['filter' => 'difficulty', 'value' => '0']);
         $component->call('removeFilter', ['filter' => 'brand', 'value' => ManufacturerFixture::MANUFACTURER_TREFL]);
         self::assertSame(['All puzzles', 'Average', 'Ravensburger'], $pills());

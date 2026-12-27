@@ -825,11 +825,13 @@ final class Comparison
     }
 
     /**
-     * "Everyone" of two is "both"
+     * "Everyone" of two is "both". With a try picked solving a puzzle is not enough, it needs that try from them
      */
     public function showLabel(ComparisonShow $show): string
     {
-        return 'comparison.show.' . ($show === ComparisonShow::Everyone && count($this->compared) === 2 ? 'both' : $show->value);
+        $ofTries = $show !== ComparisonShow::All && $this->criteria->times !== ComparisonTimes::Best;
+
+        return 'comparison.show.' . ($ofTries ? 'tries_' : '') . ($show === ComparisonShow::Everyone && count($this->compared) === 2 ? 'both' : $show->value);
     }
 
     /**

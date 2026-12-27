@@ -2,7 +2,7 @@
 
 {% block title %}Referrals: {{ affiliate.player_name ?? 'Unknown' }}{% endblock %}
 
-{% macro money(cents, currency) %}{{ (cents / 100)|number_format(2) }}&nbsp;{{ currency|upper }}{% endmacro %}
+{% macro money(cents, currency) %}{{ (cents / 100)|price_in(currency|upper) }}{% endmacro %}
 
 {% block content %}
     {{ include('admin/revenue/_nav.html.twig') }}

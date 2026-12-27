@@ -11,11 +11,10 @@
         <span class="fs-sm text-muted">Web, iPhone and Android together · days in Prague time · amounts in CZK</span>
     </div>
 
-    <div class="d-flex flex-wrap gap-1 mb-3" data-testid="revenue-periods">
-        {% for item in periods %}
-            <a class="btn btn-sm rounded-pill {{ item == period ? 'btn-dark' : 'btn-outline-secondary' }}" href="{{ path('admin_revenue', {period: item.value, month: month|date('Y-m')}) }}"{% if item == period %} aria-current="true"{% endif %}>{{ item.label }}</a>
-        {% endfor %}
-    </div>
+    {{ include('filters/_one_of_few.html.twig', {
+        attributes: {class: 'mb-3', 'aria-label': 'Period', 'data-testid': 'revenue-periods'},
+        pills: periods|map(item => {words: item.label, url: path('admin_revenue', {period: item.value, month: month|date('Y-m')}), chosen: item == period}),
+    }, with_context = false) }}
 
     {% set p = period_numbers %}
     {% set sum = {new: 0, new_trials: 0, ended: 0, revenue_czk: 0, fees_czk: 0, payments: 0, vouchers_czk: 0, money_back_czk: 0} %}
@@ -151,7 +150,7 @@
             'Past due, retrying or on hold', colors) }}
     </div>
 
-    <div class="card shadow-sm mb-4" data-testid="revenue-month">
+    <div class="card shadow-sm mb-4" data-testid="revenue-month" data-controller="plain-number-chart">
         <div class="card-body p-3">
             <div class="d-flex align-items-center justify-content-between mb-2">
                 <a class="btn btn-sm btn-icon btn-outline-secondary" href="{{ path('admin_revenue', {period: period.value, month: previous_month|date('Y-m')}) }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
@@ -175,7 +174,7 @@
         </div>
     </div>
 
-    <div class="row g-3 mb-4" data-testid="revenue-months">
+    <div class="row g-3 mb-4" data-testid="revenue-months" data-controller="plain-number-chart">
         {% for chart in [
             {title: 'MRR (CZK)', help: 'At each month\'s end, every paying subscription (also the ones that won\'t renew - the card leaves them out), at today\'s prices and rates', chart: mrr_chart},
             {title: 'Paying subscribers', help: 'At each month\'s end, also the ones that won\'t renew (the card counts them apart); trials not counted', chart: active_chart},

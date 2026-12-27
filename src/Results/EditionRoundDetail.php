@@ -84,9 +84,10 @@ readonly final class EditionRoundDetail
     }
 
     /**
-     * Whether a time added to the round says its day: only when that is another day than the round's own, which the page
-     * says above the list. The day before and the day after are the same day somewhere else in the world. What is known
-     * only to a month or a year, and any time of a round whose day is not known, is always said.
+     * Whether a time added to the round says its day where the page says the round's day above the list
+     * (round_results/_player_times.html.twig): only when it is another day. The day before and the day after are the
+     * same day somewhere else in the world. What is known only to a month or a year, and any time of a round whose day
+     * is not known, is always said.
      */
     public function saysDayOf(RoundResult $result): bool
     {

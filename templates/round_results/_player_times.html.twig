@@ -3,7 +3,8 @@
     results (imported from their results sheet), the official ones: with their places, the cup for the first. Part of
     round_results.html.twig, of round_results/_relay.html.twig, of the event page's "Latest results" and, below a round's
     published official results, of round_results/_official.html.twig. The rows are the list of times
-    (docs/features/list-of-times.md "Results of a round"). Expects the page context plus puzzle and puzzle_results.
+    (docs/features/list-of-times.md "Results of a round"). Expects the page context plus puzzle and puzzle_results;
+    round_day_above (bool, optional): the page says the round's day above the list, its rows do not repeat it.
 #}
 {% set with_rank = page.hasOrganizerResults() %}
 {% set ranked_count = puzzle_results|filter(result => result.rank is not null)|length %}
@@ -35,9 +36,9 @@
                         <span class="times-fact">{{ include('_unfinished_result_ppm.html.twig', {placed: result.piecesPlaced, limit_seconds: result.placedInSeconds, people: result.players|length, kept_going: result.keptGoingSeconds is not null}, with_context = false) }}</span>
                     {%- endif -%}
                 {%- endif -%}
-                {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days,
-                    and only one of another day than the round's says it (EditionRoundDetail::saysDayOf()) -#}
-                {%- if event.isOnline and round.saysDayOf(result) %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>{% endif -%}
+                {#- An in-person round happens on its own date - only an online round solved at home and sent later has results of different days.
+                    Where the page says the round's day above the list, only a time of another day says it (EditionRoundDetail::saysDayOf()) -#}
+                {%- if event.isOnline and result.finishedAt is not null and (not round_day_above|default(false) or round.saysDayOf(result)) %}<time class="times-fact" datetime="{{ result_date_machine(result.finishedAt, result.datePrecision) }}">{{ result_date(result.finishedAt, result.datePrecision, 'compact') }}</time>{% endif -%}
             {%- endset -%}
             {#- As in the official results (official_results/_result.html.twig): the words are left to screen readers in a narrow list -#}
             {%- set pieces -%}

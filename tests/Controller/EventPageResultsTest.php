@@ -142,6 +142,25 @@ final class EventPageResultsTest extends WebTestCase
     }
 
     /**
+     * Nothing above "Latest results" says the round's day, so its rows keep theirs; the round's page says it at the top
+     */
+    public function testLatestResultsKeepTheDayTheRoundsPageLeavesOut(): void
+    {
+        $browser = self::createClient();
+        $day = 'time.times-fact';
+
+        foreach ([self::SEASON_ONE_URL, '/en/series/moonlight-sprint-league'] as $url) {
+            $rows = $this->get($browser, $url)->filter('[data-results-preview] [data-round-result-status]');
+            self::assertGreaterThan(0, $rows->count());
+            self::assertSameSize($rows, $rows->filter($day), $url);
+        }
+
+        $rows = $this->get($browser, self::SEASON_ONE_URL . '/results/sprint-1')->filter('[data-round-result-status]');
+        self::assertGreaterThan(0, $rows->count());
+        self::assertCount(0, $rows->filter($day));
+    }
+
+    /**
      * One solid button on the page: the header's, or without one there "Final standings"
      */
     public function testFinalStandingsAreSolidOnlyWhereTheHeaderHasNoSolidButton(): void

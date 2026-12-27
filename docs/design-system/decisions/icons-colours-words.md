@@ -89,6 +89,20 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
+### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.3.1)
+
+- **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the
+  bar. The picture on Me has a coral ring when it is selected.
+- **Why this one:** Jan: the bar had grey in it, and too much of being nice was given up for contrast. Ours: one brand colour
+  instead of a grey that is not ours; the line keeps the shape of the marker over warm pictures, where the pale coral alone
+  melts into the bar.
+- **Turned down:** the pale coral without a line (see above); the system's full glass, because over a dark photo the words cannot be
+  read; the grey marker with the hard border, for everybody.
+- **Use something else when:** the phone has Increase Contrast or Reduce Transparency on: then the hard border and the whiter bar stay. They
+  were made for a player who sees badly, and those switches tell us who needs them.
+- **Android** keeps its bar: Jan likes it. Numbers and how it is made:
+  [native-chrome.md](../../features/mobile-apps/native-chrome.md) "Tab bar look".
+
 ### The panel around a picture you share (27 December, being built)
 
 - **What:** its coral words, pale coral, greys, green ticks and the dim behind "straighten" are the shared ones. The month's carousel has the same panel.

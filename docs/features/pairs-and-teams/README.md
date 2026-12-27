@@ -1,6 +1,6 @@
 # Pairs & teams
 
-**Status: LIVE since 2026-09-20** (phases 1–4 of [`implementation-plan.md`](implementation-plan.md), history backfilled on production, all 6 locales). The add-form picker is public; `PAIRS_TEAMS_PICKER_PUBLIC=0` is the kill switch back to the old rows (`docs/features/feature_flags.md`).
+**Status: LIVE since 2026-09-20** (phases 1–4 of [`implementation-plan.md`](implementation-plan.md), history backfilled on production, all 6 locales). The add-form picker is the only way to say who solved it: its switch and the old co-puzzler rows were removed 2026-12-27 (`docs/features/feature_flags.md`).
 
 Turns the people a time was solved with into a first-class thing: every pair / team result belongs to a
 `puzzling_team` row, the add-time form gets a fast picker built on it, players get a "Pairs & teams" page,

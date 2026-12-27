@@ -528,11 +528,7 @@ loading_place:
   "not_in_list": "(リストにありません)"
   "choose_manufacturer": "リストからメーカーを選択"
   "time_from_stopwatch": "ストップウォッチからのタイム"
-  "add_puzzler": "グループ協力者を追加"
-  "group_puzzling": "ペア/グループでパズル"
   "competition_result": "大会結果"
-  "teamplayer": "協力者"
-  "player_code_info": "フォロー中の人から選択するか、プレイヤーのコード（#で始まる）を入力してください。パズラーがmyspeedpuzzling.comにアカウントを持っていない場合は、名前を入力してください。"
   "mode":
     "speed_puzzling": "スピードパズリング"
     "relax": "リラックス（タイムなし）"

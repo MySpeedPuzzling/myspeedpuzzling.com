@@ -41,7 +41,6 @@ use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
-use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
@@ -106,7 +105,6 @@ final class PuzzleAddController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetStopwatch $getStopwatch,
         readonly private TranslatorInterface $translator,
-        readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
         readonly private LoggerInterface $logger,
         readonly private GetPlayerCollections $getPlayerCollections,
@@ -855,10 +853,6 @@ final class PuzzleAddController extends AbstractController
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
-            'filled_group_players' => $groupPlayers,
-            // Only the old co-puzzler rows list favorites up front; the picker fetches its suggestions on demand
-            'favorite_players' => $this->coPuzzlerPicker->isEnabled() ? [] : $this->getFavoritePlayers->forPlayerId($userProfile->playerId),
-            'copuzzler_picker_enabled' => $this->coPuzzlerPicker->isEnabled(),
             'copuzzler_picker' => $this->coPuzzlerPicker->formState($groupPlayers),
             'filled_team_name' => $teamName,
             'hide_new_puzzle' => $data->puzzle === null || trim($data->puzzle) === '' || Uuid::isValid($data->puzzle) || $data->brand === null,

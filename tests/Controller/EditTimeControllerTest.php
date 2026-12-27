@@ -523,15 +523,21 @@ final class EditTimeControllerTest extends WebTestCase
 
         $submission = $this->submission($crawler, CompetitionSeriesFixture::EDITION_OFFLINE_1);
 
-        $browser->request('POST', self::EDIT_URL, [
+        $crawler = $browser->request('POST', self::EDIT_URL, [
             'edit_puzzle_solving_time_form' => $submission,
-            'group_players' => [''],
+            'group_players' => ['Anna', ''],
         ], [], [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form[name="edit_puzzle_solving_time_form"]', 'One of the puzzlers is empty');
+        // What a tab still open with the old rows (gone since 2026-12-27) typed stays, without the empty row
+        self::assertSame(
+            ['Anna'],
+            $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): null|string => $input->attr('value')),
+        );
+        self::assertSame($submission['timeMinutes'], $crawler->filter('input[name="edit_puzzle_solving_time_form[timeMinutes]"]')->attr('value'));
         self::assertNull($this->linkedCompetitionId($database));
     }
 

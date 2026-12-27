@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -25,37 +24,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CoPuzzlerPickerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
-    public function testWhileTheFlagIsOffOnlyAdminsGetThePicker(): void
-    {
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', false);
-
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        $browser->request('GET', '/en/puzzle-add');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('[data-controller="copuzzler-picker"]');
-        $this->assertSelectorExists('#puzzler-input-template');
-
-        self::ensureKernelShutdown();
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $browser->request('GET', '/en/puzzle-add');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorExists('[data-controller="copuzzler-picker"]');
-        $this->assertSelectorNotExists('#puzzler-input-template');
-    }
 
     public function testFreshFormIsSoloWithNothingSelected(): void
     {
@@ -90,28 +59,29 @@ final class CoPuzzlerPickerTest extends WebTestCase
         self::assertSelectorExists('[data-testid="copuzzler-third"] .question-no[data-bs-dismiss="modal"]');
     }
 
+    /**
+     * The picker asks for its suggestions only once somebody says they did not puzzle alone, and there are no chips yet
+     */
     public function testSoloFormCostsNoQueryForThePicker(): void
     {
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', false);
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
-        // The first request of a visit also stores the player's locale - count the second one
-        $browser->request('GET', '/en/puzzle-add');
-        $this->startCountingQueries($browser);
-        $browser->request('GET', '/en/puzzle-add');
-        $this->assertResponseIsSuccessful();
-        $withOldRows = $this->queryCount($browser);
-
-        self::ensureKernelShutdown();
         $browser = self::pickerClient(PlayerFixture::PLAYER_WITH_STRIPE);
-        $browser->request('GET', '/en/puzzle-add');
-        $this->startCountingQueries($browser);
-        $browser->request('GET', '/en/puzzle-add');
+        $chips = 'LOWER(player.code) IN';
+        $suggestions = 'INNER JOIN puzzling_team team ON team.id = me.team_id';
+        $ranWith = function (string $method, string $url, array $parameters = []) use ($browser, $chips, $suggestions): array {
+            $this->startCountingQueries($browser);
+            $browser->request($method, $url, $parameters);
+            $sql = implode("\n", $this->executedSql($browser));
+
+            return [str_contains($sql, $chips), str_contains($sql, $suggestions)];
+        };
+
+        self::assertSame([false, false], $ranWith('GET', '/en/puzzle-add'));
         $this->assertResponseIsSuccessful();
 
-        // The old rows listed the player's favorites on every render; the picker asks for its
-        // suggestions only once somebody says they did not puzzle alone
-        self::assertSame($withOldRows - 1, $this->queryCount($browser));
+        // The same words are there as soon as there is somebody to show, or to suggest
+        $form = $this->formData($browser->getCrawler(), puzzle: null);
+        self::assertSame([true, false], $ranWith('POST', '/en/puzzle-add', ['puzzle_add_form' => $form, 'group_players' => ['#ADMIN']]));
+        self::assertSame([false, true], $ranWith('GET', '/en/my-co-puzzlers.json'));
     }
 
     public function testSubmittedGroupAndTeamNameComeBackAfterAValidationError(): void
@@ -141,6 +111,38 @@ final class CoPuzzlerPickerTest extends WebTestCase
         self::assertSame([false, true], array_column($initial['chips'], 'guest'));
         self::assertSame(PlayerFixture::PLAYER_ADMIN, $initial['chips'][0]['key']);
         self::assertNull($initial['tracker']);
+    }
+
+    /**
+     * A tab still open with the old rows (gone since 2026-12-27) sends the same field: "#CODE" of a player picked from the
+     * list or typed by hand, a name for somebody without an account - and no `team_name` at all
+     */
+    public function testAFormOfTheOldRowsStillSavesItsCoPuzzlers(): void
+    {
+        $browser = self::pickerClient(PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->requestAddForm($browser);
+
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $this->formData($crawler, puzzle: PuzzleFixture::PUZZLE_1500_01),
+            'group_players' => ['#ADMIN', '#player1', 'Babička Marie'],
+        ]);
+
+        $this->assertResponseRedirects();
+
+        $people = self::getContainer()->get(Connection::class)->fetchFirstColumn(
+            <<<SQL
+SELECT COALESCE(member.player_id::text, member.guest_name)
+FROM puzzle_solving_time time
+INNER JOIN puzzling_team_member member ON member.team_id = time.puzzling_team_id
+WHERE time.player_id = :playerId AND time.puzzle_id = :puzzleId AND time.puzzlers_count = 4
+SQL,
+            ['playerId' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzleId' => PuzzleFixture::PUZZLE_1500_01],
+        );
+
+        self::assertEqualsCanonicalizing(
+            [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR, 'Babička Marie'],
+            $people,
+        );
     }
 
     public function testTeamNameIsSavedWithTheTime(): void
@@ -437,8 +439,6 @@ SQL,
 
     private function pickerClient(string $playerId): KernelBrowser
     {
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', true);
-
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $playerId);
 

@@ -36,8 +36,6 @@ return App::config([
             // The apps' native top bar layout (docs/features/mobile-apps/native-chrome.md "Top bar"): 1, 2 or 3,
             // default 1 - switching is an env change, no release (the shells draw whichever layout the page sends)
             'native_top_bar_variant' => '%nativeTopBarVariant%',
-            // Pairs & teams picker rollout - see docs/features/feature_flags.md
-            'pairs_teams_picker_public' => '%pairsTeamsPickerPublic%',
             // Background photo uploads (kill switch) - see docs/features/feature_flags.md
             'direct_photo_uploads' => '%directPhotoUploads%',
             // Photos of the player's own copy (docs/features/collections/home-collection/) - see docs/features/feature_flags.md

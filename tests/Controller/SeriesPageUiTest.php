@@ -134,7 +134,8 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertSame('6 editions', trim($facts->filter('[data-series-fact="editions"]')->text()));
         self::assertSame('3 upcoming dates', trim($facts->filter('[data-series-fact="coming"]')->text()));
         self::assertStringStartsWith('since ', trim($facts->filter('[data-series-fact="since"]')->text()));
-        self::assertStringStartsWith('next ', trim($facts->filter('[data-series-fact="next"]')->text()));
+        // The next date stands on the Next card alone
+        self::assertCount(0, $facts->filter('[data-series-fact="next"]'));
         // No "how often"
         self::assertStringNotContainsString('about', $facts->text());
 
@@ -142,6 +143,7 @@ final class SeriesPageUiTest extends WebTestCase
         self::assertSame('About', trim($side->filter('h2')->text()));
         self::assertSame('Editions', trim($side->filter('dt')->first()->text()));
         self::assertSame('6', trim($side->filter('dd')->first()->text()));
+        self::assertNotContains('Next', $side->filter('dt')->each(static fn (Crawler $name): string => trim($name->text())));
     }
 
     public function testALongSpanRunningNowIsOngoingWithRunsUntil(): void
@@ -244,6 +246,28 @@ final class SeriesPageUiTest extends WebTestCase
         $crawler = $this->page(self::createClient(), self::SPRINT);
 
         self::assertCount(1, $crawler->filter('.ev-detail[data-controller="event-local-time"]'));
+    }
+
+    public function testANextDateFarAwayStandsInTheTileAloneWithTheYearOnlyWhenItIsAnotherOne(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        /** @var Connection $connection */
+        $connection = $browser->getContainer()->get(Connection::class);
+        $year = (int) EventsPageFixture::builtOn($connection)->format('Y') + 1;
+        $clock = new MockClock(sprintf('%d-03-01 12:00', $year));
+        self::getContainer()->set(ClockInterface::class, $clock);
+        $moveRound = static fn (string $id, string $startsAt): int|string => $connection->executeStatement('UPDATE competition_round SET starts_at = :startsAt WHERE id = :id', ['startsAt' => $startsAt, 'id' => $id]);
+        $moveRound(EventsPageFixture::ROUND_SPRINT_3, sprintf('%d-05-12 12:00:00', $year));
+        $moveRound(EventsPageFixture::ROUND_SPRINT_4, sprintf('%d-06-12 12:00:00', $year));
+
+        $next = $this->page($browser, self::SPRINT)->filter('[data-series-next]');
+        self::assertSame('12', trim($next->filter('.ev-leaf-day')->text()));
+        self::assertCount(0, $next->filter('.ev-next-when'), 'the tile has the date');
+
+        $clock->modify(sprintf('%d-12-01 12:00', $year - 1));
+        $next = $this->page($browser, self::SPRINT)->filter('[data-series-next]');
+        self::assertSame((string) $year, trim($next->filter('.ev-next-when')->text()));
     }
 
     public function testARunningSessionIsTheNextCardLive(): void

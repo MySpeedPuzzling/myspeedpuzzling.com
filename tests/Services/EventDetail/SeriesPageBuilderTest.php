@@ -52,7 +52,7 @@ final class SeriesPageBuilderTest extends TestCase
         self::assertSame(['Season One · Round 4', 'Season One · Round 5'], self::titles($page->months[0]->rows));
         self::assertSame(3, $page->facts->comingCount);
         self::assertFalse($page->facts->nextIsLive);
-        self::assertSame('2026-06-17', $page->facts->next?->format('Y-m-d'));
+        self::assertSame('2026-06-17', $page->next->row->leaf->from?->format('Y-m-d'));
     }
 
     public function testALiveSessionWinsOverAnUpcomingOneAndLiveRowsComeFirst(): void

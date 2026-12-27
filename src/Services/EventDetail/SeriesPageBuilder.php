@@ -145,7 +145,6 @@ readonly final class SeriesPageBuilder
                 editionCount: count($editionIds),
                 since: $firstDated,
                 comingCount: count($coming),
-                next: $nextItem['occurrence']->startDate ?? null,
                 nextIsLive: $nextItem !== null && $nextItem['status'] === EventOccurrenceStatus::Live,
                 isOnline: $series->isOnline,
                 place: EventRowFactory::place($series->isOnline, $series->location, $series->locationCountryCode, $locale),

@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Value\RegistrationStep;
 
 /**
  * The series page's Next card: the first live session, else the first upcoming one (never a long span). `row.when` is
- * null beyond 30 days - the template then writes the full date.
+ * null beyond 30 days - the leaf says the day, the template adds the year when it is not this one.
  */
 readonly final class SeriesNextCard
 {

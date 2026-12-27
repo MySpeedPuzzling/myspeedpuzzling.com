@@ -169,14 +169,17 @@ final class EventPagesUiTest extends WebTestCase
         self::assertStringContainsString('Online', $facts);
         self::assertStringContainsString('Recurring', $facts);
         self::assertStringContainsString('4 rounds', $facts);
-        // Phones: the next round and how many rounds have results, under the header
-        $strip = $crawler->filter('[data-event-facts]')->text();
-        self::assertStringContainsString('Next ', $strip);
-        self::assertStringContainsString('22:00 Eastern Time', $strip);
-        self::assertStringContainsString('1 round with results', $strip);
-        // The side column: part of the series, the next round
-        self::assertSame('/en/series/moonlight-sprint-league', $crawler->filter('.ev-detail-side a')->first()->attr('href'));
-        self::assertSame('#round-' . EventsPageFixture::ROUND_SPRINT_3, $crawler->filter('.ev-detail-side a[href^="#round-"]')->attr('href'));
+        // Phones: how many rounds have results, and the way to the next round, which stands below the results - without its
+        // date: that stands at the round alone
+        $strip = $crawler->filter('[data-event-facts]');
+        self::assertSame(['Next round: Sprint 3', '1 round with results'], $strip->filter('li')->each(static fn (Crawler $fact): string => trim($fact->text())));
+        self::assertSame('#round-' . EventsPageFixture::ROUND_SPRINT_3, $strip->filter('a')->attr('href'));
+        // The side column: part of the series, the same way to the next round
+        $side = $crawler->filter('.ev-detail-side');
+        self::assertSame('/en/series/moonlight-sprint-league', $side->filter('a')->first()->attr('href'));
+        self::assertSame('Sprint 3', trim($side->filter('a[href="#round-' . EventsPageFixture::ROUND_SPRINT_3 . '"]')->closest('dd')?->text() ?? ''));
+        // The event's time and the visitor's own one stand at the round
+        self::assertCount(1, $crawler->filter('#round-' . EventsPageFixture::ROUND_SPRINT_3 . ' [data-local-time]'));
     }
 
     public function testMultiDayChampionshipInPersonHasALeafPerRoundAndOnlyItsOwnZone(): void
@@ -188,6 +191,9 @@ final class EventPagesUiTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $rounds = $crawler->filter('li.ev-round');
         self::assertCount(3, $rounds);
+        // Its next round is the first one in sight: the date stands there alone, nothing links it from above
+        self::assertCount(0, $crawler->filter('[data-event-facts]'));
+        self::assertCount(0, $crawler->filter('.ev-detail-side a[href^="#round-"]'));
         // Fri-Sun is one session: the weekend's own order, no "Coming up" / "Past" groups
         self::assertSame(
             [EventDetailFixture::ROUND_HILLTOP_FRI],

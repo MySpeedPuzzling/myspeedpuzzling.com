@@ -386,6 +386,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   person, going or following: the words beside the date say it.
 - **Turned down:** a row like the others with a coral date: solid coral, close to the solid coral button.
 
+### The next date once (`ndate`, 27 December, live)
+
+- **What:** on the page of an event and of a series the next date stands once: at its round, or on the card "Next". The grey line on
+  a phone and the box beside it on a computer no longer repeat it. "Live now" and "5 rounds with results" stay in the line. The
+  name of the next round stays as a link while that round is not the first one in sight. The card "Next" has the date in its tile
+  alone: under it stand the days left, or the year when it is another one.
+- **The problem:** the same date three times on one screen: under the name, in the grey line, at the first round.
+- **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
+
 ### The buttons at the top of an event (27 December, a tidying up, no pick)
 
 - **What:** the ways to take part come first, Share and ⋯ stand together at the end of a series, an edition and an event. On a phone

@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\CompetitionReference;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
+use SpeedPuzzling\Web\Results\EventDetail\EventPageResults;
+use SpeedPuzzling\Web\Results\EventDetail\RoundResultsPreview;
 use SpeedPuzzling\Web\Results\EventDetail\RoundsTimeline;
 use SpeedPuzzling\Web\Results\EventDetail\TimelineRound;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
@@ -131,6 +133,31 @@ final class RoundsTimelineBuilderTest extends TestCase
         self::assertSame('r4', $timeline->nextRoundId);
         self::assertSame(['r1', 'r2'], self::ids($timeline->foldedRounds()));
         self::assertSame(['r3', 'r4', 'r5'], self::ids($timeline->shownRounds()));
+    }
+
+    public function testTheNextRoundIsLinkedOnlyWhileItIsNotTheFirstOneInSight(): void
+    {
+        $ahead = [self::round('r2', '2026-06-13 10:00'), self::round('r3', '2026-06-14 10:00')];
+        $notStarted = $this->build($ahead);
+        self::assertSame('r2', $notStarted->nextRound()?->round->id);
+        self::assertNull($notStarted->nextRoundFurtherDown(null), 'its row is the first of the list');
+
+        // The day runs: the rounds before it stand above it
+        $day = $this->build([self::round('r1', '2026-06-10 08:00'), self::round('r2', '2026-06-10 16:00')]);
+        self::assertSame('r2', $day->nextRoundFurtherDown(null)?->round->id);
+
+        // Rounds on separate dates: "Coming up" is first - unless the results stand above the rounds
+        $season = $this->build([self::round('r1', '2026-05-13 22:00'), self::round('r2', '2026-06-17 22:00')]);
+        self::assertTrue($season->byDates());
+        self::assertNull($season->nextRoundFurtherDown(null));
+        $puzzle = self::puzzle('p1');
+        $results = new EventPageResults(preview: new RoundResultsPreview('c-1', true, $season->rounds[0]->round, '/results', $puzzle));
+        self::assertSame('r2', $season->nextRoundFurtherDown($results)?->round->id);
+
+        $over = $this->build([self::round('r1', '2026-05-13 22:00')]);
+        self::assertNull($over->nextRound());
+        self::assertNull($over->nextRoundFurtherDown(null));
+        self::assertNull($this->build([])->nextRoundFurtherDown(null));
     }
 
     public function testARunningRoundIsLiveAndCountsAsTheNext(): void

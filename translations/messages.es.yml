@@ -10723,7 +10723,6 @@ participants_sheet_people:
     "editions": "%count% edición|%count% ediciones"
     "since": "desde %date%"
     "coming": "%count% fecha próxima|%count% fechas próximas"
-    "next": "próxima %date%"
     "live_now": "en directo ahora"
   "next": "Próxima fecha"
   "upcoming": "Próximos"
@@ -10756,7 +10755,6 @@ participants_sheet_people:
   "taking_part": "Participación"
   competitors_link: "Participantes"
   "facts":
-    "next": "Próxima %date%"
     "with_results": "%count% ronda con resultados|%count% rondas con resultados"
   "side":
     "next_round": "Próxima ronda"

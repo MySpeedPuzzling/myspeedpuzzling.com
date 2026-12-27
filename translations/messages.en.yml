@@ -1311,7 +1311,6 @@ series_page:
         editions: "%count% edition|%count% editions"
         since: "since %date%"
         coming: "%count% upcoming date|%count% upcoming dates"
-        next: "next %date%"
         live_now: "live now"
     next: "Next"
     upcoming: "Upcoming"
@@ -1346,7 +1345,6 @@ event_rounds:
     taking_part: "Taking part"
     competitors_link: "Competitors"
     facts:
-        next: "Next %date%"
         with_results: "%count% round with results|%count% rounds with results"
     side:
         next_round: "Next round"

@@ -10813,7 +10813,6 @@ participants_sheet_people:
     "editions": "%count% edice|%count% edice|%count% edic"
     "since": "od %date%"
     "coming": "%count% nadcházející termín|%count% nadcházející termíny|%count% nadcházejících termínů"
-    "next": "další %date%"
     "live_now": "právě probíhá"
   "next": "Nejbližší termín"
   "upcoming": "Nadcházející"
@@ -10846,7 +10845,6 @@ participants_sheet_people:
   "taking_part": "Účast"
   competitors_link: "Soutěžící"
   "facts":
-    "next": "Další %date%"
     "with_results": "%count% kolo s výsledky|%count% kola s výsledky|%count% kol s výsledky"
   "side":
     "next_round": "Další kolo"

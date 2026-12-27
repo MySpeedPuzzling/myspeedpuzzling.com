@@ -29,7 +29,7 @@ writes this markup or a look of its own. It carries what the page needs: links, 
   its head, like the two charts on the puzzle page. A `glyph` with a colon is a drawing of `assets/icons`
 
 **Sizes.** Track `ground`, 3px inside. Words only: 40 px high, round ends. With icons: 56 px high, track corners 19px, plate 16px, `meta`
-words, icon 24 px without filling when off. Chosen: `$shadow-chosen` and `ink` words. Android: separate pieces 4px apart, corners 8px inside
+words, icon 24 px without filling when off. In the head of the picture editors words only are 36 px high, so the picture keeps its room. Chosen: `$shadow-chosen` and `ink` words. Android: separate pieces 4px apart, corners 8px inside
 and 20px outside, chosen on `coral-tint`. Always `aria-pressed`, `aria-current` or a radio: the edge alone is too faint.
 
 ## Tabs

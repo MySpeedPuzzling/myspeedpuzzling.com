@@ -89,6 +89,16 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
+### The panel around a picture you share (27 December, being built)
+
+- **What:** its coral words, pale coral, greys, green ticks and the dim behind "straighten" are the shared ones. The month's carousel has the same panel.
+- **Why this one:** ours: the panel is a page like any other, a word there is as readable as elsewhere. Jan said yes to it, his own reason is
+  not recorded.
+- **"Story / Post / Square" is the shared switch now**, as every choice of one of a few (`chos`): it was a left-over with a look of its
+  own. It is 4 px lower than elsewhere, so the picture keeps its size and place. On a phone from 360 to 389 px the words
+  have 10 px beside them instead of 14: in Czech, the longest language, the undo arrow stood partly outside a 360 px screen.
+- **Not touched:** the picture itself, its letters and colours. People post it, and an older one beside a newer one must look the same.
+
 ### White words on coral, and on the tier colours (`tierw`, 22 and 25 December, live)
 
 - **What:** both stay white.

@@ -240,7 +240,8 @@ before.
   name and short name (publicly visible organizations), the place.
 - **Order** (one SQL `ORDER BY`): live (a live one-time event, or a series with a live edition) → undated one-time
   events ("perpetual") → recent past, newest first (a series by its latest past edition's day) → upcoming, soonest
-  first → series without any dated edition. TomSelect `maxOptions: null` stays.
+  first → series without any dated edition. The same order while somebody types (since 2026-12-27): TomSelect only says
+  whether a row matches, its score of the words does not sort. TomSelect `maxOptions: null` stays.
 - **Include-current** (edit form): the time's current one-time event, its series pick (`series:<uuid>`) or its linked
   edition (`edition:<uuid>`, under its series' optgroup) is offered even when it is no longer public.
 
@@ -739,8 +740,8 @@ and the PR's workstream commits).
   name (with its series' name and shortcut) holds every word as a whole token ranks first - "No. 1" is Jam No. 1, not
   No. 10 or 100; "#160", "LWJ 5" - then the other matches, nearest to today (S1) / the solve day (short list)
   (`SeriesEditionSearch`; S1 in SQL: `regexp_split_to_array(…) @> ARRAY[…]`). TomSelect keeps the server's order for
-  fetched editions: each carries the words it was fetched for and gets one equal score below any matching one-time
-  event or series (those come first); an answer to words no longer typed is dropped.
+  fetched editions: each carries the words it was fetched for and gets one equal score below the one of the matching one-time
+  events and series (those come first); an answer to words no longer typed is dropped.
 - **The short list's search finds dates** (B3): each edition's year, month (page language and English) and day with
   the month (`yMMMMd`, `yMMMd`, `MMMM`, `MMM` in both, folded) plus its series' name and shortcut - "March", "2025",
   "Oct", "Oktober" on a German page.

@@ -290,6 +290,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
+### The event list while you type (27 December, being built)
+
+- **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series
+  come after them.
+- **The problem:** as soon as you typed, the shortest names came first, so an event of years ago could stand above the one
+  of last weekend.
+- **Why this one:** ours, asked for by an organiser. You add a result soon after the event.
+- **Lost:** a name that is exactly what you typed can stand lower than a longer one.
+
 ### "1st try" and Unboxed in the add form (24 December, live)
 
 - **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.

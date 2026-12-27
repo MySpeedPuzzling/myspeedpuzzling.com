@@ -738,6 +738,8 @@ td.rank {
 // competition_picker_controller.js optgroup headers)
 .competition-option {
     line-height: 110%;
+    // A name of one long word goes on in the next line instead of out of the list
+    overflow-wrap: anywhere;
 }
 
 // A fixed 48 px slot: tall and wide logos keep the names in one line (a row without a logo keeps its empty .icon)

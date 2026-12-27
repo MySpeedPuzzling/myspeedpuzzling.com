@@ -746,6 +746,43 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame(self::SERIES, self::field($facts, 'sent', 'competition'));
     }
 
+    /**
+     * While somebody types, the server's order stays: live, recent past, upcoming - not the one TomSelect gives the words
+     */
+    public function testTypingKeepsTheServersOrderOfEvents(): void
+    {
+        $option = static fn (string $value, string $name): array => ['value' => $value, 'text' => $name, 'keywords' => $name];
+
+        $facts = $this->scenario([
+            'name' => 'competition-typed',
+            'competitionAnswers' => [
+                ['status' => 200, 'body' => ['options' => [
+                    $option('live', 'The long evening of the big Harbor Cup'),
+                    $option('past', 'Autumn in the Harbor'),
+                    $option('other', 'Hilltop Weekend'),
+                    $option('upcoming', 'Harbor'),
+                ], 'optgroups' => []]],
+                ['status' => 200, 'body' => [
+                    'options' => [[...$option('edition:1', 'Harbor Nights No. 2'), 'optgroup' => 'nights'], [...$option('edition:2', 'Harbor'), 'optgroup' => 'nights']],
+                    'optgroups' => [['value' => 'nights', 'label' => 'Harbor Nights']],
+                ]],
+            ],
+            'waitForListsMs' => 500,
+            'typeCompetition' => 'harbor',
+        ]);
+
+        self::assertSame([
+            'The long evening of the big Harbor Cup',
+            'Autumn in the Harbor',
+            'Harbor',
+            // The dates of a series come after the events and series themselves
+            'Harbor Nights No. 2',
+            'Harbor',
+        ], $facts['competitionRowsTyped']);
+        self::assertSame('The long evening of the big Harbor Cup', $facts['competitionMarked']);
+        self::assertSame('<span><span class="highlight">Harbor</span> Nights</span>', $facts['competitionHeader'], 'one piece in the flex header, else the name falls into columns');
+    }
+
     public function testWithoutTheEventListTheChosenEventStays(): void
     {
         $facts = $this->scenario([

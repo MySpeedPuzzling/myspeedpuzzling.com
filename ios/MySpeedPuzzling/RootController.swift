@@ -23,7 +23,7 @@ final class RootController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .white
+        view.backgroundColor = Palette.page
 
         addChild(content)
         fill(view, with: card)

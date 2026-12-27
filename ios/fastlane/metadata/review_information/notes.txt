@@ -31,4 +31,4 @@ USER-GENERATED CONTENT (1.2)
 
 Marketplace: players offer their own used physical puzzles; payment and shipping happen between them, outside the app.
 
-Permissions: camera only to scan a barcode, take a photo or for an online competition's live camera; microphone only in its live studio and for the sound of a video recorded in the photo picker; Photos only to attach or save a picture.
+Permissions: camera only to scan a barcode, take a photo or in an online competition (live camera, Stage); microphone only there (Lounge, Stage, mic test) and for a video's sound in the photo picker; Photos only to attach or save a picture.

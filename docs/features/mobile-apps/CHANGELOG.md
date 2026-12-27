@@ -13,8 +13,7 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
-  prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
-  Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
+  prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
 - **The same January release:** never a comma between the thousands in what the apps write themselves (both; Jan,
@@ -37,6 +36,10 @@ server's path configuration, which already reaches every installed version.
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The questions for the camera and the microphone name what online competitions use today: the camera for the live video
+  of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
+  retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
+  Before the Canadian online event's tests on 24 Feb *(iOS)* - [venue-parts.md](../online-competitions/venue-parts.md)
 - The player's picture on the Me tab keeps its proportions: a wide or a tall one was pressed into a square, now it fills the
   circle from its middle as in the top bar *(iOS)*
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one

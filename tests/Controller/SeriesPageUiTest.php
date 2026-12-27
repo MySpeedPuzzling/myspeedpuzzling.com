@@ -263,11 +263,12 @@ final class SeriesPageUiTest extends WebTestCase
 
         $next = $this->page($browser, self::SPRINT)->filter('[data-series-next]');
         self::assertSame('12', trim($next->filter('.ev-leaf-day')->text()));
-        self::assertCount(0, $next->filter('.ev-next-when'), 'the tile has the date');
+        self::assertCount(0, $next->filter('.ev-next-when, .ev-next-year'), 'the tile has the date');
 
         $clock->modify(sprintf('%d-12-01 12:00', $year - 1));
         $next = $this->page($browser, self::SPRINT)->filter('[data-series-next]');
-        self::assertSame((string) $year, trim($next->filter('.ev-next-when')->text()));
+        self::assertSame((string) $year, trim($next->filter('.ev-next-meta > .ev-place + .ev-next-year')->text()), 'after the place');
+        self::assertCount(0, $next->filter('.ev-next-when'));
     }
 
     public function testARunningSessionIsTheNextCardLive(): void

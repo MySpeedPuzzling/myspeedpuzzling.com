@@ -151,7 +151,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   under it the place (in person) and the start time in the event's zone - one line of facts; a time that does not fit
   beside a long address goes to the next line as a whole; tags as on the events page.
 - **Next card**: the first live session, else the first upcoming one. A white card: leaf, label "Next", title, place or Online and
-  the time, the countdown (beyond 30 days only the year, when it is not this one: the leaf has the day), "I'm going" / "✓ You're going" / the registration state
+  the time, the countdown (none beyond 30 days: the leaf has the day, the year stands after the place when it is not this one), "I'm going" / "✓ You're going" / the registration state
   and "Registration ↗". It links the edition page (a session: `#round-<id>`).
 - **Ongoing**: spans over 31 days their rounds do not define, while they run (the events page rule) - never "Live",
   never the Next card.

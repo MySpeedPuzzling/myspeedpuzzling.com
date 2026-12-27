@@ -72,8 +72,11 @@ const scenarios = {
     },
     'without a button'() {
         assert.deepEqual(both(({ form }) => form.requestSubmit()), ['submit form true true true no button']);
-        assert.deepEqual(both(({ form }) => form.requestSubmit(null)), ['submit form true true true no button']);
         assert.deepEqual(both(({ form }) => form.requestSubmit(undefined)), ['submit form true true true no button']);
+        // Browsers take null as "no button" too, jsdom refuses it
+        const { form, seen } = page({ without: true });
+        form.requestSubmit(null);
+        assert.deepEqual(seen, ['submit form true true true no button']);
     },
     'with a button: its name, value and address, and no click for anybody'() {
         assert.deepEqual(both(({ form, $ }) => form.requestSubmit($('save'))), ['submit form true true true save how=now -']);

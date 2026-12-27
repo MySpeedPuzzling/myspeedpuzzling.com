@@ -512,13 +512,6 @@ $nav-link-light-hover-color:              $white !default;
 $nav-link-light-active-color:             $white !default;
 $nav-link-transition:                     color .25s ease-in-out, background-color .25s ease-in-out, box-shadow .25s ease-in-out, border-color .25s ease-in-out !default;
 
-// Tabs
-$nav-tabs-border-radius:                  0 !default;
-$nav-tabs-link-hover-border-color:        transparent !default; 
-$nav-tabs-link-active-color:              $gray-900 !default; // as the shared tabs (_tabs.scss): dark words, a coral line
-$nav-tabs-link-active-bg:                 transparent !default;
-$nav-tabs-link-active-border-color:       $primary !default;
-
 // Pills
 $nav-pills-padding-y:                     .675rem !default;
 $nav-pills-font-size:                     $input-btn-font-size !default;

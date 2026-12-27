@@ -2,20 +2,6 @@
 // queue"): moderators going through many cases, mostly on a desktop, at 375 px too. Calm cards, one place for the
 // numbers, the decision at the bottom of every card.
 
-// Two lists in one card (Revenue, admin/revenue/dashboard.html.twig); sister pages have _tabs.html.twig
-.tv-tabs {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  scrollbar-width: thin;
-
-  .nav-link {
-    padding-right: .75rem;
-    padding-left: .75rem;
-  }
-}
-
 // Section titles of a tab ("Puzzles first", "Other times")
 .tv-section-title {
   display: flex;

@@ -11,7 +11,8 @@ use Symfony\Component\Finder\Finder;
 /**
  * DESIGN.md "The Page Title Rule" and "The Tabs Rule": every page is named in one look (`_page_head.html.twig`, or an
  * `<h1 class="page-title">` where the page has no buttons), and sister pages are joined by `_tabs.html.twig`.
- * A template with an own `<h1>` or Bootstrap's `nav-tabs` stands here with its reason. The admin is not checked.
+ * A template with an own `<h1>` stands here with its reason; the admin's titles are not checked. Bootstrap's `nav-tabs` stands
+ * nowhere, in the admin neither.
  */
 final class PageTitleGuardTest extends TestCase
 {
@@ -85,10 +86,17 @@ final class PageTitleGuardTest extends TestCase
         self::assertSame([], self::ownTitles($path), $path . ' builds its own title: use _page_head.html.twig or class="page-title" (DESIGN.md "The Page Title Rule"), or add it to the list with a reason.');
     }
 
-    #[DataProvider('templates')]
-    public function testSisterPagesAreJoinedByTheSharedTabs(string $path): void
+    public function testNoPageBuildsItsOwnTabs(): void
     {
-        self::assertStringNotContainsString('nav-tabs', self::withoutComments($path), $path . ' builds its own tabs: use _tabs.html.twig for sister pages, _seg_switch.html.twig for the same page shown in another way (DESIGN.md "The Tabs Rule").');
+        $own = [];
+
+        foreach ((new Finder())->files()->in(self::TEMPLATES)->name('*.twig')->contains('nav-tabs') as $file) {
+            if (str_contains(self::withoutComments($file->getRelativePathname()), 'nav-tabs')) {
+                $own[] = $file->getRelativePathname();
+            }
+        }
+
+        self::assertSame([], $own, 'Use _tabs.html.twig for sister pages, _seg_switch.html.twig for the same page shown in another way or up to three states of a list, filters/_one_of_few.html.twig for four and more (docs/design-system/switches-and-tabs.md).');
     }
 
     /**
@@ -114,7 +122,7 @@ final class PageTitleGuardTest extends TestCase
      */
     public static function templates(): iterable
     {
-        foreach ((new Finder())->files()->in(self::TEMPLATES)->exclude('admin')->notPath('~^components/Admin/~')->name('*.twig')->contains('~<h1\b|nav-tabs~') as $file) {
+        foreach ((new Finder())->files()->in(self::TEMPLATES)->exclude('admin')->notPath('~^components/Admin/~')->name('*.twig')->contains('~<h1\b~') as $file) {
             yield $file->getRelativePathname() => [$file->getRelativePathname()];
         }
     }

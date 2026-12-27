@@ -5193,6 +5193,7 @@ puzzle_intelligence:
         improvement_title: "Tvoje zlepšení"
         progress_title: "Kvalifikace na úroveň dovedností"
         progress_qualifying: "Puzzle složená alespoň %count% dalšími hráči"
+        tier_soon: "Úroveň dovedností se objeví do 15 minut"
         ranking_opted_out: "Sledování dovedností máš vypnuté."
         private_profile_explanation: "Úrovně dovedností nejsou dostupné pro soukromé profily. Tvoje data stále pomáhají hodnotit obtížnost puzzlí, ale hodnocení vyžaduje veřejný profil pro zachování spravedlivosti systému."
         tiers:
@@ -10854,7 +10855,6 @@ participants_sheet_people:
     "about": "O sérii"
     "editions": "Edice"
     "since": "Od"
-    "next": "Další"
     "following_note": "Další termín této série uvidíš v části „Tvoje události“ na stránce událostí."
 "event_rounds":
   "title": "Kola"
@@ -21951,6 +21951,7 @@ gallery:
         only_me: "Jen já"
         link: "Kdokoli s odkazem"
         chosen: "Jen lidé, které vyberu"
+        chosen_nobody: "Zatím nesdíleno"
         profile: "Na mém profilu"
     visibility_hint:
         link: "Není na tvém profilu ani ve vyhledávání."

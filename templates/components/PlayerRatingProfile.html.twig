@@ -15,12 +15,12 @@
             {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body, level: level}, with_context = false) }}
         {% endfor %}
     {% elseif isOwnProfile and ratingProgress is not null %}
-        {# Not on the ladder yet: how far they are #}
+        {# Not on the ladder yet: how far they are; what is reached has its tick and the number alone, never "63 / 50" #}
         {% set fa_done = ratingProgress.first_attempts >= minFirstAttempts %}
         {% set ts_done = ratingProgress.total_solves >= minTotalSolves %}
         {% set body %}
             {% set fa_name %}<i class="bi bi-{{ fa_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_first_attempts'|trans }}{% endset %}
-            {{ include('_progress.html.twig', {name: fa_name, number: ratingProgress.first_attempts ~ ' / ' ~ minFirstAttempts, percent: ratingProgress.first_attempts / minFirstAttempts * 100, you: true, class: 'fs-sm ' ~ (ratingProgress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-2')}, with_context = false) }}
+            {{ include('_progress.html.twig', {name: fa_name, number: ratingProgress.first_attempts ~ (fa_done ? '' : ' / ' ~ minFirstAttempts), percent: ratingProgress.first_attempts / minFirstAttempts * 100, you: true, class: 'fs-sm ' ~ (ratingProgress.first_attempts_not_counted_yet > 0 ? 'mb-1' : 'mb-2')}, with_context = false) }}
             {% if ratingProgress.first_attempts_not_counted_yet > 0 %}
                 <small class="d-block text-muted mb-2" title="{{ 'puzzle_intelligence.elo.progress_not_counted_yet_help'|trans }}" data-testid="rating-progress-not-counted-yet">
                     {{ 'puzzle_intelligence.elo.progress_not_counted_yet'|trans({'%count%': ratingProgress.first_attempts_not_counted_yet}) }}
@@ -28,7 +28,7 @@
                 </small>
             {% endif %}
             {% set ts_name %}<i class="bi bi-{{ ts_done ? 'check-circle-fill text-success' : 'x-circle text-muted' }} me-1" aria-hidden="true"></i>{{ 'puzzle_intelligence.elo.progress_total_solves'|trans }}{% endset %}
-            {{ include('_progress.html.twig', {name: ts_name, number: ratingProgress.total_solves ~ ' / ' ~ minTotalSolves, percent: ratingProgress.total_solves / minTotalSolves * 100, you: true, class: 'fs-sm mb-2'}, with_context = false) }}
+            {{ include('_progress.html.twig', {name: ts_name, number: ratingProgress.total_solves ~ (ts_done ? '' : ' / ' ~ minTotalSolves), percent: ratingProgress.total_solves / minTotalSolves * 100, you: true, class: 'fs-sm mb-2'}, with_context = false) }}
             {{ ladder_link }}
         {% endset %}
         {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body, level: level}, with_context = false) }}

@@ -24,6 +24,8 @@ readonly final class GalleryOverview
         public int $items,
         /** The cover finish's cover photo (the picked one, else the first item's) - null for an empty album */
         public null|string $coverPath,
+        /** The people it is shown to while it is "Only people I choose" - null for every other visibility */
+        public null|int $sharedWith,
         /** How many of the asked results are in it already (the "Add to gallery" modal) */
         public int $containsAsked = 0,
     ) {

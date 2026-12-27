@@ -4,7 +4,7 @@
     On the web a token page is never part of a Turbo document that loads GA (`data-turbo="false"`, "As built (G1)").
 
     Variables: galleries (list<SharedGalleryOverview>), show_owner (bool: "by <owner>" under the title), owner_view
-    (bool, optional: the owner's own row - an "Only people I choose" album says so)
+    (bool, optional: the owner's own row - an "Only people I choose" album says "Shared with 3")
 #}
 <div class="row g-3" data-testid="gallery-cards">
     {% for gallery in galleries %}
@@ -24,7 +24,7 @@
                     {% endif %}
                     <span class="d-block fs-sm text-muted">{{ 'gallery.page.photos'|trans({'%count%': gallery.photos}) }}</span>
                     {% if owner_view|default(false) and gallery.visibility.value == 'chosen' %}
-                        {{ include('_label.html.twig', {icon: 'shared', label: 'gallery.visibility.chosen'|trans, class: 'mt-1'}, with_context = false) }}
+                        {{ include('_label.html.twig', {icon: 'shared', label: gallery.sharedWith > 0 ? 'collection_sharing.pill'|trans({'%count%': gallery.sharedWith}) : 'gallery.visibility.chosen_nobody'|trans, class: 'mt-1'}, with_context = false) }}
                     {% endif %}
                 </span>
             </a>

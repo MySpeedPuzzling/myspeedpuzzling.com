@@ -1,7 +1,7 @@
 {#
     The series page's facts as a strip under the header on phones (owner: workstream A; hidden from 992 px, where the side
-    column has them): editions · since · coming · "live now". Never the next date - it stands on the Next card. No "how
-    often" (detail-pages-plan.md, Answers 3). Nothing for a series without editions. Variables: page (SeriesPage)
+    column has them): editions · since · coming. Never the next date - it stands on the Next card, and so does "Live now":
+    the strip says it only when there is no such card. No "how often" (detail-pages-plan.md, Answers 3). Nothing for a series without editions. Variables: page (SeriesPage)
 #}
 {% set facts = page.facts %}
 {% if facts.editionCount > 0 %}
@@ -9,7 +9,7 @@
         <li data-series-fact="editions">{{ 'series_page.facts.editions'|trans({'%count%': facts.editionCount}) }}</li>
         {% if facts.since %}<li data-series-fact="since">{{ 'series_page.facts.since'|trans({'%date%': facts.since|events_date('yMMM')}) }}</li>{% endif %}
         {% if facts.comingCount > 0 %}<li data-series-fact="coming">{{ 'series_page.facts.coming'|trans({'%count%': facts.comingCount}) }}</li>{% endif %}
-        {% if facts.nextIsLive %}
+        {% if facts.nextIsLive and not (page.next and page.next.row.when.live|default(false)) %}
             <li data-series-fact="next" class="ev-series-fact-live"><span class="live-dot" aria-hidden="true"></span>{{ 'series_page.facts.live_now'|trans }}</li>
         {% endif %}
     </ul>

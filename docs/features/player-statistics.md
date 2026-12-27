@@ -78,6 +78,8 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   in a period without a puzzle; as a component of its own Live leaves it alone when the period changes. The lock's list names
   the average time and the skill tier.
 - Out of the rankings or private: only the owner sees the two cards, with the reason. Not on the ladder: no card for others.
+- With 10 counting puzzles and no tier yet the tier's card has no bar, only "… shows up within 15 minutes": the puzzles are counted
+  live, the tier comes with the batch.
 - A player without any result has no such part. Cost: 5 statements for a member (chart 2, tier 2, rating 1), 1 for everybody
   else (`PlayerProfileQueryBudgetTest::testTheStatisticsCost`).
 

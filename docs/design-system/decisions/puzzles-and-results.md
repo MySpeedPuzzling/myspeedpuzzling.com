@@ -392,6 +392,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   finds nine rows. **Lost:** on the Calendar such a result is found only by choosing its day; it stays on Results.
 - **A small row, not the table of Results:** ours. The column beside the month's statistics is too narrow for the table, and a chosen
   day had this row already.
+- **A month without a solve is one line** (27 December): ours. Only "No puzzles in the calendar this month." and the arrows to
+  another month stand there. An empty grid, seven zeros and an empty chart say the same thing four times.
 - **Ten rows at first, directly under the grid:** ours. A tap on "40 solves" must land on them, and on a phone the streak and the
   weekdays stand below the list: with all rows open they were forty rows down.
 - **A chosen day takes the month's place:** ours. One list under the grid, never two.
@@ -481,14 +483,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. The same card as everywhere; it still stands out, because it is bigger than the rows below. Online or in
   person, going or following: the words beside the date say it.
 - **Turned down:** a row like the others with a coral date: solid coral, close to the solid coral button.
+- **While it runs** (27 December) the label is "Live now" alone: ours. "Next" above it was no longer true. On a phone the place and
+  the time take the full width, and the ⋯ stands beside the title only.
 
 ### The next date once (`ndate`, 27 December, live)
 
 - **What:** on the page of an event and of a series the next date stands once: at its round, or on the card "Next". The grey line on
-  a phone and the box beside it on a computer no longer repeat it. "Live now" and "5 rounds with results" stay in the line. The
+  a phone and the box beside it on a computer no longer repeat it. "5 rounds with results" stays in the line. The
   name of the next round stays as a link while that round is not the first one in sight. The card "Next" has the date in its tile
   alone; the year stands after the place when it is another one.
 - **The problem:** the same date three times on one screen: under the name, in the grey line, at the first round.
+- **"Live now"** on a series' page: in the header and on the card, not in the grey line or the box beside it as well (ours, corrected
+  the same day). Once in each part of the page is enough, and the card is the place to act. An event's own page did not change.
 - **Why this one:** ours; reason not recorded. **Lost:** on a long event you go to the round, or tap its name, to see its date.
 
 ### The buttons at the top of an event (27 December, a tidying up, no pick)

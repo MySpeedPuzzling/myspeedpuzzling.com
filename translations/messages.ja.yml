@@ -5174,6 +5174,7 @@ puzzle_intelligence:
         improvement_title: "あなたの上達"
         progress_title: "スキルティアの資格"
         progress_qualifying: "%count%人以上の他のパズラーが完成したパズル"
+        tier_soon: "スキルティアは15分以内に表示されます"
         ranking_opted_out: "スキル追跡からオプトアウトしています。"
         private_profile_explanation: "スキルティアはプライベートプロフィールでは利用できません。あなたの完成データはパズル難易度の評価に貢献しますが、ランキングには公開プロフィールが必要です。"
         tiers:
@@ -10753,7 +10754,6 @@ participants_sheet_people:
     "about": "シリーズについて"
     "editions": "エディション"
     "since": "開始"
-    "next": "次回"
     "following_note": "このシリーズの次回日程は、イベントページの「あなたのイベント」に表示されます。"
 "event_rounds":
   "title": "ラウンド"
@@ -21944,6 +21944,7 @@ gallery:
         only_me: "自分のみ"
         link: "リンクを知っている人"
         chosen: "選んだ人だけ"
+        chosen_nobody: "まだ誰とも共有していません"
         profile: "プロフィールに表示"
     visibility_hint:
         link: "プロフィールにも検索にも表示されません。"

@@ -363,6 +363,8 @@ final class PuzzleAddFormType extends AbstractType
             'label' => 'collections.form.who_sees',
             'required' => false,
             'empty_data' => CollectionVisibility::Private->value,
+            // "Only me" is chosen beforehand and saved when it is left empty: never "optional"
+            'field_mark' => FieldMark::None,
             'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);
 

@@ -5255,6 +5255,7 @@ puzzle_intelligence:
         improvement_title: "Votre progression"
         progress_title: "Qualification au niveau de compétence"
         progress_qualifying: "Puzzles résolus par au moins %count% autres puzzleurs"
+        tier_soon: "Le niveau de compétence s'affichera d'ici 15 minutes"
         ranking_opted_out: "Vous avez désactivé le suivi des compétences."
         private_profile_explanation: "Les niveaux de compétence ne sont pas disponibles pour les profils privés. Vos données de résolution contribuent toujours à la notation de difficulté des puzzles, mais les classements nécessitent un profil public pour maintenir l'équité du système."
         tiers:
@@ -10846,7 +10847,6 @@ participants_sheet_people:
     "about": "À propos de la série"
     "editions": "Éditions"
     "since": "Depuis"
-    "next": "Prochaine"
     "following_note": "Vous verrez la prochaine date de cette série dans « Vos événements » sur la page des événements."
 "event_rounds":
   "title": "Manches"
@@ -21948,6 +21948,7 @@ gallery:
         only_me: "Moi seulement"
         link: "Toute personne ayant le lien"
         chosen: "Seulement les personnes que je choisis"
+        chosen_nobody: "Pas encore partagée"
         profile: "Sur mon profil"
     visibility_hint:
         link: "Ni sur votre profil, ni dans la recherche."

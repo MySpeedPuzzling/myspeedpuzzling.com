@@ -5184,6 +5184,7 @@ puzzle_intelligence:
         improvement_title: "Deine Verbesserung"
         progress_title: "Skill-Stufen-Qualifikation"
         progress_qualifying: "Puzzles, die von mindestens %count% anderen Puzzlern gelöst wurden"
+        tier_soon: "Die Skill-Stufe erscheint innerhalb von 15 Minuten"
         ranking_opted_out: "Du hast dich vom Skill-Tracking abgemeldet."
         private_profile_explanation: "Skill-Stufen sind für private Profile nicht verfügbar. Deine Lösungsdaten helfen weiterhin bei der Bewertung der Puzzle-Schwierigkeit, aber Rankings erfordern ein öffentliches Profil, um das System fair zu halten."
         tiers:
@@ -10762,7 +10763,6 @@ participants_sheet_people:
     "about": "Über die Serie"
     "editions": "Ausgaben"
     "since": "Seit"
-    "next": "Nächster Termin"
     "following_note": "Den nächsten Termin dieser Serie siehst du unter „Deine Veranstaltungen“ auf der Veranstaltungsseite."
 "event_rounds":
   "title": "Runden"
@@ -21952,6 +21952,7 @@ gallery:
         only_me: "Nur ich"
         link: "Alle mit dem Link"
         chosen: "Nur Personen, die ich auswähle"
+        chosen_nobody: "Noch nicht geteilt"
         profile: "Auf meinem Profil"
     visibility_hint:
         link: "Nicht auf deinem Profil, nicht in der Suche."

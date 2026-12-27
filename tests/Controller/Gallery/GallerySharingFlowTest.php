@@ -50,6 +50,12 @@ final class GallerySharingFlowTest extends WebTestCase
         $sharing = $browser->followRedirect();
         self::assertNoStore($browser);
         self::assertCount(1, $sharing->filter('[data-testid="gallery-sharing-empty"]'));
+        $ownLabels = fn (): array => [
+            trim($this->page($browser, '/en/my-galleries')->filter('[data-testid="my-galleries-gallery"] .label-pill')->text()),
+            trim($this->page($browser, '/en/player-profile/' . self::JOHN . '/galleries')->filter('[data-testid="gallery-card"] .label-pill')->text()),
+            trim($this->page($browser, '/en/player-profile/' . self::JOHN)->filter('[data-testid="profile-gallery-sharing"]')->text()),
+        ];
+        self::assertSame(array_fill(0, 3, 'Shared with nobody yet'), $ownLabels(), 'nobody chosen yet');
 
         // Add Michael with the player picker
         $form = $sharing->filter('[data-testid="gallery-sharing-submit"]')->form();
@@ -60,7 +66,9 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertCount(1, $sharing->filter('[data-testid="gallery-sharing-person"]'));
         self::assertCount(0, $sharing->filter('[data-testid="gallery-sharing-wont-see"]'), 'A public owner: everybody chosen opens it');
         $token = $this->shareToken($album);
-        self::assertStringNotContainsString($token, (string) $browser->getResponse()->getContent(), 'The token is nowhere on the owner\'s pages but the link');
+        $sharingPage = (string) $browser->getResponse()->getContent();
+        self::assertSame(array_fill(0, 3, 'Shared with 1'), $ownLabels());
+        self::assertStringNotContainsString($token, $sharingPage, 'The token is nowhere on the owner\'s pages but the link');
 
         // Michael: "Shared with you", the gallery page, the owner's profile row - never kept by a shared cache
         TestingLogin::asPlayer($browser, self::MICHAEL);
@@ -69,6 +77,13 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertCount(1, $shared);
         self::assertSame('/en/gallery/' . $token, $shared->attr('href'));
         self::assertSame('false', $shared->attr('data-turbo'));
+        self::assertCount(0, $shared->filter('.label-pill'), 'how many others were chosen is the owner\'s to know');
+        foreach (['', '/galleries'] as $page) {
+            $card = $this->page($browser, '/en/player-profile/' . self::JOHN . $page)->filter('[data-testid="profile-gallery"], [data-testid="gallery-card"]');
+            self::assertCount(1, $card);
+            self::assertDoesNotMatchRegularExpression('/Shared with/', $card->text());
+        }
+        $this->page($browser, '/en/my-galleries');
         self::assertNoStore($browser);
         $this->page($browser, '/en/gallery/' . $token);
         self::assertStringContainsString('players/' . self::JOHN . '/eight-cover.jpg', (string) $browser->getResponse()->getContent());

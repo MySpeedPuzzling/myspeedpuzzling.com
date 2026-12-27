@@ -606,7 +606,7 @@ Every state change is a POST; `StateChangingGetRoutesTest` stays green. The sing
 
 - **Profile** (`player_profile.html.twig`, right under the photo row at lines 170-181, before the tabs):
   - "Galleries · N · See all": a horizontal strip of gallery cards (cover, title, count), shown for `profile` galleries visible to the viewer and `chosen` galleries naming the viewer.
-  - The owner additionally sees their own row with "New gallery" and "My galleries".
+  - The owner additionally sees their own row with "New gallery" and "My galleries". A `chosen` gallery reads "Shared with 3" there and on its cards, "Shared with nobody yet" without anybody; `GalleryOverview::$sharedWith` is null for every other viewer.
   - The owner's photo row gains **"Share my photos"** (→ `photo_wall`) when it has photos (A); the header keeps "Share profile".
   - A private owner's own profile shows the galleries row to themselves, so they can reach and share galleries even though the photo row stays hidden for them today.
 - **`my_galleries`**: the photo wall as the first card ("My photos · Shared by link / Not shared"), the player's galleries, and "Shared with you".

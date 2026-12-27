@@ -84,6 +84,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours: a bar alone is a guess. "Full" is a word, not a colour.
 - **Turned down:** a ring (long numbers don't fit, two rings are hard to compare); small blocks (playful, but two near
   numbers look the same).
+- **Never more than what is needed** (27 December): ours. With enough puzzles and no skill tier yet the card read "11 / 10". The
+  number is counted at once, the tier only every 15 minutes, so the number is not the reason any more. The card then says "The
+  skill tier shows up within 15 minutes", without a bar.
+  In the MSP Rating card a condition that is reached has its tick and the number alone, "63" and not "63 / 50".
 
 ## What is locked, and who is hidden
 

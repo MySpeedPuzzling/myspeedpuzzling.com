@@ -1,6 +1,6 @@
 {#
-    The series page's side column from 992 px (owner: workstream A): "About" - editions, since, "Live now", place or
-    Online, website - and, for a follower, where the next date shows up. Never the next date - it stands on the Next card.
+    The series page's side column from 992 px (owner: workstream A): "About" - editions, since, place or Online,
+    website - and, for a follower, where the next date shows up. Never the next date nor "Live now" - the Next card has both.
     The phones' facts strip says the same in one line.
     Variables: page (SeriesPage), series
 #}
@@ -11,9 +11,6 @@
         <dl class="ev-side-facts">
             <dt>{{ 'series_page.side.editions'|trans }}</dt><dd>{{ facts.editionCount }}</dd>
             {% if facts.since %}<dt>{{ 'series_page.side.since'|trans }}</dt><dd>{{ facts.since|events_date('yMMMM') }}</dd>{% endif %}
-            {% if facts.nextIsLive %}
-                <dt>{{ 'series_page.side.next'|trans }}</dt><dd class="ev-series-fact-live">{{ include('event_parts/_live.html.twig') }}</dd>
-            {% endif %}
             {% set place = include('event_parts/_place.html.twig', {place: facts.place})|trim %}
             {% if place %}<dt>{{ 'event_detail.side.place'|trans }}</dt><dd>{{ place|raw }}</dd>{% endif %}
             {% if facts.website %}<dt>{{ 'event_detail.side.website'|trans }}</dt><dd><a href="{{ facts.website }}" target="_blank" rel="noopener noreferrer">{{ facts.website|link_host }}<span aria-hidden="true">&nbsp;↗</span></a></dd>{% endif %}

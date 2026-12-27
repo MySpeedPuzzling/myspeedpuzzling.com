@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { bringsASheet } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
 // tapped keeps its pressed look meanwhile (press())
@@ -698,9 +699,9 @@ export default class extends Controller {
         return this.trigger?.dataset?.modalSize ?? null;
     }
 
-    /** The shapes come up like what follows them: a sheet, unless a question comes */
+    /** The shapes come up like what follows them, or the window would change while the player looks at it */
     expectedSheet() {
-        return this.expectedSize() === 'modal-question' ? null : 'look';
+        return bringsASheet(this.requestedUrl) ? 'look' : null;
     }
 
     setSize(size) {

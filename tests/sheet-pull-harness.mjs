@@ -209,6 +209,23 @@ const scenarios = {
         return facts;
     },
 
+    // Closed before it was fully there, then an ordinary one
+    async closedWhileComing() {
+        const say = (type) => $('#look').dispatchEvent(new window.Event(type, { bubbles: true }));
+        const coming = () => document.body.classList.contains('sheet-coming');
+        say('show.bs.modal');
+        const facts = [coming()];
+        say('hidden.bs.modal');
+        facts.push(coming());
+        say('show.bs.modal');
+        Modal.getOrCreateInstance($('#end-the-round')).show();
+        facts.push(coming());
+        await clock.advance(50);
+        await shut('end-the-round');
+
+        return facts;
+    },
+
     async asBefore() {
         await open('end-the-round');
         const sheet = sheetOf('end-the-round');

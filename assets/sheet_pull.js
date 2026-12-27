@@ -167,3 +167,20 @@ export class SheetPull {
 export function sheetHandle(doc = document) {
     return doc.getElementById('sheet-handle')?.content.firstElementChild.cloneNode(true) ?? null;
 }
+
+/**
+ * Whether a window from this address will be a sheet: a result, whose address the handle's template has. Not on the pages of
+ * online events, which load as before until March 2027 (docs/TODO.md)
+ */
+export function bringsASheet(url, doc = document) {
+    const result = doc.getElementById('sheet-handle')?.dataset.result;
+
+    if (!url || !result || doc.body.classList.contains('links-as-before')) {
+        return false;
+    }
+
+    // The template's has an id of zeros in it
+    const path = (address) => new URL(address, doc.baseURI).pathname.replace(/[^/]+$/, '');
+
+    return path(url) === path(result);
+}

@@ -66,7 +66,7 @@ final class SheetPullScriptTest extends TestCase
 
     public function testAWindowThatAsksForItIsASheet(): void
     {
-        [$window, $asBefore] = $this->scenarios(['window', 'asBefore']);
+        [$window, $asBefore, $closedWhileComing] = $this->scenarios(['window', 'asBefore', 'closedWhileComing']);
 
         self::assertSame([
             // The first stop of VoiceOver and TalkBack
@@ -83,6 +83,7 @@ final class SheetPullScriptTest extends TestCase
         ], $window);
 
         self::assertSame(['handles' => 0, 'moved' => '', 'kept' => false, 'open' => true, 'wide' => ['', true]], $asBefore, 'Without the word, and on a wide screen, a window is as before');
+        self::assertSame([true, false, false], $closedWhileComing, 'The way in of a sheet is over with it: the next ordinary window has the dim of before');
     }
 
     public function testThePlayerCardGoesDownHoweverItIsClosed(): void
@@ -115,7 +116,7 @@ final class SheetPullScriptTest extends TestCase
         );
         self::assertStringNotContainsString('data-sheet', $endTheRound[0], '"End the round": no handle and no pull, a finger must never close it by accident');
         self::assertStringContainsString(
-            '<template id="sheet-handle"><button type="button" class="sheet-handle" aria-label="{{ \'forms.close\'|trans }}"></button></template>',
+            '><button type="button" class="sheet-handle" aria-label="{{ \'forms.close\'|trans }}"></button></template>',
             $this->read('templates/base.html.twig'),
         );
     }

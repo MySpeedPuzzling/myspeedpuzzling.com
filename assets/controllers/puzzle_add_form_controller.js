@@ -35,9 +35,12 @@ export default class extends Controller {
         if (this.hasCollectionSectionTarget) {
             const collectionInput = this.collectionSectionTarget.querySelector('input[type="text"], select');
             if (collectionInput) {
-                collectionInput.addEventListener('change', this.handleCollectionChange.bind(this));
+                // The same functions every time: a form set aside connects again (form_set_aside.js)
+                this.boundCollectionChange ??= this.handleCollectionChange.bind(this);
+                this.boundAutoSelect ??= this._autoSelectSingleOption.bind(this);
+                collectionInput.addEventListener('change', this.boundCollectionChange);
                 // Listen for tom-select initialization to auto-select single option
-                collectionInput.addEventListener('autocomplete:connect', this._autoSelectSingleOption.bind(this));
+                collectionInput.addEventListener('autocomplete:connect', this.boundAutoSelect);
             }
         }
     }

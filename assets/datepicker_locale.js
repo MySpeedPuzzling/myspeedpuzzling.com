@@ -114,7 +114,9 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
     }
 
     const doc = original.ownerDocument;
-    const label = [...doc.querySelectorAll('label[for]')].find((candidate) => candidate.htmlFor === original.id);
+    // Also a label that pointed at the shown input of a picker built before (a form that was set aside and came back)
+    const label = [...doc.querySelectorAll('label[for]')]
+        .find((candidate) => candidate.htmlFor === original.id || candidate.htmlFor === `${original.id}-native`);
 
     if (label && retarget) {
         if (!shownInput.id) {
@@ -133,7 +135,7 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
     }
 
     for (const link of doc.querySelectorAll('.form-end-wrong a')) {
-        if (link.getAttribute('href') === `#${original.id}`) {
+        if ([`#${original.id}`, `#${original.id}-native`, `#${original.id}-shown`].includes(link.getAttribute('href'))) {
             if (!shownInput.id) {
                 shownInput.id = `${original.id}-shown`;
             }

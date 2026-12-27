@@ -138,8 +138,8 @@ stored last. A dark app then never blinks white between two dark pages, and an o
 a guest has it too. On the website the same per browser.
 
 The shell stores the setting, not the look, so `auto` follows the phone also at the next launch. It tells the web view the same
-look, so the page's own `prefers-color-scheme` and the bars cannot disagree. **Provisional until tried on both platforms:** can one web
-view change its answer per screen, without being made again? If not, the page takes its look from something the shell writes into it.
+look, so the page's own `prefers-color-scheme` and the bars cannot disagree. Tried 2026-12-27, see "What
+the trial showed".
 
 **An app already out never gets a dark page.** The server decides it on the first request: `PlatformDetector::hasBridgeComponent('appearance')`
 (Twig `native_bridge_component()`) reads the list in the user agent. Both shells register their components at launch, before any web
@@ -162,6 +162,27 @@ Open points:
   the body class `links-as-before`. `routes()` goes straight into `NativePathConfiguration::patternsFor()`; the property is added
   together with the shells' part. Not in it yet, decided later: the analytics studio, start and stop of the organisers' round
   stopwatch, `competitor_pages_live_results`
+
+## What the trial showed
+
+Two throwaway apps with one web view and a page that reports `prefers-color-scheme`, 2026-12-27: iOS 26.1 and 27.2 (simulators), Android 16
+with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our own shells, older Androids, real phones.
+
+- **One web view changes its answer without a new load, on both.** Same page, same JavaScript, and `matchMedia` fires `change`. The phone's own
+  setting does not matter.
+- **iPhone:** `overrideUserInterfaceStyle` on the web view, or on the window above it. It works with `UIUserInterfaceStyle=Light` still in
+  Info.plist, so that line can stay until the switch-on.
+- **iPhone, a page loaded while its web view is in no window answers light,** even when the web view was told dark; it turns dark when it is
+  shown. Tabs loaded ahead are to be checked for this: a page must not fix its look from JavaScript at the start, only in CSS or with the
+  `change` event, and the first test build has to show whether a light frame is seen at the first tap. A web view that is hidden but
+  inside the window answers right from the start.
+- **iPhone, a sheet takes the window's look,** not the look of the page it was opened from. So a sheet from a light event page is dark unless
+  it is told light itself.
+- **Android:** the web view follows the *theme* of its context (light or dark), not the configuration, and only looks again when a
+  configuration is handed to it: change the theme, then `webView.dispatchConfigurationChanged(…)`. With a theme of its own (a `ContextWrapper`)
+  one web view can be light while the activity is dark.
+- **Android:** `UiModeManager.setApplicationNightMode` (12+) changes the app's configuration, not the page, as long as the theme stays light.
+  That is the way to tell the start picture in advance; the picture itself was not looked at.
 
 ## Checklist for 1.4.0
 

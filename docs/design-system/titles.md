@@ -21,3 +21,6 @@ The rules: "The Page Title Rule", "The Plain Heading Rule". Why: [decisions](dec
 
 `templates/_part_head.html.twig`: `heading`, sentence case, at most one quiet thing on its right ("Show all"). The heading and the choices of a
 section stand on the page, only its content is in the card. Headings go down one level at a time.
+
+The link stays beside the name, also when the name takes two lines. Only where the name's longest word has no room beside it (very large
+letters on a phone) the link goes under the name: a word never breaks in two to make room for a link.

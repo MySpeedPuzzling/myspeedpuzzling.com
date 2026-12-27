@@ -385,6 +385,16 @@
     flex-wrap: wrap;
 }
 
+// One link stays beside the name, however many lines the name takes, as long as its longest word has room there. With very
+// large letters it has none: the link goes under the name and no word breaks in two
+.part-head:has(> .show-all-link, > .part-head-link) {
+    flex-wrap: wrap;
+
+    > .part-head-text {
+        flex-basis: min-content;
+    }
+}
+
 // What the owner does with the part (share, add): the colour of "Show all" beside it, without its ›
 .part-head-link {
     position: relative;

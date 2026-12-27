@@ -339,6 +339,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours for whole names: half a name helps nobody. Jan for the one line in lists of times, where a tap has
   the whole name.
 
+### A part's link with very large letters (27 December, live)
+
+- **What:** the link beside the name of a part ("All 32 results") goes under the name when the name's longest word has no room beside it.
+- **The problem:** with letters twice as big, "Your latest results" on a phone read "late / st / resu / lts": the link took the room.
+- **Why this one** (ours): with normal letters nothing moves, the link stays beside a name of two lines as before.
+- **Turned down:** the link under the name whenever both do not fit on one line. It would move links on many pages that are fine today.
+
 ### Folds (`fold`, `dfold`, 23 December, live)
 
 - **What:** one list of lines, an arrow that turns; one column in the middle on a computer. "The Fold Rule".

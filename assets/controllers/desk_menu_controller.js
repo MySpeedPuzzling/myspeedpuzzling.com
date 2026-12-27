@@ -1,0 +1,229 @@
+import { Controller } from '@hotwired/stimulus';
+
+/** A mouse only crossing the bar opens nothing */
+export const OPENS_AFTER_MS = 200;
+/** Long enough to cut the corner on the way from the word to its menu */
+export const CLOSES_AFTER_MS = 500;
+
+const COMPUTER = '(min-width: 992px)';
+
+/**
+ * The menus of the computer's top bar: More, Me, the shield and a guest's languages (templates/desk_bar/,
+ * docs/design-system/top-bar.md). Each is a `word` (a <button aria-controls>) and the `panel` right after it.
+ *
+ * - A mouse opens by resting on the word and closes a moment after it left the word and the menu; a click opens and
+ *   keeps it open, a second one closes it, and then the word stays quiet until the mouse has left it.
+ * - A finger or a pen only taps. A keyboard: Enter or Space, the arrows inside, Tab through and out, Escape.
+ * - One thing is open at a time: also the bell's list and the search close a menu, and a menu closes the bell's list.
+ *
+ * What fits into the bar is decided before it is drawn (window.fitDeskBar, desk_bar/_fit.html.twig); here only again after
+ * the window or the letters changed.
+ */
+export default class extends Controller {
+    static targets = ['word', 'panel'];
+
+    connect() {
+        this.open = null;
+        this.held = false;
+        this.quiet = null;
+        this.events = new AbortController();
+        const { signal } = this.events;
+
+        document.addEventListener('pointerdown', (event) => this.isInside(event.target) || this.close(), { signal });
+        // The search field, a window, the page: wherever the keyboard goes
+        document.addEventListener('focusin', (event) => this.isInside(event.target) || this.close(), { signal });
+        document.addEventListener('keydown', (event) => this.pressed(event), { signal });
+        document.addEventListener('show.bs.dropdown', () => this.close(), { signal });
+        document.addEventListener('turbo:visit', () => this.close(), { signal });
+        document.addEventListener('turbo:before-cache', () => this.close(), { signal });
+        window.addEventListener('resize', () => this.resized(), { signal, passive: true });
+
+        window.fitDeskBar?.();
+    }
+
+    disconnect() {
+        this.close();
+        this.events.abort();
+    }
+
+    enter(event) {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        const word = this.wordOf(event.currentTarget);
+        window.clearTimeout(this.timer);
+
+        // Something was opened on purpose: only a click takes its place
+        if (this.open === word || this.quiet === word || this.held || this.openList() !== null) {
+            return;
+        }
+
+        this.timer = window.setTimeout(() => this.show(word, false), OPENS_AFTER_MS);
+    }
+
+    leave(event) {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        const word = this.wordOf(event.currentTarget);
+        window.clearTimeout(this.timer);
+
+        if (event.currentTarget === word && this.quiet === word) {
+            this.quiet = null;
+        }
+
+        if (this.open !== null && !this.held) {
+            this.timer = window.setTimeout(() => this.close(), CLOSES_AFTER_MS);
+        }
+    }
+
+    toggle(event) {
+        const word = event.currentTarget;
+        window.clearTimeout(this.timer);
+
+        if (this.open !== word) {
+            this.show(word, true);
+        } else if (!this.held) {
+            this.held = true;
+        } else {
+            this.close();
+            this.quiet = word;
+        }
+    }
+
+    /** A line was chosen: the menu goes at once, the page may take a moment. A new tab leaves it open */
+    chosen(event) {
+        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.target.closest('a')) {
+            this.close();
+        }
+    }
+
+    show(word, held) {
+        this.close();
+        this.openList()?.hide();
+
+        const panel = this.panelOf(word);
+        this.open = word;
+        this.held = held;
+        word.setAttribute('aria-expanded', 'true');
+        panel.classList.add('is-open');
+        this.place();
+    }
+
+    close({ focus = false } = {}) {
+        window.clearTimeout(this.timer);
+
+        if (this.open === null) {
+            return;
+        }
+
+        const word = this.open;
+        this.open = null;
+        this.held = false;
+        this.panelOf(word).classList.remove('is-open');
+        word.setAttribute('aria-expanded', 'false');
+
+        if (focus) {
+            word.focus();
+        }
+    }
+
+    pressed(event) {
+        if (event.isComposing) {
+            return;
+        }
+
+        if (event.key === 'Escape' && this.open !== null) {
+            this.close({ focus: this.isInside(document.activeElement) });
+
+            return;
+        }
+
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+            return;
+        }
+
+        const at = document.activeElement;
+        const word = this.wordTargets.find((one) => one === at || this.panelOf(one).contains(at));
+
+        if (word === undefined || (word === at && event.key === 'ArrowUp')) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (word === at) {
+            window.clearTimeout(this.timer);
+            this.open === word ? (this.held = true) : this.show(word, true);
+        }
+
+        const lines = [...this.panelOf(word).querySelectorAll('a')];
+        const next = lines.indexOf(at) + (event.key === 'ArrowDown' ? 1 : -1);
+
+        (next < 0 ? word : lines[Math.min(next, lines.length - 1)]).focus();
+    }
+
+    /** Under its word; the last one ends with the bar, the shield's stands under the middle of its icon */
+    place() {
+        if (this.open === null) {
+            return;
+        }
+
+        const panel = this.panelOf(this.open);
+        const bar = panel.offsetParent;
+
+        if (bar === null) {
+            return;
+        }
+
+        const word = this.open.getBoundingClientRect();
+        const start = bar.getBoundingClientRect().left;
+        // 8 px over the last word's own air on the right
+        const end = bar.clientWidth - parseFloat(window.getComputedStyle(bar).paddingRight) + 8;
+        const width = panel.offsetWidth;
+        const left = {
+            start: word.left - start - 12,
+            middle: word.left - start + word.width / 2 - width / 2,
+            end: word.right - start - width,
+            bar: end - width,
+        }[panel.dataset.deskMenuPlace ?? 'start'];
+
+        panel.style.left = `${Math.round(Math.max(12, Math.min(left, end - width)))}px`;
+    }
+
+    resized() {
+        window.fitDeskBar?.();
+
+        if (this.open === null) {
+            return;
+        }
+
+        // A narrow window has its own header (and large letters today's one): the word is gone, its menu with it
+        if (window.matchMedia(COMPUTER).matches && this.open.getClientRects().length > 0) {
+            this.place();
+        } else {
+            this.close();
+        }
+    }
+
+    isInside(node) {
+        return node instanceof Node && this.wordTargets.some((word) => word.contains(node) || this.panelOf(word).contains(node));
+    }
+
+    wordOf(element) {
+        return this.wordTargets.find((word) => word === element || this.panelOf(word) === element);
+    }
+
+    panelOf(word) {
+        return this.panelTargets.find((panel) => panel.id === word.getAttribute('aria-controls'));
+    }
+
+    /** The bell's list, when it is open */
+    openList() {
+        const toggle = this.element.querySelector('[data-bs-toggle="dropdown"].show');
+
+        return toggle === null ? null : window.bootstrap?.Dropdown.getInstance(toggle) ?? null;
+    }
+}

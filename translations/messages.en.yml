@@ -6603,8 +6603,8 @@ round_registration:
         no_limit: "No limit"
         places_of: "Spots in %round%"
         wrong_places: "The spots of a round are a whole number from 1, or empty."
-        switch_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Spots people have stay.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Spots people have stay."
-        registration_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Spots people have stay; whoever only waited stays on the list, in no round.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Spots people have stay; whoever only waited stays on the list, in no round."
+        switch_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Whoever has a spot keeps it.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Whoever has a spot keeps it."
+        registration_off_warning: "{1}1 wait for a round will end, and nobody gets an e-mail. Whoever has a spot keeps it; whoever only waited stays on the list, in no round.|[0,Inf[%count% waits for a round will end, and nobody gets an e-mail. Whoever has a spot keeps it; whoever only waited stays on the list, in no round."
         partly_paid_warning: "{1}One person paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again.|[0,Inf[%count% people paid for only some of their rounds. If you switch this off, the event shows them as not paid; what they paid per round comes back when you switch it on again."
         division: "Ask for the division"
         division_question:

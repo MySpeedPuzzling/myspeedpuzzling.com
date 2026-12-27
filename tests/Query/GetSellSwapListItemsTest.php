@@ -131,6 +131,18 @@ final class GetSellSwapListItemsTest extends KernelTestCase
         self::assertSame([], $this->getSellSwapListItems->marketplaceOffersByPuzzleId(PuzzleFixture::PUZZLE_500_01));
     }
 
+    public function testTheCountOnThePuzzlePageLeavesOutABlockedSellerForTheBlockerOnly(): void
+    {
+        // PUZZLE_500_01: the one published offer (SELLSWAP_01) is by PLAYER_WITH_STRIPE
+        $this->block(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        self::assertSame(1, $this->getSellSwapListItems->countByPuzzleId(PuzzleFixture::PUZZLE_500_01));
+
+        TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
+        self::assertSame(0, $this->getSellSwapListItems->countByPuzzleId(PuzzleFixture::PUZZLE_500_01));
+    }
+
     private function block(string $blockerId, string $blockedId): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(

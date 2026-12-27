@@ -116,6 +116,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   travel along.
 - **When your filter leaves the result out now**, the message says so. Else a changed result would just be gone.
 - **When the order moves it**, the page stays where it is and does not go after the row.
+- **When there is something to read** ("The photo could not be uploaded right now"), the page starts at the top as before.
+  **Why:** such a message stands above the list and does not float: at the old place nobody would see it.
 - **Lost:** Home still starts at the top, as on Back. The pages of online events wait until after 28 February 2027.
 
 ## One of several

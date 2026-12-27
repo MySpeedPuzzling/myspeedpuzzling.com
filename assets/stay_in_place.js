@@ -58,12 +58,14 @@ export function installStayInPlace(session, win = window) {
 
         // The place is gone, as on Back: Home comes with its first cards only, a long list with its first 200 rows
         const gone = place - win.scrollY > win.innerHeight;
+        // What must be read stands at the top of the page and does not float (base.html.twig): a photo that could not be sent
+        const toRead = doc.querySelector('main > [data-flash]') !== null;
         place = null;
 
-        if (gone) {
+        if (gone || toRead) {
             const { style } = doc.documentElement;
             style.scrollBehavior = 'auto';
-            win.scrollTo(0, doc.querySelector('[data-back-at-top]') === null ? endOfKeptRows(win) : 0);
+            win.scrollTo(0, toRead || doc.querySelector('[data-back-at-top]') !== null ? 0 : endOfKeptRows(win));
             style.scrollBehavior = '';
         }
     });

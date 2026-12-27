@@ -221,7 +221,8 @@ final class BackOnTheWebTest extends TestCase
 
     /**
      * stay_in_place.js: after a change in a window the page is asked for again with the rows that are shown and stays where it
-     * is. A page that came back much shorter goes to the end of its rows, Home to the top. Any other refresh, another request
+     * is. A page that came back much shorter goes to the end of its rows, Home to the top, and so does a page with a message
+     * that does not float: at the old place nobody would see it. Any other refresh, another request
      * and the pages of online events are left alone. The address a filter wrote is Turbo's before it starts
      */
     public function testAPageRefreshedUnderAWindowStaysInItsPlace(): void
@@ -230,6 +231,7 @@ final class BackOnTheWebTest extends TestCase
             'stays' => ['/here?search=a', 'page', 'preserve', '[{"of":"results"}]', 900],
             'shorter' => 4024,
             'home' => 0,
+            'a message to read' => 0,
             'a frame' => '-',
             'plain' => ['/here?search=a', 'page', null, '-', 900],
             'online event' => ['/here?search=a', 'page', null, '-', 900],
@@ -241,8 +243,9 @@ final class BackOnTheWebTest extends TestCase
             const session = { history, navigator: { currentVisit: null }, refresh: (url, options) => asked.push(options.scroll ?? null) };
             let list = [{ dataset: { keptRows: '{"of":"results"}' } }];
             let home = null;
+            let notice = null;
             doc.querySelectorAll = () => list;
-            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
             history.location = new URL(base + '/here');
             win.location.href = base + '/here?search=a';
             installStayInPlace(session, win);
@@ -272,6 +275,9 @@ final class BackOnTheWebTest extends TestCase
             home = {};
             seen.home = run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4];
             home = null;
+            notice = {};
+            seen['a message to read'] = run({ scroll: 'preserve' })[4];
+            notice = null;
             seen['a frame'] = run({ scroll: 'preserve' }, { target: {} })[3];
             seen.plain = run({});
             doc.body = body('links-as-before');

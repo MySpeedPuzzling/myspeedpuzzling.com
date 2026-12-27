@@ -342,7 +342,8 @@ final class MembersOnlyCanaryTest extends WebTestCase
         $player = PlayerFixture::PLAYER_REGULAR;
         $pages = [
             'result_tries' => '/en/result/' . PuzzleSolvingTimeFixture::TIME_01,
-            'average_time' => "/en/player-profile/{$player}",
+            // Somebody else's: the own one has no chart (docs/features/player-profile.md)
+            'average_time' => '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES,
             'event_times' => '/en/events/wjpc-2024',
             'activity_statistics' => "/en/activity-calendar/{$player}",
             'comparison_charts' => '/en/compare?kind=solo&tab=charts',

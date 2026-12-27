@@ -52,7 +52,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
 - [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
-- [ ] The line "Search and filters are on Results now" ends by itself after 10 January 2027: then take out `results_have_just_moved()` and its words
+- [ ] The line under the latest results of the profile ends by itself (search and filters after 10 January 2027, the average time after 15 January): then take out `results_have_just_moved()`, `average_time_has_just_moved()` and their words
 
 ## Coloured frames (`CardFrameGuardTest`, 2026-12-24)
 - [ ] The import's message over the screen (`data_import/_answer_said_message`): decided with the notices

@@ -215,10 +215,10 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertCount(1, $profile->filter('[data-testid="profile-galleries-new"]'));
         self::assertCount(1, $profile->filter('[data-testid="profile-gallery"]'));
 
-        // Somebody else's own profile without one: the owner's empty row costs nothing, nobody else sees a row
+        // Without one there is no row, for the owner neither: sharing a gallery starts at the photos and in My galleries
         TestingLogin::asPlayer($browser, self::SARAH);
         $profile = $this->page($browser, '/en/player-profile/' . self::SARAH);
-        self::assertCount(1, $profile->filter('[data-testid="profile-galleries-empty"]'));
+        self::assertCount(0, $profile->filter('[data-testid="profile-galleries"]'));
         TestingLogin::asPlayer($browser, self::JOHN);
         self::assertCount(0, $this->page($browser, '/en/player-profile/' . self::SARAH)->filter('[data-testid="profile-galleries"]'));
     }

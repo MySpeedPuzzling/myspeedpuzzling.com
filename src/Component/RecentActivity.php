@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
 use SpeedPuzzling\Web\Results\RecentActivityItem;
+use SpeedPuzzling\Web\Results\ResultFact;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
@@ -40,6 +41,9 @@ final class RecentActivity
      */
     #[LiveProp]
     public bool $autoRefresh = false;
+
+    /** One line under the first row, the own profile's: with the page only, a re-render has none */
+    public null|ResultFact $fact = null;
 
     /** @var null|array<RecentActivityItem> */
     private null|array $cachedItems = null;

@@ -1217,6 +1217,21 @@ competition_referees:
     faster: "Zuletzt: %percent% % schneller als vorhergesagt"
     slower: "Zuletzt: %percent% % langsamer als vorhergesagt"
     on_target: "Zuletzt: wie vorhergesagt"
+  "times":
+    "title": "Meine Zeiten"
+    "puzzles": "Meine Puzzles"
+    "usually": "Meist"
+    "open": "Ergebnisse mit %pieces% Teilen: %number%"
+    "solo": "%number%× allein"
+    "pair": "%number%× zu zweit"
+    "team": "%number%× im Team"
+  "rows":
+    "pairs": "%count% Paar|%count% Paare"
+    "teams": "%count% Team|%count% Teams"
+  "about_you":
+    "title": "Über dich"
+    "edit": "Bearbeiten"
+    "empty": "Erzähl etwas über dich"
 "my_profile":
   "meta":
     "title": "Mein Profil"
@@ -9196,6 +9211,19 @@ player_results:
     latest: "Neueste Ergebnisse"
     all: "Alle Ergebnisse"
     moved: "Suche und Filter findest du jetzt unter %page%"
+    all_count: "%number% Ergebnis|Alle %number% Ergebnisse"
+    all_count_short: "Alle %number%"
+    both_moved: "Suche und Filter findest du unter %results%, die Durchschnittszeit unter %statistics%"
+    average_moved: "Die Durchschnittszeit findest du jetzt unter %statistics%"
+    added_later: "Hinzugefügt %ago%, gelöst am %date%"
+    solved_earlier: "Gelöst am %date%"
+    fact:
+        best: "Deine bisher schnellsten %pieces% Teile"
+        best_pair: "Eure bisher schnellsten %pieces% Teile zu zweit"
+        best_team: "Eure bisher schnellsten %pieces% Teile in diesem Team"
+        faster_than_first: "%time% schneller als beim ersten Mal"
+        faster_than_last: "%time% schneller als beim letzten Mal"
+        number: "Ergebnis Nummer %number%"
 
 player_header:
     pages: "Seiten des Spielers"

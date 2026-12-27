@@ -326,6 +326,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** Share, Edit profile, Message and Compare take two taps on these pages; the tier, the place and the karma stand only on the
   profile.
 
+### My own profile: my times first (`pown`, 27 December, part of the profile's redesign)
+
+- **What:** my five latest results with one true line under the newest, then "My times" at the two sizes I solve most, rows with
+  their numbers, the rating, photos and "About you". On a computer the times and the rows stand beside the results.
+- **The problem:** under the results came charts and cards about how good I am, and "how long does it take me?" had no answer on the page.
+- **Why this one:** Jan picked it from three drawings. Ours: "usually" stands before "fastest", because it is the honest answer to that
+  question; the rows carry numbers, so they say something before a tap; what there is none of has no row.
+- **The green line says one thing or nothing:** ours. A line under every result, or a kind word for a slower one, would soon be
+  read over. A pair is compared with itself only.
+- **"My puzzles" without times:** ours. Who solves in a pair or without a clock would see an empty table; how many and with whom is
+  theirs too.
+- **"Getting started" stands after my times and the rows on a phone:** ours, own things first.
+- **New achievements to reveal keep the pink box** (`rvl`, below), right under the results. A line of text there, or a small label in
+  the row "Achievements", would have been too quiet for the main thing to do.
+- **Turned down:** the profile as a diary, day by day (the Calendar is that page); three puzzles to remember, chosen by hand (a page
+  that asks for work before it is good); an invitation to galleries on the profile (they have their own page); a covered chart.
+- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics, my referral link is on its page.
+
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 
 - **What:** "Show now" stays, the rest is behind ⋯, on the puzzle page too (`hidden_results/_actions.html.twig`); visitors see only what is filled in, you see "Add more about you".

@@ -1612,6 +1612,21 @@ competition_referees:
     faster: "最新：予測より%percent%%速い"
     slower: "最新：予測より%percent%%遅い"
     on_target: "最新：予測どおり"
+  "times":
+    "title": "自分のタイム"
+    "puzzles": "自分のパズル"
+    "usually": "普段"
+    "open": "%pieces%ピースの記録: %number%件"
+    "solo": "ソロで%number%回"
+    "pair": "ペアで%number%回"
+    "team": "チームで%number%回"
+  "rows":
+    "pairs": "ペア%count%組"
+    "teams": "チーム%count%組"
+  "about_you":
+    "title": "あなたについて"
+    "edit": "編集"
+    "empty": "自己紹介を書いてみましょう"
 "edit_profile":
   "meta":
     "title": "プロフィール編集"
@@ -9187,6 +9202,19 @@ player_results:
     latest: "最新の記録"
     all: "すべての記録"
     moved: "検索と絞り込みは「%page%」に移りました"
+    all_count: "すべての記録(%number%件)"
+    all_count_short: "すべて(%number%件)"
+    both_moved: "検索と絞り込みは「%results%」、平均タイムは「%statistics%」にあります"
+    average_moved: "平均タイムは「%statistics%」に移りました"
+    added_later: "%ago%に追加、%date%に完成"
+    solved_earlier: "%date%に完成"
+    fact:
+        best: "%pieces%ピースのこれまでのベストタイム"
+        best_pair: "このペアでの%pieces%ピースのベストタイム"
+        best_team: "このチームでの%pieces%ピースのベストタイム"
+        faster_than_first: "このパズルの初回より%time%速い"
+        faster_than_last: "前回より%time%速い"
+        number: "%number%件目の記録"
 
 player_header:
     pages: "プレイヤーのページ"

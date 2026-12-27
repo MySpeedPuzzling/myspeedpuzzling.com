@@ -277,7 +277,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.page-tab[href^="/en/player-achievements/"]'));
     }
 
-    public function testTheShowcaseAndTheUserMenuLinkTheOwnPage(): void
+    public function testTheProfileAndTheUserMenuLinkTheOwnPage(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -285,8 +285,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertResponseIsSuccessful();
-        // Its Back leads to the profile again (docs/features/return-url.md)
-        self::assertCount(1, $crawler->filter('.achievements-showcase .show-all-link[href^="' . self::MEMBER_PAGE . '?return=/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE . '&"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="way-to-achievements"][href="' . self::MEMBER_PAGE . '"]'));
         self::assertGreaterThanOrEqual(1, $crawler->filter('.dropdown-menu a[href="' . self::MEMBER_PAGE . '"]')->count());
     }
 

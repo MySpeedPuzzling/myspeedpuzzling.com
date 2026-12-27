@@ -20,17 +20,7 @@
         {% set shown = this.shownBadges %}
 
         {% if unrevealed > 0 %}
-            {# The owner's new achievements: how many, what they are and the one thing to do - never a row of "?" #}
-            <a class="achievements-showcase-reveal" href="{{ path('badge_reveals') }}">
-                <span class="achievements-showcase-reveal-trays" aria-hidden="true">
-                    {%- for i in 1..min(unrevealed, 3) %}<span></span>{% endfor -%}
-                </span>
-                <span class="achievements-showcase-reveal-text">
-                    <strong>{{ 'player_progress.showcase.reveal_title'|trans({'%count%': unrevealed}) }}</strong>
-                    <span>{{ 'player_progress.showcase.reveal_text'|trans({'%count%': unrevealed}) }}</span>
-                </span>
-                <span class="btn btn-primary btn-sm achievements-showcase-reveal-button">{{ 'badges.reveals.invite_button'|trans({'%count%': unrevealed}) }}</span>
-            </a>
+            {{ include('player_profile/_reveal.html.twig', {count: unrevealed}, with_context = false) }}
         {% endif %}
 
         {% if this.badges is empty %}

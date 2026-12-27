@@ -10,15 +10,20 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetProfileNumbers;
+use SpeedPuzzling\Web\Query\GetProfilePeople;
 use SpeedPuzzling\Web\Query\GetHiddenResults;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Query\GetProfileCardFacts;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\ProfileNumbers;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
+use SpeedPuzzling\Web\Services\NewestResultFact;
 use SpeedPuzzling\Web\Services\ProfileLink\ProfileLinkPreview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\Xp\AchievementsOfProfile;
 use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\PlayerResultsAddress;
@@ -47,6 +52,10 @@ final class PlayerProfileController extends AbstractController
         readonly private GetRecentActivity $getRecentActivity,
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private AchievementsToReveal $achievementsToReveal,
+        readonly private GetProfileNumbers $getProfileNumbers,
+        readonly private GetProfilePeople $getProfilePeople,
+        readonly private NewestResultFact $newestResultFact,
+        readonly private AchievementsOfProfile $achievementsOfProfile,
     ) {
     }
 
@@ -74,8 +83,11 @@ final class PlayerProfileController extends AbstractController
 
         $loggedProfile = $this->retrieveLoggedUserProfile->getProfile();
 
+        $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
+
+        // Who came through somebody's link; one's own are on the referral page
         $affiliateSupporters = null;
-        if ($player->isInReferralProgram()) {
+        if ($isOwnProfile === false && $player->isInReferralProgram()) {
             $affiliateSupporters = $this->getAffiliateSupporters->byPlayerId($player->playerId);
         }
 
@@ -84,7 +96,7 @@ final class PlayerProfileController extends AbstractController
         $gettingStarted = null;
         $reviewCounts = null;
         $ownNotice = null;
-        if ($loggedProfile !== null && $loggedProfile->playerId === $player->playerId) {
+        if ($isOwnProfile) {
             // "Review your results" banner (docs/features/duplicate-results.md) - only the owner pays for it
             $reviewCounts = $this->getPlayerReviewCounts->forPlayer($player->playerId);
 
@@ -97,8 +109,6 @@ final class PlayerProfileController extends AbstractController
             // One notice above the content
             $ownNotice = $this->whatStandsAboveTheContent->onOwnProfile($loggedProfile, $reviewCounts, $gettingStarted);
         }
-
-        $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
 
         // A hidden private profile says only that it is one: nothing of it is read
         $isHidden = $player->isPrivate && $isOwnProfile === false;
@@ -113,13 +123,20 @@ final class PlayerProfileController extends AbstractController
             : $this->getSharedResultPhotos->stripOfPlayer($player->playerId, SharedResultPhotosPage::STRIP_LIMIT);
 
         // The galleries row (docs/features/galleries.md §6.3): read only when the profile's own statement found one for
-        // this viewer (PlayerProfile::$hasProfileGalleries) - +0 statements otherwise; the owner's row with "New gallery"
-        // and "My galleries" needs none
+        // this viewer (PlayerProfile::$hasProfileGalleries) - +0 statements otherwise
         $profileGalleries = $player->hasProfileGalleries ? $this->getPlayerGalleries->onProfile($player->playerId) : [];
 
         // "Hidden for now" (docs/features/hidden-results.md §6): the owner's own page only, and only when their own
         // profile row says one waits - +0 statements otherwise
         $hiddenResults = $isOwnProfile && $loggedProfile->hasHiddenResults ? $this->getHiddenResults->forPlayer($player->playerId) : [];
+
+        // The owner's own numbers, read fresh (docs/features/player-profile.md). With one result there is nothing to count
+        // people or achievements for yet
+        $numbers = $isOwnProfile && $latestResults !== [] ? $this->getProfileNumbers->of($player->playerId) : new ProfileNumbers([]);
+        $people = $isOwnProfile && count($latestResults) > 1 ? $this->getProfilePeople->ofOwner($player->playerId) : null;
+        $fact = $isOwnProfile && $latestResults !== []
+            ? $this->newestResultFact->of($player->playerId, $latestResults[array_key_first($latestResults)], $numbers->all())
+            : null;
 
         // The link preview (docs/features/profile-link.md): the player's own privacy setting, never the viewer's
         $cardFacts = $this->getProfileCardFacts->ofProfile($player);
@@ -136,22 +153,22 @@ final class PlayerProfileController extends AbstractController
             'hidden_results' => $hiddenResults,
             'player' => $player,
             'latest_results' => $latestResults,
-            'has_achievements_row' => $isHidden === false && $this->hasAchievementsRow($player, $loggedProfile),
+            'numbers' => $numbers,
+            'people' => $people,
+            'fact' => $fact,
+            'achievements' => $isOwnProfile ? $this->achievementsOfProfile->rowFor($player, $loggedProfile) : null,
+            'has_achievements_row' => $isOwnProfile === false && $isHidden === false && $this->hasAchievementsRow($player, $loggedProfile),
             'affiliate_supporters' => $affiliateSupporters,
         ]);
     }
 
     /**
-     * The achievements page has no tab: AchievementsShowcase leads there with "Show all", and where it does not (the owner
-     * without a membership, a member without any achievement yet) a row does. Same request, same achievements: no query more
+     * The achievements page has no tab: AchievementsShowcase leads there with "Show all", and where a player has none yet a
+     * row does. Same request, same achievements: no query more
      */
     private function hasAchievementsRow(PlayerProfile $player, null|PlayerProfile $viewer): bool
     {
-        if ($this->xpFeatureGate->showsAchievementsOf($player, $viewer) === false) {
-            return false;
-        }
-
-        return $player->activeMembership === false
-            || ($viewer?->playerId !== $player->playerId && $this->achievementsToReveal->achievementsOf($player->playerId) === []);
+        return $this->xpFeatureGate->showsAchievementsOf($player, $viewer)
+            && ($player->activeMembership === false || $this->achievementsToReveal->achievementsOf($player->playerId) === []);
     }
 }

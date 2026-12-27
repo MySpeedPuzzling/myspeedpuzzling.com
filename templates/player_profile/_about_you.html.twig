@@ -1,0 +1,24 @@
+{#
+    "About you", the last part of the own profile: what others read about its owner, and the way to change it.
+
+      player   PlayerProfile
+#}
+{% set place = [player.city|default('')|trim, player.countryCode ? player.countryCode.localizedName(app.request.locale) : '']|filter(part => part is not empty)|join(', ') %}
+{% set elsewhere = [
+    player.facebook|default('')|trim is empty ? '' : player.facebook|facebook,
+    player.instagram|default('')|trim is empty ? '' : player.instagram|instagram,
+    player.twitch|default('')|trim is empty ? '' : player.twitch|twitch,
+]|filter(link => link is not empty) %}
+<section class="profile-about" aria-labelledby="profile-about-title" data-testid="profile-about">
+    {% set edit %}<a class="part-head-link" href="{{ path('edit_profile') }}" data-testid="profile-about-edit">{{ 'profile.about_you.edit'|trans }}</a>{% endset %}
+    {{ include('_part_head.html.twig', {title: 'profile.about_you.title'|trans, id: 'profile-about-title', aside: edit}, with_context = false) }}
+    <div class="profile-about-card">
+        {% if player.bio|default('')|trim is empty %}
+            <p><a class="link-button link-button--quiet" href="{{ path('edit_profile') }}" data-testid="profile-info-add">{{ 'profile.about_you.empty'|trans }}</a></p>
+        {% else %}
+            <p>{{ player.bio|trim|nl2br }}</p>
+        {% endif %}
+        {% if place is not empty %}<p class="profile-about-more">{{ place }}</p>{% endif %}
+        {% if elsewhere is not empty %}<p class="profile-about-more">{% for link in elsewhere %}{{ link }}{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+</section>

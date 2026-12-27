@@ -189,7 +189,7 @@ final class PlayerResultsControllerTest extends WebTestCase
         $latest = $page->filter('[data-testid="latest-results"]');
         self::assertSame('Latest results', trim($latest->filter('.part-title')->text()));
         self::assertCount(5, $latest->filter('tr[id^="activity-"]'));
-        self::assertSame(self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE, $latest->filter('[data-testid="all-results"]')->attr('href'));
+        self::assertSame(self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE, $latest->filter('a[data-testid="all-results"]')->attr('href'));
         self::assertCount(0, $page->filter('tr[id^="solved-"], .show-rest'));
         // The same page for every guest: nothing for people who knew it before
         self::assertCount(0, $page->filter('[data-testid="results-moved"]'));
@@ -198,8 +198,8 @@ final class PlayerResultsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertSame('Your latest results', trim($page->filter('[data-testid="latest-results"] .part-title')->text()));
-        self::assertSame('Search and filters are on Results now', trim($page->filter('[data-testid="results-moved"]')->text()));
-        self::assertSame(['way-to-calendar', 'way-to-pairs', 'way-to-favorites'], $this->waysIn($page));
+        self::assertSame('Search and filters are on Results, the average time is on Statistics', trim($page->filter('[data-testid="results-moved"]')->text()));
+        self::assertSame(['way-to-achievements', 'way-to-calendar'], $this->waysIn($page), 'No row for nobody: no pair, no team, nobody followed');
     }
 
     public function testAPlayerWithoutAResultSaysItInOneSentence(): void
@@ -215,12 +215,11 @@ final class PlayerResultsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, $player);
         $page = $browser->request('GET', self::PROFILE . $player);
         self::assertCount(1, $page->filter('[data-testid="latest-results"] a[href="/en/puzzle-add"]'));
-        self::assertCount(0, $page->filter('.achievements-teaser'), 'nothing earned: the row alone');
-        self::assertSame(['way-to-achievements', 'way-to-calendar', 'way-to-pairs', 'way-to-favorites'], $this->waysIn($page));
+        self::assertSame([], $this->waysIn($page), 'OwnProfileTest has the states of one\'s own');
     }
 
     /**
-     * The achievements lost their tab: whoever had it and has no card with "Show all" gets a row
+     * The achievements lost their tab: on one's own profile they are a row, on somebody else's the card with "Show all" or a row
      */
     public function testTheAchievementsHaveAWayInWhereverTheyHadATab(): void
     {
@@ -239,9 +238,8 @@ final class PlayerResultsControllerTest extends WebTestCase
         // A member without any yet: no card for a visitor
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM badge WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         self::assertSame([false, 1], $has(null, PlayerFixture::PLAYER_WITH_STRIPE));
-        // …their own card is there from the start
-        self::assertSame([true, 0], $has(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
-        // The free owner's one line leads elsewhere
+        // …on one's own the row is always there
+        self::assertSame([false, 1], $has(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertSame([false, 1], $has(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR));
     }
 
@@ -266,6 +264,10 @@ final class PlayerResultsControllerTest extends WebTestCase
 
         self::assertTrue($new('2027-01-10 23:59:59 UTC'));
         self::assertFalse($new('2027-01-11 00:00:00 UTC'));
+
+        $averageTime = static fn (string $now): bool => new NewPageBadgeTwigExtension(new MockClock($now))->hasAverageTimeJustMoved();
+        self::assertTrue($averageTime('2027-01-15 23:59:59 UTC'));
+        self::assertFalse($averageTime('2027-01-16 00:00:00 UTC'));
     }
 
     /**

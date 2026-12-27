@@ -1,0 +1,23 @@
+{#
+    Under the results of a profile: the rating day by day, photos, galleries - each only when there is one.
+
+      player, own, result_photos (SharedResultPhotosStrip), galleries (list<SharedGalleryOverview>)
+#}
+{# Only for a player on the ladder (docs/features/msp-rating-history.md), loaded when it scrolls into view: the profile pays
+   nothing for it up front #}
+{% if player.mspRatingRank is not null %}
+    <turbo-frame id="msp-rating-history" class="d-block w-100" src="{{ path('msp_rating_card', {playerId: player.playerId}) }}" loading="lazy" data-controller="loading-place">
+        {% set shapes %}<div class="msp-profile-history msp-profile-history-loading"><i class="ls-bar"></i><i class="ls-block"></i><i class="ls-block"></i></div>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
+    </turbo-frame>
+{% endif %}
+{# The photos the player shows to others, newest first (docs/features/result-photos.md) #}
+{% if result_photos.hasAny() %}
+    {{ include('result_photos/_strip.html.twig', {
+        strip: result_photos,
+        title: 'result_photos.strip.player_title'|trans,
+        see_all_url: path('player_photos', {playerId: player.playerId}), share_url: own ? path('photo_wall') : null, profile_owner_id: player.playerId,
+    }, with_context = false) }}
+{% endif %}
+{% if galleries is not empty %}
+    {{ include('gallery/_profile_row.html.twig', {player: player, galleries: galleries, is_own_profile: own}, with_context = false) }}
+{% endif %}

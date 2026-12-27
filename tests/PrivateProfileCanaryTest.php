@@ -3405,18 +3405,21 @@ final class PrivateProfileCanaryTest extends WebTestCase
         /** @return array<string, int> how many times her flag is the picture on each page */
         $flags = static function () use ($browser, $token, $viewer, $puzzles): array {
             $pages = [
-                'gallery' => ['/en/gallery/' . $token, '.gallery-page'],
-                'board' => ['/en/result/' . PuzzleSolvingTimeFixture::TIME_01 . '/board', '#result-board'],
-                'guest claims' => ['/en/pairs-and-teams/find-me', '[data-testid="guest-claims-candidates"]'],
-                'referrals' => ['/en/player-profile/' . $viewer, '[data-testid="referral-supporters"]'],
+                'gallery' => ['/en/gallery/' . $token, '.gallery-page', $viewer],
+                'board' => ['/en/result/' . PuzzleSolvingTimeFixture::TIME_01 . '/board', '#result-board', $viewer],
+                'guest claims' => ['/en/pairs-and-teams/find-me', '[data-testid="guest-claims-candidates"]', $viewer],
+                // Who came through a link stands on somebody else's profile only
+                'referrals' => ['/en/player-profile/' . $viewer, '[data-testid="referral-supporters"]', PlayerFixture::PLAYER_WITH_STRIPE],
             ];
             $count = [];
 
-            foreach ($pages as $page => [$url, $where]) {
+            foreach ($pages as $page => [$url, $where, $asWho]) {
+                TestingLogin::asPlayer($browser, $asWho);
                 $count[$page] = $browser->request('GET', $url)->filter($where . ' .lb-avatar-flag.fi-is')->count();
                 self::assertResponseIsSuccessful($page);
             }
 
+            TestingLogin::asPlayer($browser, $viewer);
             $count['ask to borrow'] = $browser->request('POST', '/en/borrow-requests/ask', ['_token' => 'csrf-token', 'puzzleIds' => $puzzles], server: ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_TURBO_FRAME' => 'modal-frame'])
                 ->filter('.lb-avatar-flag.fi-is')->count();
 

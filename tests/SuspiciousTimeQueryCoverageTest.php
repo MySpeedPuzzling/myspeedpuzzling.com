@@ -53,6 +53,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetResultsImportStoredTabs.php' => 'The results import page compares the organizer\'s imported results with their sheet - each one, whatever it is flagged; nothing is ranked or counted.',
         'Query/GetSandboxSimulationData.php' => 'The sandbox simulation counts a made-up player\'s own solves of a puzzle (attempt number, first try) - every one counts, like the add-time handler\'s own first-try rule.',
         'Query/GetBadges.php' => 'Reads the moment a solve was logged (achievements earned with it) - the badge evaluation itself leaves suspicious results out.',
+        'Query/GetProfilePeople.php' => 'How many pairs and teams a player has, as "Pairs & teams" lists them: a result that waits for verification was puzzled together too - no time is read.',
         'Query/GetBorrowedPuzzles.php' => self::OWN,
         'Query/GetComparisonPeople.php' => self::OWN,
         'Query/GetCompetitionSlugsForSitemap.php' => self::BACKGROUND,

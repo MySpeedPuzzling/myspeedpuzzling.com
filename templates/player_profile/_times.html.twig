@@ -1,0 +1,50 @@
+{#
+    "My times" of the own profile: at the two sizes solved most the usual and the fastest time alone, and how many - each line
+    opens these results. Who has no times of their own reads how many puzzles they solved and with whom. Nothing below three.
+
+      player_id, numbers (ProfileNumbers)
+#}
+{% set times = numbers.times %}
+{% set puzzles = times is empty ? numbers.puzzles : [] %}
+{% if times is not empty or puzzles is not empty %}
+    {# No empty column while every size has too few times for a usual one #}
+    {% set with_usual = times|filter(size => size.usual is not null) is not empty %}
+    <section class="profile-times" aria-labelledby="profile-times-title" data-testid="profile-times">
+        {% set solo %}<span class="profile-times-solo">{{ 'ladder.solo'|trans }}</span>{% endset %}
+        {{ include('_part_head.html.twig', {title: (times is empty ? 'profile.times.puzzles' : 'profile.times.title')|trans, id: 'profile-times-title', aside: times is not empty and numbers.hasTogether ? solo : null}, with_context = false) }}
+        <div class="profile-times-card">
+            <table class="profile-times-table">
+                {% if times is not empty %}
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">{{ 'statistics.page.sizes.size'|trans }}</span></th>
+                            {% if with_usual %}<th scope="col">{{ 'profile.times.usually'|trans }}</th>{% endif %}
+                            <th scope="col">{{ 'statistics.page.sizes.best'|trans }}</th>
+                            <th scope="col"><span class="profile-times-count">{{ 'statistics.page.sizes.solves'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                {% endif %}
+                <tbody>
+                    {% for size in times is empty ? puzzles : times %}
+                        <tr data-controller="row-link" data-action="click->row-link#open">
+                            <th scope="row">{{ 'pieces_count'|trans({'%count%': size.pieces})|raw }}</th>
+                            {% if times is not empty %}
+                                {% if with_usual %}<td>{% if size.usual is not null %}{{ size.usual|roundedTime }}{% else %}<span aria-hidden="true">–</span>{% endif %}</td>{% endif %}
+                                <td>{{ size.fastest|plainTime }}</td>
+                            {% endif %}
+                            <td>
+                                <a href="{{ path('player_results', {playerId: player_id, category: size.category, pieces: size.piecesParam}) }}" data-row-link-target="link" rel="nofollow" aria-label="{{ 'profile.times.open'|trans({'%pieces%': size.pieces, '%number%': size.results|plain_number}) }}">
+                                    {%- if times is not empty -%}
+                                        <span class="profile-times-count">{{ size.results|plain_number }}</span>
+                                    {%- else -%}
+                                        {{ ('profile.times.' ~ {solo: 'solo', duo: 'pair', group: 'team'}[size.category])|trans({'%number%': size.results|plain_number}) }}
+                                    {%- endif -%}
+                                    <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}

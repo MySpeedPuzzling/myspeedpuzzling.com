@@ -1,0 +1,16 @@
+{#
+    The owner's new achievements, one call-out under their latest results: how many, what they are and the one thing to do -
+    never a row of "?". Its button is the page's coral one then, so Share in the header is quiet.
+
+      count   how many wait to be revealed, 1 or more
+#}
+<a class="achievements-showcase-reveal" href="{{ path('badge_reveals') }}" data-testid="achievements-to-reveal">
+    <span class="achievements-showcase-reveal-trays" aria-hidden="true">
+        {%- for i in 1..min(count, 3) %}<span></span>{% endfor -%}
+    </span>
+    <span class="achievements-showcase-reveal-text">
+        <strong>{{ 'player_progress.showcase.reveal_title'|trans({'%count%': count}) }}</strong>
+        <span>{{ 'player_progress.showcase.reveal_text'|trans({'%count%': count}) }}</span>
+    </span>
+    <span class="btn btn-primary btn-sm achievements-showcase-reveal-button">{{ 'badges.reveals.invite_button'|trans({'%count%': count}) }}</span>
+</a>

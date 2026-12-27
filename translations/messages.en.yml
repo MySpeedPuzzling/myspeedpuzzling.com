@@ -1710,6 +1710,21 @@ profile:
       faster: "Latest: %percent%% faster than predicted"
       slower: "Latest: %percent%% slower than predicted"
       on_target: "Latest: as predicted"
+    times:
+        title: "My times"
+        puzzles: "My puzzles"
+        usually: "Usually"
+        open: "Results with %pieces% pieces: %number%"
+        solo: "%number% solo"
+        pair: "%number% as a pair"
+        team: "%number% in a team"
+    rows:
+        pairs: "%count% pair|%count% pairs"
+        teams: "%count% team|%count% teams"
+    about_you:
+        title: "About you"
+        edit: "Edit"
+        empty: "Say something about yourself"
 
 my_profile:
     meta:
@@ -9701,6 +9716,19 @@ player_results:
     latest: "Latest results"
     all: "All results"
     moved: "Search and filters are on %page% now"
+    all_count: "All %number% result|All %number% results"
+    all_count_short: "All %number%"
+    both_moved: "Search and filters are on %results%, the average time is on %statistics%"
+    average_moved: "The average time is on %statistics% now"
+    added_later: "Added %ago%, solved on %date%"
+    solved_earlier: "Solved on %date%"
+    fact:
+        best: "Your fastest %pieces% pieces so far"
+        best_pair: "Your fastest %pieces% pieces as this pair so far"
+        best_team: "Your fastest %pieces% pieces in this team so far"
+        faster_than_first: "%time% faster than your first time on it"
+        faster_than_last: "%time% faster than last time"
+        number: "Result number %number%"
 
 player_header:
     pages: "Player pages"

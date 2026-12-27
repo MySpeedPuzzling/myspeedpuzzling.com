@@ -1275,6 +1275,21 @@ competition_referees:
     faster: "Naposledy: o %percent% % rychleji než předpověď"
     slower: "Naposledy: o %percent% % pomaleji než předpověď"
     on_target: "Naposledy: přesně podle předpovědi"
+  "times":
+    "title": "Moje časy"
+    "puzzles": "Moje puzzle"
+    "usually": "Obvykle"
+    "open": "Výsledky na %pieces% dílků: %number%"
+    "solo": "%number%× sólo"
+    "pair": "%number%× ve dvojici"
+    "team": "%number%× v týmu"
+  "rows":
+    "pairs": "%count% dvojice|%count% dvojice|%count% dvojic"
+    "teams": "%count% tým|%count% týmy|%count% týmů"
+  "about_you":
+    "title": "O tobě"
+    "edit": "Upravit"
+    "empty": "Napiš něco o sobě"
 "my_profile":
   "meta":
     "title": "Můj profil"
@@ -9276,6 +9291,19 @@ player_results:
     latest: "Poslední výsledky"
     all: "Všechny výsledky"
     moved: "Hledání a filtry jsou teď na stránce %page%"
+    all_count: "Celkem %number% výsledek|Všechny %number% výsledky|Všech %number% výsledků"
+    all_count_short: "Všechny (%number%)"
+    both_moved: "Hledání a filtry jsou na stránce %results%, průměrný čas na stránce %statistics%"
+    average_moved: "Průměrný čas je teď na stránce %statistics%"
+    added_later: "Přidáno %ago%, složeno %date%"
+    solved_earlier: "Složeno %date%"
+    fact:
+        best: "Tvůj zatím nejlepší čas na %pieces% dílků"
+        best_pair: "Zatím nejlepší čas téhle dvojice na %pieces% dílků"
+        best_team: "Zatím nejlepší čas tohohle týmu na %pieces% dílků"
+        faster_than_first: "O %time% rychleji než napoprvé"
+        faster_than_last: "O %time% rychleji než minule"
+        number: "Výsledek číslo %number%"
 
 player_header:
     pages: "Stránky hráče"

@@ -933,6 +933,21 @@ loading_place:
     faster: "Último: un %percent% % más rápido de lo previsto"
     slower: "Último: un %percent% % más lento de lo previsto"
     on_target: "Último: según lo previsto"
+  "times":
+    "title": "Mis tiempos"
+    "puzzles": "Mis puzzles"
+    "usually": "Normalmente"
+    "open": "Resultados de %pieces% piezas: %number%"
+    "solo": "%number% en solitario"
+    "pair": "%number% en pareja"
+    "team": "%number% en equipo"
+  "rows":
+    "pairs": "%count% pareja|%count% parejas"
+    "teams": "%count% equipo|%count% equipos"
+  "about_you":
+    "title": "Sobre ti"
+    "edit": "Editar"
+    "empty": "Cuenta algo sobre ti"
 "my_profile":
   "meta":
     "title": "Mi Perfil"
@@ -9199,6 +9214,19 @@ player_results:
     latest: "Últimos resultados"
     all: "Todos los resultados"
     moved: "La búsqueda y los filtros están ahora en %page%"
+    all_count: "%number% resultado|Los %number% resultados"
+    all_count_short: "Los %number%"
+    both_moved: "La búsqueda y los filtros están en %results%, el tiempo medio en %statistics%"
+    average_moved: "El tiempo medio está ahora en %statistics%"
+    added_later: "Añadido %ago%, resuelto el %date%"
+    solved_earlier: "Resuelto el %date%"
+    fact:
+        best: "Tus %pieces% piezas más rápidas hasta ahora"
+        best_pair: "Vuestras %pieces% piezas más rápidas en esta pareja hasta ahora"
+        best_team: "Vuestras %pieces% piezas más rápidas en este equipo hasta ahora"
+        faster_than_first: "%time% más rápido que la primera vez"
+        faster_than_last: "%time% más rápido que la última vez"
+        number: "Resultado número %number%"
 
 player_header:
     pages: "Páginas del jugador"

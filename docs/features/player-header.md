@@ -20,7 +20,7 @@ alone: the membership badge, "Send message", and the owner's share-link input. U
 | | Decision |
 |---|---|
 | Layout | **A + B**: the header of variant A, the bar of variant B (it carries the page tabs on phones too) |
-| Tab labels | short: Profile · Results · Statistics · Insights (own only) · Library (`player_header.tabs.*`). Five since 2026-12-26: they fit a phone of 390 px in all six languages. Calendar, Achievements and People you follow are rows on the profile (`docs/features/player-results-page.md`) |
+| Tab labels | short: Profile · Results · Statistics · Insights (own only) · Library (`player_header.tabs.*`). Five since 2026-12-26: they fit a phone of 390 px in all six languages. Calendar, Achievements and People you follow are rows on the profile (`docs/features/player-profile.md`) |
 | Country | the flag on the avatar only - the meta line is just `#CODE` |
 | Tier chip | opted out of rankings = **no chip**; not ranked yet = "No tier yet" (members only); see the rules below |
 | Owner-only pages | a one-line strip instead of the header (reasoning below) |
@@ -28,7 +28,7 @@ alone: the membership badge, "Send message", and the owner's share-link input. U
 | Favorite button | **filled while the player is in your favorites** (a toggle that shows its state), outline otherwise |
 | Repeated page titles | "Puzzle library of X" is visually hidden (kept as the H1 for search engines and screen readers) - the header and its tab say it. "Activity calendar" is visible since its tab left |
 | People you follow | **personal**: the way in and the page exist only for the owner, and the page also lists who follows *you* (see "The page People you follow") |
-| Achievements | `player_achievements` (`/en/player-achievements/{id}`, 2026-10-11): the catalogue rows with this player's tiers, Earned / Next up / All. Only members have achievements: the page is open for a member (public) and for a non-member owner (the member tease), never a non-member's for others; its way in is "Show all" of the profile's card, else a row; behind the launch switch (`XpFeatureGate`); opting out of XP does not hide it. The owner's unrevealed tiers are "?" rows leading to the reveal page. The showcase summary and the user menu's "My achievements" link here; `/achievements` stays the catalogue of all achievements |
+| Achievements | `player_achievements` (`/en/player-achievements/{id}`, 2026-10-11): the catalogue rows with this player's tiers, Earned / Next up / All. Only members have achievements: the page is open for a member (public) and for a non-member owner (the member tease), never a non-member's for others; its way in is a row on the own profile (`docs/features/player-profile.md`), on somebody else's "Show all" of the card, else a row; behind the launch switch (`XpFeatureGate`); opting out of XP does not hide it. The owner's unrevealed tiers are "?" rows leading to the reveal page. The showcase summary and the user menu's "My achievements" link here; `/achievements` stays the catalogue of all achievements |
 
 **Why the strip on owner-only pages:** the header answers *whose page is this*, *what can I do with this person*, and
 *where else can I go*. On the owner's own forms and histories (edit a collection, sell/swap settings, export …)
@@ -208,7 +208,7 @@ Jan: whom you follow is yours alone, and the page also shows who has *you* in fa
 - `PlayerFavoritePuzzlersController` (`player_favorite_puzzlers`, `/en/player-favorites/{playerId}`): only the owner
   gets a 200 (`noindex, nofollow`, personal title); guests and other players get a **302** to that player's profile
   (old links and search results still land somewhere; never a 301 - the answer depends on the viewer). The way in
-  is a row on one's own profile (`player_profile/_ways_in.html.twig`).
+  is a row on one's own profile (`player_profile/_rows.html.twig`).
 - The list = `GetFavoritePlayers::forPlayerId()`, now ordered by name, hidden private players last by code
   (this order applies to every caller). A followed private player who does not allow you stays listed by code.
 - "People who follow you" = `GetFavoritePlayers::followersOf()` → `Results\PlayerFollowers` (players + a count):

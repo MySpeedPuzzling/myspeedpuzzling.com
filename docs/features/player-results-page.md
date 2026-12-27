@@ -9,15 +9,12 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   the profile, with everything it can do - search, filters, order, Solo / Pair / Team, 50 rows and more. It opens
   **newest first**; an address that names an order keeps it.
 - **Tabs** (`docs/features/player-header.md`): Profile · Results · Statistics · Insights (own only) · Library.
-- **The profile** starts with the five latest results, the button "All results" under them. Only a notice stands above
-  them, and "Getting started" does not: it is folded under them. Then, where they apply: hidden results, achievements, the ways in to Achievements, Calendar, Pairs & teams and the people the player follows, the
-  average time, the standing, photos, galleries, personal info, referrals.
-- **For two weeks** a signed-in player reads, where all five are shown, "Search and filters are on Results now" under the button
-  (`NewPageBadgeTwigExtension::RESULTS_MOVED_UNTIL`; the date of the going live + 14 days).
+- **The profile** starts with the five latest results and "All results" beside their name. The rest of it, and the line that says for a
+  while what left it: `docs/features/player-profile.md`.
 
 | | Profile | Results |
 |---|---|---|
-| No result, own | the way to the first one, "Getting started" folded, then the rest | the way to the first one |
+| No result, own | the way to the first one, "Getting started" folded, About you | the way to the first one |
 | No result, somebody else's | "No puzzles here yet.", no Calendar row | "No puzzles here yet." |
 | Few results | five at most | no filters (`isWorthFiltering`, as before) |
 | Private, viewer not let in | the notice, no tabs, no counts | the same notice (`player_profile/_private.html.twig`) |
@@ -39,7 +36,7 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   before they signed in, so the line about the move is not on it.
 - **Ways back.** Changing a result from the list returns to Results, deleting one and letting go of a place in an event
   too. In the apps Results is refreshed like the profile (`NativeSnapshotPolicy::REFRESH_ROUTES`).
-- **Achievements row:** only where no achievements card with "Show all" stands on the profile
+- **Achievements row:** always on the own profile; on somebody else's only where no achievements card with "Show all" stands
   (`PlayerProfileController::hasAchievementsRow()`), and never where the page is not open to the viewer.
 - **Own pages behind the profile** (Calendar, Achievements, the people the player follows) mark the tab "Profile"
   (`<twig:PlayerHeader tab="profile" :within="true">`): the tab leads back up, it is not the page.
@@ -55,5 +52,4 @@ list (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `Tra
 
 ## Not in part 1
 
-Short head on phones, three numbers and
-"about" on top for visitors, hidden results as one line on Results, numbers in the rows.
+Short head on phones, hidden results as one line on Results.

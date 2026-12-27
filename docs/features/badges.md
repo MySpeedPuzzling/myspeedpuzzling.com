@@ -194,7 +194,8 @@ their tiers and Achievement Points to the new ladder. Nothing is told to anyone 
 - A player's badges appear on their profile **only if the profile owner has an active membership** - for everyone
   allowed to see the profile (a private one: its owner only), as the **achievements showcase** near the top
   (`AchievementsShowcase`, 2026-10-10): one sideways-scrolling row, highest tier first, "11 of 17 · 640 AP ›" to the
-  catalogue; the owner's unrevealed ones are "?" medallions leading to the reveal page. A free owner gets one quiet
+  catalogue; on the own profile it is a row with three medals and their number, the unrevealed ones the pink box under the results
+  (`docs/features/player-profile.md`). A free owner's row has one quiet
   line ("You have earned achievements. Become a member to see them." - from their AP, no query), never a lock; nobody
   else sees anything.
 - Badges are evaluated for *all* players regardless of membership — records accumulate silently. They become visible the moment the player's membership activates.

@@ -43,7 +43,7 @@
     <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
 {% endmacro %}
 
-{# A row that opens a page. options: help, value, icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value) #}
+{# A row that opens a page. options: help, value, pictures (markup before the value), icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value) #}
 {% macro open(href, label, options = {}) %}
     {%- set o = options -%}
     <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>
@@ -52,6 +52,7 @@
             <span class="ns-row-label">{{ label }}</span>
             {% if o.help|default(null) %}<span class="ns-row-help">{{ o.help }}</span>{% endif %}
         </span>
+        {% if o.pictures|default('') is not empty %}<span class="ns-row-pictures" aria-hidden="true">{{ o.pictures }}</span>{% endif %}
         {% if o.value|default(null) is not null %}<span class="ns-row-value">{% if o.value_ok|default(false) %}<i class="bi bi-check2" aria-hidden="true"></i>{% endif %}{{ o.value }}</span>{% endif %}
         <i class="bi bi-chevron-right ns-row-go" aria-hidden="true"></i>
     </a>

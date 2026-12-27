@@ -1,0 +1,39 @@
+{#
+    The body of the own profile (docs/features/player-profile.md): how did it go lately, my times, the ways further with their
+    numbers, the rating, photos, about me. Two columns on a wide screen, in this order on a phone - only "Getting started" stands
+    after the rows there and "About you", in the second column, last.
+
+    Nothing yet: the empty place with the way to the first result. One result: it and the way to the next one. Neither has a
+    table, a row or a zero.
+#}
+{% set several = latest_results|length > 1 %}
+<div class="profile-body{{ several ? ' profile-body--columns' }}">
+    <div class="profile-body-main">
+        {{ include('player_profile/_latest_results.html.twig', {player: player, own: true, results: latest_results, count: numbers.all, fact: fact, to_reveal: achievements.toReveal ?? 0, average_moved: logged_user.profile.activeMembership, viewer_signed_in: true}, with_context = false) }}
+
+        {# Getting started is the one notice that stands under the results, and folded: the empty place above it asks for the
+           first puzzle already, and later the results come first #}
+        {% if own_notice == 'GettingStarted' or own_notice == 'GettingStartedRest' %}
+            {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: true}) }}
+        {% endif %}
+
+        {# "Hidden for now" (docs/features/hidden-results.md §6) #}
+        {% if hidden_results is not empty %}
+            {{ include('hidden_results/_profile_block.html.twig') }}
+        {% endif %}
+    </div>
+
+    <div class="profile-body-side">
+        {{ include('player_profile/_times.html.twig', {player_id: player.playerId, numbers: numbers}, with_context = false) }}
+        {% if several %}
+            {{ include('player_profile/_rows.html.twig', {player: player, own: true, achievements: achievements, people: people}, with_context = false) }}
+        {% endif %}
+        {{ include('player_profile/_about_you.html.twig', {player: player}, with_context = false) }}
+    </div>
+
+    {% if player.mspRatingRank is not null or result_photos.hasAny() or profile_galleries is not empty %}
+        <div class="profile-body-more">
+            {{ include('player_profile/_more.html.twig', {player: player, own: true, result_photos: result_photos, galleries: profile_galleries}, with_context = false) }}
+        </div>
+    {% endif %}
+</div>

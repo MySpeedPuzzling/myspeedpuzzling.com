@@ -1,0 +1,300 @@
+// The body of a profile (templates/player_profile/_own.html.twig, docs/features/player-profile.md). One column in the order
+// of the markup, only "About you" comes last there; from 1200 px a second one beside the results, as wide as a phone
+
+$profile-two-columns: 1200px;
+
+.profile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+
+    > :empty {
+        display: none;
+    }
+
+    // Its parts are parts of the page on a phone
+    @media (max-width: #{$profile-two-columns - .02px}) {
+        > .profile-body-side {
+            display: contents;
+        }
+
+        .profile-about {
+            order: 3;
+        }
+    }
+
+    // "Getting started" comes after the player's own things, so the results' part of the page gives up its box too
+    &.profile-body--columns {
+        @media (max-width: #{$profile-two-columns - .02px}) {
+            > .profile-body-main {
+                display: contents;
+
+                > .getting-started,
+                > #hidden-results {
+                    margin-top: 0 !important;
+                }
+
+                > .getting-started {
+                    order: 1;
+                }
+            }
+
+            > .profile-body-more {
+                order: 2;
+            }
+        }
+    }
+
+    @media (min-width: $profile-two-columns) {
+        gap: 2rem;
+    }
+}
+
+.profile-body-main,
+.profile-body-more {
+    min-width: 0;
+}
+
+.profile-body-main .profile-latest {
+    margin-bottom: 0;
+
+    ~ * {
+        margin-bottom: 0 !important;
+    }
+
+    ~ .getting-started,
+    ~ #hidden-results {
+        margin-top: 1.75rem !important;
+    }
+}
+
+.profile-body-more,
+.profile-body-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+
+    > * {
+        margin-block: 0 !important;
+    }
+}
+
+.profile-body--columns {
+    @media (min-width: $profile-two-columns) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 390px;
+        grid-template-rows: auto 1fr;
+        gap: 2rem;
+        align-items: start;
+
+        > .profile-body-side {
+            grid-row: 1 / span 2;
+            grid-column: 2;
+            gap: 2rem;
+        }
+
+        > .profile-body-more {
+            gap: 2rem;
+        }
+
+        // The table of results in two thirds of the page: the puzzle has what the others leave
+        .result-table {
+            .result-col-picture {
+                width: 92px;
+            }
+
+            .result-row-picture {
+                padding-left: 14px;
+            }
+
+            .result-col-puzzle {
+                width: auto;
+            }
+
+            .result-col-labels {
+                width: 104px;
+            }
+
+            // "59 minutes ago" on one line in every language
+            .result-col-when {
+                width: 152px;
+            }
+
+            .result-col-time {
+                width: 124px;
+            }
+
+            .result-col-menu {
+                width: 56px;
+            }
+        }
+    }
+}
+
+// No last word alone on its line
+.profile-latest .result-row-fact,
+.profile-latest .result-row-later {
+    text-wrap: balance;
+}
+
+// --- The latest results -------------------------------------------------------------------------------------------------
+.profile-latest-moved {
+    margin: .5rem 0 0;
+    color: $text-soft;
+    font-size: $font-size-sm;
+}
+
+.profile-latest-add {
+    margin: 1.75rem 0 0;
+    text-align: center;
+
+    .btn {
+        min-width: 12.5rem;
+    }
+}
+
+// "All 168 results", on a phone "All 168" where the part's name leaves no room for more
+.profile-latest-all-short {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    :root:not(:lang(en), :lang(ja)) .profile-latest-all {
+        display: none;
+    }
+
+    :root:not(:lang(en), :lang(ja)) .profile-latest-all-short {
+        display: inline;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .profile-latest .profile-latest-all {
+        display: none;
+    }
+
+    .profile-latest .profile-latest-all-short {
+        display: inline;
+    }
+}
+
+// --- "My times" ---------------------------------------------------------------------------------------------------------
+.profile-times-solo {
+    flex: none;
+    color: $text-soft;
+    font-size: .8125rem;
+}
+
+.profile-times-card {
+    @include white-card;
+    overflow: hidden;
+}
+
+.profile-times-table {
+    width: 100%;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+        padding: .8125rem .375rem;
+        font-weight: $font-weight-normal;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    > * > tr > :first-child {
+        padding-left: 1rem;
+        text-align: left;
+    }
+
+    > * > tr > :last-child {
+        padding-right: 1rem;
+    }
+
+    thead th {
+        padding-block: .75rem .25rem;
+        color: $text-soft;
+        font-size: .75rem;
+    }
+
+    tbody th {
+        font-weight: $font-weight-medium;
+    }
+
+    tbody tr {
+        cursor: pointer;
+
+        + tr > * {
+            border-top: 1px solid $gray-200;
+        }
+
+        &:hover {
+            background: $gray-200;
+        }
+    }
+
+    a {
+        color: $text-soft;
+        text-decoration: none;
+
+        // As high as its line
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        .bi {
+            margin-left: .375rem;
+            color: $gray-500;
+            font-size: .75rem;
+        }
+    }
+
+    td:last-child {
+        position: relative;
+    }
+
+    @media (max-width: 359.98px) {
+        .profile-times-count {
+            @include visually-hidden;
+        }
+    }
+}
+
+// --- The pages without a tab --------------------------------------------------------------------------------------------
+.profile-rows {
+    .ns-row-label {
+        hyphens: none;
+    }
+
+    @media (max-width: 359.98px) {
+        .ns-row-pictures > :nth-child(3) {
+            display: none;
+        }
+    }
+}
+
+// --- "About you" --------------------------------------------------------------------------------------------------------
+.profile-about-card {
+    @include white-card;
+    padding: 1rem;
+    color: $gray-900;
+    font-size: .9375rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    p {
+        margin: 0;
+
+        + p {
+            margin-top: .375rem;
+        }
+    }
+}
+
+.profile-about-card .profile-about-more {
+    color: $text-soft;
+}

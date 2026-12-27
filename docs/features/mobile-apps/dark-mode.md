@@ -153,6 +153,9 @@ Open points:
 
 - **Pages already loaded in the other tabs** when the setting changes: the website turns them (as it does for a sign-in), the
   shell repaints the bars once.
+- **The start picture** is drawn before our code runs. On the iPhone it follows the phone and never the choice in the app: a light phone
+  with Dark chosen shows a short light start picture. Android 12+ can be told in advance, older ones have to be tried. With `auto` it
+  is always right.
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
 - **Which addresses get `look: "light"`:** the routes of `Services\OnlineEventPages` (design session, #1906), the one place that also sets

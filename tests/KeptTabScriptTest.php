@@ -12,10 +12,10 @@ use Symfony\Component\Process\Process;
 /**
  * Back shows the tab that was open on the lent and borrowed list (kept_tab_controller.js), with the rows the server has now; a link opens the first one. The real Turbo, Stimulus and Bootstrap over the server's pages.
  *
- * `back` is the first picture after Back, `atRest` the page a moment later; nothing after `kept` when Back is a full page load.
+ * `back` is the first picture after Back, `atRest` the page a moment later.
  *
  * @phpstan-type State array{tab: list<string>, selected: list<string>, outOfTabOrder: list<string>, panels: list<string>, answer: int, copy: bool}
- * @phpstan-type Page array{opened: State, tapped: State, kept: int, back: State, atRest: State, firstAgain: State, linked: State}
+ * @phpstan-type Page array{opened: State, tapped: State, back: State, atRest: State, firstAgain: State, linked: State}
  */
 final class KeptTabScriptTest extends WebTestCase
 {
@@ -25,23 +25,12 @@ final class KeptTabScriptTest extends WebTestCase
 
     public function testBackInTheAppsShowsTheTabThatWasOpen(): void
     {
-        $this->assertBackAsksTheServer($this->walk(app: true, switch: false));
+        $this->assertBackAsksTheServer($this->walk(app: true));
     }
 
     public function testBackOnTheWebShowsTheTabThatWasOpen(): void
     {
-        $this->assertBackAsksTheServer($this->walk(app: false, switch: true));
-    }
-
-    /**
-     * docs/features/feature_flags.md "Back on the web": nothing changes on production while the switch is off
-     */
-    public function testNothingIsKeptOnTheWebWithoutTheSwitch(): void
-    {
-        $page = $this->walk(app: false, switch: false);
-
-        self::assertSame(0, $page['kept']);
-        self::assertNotSame($page['opened']['tab'], $page['tapped']['tab']);
+        $this->assertBackAsksTheServer($this->walk(app: false));
     }
 
     /**
@@ -76,7 +65,7 @@ final class KeptTabScriptTest extends WebTestCase
     /**
      * @return Page
      */
-    private function walk(bool $app, bool $switch): array
+    private function walk(bool $app): array
     {
         $browser = self::createClient(server: $app ? ['HTTP_USER_AGENT' => self::IOS] : []);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -85,7 +74,6 @@ final class KeptTabScriptTest extends WebTestCase
 
         $process = new Process([new ExecutableFinder()->find('node') ?? 'node', 'tests/kept-tab-harness.mjs'], dirname(__DIR__), input: json_encode([
             'app' => $app,
-            'switch' => $switch,
             'pages' => [self::LENT => (string) $browser->getResponse()->getContent()],
             'walk' => [['path' => self::LENT, 'tab' => 'borrowed-tab']],
         ], JSON_THROW_ON_ERROR));

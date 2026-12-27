@@ -10,28 +10,11 @@
 //   stops at the very end, in the footer. Then the page starts at the top - or at the last row of a list that came back as
 //   far as it may (kept_rows.js, KeptRows::UP_TO), with "Show more" under it.
 //
-// Behind a switch until it was tried on a real iPhone (docs/features/feature_flags.md "Back on the web"): without
-// `data-back-in-place` on <html> every Back is a full page load that starts at the top.
+// Never answer Back with `location.href`: the page is then another document and starts at the top. The pages of online
+// events do it until after 28 February 2027 (docs/TODO.md "Back on the web"): on the way from them and to them Back is the
+// full page load it was.
 
-/** Back brings a page back where it was: always in the apps, on the web with the switch */
-export function backReturnsToPlace(win = window) {
-    return win.isNativeApp === true || win.document.documentElement.hasAttribute('data-back-in-place');
-}
-
-export function installBackOnTheWeb(history, win = window) {
-    if (backReturnsToPlace(win)) {
-        installBackInPlace(history, win);
-
-        return;
-    }
-
-    win.document.addEventListener('turbo:visit', (event) => {
-        if (event.detail.action === 'restore') {
-            event.preventDefault();
-            win.location.href = event.detail.url;
-        }
-    });
-}
+const loadsInFull = (body) => body.classList.contains('links-as-before');
 
 function endOfKeptRows(win) {
     const list = win.document.querySelector('[data-kept-rows]');
@@ -40,13 +23,35 @@ function endOfKeptRows(win) {
     return end === null ? 0 : win.scrollY + end.getBoundingClientRect().bottom - win.innerHeight + 24;
 }
 
-function installBackInPlace(history, win = window) {
+export function installBackOnTheWeb(history, win = window) {
     const root = win.document.documentElement;
     let back = false;
+    let address = '';
+    let loading = false;
 
     win.document.addEventListener('turbo:visit', ({ detail }) => {
         back = detail.action === 'restore';
+        address = detail.url;
+        loading = back && loadsInFull(win.document.body);
         root.style.scrollBehavior = back ? 'auto' : '';
+
+        if (loading) {
+            win.location.href = address;
+        }
+    });
+    win.document.addEventListener('turbo:before-render', (event) => {
+        // The browser loads no page for an address with a # that it shows already: Turbo's answer is the only one
+        if (!back || address.includes('#') || !(loading || loadsInFull(event.detail.newBody))) {
+            return;
+        }
+
+        // The page that is about to go is not drawn over, and no second page view is counted
+        event.preventDefault();
+
+        if (!loading) {
+            loading = true;
+            win.location.href = address;
+        }
     });
     win.document.addEventListener('turbo:load', () => {
         // Turbo has scrolled by now

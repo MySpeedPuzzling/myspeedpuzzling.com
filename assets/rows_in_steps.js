@@ -1,7 +1,6 @@
 import { session } from '@hotwired/turbo';
 import { announce } from './live_region.js';
 import { fromKeyboard, welcomeRow } from './new_rows.js';
-import { backReturnsToPlace } from './back_in_place.js';
 import { chooseTranslation } from './translation_choice.js';
 
 /**
@@ -31,7 +30,7 @@ export class RowsInSteps {
 
     // By the address of the moment: the filters are in it (collection_filter_controller.js)
     get key() {
-        return backReturnsToPlace() ? `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}` : null;
+        return `msp-rows-in-steps:${session.restorationIdentifier}:${location.pathname}${location.search}`;
     }
 
     /** The rows that match, in the order a person sees them: [{ cards: [element, …], puzzles: 1 }, …] */
@@ -93,7 +92,7 @@ export class RowsInSteps {
 
     kept() {
         try {
-            const kept = this.key === null ? null : sessionStorage.getItem(this.key);
+            const kept = sessionStorage.getItem(this.key);
 
             return kept === null ? null : (kept === 'all' ? Infinity : Number(kept) || null);
         } catch {
@@ -102,10 +101,6 @@ export class RowsInSteps {
     }
 
     keep() {
-        if (this.key === null) {
-            return;
-        }
-
         try {
             if (this.limit === ROWS_IN_A_STEP) {
                 sessionStorage.removeItem(this.key);

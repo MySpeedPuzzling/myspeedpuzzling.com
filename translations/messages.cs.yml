@@ -23444,7 +23444,17 @@ puzzle_qa:
         removed: "Odstraněno."
 
 records:
+  # On the page; <title> keeps the long words (ladder.meta.records)
   heading:
+    solo: "Nejrychlejší časy na %pieces% dílků"
+    pairs: "Nejrychlejší páry na %pieces% dílků"
+    groups: "Nejrychlejší týmy na %pieces% dílků"
+    # With a country or a period behind it
+    narrowed:
+      solo: "Rekordy, %pieces% dílků"
+      pairs: "Rekordy párů, %pieces% dílků"
+      groups: "Rekordy týmů, %pieces% dílků"
+    last_12_months: "12 měsíců"
   subtitle: "Nejlepší čas každého, od nejrychlejšího. Vyber počet dílků a období a najdi rekord, který tě zajímá."
   filters:
     type: "Jednotlivci, páry nebo týmy"

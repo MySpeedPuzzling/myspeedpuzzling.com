@@ -26,10 +26,21 @@
 {% block content %}
     {{ include('_leaderboards_nav.html.twig') }}
 
-    <div class="records-head">
-        <h1 class="page-title mb-1">{{ records_title }}{% if f.country %} <span class="fi fi-{{ f.country.name }} records-head-flag" aria-hidden="true"></span>{% endif %}</h1>
-        <p class="text-muted fs-sm mb-0">{{ 'records.subtitle'|trans }}</p>
-    </div>
+    {# Short, on one line of a phone (docs/design-system/decisions/puzzles-and-results.md `rtop`); the long words are the <title>'s #}
+    {% set narrowed_by_period = f.period != enum('SpeedPuzzling\\Web\\Value\\RecordsPeriod').AllTime %}
+    {# The flag on a computer only: beside it most countries would need a second line on a phone #}
+    {% set heading %}
+        {%- if f.country or narrowed_by_period -%}
+            {% set this_year = now()|date('Y') %}
+            <span class="facts-line"><span>{{ ('records.heading.narrowed.' ~ f.type)|trans({'%pieces%': pieces}) }}</span>
+                {%- if f.country %} <span><span class="facts-dot">·</span> {{ country_label }} <span class="fi fi-{{ f.country.name }} records-title-flag d-none d-md-inline-block" aria-hidden="true"></span></span>{% endif -%}
+                {%- if narrowed_by_period %} <span><span class="facts-dot">·</span> {{ (f.period.value == 'last-12-months' ? 'records.heading.last_12_months' : 'records.period.' ~ f.period.value)|trans({'%year%': this_year, '%last_year%': this_year - 1}) }}</span>{% endif -%}
+            </span>
+        {%- else -%}
+            {{ ('records.heading.' ~ f.type)|trans({'%pieces%': pieces}) }}
+        {%- endif -%}
+    {% endset %}
+    {{ include('_page_head.html.twig', {title: heading}, with_context = false) }}
 
     <div class="records-filters" data-testid="records-filters">
         {# Solo · Pair · Team #}
@@ -177,4 +188,7 @@
         :filtersOn="filter_pills|filter(pill => pill.isOn)|length"
         :clearFiltersUrl="filters_clear_url"
     />
+
+    {# Explains the page: read once, so it stands under the list, also under an empty one #}
+    <p class="text-muted fs-sm mt-4 mb-0" data-testid="records-about">{{ 'records.subtitle'|trans }}</p>
 {% endblock %}

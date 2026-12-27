@@ -35,6 +35,9 @@ The former Times boards, as one page with filters. `RecordsController` → `temp
   plus the new solo presets **300** and **2000** (`RecordsFilter::PRESETS`). Any other state is
   `/records?type=&pieces=&…` (cs `/rekordy`, de `/rekorde`, ja `/記録`). A `/records` URL that names a preset board with
   redirects to that board's path, its filters as the query (the filters' sheet is a form sent to `/records`).
+- **Top** (`rtop`, `docs/design-system/decisions/puzzles-and-results.md`): the h1 is short (`records.heading.*`, with a country or a
+  period `records.heading.narrowed.*` + those), `<title>` and the description keep the long words (`ladder.meta.records.*`). What the
+  page is for (`records.subtitle`) stands under the board. A new text here: one line at 390 px, 358 px wide at 22 px medium.
 - **Filters** (all links, every state is a URL):
   - Solo · Pairs · Teams (the shared `_seg_switch.html.twig` with icons).
   - Pieces: chips for 500, 1000, 300, 200, 1500 and 2000, plus "Other", where any count can be typed in (1-100,000).

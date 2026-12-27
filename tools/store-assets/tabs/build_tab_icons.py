@@ -38,7 +38,11 @@ LUCIDE_STROKE = 1.5
 
 CORAL = '#FE696A'  # brand ($primary), the Add disc
 IDLE = '#4B566B'  # $gray-700, 7.4:1 on white
-SELECTED = '#E5484D'  # deeper coral, 3.2:1 on the tint / the iOS lozenge (graphics ≥ 3:1)
+# Android takes its colours from the app's theme by name (res/values/palette.xml): idle $gray-700, selected a deeper coral
+AND_IDLE = '?attr/mspTabIdle'
+AND_SELECTED = '?attr/mspTabSelected'
+AND_CORAL = '?attr/mspCoral'
+AND_ON_CORAL = '?attr/mspOnCoral'
 
 # Every shape stands on one line (Jan 2026-12-03: the same icon -> label gap on all five tabs): the glyphs' visible
 # bottom, the disc's bottom and the picture ring's bottom end at the same height, so the bigger disc rises above the
@@ -159,9 +163,9 @@ def android_disc() -> str:
     scale = AND_PLUS / 256
     offset = (AND_ICON - AND_PLUS) / 2
     return android_vector(
-        f'    <path android:fillColor="{CORAL}" android:pathData="M{r},0a{r},{r} 0,1 1,0,{AND_ICON}a{r},{r} 0,1 1,0,-{AND_ICON}z" />\n'
+        f'    <path android:fillColor="{AND_CORAL}" android:pathData="M{r},0a{r},{r} 0,1 1,0,{AND_ICON}a{r},{r} 0,1 1,0,-{AND_ICON}z" />\n'
         f'    <group android:scaleX="{scale}" android:scaleY="{scale}" android:translateX="{offset}" android:translateY="{offset}">\n'
-        f'        <path android:fillColor="#FFFFFF" android:pathData="{path_of("plus-bold")}" />\n'
+        f'        <path android:fillColor="{AND_ON_CORAL}" android:pathData="{path_of("plus-bold")}" />\n'
         '    </group>\n')
 
 
@@ -179,13 +183,13 @@ def main() -> None:
         cap = tab.capitalize()
         ios_imageset(f'Tab{cap}', ios_glyph(f'{glyph}-regular', glyph), template=True)
         ios_imageset(f'Tab{cap}Selected', ios_glyph(f'{glyph}-fill', glyph), template=True)
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_glyph(f'{glyph}-regular', glyph, IDLE))
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_glyph(f'{glyph}-fill', glyph, SELECTED))
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_glyph(f'{glyph}-regular', glyph, AND_IDLE))
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_glyph(f'{glyph}-fill', glyph, AND_SELECTED))
         write(ANDROID_RES / f'drawable/ic_tab_{tab}.xml', android_selector(tab))
     for tab, glyph in LUCIDE_GLYPHS.items():
         # iOS: an SF Symbol in code (TabBar.swift), no image set
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_lucide_glyph(glyph, IDLE, filled=False))
-        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_lucide_glyph(glyph, SELECTED, filled=True))
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_outline.xml', android_lucide_glyph(glyph, AND_IDLE, filled=False))
+        write(ANDROID_RES / f'drawable/ic_tab_{tab}_fill.xml', android_lucide_glyph(glyph, AND_SELECTED, filled=True))
         write(ANDROID_RES / f'drawable/ic_tab_{tab}.xml', android_selector(tab))
     ios_imageset('TabAdd', ios_disc(), template=False)
     write(ANDROID_RES / 'drawable/ic_tab_add.xml', android_disc())

@@ -8,7 +8,7 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
-    <twig:PlayerHeader player="{{ player }}" tab="insights" :slim="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="insights" />
 
     {{ component('Insights') }}
 {% endblock %}

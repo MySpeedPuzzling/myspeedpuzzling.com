@@ -23,7 +23,9 @@ are read to compare them, and times that stand under each other are the quickest
 ## The columns on a computer
 
 - **Puzzle**: a name takes at most three lines, then "…"; the whole one is in `title`.
-- **Labels**: the pills, the camera with the number of photos, "Personal best", applause and comments, the event on a line of its own.
+- **Labels**: the pills, the camera with the number of photos, "Personal best", the event on a line of its own.
+- **Applause and comments**: a column of their own after the labels (`.social-fixed`), the hands and the bubble at the same x in every
+  row. It is left out where no row has them.
 - **Personal best**: faster than every other counted time of the same people on the puzzle, one of them earlier
   (`Services\PersonalBests`, the rule of the result page). Among all their attempts, whatever the filters keep. Never beside
   "1st try", on a time that needs verification, a relax, unfinished or relay result; hidden results are not in this list at all. No query: the
@@ -42,7 +44,8 @@ are read to compare them, and times that stand under each other are the quickest
    (`data-import/date-precision.md`).
 3. The people of a pair or team: two, then "+2".
 4. Pills and facts, on one or two lines: needs verification, 1st try, Unboxed, Solved N×, the team, the camera, the
-   place, the event, PPM and the estimated finish time, then applause and comments: always last and on one line together.
+   place, the event, PPM and the estimated finish time, then applause and comments: always at the right end of the last
+   line, at one place in every row; without room beside the facts they have a line of their own.
 
 What keeps it short:
 

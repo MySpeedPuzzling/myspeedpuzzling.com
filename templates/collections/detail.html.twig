@@ -7,7 +7,7 @@
 {% block content %}
 {% set organization = organization|default(null) %}
 {% if organization is null %}
-    <twig:PlayerHeader player="{{ player }}" tab="library" :slim="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="library" />
 {% endif %}
 
 {# The holder's own page: never an organization's collection - there the holder is one of the team (O3) #}

@@ -10,7 +10,7 @@
     the comments new to them as a small primary "2 new" (docs/features/home-feed/phase-4-comments.md "Unread mark"):
     rc-entry-unread-<time id>, always there and empty (= hidden) at 0, so the stream answers, the counts refresh and the
     thread's seen beacon (result_comments_controller.js) change it in place - the beacon also puts the accessible name
-    back to data-rc-label (the name without the unread part).
+    back to data-rc-label (the name without the unread part). The title says them too: in a list they are only a dot.
 
     Inputs:
       - time_id (string)
@@ -24,12 +24,13 @@
     {%- set n = count|default(0) -%}
     {%- set rc_label = n > 0 ? 'result_comments.entry_label'|trans({'%count%': n}) : 'reactions.comments'|trans -%}
     {%- set rc_unread = n > 0 and unread|default(0) > 0 ? 'result_comments.unread'|trans({'%count%': unread}) : '' -%}
+    {%- set rc_name = rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label -%}
     {#- An in-page "#comments-…" jumps by script - never followed: in the site modal Turbo would load the page under it -#}
     <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if url starts with '#' %} data-turbo="false" data-action="comments-jump#jump"{% elseif in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
        data-rc-time="{{ tid }}"
        {%- if count|default(null) is not null %} data-controller="result-comments-refresh{{ url starts with '#' ? ' comments-jump' }}" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% elseif url starts with '#' %} data-controller="comments-jump"{% endif %}
        data-rc-label="{{ rc_label }}"
-       aria-label="{{ rc_unread != '' ? 'result_comments.entry_label_unread'|trans({'%label%': rc_label, '%unread%': rc_unread}) : rc_label }}" title="{{ 'reactions.comments'|trans }}">
+       aria-label="{{ rc_name }}" title="{{ rc_unread != '' ? rc_name : 'reactions.comments'|trans }}">
         {{- include('_comment_icon.html.twig') -}}
         <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|plain_number }}</span>
         {%- if count|default(null) is not null %}<span class="post-unread rc-entry-unread-{{ tid }}">{{ rc_unread }}</span>{% endif %}

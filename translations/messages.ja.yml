@@ -40,6 +40,16 @@
   "notifications_finishes": "通知、新しい完成記録"
 "navigation":
   "home": "ホーム"
+"top_bar":
+  "label": "メインメニュー"
+  "your_puzzling": "あなたの記録"
+  "your_puzzles": "あなたのパズル"
+  "account": "アカウント"
+  "help": "ヘルプ"
+  "take_part": "参加する"
+  "next": "次は何を？"
+  "referrals": "紹介"
+
 "footer":
   "created_with_love": "%simona%と%jan%によってパズルとコードへの愛を込めて作成されました"
   "tagline": "MySpeedPuzzlingは世界最大のスピードパズルプラットフォームであり、ジグソーパズルのタイムトラッカーです。"
@@ -9243,6 +9253,9 @@ player_header:
     no_tier_yet: "ティアはまだありません"
     no_tier_yet_title: "ティアの判定に必要な%pieces%ピースの記録がまだ足りません"
     tier_locked_title: "ティアはメンバー限定です"
+    tier_locked: "メンバー限定"
+    tier_among: "上位%percent%以内"
+    karma: "カルマ"
     more_actions: "その他の操作"
     compare: "比較に追加"
     compare_open: "比較を開く"
@@ -11433,7 +11446,6 @@ recap_progress:
 player_progress:
     ring_label: "レベル%level%、%xp% XP。レベルの仕組み"
     ring_label_own: "レベル%level%、%xp% XP。XPの内訳"
-    msp_chip: "MSP Rating %rank%位"
     msp_chip_title: "MSP Ratingランキング（%pieces%ピース）で%rank%位"
     how_it_works: "仕組み"
     showcase:
@@ -11475,7 +11487,6 @@ progression_hub:
     help_label: "成長の仕組み"
 
 karma:
-    chip: "%karma%カルマ"
     chip_title: "カルマ：パズルデータベースへの承認された貢献"
     infinite_title: "無限のカルマ - MySpeedPuzzlingのためにしてくれるすべてに感謝します"
     leaderboard:
@@ -26777,6 +26788,7 @@ result_row:
         when: "日時"
         puzzle: "パズル"
         details: "詳細"
+        social: "拍手とコメント"
         place: "順位"
         date: "日付"
         time: "タイム"

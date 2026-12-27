@@ -8,10 +8,6 @@
 $progress-indigo: $accent;
 $progress-amber-soft: #fbf1df;
 $progress-amber-text: #8a5a12;
-$progress-coral-soft: $primary-tint;
-$progress-coral-text: $primary-ink;
-$progress-teal-soft: #e1f3ed;
-$progress-teal-text: #0f6e56;
 $progress-gold: #ffd700;
 
 // The ring: an arc toward the next level on the band's own lighter track, drawn on a masked pseudo-element OUTSIDE the
@@ -64,61 +60,10 @@ a.xp-avatar-ring:focus-visible {
     outline-offset: 8px;
 }
 
-// The player header: a 4 px arc and the "Lv 12" tab on the bottom edge. The flag moves to the top corner, the tab has
-// the bottom.
-.xp-avatar-ring-header {
-    --xp-ring-width: 4px;
-
-    .lb-avatar-xl .lb-flag.fi {
-        top: 0;
-        bottom: auto;
-    }
-}
-
-.player-head-avatar {
-    // Room for the ring above and the tab below
-    padding-top: 6px;
-    padding-bottom: 8px;
-}
-
-.xp-level-tab {
-    position: absolute;
-    left: 50%;
-    bottom: -11px;
-    transform: translateX(-50%);
-    padding: 1px 7px;
-    border: 2px solid $white;
-    border-radius: 999px;
-    // The band's ink (white text >= 5.1:1 on every band; Level 50 = the gold with dark text)
-    background: var(--xp-level-ink, #{$progress-indigo});
-    color: var(--xp-level-ink-text, #{$white});
-    font-size: .6875rem;
-    font-weight: 600;
-    line-height: 1.35;
-    white-space: nowrap;
-
-    @media (min-width: 992px) {
-        bottom: -12px;
-        padding: 2px 9px;
-        font-size: .75rem;
-    }
-}
-
-
-// The compact bar's small avatar and the navbar's: the arc only
-.xp-avatar-ring-bar,
+// The navbar's small avatar: the arc only
 .xp-avatar-ring-nav {
     --xp-ring-width: 2.5px;
     --xp-ring-gap: 1.5px;
-}
-
-.player-bar-inner > .xp-avatar-ring {
-    order: 1;
-    margin-left: 4px;
-
-    @media (min-width: 992px) {
-        align-self: center;
-    }
 }
 
 // The navbar: the player's face (or initial) instead of the generic user icon, inside the theme's 46 px tool box
@@ -164,61 +109,17 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-// The header's chips: at most three, one per family, each tappable over 44 px (the hit area reaches past the 28 px pill)
-.player-head-chips {
-    margin: .625rem 0 0;
-    padding: 0;
-    list-style: none;
-    row-gap: .5rem;
-
-    .player-chip {
-        position: relative;
-        min-height: 28px;
-        padding: .25rem .625rem;
-        font-size: .8125rem;
-
-        &::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            right: 0;
-            left: 0;
-            height: 44px;
-            transform: translateY(-50%);
-        }
-    }
-}
-
-.player-chip-competition {
-    background: $progress-coral-soft;
-    color: $progress-coral-text;
-
-    &:hover {
-        color: darken($progress-coral-text, 10%) !important;
-    }
-}
-
-.player-chip-karma {
-    background: $progress-teal-soft;
-    color: $progress-teal-text;
-}
-
-// Membership and the own privacy setting are words on the #CODE line, not chips
-.player-head-member,
-.player-head-private {
+// Membership is a word on the #CODE line
+.player-head-member {
     display: inline-block;
     padding-block: .5rem;
     margin-block: -.5rem;
-    color: inherit;
+    color: $primary-ink;
     text-decoration: none;
 
     &:hover {
         color: $gray-900;
     }
-}
-
-.player-head-member {
-    color: $primary-ink;
 
     .bi {
         font-size: .75rem;
@@ -226,7 +127,7 @@ a.xp-avatar-ring:focus-visible {
 }
 
 // The badge of honour (docs/features/community-moderators.md): a moderator or a member of the MySpeedPuzzling team.
-// A word on the #CODE line like membership, in a soft pill so it reads as something given, not something bought.
+// On the small line under the profile's tabs, in a soft pill so it reads as something given, not something bought.
 // #3d3fa8 on #eceefe = 7.6:1
 .player-head-role {
     display: inline-flex;

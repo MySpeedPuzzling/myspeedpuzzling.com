@@ -69,7 +69,7 @@ words stay neutral for that reason. Until 2026-12-25 a lost place was quiet grey
   season start will be), Favorite + Compare + View profile. Only for a player on the ladder -
   a global ranking, so private players never (the allow list does not apply), opted-out / blocked / unrated = the
   neutral "not available". Noindex page twin, robots.txt Disallow. 3 statements (`RatingStoryBuilder`).
-- **Profile**: the header's MSP chip carries the move ("#312 ▲ 6"; `GetPlayerProfile::byId()` one more scalar,
+- **Profile**: the place in the line under the tabs carries the move ("#312 ▲ 6"; `GetPlayerProfile::byId()` one more scalar,
   `sqlPlaceOnStoredDayOf()`, ~0.5 ms), and below the progress cards a lazy frame (`msp-rating-history`, the card
   controller) shows the same story for a player on the ladder. Fewer than two days with a place: the rating chart alone,
   no switch; fewer than two stored days: one sentence.

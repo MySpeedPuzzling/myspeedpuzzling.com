@@ -192,6 +192,7 @@ These teach the most: they show what we did not see. Details are in the entries.
 | The time ran out (`unfi`) | a puzzle with its last corner missing | a crossed stopwatch with the limit; the puzzle only for missing pieces | say the fact we know, not a general sign (2) |
 | Old sales without a currency (`scur`) | leave them, do not guess | fill in the seller's currency | reason not recorded |
 | Compare's table (`cmpt`) | without the date | time, gap and date, the fastest stands out | an old result has probably got better since (2) |
+| Under the profile's tabs (`pline`) | a white card, a name above each number | the skill tier big, the numbers small beside it | reason not recorded |
 
 ## A new component
 
@@ -230,12 +231,12 @@ reason: "Reason not recorded" is an answer. Put it in the area's file and add a 
 | the Home feed | a big moment, the picture beside the words, "Nothing new" | [Home feed](decisions/puzzles-and-results.md#home-feed) |
 | a puzzle, on its page or in a list | top of the page, prediction, best time, chart, row, solved 122×, place and change, difficulty, relax list, links to brands and pieces | [A puzzle](decisions/puzzles-and-results.md#a-puzzle) |
 | results and times | list of times, the two gaps, one result, one player's results, numbers, records, the top of Records, rating chart, rating down, time ran out, Compare | [Results and times](decisions/puzzles-and-results.md#results-and-times) |
-| a player | the card after a tap, own profile, my months, achievements to reveal | [Players](decisions/puzzles-and-results.md#players) |
+| a player | the card after a tap, the small head, the tier under the tabs, own profile, my months, achievements to reveal | [Players](decisions/puzzles-and-results.md#players) |
 | the marketplace, lending, events, Insights | an offer, reserved, currency, histories and tables, an event, rounds, the questions on Insights | [Marketplace, lending and events](decisions/puzzles-and-results.md#marketplace-lending-and-events) |
 | a button or an action | round buttons, registration, delete, Undo or ask, the list behind ⋯, show more, back to top | [Buttons and what they do](decisions/controls-and-forms.md#buttons-and-what-they-do) |
 | a choice | switch, marks or boxes, option cards, a league's divisions, the chosen line, tabs | [One of several](decisions/controls-and-forms.md#one-of-several) |
 | filters and search | pills, the sheet, how many in sight, the search while you type | [Filters](decisions/controls-and-forms.md#filters) |
-| a form | fields, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
+| a form | fields, no empty line, star or "optional", the end, the event wizard's bar, Cancel, the add form, the day it starts with, quiet ways out | [Forms](decisions/controls-and-forms.md#forms) |
 | a window, a title, a fold, the keyboard ring | the same | [Windows and the page around them](decisions/controls-and-forms.md#windows-and-the-page-around-them) |
 | something the site says | messages, notices, the line in a chat, labels | [What the site tells you](decisions/messages-and-states.md#what-the-site-tells-you) |
 | an empty, waiting or failed place | nothing here, one-message pages, loading, progress | [When there is nothing](decisions/messages-and-states.md#when-there-is-nothing-or-not-yet) |

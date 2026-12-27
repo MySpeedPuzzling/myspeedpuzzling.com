@@ -1257,7 +1257,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $asked = $list->filter('[data-venue-confirm="' . $arthurs . '"]');
         self::assertCount(1, $asked->filter('button[disabled][data-venue-confirm-as="' . $ben . '"]'));
         self::assertStringContainsString('with Cleo Company', $asked->text());
-        self::assertStringContainsString("No place left there, so you can't choose them here", $asked->text());
+        self::assertStringContainsString("No spot left there, so you can't choose them here", $asked->text());
 
         $this->browser->request('POST', self::ATTENDANCE . '/' . $ivos, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $ivo, 'with' => 'all', 'partners' => [$pairs => ['none']]], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertSame('Ivo Quarry is in, together with Hilda Brook. Their page opens by itself.', self::json($this->browser)['message']);

@@ -1,0 +1,55 @@
+{#
+    The computer's top bar, its end: Me, everything that is the player's own (docs/design-system/top-bar.md). A list of its
+    own beside the one the phones and the apps share (_account_menu_items.html.twig): other groups, another order, fewer
+    lines. DeskBarTest holds the two together: a line here is a line there or a named exception, and what is left out says
+    where it is still reached.
+#}
+{%- import 'desk_bar/_macros.html.twig' as desk -%}
+{%- set me = logged_user.profile -%}
+{%- set mine = {playerId: me.playerId} -%}
+{%- set my_name = player_display_name(me.playerName, me.code) -%}
+{%- set lit = desk_bar_word() == 'me' -%}
+{%- set on_mine = app.request.attributes.get('playerId') == me.playerId -%}
+{%- set word -%}
+    <span class="desk-face"><twig:XpRing :player="me" variant="nav">
+        {{- include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: null}, with_context = false) -}}
+    </twig:XpRing></span><span>{{ 'native_app.titles.profile'|trans }}<i class="bi bi-chevron-down" aria-hidden="true"></i></span>
+{%- endset -%}
+{{- desk.toggle('me', 'desk-only desk-word desk-word--me', word, lit) -}}
+{%- set menu -%}
+    <a class="desk-me-head" href="{{ path('my_profile') }}"{{ currentRoute == 'player_profile' and on_mine ? ' aria-current="page"' }}>
+        <span class="desk-face desk-face--big">{{ include('_player_avatar.html.twig', {player_id: me.playerId, name: my_name, avatar: me.avatar, country_code: null}, with_context = false) }}</span>
+        <span class="desk-me-who"><b>{{ my_name }}</b><small>{{ 'comparison_similar.view_profile'|trans }}</small></span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+    <div class="desk-menu-columns desk-menu-columns--2">
+        <div>
+            {{- desk.group('top_bar.your_puzzling'|trans, [
+                {href: path('player_results', mine), icon: 'solved', label: 'player_header.tabs.results'|trans, current: currentRoute == 'player_results' and on_mine},
+                {href: path('player_statistics', mine), icon: 'stats', label: 'menu.statistics'|trans, new: statistics_page_is_new(), current: currentRoute == 'player_statistics' and on_mine, attributes: {rel: 'nofollow'}},
+                {href: path('insights'), icon: 'insights', label: 'menu.insights'|trans, new: insights_page_is_new(), current: currentRoute == 'insights'},
+                {href: path('activity_calendar', mine), icon: 'cal', label: 'player_header.tabs.calendar'|trans, current: currentRoute == 'activity_calendar' and on_mine},
+                {href: path('player_achievements', mine), icon: 'medal', label: 'badges.title'|trans, current: currentRoute == 'player_achievements' and on_mine, hidden: not xp_system_visible() or me.achievementsOptedOut},
+                {href: path('pairs_and_teams'), icon: 'pair', label: 'menu.pairs_and_teams'|trans, current: currentRoute == 'pairs_and_teams'},
+                {href: path('player_favorite_puzzlers', mine), icon: 'fav', label: 'native_app.menu.short.favorite_puzzlers'|trans, current: currentRoute == 'player_favorite_puzzlers' and on_mine},
+                {href: path('puzzled_story'), icon: 'year', label: 'Puzzled 2026', hidden: not puzzled_visible(), attributes: {'data-turbo': 'false'}},
+            ]) -}}
+        </div>
+        <div>
+            {{- desk.group('top_bar.your_puzzles'|trans, [
+                {href: path('puzzle_library', mine), icon: 'list', label: 'player_header.tabs.library'|trans, current: currentRoute == 'puzzle_library' and on_mine},
+                {href: path('my_galleries'), icon: 'gallery', label: 'gallery.my.galleries_title'|trans, current: currentRoute == 'my_galleries'},
+                {href: path('puzzle_picker'), icon: 'next', label: 'top_bar.next'|trans, current: currentRoute == 'puzzle_picker'},
+            ]) -}}
+            {{- desk.group('top_bar.account'|trans, [
+                {href: path('membership'), icon: 'gem', label: 'menu.membership'|trans, pill: me.freeTrialEndsAt is not null ? 'free_trial.topbar_badge'|trans : null, current: currentRoute == 'membership'},
+                {href: path('organized_events'), icon: 'event', label: 'events_organizer.organize.title'|trans, hidden: not viewer_organizing.any, current: currentRoute == 'organized_events'},
+                {href: path('my_data'), icon: 'data', label: 'my_data.title'|trans, current: currentRoute == 'my_data'},
+                {href: path('affiliate_dashboard'), icon: 'gift', label: 'top_bar.referrals'|trans, current: currentRoute == 'affiliate_dashboard'},
+                {href: path('settings'), icon: 'bi-gear', label: 'settings.title'|trans, current: currentRoute == 'settings'},
+            ]) -}}
+        </div>
+    </div>
+    <div class="desk-menu-foot desk-menu-foot--end"><a class="desk-menu-line" href="{{ path('logout') }}">{{ own_icon('out') }}<span>{{ 'my_profile.logout'|trans }}</span></a></div>
+{%- endset -%}
+{{- desk.panel('me', menu, 'bar') -}}

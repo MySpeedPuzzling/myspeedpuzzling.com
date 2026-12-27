@@ -205,7 +205,7 @@ export function createQueryMatcher(text) {
         const haystack = String(entry?.x ?? '');
 
         return tokens.every((token) => haystack.includes(token)
-            || (Object.hasOwn(ALIASES, token) && haystack.includes(ALIASES[token])));
+            || (Object.prototype.hasOwnProperty.call(ALIASES, token) && haystack.includes(ALIASES[token])));
     };
 }
 

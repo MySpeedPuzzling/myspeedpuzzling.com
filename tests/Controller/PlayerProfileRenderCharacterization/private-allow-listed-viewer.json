@@ -2,9 +2,8 @@
     "h1": [
         "Jane Smith"
     ],
-    "chips": [],
-    "private_alert": [],
     "standing": [],
+    "private_alert": [],
     "rating_history_frame": 0,
     "chart": null,
     "results": {

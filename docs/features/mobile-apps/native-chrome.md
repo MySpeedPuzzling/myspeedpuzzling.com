@@ -383,7 +383,8 @@ first rows of tiles.
 `_account_menu_macros.html.twig` `item(account_menu_mode, {...})`: `dropdown` (the default - base.html.twig) draws the
 web's markup, `tiles` the sheet's tiles (an item's `short` label when it has one; the `learn` group left out), `chips`
 only the `learn` items (How progress works, Getting started). The web-only items (My profile, referrals, Log out)
-stay literal markup behind `is_web()` / `account_menu_logout`. The "You" page draws the same tiles and chips. **The web's HTML is byte-identical** to the old partial:
+stay literal markup behind `is_web()` / `account_menu_logout`. The computer's own menu "Me" is a second list on purpose
+(`desk_bar/_me.html.twig`, `docs/design-system/top-bar.md`); `DeskBarTest` holds the two together. The "You" page draws the same tiles and chips. **The web's HTML is byte-identical** to the old partial:
 the control-flow lines are untouched and the macro reproduces each item's old bytes (`nested`, `spacer`, `rel` /
 `rel_first`, `testid` are only about that markup) - checked on 218 header renders (guest, player, member, moderator,
 admin, a player with both opt-outs and unlisted puzzles; web and an old-shell app UA; 4 locales; every page that

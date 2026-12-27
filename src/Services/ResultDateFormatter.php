@@ -31,6 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * | `compact` | "8 Dec" this year, "8 Dec 2025" another year (ICU  | "Mar 2021"   | "2021" |
  * |           | skeletons `dMMM` / `yMMMd`) - a feed post's stamp  |              |        |
  * |           | past a week (FeedTimeWords::stamp())               |              |        |
+ * | `digits`  | `compact` in numbers where a line has no room for  | "3/2021"     | "2021" |
+ * |           | the word: "8.12.", "8.12.2025" (`dM` / `yMd`), in  |              |        |
+ * |           | English the word stays: 8/12 reads two ways        |              |        |
  *
  * **A day is written as the templates write any other day** - the same pattern, the same zone (Twig's
  * `date.timezone`), the same locale (DateLocale). The month and the year
@@ -45,6 +48,7 @@ final class ResultDateFormatter implements ResetInterface
     public const string STYLE_MEDIUM = 'medium';
     public const string STYLE_NUMERIC = 'numeric';
     public const string STYLE_COMPACT = 'compact';
+    public const string STYLE_DIGITS = 'digits';
 
     /** Twig's `date.timezone` (config/packages/twig.php): the zone every `|date` and `|format_date` of the site writes in */
     public const string DISPLAY_TIMEZONE = 'Europe/Prague';
@@ -71,6 +75,10 @@ final class ResultDateFormatter implements ResetInterface
         $precision = $precision instanceof DatePrecision ? $precision : DatePrecision::ofStored($precision);
         $locale = $this->dateLocale->shown($locale ?? $this->translator->getLocale());
 
+        if ($style === self::STYLE_DIGITS && str_starts_with($locale, 'en')) {
+            $style = self::STYLE_COMPACT;
+        }
+
         if ($precision === DatePrecision::Day) {
             $shown = DateTimeImmutable::createFromInterface($date)->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE));
 
@@ -78,9 +86,10 @@ final class ResultDateFormatter implements ResetInterface
                 return $locale === 'en' ? $shown->format('d.m.Y') : ShortDate::day($shown, $locale);
             }
 
-            if ($style === self::STYLE_COMPACT) {
+            if ($style === self::STYLE_COMPACT || $style === self::STYLE_DIGITS) {
+                $words = $style === self::STYLE_COMPACT;
                 $thisYear = $this->clock->now()->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE))->format('Y') === $shown->format('Y');
-                $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, $this->pattern($thisYear ? 'dMMM' : 'yMMMd', $locale))->format($shown);
+                $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, $this->pattern($thisYear ? ($words ? 'dMMM' : 'dM') : ($words ? 'yMMMd' : 'yMd'), $locale))->format($shown);
 
                 return is_string($formatted) && $formatted !== '' ? $formatted : $shown->format('Y-m-d');
             }
@@ -92,6 +101,7 @@ final class ResultDateFormatter implements ResetInterface
 
         $skeleton = match (true) {
             $precision === DatePrecision::Year => 'y',
+            $style === self::STYLE_DIGITS => 'yM',
             $style === self::STYLE_NUMERIC, $style === self::STYLE_COMPACT => 'yMMM',
             default => 'yMMMM',
         };

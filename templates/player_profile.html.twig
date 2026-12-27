@@ -47,7 +47,8 @@
 {% block content %}
     {{ include('_return_back_button.html.twig') }}
     {# The header's player name is the page's H1 #}
-    <twig:PlayerHeader player="{{ player }}" tab="profile" :heading="true" :pageHasCoralButton="has_coral_button" />
+    <twig:PlayerHeader player="{{ player }}" tab="profile" :heading="true" />
+    <twig:PlayerStanding player="{{ player }}" />
 
     {# The own profile: one notice, picked by WhatStandsAboveTheContent (the e-mail banners are base.html.twig's) - somebody
        else's profile has none, and the season's card stands on Home alone #}

@@ -355,7 +355,7 @@ free_trial_started:
         <p>Todo lo que tienen los miembros está desbloqueado para ti hasta el <b>%trialEndsAt%</b>. Sin tarjeta, nada que cancelar - termina sola.</p>
         <p>Por dónde empezar:</p>
         <ul>
-            <li><a href="%profileUrl%">Análisis en tu perfil</a> - tu nivel, la dificultad de los puzzles y predicciones de tiempo</li>
+            <li><a href="%profileUrl%">Análisis en tu perfil</a> - tu nivel de habilidad, la dificultad de los puzzles y predicciones de tiempo</li>
             <li><a href="%statisticsUrl%">Estadísticas y gráficos detallados</a> - cómo evolucionan tus tiempos</li>
             <li><a href="%pickerUrl%">¿Qué monto ahora?</a> - con filtros para miembros</li>
             <li><a href="%collectionsUrl%">Tus propias colecciones</a> - con tus tiempos y predicciones</li>

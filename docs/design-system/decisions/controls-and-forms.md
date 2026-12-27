@@ -223,6 +223,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
+### No empty line in a field (27 December, being built)
+
+- **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
+  the countries a seller ships to says "Search".
+- **The problem:** the empty answer saved "Only me" without saying so, and the empty line looked like a mistake.
+- **Why this one:** ours. What is chosen is what is saved. A field for one country needs no such word: since 26 December the
+  cursor stands beside the chosen country.
+- **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.
+
 ### Own fields keep "optional" at each one (`sms`, 26 December, live)
 
 - **Why this one:** reason not recorded; it stays as today. We had suggested saying it once.
@@ -337,6 +346,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
 
+### The computer's top bar with two menus, More and Me (`menu`, 27 December)
+
+- **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".
+- **The problem:** two rows of 97 px, a list behind the picture with up to 20 lines in no order, and half of the site only in the
+  footer.
+- **Why two menus and not one large one:** Jan's pick. *Me* is everything that is yours, *More* is the rest: who looks for something
+  knows which of the two before opening it.
+- **Hover as well as a click:** a menu is looked into without deciding, and a click still works for a finger and the keyboard. It
+  waits a moment (200 ms), so a mouse on its way to the search opens nothing.
+- **No number on the shield:** a moderator would always see one. The counts stand at the queues.
+- **It grows with the window:** Jan: "on big screen it looks condensed so add some". The menus get wider with it, never taller.
+- **Turned down:** a panel from the side (it covers the page and is a phone's way); one popup with everything; the search as wide
+  as the free space (it pushed the words together); the bar as wide as the window (at 1920 px the logo is far from the page).
+- **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
+  menus work without JavaScript.
+- **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
+- **Large letters** that do not fit: the header of before, until the phones have their new one.
+
 ### Titles (`ttl`, 23 December, live)
 
 - **What:** one size for a page, one for a part, no icon beside them; buttons with icon and word below on a phone. "The Page
@@ -358,6 +385,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** names wrap; in a dense list of times they may end in "…" on one line. "The Full Name Rule".
 - **Why this one:** ours for whole names: half a name helps nobody. Jan for the one line in lists of times, where a tap has
   the whole name.
+
+### A part's link with very large letters (27 December, live)
+
+- **What:** the link beside the name of a part ("All 32 results") goes under the name when the name's longest word has no room beside it.
+- **The problem:** with letters twice as big, "Your latest results" on a phone read "late / st / resu / lts": the link took the room.
+- **Why this one** (ours): with normal letters nothing moves, the link stays beside a name of two lines as before.
+- **Turned down:** the link under the name whenever both do not fit on one line. It would move links on many pages that are fine today.
 
 ### Folds (`fold`, `dfold`, 23 December, live)
 

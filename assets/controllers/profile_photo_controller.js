@@ -299,7 +299,7 @@ export default class extends Controller {
         }
 
         const places = this.avatarTargets.map((avatar) => avatar.querySelector('.lb-avatar'));
-        [...places, ...document.querySelectorAll('.navbar-avatar-box .lb-avatar')].forEach((avatar) => {
+        [...places, ...document.querySelectorAll('.navbar-avatar-box .lb-avatar, .desk-face .lb-avatar')].forEach((avatar) => {
             const image = document.createElement('img');
             image.className = 'lb-avatar-img';
             image.alt = '';

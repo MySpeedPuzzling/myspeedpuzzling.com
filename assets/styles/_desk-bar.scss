@@ -1,0 +1,778 @@
+// The computer's top bar with the menus More and Me (docs/design-system/top-bar.md): templates/desk_bar/ inside the site's
+// header, from 992 px and on the web only. Phones and the apps keep the header around it, untouched - every rule here stands
+// under .has-desk-bar, which the apps' pages do not have.
+//
+// `html.desk-off` (window.fitDeskBar, desk_bar/_fit.html.twig): letters so large that the bar does not fit even in its
+// tightest form - the header of before stands there until the phones get their new shape (docs/TODO.md).
+//
+// The bar grows with the window: --u is 0 up to 1240 px and 240 px from 1480 px on, everything is a part of it. Places are in
+// px, letters in --letter (1 px of a reader who has not changed the browser's letter size).
+
+$desk-height: 64px;
+$desk-field: $gray-200;
+
+.desk-only,
+.desk-panel {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    :root:not(.desk-off) .has-desk-bar {
+        --u: clamp(0px, 100vw - 1240px, 240px);
+        --letter: calc(1rem / 17);
+        --word-space: calc(9px + var(--u) * .025);
+        --word-size: calc(var(--letter) * 14 + var(--u) * .00417);
+        --word-line: calc(var(--letter) * 17 + var(--u) * .00417);
+        --icon: calc(24px + var(--u) * .00834);
+        --tool: calc(42px + var(--u) * .025);
+        --tool-icon: calc(22px + var(--u) * .00834);
+
+        box-shadow: 0 1px 0 $gray-300, 0 2px 10px rgba($black, .04) !important;
+        background: $white;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+
+        // The header of before
+        .topbar,
+        .navbar-collapse,
+        .navbar-toggler,
+        .navbar-toolbar > .navbar-tool:not(.desk-shared),
+        .navbar-tool-text,
+        .desk-shared .ci-bell,
+        .desk-shared .ci-mail {
+            display: none !important;
+        }
+
+        .navbar {
+            padding: 0;
+            background: none;
+        }
+
+        .navbar > .container {
+            position: relative;
+            flex-wrap: nowrap;
+            justify-content: flex-start;
+            max-width: none;
+            height: $desk-height;
+            padding: 0 max(20px, 50vw - 720px) !important;
+        }
+
+        // Its search, messages and bell stand in the bar's own row
+        .navbar-toolbar {
+            display: contents !important;
+        }
+
+        .navbar-brand {
+            flex: none;
+            order: 0 !important;
+            margin-right: calc(14px + var(--u) * .0875) !important;
+            padding: 0;
+
+            > img {
+                width: auto;
+                height: 36px;
+            }
+        }
+
+        a:not(.btn):focus-visible,
+        button:focus-visible {
+            @include focus-ring($inside: true);
+
+            border-radius: 10px;
+        }
+
+        .own-icon > svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+
+        // No moving into place when a step below begins or ends
+        .desk-word,
+        .desk-tool,
+        .desk-search,
+        .desk-button,
+        .desk-shared {
+            transition: none;
+        }
+
+        // The words
+
+        .desk-words {
+            display: flex;
+            flex: none;
+        }
+
+        .desk-word {
+            position: relative;
+            z-index: 0;
+            display: flex;
+            flex: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            min-width: 60px;
+            height: $desk-height;
+            padding: 0 var(--word-space);
+            border: 0;
+            background: none;
+            color: $gray-700;
+            font-size: var(--word-size);
+            font-weight: $font-weight-medium;
+            line-height: var(--word-line);
+            text-decoration: none;
+            white-space: nowrap;
+
+            // The grey field under the mouse and of an open menu
+            &::before {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                inset: 5px 1px;
+                border-radius: 12px;
+            }
+
+            > span:last-child {
+                display: flex;
+                align-items: center;
+                gap: 3px;
+            }
+
+            > .own-icon {
+                width: var(--icon);
+                height: var(--icon);
+            }
+
+            .bi-chevron-down {
+                width: 9px;
+                color: inherit;
+                font-size: 9px;
+                // As strong as the word
+                -webkit-text-stroke: .7px;
+                transition: transform .15s;
+            }
+
+            &:hover,
+            &[aria-expanded="true"] {
+                color: $gray-900;
+
+                &::before {
+                    background: $desk-field;
+                }
+            }
+
+            &[aria-expanded="true"] .bi-chevron-down {
+                transform: rotate(180deg);
+            }
+
+            // The page you are on: the coral line of our tabs, as wide as the word
+            &[aria-current] {
+                color: $gray-900;
+
+                > span:last-child::after {
+                    content: "";
+                    position: absolute;
+                    right: var(--word-space);
+                    bottom: 0;
+                    left: var(--word-space);
+                    height: 3px;
+                    background: $primary;
+                }
+            }
+        }
+
+        .desk-word--me {
+            display: flex;
+            gap: 4px;
+            margin-right: -8px;
+            margin-left: 2px;
+        }
+
+        // The player's face, the level ring 4 px outside it (XpRing)
+        .desk-face {
+            display: block;
+            height: 26px;
+            // As much room as the other words' icons, so all the words stand on one line
+            margin: calc(var(--icon) - 26px) 0 -1px;
+            line-height: 0;
+
+            .lb-avatar {
+                width: 26px;
+                height: 26px;
+                margin: 0;
+            }
+
+            .lb-avatar-initial {
+                font-size: calc(var(--letter) * 13);
+            }
+        }
+
+        .desk-face--big {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            margin: 0;
+
+            .lb-avatar {
+                width: 44px;
+                height: 44px;
+            }
+
+            .lb-avatar-initial {
+                font-size: calc(var(--letter) * 18);
+            }
+        }
+
+        // The search, the buttons, the signs
+
+        .desk-search {
+            display: flex;
+            flex: 0 1 calc(150px + var(--u) * .5);
+            align-items: center;
+            gap: 8px;
+            min-width: 150px;
+            height: 40px;
+            margin-right: calc(8px + var(--u) * .0334);
+            margin-left: auto;
+            padding: 0 12px;
+            border-radius: 10px;
+            background: $desk-field;
+            color: $text-soft;
+            font-size: var(--word-size);
+            text-decoration: none;
+            white-space: nowrap;
+
+            &:hover {
+                color: $gray-900;
+            }
+
+            > .own-icon {
+                flex: none;
+                width: 20px;
+                height: 20px;
+            }
+        }
+
+        // The site's own buttons (docs/design-system/buttons.md), as high as the search beside them
+        .desk-button {
+            --#{$prefix}btn-padding-y: 0;
+            --#{$prefix}btn-padding-x: 18px;
+            --#{$prefix}btn-font-size: calc(var(--letter) * 15);
+
+            display: flex;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 40px;
+            min-height: 0;
+            white-space: nowrap;
+
+            + .desk-button {
+                margin-left: 8px;
+            }
+
+            > .own-icon {
+                width: 1em;
+                height: 1em;
+                margin: 0;
+            }
+        }
+
+        .desk-button--add {
+            --#{$prefix}btn-padding-x: 16px;
+
+            margin-right: calc(4px + var(--u) * .025);
+        }
+
+        .desk-tool,
+        .desk-shared {
+            position: relative;
+            display: grid;
+            flex: none;
+            place-items: center;
+            width: var(--tool);
+            height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 12px;
+            background: none;
+            color: $gray-700;
+
+            &:hover,
+            &[aria-expanded="true"],
+            &[aria-current],
+            &:has(> .show, > .active, .navbar-tool.active) {
+                background: $desk-field;
+            }
+
+            > .own-icon,
+            .navbar-tool-icon-box > .own-icon {
+                display: block;
+                width: var(--tool-icon);
+                height: var(--tool-icon);
+            }
+        }
+
+        .desk-tool--globe {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            width: auto;
+            margin-right: 8px;
+            padding: 0 8px;
+            font-size: calc(var(--letter) * 14);
+            font-weight: $font-weight-medium;
+        }
+
+        // The header's own messages and bell - one of each on a page, their numbers come live - in the bar's look
+        .desk-shared {
+            margin: 0 !important;
+
+            &::before {
+                display: none;
+            }
+
+            > .own-icon {
+                position: absolute;
+                pointer-events: none;
+            }
+
+            #unread-badge-container,
+            .navbar-tool {
+                display: block;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+            }
+
+            .navbar-tool-icon-box {
+                display: grid;
+                place-items: center;
+                width: 100%;
+                height: 100%;
+                border-radius: 12px;
+                background: none !important;
+            }
+
+            .navbar-tool-label {
+                top: 3px;
+                right: 0;
+                width: auto;
+                min-width: 17px;
+                height: 17px;
+                padding: 0 4px;
+                border-radius: 9px;
+                box-shadow: none;
+                font-size: 11px;
+                line-height: 17px;
+
+                // No message waits: no number
+                &.bg-secondary,
+                &[hidden] {
+                    display: none;
+                }
+
+                &.navbar-tool-label-dot {
+                    top: 6px;
+                    right: 7px;
+                    min-width: 0;
+                    width: 10px;
+                    height: 10px;
+                    padding: 0;
+                }
+            }
+
+            > .notifications-dropdown {
+                top: 58px;
+                margin-top: 0 !important;
+            }
+        }
+
+        // The menus
+
+        .desk-panel {
+            position: absolute;
+            z-index: 1;
+            // Over the lower edge of its word: the mouse finds no gap on its way
+            top: $desk-height - 4px;
+            padding-top: 8px;
+
+            &.is-open {
+                display: block;
+                animation: desk-panel-in .12s ease-out;
+            }
+        }
+
+        .desk-panel-box {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            max-height: calc(100vh - 84px);
+            padding: 12px calc(12px + var(--u) * .0167);
+            border-radius: 16px;
+            background: $white;
+            box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 14px 44px rgba($gray-900, .2);
+        }
+
+        .desk-menu-columns {
+            display: grid;
+            column-gap: calc(14px + var(--u) * .05);
+            align-items: start;
+        }
+
+        .desk-menu-columns--1 {
+            grid-template-columns: minmax(212px, max-content);
+        }
+
+        .desk-menu-columns--2 {
+            grid-template-columns: repeat(2, minmax(212px, max-content));
+        }
+
+        .desk-menu-columns--3 {
+            grid-template-columns: repeat(3, minmax(206px, max-content));
+        }
+
+        // An admin's tools: one part, two columns
+        .desk-menu-wide {
+            grid-column: span 2;
+
+            .desk-menu-lines {
+                columns: 2;
+                column-gap: calc(14px + var(--u) * .05);
+            }
+        }
+
+        .desk-menu-head {
+            margin: 0;
+            padding: 8px 10px 4px;
+            color: $text-soft;
+            font-size: calc(var(--letter) * 13);
+            font-weight: $font-weight-medium;
+            line-height: calc(var(--letter) * 18);
+
+            &:not(:first-child) {
+                margin-top: 8px;
+            }
+        }
+
+        .desk-menu-lines,
+        .desk-languages {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .desk-menu-lines > li {
+            break-inside: avoid;
+        }
+
+        .desk-menu-line,
+        .desk-me-head {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-height: 36px;
+            padding: 6px 10px;
+            border-radius: 9px;
+            color: $gray-900;
+            font-size: calc(var(--letter) * 15);
+            line-height: calc(var(--letter) * 20);
+            text-decoration: none;
+
+            &:hover {
+                background: $desk-field;
+            }
+
+            > .own-icon,
+            > .bi:first-child {
+                display: grid;
+                flex: none;
+                place-items: center;
+                width: 20px;
+                height: 20px;
+                color: $gray-700;
+                font-size: 18px;
+                line-height: 1;
+            }
+
+            // Right after its word (8 px): alone at the end of the line it looks like a button
+            > .label-pill {
+                margin-left: -3px;
+            }
+
+            > .bi-check-lg {
+                margin-left: auto;
+                color: $primary-ink;
+                font-size: 18px;
+            }
+
+            &[aria-current="true"] {
+                font-weight: $font-weight-medium;
+            }
+        }
+
+        .desk-menu-number {
+            min-width: 24px;
+            margin-left: auto;
+            padding: 0 8px;
+            border-radius: 10px;
+            background: $desk-field;
+            color: $gray-700;
+            font-size: calc(var(--letter) * 13);
+            font-weight: $font-weight-medium;
+            text-align: center;
+        }
+
+        .desk-me-head {
+            gap: 12px;
+            margin-bottom: 4px;
+            padding: 8px 10px;
+
+            > .bi-chevron-right {
+                margin-left: auto;
+                color: $text-soft;
+                font-size: 10px;
+            }
+        }
+
+        .desk-me-who {
+            min-width: 0;
+
+            > b,
+            > small {
+                display: block;
+                overflow: hidden;
+                // Never wider than its two columns, whatever the name
+                max-width: 340px;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            > b {
+                font-size: calc(var(--letter) * 16);
+                font-weight: $font-weight-medium;
+            }
+
+            > small {
+                color: $text-soft;
+                font-size: calc(var(--letter) * 13);
+                line-height: calc(var(--letter) * 18);
+            }
+        }
+
+        .desk-menu-foot {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid $gray-300;
+
+            > .own-icon {
+                flex: none;
+                width: 20px;
+                height: 20px;
+                margin: 0 4px 0 10px;
+                color: $gray-700;
+            }
+        }
+
+        .desk-menu-foot--end {
+            justify-content: flex-end;
+
+            > .desk-menu-line {
+                color: $gray-700;
+            }
+        }
+
+        .desk-languages {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .desk-language {
+            display: flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 6px 9px;
+            border-radius: 9px;
+            color: $gray-700;
+            font-size: calc(var(--letter) * 14);
+            text-decoration: none;
+            white-space: nowrap;
+
+            &[href]:hover {
+                background: $desk-field;
+            }
+
+            // Not by the colour alone: Japanese letters do not get bolder
+            &[aria-current] > span {
+                color: $primary-ink;
+                font-weight: $font-weight-medium;
+                text-decoration: underline;
+                text-underline-offset: .25em;
+                text-decoration-thickness: 1px;
+            }
+        }
+
+        #desk-languages .desk-menu-line {
+            min-width: 170px;
+            min-height: 40px;
+        }
+    }
+
+    // A page with a small bar of its own under this one: one line at a time, the lower one says more
+    :root:not(.desk-off):has(.compact-bar.is-visible, .player-header--slim.is-stuck) .has-desk-bar .desk-word > span:last-child::after {
+        display: none;
+    }
+
+    // What goes when it gets narrow, one after the other: the search's field, the word Add, a size of the letters
+    @mixin only-icon-search {
+        .desk-search {
+            flex: none;
+            justify-content: center;
+            width: var(--tool);
+            min-width: 0;
+            height: 44px;
+            margin-right: 0;
+            padding: 0;
+            border-radius: 12px;
+            background: none;
+            color: $gray-700;
+
+            &:hover {
+                background: $desk-field;
+            }
+
+            > .own-icon {
+                width: var(--tool-icon);
+                height: var(--tool-icon);
+            }
+
+            > span {
+                @include visually-hidden;
+            }
+        }
+    }
+
+    @media (max-width: 1199.98px) {
+        :root:not(.desk-off) .has-desk-bar {
+            @include only-icon-search;
+        }
+    }
+
+    :root.desk-tight:not(.desk-off) .has-desk-bar {
+        @include only-icon-search;
+    }
+
+    :root.desk-tighter:not(.desk-off) .has-desk-bar {
+        .desk-button--add {
+            --#{$prefix}btn-padding-x: 0;
+
+            width: 40px;
+        }
+
+        .desk-tool--globe {
+            width: 40px;
+            padding: 0;
+        }
+
+        .desk-button--add > span,
+        .desk-tool--globe > span {
+            @include visually-hidden;
+        }
+    }
+
+    :root.desk-tightest:not(.desk-off) .has-desk-bar {
+        --word-space: 6px;
+        --word-size: calc(var(--letter) * 13);
+        --word-line: calc(var(--letter) * 16);
+        --icon: 24px;
+        --tool: 38px;
+
+        .navbar > .container {
+            padding: 0 14px !important;
+        }
+
+        .navbar-brand {
+            margin-right: 6px !important;
+        }
+
+        .desk-word {
+            min-width: 52px;
+        }
+
+        // A guest's two buttons
+        .desk-button:not(.desk-button--add) {
+            --#{$prefix}btn-padding-x: 12px;
+
+            + .desk-button {
+                margin-left: 6px;
+            }
+        }
+
+        .desk-tool--globe {
+            width: 36px;
+            margin-right: 2px;
+        }
+    }
+}
+
+// The root is 18 px from here (app.scss, `html`)
+@media (min-width: 1200px) {
+    :root:not(.desk-off) .has-desk-bar {
+        --letter: calc(1rem / 18);
+    }
+}
+
+@keyframes desk-panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not(.desk-off) .has-desk-bar {
+        .desk-panel.is-open {
+            animation: none;
+        }
+
+        .desk-word .bi-chevron-down {
+            transition: none;
+        }
+    }
+}
+
+// window.fitDeskBar reads widths right after each step: a transition, even one of 0.01 ms, would still give the old ones
+.desk-measuring .has-desk-bar,
+.desk-measuring .has-desk-bar * {
+    transition: none !important;
+}
+
+// No JavaScript: a word that has the focus shows its menu, and Tab goes on into the lines. The menus are only invisible here,
+// not gone: a line that appears with the focus of its word is gone again before Tab has reached it
+@media (min-width: 992px) and (scripting: none) {
+    :root:not(.desk-off) .has-desk-bar {
+        .desk-panel {
+            left: 12px;
+            display: block;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .desk-panel:not(#desk-more) {
+            right: 12px;
+            left: auto;
+        }
+
+        [aria-controls]:focus + .desk-panel,
+        .desk-panel:focus-within {
+            z-index: 2;
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+}

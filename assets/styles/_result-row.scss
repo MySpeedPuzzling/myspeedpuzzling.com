@@ -227,6 +227,11 @@ $result-row-ppm: 1200px;
         display: none;
     }
 
+    // Where one of them stands before a ⋯, applause and comments of all rows do
+    .result-table:has(.result-row-own .social-compact) {
+        --result-menu: 2rem;
+    }
+
     .result-row {
         position: relative;
         display: grid;
@@ -240,6 +245,7 @@ $result-row-ppm: 1200px;
         }
 
         &.result-row-you {
+            --signs-ground: #{$primary-tint};
             background: $primary-tint;
             box-shadow: $bar-coral;
         }
@@ -249,7 +255,7 @@ $result-row-ppm: 1200px;
         }
 
         .diff-corner-host {
-            grid-row: 1 / span 4;
+            grid-row: 1 / span 6;
             grid-column: 1;
             align-self: center;
         }
@@ -361,9 +367,9 @@ $result-row-ppm: 1200px;
             font-size: .8125rem;
         }
 
-        // --- Pills and facts: what waits for a check first, then the pills, the place, the event, PPM; applause and
-        // comments end the row, always together
+        // --- Pills and facts: what waits for a check first, then the pills, the place, the event, PPM
         .ps-tags {
+            grid-row: 6;
             grid-column: 2 / -1;
             gap: .25rem .375rem;
             margin-top: .3rem;
@@ -397,9 +403,28 @@ $result-row-ppm: 1200px;
             contain: none;
         }
 
-        .social-compact {
-            order: 5;
-            margin-left: .125rem;
+        // Applause and comments at the end of the last line, in every row at the same place; without room beside the facts they
+        // have a line of their own
+        .social-fixed {
+            grid-row: 6;
+            grid-column: 2 / -1;
+            place-self: end;
+            margin-right: var(--result-menu, 0px);
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        &:has(.social-compact) .ps-tags {
+            display: flex;
+
+            &::after {
+                content: '';
+                order: 6;
+                width: calc(4.875rem + var(--result-menu, 0px));
+                height: 16px;
+            }
         }
 
         .result-row-relay {
@@ -433,7 +458,7 @@ $result-row-ppm: 1200px;
         }
 
         // Applause and comments follow it: as wide as its text, so it goes to the next line with them
-        .ps-tags:has(.social-compact) .result-row-spare {
+        &:has(.social-compact) .result-row-spare {
             flex: 0 1 auto;
         }
 
@@ -443,6 +468,10 @@ $result-row-ppm: 1200px;
         }
 
         &.result-row-own {
+            .ps-tags::after {
+                width: 4.875rem;
+            }
+
             .ps-tags,
             .ps-members,
             .result-row-fact,
@@ -491,6 +520,25 @@ $result-row-ppm: 1200px;
             width: 196px;
         }
 
+        // Beside the labels
+        .result-col-social,
+        .result-row-social {
+            padding-left: 10px;
+        }
+
+        .result-col-social {
+            width: 98px;
+        }
+
+        // Nobody can applaud here (one's own results without applause): no column for it
+        &:not(:has(.social-compact)) :is(.result-col-social, .result-row-social) {
+            display: none;
+        }
+
+        &:has(.social-compact) .result-col-labels {
+            width: 130px;
+        }
+
         .result-col-place {
             width: 124px;
         }
@@ -532,6 +580,10 @@ $result-row-ppm: 1200px;
             .result-col-when {
                 width: 136px;
             }
+
+            &:has(.social-compact) .result-col-labels {
+                width: 126px;
+            }
         }
 
         @media (max-width: ($result-row-ppm - .02px)) {
@@ -544,6 +596,10 @@ $result-row-ppm: 1200px;
         @media (min-width: $result-row-ppm) {
             .result-col-labels {
                 width: 250px;
+            }
+
+            &:has(.social-compact) .result-col-labels {
+                width: 225px;
             }
 
             .result-col-place,
@@ -560,6 +616,10 @@ $result-row-ppm: 1200px;
                 .result-col-who,
                 .result-col-labels {
                     width: auto;
+                }
+
+                &:has(.social-compact) .result-col-labels {
+                    width: 165px;
                 }
 
                 .result-col-when {
@@ -579,6 +639,7 @@ $result-row-ppm: 1200px;
         }
 
         &.result-row-you > td {
+            --signs-ground: #{$primary-tint};
             background: $primary-tint;
 
             &:first-child {
@@ -635,9 +696,8 @@ $result-row-ppm: 1200px;
             font-weight: $font-weight-medium;
         }
 
-        .social-compact {
-            order: 4;
-            margin-left: 0;
+        .social-fixed {
+            display: block;
         }
 
         .lb-event {

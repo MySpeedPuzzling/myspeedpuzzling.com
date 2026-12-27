@@ -444,10 +444,131 @@ a.rx-count-link {
     }
 }
 
-// The feed's group rows: on the muted line under the puzzle / beside the people
-.hf-compact-sub .social-compact,
-.hf-compact-people .social-compact {
-    margin-left: .25rem;
+// The same control in a list whose rows have different facts (times/_row, result/_row): the hands stand at the same place in every
+// row, the bubble too, whatever number stands beside them. The list says where
+$signs-line: 20px;
+$signs-reach: 13px;
+
+.social-fixed {
+    width: 4.875rem;
+    height: $signs-line;
+    line-height: $signs-line;
+    pointer-events: none;
+
+    .social-compact {
+        z-index: 1;
+        display: block;
+        height: $signs-line;
+        margin: 0;
+
+        .social-compact-parts {
+            display: grid;
+            // Room for three digits; it grows only with large letters
+            grid-template-columns: minmax(var(--signs-hands, 2.75rem), max-content) auto;
+            align-items: center;
+            height: $signs-line;
+            pointer-events: auto;
+        }
+
+        .rx-row {
+            margin: 0;
+        }
+
+        .rx-glyph {
+            justify-content: flex-start;
+            flex: none;
+            width: var(--signs-glyph, 1.0625rem);
+        }
+
+        .post-icon,
+        .post-count {
+            flex: none;
+        }
+
+        .post-action {
+            grid-column: 2;
+            justify-self: start;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        // A finger's target, 33 px high and 44 px wide, reaches out under the line, into the empty edge of the next row, and to
+        // the sides - never above it, where the name is a link: a tap on applause sends somebody a notification
+        :is(.rx-glyph, .rx-count, .post-action) {
+            position: relative;
+            height: $signs-line;
+            margin: 0;
+            padding: 0;
+        }
+
+        :is(a, button):is(.rx-glyph, .rx-count, .post-action)::after {
+            content: '';
+            position: absolute;
+            inset: 0 var(--reach-right, 0) (-$signs-reach) var(--reach-left, 0);
+        }
+
+        // "2 new" is a dot on the bubble: the words would push it out of the row, its label says them
+        .post-unread {
+            position: absolute;
+            top: 1px;
+            left: .625rem;
+            width: 7px;
+            height: 7px;
+            margin: 0;
+            padding: 0;
+            border-radius: 50%;
+            background: $primary;
+            // The row's own colour around it, it lies on the bubble's line
+            box-shadow: 0 0 0 1.5px var(--signs-ground, #{$white});
+            font-size: 0;
+        }
+
+        .post-action:has(> .post-unread:not(:empty)) {
+            gap: 5px;
+        }
+
+        .rx-count {
+            padding-right: 3px;
+        }
+
+        // Without a number its empty place belongs to the hands
+        .rx-count:empty {
+            width: 0;
+            padding: 0;
+            pointer-events: none;
+        }
+
+        @media (pointer: coarse) {
+            .rx-glyph {
+                --reach-left: -25px;
+
+                &:has(+ .rx-count:empty) {
+                    --reach-left: -8px;
+                    --reach-right: -17px;
+                }
+            }
+
+            .post-action {
+                --reach-left: -2px;
+                --reach-right: -14px;
+
+                &:has(.post-count:empty) {
+                    --reach-right: -26px;
+                }
+            }
+        }
+    }
+}
+
+// The feed's group rows: at the end of the muted line under the puzzle / beside the people, before the time
+.hf-compact .social-fixed {
+    flex: none;
+    align-self: center;
+    margin-left: auto;
+
+    &:empty {
+        display: none;
+    }
 }
 
 // --- Who applauded ----------------------------------------------------------------------------------------------------

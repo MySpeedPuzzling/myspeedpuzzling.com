@@ -282,8 +282,8 @@ Wishlist and collection change at once, with Undo; what Undo could not bring bac
 **The Result Line Rule.** Our signature: the picture left in its own proportions, the name, one `meta` line of facts, the time right in
 `ink`. The whole line opens; other actions wait behind one grey ⋯. → [puzzles-and-results.md](docs/design-system/puzzles-and-results.md#one-result)
 
-**The List Of Times Rule.** One table for who, how fast, how far behind: two lines on a phone, columns on a computer. A fact that does
-not fit is left out whole, a tap on the row has them all. Your row is pale coral with "You". → [list-of-times.md](docs/features/list-of-times.md)
+**The List Of Times Rule.** One table for who, how fast, how far behind: two lines on a phone, columns on a computer. The date
+is in every row, applause and comments have one place, a fact that does not fit goes on the next line. Your row is pale coral with "You". → [list-of-times.md](docs/features/list-of-times.md)
 
 **The People Of A Result Rule.** Outside of a list, face and name of each are one link, side by side where whole names fit, else under
 each other. Their lines are lower than anything else that is tapped, so they read as one team; nothing else may be.
@@ -315,6 +315,10 @@ a coral edge. *Sister pages* are tabs, *less of a list* is a filter, *many optio
 
 **The Tabs Rule.** A tab leads to a sister page: dark words, a coral line under the open one, no icons. What shows the *same* page in
 another way is the switch, right over what it changes; the two never look alike. → [switches-and-tabs.md](docs/design-system/switches-and-tabs.md#tabs)
+
+**The Top Bar Rule.** On a computer the site's sections are words with an icon, everything of yours is in *Me* and the rest in *More*. Both
+open on hover and on a click, never as a panel from the side, and the open page has its word lit.
+→ [top-bar.md](docs/design-system/top-bar.md)
 
 **The Filter Rule.** The same everywhere: search on top, under it one row of pills, "Filters" first, the order at the right of the count.
 A pill with a value is tinted and says it. Kept on Back, empty on a fresh visit. → [filters.md](docs/design-system/filters.md)

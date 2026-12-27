@@ -7,7 +7,7 @@
     comes back to)
 #}
 {%- set name = player_display_name(player.playerName, player.code) -%}
-{# The tier is for members, never for a player who opted out of rankings; the same rules as PlayerHeader::tierChip() #}
+{# The tier is for members, never for a player who opted out of rankings; the same rules as PlayerStanding #}
 {%- set tier = null -%}
 {%- if not player.rankingOptedOut -%}
     {%- if not viewer_is_member -%}

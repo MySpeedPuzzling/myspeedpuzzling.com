@@ -106,8 +106,7 @@ One row per invitation, kept after the answer - the history of who was asked, by
 
 ## Badge of honour on the profile
 
-The header of the profile (`components/PlayerHeader.html.twig`; the player's other pages have the small header without
-pills, player-header.md) shows a soft pill on the `#CODE` line, for everybody to see:
+The profile shows a soft pill under its line of numbers (`components/PlayerStanding.html.twig`, player-header.md), for everybody to see:
 **"MySpeedPuzzling team"** for admins (`player.is_admin`), else **"Community moderator"** for moderators - one of them,
 the team first. Not an achievement and gives nothing; it says the person looks after the community. Read from the
 profile row (`PlayerProfile::$isAdmin` / `$isModerator`) - no query of its own; not shown on a private profile hidden

@@ -1304,7 +1304,10 @@ $hf-chips-fade: 28px;
 
 .hf-compact-time {
     flex: none;
+    // As wide as "1:02:05": applause and comments before it stand at the same place in every row
+    min-width: 3.5rem;
     margin-left: auto;
+    text-align: right;
     color: $gray-900;
     font-weight: $font-weight-semibold;
     text-decoration: none;

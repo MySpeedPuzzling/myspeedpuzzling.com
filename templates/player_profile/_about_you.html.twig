@@ -20,5 +20,8 @@
         {% endif %}
         {% if place is not empty %}<p class="profile-about-more">{{ place }}</p>{% endif %}
         {% if elsewhere is not empty %}<p class="profile-about-more">{% for link in elsewhere %}{{ link }}{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}
+        {# The organizations the owner runs, as their pages lead back here (ViewerOrganizing), and who may see the profile #}
+        {% if viewer_organizing.organizations is not empty %}<p class="profile-about-more">{% for organization in viewer_organizing.organizations %}<a class="text-decoration-none" href="{{ path('organization_detail', {slug: organization.slug}) }}" data-own-organization>{{ own_icon('organization', 'line', 'bi me-1') }}{{ organization.name }}</a>{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}
+        {% if player.isPrivateProfile %}<p class="profile-about-more"><a class="player-head-private" href="{{ path('private_profile_viewers') }}" title="{{ 'private_profile_viewers.title'|trans }}">{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'player_header.private_profile'|trans }}</a></p>{% endif %}
     </div>
 </section>

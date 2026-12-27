@@ -3118,7 +3118,7 @@ export class PeopleView {
             parts.push(this.sayCount(`bulk_reg_done_${action}`, result.done.length));
         }
 
-        const refused = result.failed.filter((failure) => result.stopped === null || result.stopped === 'user' || failure !== result.failed.at(-1));
+        const refused = result.failed.filter((failure) => result.stopped === null || result.stopped === 'user' || failure !== result.failed[result.failed.length - 1]);
 
         if (refused.length > 0) {
             parts.push(this.sayCount('bulk_reg_failed', refused.length, { name: this.model.person(refused[0].id)?.name ?? '', reason: refused[0].message }));

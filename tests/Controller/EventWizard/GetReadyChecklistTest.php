@@ -86,7 +86,7 @@ final class GetReadyChecklistTest extends WebTestCase
         self::assertStringContainsString('/en/manage-round-puzzles/' . $laterRound, (string) $crawler->filter('[data-get-ready-row="rounds"] a')->attr('href'));
         self::assertSelectorTextContains('[data-get-ready-row="rounds"]', 'Later round has no puzzle yet.');
         self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');
-        self::assertSelectorTextContains('[data-get-ready-row="registration"]', '2 of 10 places taken');
+        self::assertSelectorTextContains('[data-get-ready-row="registration"]', '2 of 10 spots taken');
         self::assertSelectorTextContains('[data-get-ready-row="tables"]', '1 of 2 entries have a table');
         self::assertStringContainsString('/en/round-seating/' . $secretRound, (string) $crawler->filter('[data-get-ready-row="tables"] a')->attr('href'));
         self::assertStringContainsString('/en/manage-round-stopwatch/' . $secretRound, (string) $crawler->filter('[data-get-ready-row="stopwatch_test"] a')->attr('href'));

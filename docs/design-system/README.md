@@ -13,6 +13,7 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Buttons**, what deletes, the keyboard's ring | [buttons.md](buttons.md) | One Button, Focus |
 | **Cards**, grey tiles, lists from edge to edge; **Shadows, rings and bars** | [cards-and-shadows.md](cards-and-shadows.md) | One Box, Lift, Edge to Edge |
 | **A page's title**, its buttons, the name of a part | [titles.md](titles.md) | Page Title, Plain Heading |
+| **The computer's top bar**, its menus More and Me | [top-bar.md](top-bar.md) | Top Bar |
 | **Links** and names | [links.md](links.md) | Link |
 | **Windows**, questions, a sheet from the bottom | [windows.md](windows.md) | Window, Question |
 | **The list behind ⋯**, a list to pick from | [action-lists.md](action-lists.md) | List |
@@ -134,7 +135,7 @@ The sizes and what each is for: `DESIGN.md` "Typography" ("The Few Sizes Rule").
 
 - Fixed to top of page
 - **Frosted glass effect**: `backdrop-filter: blur(10px)` on semi-transparent white `rgba(255,255,255,.66)`
-- Content padding accounts for ~101px navbar height
+- Whatever sticks to the top or is jumped to counts with `--header-height`, never with a number of its own ([top-bar.md](top-bar.md#sizes))
 - Navigation icons are thin-line style with labels below
 - Active nav item highlighted in coral primary color
 - Right side: Search, Sign in, Add, notification bell with badge count

@@ -1,0 +1,173 @@
+// The line under the profile's tabs (components/PlayerStanding.html.twig, docs/features/player-header.md): the skill tier is the big
+// one, place and karma stand quiet beside it - at the right edge on a phone, after it on wider screens. No boxes.
+
+.player-standing {
+    display: flex;
+    flex-wrap: wrap; // only with very large letters: place and karma under the tier
+    align-items: center;
+    gap: .5rem 1.25rem;
+    // With the air under the tabs (_player-header-slim.scss) 12 px
+    margin: -.25rem 0 1.25rem;
+
+    @media (max-width: 379.98px) {
+        gap: .5rem;
+    }
+
+    @media (min-width: 768px) {
+        column-gap: 2rem;
+    }
+}
+
+.player-standing-part {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $gray-700;
+    font-family: inherit;
+    text-align: left;
+    text-decoration: none;
+
+    html.platform-android & {
+        min-height: 48px;
+    }
+
+    &:hover {
+        color: $gray-900;
+        text-decoration: none;
+
+        .player-standing-value {
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
+    }
+
+    @media (max-width: 379.98px) {
+        gap: .4375rem;
+    }
+}
+
+.player-standing-words {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.player-standing-value {
+    font-size: .9375rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+
+    .player-chip-move {
+        margin-left: .125rem;
+        font-size: .75rem;
+    }
+
+    // The medal of the ladder, inside the line
+    .lb-rank-podium {
+        width: 20px;
+        height: 20px;
+        font-size: .8125rem;
+        line-height: 20px;
+    }
+
+    // Kudos: the gold and its glow are in components/_karma.scss
+    &.karma-infinite {
+        padding: 0 .5rem;
+        border-radius: 999px;
+    }
+}
+
+.player-standing-under {
+    color: $text-soft;
+    font-size: .75rem;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.player-standing-part--big {
+    margin-right: auto;
+    color: $gray-900;
+
+    .player-standing-value {
+        font-size: 1.125rem;
+
+        @media (max-width: 379.98px) {
+            font-size: 1rem;
+        }
+    }
+
+    @media (min-width: 768px) {
+        margin-right: 0;
+    }
+}
+
+// Nothing there yet, or a lock
+.player-standing-part.is-quiet {
+    // "Compétence : pas encore" beside a place and karma on the narrowest phones: two lines, no higher than the sign
+    min-width: 0;
+    color: $text-soft;
+
+    @media (max-width: 379.98px) {
+        flex: 1 1 8rem;
+    }
+
+    .player-standing-words {
+        min-width: 0;
+    }
+
+    .player-standing-value {
+        font-weight: 400;
+        white-space: normal;
+
+        @media (max-width: 379.98px) {
+            font-size: .875rem;
+        }
+    }
+}
+
+.player-standing-sign {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--player-standing-color) 14%, $white);
+    color: var(--player-standing-color);
+
+    .bi {
+        font-size: 21px;
+        line-height: 1;
+    }
+
+    @media (max-width: 379.98px) {
+        width: 36px;
+        height: 36px;
+    }
+}
+
+.player-standing-sign--place {
+    --player-standing-color: #{$primary-ink};
+}
+
+.player-signs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    margin-bottom: 1rem;
+    color: $lb-secondary;
+    font-size: .875rem;
+
+    .player-standing + & {
+        margin-top: -.5rem;
+    }
+}

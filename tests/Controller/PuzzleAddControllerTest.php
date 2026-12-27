@@ -771,9 +771,34 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input#puzzle_add_form_collection[disabled]'), 'control: a member picks');
         self::assertSame(CollectionFixture::COLLECTION_PUBLIC, $crawler->filter('[name="puzzle_add_form[collection]"]')->attr('value'));
         self::assertSame('private', $crawler->filter('[name="puzzle_add_form[collectionVisibility]"] option[selected]')->attr('value'));
+        self::assertNotContains('', $crawler->filter('[name="puzzle_add_form[collectionVisibility]"] option')->extract(['value']), 'no empty line before the answers');
         self::assertCount(0, $crawler->filter('label[for="puzzle_add_form_collectionVisibility"] .field-optional'), 'an answer is chosen already');
         self::assertCount(1, $crawler->filter('label[for="puzzle_add_form_collectionDescription"] .field-optional'), 'control');
         self::assertCount(1, $crawler->filter('[data-puzzle-add-form-target="newCollectionFields"]'));
+    }
+
+    /** The list has no empty answer, a page opened before that still sends one */
+    public function testANewCollectionWithoutAnAnswerIsForItsOwnerOnly(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection');
+        $submission = [
+            ...$this->submissionOf($crawler),
+            'mode' => 'collection',
+            'collection' => 'Puzzles from the attic',
+            'collectionVisibility' => '',
+        ];
+
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $submission,
+            'time_id' => $crawler->filter('input[name="time_id"]')->attr('value'),
+            'new_puzzle_id' => $crawler->filter('input[name="new_puzzle_id"]')->attr('value'),
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertSame('private', self::getContainer()->get(Connection::class)->fetchOne("SELECT visibility FROM collection WHERE name = 'Puzzles from the attic'"));
     }
 
     /**

@@ -3,19 +3,11 @@
 
 $my-months-picture: 34px;
 
+// The name, the pictures, the number, the ›. On a phone "September 2025" takes a second line, the number never
 .my-months-rows {
-    display: grid;
-    // The name, the pictures, the number, the ›. On a phone "September 2025" takes a second line, the number never
-    grid-template-columns: auto max-content minmax(max-content, 1fr) max-content;
-    column-gap: .625rem;
-
-    > .ns-row {
-        grid-column: 1 / -1;
-    }
-
     > .ns-row-open {
         display: grid;
-        grid-template-columns: subgrid;
+        grid-template-columns: minmax(min-content, 5.5rem) max-content minmax(max-content, 1fr) max-content;
         column-gap: .625rem;
 
         &:hover .my-months-name {
@@ -68,6 +60,23 @@ $my-months-picture: 34px;
         object-fit: cover;
     }
 
+}
+
+// Where the browser knows it, the names of all months share one width: "May" leaves no gap, "September" needs no guess
+@supports (grid-template-columns: subgrid) {
+    .my-months-rows {
+        display: grid;
+        grid-template-columns: auto max-content minmax(max-content, 1fr) max-content;
+        column-gap: .625rem;
+
+        > .ns-row {
+            grid-column: 1 / -1;
+        }
+
+        > .ns-row-open {
+            grid-template-columns: subgrid;
+        }
+    }
 }
 
 // Two pictures, a little smaller and closer: "September" and "12 resoluciones" still stand on one line

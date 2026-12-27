@@ -8,8 +8,9 @@ turned down: `docs/design-system/decisions/puzzles-and-results.md` "My months".
 - **On the own profile only:** "My months", the three newest months with a solve. Each row has the month's name (the year only when it
   is another one), up to three pictures of its newest puzzles (two under 360 px) and "9 solves". It opens the Calendar on that month,
   "All months" opens the Calendar.
-- **On the Calendar**, on everybody's: under the grid "December 2026, 9 solves" and every solve of that month, the newest first, 50 at
-  first. The grid is what it was. A chosen day takes the list's place, its × brings the month back.
+- **On the Calendar**, on everybody's: under the grid "December 2026, 9 solves" and every solve of that month, the newest first: ten,
+  then "Show more", 50 at a time, the same at every width. The heading has the full number. The grid is what it was. A chosen day
+  takes the list's place, with all its rows; its × brings the month back.
 - No months for a player with no solve or only one. An empty month has the line "No puzzles in the calendar this month." and no list.
 
 ## The number is the rows

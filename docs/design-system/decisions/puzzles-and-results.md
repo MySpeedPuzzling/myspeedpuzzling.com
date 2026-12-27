@@ -325,8 +325,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   finds nine rows. **Lost:** on the Calendar such a result is found only by choosing its day; it stays on Results.
 - **A small row, not the table of Results:** ours. The column beside the month's statistics is too narrow for the table, and a chosen
   day had this row already.
+- **Ten rows at first, directly under the grid:** ours. A tap on "40 solves" must land on them, and on a phone the streak and the
+  weekdays stand below the list: with all rows open they were forty rows down.
 - **A chosen day takes the month's place:** ours. One list under the grid, never two.
-- **Turned down:** counting the extra rows apart ("9 solves" over ten rows: the number says one thing and the list another).
+- **Turned down:** the statistics above the list on a phone (a tap on "40 solves" would not land on solves); counting the extra rows
+  apart ("9 solves" over ten rows: the number says one thing and the list another).
 - **Open again when:** few people open it after four weeks. Then only the row "Calendar" stays.
 
 ### New achievements to reveal (`rvl`, 25 December, live)

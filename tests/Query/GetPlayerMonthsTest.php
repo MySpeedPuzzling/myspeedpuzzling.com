@@ -126,21 +126,30 @@ final class GetPlayerMonthsTest extends WebTestCase
         self::assertCount(1, $february->filter('[data-testid="calendar-month-empty"]'));
     }
 
-    public function testTheFirstFiftySolvesStandThereThenTheRest(): void
+    public function testTheFirstTenSolvesStandThereThenFiftyMoreAtATime(): void
     {
-        for ($i = 0; $i < 52; $i++) {
+        for ($i = 0; $i < 62; $i++) {
             $this->solve(sprintf('2020-01-%02d', 1 + $i % 28), PuzzleFixture::PUZZLE_500_01);
         }
 
         $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => $this->player, 'year' => 2020, 'month' => 1], $this->browser);
         $calendar->setRouteLocale('en');
         $page = $calendar->render()->crawler();
-        self::assertSame('January 2020, 52 solves', $page->filter('[data-testid="calendar-month-count"]')->text());
-        self::assertCount(50, $page->filter('[data-testid="calendar-month-solves"] > li'));
-        self::assertSame('Show 2 more', $page->filter('.show-more-button [data-show-more-label]')->text());
+        self::assertSame('January 2020, 62 solves', $page->filter('[data-testid="calendar-month-count"]')->text());
+        self::assertCount(10, $page->filter('[data-testid="calendar-month-solves"] > li'));
+        self::assertSame('Show 50 more', $page->filter('.show-more-button [data-show-more-label]')->text());
 
         $calendar->call('showMore');
-        self::assertCount(52, $calendar->render()->crawler()->filter('[data-testid="calendar-month-solves"] > li'));
+        self::assertCount(60, $calendar->render()->crawler()->filter('[data-testid="calendar-month-solves"] > li'));
+        self::assertSame('Show 2 more', $calendar->render()->crawler()->filter('.show-more-button [data-show-more-label]')->text());
+
+        // Another month begins with its first rows again
+        $calendar->call('prevMonth');
+        $calendar->call('nextMonth');
+        self::assertCount(10, $calendar->render()->crawler()->filter('[data-testid="calendar-month-solves"] > li'));
+
+        $calendar->call('showAllRows');
+        self::assertCount(62, $calendar->render()->crawler()->filter('[data-testid="calendar-month-solves"] > li'));
         self::assertCount(0, $calendar->render()->crawler()->filter('.show-more'));
     }
 

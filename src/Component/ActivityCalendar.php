@@ -33,7 +33,10 @@ final class ActivityCalendar
 {
     use DefaultActionTrait;
 
-    /** Solves of the month shown at first and added by every "Show more" */
+    /** Solves of the month shown at first: the streak and the weekdays stay near on a phone, where they stand under them */
+    public const int FIRST_ROWS = 10;
+
+    /** ... and added by every "Show more" */
     public const int PAGE_SIZE = 50;
 
     #[LiveProp]
@@ -53,7 +56,7 @@ final class ActivityCalendar
 
     /** Not writable: changed only by showMore() and back to the start with another month */
     #[LiveProp]
-    public int $limit = self::PAGE_SIZE;
+    public int $limit = self::FIRST_ROWS;
 
     /** @var array<string, ActivityCalendarDay> */
     public array $daysByDate = [];
@@ -160,7 +163,7 @@ final class ActivityCalendar
         $this->year = (int) $date->format('Y');
         $this->month = (int) $date->format('m');
         $this->selectedDay = null;
-        $this->limit = self::PAGE_SIZE;
+        $this->limit = self::FIRST_ROWS;
     }
 
     #[LiveAction]
@@ -175,7 +178,7 @@ final class ActivityCalendar
         $this->year = (int) $date->format('Y');
         $this->month = (int) $date->format('m');
         $this->selectedDay = null;
-        $this->limit = self::PAGE_SIZE;
+        $this->limit = self::FIRST_ROWS;
     }
 
     #[LiveAction]

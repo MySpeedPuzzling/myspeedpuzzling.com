@@ -436,6 +436,11 @@ a.xp-avatar-ring:focus-visible {
         grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     }
 
+    // Not on the ladder: the rating's component says nothing to others
+    &:not(:has(.card)) {
+        display: none;
+    }
+
     > div {
         display: grid;
         gap: 1rem;

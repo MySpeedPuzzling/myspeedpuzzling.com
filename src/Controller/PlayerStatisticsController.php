@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\PlayerStatistics;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Query\CountPlayerSolves;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -29,6 +30,7 @@ final class PlayerStatisticsController extends AbstractController
     public function __construct(
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
+        readonly private CountPlayerSolves $countPlayerSolves,
         readonly private TranslatorInterface $translator,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
@@ -111,6 +113,8 @@ final class PlayerStatisticsController extends AbstractController
             'year' => $activeShowAll ? null : $year,
             'month' => $activeShowAll || $month === 0 ? null : $month,
             'show_all' => $activeShowAll,
+            // Results may all be without a date
+            'has_results' => $firstResultDate !== null || $this->countPlayerSolves->hasAnyResult($playerId),
         ]);
     }
 

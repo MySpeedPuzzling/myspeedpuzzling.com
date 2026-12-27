@@ -1817,6 +1817,7 @@ competition_referees:
       "size": "Größe"
       "solves": "Lösungen"
       "relax": "Relax"
+      "by_month": "Durchschnittszeit Monat für Monat"
       "best": "Bestzeit"
       "average": "Durchschnitt"
       "pieces": "Teile"
@@ -1850,12 +1851,19 @@ competition_referees:
     "locks":
       "sizes": "Bestzeit und Durchschnitt der Größe|Bestzeiten und Durchschnitte aller %number% Größen"
       "brands": "Alle %number% Marken|Alle %number% Marken"
+    "how_fast":
+      "title": "Wie schnell"
+      "note": "Der Zeitraum oben ändert hier nichts."
     "upsell":
       "title": "Mehr mit Mitgliedschaft"
       "activity": "Aktivitätsdiagramm"
       "activity_day": "Puzzles, Zeit und Teile für den Tag|Puzzles, Zeit und Teile für jeden der %number% Tage"
       "activity_month": "Puzzles, Zeit und Teile für den Monat|Puzzles, Zeit und Teile für jeden der %number% Monate"
       "activity_year": "Puzzles, Zeit und Teile für das Jahr|Puzzles, Zeit und Teile für jedes der %number% Jahre"
+      "average": "Durchschnittszeit"
+      "average_sub": "für jede Größe, Monat für Monat"
+      "tier": "Skill-Stufe"
+      "tier_sub": "der Platz unter allen Spielern, für jede Größe"
       "changes": "Veränderungen"
       "changes_sub": "gegenüber dem Vormonat oder Vorjahr bei Puzzles, Teilen, Zeit und Tagen"
       "bests": "Persönliche Bestzeiten"
@@ -2739,7 +2747,7 @@ badges:
         "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
-        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Rekorde, wie du gepuzzelt hast und Puzzles, Teile, Zeit und Tage im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
+        "text": "Dein Puzzeln Tag für Tag, Monat für Monat: Bestzeiten, Durchschnittszeiten, Rekorde, wie du gepuzzelt hast und Puzzles, Teile, Zeit und Tage im Vergleich zum Zeitraum davor - gefiltert nach Größe, Marke, ersten Versuchen, Events, eigenen Daten oder deinen eigenen Feldern."
         "short": "Diagramme, Bestzeiten und Filter"
       "leaderboard_chart":
         "title": "Wo du bei jedem Puzzle stehst"

@@ -1820,6 +1820,7 @@ competition_referees:
       "size": "Tamaño"
       "solves": "Resueltos"
       "relax": "Relax"
+      "by_month": "Tiempo medio mes a mes"
       "best": "Mejor"
       "average": "Media"
       "pieces": "Piezas"
@@ -1853,12 +1854,19 @@ competition_referees:
     "locks":
       "sizes": "Mejor tiempo y media del tamaño|Mejores tiempos y medias de los %number% tamaños"
       "brands": "Las %number% marcas|Las %number% marcas"
+    "how_fast":
+      "title": "Velocidad"
+      "note": "El periodo de arriba no cambia esta parte."
     "upsell":
       "title": "Más con la membresía"
       "activity": "Gráfico de actividad"
       "activity_day": "puzzles, tiempo y piezas del día|puzzles, tiempo y piezas de cada uno de los %number% días"
       "activity_month": "puzzles, tiempo y piezas del mes|puzzles, tiempo y piezas de cada uno de los %number% meses"
       "activity_year": "puzzles, tiempo y piezas del año|puzzles, tiempo y piezas de cada uno de los %number% años"
+      "average": "Tiempo medio"
+      "average_sub": "para cada tamaño, mes a mes"
+      "tier": "Nivel de habilidad"
+      "tier_sub": "el puesto entre todos los jugadores, para cada tamaño"
       "changes": "Cambios"
       "changes_sub": "frente al mes o año anterior en puzles, piezas, tiempo y días"
       "bests": "Récords personales"
@@ -2749,7 +2757,7 @@ badges:
         "text": "Cuánto debería llevarte un puzzle, solo o con tu pareja o equipo, y si lo has superado al añadir tu tiempo."
       "statistics":
         "title": "Estadísticas con gráficos y filtros"
-        "text": "Tus puzles día a día, mes a mes: mejores marcas, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
+        "text": "Tus puzles día a día, mes a mes: mejores marcas, tiempos medios, récords, cómo los hiciste y puzles, piezas, tiempo y días frente al periodo anterior, con filtros por tamaño, marca, primeros intentos, eventos, tus propias fechas o tus propios campos."
         "short": "Gráficos, mejores marcas y filtros"
       "leaderboard_chart":
         "title": "Dónde estás en cada puzzle"

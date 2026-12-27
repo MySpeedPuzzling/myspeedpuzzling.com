@@ -303,12 +303,16 @@
         {% else %}
             {{ include('player_statistics/_free_sections.html.twig') }}
         {% endif %}
+    {% endif %}
 
-        {% if this.isOwner %}
-            <p class="pstats-cross-link">
-                {{ 'statistics.page.insights_question'|trans }}
-                <a href="{{ path('insights') }}">{{ 'statistics.page.insights_link'|trans }} <span aria-hidden="true">›</span></a>{% if insights_page_is_new() %} {{ include('_label.html.twig', {kind: 'new'}, with_context = false) }}{% endif %}
-            </p>
+    {# Without a membership the rating is what stands here of "How fast", in a period without a puzzle too: the period does not
+       change it. Its own component, so another period does not read it again #}
+    {% if not is_member and not this.nothingSolvedEver %}
+        <div class="pstats-rating" data-testid="statistics-rating">
+            {{ include('player_profile/_standing_cards.html.twig', {player_id: this.playerId, out_of_rankings: this.outOfRankings, own: this.isOwner, member: false}, with_context = false) }}
+        </div>
+        {% if not nothing %}
+            {{ include('player_statistics/_more_with_membership.html.twig', {report: report}, with_context = false) }}
         {% endif %}
     {% endif %}
 </div>

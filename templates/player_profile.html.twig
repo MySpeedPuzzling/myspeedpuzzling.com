@@ -106,34 +106,12 @@
         {# Skill tier and MSP Rating in detail - below the fold: the header's chips say the essentials, and the owner's
            qualification bars must not stack up with the getting-started card at the top #}
         <div class="profile-standing mb-4">
-            {# Out of the rankings, by choice or because the profile is private: the owner reads why, nobody else sees a card for
-               the first #}
-            {% if is_own_profile and (player.rankingOptedOut or player.isPrivate) %}
-                <div class="profile-standing-cards">
-                    {% for title, why in player.rankingOptedOut
-                        ? {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.ranking_opted_out', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.ranking_opted_out'}
-                        : {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.private_profile_explanation', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.private_profile_explanation'} %}
-                        {% set body = include('_status_line.html.twig', {
-                            icon: 'hidden',
-                            text: why|trans,
-                            link: player.rankingOptedOut ? {url: path('settings_features') ~ '#feature-ranking', label: 'statistics.change_in_settings'|trans} : null,
-                            class: 'mb-0',
-                        }, with_context = false) %}
-                        <div>{{ include('player_profile/_standing_card.html.twig', {title: title|trans, body: body}, with_context = false) }}</div>
-                    {% endfor %}
-                </div>
-            {% elseif not player.rankingOptedOut %}
-                <div class="profile-standing-cards">
-                    {# The skill tier for members; for everybody else the header's chip is the one lock on the page #}
-                    {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-                        <twig:PlayerSkillProfile playerId="{{ player.playerId }}" />
-                    {% endif %}
-                    <twig:PlayerRatingProfile
-                        playerId="{{ player.playerId }}"
-                        :isOwnProfile="is_own_profile and logged_user.profile.activeMembership"
-                    />
-                </div>
-            {% endif %}
+            {{ include('player_profile/_standing_cards.html.twig', {
+                player_id: player.playerId,
+                out_of_rankings: player.rankingOptedOut ? 'opted_out' : (player.isPrivate ? 'private' : null),
+                own: is_own_profile,
+                member: logged_user.profile is not null and logged_user.profile.activeMembership,
+            }, with_context = false) }}
 
             {# The MSP Rating day by day (docs/features/msp-rating-history.md) - only for a player on the ladder, loaded
                when it scrolls into view so the profile pays nothing for it up front #}

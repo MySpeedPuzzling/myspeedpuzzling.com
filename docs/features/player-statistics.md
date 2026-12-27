@@ -8,9 +8,9 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 
 - **Statistics = your raw data**, counted, charted and filtered. The page does the counting. Reading the numbers is
   up to the player.
-- **Insights = what we think about it**: difficulty, skill, predictions, rating. Statistics never shows a prediction
-  or a rating. Insights never repeats a statistics table.
-- The owner gets a small cross-link to Insights under the page, like brand ↔ puzzle pages.
+- **Insights = what we think about it**: difficulty, skill, predictions. Statistics never shows a prediction. Insights
+  never repeats a statistics table. The player's own tier and place moved here with "How fast" (2026-12-27).
+- The owner gets a small cross-link to Insights as the page's last line, like brand ↔ puzzle pages.
 
 ## Free vs members (D1, D2, D5)
 
@@ -26,6 +26,7 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
 | Personal bests | - | new fastest times per size in the period, with the time they beat and the puzzle's picture: the ones that beat an earlier time first (5, the rest behind "Show N more"), the first timed solves of a size folded into one line; when only first timed solves exist they are listed the same way |
 | How the puzzles were solved | - | 1st tries, unboxed, at events, relax, with a photo; a row filters the page |
 | Records | - | biggest puzzle, busiest day, most solved puzzle (with its picture), different puzzles, as the shared numbers (`_numbers.html.twig`, `bare`) - from 3 solves in the period (`PlayerStatisticsReportBuilder::RECORDS_FROM_SOLVES`) |
+| How fast | the MSP Rating card, before the lock | average time by month, skill tier, MSP Rating |
 | Filters | - (locked button opens the members modal) | size, brand, 1st tries, unboxed, events/home, timed/relax - every chip with its count |
 
 - Deltas (D2) only on the volume tiles: more is not always "better" for times, so no colours on times. No delta when
@@ -64,6 +65,21 @@ cut off with 7+ brands and colours repeated, MSP #216 / F77) and the screenshot 
   the apps. Malformed or future periods redirect in the controller; a page without a period opens on the newest
   result's month.
 - Activity buckets: month → days, year → months, own dates ≤ 62 days → days, ≤ 36 months → months, else years.
+
+## "How fast" (2026-12-27, from the profile)
+
+- The last part (`#how-fast`, `player_statistics/_how_fast.html.twig`): the average time by month with its own filters,
+  then `player_profile/_standing_cards.html.twig` (skill tier, MSP Rating). It counts all of the player's times; the line under
+  its title says the period above does not change it. It stands **outside** the page's component, so another period neither
+  renders nor asks for it again (the chart is not rebuilt).
+- "Average time month by month ↓" in the card of the sizes leads there - only where that card shows solo times, for the chart
+  counts nothing else.
+- Without a membership: no title and no covered chart. The rating card stands inside the component before the one lock, also
+  in a period without a puzzle; as a component of its own Live leaves it alone when the period changes. The lock's list names
+  the average time and the skill tier.
+- Out of the rankings or private: only the owner sees the two cards, with the reason. Not on the ladder: no card for others.
+- A player without any result has no such part. Cost: 5 statements for a member (chart 2, tier 2, rating 1), 1 for everybody
+  else (`PlayerProfileQueryBudgetTest::testTheStatisticsCost`).
 
 ## Scope and filters (D3, D5)
 

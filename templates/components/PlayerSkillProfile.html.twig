@@ -1,6 +1,6 @@
 {% from 'puzzle_intelligence/_macros.html.twig' import percentile_bar, skill_badge %}
 
-{% set help = path('methodology', {return: path('player_profile', {playerId: this.playerId}), return_title: 'menu.profile'|trans}) ~ '#skill-tier' %}
+{% set help = path('methodology', {return: path('player_statistics', {playerId: this.playerId}), return_title: 'menu.statistics'|trans}) ~ '#skill-tier' %}
 <div {{ attributes }}>
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
         {% if skills is not empty %}
@@ -32,7 +32,7 @@
                         </small>
                     {% endif %}
                 {% endset %}
-                {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body}, with_context = false) }}
+                {{ include('player_profile/_standing_card.html.twig', {title: title, help: help, body: body, level: 3}, with_context = false) }}
             {% endfor %}
 
             {# Improvement chart - commented out, not ready yet
@@ -63,7 +63,7 @@
                     </div>
                 {% endfor %}
             {% endset %}
-            {{ include('player_profile/_standing_card.html.twig', {title: 'puzzle_intelligence.skill.progress_title'|trans, help: help, body: body}, with_context = false) }}
+            {{ include('player_profile/_standing_card.html.twig', {title: 'puzzle_intelligence.skill.progress_title'|trans, help: help, body: body, level: 3}, with_context = false) }}
         {% endif %}
     {% endif %}
 </div>

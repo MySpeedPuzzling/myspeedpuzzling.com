@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -155,6 +156,82 @@ final class PlayerStatisticsControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('Add your first time', $crawler->text());
         self::assertGreaterThan(0, $crawler->filter('a[href="/en/puzzle-add"]')->reduce(static fn (Crawler $node): bool => str_contains($node->text(), 'Add a time'))->count());
+    }
+
+    /**
+     * "How fast" moved here from the profile: the average time by month and the skill tier for members, the rating for
+     * everybody, after everything the period changes (docs/features/player-statistics.md)
+     */
+    public function testAMemberReadsHowFastUnderThePeriodAndNobodyElseDoes(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        PlayerProfileRenderCharacterizationTest::ratingsWorld();
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR . '?show-all=1');
+
+        $this->assertResponseIsSuccessful();
+        // Outside the component of the period: another month neither changes it nor asks for it again
+        self::assertCount(1, $crawler->filter('#how-fast'));
+        self::assertCount(0, $crawler->filter('.pstats #how-fast'));
+        self::assertSame('How fast', trim($crawler->filter('#how-fast h2')->first()->text()));
+        self::assertGreaterThanOrEqual(2, $crawler->filter('#how-fast h3')->count());
+        self::assertStringContainsString('MSP Rating', $crawler->filter('#how-fast .profile-standing-cards')->text());
+        // The way there from the times of the period
+        self::assertCount(1, $crawler->filter('[data-testid="to-how-fast"][href="#how-fast"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="statistics-rating"], .pstats-cross-link'));
+
+        // A guest and a player without a membership: the rating before the one lock, and no chart, not even a covered one
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR . '?show-all=1');
+
+            self::assertCount(0, $crawler->filter('#how-fast, [data-testid="to-how-fast"], [data-testid="average-time-locked"]'));
+            self::assertStringContainsString('MSP Rating', $crawler->filter('[data-testid="statistics-rating"] + [data-testid="statistics-upsell"]')->previousAll()->first()->text());
+            self::assertStringNotContainsString('Skill tier', $crawler->filter('[data-testid="statistics-rating"]')->text());
+            self::assertStringContainsString('Skill tier', $crawler->filter('[data-testid="statistics-upsell"]')->text());
+            // The way to Insights stays the owner's last line
+            self::assertCount($viewer === null ? 0 : 1, $crawler->filter('.pstats-cross-link'));
+        }
+    }
+
+    #[TestWith(['ranking_opted_out', 'feature-ranking'])]
+    #[TestWith(['is_private', null])]
+    public function testOnlyTheOwnerReadsWhyThereIsNoRating(string $column, null|string $wayBack): void
+    {
+        $browser = self::createClient();
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        PlayerProfileRenderCharacterizationTest::ratingsWorld();
+        $database->executeStatement("UPDATE player SET {$column} = true WHERE id = ?", [PlayerFixture::PLAYER_REGULAR]);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $reasons = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR)->filter('[data-testid="statistics-rating"]');
+        self::assertCount(2, $reasons->filter('.card'));
+        self::assertStringNotContainsString('#', $reasons->text());
+        self::assertCount($wayBack === null ? 0 : 2, $reasons->filter('a[href$="#feature-ranking"]'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $crawler->filter('.profile-standing-cards'));
+    }
+
+    public function testAPlayerWithoutAResultHasNoHowFast(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM puzzle_solving_time WHERE player_id = :player OR (team::jsonb -> \'puzzlers\') @> jsonb_build_array(jsonb_build_object(\'player_id\', CAST(:player AS UUID)))', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+
+        $crawler = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#how-fast, [data-testid="statistics-rating"], .pstats-cross-link'));
     }
 
     /**

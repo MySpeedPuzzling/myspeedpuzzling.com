@@ -1864,6 +1864,7 @@ competition_referees:
       "size": "Taille"
       "solves": "Résolus"
       "relax": "Relax"
+      "by_month": "Temps moyen mois par mois"
       "best": "Meilleur"
       "average": "Moyenne"
       "pieces": "Pièces"
@@ -1897,12 +1898,19 @@ competition_referees:
     "locks":
       "sizes": "Meilleur temps et moyenne de la taille|Meilleurs temps et moyennes des %number% tailles"
       "brands": "Les %number% marques|Les %number% marques"
+    "how_fast":
+      "title": "La vitesse"
+      "note": "La période ci-dessus ne change rien ici."
     "upsell":
       "title": "Plus avec l’abonnement"
       "activity": "Graphique d’activité"
       "activity_day": "puzzles, temps et pièces du jour|puzzles, temps et pièces pour chacun des %number% jours"
       "activity_month": "puzzles, temps et pièces du mois|puzzles, temps et pièces pour chacun des %number% mois"
       "activity_year": "puzzles, temps et pièces de l’année|puzzles, temps et pièces pour chacune des %number% années"
+      "average": "Temps moyen"
+      "average_sub": "pour chaque taille, mois par mois"
+      "tier": "Niveau de compétence"
+      "tier_sub": "la place parmi tous les joueurs, pour chaque taille"
       "changes": "Évolutions"
       "changes_sub": "par rapport au mois ou à l’année précédente, sur les puzzles, les pièces, le temps et les jours"
       "bests": "Records personnels"
@@ -2819,7 +2827,7 @@ competition_referees:
         "text": "Le temps qu'un puzzle devrait vous prendre, seul ou avec votre duo ou équipe, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
-        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
+        "text": "Vos puzzles jour après jour, mois après mois : records personnels, temps moyens, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
         "short": "Graphiques, records et filtres"
       "leaderboard_chart":
         "title": "Votre place sur chaque puzzle"

@@ -1,0 +1,31 @@
+{#
+    The cards of a player's standing: skill tier and MSP Rating, or why the owner has none. The statistics page shows them in
+    its part "How fast" (docs/features/player-statistics.md).
+
+      player_id
+      out_of_rankings   null | 'opted_out' (by choice) | 'private' (the profile is) - then only the owner reads why
+      own               true for the owner
+      member            the viewer is a member: the skill tier, and for the owner how far they are from the ladder
+#}
+{% if out_of_rankings is null %}
+    <div class="profile-standing-cards">
+        {% if member %}
+            <twig:PlayerSkillProfile playerId="{{ player_id }}" />
+        {% endif %}
+        <twig:PlayerRatingProfile playerId="{{ player_id }}" :isOwnProfile="own and member" />
+    </div>
+{% elseif own %}
+    <div class="profile-standing-cards">
+        {% for title, why in out_of_rankings == 'opted_out'
+            ? {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.ranking_opted_out', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.ranking_opted_out'}
+            : {'puzzle_intelligence.skill.title': 'puzzle_intelligence.skill.private_profile_explanation', 'puzzle_intelligence.elo.qualification_title': 'puzzle_intelligence.elo.private_profile_explanation'} %}
+            {% set body = include('_status_line.html.twig', {
+                icon: 'hidden',
+                text: why|trans,
+                link: out_of_rankings == 'opted_out' ? {url: path('settings_features') ~ '#feature-ranking', label: 'statistics.change_in_settings'|trans} : null,
+                class: 'mb-0',
+            }, with_context = false) %}
+            <div>{{ include('player_profile/_standing_card.html.twig', {title: title|trans, body: body, level: member ? 3 : 2}, with_context = false) }}</div>
+        {% endfor %}
+    </div>
+{% endif %}

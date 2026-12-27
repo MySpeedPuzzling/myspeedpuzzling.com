@@ -1875,6 +1875,7 @@ competition_referees:
       "size": "Velikost"
       "solves": "Složení"
       "relax": "Relax"
+      "by_month": "Průměrný čas měsíc po měsíci"
       "best": "Nejlepší"
       "average": "Průměr"
       "pieces": "Dílků"
@@ -1908,12 +1909,19 @@ competition_referees:
     "locks":
       "sizes": "Nejlepší a průměrný čas velikosti|Nejlepší a průměrné časy všech %number% velikostí|Nejlepší a průměrné časy všech %number% velikostí"
       "brands": "Všechny %number% značky|Všechny %number% značky|Všech %number% značek"
+    "how_fast":
+      "title": "Jak rychle"
+      "note": "Období nahoře tuhle část nemění."
     "upsell":
       "title": "Více s členstvím"
       "activity": "Graf aktivity"
       "activity_day": "puzzle, čas a dílky za den|puzzle, čas a dílky za každý z %number% dní|puzzle, čas a dílky za každý z %number% dní"
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"
       "activity_year": "puzzle, čas a dílky za rok|puzzle, čas a dílky za každý z %number% let|puzzle, čas a dílky za každý z %number% let"
+      "average": "Průměrný čas"
+      "average_sub": "pro každou velikost, měsíc po měsíci"
+      "tier": "Úroveň dovedností"
+      "tier_sub": "místo mezi všemi hráči, pro každou velikost"
       "changes": "Změny"
       "changes_sub": "oproti předchozímu měsíci nebo roku u puzzlí, dílků, času a dní"
       "bests": "Osobní rekordy"
@@ -2827,7 +2835,7 @@ recap_progress:
         "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
-        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
+        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, průměrné časy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
         "short": "Grafy, rekordy a filtry"
       "leaderboard_chart":
         "title": "Kde stojíš u každého puzzle"

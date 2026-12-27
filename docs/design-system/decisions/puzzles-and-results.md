@@ -460,3 +460,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. Fifteen buttons looked like filters and filtered nothing, and a phone showed one and a half of
   them. **Lost:** the questions are one tap away.
 - **Turned down:** the look of our filters: two rows that look alike and do different things (10).
+
+### "How fast" on Statistics (27 December, part of the profile's redesign)
+
+- **What:** the average time by month, the skill tier and the MSP Rating stand at the end of Statistics under one title. The
+  profile no longer has them.
+- **The problem:** the profile was long, and its charts pushed the newest results down. The same numbers belong to the page that
+  counts.
+- **Why this one:** ours. It comes last, because the period at the top changes everything before it and nothing in it: one line
+  says so. The card of the sizes leads down to it.
+- **Turned down:** the chart inside the card of the sizes (it has filters of its own, and two periods in one card confuse); a covered
+  chart for people without a membership (the page has one lock already; it names both in its list).

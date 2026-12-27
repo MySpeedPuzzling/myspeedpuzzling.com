@@ -272,6 +272,12 @@ $pstats-soft: $primary-tint;
     font-size: .75rem;
 }
 
+// The way from a card to more of the same
+.pstats-card__more {
+    margin: .75rem 0 0;
+    font-size: .875rem;
+}
+
 // --- Activity -----------------------------------------------------------------------------------------------------
 
 .pstats-chart {
@@ -710,6 +716,17 @@ $pstats-soft: $primary-tint;
     strong {
         color: $pstats-ink;
         font-weight: $font-weight-medium;
+    }
+}
+
+// --- "How fast": all of the player's times, whatever the period above ------------------------------------------------
+
+.pstats-fast {
+    margin-top: 2.25rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
+
+    > .card {
+        margin-bottom: 1rem;
     }
 }
 

@@ -55,5 +55,5 @@ list (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `Tra
 
 ## Not in part 1
 
-Short head on phones, the average time and the cards of the skill tier and MSP Rating on Statistics, three numbers and
+Short head on phones, three numbers and
 "about" on top for visitors, hidden results as one line on Results, numbers in the rows.

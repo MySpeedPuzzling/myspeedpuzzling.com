@@ -73,6 +73,34 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
     }
 
     /**
+     * The statistics end with "How fast" (docs/features/player-statistics.md): the average time and the two cards of the standing for
+     * a member (+ 5: the chart's two, the tier's two, the rating's one), the rating card alone for everybody else (+ 1)
+     *
+     * @return iterable<string, array{string, null|string, int}>
+     */
+    public static function provideStatistics(): iterable
+    {
+        yield 'guest' => [PlayerFixture::PLAYER_REGULAR, null, 10];
+        yield 'signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 14];
+        yield 'owner without a membership' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14];
+        yield 'member on another player' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 18];
+        yield 'member, own' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18];
+    }
+
+    #[DataProvider('provideStatistics')]
+    public function testTheStatisticsCost(string $playerId, null|string $viewerId, int $statements): void
+    {
+        $browser = self::createClient();
+        PlayerProfileRenderCharacterizationTest::ratingsWorld();
+
+        if ($viewerId !== null) {
+            TestingLogin::asPlayer($browser, $viewerId);
+        }
+
+        self::assertSame($statements, $this->measure($browser, '/en/player-statistics/' . $playerId), ($viewerId ?? 'guest') . ' on ' . $playerId);
+    }
+
+    /**
      * Galleries G3 (docs/features/galleries.md §5.1, §5.2): a profile with an album "On my profile" costs one statement
      * more - its row (GetPlayerGalleries::onProfile()) - for a guest and for a signed-in viewer alike
      */

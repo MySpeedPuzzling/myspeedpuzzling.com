@@ -5,31 +5,24 @@
  *
  *   node assets/build/compare-styles.js <folder before> <folder after> [--same]
  *
- * --same = every sheet has to be the same to the byte, otherwise it fails and shows where the first difference is.
+ * --same = every sheet has to be the same to the byte, otherwise it fails and shows where the first difference is. Not the dark
+ * look: a name by job changes nothing in the light and everything there.
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
-const { pathToFileURL } = require('url');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
+const { compile } = require('./compile-sheet.js');
 
 /** The online events, displays and embeds: outside the site's own look, never dark. */
 const APART = /^(?:compete|online_\w+|display|display_editor|standing_embed|live_refresh|analytics_studio|puzzled_story)$/;
 
-async function compile(folder, sheet) {
-    const sass = require('sass');
-    const postcss = require('postcss');
-    const modules = path.join(path.dirname(require.resolve('bootstrap/package.json')), '../');
-    const { css } = sass.compile(path.join(folder, 'assets/styles', `${sheet}.scss`), {
-        loadPaths: [modules],
-        importers: [{ findFileUrl: (url) => (url.startsWith('~') ? new URL(url.slice(1), pathToFileURL(modules)) : null) }],
-        quietDeps: true,
-        logger: sass.Logger.silent,
-    });
-    const plugins = [...require('./postcss-plugins.js')(), require('cssnano')({ preset: 'default' })];
+async function build(folder, sheet) {
+    const file = path.join(folder, 'assets/styles', `${sheet}.scss`);
+    const plugins = [...require('./postcss-plugins.js')({ file, style: 'expanded' }), require('cssnano')({ preset: 'default' })];
 
-    return (await postcss(plugins).process(css, { from: undefined })).css;
+    return (await require('postcss')(plugins).process(compile(file, 'expanded'), { from: undefined })).css;
 }
 
 /** On a shared machine: AT_ONCE=1 */
@@ -106,8 +99,10 @@ async function main() {
 
     console.log(`\n${sheets.length - changed.length} of ${sheets.length} sheets are the same to the byte.`);
 
-    if (mustBeSame && changed.length > 0) {
-        console.log(`\nAll of them have to be the same here. The first difference of each:\n\n${changed.map((sheet) => `${sheet}\n${firstDifference(compiled.before[sheet] ?? '', compiled.after[sheet] ?? '')}`).join('\n\n')}`);
+    const different = changed.filter((sheet) => sheet !== 'dark');
+
+    if (mustBeSame && different.length > 0) {
+        console.log(`\nAll of them have to be the same here. The first difference of each:\n\n${different.map((sheet) => `${sheet}\n${firstDifference(compiled.before[sheet] ?? '', compiled.after[sheet] ?? '')}`).join('\n\n')}`);
         process.exitCode = 1;
     }
 }
@@ -119,7 +114,7 @@ if (isMainThread) {
     });
 } else {
     parentPort.on('message', ({ side, folder, sheet }) => {
-        compile(folder, sheet).then(
+        build(folder, sheet).then(
             (css) => parentPort.postMessage({ side, sheet, css }),
             (error) => parentPort.postMessage({ side, sheet, error: String(error.message ?? error) }),
         );

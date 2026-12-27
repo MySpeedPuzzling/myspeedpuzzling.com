@@ -1,0 +1,37 @@
+# How the dark look is made
+
+**Not on any page yet.** The sheet is built, nothing links it. Which page may turn, the setting and the first paint's colours come
+with the switch.
+
+- **One sheet over the light one.** `assets/styles/dark.scss` is the whole site compiled once more with other values for the
+  [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
+- **Values only.** A rule that looks wrong in the dark has the wrong name: change it in its own file (`$card` → `$raised`), do not
+  write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there.
+- **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
+  shadow lifts nothing on a dark page, so a card has a thin light upper edge.
+- **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
+
+## Why only a third of it is sent
+
+`assets/build/only-what-turns.js` compares the dark compile with the light one and keeps, for every property that turns anywhere,
+**all** its lines in their order. Only the changed lines would be smaller and wrong: `.btn` turns, `.btn-primary` after it does not, and
+the dark `.btn` would now come last and win.
+
+| | raw | gzip |
+|---|---|---|
+| `app.css` | 1.48 MB | 257 KB |
+| the dark compile, whole | 1.48 MB | 258 KB |
+| **`dark.css`** | **0.46 MB** | **81 KB** |
+
+The step stops the build when it cannot keep that promise: a rule that is only in one of the two, or a new property that turns
+(it says which list to add it to). It never lets an empty sheet through: the page's self-heal takes one for a broken file.
+
+A development build (`encore dev`, the watcher) leaves the sheet whole. It looks the same and saves a third compile.
+
+## The proof
+
+`assets/build/check-dark.js` runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,
+not only what some page shows, and asks: do its lines come out in the same order as in the whole dark compile? Then the same line wins
+on every element of every page.
+
+    node assets/build/check-dark.js .

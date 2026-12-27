@@ -127,7 +127,7 @@ export function reviewOrder(entries, checkOn) {
 function rankOf(check) {
     const state = check !== null && typeof check === 'object' ? check.state : null;
 
-    return Object.hasOwn(CHECK_RANKS, state ?? '') ? CHECK_RANKS[state] : NOT_CHECKED_RANK;
+    return Object.prototype.hasOwnProperty.call(CHECK_RANKS, state ?? '') ? CHECK_RANKS[state] : NOT_CHECKED_RANK;
 }
 
 function positive(value) {

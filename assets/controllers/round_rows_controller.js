@@ -33,7 +33,8 @@ export default class extends Controller {
 
         const fragment = this.templateTarget.content.cloneNode(true);
         const row = fragment.querySelector('[data-round-row]');
-        const last = this.rows().at(-1);
+        const rows = this.rows();
+        const last = rows[rows.length - 1];
         const index = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
         row.querySelectorAll('[data-field]').forEach((field) => {

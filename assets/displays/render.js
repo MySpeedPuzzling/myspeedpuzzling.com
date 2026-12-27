@@ -337,7 +337,7 @@ export function resultRows(element, results, list) {
     const views = results?.views;
 
     if ((typeof props.division === 'string' || typeof props.challenge === 'number')
-        && views !== null && typeof views === 'object' && Object.hasOwn(views, element.id) && Array.isArray(views[element.id])) {
+        && views !== null && typeof views === 'object' && Object.prototype.hasOwnProperty.call(views, element.id) && Array.isArray(views[element.id])) {
         return views[element.id];
     }
 

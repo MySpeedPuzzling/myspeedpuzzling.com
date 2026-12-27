@@ -8,6 +8,8 @@
 # grafana/k6 image. On another machine (a load generator VM), run this script there.
 set -euo pipefail
 
+# A load generator's settings (cloud/bootstrap.sh: the images by digest)
+if [ -f "$(cd "$(dirname "$0")" && pwd)/.box.env" ]; then . "$(cd "$(dirname "$0")" && pwd)/.box.env"; fi
 K6_VERSION="${K6_VERSION:-v2.3.0}"
 XK6_IMAGE="${XK6_IMAGE:-grafana/xk6:1.4.14}"
 SSE_EXTENSION="${SSE_EXTENSION:-github.com/phymbert/xk6-sse@v0.2.0}"

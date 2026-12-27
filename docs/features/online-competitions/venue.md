@@ -213,6 +213,9 @@ Local walks use the app
 
 ### 2.5 Yes or no, by 8 January
 
+The whole load test (HTTP, Mercure, lily and these two video runs), its servers, cost and run order:
+[load-test.md](load-test.md).
+
 Connections come from rented servers, not from a developer's computer. Both runs stay under the 10,000 free minutes of one
 month (December) together; read the used minutes from the provider's report.
 

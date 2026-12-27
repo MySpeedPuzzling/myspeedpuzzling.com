@@ -5,10 +5,17 @@
 
 import { Counter, Trend } from 'k6/metrics';
 
-// The participant API and what the phone fetches besides it; `put` = the upload to object storage
-export const ENDPOINTS = ['page', 'time', 'state', 'heartbeat', 'events', 'media', 'put'];
+// The participant API and what the phone fetches besides it; `put` = the upload to object storage. The venue's reads
+// (venue.js), the pairing of a second device, and the host's and the spectator's pages come after them (evening.js)
+export const ENDPOINTS = [
+    'page', 'time', 'state', 'heartbeat', 'events', 'media', 'put',
+    'board', 'people', 'stage', 'messages', 'venue',
+    'pairing_code', 'pair_page', 'pair',
+    'login', 'control_page', 'live', 'host_people', 'host_messages',
+    'stage_watch_page', 'stage_watch_state', 'stage_watch_token', 'stage_watch_people',
+];
 // Answers by status: 2xx, the refusals the API names (contract §6), other 4xx, 5xx, and no answer at all (`net`)
-export const STATUS_CLASSES = ['2xx', '404', '409', '413', '422', '429', '4xx', '503', '5xx', 'net'];
+export const STATUS_CLASSES = ['2xx', '3xx', '404', '409', '413', '422', '429', '4xx', '503', '5xx', 'net'];
 // The API's error codes (contract §6) - anything else counts as `other`
 export const ERROR_CODES = [
     'unknown_link', 'invalid_json', 'invalid_fields', 'request_too_large', 'round_not_online', 'not_entered',
@@ -50,8 +57,25 @@ export const startSeen = new Counter('start_seen');
 export const finishEvidence = new Trend('finish_evidence', true);
 export const finishes = new Counter('finishes');
 export const timeups = new Counter('timeups');
-// The phone's clock sync: the best round trip of a sync (its error bound is half of it)
+// The phone's clock sync: the best round trip of a sync (its error bound is half of it), and the offset it settled on
+// (|server - generator|: both NTP-synced, so this is the error a phone would show GO with)
 export const clockBestRtt = new Trend('clock_best_rtt', true);
+export const clockOffset = new Trend('clock_offset', true);
+// UPLOADS=off, and the Done button of a pairing: pictures not sent
+export const uploadsSkipped = new Counter('uploads_skipped');
+// A second device paired by code (evening.js), and the ones that could not be
+export const pairings = new Counter('pairings');
+export const pairingFailures = new Counter('pairing_failures');
+// "Watch the stage": keys of the day's public stage meeting given (a hidden viewer at RealtimeKit), refused because the
+// stage meeting is full (`stage_full`, ONLINE_WATCH_MAX_SPECTATORS), and pages that found the stage closed (a 404 from
+// the page, its state or its key: "Allow spectators" off, no live video that day, a draft for a stranger)
+export const stageWatchTokens = new Counter('stage_watch_tokens');
+export const stageFull = new Counter('stage_full');
+export const stageWatchClosed = new Counter('stage_watch_closed');
+// A stage watch page that answered something else than 404 and was no stage page (another status, a challenge page)
+export const stageWatchUnreadable = new Counter('stage_watch_unreadable');
+// A board read within 3 s of GO (the panel's unspread read at the start)
+export const boardAtGo = new Trend('board_at_go', true);
 
 export const sseConnect = new Trend('sse_connect', true);
 export const sseEventLatency = new Trend('sse_event_latency', true);
@@ -104,6 +128,11 @@ export function statusClass(status) {
 
     if (status >= 200 && status < 300) {
         return '2xx';
+    }
+
+    // The sign-in and the pairing form answer with a redirect when they work
+    if (status >= 300 && status < 400) {
+        return '3xx';
     }
 
     const named = String(status);

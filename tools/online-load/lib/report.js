@@ -55,15 +55,21 @@ export function buildReport(data, config) {
     ]));
     lines.push('');
 
-    // Throughput and latency per endpoint
-    const totals = ENDPOINTS.map((endpoint) => STATUS_CLASSES.reduce((sum, statusClass) => sum + count(data, `req_count{endpoint:${endpoint},sc:${statusClass}}`), 0));
+    if (config.evening) {
+        lines.push(table(['The evening', ''], config.evening));
+        lines.push('');
+    }
+
+    // Throughput and latency per endpoint - the ones this run used
+    const used = ENDPOINTS.filter((endpoint) => STATUS_CLASSES.some((statusClass) => count(data, `req_count{endpoint:${endpoint},sc:${statusClass}}`) > 0));
+    const totals = used.map((endpoint) => STATUS_CLASSES.reduce((sum, statusClass) => sum + count(data, `req_count{endpoint:${endpoint},sc:${statusClass}}`), 0));
     const allRequests = totals.reduce((a, b) => a + b, 0);
 
     lines.push(`## Requests: ${allRequests} in ${seconds.toFixed(0)} s = ${(allRequests / seconds).toFixed(1)} req/s`);
     lines.push('');
     lines.push('Latency = k6 `http_req_duration`: from sending the request to the last byte of the answer.');
     lines.push('');
-    lines.push(table(['Endpoint', 'Requests', 'req/s', 'p50', 'p95', 'p99', 'max'], ENDPOINTS.map((endpoint, i) => [
+    lines.push(table(['Endpoint', 'Requests', 'req/s', 'p50', 'p95', 'p99', 'max'], used.map((endpoint, i) => [
         endpoint,
         String(totals[i]),
         (totals[i] / seconds).toFixed(2),
@@ -73,7 +79,7 @@ export function buildReport(data, config) {
 
     lines.push('### Answers by status');
     lines.push('');
-    lines.push(table(['Endpoint', ...STATUS_CLASSES.map((statusClass) => (statusClass === 'net' ? 'no answer' : statusClass))], ENDPOINTS.map((endpoint) => [
+    lines.push(table(['Endpoint', ...STATUS_CLASSES.map((statusClass) => (statusClass === 'net' ? 'no answer' : statusClass))], used.map((endpoint) => [
         endpoint,
         ...STATUS_CLASSES.map((statusClass) => String(count(data, `req_count{endpoint:${endpoint},sc:${statusClass}}`))),
     ])));
@@ -103,10 +109,12 @@ export function buildReport(data, config) {
     lines.push('## The start');
     lines.push('');
     lines.push(table(['', ''], [
-        ['Phones that showed GO', `${count(data, 'start_seen')} of ${config.participants}`],
+        [config.devices ? 'Devices that showed GO' : 'Phones that showed GO', `${count(data, 'start_seen')} of ${config.devices ?? config.participants}`],
         ['GO shown after the start by (their synced clock)', late ? `p50 ${ms(late.med)}, p95 ${ms(late['p(95)'])}, max ${ms(late.max)}` : '-'],
         ['Start known before GO', learned ? `p50 ${ms(learned.med)}, min ${ms(learned.min)} (from a heartbeat or a fetch - a phone's push arrives in its stream VU)` : '-'],
         ['Clock sync, best round trip', metric(data, 'clock_best_rtt') ? `p50 ${ms(metric(data, 'clock_best_rtt').med)}, p95 ${ms(metric(data, 'clock_best_rtt')['p(95)'])}` : '-'],
+        ['Clock offset settled on (|server - generator|, both NTP)', metric(data, 'clock_offset') ? `p50 ${ms(metric(data, 'clock_offset').med)}, p99 ${ms(metric(data, 'clock_offset')['p(99)'])}, max ${ms(metric(data, 'clock_offset').max)}` : '-'],
+        ['Board read within 3 s of GO', metric(data, 'board_at_go') ? `${metric(data, 'board_at_go').count} reads, p95 ${ms(metric(data, 'board_at_go')['p(95)'])}` : '-'],
     ]));
     lines.push('');
 
@@ -135,7 +143,7 @@ export function buildReport(data, config) {
 
     const firstFailure = metric(data, 'first_put_failure_at')?.min ?? null;
     const firstSecondary = metric(data, 'first_secondary_upload_at')?.min ?? null;
-    lines.push(`PUTs of an item tried again after a failure: ${count(data, 'put_retries')}. Left on the phones at the end: ${count(data, 'outbox_left_media')} photos / bursts, ${count(data, 'outbox_left_events')} events.`);
+    lines.push(`Pictures not sent (UPLOADS=off, or the Done button of a pairing): ${count(data, 'uploads_skipped')}. PUTs of an item tried again after a failure: ${count(data, 'put_retries')}. Left on the phones at the end: ${count(data, 'outbox_left_media')} photos / bursts, ${count(data, 'outbox_left_events')} events.`);
     lines.push('');
 
     if (firstFailure !== null || firstSecondary !== null) {

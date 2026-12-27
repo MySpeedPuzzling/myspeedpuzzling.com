@@ -35,7 +35,7 @@
                 </li>
             {% endif %}
             <li><hr class="dropdown-divider"></li>
-            {# The owner's data as a table and the spreadsheet import (docs/features/data-import/entry-points.md) - rendered in header and bar, so no ids #}
+            {# The owner's data as a table and the spreadsheet import (docs/features/data-import/entry-points.md) #}
             <li>
                 <a class="dropdown-item" href="{{ path('my_data') }}">
                     {{ include('action_list/_line.html.twig', {icon: 'data', label: 'my_data.title'|trans}, with_context = false) }}
@@ -123,7 +123,7 @@
             </li>
             {% if logged_user.profile is not null %}
                 <li><hr class="dropdown-divider"></li>
-                {# docs/features/content-reports.md - a link into the shared modal, so it needs no id (header + bar) #}
+                {# docs/features/content-reports.md - a link into the shared modal #}
                 <li>
                     <a class="dropdown-item" href="{{ path('report_content', {type: 'player', subjectId: player.playerId, return: return_path}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="report-player">
                         {{ include('action_list/_line.html.twig', {icon: 'bi-flag', label: 'content_report.action.player'|trans}, with_context = false) }}

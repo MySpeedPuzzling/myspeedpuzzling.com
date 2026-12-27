@@ -64,6 +64,12 @@ something:
 - **Why this one:** reason not recorded. We had suggested three arrows, because a red star beside a name also means
   "favourite". Ask before you redraw the sign of another level.
 
+### "For organizers" and More (`menu`, 27 December)
+
+- **What:** "For organizers" is a calendar with a plus, More is three lines.
+- **Why this one:** ours: Events, a calendar with a star, stands right above it in the same bar, and an organiser adds events.
+  The three lines are what people know as "there is more". The phones take the calendar with their new menu.
+
 ### The edge of a flag (`sms`, 26 December, live; being built: organisers' pages and live rounds, after 28 February)
 
 - **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and
@@ -140,6 +146,16 @@ something:
 - **Beside it a quiet kind,** dark with a line, for side ways beside facts, in page heads, notices and hints.
 - **Why this one:** ours: the light red is hard to read in small letters, and the line helps who does not see red well.
 - **Turned down:** dark words with a line everywhere: the calmest, but a page of links gets many lines.
+
+### Which pages stay as they are until March (27 December, live)
+
+- **What:** one class, `OnlineEventPages`, knows the pages of online events, the displays, the projector stopwatch and results entry. The
+  pages themselves ask it, and the apps' path configuration can.
+- **The problem:** the names of these pages were a pattern inside the layout. Nothing else could ask it, and the apps have to know such a
+  page before it is loaded.
+- **Why this one** (ours): the same pages stay as they are for every change of the look, so one list, never a second copy that
+  disagrees one day.
+- **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
 
 ## Words and numbers
 

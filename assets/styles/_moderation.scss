@@ -49,7 +49,7 @@
     @include media-breakpoint-up(lg) {
         display: block;
         position: sticky;
-        top: 7.5rem;
+        top: calc(var(--header-height, 97px) + 2rem);
         align-self: start;
         max-height: calc(100vh - 8.5rem);
         overflow-y: auto;
@@ -210,7 +210,7 @@
 // One section per queue or topic
 .mg-section {
     padding-top: 2.5rem;
-    scroll-margin-top: 7.5rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + 2rem);
 }
 
 // The buttons of a screen and what each does
@@ -263,7 +263,7 @@
     margin-top: 3rem;
     padding: 1.5rem;
     @include white-card;
-    scroll-margin-top: 8rem;
+    scroll-margin-top: calc(var(--header-height, 101px) + 2.5rem);
 }
 
 // The brand picker of a moderation list's filters, as high as the small selects next to it - the chosen brand

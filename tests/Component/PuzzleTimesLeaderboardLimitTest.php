@@ -623,11 +623,13 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
 
         self::assertSame('table', $table->attr('role'));
         $heads = $table->filter('[role="columnheader"]')->each(static fn (Crawler $head): string => $head->attr('aria-label') ?? trim($head->text()));
-        self::assertSame(['#', 'Name', 'Details', 'Date', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
+        self::assertSame(['#', 'Name', 'Date', 'Details', 'Applause and comments', 'Behind the fastest', 'Behind the one above', 'Time'], $heads);
 
         $table->filter('tr.times-row')->each(static function (Crawler $row) use ($heads): void {
             self::assertSame('row', $row->attr('role'));
             self::assertCount(count($heads), $row->filter('[role="cell"]'));
+            // The date never gives way: the first in its line, in every row
+            self::assertCount(1, $row->filter('.times-under > .times-date:first-child time[datetime]'));
             // One tap target: the row clicks its link to the result, the name keeps its own to the player
             self::assertCount(1, $row->filter('.times-time a[data-row-link-target="link"][data-turbo-frame="modal-frame"]'));
         });

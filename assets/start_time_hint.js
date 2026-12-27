@@ -9,7 +9,7 @@ export const LAST_NIGHT_HOUR = 6;
  * "14.12.2026 02:00" read alike - else null. { time: "2:00", hour12: "2", afternoon: "14:00" }
  */
 export function nightStart(value) {
-    const matches = [...String(value ?? '').matchAll(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g)];
+    const matches = [...String(value ?? '').matchAll(/(?:^|\D)(\d{1,2}):(\d{2})(?!\d)/g)];
 
     if (matches.length === 0) {
         return null;

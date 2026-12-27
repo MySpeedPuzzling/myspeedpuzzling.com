@@ -93,7 +93,7 @@ export default class extends Controller {
     }
 
     look(element, line, tell) {
-        const observer = new IntersectionObserver((entries) => tell(entries.at(-1)), { rootMargin: `-${line}px 0px 0px 0px` });
+        const observer = new IntersectionObserver((entries) => tell(entries[entries.length - 1]), { rootMargin: `-${line}px 0px 0px 0px` });
 
         observer.observe(element);
         this.observers.push(observer);

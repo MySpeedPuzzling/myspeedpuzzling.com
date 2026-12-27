@@ -136,6 +136,8 @@ final class OwnIcons
         'unsolved' => '<circle cx="12" cy="12" r="9.25" stroke-dasharray="3.229 3.229"/>',
         'noedit' => '<path class="own-icon__tone" d="M10 10L15.75 4.25C16.65 3.35 18.1 3.35 19 4.25L19.75 5C20.65 5.9 20.65 7.35 19.75 8.25L14 14zM12.41 15.59L8.5 19.5L3.5 20.5L4.5 15.5L8.41 11.59z" stroke="none"/><path d="M10 10l5.75-5.75a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L14 14M12 16l-3.5 3.5-5 1 1-5L8 12M4.5 4.5l15 15"/>',
         'signin' => '<path class="own-icon__tone" d="M9 7.75V5a2 2 0 0 1 2-2h7.75a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-2.75z" stroke="none"/><path d="M9 7.75V5a2 2 0 0 1 2-2h7.75a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-2.75M2.75 12H9"/><path class="own-icon__in" d="M9 12h6.75M12 8.25L15.75 12 12 15.75"/>',
+        'lines' => '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+        'eplus' => '<rect class="own-icon__tone" x="2.75" y="4.5" width="18.5" height="16.75" rx="2.5"/><path d="M7.5 2.5v4M16.5 2.5v4"/><path class="own-icon__in" d="M12 9.75v6.5M8.75 13h6.5"/>',
         'plus' => '<path d="M12 4.75v14.5M4.75 12h14.5"/>',
     ];
 

@@ -99,6 +99,37 @@ final class ResultDateFormatterTest extends KernelTestCase
     }
 
     /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function digits(): iterable
+    {
+        yield 'en' => ['en', '3 Oct', '3 Oct 2025', 'Mar 2021'];
+        yield 'cs' => ['cs', '3. 10.', '3. 10. 2025', '3/2021'];
+        yield 'de' => ['de', '3.10.', '3.10.2025', '03/2021'];
+        yield 'es' => ['es', '3/10', '3/10/2025', '3/2021'];
+        yield 'fr' => ['fr', '03/10', '03/10/2025', '03/2021'];
+        yield 'ja' => ['ja', '10/3', '2025/10/3', '2021/3'];
+    }
+
+    /**
+     * A list of times: numbers where a line has no room for the month's name, each language in its own order. English keeps
+     * the name, 3/10 is another day in London than in New York.
+     */
+    #[DataProvider('digits')]
+    public function testADayInDigits(string $locale, string $thisYear, string $anotherYear, string $month): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $formatter = new ResultDateFormatter($container->get(TranslatorInterface::class), new MockClock('2026-12-31 12:00:00 UTC'), $container->get(DateLocale::class));
+        $shown = static fn (string $day, DatePrecision $precision): string => str_replace(["\u{00A0}", "\u{202F}"], ' ', $formatter->format(new DateTimeImmutable($day, new DateTimeZone('UTC')), $precision, ResultDateFormatter::STYLE_DIGITS, $locale));
+
+        self::assertSame($thisYear, $shown('2026-10-03', DatePrecision::Day));
+        self::assertSame($anotherYear, $shown('2025-10-03', DatePrecision::Day));
+        self::assertSame($month, $shown('2021-03-01', DatePrecision::Month));
+        self::assertStringStartsWith('2021', $shown('2021-01-01', DatePrecision::Year));
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function localeCodes(): iterable

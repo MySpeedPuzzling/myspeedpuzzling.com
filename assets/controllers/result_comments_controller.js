@@ -27,6 +27,7 @@ export function clearUnread(timeId, root = document) {
 
         if (entry !== null) {
             entry.setAttribute('aria-label', entry.dataset.rcLabel);
+            entry.setAttribute('title', entry.dataset.rcLabel);
         }
     });
 }

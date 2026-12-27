@@ -70,7 +70,7 @@ final class CopyRoundPeopleControllerTest extends WebTestCase
                 'skipped' => [
                     [
                         'reason' => 'full',
-                        'message' => 'no free place',
+                        'message' => 'no free spot',
                         'team' => 'Finn Marsh, Zoe Marsh',
                         'sourceTeamId' => self::teamOf($database, $week1, League::PARTICIPANT_B_BLUE_1),
                         'teamId' => self::teamOf($database, $week4, League::PARTICIPANT_B_BLUE_1),

@@ -29,7 +29,9 @@ times boards' statements and snapshot are in `results.md` ("Times boards"); the 
 - **The list of times** (`templates/times/`, `_times.scss`, doc `list-of-times.md`; a puzzle's times, Records; MSP Rating / Level / AP / Karma = `.board-row` in it): one row markup, three
   looks by the width of the list (container queries). The cells give up their table boxes: every cell and head carries its `role`,
   an empty or repeated one is `visually-hidden`, never `display: none`. Crown = behind the fastest, arrow up = behind the one above
-  (`times/_gap_sign`). A new fact goes into `times/_facts` by how telling it is: the last ones are left out on a narrow line.
+  (`times/_gap_sign`). A new fact goes into `times/_facts` by how telling it is; what does not fit
+  a narrow line goes on the next one, nothing is left out. The date is in every row (`TimesListDateGuardTest`), applause and comments
+  have one place in every row (`.social-fixed`).
 - **A round's results** (`round_results/_list_row.html.twig`, doc "Results of a round"): the same list, but a row opens nothing, so
   nothing is cut or left out. Cup only for place 1 of an official ranking; gaps (`TimeGap`) only between finishes within the limit
   and only from the rows this viewer sees; the order is the query's. Changes the four `golden/round-results-*.html` pages.

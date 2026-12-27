@@ -10,32 +10,8 @@ $times-wide: 560px;
 $times-line: 835px;
 $times-name: 22px;
 $times-facts: 20px;
-$times-reach: 13px;
 $times-puzzles: 1140px;
 $times-picture: 52px;
-
-// Lays its content out in lines and shows only the first: what does not fit there is left out whole. The empty box in front
-// holds that line, so even the first word can go to the next one
-@mixin times-whole-only($gap) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: $gap;
-    min-width: 0;
-    height: $times-facts;
-    overflow: hidden;
-
-    > * {
-        height: $times-facts;
-    }
-
-    &::before {
-        content: '';
-        width: 0;
-        height: $times-facts;
-        margin-right: -$gap;
-    }
-}
 
 // Takes `visually-hidden` back
 @mixin times-seen-again {
@@ -80,12 +56,14 @@ $times-picture: 52px;
 .times-table {
     --times-side: max(var(--list-edge-room, #{$list-edge-room}), env(safe-area-inset-left), env(safe-area-inset-right));
     --times-place: calc(max(var(--times-digits, 2), 2) * .56rem + .1rem);
-    // In columns, by language. The date: the longest day with a year ("28. Sept. 2024"), a Czech month without a day ("červenec 2024").
-    // The facts: "1st try", applause and comments in one line where the language is short enough, else on two. The names have the
-    // rest: 22 letters fit
-    --times-date: 5.3rem;
-    --times-first-try: 8.85rem;
+    // In columns, by language. The date: the longest day with a year, in digits but in English. The facts: the longer of "1st try"
+    // and "Unboxed". The names have the rest: 22 letters fit
+    --times-date: 4.5rem;
+    --times-first-try: 5.7rem;
     --times-above: 4.5rem;
+    // Applause and comments, the gap before them with it; no room for them in a list without any
+    --times-signs-on: 0;
+    --times-social: calc(var(--times-signs-on) * 5.375rem);
     display: block;
     color: $body-color;
     font-size: .75rem;
@@ -93,19 +71,33 @@ $times-picture: 52px;
 
     &:lang(en) {
         --times-date: 4.8rem;
-        --times-first-try: 8.7rem;
+        --times-first-try: 4.65rem;
         --times-above: 4.7rem;
+    }
+
+    &:lang(de) {
+        --times-date: 4.2rem;
+    }
+
+    &:lang(cs) {
+        --times-first-try: 4.5rem;
     }
 
     &:lang(es) {
-        --times-date: 4.8rem;
-        --times-first-try: 9.05rem;
+        --times-first-try: 5.45rem;
         --times-above: 4.7rem;
     }
 
+    &:lang(fr) {
+        --times-first-try: 5.2rem;
+    }
+
     &:lang(ja) {
-        --times-date: 6rem;
-        --times-first-try: 7.9rem;
+        --times-first-try: 3.85rem;
+    }
+
+    &:has(.social-compact) {
+        --times-signs-on: 1;
     }
 
     > thead,
@@ -145,6 +137,7 @@ $times-picture: 52px;
     }
 
     &.is-own {
+        --signs-ground: #{$primary-tint};
         background: $primary-tint;
         box-shadow: $bar-coral;
     }
@@ -303,91 +296,79 @@ $times-picture: 52px;
     min-width: 0;
 }
 
+// The second line: the date first, at the same place in every row, on the right the gaps and the two signs (.times-side). The
+// facts stand between them and go on below only when the line is full. The two on the right have no place in the flow, so an
+// empty box as wide as they are keeps it free on the first line
 .times-more {
+    position: relative;
     flex: 0 0 100%;
-    display: flex !important;
-    align-items: center;
-    column-gap: .5rem;
+    display: block !important;
     min-width: 0;
-    height: $times-facts;
-    padding-left: 36px !important;
 }
 
-.times-under,
-.times-facts {
-    display: contents;
+.times-under {
+    position: relative;
+    display: flow-root;
+    min-height: $times-facts;
+    line-height: $times-facts;
+
+    &::before {
+        content: attr(data-gaps);
+        float: right;
+        min-height: $times-facts;
+        padding-left: calc(var(--times-signs, 0) * 1.05rem + .5rem + var(--times-beside, var(--times-social)));
+        visibility: hidden;
+    }
+
+    // Everything in the line is a word in it
+    .times-rest > *,
+    .times-pills > * {
+        display: inline-flex;
+        max-width: 100%;
+        margin: 0 .5rem 0 0;
+        vertical-align: top;
+    }
+
+    .times-pills > * {
+        margin: 1px .375rem 1px 0;
+    }
 }
 
-.times-pills {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-}
-
-// What gives way when the line is full: the date first, then the last facts, a gap only for the two pills
+.times-facts,
+.times-pills,
 .times-rest {
-    @include times-whole-only(.5rem);
-    flex: 0 100000 auto;
-    // Its box is larger than the line, so that a finger's target may reach out of it: under the line, into the empty edge of the
-    // next row, and to the sides - never above it, where the name is a link: a tap on applause sends somebody a notification.
-    // A left out fact stands lower than that box, and nothing but the facts themselves takes a tap
-    align-content: flex-start;
-    row-gap: $times-reach;
-    height: calc(#{$times-facts} + #{$times-reach});
-    margin: 0 -18px (-$times-reach) -16px;
-    padding: 0 18px $times-reach 16px;
-    pointer-events: none;
+    display: inline;
+}
 
-    > * {
-        pointer-events: auto;
+.times-date {
+    display: inline-block;
+    margin-right: .5rem;
+    color: $gray-700;
+    white-space: nowrap;
+    vertical-align: top;
+
+    &:empty {
+        margin: 0;
     }
+}
 
-    // Applause and comments. Any link beside them lies on top
-    .social-compact {
-        z-index: 1;
+// Applause and comments, always at the row's end (`.social-fixed`)
+.times-social {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
 
-        :is(.rx-glyph, .rx-count, .post-action) {
-            position: relative;
-            height: $times-facts;
-            margin-block: calc((var(--post-icon) - #{$times-facts}) / 2);
-        }
-
-        :is(a, button):is(.rx-glyph, .rx-count, .post-action)::after {
-            content: '';
-            position: absolute;
-            inset: 0 var(--times-reach-right, 0) (-$times-reach) var(--times-reach-left, 0);
-        }
-
-        // Without a number its empty place belongs to the hands
-        .rx-count:empty {
-            pointer-events: none;
-        }
-    }
-
-    // A finger: 44 px wide each
-    @media (pointer: coarse) {
-        .rx-glyph {
-            --times-reach-left: -16px;
-
-            &:has(+ .rx-count:empty) {
-                --times-reach-left: -10px;
-                --times-reach-right: -6px;
-            }
-        }
-
-        .post-action {
-            --times-reach-right: -12px;
-        }
-
-        :is(a, .lb-event:has(a)) + .social-compact {
-            margin-left: 2px;
-
-            &:has(.rx-count-link) {
-                margin-left: .5rem;
-            }
-        }
-    }
+.times-gaps {
+    position: absolute;
+    top: 0;
+    right: var(--times-social);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: .5rem;
+    // Large letters: under each other, and so does the text that keeps their place free
+    max-width: calc(100% - var(--times-social));
 }
 
 .times-people a,
@@ -408,21 +389,6 @@ $times-picture: 52px;
     margin-right: -4px;
     margin-left: calc(.75rem - 4px);
     padding: 0 4px;
-}
-
-.times-date {
-    @include times-whole-only(0px);
-    flex: 0 10000000000 auto;
-    color: $gray-700;
-    white-space: nowrap;
-    line-height: $times-facts;
-}
-
-.times-gaps {
-    @include times-whole-only(.5rem);
-    flex: 0 1 auto;
-    justify-content: flex-end;
-    margin-left: auto;
 }
 
 .times-gap {
@@ -459,16 +425,11 @@ $times-picture: 52px;
         display: contents !important;
     }
 
-    // Two line breaks
-    &::before,
-    &::after {
+    // The line break after the time
+    &::before {
         content: '';
         order: 2;
         flex: 0 0 100%;
-    }
-
-    &::after {
-        order: 5;
     }
 
     .times-line {
@@ -490,26 +451,21 @@ $times-picture: 52px;
     > .times-time { order: 1; }
 
     .times-gaps {
+        position: static;
         order: 4;
         flex: none;
         margin-top: 1px;
     }
 
-    .times-facts {
+    .times-under {
         order: 6;
-        flex: 0 1 auto;
-        display: flex;
-        column-gap: .5rem;
-        min-width: 0;
-        // The gap to the date: a full line of facts would push it onto a line of its own
-        max-width: calc(100% - .5rem);
-        height: $times-facts;
-        padding-left: 30px;
-    }
+        flex: 0 0 100%;
 
-    .times-date {
-        order: 7;
-        flex: 1 1 0;
+        // The gaps stand beside the second name
+        &::before {
+            content: '';
+            padding-left: var(--times-social);
+        }
     }
 
     .times-claim {
@@ -539,8 +495,7 @@ $times-picture: 52px;
     display: grid;
     grid-template: auto 1fr / minmax(0, 1fr) auto;
 
-    &::before,
-    &::after {
+    &::before {
         content: none;
     }
 
@@ -570,9 +525,6 @@ $times-picture: 52px;
 
     .times-under {
         grid-column: 1 / -1;
-        display: flex;
-        min-width: 0;
-        column-gap: .5rem;
     }
 }
 
@@ -584,7 +536,7 @@ $times-picture: 52px;
 }
 
 // A team nobody has claimed yet: no face, so nothing to stand under
-.times-row-faceless .times-facts,
+.times-row-faceless .times-under,
 .times-row-faceless .times-claim,
 .times-row-faceless > .times-more {
     padding-left: 0 !important;
@@ -602,6 +554,7 @@ $times-picture: 52px;
     > .times-time,
     > .times-puzzle,
     .times-facts,
+    .times-social,
     .times-date {
         @include visually-hidden;
     }
@@ -612,16 +565,11 @@ $times-picture: 52px;
     }
 
     .times-gaps {
-        height: auto;
+        position: static;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 0 .75rem;
-
-        > * {
-            height: auto;
-        }
-
-        &::before {
-            content: none;
-        }
+        max-width: none;
     }
 }
 
@@ -716,25 +664,97 @@ $times-picture: 52px;
     }
 }
 
+// The face stands beside the name only, so the line under them has the whole width
+@container times (max-width: #{$times-wide - .02px}) {
+    .times-row:not(.times-row-event, .board-row) .lb-avatar {
+        width: 22px;
+        height: 22px;
+        margin-top: 0;
+    }
+
+    // 20 px for letters of 12 px, without a unit: the line grows with them (iOS Dynamic Type, Android's font size)
+    .times-row:not(.times-row-event, .board-row) :is(.times-under, .times-gap, .times-social, .times-social .social-compact-parts) {
+        height: auto;
+        line-height: 1.6667;
+    }
+}
+
+// The date has the same place in every row, so it fits beside two gaps over an hour and the signs
+@container times (max-width: 379px) {
+    .times-row:not(.times-row-event) {
+        .times-gaps {
+            column-gap: .3rem;
+        }
+
+        .times-gaps > .times-gap {
+            gap: .1rem;
+        }
+
+        // The date may reach over the empty edge before the gaps, the facts may not: the space after the date gives the room back
+        .times-date {
+            margin-right: -.5rem;
+        }
+
+        .times-under {
+            word-spacing: .75rem;
+        }
+
+        .times-under > *,
+        .times-under::before {
+            word-spacing: normal;
+        }
+
+        .times-under::before {
+            padding-left: calc(var(--times-signs, 0) * .95rem + .25rem + var(--times-beside, var(--times-social)));
+        }
+    }
+}
+
 // A small phone, a zoomed one
 @container times (max-width: 345px) {
     .times-row {
         column-gap: .375rem;
         padding-left: calc(var(--times-side) + var(--times-place) + .375rem);
+    }
 
-        &:not(.times-row-lines) .lb-avatar {
-            width: 24px;
-            height: 24px;
+    .times-row:not(.times-row-event) {
+        --times-social: calc(var(--times-signs-on) * 4.5rem);
+        --signs-hands: 2.625rem;
+        --signs-glyph: 1rem;
+
+        // A step into the empty edge, away from the gaps
+        .times-social {
+            right: -.25rem;
+            width: 4.5rem;
+            font-size: .7rem;
+            letter-spacing: -.02em;
         }
-    }
 
-    .times-more {
-        column-gap: .375rem;
-        padding-left: 32px !important;
-    }
+        .times-date {
+            margin-right: -.6rem;
+            font-size: .7rem;
+            letter-spacing: -.02em;
+        }
 
-    .times-date {
-        margin-left: .125rem;
+        .times-under {
+            word-spacing: .8rem;
+        }
+
+        .times-pills > *,
+        .times-rest > * {
+            margin-right: .5rem;
+        }
+
+        .times-under::before {
+            padding-left: calc(var(--times-signs, 0) * 1.07rem + var(--times-beside, var(--times-social)));
+        }
+
+        .times-gaps > .times-gap,
+        .times-under::before {
+            line-height: 1.7858;
+            font-size: .7rem;
+            letter-spacing: -.02em;
+        }
     }
 }
 
@@ -746,6 +766,7 @@ $times-picture: 52px;
         --times-behind-fastest: max-content;
         --times-behind-above: 4.9rem;
         --times-time: 4.5rem;
+        --times-social: calc(var(--times-signs-on) * 4.875rem);
     }
 
     .times-row,
@@ -816,24 +837,31 @@ $times-picture: 52px;
 
         .times-facts {
             grid-row: 2;
-            grid-column: 2 / 5;
+            grid-column: 2 / 4;
             display: flex;
-            column-gap: .5rem;
+            flex-wrap: wrap;
+            gap: .125rem .5rem;
             min-width: 0;
-            // A day with its year is wider than the time it stands under and reaches over here
-            max-width: calc(100% - 1.5rem);
+            // Applause and comments reach over here
+            max-width: calc(100% - 1rem);
             height: auto;
             min-height: $times-facts;
             padding-left: 36px;
         }
 
-        // Room for a second line: applause and comments are never left out here
+        .times-pills {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: .25rem;
+        }
+
         .times-rest {
-            row-gap: .125rem;
-            height: auto;
-            margin: 0;
-            padding: 0;
-            overflow: visible;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .125rem .5rem;
+            min-width: 0;
 
             // Nothing falls out here, so the short pace shares the line of the time limit and the estimate takes the next one
             > .result-fact:has(> .unfinished-result-estimate) {
@@ -843,11 +871,28 @@ $times-picture: 52px;
             > .result-fact:has(> .unfinished-result-ppm) ~ * {
                 order: 2;
             }
-
-            &::before {
-                content: none;
-            }
         }
+
+        .times-pills > *,
+        .times-rest > * {
+            max-width: none;
+            margin: 0;
+        }
+
+        .times-rest > :is(a, .lb-event) {
+            max-width: max-content;
+        }
+
+        // Under the gaps, always as wide: the hands and the bubble keep their place
+        .times-social {
+            position: static;
+            grid-row: 2;
+            grid-column: 3 / 5;
+            justify-self: end;
+            width: 4.875rem;
+            margin-right: .875rem;
+        }
+
 
         &.times-row-lines .times-facts {
             padding-left: 30px;
@@ -856,11 +901,9 @@ $times-picture: 52px;
         .times-date {
             grid-row: 2;
             grid-column: 5;
-            // Wider than its column it reaches to the left, else it would fall into the next row
-            flex-wrap: nowrap;
-            justify-content: flex-end;
-            overflow: visible;
-            font-size: .75rem;
+            // Wider than its column it reaches to the left
+            justify-self: end;
+            margin: 0;
         }
 
         > .times-time {
@@ -868,10 +911,12 @@ $times-picture: 52px;
         }
 
         .times-gap {
-            // The sign stands in the head
+            justify-self: end;
+            white-space: nowrap;
+
             > .own-icon,
             > .bi {
-                display: none;
+                margin-right: .2rem;
             }
 
             &:empty,
@@ -968,27 +1013,29 @@ $times-picture: 52px;
 // --- Everything in one line
 @container times-one-line (min-width: #{$times-line}) {
     .times-table {
-        --times-gap: .5rem;
-        // As wide as "12:15:05": its words in the head are wider and begin above the date
-        --times-behind-fastest: 3.2rem;
-        --times-behind-above: var(--times-above);
+        --times-gap: .4rem;
+        // As wide as "2:15:05" with its sign, longer ones and its words in the head begin above the date. "11:29:48" keeps its
+        // distance from the date with what the next column does not need
+        --times-behind-fastest: 4.3rem;
+        --times-behind-above: calc(var(--times-above) - .4rem);
         --times-facts: var(--times-first-try);
     }
 
     .times-row,
     .times-head {
-        grid-template-columns: var(--times-place) minmax(0, 1fr) var(--times-facts) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
+        column-gap: var(--times-gap);
+        grid-template-columns: var(--times-place) minmax(0, 1fr) var(--times-facts) var(--times-social) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
 
         .times-gap {
-            grid-column: 5;
+            grid-column: 6;
 
             + .times-gap {
-                grid-column: 6;
+                grid-column: 7;
             }
         }
 
         > .times-time {
-            grid-column: 7;
+            grid-column: 8;
         }
     }
 
@@ -1001,11 +1048,17 @@ $times-picture: 52px;
             padding-left: 0;
         }
 
-        .times-date {
-            justify-content: flex-start;
+        .times-social {
             grid-row: 1;
             grid-column: 4;
-            font-size: .75rem;
+            justify-self: start;
+            margin: 0;
+        }
+
+        .times-date {
+            justify-self: start;
+            grid-row: 1;
+            grid-column: 5;
         }
 
         .lb-avatar {
@@ -1013,7 +1066,7 @@ $times-picture: 52px;
             margin-top: 0;
         }
 
-        // What does not fit beside "1st try" stands under it: applause and comments are never left out for a pill
+        // What does not fit beside "1st try" stands under it
         .times-facts {
             flex-wrap: wrap;
             row-gap: .125rem;
@@ -1023,11 +1076,6 @@ $times-picture: 52px;
         .times-pills {
             flex-wrap: wrap;
             max-width: 100%;
-        }
-
-        // The empty edge of the last button reaches into the gap between the columns
-        .times-rest:has(> .social-compact:first-child) {
-            margin-right: -8px;
         }
 
         // A team: two side by side where both names fit whole, with the facts under them
@@ -1054,13 +1102,13 @@ $times-picture: 52px;
         }
 
         &.times-row-unfinished > .times-time {
-            grid-column: 5 / -1;
+            grid-column: 6 / -1;
         }
 
         // "You" stands beside the name: a long one takes its room from the facts, else they begin where all the others do
         &.is-own {
-            --times-name: calc(100cqw - 2 * var(--times-side) - var(--times-place) - var(--times-facts) - var(--times-date) - var(--times-behind-fastest) - var(--times-behind-above) - var(--times-time) - 6 * var(--times-gap));
-            grid-template-columns: var(--times-place) fit-content(calc(var(--times-name) + 2.7rem)) minmax(0, 1fr) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
+            --times-name: calc(100cqw - 2 * var(--times-side) - var(--times-place) - var(--times-facts) - var(--times-social) - var(--times-date) - var(--times-behind-fastest) - var(--times-behind-above) - var(--times-time) - 7 * var(--times-gap));
+            grid-template-columns: var(--times-place) fit-content(calc(var(--times-name) + 2.7rem)) minmax(var(--times-facts), 1fr) var(--times-social) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
 
             &:not(.times-row-team) > .times-people {
                 min-width: var(--times-name);
@@ -1076,10 +1124,15 @@ $times-picture: 52px;
         margin-left: -2.1rem;
     }
 
+    // The words are wider than the column under them
+    .times-head .times-gap + .times-gap {
+        margin-left: -.4rem;
+    }
+
     .times-head .times-date {
         @include times-seen-again;
         grid-row: 1;
-        grid-column: 4;
+        grid-column: 5;
         display: block;
     }
 }
@@ -1091,7 +1144,7 @@ $times-picture: 52px;
         --times-behind-fastest: 5.5rem;
         --times-behind-above: 5.5rem;
         --times-time: 4.9rem;
-        --times-facts: calc(19.8rem - var(--times-date));
+        --times-facts: calc(19.8rem - var(--times-date) - var(--times-social));
         --times-gap: 1rem;
     }
 
@@ -1184,16 +1237,11 @@ $times-picture: 52px;
     padding-left: calc(var(--times-side) + var(--times-place) + #{$times-picture} + 1rem);
     min-height: calc(#{$times-picture} + .875rem);
 
-    // Two line breaks: name and time | puzzle and gaps | facts and date
-    &::before,
-    &::after {
+    // The line break after the time: name and time | puzzle and gaps | date, facts, applause and comments
+    &::before {
         content: '';
         order: 2;
         flex: 0 0 100%;
-    }
-
-    &::after {
-        order: 5;
     }
 
     > .times-people {
@@ -1251,24 +1299,19 @@ $times-picture: 52px;
     }
 
     .times-gaps {
+        position: static;
         order: 4;
         flex: none;
     }
 
-    .times-facts {
+    .times-under {
         order: 6;
-        flex: 0 1 auto;
-        display: flex;
-        column-gap: .5rem;
-        min-width: 0;
-        max-width: calc(100% - .5rem);
-        height: $times-facts;
-    }
+        flex: 0 0 100%;
 
-    .times-date {
-        order: 7;
-        flex: 1 1 0;
-        justify-content: flex-end;
+        &::before {
+            content: '';
+            padding-left: var(--times-social);
+        }
     }
 }
 
@@ -1325,27 +1368,40 @@ $times-picture: 52px;
             order: 4;
         }
 
-        // The gaps stand beside the facts, for the date there is no room
-        .times-facts {
-            flex: 1 1 auto;
-        }
-
-        .times-rest {
-            flex: 1 1 0;
-            contain: inline-size;
-        }
-
-        .times-date {
-            @include visually-hidden;
+        // The gaps stand beside the date, applause and comments beside the facts below it
+        > .times-more {
+            position: relative;
+            order: 6;
+            display: block !important;
         }
 
         .times-gaps {
-            order: 8;
+            position: absolute;
+            right: 0;
+        }
 
-            // The fastest one is behind nobody
-            &:has(> .times-gap:first-child:empty) {
-                height: 0;
+        .times-under {
+            --times-beside: 0rem;
+
+            &::before {
+                content: attr(data-gaps);
             }
+
+            &:has(.social-compact) {
+                min-height: calc(2 * #{$times-facts});
+
+                .times-facts::before {
+                    content: '';
+                    float: right;
+                    clear: right;
+                    width: var(--times-social);
+                    height: $times-facts;
+                }
+            }
+        }
+
+        .times-social {
+            top: $times-facts;
         }
     }
 }
@@ -1382,6 +1438,10 @@ $times-picture: 52px;
         min-height: 0;
         padding-left: var(--times-side);
 
+        .times-under::before {
+            content: none;
+        }
+
         .lb-player > .label-pill {
             display: inline-flex;
         }
@@ -1407,8 +1467,14 @@ $times-picture: 52px;
         .times-facts {
             grid-column: 3 / -1;
             grid-row: 3;
-            max-width: none;
+            max-width: calc(100% - .5rem - var(--times-social));
             padding-left: 0;
+        }
+
+        .times-social {
+            grid-column: 4 / -1;
+            grid-row: 3;
+            margin: 0;
         }
 
         .times-date {
@@ -1428,8 +1494,8 @@ $times-picture: 52px;
 @container times (min-width: #{$times-puzzles}) {
     .times-list-puzzles {
         .times-table {
-            --times-facts: calc(14.2rem - var(--times-date));
-            --times-behind-fastest: 3.2rem;
+            --times-facts: calc(10.4rem - var(--times-date));
+            --times-behind-fastest: 4.2rem;
             --times-behind-above: 4.9rem;
             --times-time: 4.6rem;
             --times-gap: .75rem;
@@ -1437,22 +1503,22 @@ $times-picture: 52px;
 
         .times-row-puzzle,
         .times-head {
-            grid-template-columns: var(--times-place) minmax(0, 1.12fr) minmax(0, 1fr) var(--times-facts) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
+            grid-template-columns: var(--times-place) minmax(0, 1.3fr) minmax(0, 1fr) var(--times-facts) var(--times-social) var(--times-date) var(--times-behind-fastest) var(--times-behind-above) var(--times-time);
 
             > .times-people {
                 grid-column: 2;
             }
 
             .times-gap {
-                grid-column: 6;
+                grid-column: 7;
 
                 + .times-gap {
-                    grid-column: 7;
+                    grid-column: 8;
                 }
             }
 
             > .times-time {
-                grid-column: 8;
+                grid-column: 9;
             }
         }
 
@@ -1476,7 +1542,7 @@ $times-picture: 52px;
             }
 
             .times-date {
-                grid-column: 5;
+                grid-column: 6;
                 display: block;
             }
         }
@@ -1547,6 +1613,7 @@ $times-picture: 52px;
             grid-column: 4;
             flex-direction: column;
             gap: .25rem;
+            max-width: none;
             height: auto;
         }
 
@@ -1559,11 +1626,16 @@ $times-picture: 52px;
             max-width: 100%;
         }
 
-        .times-date {
+        .times-social {
             grid-row: 1;
             grid-column: 5;
-            flex-wrap: nowrap;
-            justify-content: flex-start;
+            justify-self: start;
+        }
+
+        .times-date {
+            grid-row: 1;
+            grid-column: 6;
+            justify-self: start;
         }
 
         .lb-player {
@@ -1847,8 +1919,13 @@ $times-picture: 52px;
     }
 
     > .times-more,
+    .times-under,
     .times-said {
         display: contents !important;
+
+        &::before {
+            content: none;
+        }
     }
 
     > .times-time {
@@ -1880,8 +1957,11 @@ $times-picture: 52px;
     }
 
     .times-gaps {
+        position: static;
         grid-area: 2 / value / auto / end;
         align-self: start;
+        justify-content: flex-end;
+        margin-left: auto;
     }
 
     .times-facts {
@@ -2080,6 +2160,8 @@ $times-picture: 52px;
 @container times (max-width: 345px) {
     .times-row-event:not(.times-row-several, .times-row-faceless) {
         .lb-avatar {
+            width: 24px;
+            height: 24px;
             margin-block: -1px;
         }
 

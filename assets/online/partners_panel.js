@@ -40,7 +40,7 @@ const TEXTS = Object.freeze({ with: 'partners_with', by_organiser: 'partners_by_
  */
 export function partnersOf(data) {
     return (Array.isArray(data) ? data : [])
-        .filter((line) => line !== null && typeof line === 'object' && typeof line.roundId === 'string' && typeof line.round === 'string' && typeof line.names === 'string' && Object.hasOwn(TEXTS, line.state))
+        .filter((line) => line !== null && typeof line === 'object' && typeof line.roundId === 'string' && typeof line.round === 'string' && typeof line.names === 'string' && Object.prototype.hasOwnProperty.call(TEXTS, line.state))
         .map(({ roundId, round, state, names, teamName }) => ({ roundId, round, state, names, ...(typeof teamName === 'string' ? { teamName } : {}) }));
 }
 

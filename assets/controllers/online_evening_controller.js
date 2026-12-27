@@ -22,7 +22,8 @@ export default class extends Controller {
             return;
         }
 
-        const last = this.rows().at(-1);
+        const rows = this.rows();
+        const last = rows[rows.length - 1];
         const index = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
         const holder = document.createElement('div');
         holder.innerHTML = this.templateTarget.innerHTML.replaceAll('__name__', index);

@@ -5,26 +5,16 @@
 {% block content %}
     <h1 class="h3 mb-4">Moderation Dashboard</h1>
 
-    <ul class="nav nav-tabs mb-4">
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'pending' ? 'active' : '' }}"
-               href="{{ path('admin_moderation_dashboard', {tab: 'pending'}) }}">
-                Pending
-                {% if counts.pending > 0 %}
-                    <span class="badge bg-warning text-dark">{{ counts.pending }}</span>
-                {% endif %}
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'all' ? 'active' : '' }}"
-               href="{{ path('admin_moderation_dashboard', {tab: 'all'}) }}">
-                All Reports
-                {% if counts.all > 0 %}
-                    <span class="badge bg-secondary">{{ counts.all }}</span>
-                {% endif %}
-            </a>
-        </li>
-    </ul>
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: 'Which reports',
+        class: 'mb-4',
+        attributes: {'data-testid': 'report-states'},
+        options: [
+            {label: 'Pending', waiting: counts.pending > 0 ? counts.pending|plain_number : null, href: path('admin_moderation_dashboard', {tab: 'pending'}), selected: active_tab == 'pending'},
+            {label: 'All reports', count: counts.all, href: path('admin_moderation_dashboard', {tab: 'all'}), selected: active_tab == 'all'},
+        ],
+    }, with_context = false) }}
 
     {% if reports is empty %}
         <div class="alert alert-info">

@@ -17,45 +17,17 @@
         </div>
     </form>
 
-    <ul class="nav nav-tabs mb-4">
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'pending' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'pending'}|merge(filter.toQuery())) }}">
-                Pending
-                {% if counts.pending > 0 %}
-                    <span class="badge bg-warning text-dark">{{ counts.pending }}</span>
-                {% endif %}
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'approved' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'approved'}|merge(filter.toQuery())) }}">
-                Approved
-                {% if counts.approved > 0 %}
-                    <span class="badge bg-success">{{ counts.approved }}</span>
-                {% endif %}
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'rejected' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'rejected'}|merge(filter.toQuery())) }}">
-                Rejected
-                {% if counts.rejected > 0 %}
-                    <span class="badge bg-danger">{{ counts.rejected }}</span>
-                {% endif %}
-            </a>
-        </li>
-        {# Closed without a review - the catalogue already did what they asked (OutdatedPuzzleRequests) #}
-        <li class="nav-item">
-            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'outdated' ? 'active' : '' }}"
-               href="{{ path('admin_puzzle_merge_requests', {tab: 'outdated'}|merge(filter.toQuery())) }}">
-                Already done
-                {% if counts.outdated > 0 %}
-                    <span class="badge bg-secondary">{{ counts.outdated }}</span>
-                {% endif %}
-            </a>
-        </li>
-    </ul>
+    {# Already done: closed without a review - the catalogue already did what they asked (OutdatedPuzzleRequests) #}
+    {% set pending %}Pending{% if counts.pending > 0 %} {{ include('_label.html.twig', {kind: 'unread', label: counts.pending|plain_number}, with_context = false) }}{% endif %}{% endset %}
+    {{ include('filters/_one_of_few.html.twig', {
+        attributes: {class: 'mb-4', 'aria-label': 'Which requests', 'data-testid': 'queue-states'},
+        pills: {pending: pending, approved: 'Approved', rejected: 'Rejected', outdated: 'Already done'}|map((words, value) => {
+            words: words,
+            count: value == 'pending' ? null : counts[value]|plain_number,
+            url: path('admin_puzzle_merge_requests', {tab: value}|merge(filter.toQuery())),
+            chosen: active_tab == value,
+        }),
+    }, with_context = false) }}
 
     {# The review comes back to this list as it is filtered now (ModerationReturn) #}
     {% set way_back = app.request.query.all is empty ? {} : {return: app.request.requestUri} %}

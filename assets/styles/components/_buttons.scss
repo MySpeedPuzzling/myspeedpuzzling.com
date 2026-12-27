@@ -302,13 +302,6 @@ a:where(:not(#{$focus-kept})):focus-visible,
   @include focus-ring;
 }
 
-// Tabs stand in a row that slides or lie on its line
-.nav-tabs, .nav.overflow-auto {
-  .nav-link:not(#{$focus-kept}):focus-visible {
-    @include focus-ring($inside: true);
-  }
-}
-
 // "Skip to content" stands in the corner of the screen
 .visually-hidden-focusable:focus-visible {
   @include focus-ring($inside: true);

@@ -40,19 +40,16 @@
         {% endif %}
     </p>
 
-    <ul class="nav nav-tabs mb-3">
-        <li class="nav-item">
-            <a class="nav-link {{ tab == 'waiting' ? 'active' }}" href="{{ path('admin_escalations') }}" {% if tab == 'waiting' %}aria-current="page"{% endif %}>
-                Waiting for the team
-                <span class="badge {{ waiting_count > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1">{{ waiting_count }}</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link {{ tab == 'answered' ? 'active' }}" href="{{ path('admin_escalations', {tab: 'answered'}) }}" {% if tab == 'answered' %}aria-current="page"{% endif %}>
-                Answered
-            </a>
-        </li>
-    </ul>
+    {{ include('_seg_switch.html.twig', {
+        tag: 'nav',
+        label: 'Which items',
+        class: 'mb-3',
+        attributes: {'data-testid': 'escalation-states'},
+        options: [
+            {label: 'Waiting for the team', waiting: waiting_count > 0 ? waiting_count|plain_number : null, href: path('admin_escalations'), selected: tab == 'waiting'},
+            {label: 'Answered', href: path('admin_escalations', {tab: 'answered'}), selected: tab == 'answered'},
+        ],
+    }, with_context = false) }}
 
     {% if items is empty %}
         <div class="alert alert-light border">

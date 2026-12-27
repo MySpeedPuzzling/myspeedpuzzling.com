@@ -86,7 +86,7 @@ final class PictureProposalReviewControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-role="source-badge"]', 'Image pipeline');
         self::assertSelectorTextContains('[data-role="confidence"]', '93.0 %');
         // The tabs keep the filter
-        self::assertSelectorExists('a.nav-link[href*="tab=rejected"][href*="source=image_pipeline"]');
+        self::assertSelectorExists('[data-testid="queue-states"] a[href*="tab=rejected"][href*="source=image_pipeline"]');
 
         $crawler = $this->browser->request('GET', '/admin/puzzle-change-requests?tag=artwork_crop');
         self::assertSame([$crop], $this->listedRequestIds($crawler->filter('.list-group-item')->extract(['href'])));

@@ -109,7 +109,7 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         self::assertGreaterThan(5, $crawler->filter('[data-testid="store-subscription-legend"] dd')->count(), 'every status is explained');
 
         $testPurchases = $crawler->filter('[data-testid="store-subscription-tests"]');
-        self::assertSame('Test purchases (1)', $testPurchases->text());
+        self::assertSame('Test purchases 1', $testPurchases->text());
         $crawler = $this->browser->click($testPurchases->link());
         $rows = $crawler->filter('[data-testid="store-subscription-rows"] [data-row]');
         self::assertCount(1, $rows);
@@ -119,6 +119,8 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         self::assertSame('1', $crawler->filter('[data-tile="attention"] [data-count]')->text(), 'no player = needs a look');
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions?attention=1');
+        self::assertSame('true', $crawler->filter('[data-testid="store-subscription-attention"]')->attr('aria-current'));
+        self::assertCount(2, $crawler->filter('[data-controller~="plain-number-chart"] canvas'), 'no comma between the thousands');
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-row]'), 'the real purchases need no look');
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
@@ -196,7 +198,7 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
         self::assertSame('0', $crawler->filter('[data-tile="paying"] [data-count]')->text(), 'no longer a real purchase');
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-row]'));
-        self::assertSame('Test purchases (1)', $crawler->filter('[data-testid="store-subscription-tests"]')->text());
+        self::assertSame('Test purchases 1', $crawler->filter('[data-testid="store-subscription-tests"]')->text());
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions?tests=1');
         self::assertSame('1', $crawler->filter('[data-tile="paying"] [data-count]')->text());

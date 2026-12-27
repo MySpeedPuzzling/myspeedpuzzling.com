@@ -466,7 +466,7 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         $browser->request('GET', '/admin/puzzle-merge-requests?tab=outdated');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[href^="/admin/puzzle-merge-requests/' . $sameAgain . '"]');
-        self::assertSelectorTextContains('.nav-link.active', 'Already done');
+        self::assertSelectorTextContains('[data-testid="queue-states"] [aria-current]', 'Already done');
 
         $browser->request('GET', '/admin/puzzle-merge-requests');
         self::assertSelectorNotExists('a[href^="/admin/puzzle-merge-requests/' . $sameAgain . '"]');

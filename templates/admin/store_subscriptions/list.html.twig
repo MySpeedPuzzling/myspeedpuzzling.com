@@ -51,7 +51,7 @@
         {% endfor %}
     </div>
 
-    <div class="card shadow-sm mb-3" data-testid="store-subscription-chart">
+    <div class="card shadow-sm mb-3" data-testid="store-subscription-chart" data-controller="plain-number-chart">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
                 <h2 class="h6 mb-0">New {{ test_purchases ? 'test purchases' : 'subscriptions' }} per day, last 30 days</h2>
@@ -67,7 +67,7 @@
         </div>
     </div>
 
-    <div class="card shadow-sm mb-3" data-testid="store-subscription-total-chart">
+    <div class="card shadow-sm mb-3" data-testid="store-subscription-total-chart" data-controller="plain-number-chart">
         <div class="card-body p-3">
             <h2 class="h6 mb-2">All {{ test_purchases ? 'test purchases' : 'purchases' }} so far</h2>
             <div style="height: 180px">{{ render_chart(total_chart) }}</div>
@@ -75,13 +75,14 @@
         </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-sm {{ not needs_attention and not test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions') }}">Real purchases</a>
-        <a class="btn btn-sm {{ needs_attention ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', test_purchases ? {attention: 1, tests: 1} : {attention: 1}) }}" data-testid="store-subscription-attention">Needs a look ({{ tiles.attention.total }})</a>
-        {% if test_purchases_count > 0 or test_purchases %}
-            <a class="btn btn-sm {{ test_purchases and not needs_attention ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', {tests: 1}) }}" data-testid="store-subscription-tests">Test purchases ({{ test_purchases_count }})</a>
-        {% endif %}
-    </div>
+    {{ include('filters/_one_of_few.html.twig', {
+        attributes: {class: 'mb-3', 'aria-label': 'Which purchases'},
+        pills: [
+            {words: 'Real purchases', url: path('admin_store_subscriptions'), chosen: not needs_attention and not test_purchases},
+            {words: 'Needs a look', count: tiles.attention.total, url: path('admin_store_subscriptions', test_purchases ? {attention: 1, tests: 1} : {attention: 1}), chosen: needs_attention, attributes: {'data-testid': 'store-subscription-attention'}},
+            ...(test_purchases_count > 0 or test_purchases ? [{words: 'Test purchases', count: test_purchases_count, url: path('admin_store_subscriptions', {tests: 1}), chosen: test_purchases and not needs_attention, attributes: {'data-testid': 'store-subscription-tests'}}] : []),
+        ],
+    }, with_context = false) }}
 
     {% if rows is empty %}
         <p class="text-muted" data-testid="store-subscriptions-empty">

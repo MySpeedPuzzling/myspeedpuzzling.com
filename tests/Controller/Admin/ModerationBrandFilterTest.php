@@ -35,9 +35,9 @@ final class ModerationBrandFilterTest extends WebTestCase
         $list = '/admin/puzzle-change-requests?tab=pending&brand=' . self::TREFL;
         $crawler = $browser->request('GET', $list);
         self::assertSame([PuzzleReportFixture::CHANGE_REQUEST_PENDING], self::listedIds($crawler, '/admin/puzzle-change-requests/'));
-        self::assertSelectorTextContains('.nav-tabs .nav-link.active .badge', '1');
+        self::assertSelectorTextContains('[data-testid="queue-states"] [aria-current] .label-count--unread', '1');
         // The other tabs keep the brand, every brand of the tab stays on offer
-        self::assertSelectorExists('.nav-tabs a[href="/admin/puzzle-change-requests?tab=approved&brand=' . self::TREFL . '"]');
+        self::assertSelectorExists('[data-testid="queue-states"] a[href="/admin/puzzle-change-requests?tab=approved&brand=' . self::TREFL . '"]');
         self::assertSelectorExists('select[name="brand"] option[selected][value="' . self::TREFL . '"]');
         self::assertCount(2, self::choices($crawler));
 
@@ -148,7 +148,7 @@ final class ModerationBrandFilterTest extends WebTestCase
 
         $list = '/admin/puzzle-merge-requests?tab=pending&brand=' . self::TREFL;
         $crawler = $browser->request('GET', $list);
-        self::assertSelectorExists('.nav-tabs a[href="/admin/puzzle-merge-requests?tab=approved&brand=' . self::TREFL . '"]');
+        self::assertSelectorExists('[data-testid="queue-states"] a[href="/admin/puzzle-merge-requests?tab=approved&brand=' . self::TREFL . '"]');
         $crawler = $browser->click($crawler->filter('.list-group a')->link());
         $browser->submit($crawler->filter('form[action$="/reject"]')->form(), ['rejection_reason' => 'Two different puzzles']);
         self::assertResponseRedirects($list);

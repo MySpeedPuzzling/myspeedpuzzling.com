@@ -415,20 +415,6 @@ $dr-meter-track: #cde2fb;
   }
 }
 
-// The case list's tabs: one scrolling row on a phone
-.dr-tabs {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  scrollbar-width: thin;
-
-  .nav-link {
-    padding-right: .75rem;
-    padding-left: .75rem;
-  }
-}
-
 .dr-filter {
   display: flex;
   flex-wrap: wrap;

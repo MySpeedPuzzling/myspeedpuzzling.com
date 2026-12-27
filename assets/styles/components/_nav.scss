@@ -9,54 +9,6 @@
 }
 
 
-// Nav tabs: the moderators' pages. Everywhere else templates/_tabs.html.twig
-
-.nav-tabs {
-  &:not(.card-header-tabs) {
-    margin-bottom: ($spacer * 1.25);
-  }
-  &.card-header-tabs {
-    margin: {
-      top: -$card-spacer-x * .25;
-      right: -$card-spacer-x;
-      left: -$card-spacer-x;
-    }
-    .nav-link.active {
-      background-color: $nav-tabs-link-active-bg;
-      border-bottom-color: $nav-tabs-link-active-bg;
-    }
-  }
-  .nav-link {
-    position: relative;
-    border: 0;
-    &:hover { color: $nav-tabs-link-active-color; }
-    &::before {
-      position: absolute;
-      display: block;
-      bottom: $nav-tabs-border-width; // on the row's own line, a row that slides would cut it
-      left: 0;
-      width: 100%;
-      height: 3px; // the shared tabs' line (_tabs.scss): it alone marks the chosen one, the words are dark
-      // As wide as the words, whatever room the tab has beside them
-      padding-right: inherit;
-      padding-left: inherit;
-      background-clip: content-box;
-      transition: $nav-link-transition;
-      background-color: transparent;
-      content: '';
-    }
-    &.active::before {
-      background-color: $nav-tabs-link-active-border-color;
-    }
-  }
-  &.nav-fill,
-  &.nav-justified {
-    .nav-link::before {
-      left: 0;
-      width: 100%;
-    }    
-  }
-}
 // Nav pills
 
 .nav-pills {
@@ -98,15 +50,6 @@
     }
     i { margin-top: -.25rem; }
   }
-}
-
-
-// Inside modal
-
-.modal-content .card-header-tabs {
-  margin-right: -$modal-header-padding-x;
-  margin-bottom: -$modal-header-padding-y;
-  margin-left: -$modal-header-padding-x;
 }
 
 

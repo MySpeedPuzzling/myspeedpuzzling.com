@@ -71,14 +71,15 @@ const SPECIAL = [
 ];
 
 const OLD = /\$(white|gray-[1-9]00)(?![\w-]|\s*:)/g;
-const SUMS = /(?<![\w$-])(tint-color|shade-color|darken)\(/g;
+const CALLS = /([\w$-]+)\(/g;
 
 const blank = (text) => text.replace(/[^\n]/g, ' ');
 
 /** The source without what is no code; `#{…}` stays one word, so that `--#{$prefix}btn-bg` is one property. Same length. */
 function masked(source) {
     return source
-        .replace(/\/\*[\s\S]*?\*\/|(?<![:"'(])\/\/[^\n]*/g, blank)
+        .replace(/\/\*[\s\S]*?\*\//g, blank)
+        .replace(/(^|[^:"'(])(\/\/[^\n]*)/g, (match, before, comment) => before + blank(comment))
         .replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, (match) => (match.includes('#{') ? match : blank(match)))
         .replace(/#\{[^{}]*\}/g, (match) => 'i'.repeat(match.length));
 }
@@ -207,7 +208,11 @@ function rename(source) {
     const isCode = (at, length) => mask.slice(at, at + length).trim() !== '';
 
     // Sums first: where a pale ground goes to (white) and where the word on it goes to (black) turn round in the dark
-    source = source.replace(SUMS, (match, name, at) => {
+    source = source.replace(CALLS, (match, name, at) => {
+        if (!['tint-color', 'shade-color', 'darken'].includes(name)) {
+            return match;
+        }
+
         const property = isCode(at, match.length) ? propertyAt(source, mask, at) : null;
         const job = property === null ? null : jobOf(property.name);
         const better = name === 'tint-color' ? 'ground-tint' : job === 'word' || job === 'line' ? { 'shade-color': 'word-shade', darken: 'word-darken' }[name] : null;

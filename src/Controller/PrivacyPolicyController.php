@@ -40,9 +40,13 @@ final class PrivacyPolicyController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
-        return $this->render('privacy-policy.html.twig', [
+        $response = $this->render('privacy-policy.html.twig', [
             'legal_texts_v2' => $this->legalTextsV2,
             'updated_on' => self::UPDATED_ON,
         ]);
+        // The window over a sign-up in the apps is another answer (_legal_window.html.twig)
+        $response->setVary('Turbo-Frame', false);
+
+        return $response;
     }
 }

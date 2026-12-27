@@ -1,0 +1,20 @@
+{#
+    Terms, privacy policy and data deletion in the shared window, over a half-filled sign-up in the apps
+    (_registration_terms.html.twig): as a page they took the sign-up's place there. The three pages extend this instead of
+    base.html.twig. A link from one of them to another stays in the window, any other page of ours opens as a page.
+#}
+{% set text = block('content') %}
+{% set pages = {} %}
+{% for route in ['contact', 'edit_profile', 'settings_security', 'settings_delete_account'] %}
+    {% set pages = pages|merge({('href="' ~ path(route) ~ '"'): 'href="' ~ path(route) ~ '" data-turbo-frame="_top"'}) %}
+{% endfor %}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-lg" data-modal-scrollable>
+        <div class="modal-header">
+            <h2 class="modal-title">{% block native_title %}{% endblock %}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        {# Its own heading says the same as the window's title #}
+        <div class="modal-body legal-window">{{ text|replace(pages)|raw }}</div>
+    </div>
+</turbo-frame>

@@ -39,9 +39,9 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Reading linked from the sign-up form (terms, privacy): a modal too, so from the sign-up modal it opens on the
-     * modal's own stack and Back returns to the half-filled form - as a default-context page it closed the modal and
-     * threw the form away.
+     * Terms and privacy as pages of their own: a modal too, so from another modal they open on its stack instead of
+     * closing it. The sign-up does not come here, it opens them in the page's window (_legal_window.html.twig): the
+     * modal's screens share one web view, so on the way back the half-filled form was a new, empty one.
      */
     public const array MODAL_READING_ROUTES = [
         'terms_of_service',

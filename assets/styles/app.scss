@@ -1501,6 +1501,11 @@ canvas {
     overflow-wrap: break-word;
 }
 
+// The window has the same title in its head
+.legal-window h1 {
+    display: none;
+}
+
 .global-search-overlay {
     position: fixed;
     top: 0;

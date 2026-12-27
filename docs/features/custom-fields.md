@@ -369,8 +369,8 @@ of My data, opened from the collection page's card in the modal too (`docs/featu
 The old `EditCollectionItemCommentController` (`edit_collection_item_comment`) only redirects there (GET 301, POST
 303 - nothing of an old tab's post is saved); its form type, form data and template are gone. Under the comment the
 owner's fields for collection puzzles (`my_fields/_inputs.html.twig`, plain `my_fields[<field id>]` inputs) with one
-quiet line: "Only you see these fields. They are never shown on your collection's page - not even when the
-collection is public." A player without such fields gets one quiet line with a link to "My fields" instead. The
+quiet line: "Only you see these fields. They are never shown on your collection's page - not even when
+everybody can see the collection." A player without such fields gets one quiet line with a link to "My fields" instead. The
 comment's hint says the comment is public with the collection and names "Private notes" as the place for the
 player's own notes (a link to "My fields" while the player has no such field).
 

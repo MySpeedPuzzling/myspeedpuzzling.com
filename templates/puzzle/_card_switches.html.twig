@@ -1,0 +1,46 @@
+{#
+    Wishlist and collection on the puzzle's card, as they stand for the viewer - drawn anew by the stream that answers any change
+    of them (puzzle/_status_toggles_stream.html.twig), so from the statuses alone: no statement for a list that has no card
+    open. The heart changes at one tap, like the switch on the puzzle's page; the collection asks which one in its window.
+
+    Inputs: puzzle_id, puzzle_statuses (the viewer's UserPuzzleStatuses)
+#}
+{%- import 'components/PuzzleStatusToggles.html.twig' as switches -%}
+{%- set owned = puzzle_id in puzzle_statuses.collection -%}
+{%- set borrowed = puzzle_id in puzzle_statuses.borrowed -%}
+{%- set wished = puzzle_statuses.isWished(puzzle_id) -%}
+{%- set wished_here = puzzle_id in puzzle_statuses.wishlist -%}
+{%- set native = is_native_app() -%}
+{#- The word stays, the ring, the full icon and the weight say it is on: nothing moves at a tap -#}
+{%- set wish_words = {'data-word-on': 'puzzle_toggles.wishlist'|trans, 'data-word-off': 'puzzle_toggles.wishlist'|trans} -%}
+<div class="puzzle-card-switches puzzle-card-switches-{{ puzzle_id }}" data-controller="puzzle-toggles"
+     data-puzzle-toggles-failed-value="{{ 'puzzle_toggles.failed'|trans }}"
+     data-action="submit->puzzle-toggles#oneAtATime:capture">
+    {% if wished_here %}
+        <form action="{{ path('remove_puzzle_from_wish_list', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-puzzle-toggle="wish">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="toggle" value="tap">
+            {{ switches.switch('wish', 'wish', true, wish_words, native ? 'light') }}
+        </form>
+    {% elseif wished or owned or borrowed %}
+        {# On a wishlist of their own, or nothing to wish for: it says so #}
+        <button type="button" class="puzzle-status-toggle{{ wished ? ' is-on' }}" data-puzzle-toggles-target="switch" data-toggle="wish" aria-pressed="{{ wished ? 'true' : 'false' }}"
+                data-action="puzzle-toggles#say" data-puzzle-toggles-text-param="{{ (wished ? 'puzzle_toggles.on_wishlist' : (owned ? 'puzzle_toggles.owned_already' : 'puzzle_toggles.borrowed_already'))|trans }}" data-testid="toggle-wish">
+            <span class="puzzle-status-toggle-disc">{{ own_icon('wish', wished ? 'on' : 'off') }}</span>
+            <span class="puzzle-status-toggle-word">{{ 'puzzle_toggles.wishlist'|trans }}</span>
+        </button>
+    {% else %}
+        <form action="{{ path('wishlist_add', {puzzleId: puzzle_id}) }}" method="post" data-turbo="true" data-puzzle-toggle="wish">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="toggle" value="tap">
+            {# The same default as the "Add to wish list" dialog #}
+            <input type="hidden" name="removeOnCollectionAdd" value="1">
+            {{ switches.switch('wish', 'wish', false, wish_words, native ? 'success') }}
+        </form>
+    {% endif %}
+    <a class="puzzle-status-toggle{{ owned ? ' is-on' }}" data-puzzle-toggles-target="switch" data-toggle="collection" href="{{ path('collection_add', {puzzleId: puzzle_id, context: 'detail'}) }}" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame" data-testid="toggle-collection">
+        <span class="puzzle-status-toggle-disc">{{ own_icon('list', owned ? 'on' : 'off') }}</span>
+        <span class="puzzle-status-toggle-word">{{ 'puzzle_toggles.collection'|trans }}</span>
+        {% if owned %}<span class="visually-hidden">{{ 'puzzle_toggles.owned_already'|trans }}</span>{% endif %}
+    </a>
+</div>

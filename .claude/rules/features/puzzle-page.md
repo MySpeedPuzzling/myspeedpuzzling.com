@@ -13,6 +13,13 @@ paths:
   - "templates/components/PuzzleTimes.html.twig"
   - "assets/styles/_puzzle-me.scss"
   - "templates/puzzle/_improvement_hint.html.twig"
+  - "templates/puzzle/_card*.html.twig"
+  - "templates/puzzle/card.html.twig"
+  - "assets/styles/_puzzle-card.scss"
+  - "src/Controller/PuzzleCardController.php"
+  - "src/Query/GetPuzzleCard*.php"
+  - "src/Value/PuzzleCard*.php"
+  - "docs/features/puzzle-card.md"
 ---
 
 # The puzzle page's top
@@ -55,3 +62,18 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
   (`PuzzleDetailQueryBudgetTest`), a guest's page is the same for every guest.
 - The rest of the page: leaderboard and chart `results.md` / `docs/features/puzzle-leaderboard-chart.md`, prediction
   `insights.md`, tips and questions `home-feed.md`, boxes `multi-box.md`.
+
+# The puzzle's card
+
+`puzzle_card` (`docs/features/puzzle-card.md`, read it first): the puzzle in one frame, `puzzle-card`, the brother of the player's
+card. Nothing opens it yet - the tap in the lists comes with its own change.
+
+- **`PuzzleCardBox` decides what "Your box" says**, the template only writes it down; every new case gets a row in
+  `PuzzleCardBoxTest`. A time that counts leads before one that waits; an average is never called theirs; no slower next try.
+- **The box has two heights and the list knows which** (`UserPuzzleStatuses::puzzleCardHasTwoLines()`, no statement of its own).
+  `PuzzleCardLines` is the one rule for both: what changes the box changes it there.
+- **The two switches have their own class** `.puzzle-card-switches-<id>`, drawn anew by `_status_toggles_stream` from the statuses
+  alone. Never `.puzzle-toggles-<id>` in the card: that stream puts the page's four switches there.
+- A picture kept secret: grey place without an address, and no prediction, so no lock and one line. A puzzle kept secret: the whole
+  card is a 404 for everybody but the organisers.
+- Nobody has solved it: a box only for an estimate or an own solve, no lock; the sentence in place of the numbers says it.

@@ -72,6 +72,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     public static function guardedRoutes(): iterable
     {
         yield 'puzzle page' => ['/en/puzzle/{id}', true];
+        yield 'the puzzle\'s card' => ['/en/puzzle-card/{id}', true];
         yield 'marketplace puzzle page' => ['/en/marketplace/puzzle/{id}', true];
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
         yield 'same box' => ['/en/puzzle/{id}/same-box', true];

@@ -2,9 +2,9 @@
 <!-- A white bar with a hairline on top instead of Material You's lilac surface -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="@color/msp_tab_hairline" />
+        <color android:color="?attr/mspLine" />
     </item>
     <item android:top="1dp">
-        <color android:color="@android:color/white" />
+        <color android:color="?attr/mspPage" />
     </item>
 </layer-list>

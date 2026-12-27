@@ -3493,7 +3493,7 @@ badges:
         <li>Quien puede ver un resultado – también las personas sin cuenta – ve cuántas veces se ha aplaudido y quién aplaudió: tu nombre aparece ahí, y en la notificación al propietario del resultado, solo si tu perfil es público o les has permitido verte – si no, solo se te cuenta – y nunca a un jugador que te haya bloqueado.</li>
         <li>El propietario del resultado se entera de los aplausos en sus notificaciones y, si usa notificaciones push, en su teléfono; ambas se pueden desactivar en los ajustes.</li>
         <li>Puedes retirar tu aplauso en cualquier momento. Forma parte de la descarga de tus datos y se elimina con tu cuenta o con el resultado.</li>
-        <li>Cuando terminas un puzzle más rápido que el mejor tiempo de otros jugadores en ese puzzle, hasta diez de ellos que te tengan entre sus jugadores favoritos pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de las clasificaciones. Pueden desactivar estas notificaciones.</li>
+        <li>Cuando terminas un puzzle más rápido que el mejor tiempo de otros jugadores en ese puzzle, hasta diez de ellos que te sigan pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de las clasificaciones. Pueden desactivar estas notificaciones.</li>
         <li>La imagen para historias de un resultado se crea cuando quieres compartirla, solo para tus propios resultados públicos, y solo tú puedes compartirla. Guardamos la imagen en nuestros servidores como máximo 48 horas.</li>
     </ul>
     <h3 class="h5">Comentarios en los resultados</h3>

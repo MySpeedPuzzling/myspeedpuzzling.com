@@ -1345,7 +1345,9 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
 - **The cost** is iOS colouring its bars for every new box; reading the colours costs nothing. Measured on a simulator with 24 ms
   of other work in every frame: about 31 ms a frame instead of 28; with 8 ms of it no difference. A step only every 60 or 100 ms
   on such a phone saved next to nothing, and the strips came 100 ms late.
-- **With reduced motion** nothing fades, so the strips change in the same frame as the page.
+- **Known limit: a page that changes in one step** (reduced motion, a player's card that closes on iOS 26.1). The strip gets its new
+  colour in the same step, but iOS goes over to it in even steps of its own, about 0.1 s. Only a colour, nothing moves; accepted 2026-12-27.
+  When a dim fades the strip is one or two frames behind the page on 27.2, up to three on 26.1.
 - **Tried, and why not:** a transparent colour, `opacity` or `clip-path` on the box (iOS 27.2 looks through it); a box under a
   full-screen `.modal` or inside the shade of a ⋯ list (not found); a dim larger than the page (as before); a dim made of a shadow (the strips stay white);
   a dim that scrolls with the page (iOS turns the title white); a filter on the page (breaks every fixed box in it); no fade

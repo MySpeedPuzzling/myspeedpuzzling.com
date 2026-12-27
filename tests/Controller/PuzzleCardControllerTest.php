@@ -397,7 +397,7 @@ final class PuzzleCardControllerTest extends WebTestCase
      */
     private static function texts(Crawler $crawler, string $selector): array
     {
-        return array_values($crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text())));
+        return $crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text()));
     }
 
     private function database(): Connection

@@ -9,15 +9,16 @@
  *   button - the phone then films only (venue.md §4); both devices run in one VU;
  * - hosts: HOSTS × HOST_TABS control-room tabs (live.json every 2.5 s, 1 s in the countdown) - signed in once in
  *   setup() with HOST_EMAIL / HOST_PASSWORD (a maintainer of the test event; never a real person's account);
- * - spectators: SPECTATORS watch pages (3 × /-/time, the round's state, the video key, people every 60 s, the checks at
- *   GO) + their EventSource. A draft event's watch page is for its editors only: WATCH_SIGNED_IN=1 gives every
- *   spectator the host's session.
+ * - spectators: SPECTATORS "Watch the stage" pages of the event day (the state every 15 s and after the board's pushes,
+ *   the stage meeting's key once, people every 60 s - lib/roles.js) + their EventSource. Only while the event's "Allow
+ *   spectators" is on and the day has live video (else every page is a 404, counted as `stage_watch_closed`). A draft
+ *   event's stage is for its editors only: WATCH_SIGNED_IN=1 gives every spectator the host's session.
  *
  * The organiser starts the round (Start in 10 s / Start at) - this script never does. Inputs (-e NAME=value):
  *   TARGET, BASE_URL, NAME_PREFIX, ALLOW_PRODUCTION   lib/target.js - local by default; production only with the flag and
  *                  inside 05:00-07:00 Prague time for the whole run (it also stops itself at 07:00)
  *   ROSTER         seed.mjs's roster (/input/roster.json): the round id and the personal links; LINKS instead of it
- *                  takes a links CSV (then ROUND_ID for hosts and spectators)
+ *                  takes a links CSV (then ROUND_ID for hosts, COMPETITION_ID for spectators)
  *   N, OFFSET      how many participants, from which link on (all / 0)
  *   SECONDS        how many of them get a second device (0); MORE_ROUNDS=1: the event has another round (1)
  *   HOSTS, HOST_TABS   control-room tabs = HOSTS × HOST_TABS (0, 4); SPECTATORS (0), WATCH_SIGNED_IN (0)
@@ -63,6 +64,7 @@ const site = resolveTarget({
 const roster = env.LINKS ? null : JSON.parse(open(env.ROSTER || '/input/roster.json'));
 const tokens = new SharedArray('tokens', () => (roster === null ? parseLinks(open(env.LINKS)) : parseLinks(roster.links.map((link) => link.url).join('\n'))));
 const roundId = env.ROUND_ID || roster?.roundId || null;
+const competitionId = env.COMPETITION_ID || roster?.competitionId || null;
 const offset = count(env.OFFSET, 0);
 const participants = Math.min(count(env.N, tokens.length - offset), tokens.length - offset);
 const seconds = Math.min(count(env.SECONDS, 0), participants);
@@ -79,8 +81,13 @@ if (!['full', 'off'].includes(uploads)) {
     throw new Error('UPLOADS must be full or off');
 }
 
-if ((hostTabs > 0 || spectators > 0) && roundId === null) {
-    throw new Error('Hosts and spectators need the round: ROSTER (seed.mjs) or ROUND_ID');
+if (hostTabs > 0 && roundId === null) {
+    throw new Error('Hosts need the round: ROSTER (seed.mjs) or ROUND_ID');
+}
+
+// Spectators watch the event day's Stage (the round's studio takes none since 2026-12)
+if (spectators > 0 && competitionId === null) {
+    throw new Error('Spectators need the event: ROSTER (seed.mjs) or COMPETITION_ID');
 }
 
 if ((hostTabs > 0 || watchSignedIn) && (!env.HOST_EMAIL || !env.HOST_PASSWORD)) {
@@ -270,6 +277,35 @@ export function hostTab(data) {
     host({ baseUrl: site.baseUrl, roundId, endAt: data.endAtMs, index: exec.scenario.iterationInTest });
 }
 
+/**
+ * The moments (server ms) the board moves in this run - every planned finish, and the limit for whoever has none (their
+ * pieces): a spectator's page reads its state 0-2 s after each `online.board` push (lib/roles.js spectator())
+ */
+function boardSignals(data) {
+    const settings = config(data);
+
+    return (startedAtMs, minutesLimit) => {
+        const moments = [];
+        let unfinished = false;
+
+        for (let index = 0; index < participants; index++) {
+            const plan = settings.finishPlan(index);
+
+            if (plan === null) {
+                unfinished = true;
+            } else {
+                moments.push(settings.finishAt(plan, startedAtMs));
+            }
+        }
+
+        if (unfinished && Number.isFinite(minutesLimit)) {
+            moments.push(startedAtMs + minutesLimit * 60000);
+        }
+
+        return moments;
+    };
+}
+
 export function watcher(data) {
     const index = exec.scenario.iterationInTest;
 
@@ -278,7 +314,7 @@ export function watcher(data) {
     }
 
     sleepUntil(data.startedAtMs + fraction(index, 7) * joinSpreadMs);
-    spectator({ baseUrl: site.baseUrl, roundId, endAt: data.endAtMs, index });
+    spectator({ baseUrl: site.baseUrl, competitionId, endAt: data.endAtMs, index, spoofIps, boardSignals: boardSignals(data) });
 }
 
 export function watcherStream(data) {
@@ -289,7 +325,7 @@ export function watcherStream(data) {
     }
 
     sleepUntil(data.startedAtMs + fraction(index, 7) * joinSpreadMs + 500);
-    spectatorStream({ baseUrl: site.baseUrl, roundId, endAt: data.endAtMs, index });
+    spectatorStream({ baseUrl: site.baseUrl, competitionId, endAt: data.endAtMs, index, spoofIps });
 }
 
 export function handleSummary(data) {
@@ -317,7 +353,7 @@ export function handleSummary(data) {
             ['Spectators', spectators === 0 ? 'none' : `${spectators}${watchSignedIn ? ' (signed in as the host)' : ''}`],
             ['Uploads', uploads === 'off' ? 'off - no picture sent' : 'presign → PUT → media.uploaded'],
             ['Pairings', `${data.metrics.pairings?.values?.count ?? 0} paired, ${data.metrics.pairing_failures?.values?.count ?? 0} failed`],
-            ['Watch keys', `${data.metrics.watch_tokens?.values?.count ?? 0} given, ${data.metrics.watch_full?.values?.count ?? 0} studio_full`],
+            ['Stage keys', `${data.metrics.stage_watch_tokens?.values?.count ?? 0} given, ${data.metrics.stage_full?.values?.count ?? 0} stage_full, ${data.metrics.stage_watch_closed?.values?.count ?? 0} found the stage closed (404), ${data.metrics.stage_watch_unreadable?.values?.count ?? 0} got no stage page`],
         ],
     });
 

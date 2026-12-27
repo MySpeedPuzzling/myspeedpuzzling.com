@@ -570,16 +570,21 @@ function verdictOf({ role, sending, needsVideo, firstSendMs, firstReceiveMs, hea
         problems.push('429 from the video API');
     }
 
-    // The key endpoints: a refusal (403 = banned / not allowed), a full studio or the video server out of reach (5xx)
-    // fails the device; their 409s and 422s are the pages' normal "not yet" (not the active device, not joined yet)
+    // The key endpoints: a refusal (403 = banned / not allowed), a full stage meeting or the video server out of reach
+    // (5xx) fails the device; their 409s and 422s are the pages' normal "not yet" (not the active device, not joined yet)
     for (const [code, n] of Object.entries(codes ?? {})) {
         if (code === '403' || /^5\d\d$/.test(code)) {
             problems.push(`${code} from a key endpoint ×${n}`);
         }
     }
 
-    if ((codes?.studio_full ?? 0) > 0) {
-        problems.push(`studio full ×${codes.studio_full}`);
+    if ((codes?.stage_full ?? 0) > 0) {
+        problems.push(`stage full ×${codes.stage_full}`);
+    }
+
+    // A spectator's 404 = the stage is closed to spectators ("Allow spectators" off, no live video that day, a draft)
+    if (role === 'spectator' && (codes?.['404'] ?? 0) > 0) {
+        problems.push(`stage closed (404 ×${codes['404']}) - is "Allow spectators" on?`);
     }
 
     if (sending && firstSendMs === null) {

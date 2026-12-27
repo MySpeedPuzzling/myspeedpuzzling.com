@@ -8,9 +8,10 @@
  *   its cookies go to every host and spectator VU;
  * - host(): one tab of the control room - the page, then `live.json` every 2.5 s, every 1 s in the countdown
  *   (online_control_controller.js POLL_MS / COUNTDOWN_POLL_MS), the people every 60 s and the hosts' messages every 20 s;
- * - spectator(): the watch page (online_watch_controller.js) - the page, 3 × `/-/time`, the round's public state, the
- *   video key (`watch/token`: a hidden viewer at RealtimeKit), the people every 60 s, the state again 2 s before and
- *   1 s after GO and 1 s after the limit; its EventSource on the round's topic is spectatorStream() in its own VU.
+ * - spectator(): "Watch the stage" of the event day (online_stage_watch_controller.js) - the page, its state every 15 s
+ *   and soon after a signal, the key of the day's public stage meeting once (`stage/watch/token`: a hidden viewer at
+ *   RealtimeKit, never the hall), the people every 60 s; its EventSource on the day's public stopwatch topics is
+ *   spectatorStream() in its own VU. (The round's studio took spectators until 2026-12: its watch key is retired.)
  */
 
 import http from 'k6/http';
@@ -46,12 +47,6 @@ function json(res) {
     } catch (e) {
         return null;
     }
-}
-
-function attribute(html, name) {
-    const match = String(html ?? '').match(new RegExp(`${name}="([^"]*)"`));
-
-    return match ? match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'") : null;
 }
 
 function hiddenInput(html, name) {
@@ -219,94 +214,277 @@ export function host({ baseUrl, roundId, endAt, index }) {
     }
 }
 
-/**
- * The watch page until endAt. Returns what the page carries for its stream ({mercureUrl, topic}) via the callback.
- */
-export function spectator({ baseUrl, roundId, endAt, index }) {
-    const headers = { 'User-Agent': `msp-online-load/1 (k6; spectator ${index + 1})` };
-    const page = tagged('watch_page', 'GET', `${baseUrl}/en/online-rounds/${roundId}/watch`, null, { headers: { ...headers, Accept: 'text/html' }, phase: 'join' });
 
-    if (page.status !== 200) {
-        // A draft's watch page answers 404 to anybody who may not edit it: WATCH_SIGNED_IN=1 (load-test.md §5)
+// "Watch the stage" (online_stage_watch_controller.js, watch_view.js, people.js): the state every POLL_MS and 0-2 s after
+// a signal, the people's net read, the key's waits
+const STAGE_POLL_MS = 15000;
+const STAGE_SIGNAL_SPREAD_MS = 2000;
+const STAGE_PEOPLE_NET_MS = 60000;
+const STAGE_KEY_RETRY_MS = [2000, 5000, 10000, 20000, 30000, 60000];
+const STAGE_FULL_RETRY_MS = 60000;
+const STAGE_LIMITED_RETRY_MS = 60000;
+const STAGE_LIMITED_SPREAD_MS = 2000;
+const STAGE_JITTER = 0.2;
+
+function jittered(ms) {
+    return Math.round(ms * (1 - STAGE_JITTER + 2 * STAGE_JITTER * Math.random()));
+}
+
+// An attribute printed with Twig's `e('html_attr')`: hex/decimal entities and the four named ones, in one pass
+function decodeAttribute(value) {
+    return value.replace(/&(#x[0-9a-f]+|#[0-9]+|quot|amp|lt|gt|apos);/gi, (whole, name) => {
+        const lower = name.toLowerCase();
+
+        if (lower.startsWith('#x')) {
+            return String.fromCodePoint(parseInt(lower.slice(2), 16));
+        }
+
+        if (lower.startsWith('#')) {
+            return String.fromCodePoint(parseInt(lower.slice(1), 10));
+        }
+
+        return { quot: '"', amp: '&', lt: '<', gt: '>', apos: "'" }[lower] ?? whole;
+    });
+}
+
+/**
+ * What the stage watch page hands its controller: urls {state, token, people, time} (with the page's `?day=`), the day's
+ * public stopwatch topics and the Mercure hub - null when the page is not the open stage (closed page, 404)
+ */
+export function stageWatchConfig(html) {
+    const raw = (name) => {
+        const match = String(html ?? '').match(new RegExp(`data-online-stage-watch-${name}-value="([^"]*)"`));
+
+        return match ? decodeAttribute(match[1]) : null;
+    };
+
+    try {
+        const urls = JSON.parse(raw('urls') ?? 'null');
+        const topics = JSON.parse(raw('topics') ?? 'null');
+        const mercureUrl = raw('mercure-url');
+
+        if (typeof urls?.state !== 'string' || typeof urls?.token !== 'string' || typeof urls?.people !== 'string' || !Array.isArray(topics)) {
+            return null;
+        }
+
+        return { urls, topics, mercureUrl };
+    } catch (e) {
+        return null;
+    }
+}
+
+function spectatorHeaders(index, spoofIps, suffix = '') {
+    const headers = { 'User-Agent': `msp-online-load/1 (k6; spectator ${index + 1}${suffix})` };
+
+    if (spoofIps) {
+        // Every spectator its own client IP (local stack only, lib/target.js): the watch limits count per IP, real
+        // spectators come from many addresses. 198.19.0.0/16 = the benchmarking range's other half (phones: 198.18)
+        headers['X-Forwarded-For'] = `198.19.${Math.floor(index / 250)}.${(index % 250) + 1}`;
+    }
+
+    return headers;
+}
+
+export function stageWatchUrl(baseUrl, competitionId) {
+    return `${baseUrl}/en/online-competitions/${competitionId}/stage/watch`;
+}
+
+/**
+ * "Watch the stage" until endAt, as online_stage_watch_controller.js asks (its EventSource is spectatorStream(), another
+ * VU): the page; the state at once and every STAGE_POLL_MS (`…/stage/watch/state`, the clock's offset from its
+ * `serverNowMs` - no `/-/time`); the hidden viewer's key once (`…/stage/watch/token`; `stage_full` again in ~60 s,
+ * 429 after Retry-After, other failures after the page's growing waits); the people once the key is there and every
+ * NET_MS (people.js - the meeting's join loads them); a 404 from the state or the key closes the page.
+ *
+ * Signals the stream would bring (they are in the other VU) are stood in for: a read 0-2 s after the stream opens, at the
+ * stage's `changesAtMs`, and after every `online.board` push - `boardSignals(startedAtMs)` = the server moments the
+ * participants of this run finish or time out (their planned finishes, evening.js). Pushes of `online.stage` (a host
+ * changing the stage) and the undo of a finish are not stood in for.
+ */
+export function spectator({ baseUrl, competitionId, endAt, index, spoofIps = false, boardSignals = () => [] }) {
+    const headers = spectatorHeaders(index, spoofIps);
+    const page = tagged('stage_watch_page', 'GET', stageWatchUrl(baseUrl, competitionId), null, { headers: { ...headers, Accept: 'text/html' }, phase: 'join' });
+    const config = page.status === 200 ? stageWatchConfig(page.body) : null;
+
+    if (page.status === 404) {
+        // "Allow spectators" off, no live video that day, or a draft for somebody who may not edit it (WATCH_SIGNED_IN=1)
+        metrics.stageWatchClosed.add(1);
+
         return;
     }
 
-    for (let i = 0; i < 3; i++) {
-        tagged('time', 'GET', `${baseUrl}/-/time`, null, { headers, phase: 'join' });
-        sleep(0.15);
+    if (config === null) {
+        // Another answer, or a page without the controller's values (a redirect, a challenge page)
+        metrics.stageWatchUnreadable.add(1);
+
+        return;
     }
 
-    let state = json(tagged('watch_state', 'GET', `${baseUrl}/round-stopwatch-state/${roundId}`, null, { headers: { ...headers, Accept: 'application/json' }, phase: 'join' }));
-    const token = tagged('watch_token', 'POST', `${baseUrl}/en/online-rounds/${roundId}/watch/token`, null, { headers: { ...headers, Accept: 'application/json' }, phase: 'join' });
+    const urls = { state: absolute(config.urls.state, baseUrl), token: absolute(config.urls.token, baseUrl), people: absolute(config.urls.people, baseUrl) };
+    const json200 = { ...headers, Accept: 'application/json' };
+    const now = () => Date.now();
+    // server = local + offsetMs (the state's serverNowMs)
+    let offsetMs = 0;
+    let startedAtMs = null;
+    let closed = false;
+    let joined = false;
+    let keyAttempts = 0;
+    let signals = [];
+    let signalsFor = null;
+    let nextSignal = 0;
+    let nextPoll = now() + STAGE_POLL_MS;
+    // The stream VU opens 0.5 s after this one: its `open` = a read soon
+    let readAt = now() + 500 + Math.random() * STAGE_SIGNAL_SPREAD_MS;
+    let changesReadAt = null;
+    let tokenAt = now();
+    let peopleAt = null;
 
-    if (token.status === 200) {
-        metrics.watchTokens.add(1);
-    } else if (json(token)?.error === 'studio_full') {
-        metrics.watchFull.add(1);
-    }
+    const phase = () => phaseAt(startedAtMs === null ? null : startedAtMs - offsetMs, now());
+    const close = () => {
+        closed = true;
+        metrics.stageWatchClosed.add(1);
+    };
+    const readSoon = (fromMs) => {
+        if (readAt === null) {
+            readAt = fromMs + Math.random() * STAGE_SIGNAL_SPREAD_MS;
+        }
+    };
+    const read = () => {
+        const w0 = now();
+        const res = tagged('stage_watch_state', 'GET', urls.state, null, { headers: json200, phase: phase() });
+        const w1 = now();
 
-    let nextPeople = 0;
-    const checksDone = {};
+        if (res.status === 404) {
+            close();
 
-    while (Date.now() < endAt) {
-        const now = Date.now();
-        const startedAtMs = Number.isFinite(state?.startedAtMs) ? state.startedAtMs : null;
-        const phase = phaseAt(startedAtMs, now);
-
-        if (now >= nextPeople) {
-            nextPeople = now + PEOPLE_EVERY_MS;
-            tagged('watch_people', 'GET', `${baseUrl}/en/online-rounds/${roundId}/watch/people`, null, { headers: { ...headers, Accept: 'application/json' }, phase });
+            return;
         }
 
-        // The page's checks: 2 s before GO, 1 s after it, 1 s after the limit (the push may have been missed)
-        if (startedAtMs !== null) {
-            const moments = [startedAtMs - 2000, startedAtMs + 1000];
+        const data = res.status === 200 ? json(res) : null;
 
-            if (Number.isFinite(state?.minutesLimit)) {
-                moments.push(startedAtMs + state.minutesLimit * 60000 + 1000);
-            }
-
-            for (const moment of moments) {
-                const key = `${startedAtMs}:${moment}`;
-
-                if (!checksDone[key] && now >= moment) {
-                    checksDone[key] = true;
-                    state = json(tagged('watch_state', 'GET', `${baseUrl}/round-stopwatch-state/${roundId}`, null, { headers: { ...headers, Accept: 'application/json' }, phase })) ?? state;
-                }
-            }
-        } else if (now % 15000 < 1000) {
-            // Without a start known the page learns it from its stream; a k6 spectator's stream is another VU
-            state = json(tagged('watch_state', 'GET', `${baseUrl}/round-stopwatch-state/${roundId}`, null, { headers: { ...headers, Accept: 'application/json' }, phase })) ?? state;
+        if (data === null) {
+            return;
         }
 
-        sleep(Math.min(1, Math.max(0, endAt - Date.now()) / 1000));
+        if (Number.isFinite(data.serverNowMs)) {
+            offsetMs = data.serverNowMs - (w0 + (w1 - w0) / 2);
+        }
+
+        const clock = data.round?.clock ?? null;
+        startedAtMs = Number.isFinite(clock?.startedAtMs) ? clock.startedAtMs : null;
+
+        if (startedAtMs !== null && signalsFor !== startedAtMs) {
+            signalsFor = startedAtMs;
+            signals = (boardSignals(startedAtMs, clock?.minutesLimit ?? null) ?? []).filter(Number.isFinite).sort((a, b) => a - b);
+            nextSignal = 0;
+        }
+
+        // Nobody signals a host who went quiet: the page reads at the stage's changesAtMs (+250 ms, then spread)
+        const changesAtMs = data.stage?.changesAtMs;
+        changesReadAt = Number.isFinite(changesAtMs) ? changesAtMs - offsetMs + 250 : null;
+    };
+    const askKey = () => {
+        const res = tagged('stage_watch_token', 'POST', urls.token, null, { headers: json200, phase: phase() });
+        const error = json(res)?.error ?? null;
+        tokenAt = null;
+
+        if (res.status === 200) {
+            metrics.stageWatchTokens.add(1);
+            joined = true;
+            peopleAt = now();
+        } else if (res.status === 404) {
+            close();
+        } else if (res.status === 409 && error === 'stage_full') {
+            metrics.stageFull.add(1);
+            tokenAt = now() + jittered(STAGE_FULL_RETRY_MS);
+        } else if (res.status === 429) {
+            const seconds = parseInt(String(res.headers['Retry-After'] ?? res.headers['retry-after'] ?? ''), 10);
+            tokenAt = now() + (Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : STAGE_LIMITED_RETRY_MS) + Math.round(STAGE_LIMITED_SPREAD_MS * Math.random());
+        } else {
+            tokenAt = now() + jittered(STAGE_KEY_RETRY_MS[Math.min(keyAttempts, STAGE_KEY_RETRY_MS.length - 1)]);
+            keyAttempts += 1;
+        }
+    };
+
+    // connect(): read() and join() at once
+    read();
+
+    while (!closed && now() < endAt) {
+        const t = now();
+
+        // A board push the stream would have brought: a read 0-2 s after it (one pending read takes them all)
+        while (nextSignal < signals.length && signals[nextSignal] - offsetMs <= t) {
+            readSoon(signals[nextSignal] - offsetMs);
+            nextSignal += 1;
+        }
+
+        if (changesReadAt !== null && t >= changesReadAt) {
+            changesReadAt = null;
+            readSoon(t);
+        }
+
+        if (tokenAt !== null && t >= tokenAt) {
+            askKey();
+        } else if (readAt !== null && t >= readAt) {
+            readAt = null;
+            read();
+        } else if (t >= nextPoll) {
+            while (nextPoll <= t) {
+                nextPoll += STAGE_POLL_MS;
+            }
+
+            read();
+        } else if (joined && peopleAt !== null && t >= peopleAt) {
+            peopleAt = t + STAGE_PEOPLE_NET_MS;
+            tagged('stage_watch_people', 'GET', urls.people, null, { headers: json200, phase: phase() });
+        }
+
+        if (closed) {
+            break;
+        }
+
+        const due = Math.min(
+            tokenAt ?? Infinity,
+            readAt ?? Infinity,
+            nextPoll,
+            joined && peopleAt !== null ? peopleAt : Infinity,
+            changesReadAt ?? Infinity,
+            nextSignal < signals.length ? signals[nextSignal] - offsetMs : Infinity,
+            endAt,
+        );
+        const wait = Math.min(due - now(), 1000);
+
+        if (wait > 0) {
+            sleep(wait / 1000);
+        }
     }
 }
 
 /**
- * The watch page's EventSource: the round's public stopwatch topic, anonymous, reconnecting with a growing pause
+ * "Watch the stage"'s EventSource: the day's public stopwatch topics the page names (`online.stage`, `online.board`, the
+ * clocks), anonymous, reconnecting with a growing pause. The page is fetched once more here for its topics (not counted
+ * in the request metrics - the spectator's own VU counts the page).
  */
-export function spectatorStream({ baseUrl, roundId, endAt, index }) {
-    const headers = { 'User-Agent': `msp-online-load/1 (k6; spectator ${index + 1}; stream)`, Accept: 'text/html' };
-    const page = http.get(`${baseUrl}/en/online-rounds/${roundId}/watch`, { headers, tags: { endpoint: 'watch_page', phase: 'join' }, redirects: 0 });
-    const mercureUrl = attribute(page.body, 'data-online-watch-mercure-url-value');
-    const topic = attribute(page.body, 'data-online-watch-topic-value');
+export function spectatorStream({ baseUrl, competitionId, endAt, index, spoofIps = false }) {
+    const headers = spectatorHeaders(index, spoofIps, '; stream');
+    const page = http.get(stageWatchUrl(baseUrl, competitionId), { headers: { ...headers, Accept: 'text/html' }, tags: { endpoint: 'stage_watch_page', phase: 'join' }, redirects: 0 });
+    const config = page.status === 200 ? stageWatchConfig(page.body) : null;
 
-    if (page.status !== 200 || !mercureUrl || !topic) {
+    if (config === null || !config.mercureUrl || config.topics.length === 0) {
         metrics.sseErrors.add(1);
 
         return;
     }
 
-    // Mercure protocol 1.0: `match=` (online_watch_controller.js)
-    const url = `${absolute(mercureUrl, baseUrl)}?match=${encodeURIComponent(topic)}`;
+    // Mercure protocol 1.0: one `match=` per topic (online_stage_watch_controller.js startStream())
+    const url = `${absolute(config.mercureUrl, baseUrl)}?${config.topics.map((topic) => `match=${encodeURIComponent(topic)}`).join('&')}`;
     let failures = 0;
 
     while (Date.now() < endAt) {
         const w0 = Date.now();
         let opened = false;
 
-        const response = sse.open(url, { headers: { 'User-Agent': headers['User-Agent'], Accept: 'text/event-stream' }, tags: { endpoint: 'mercure' } }, (client) => {
+        const response = sse.open(url, { headers: { ...headers, Accept: 'text/event-stream' }, tags: { endpoint: 'mercure' } }, (client) => {
             client.on('open', () => {
                 opened = true;
                 failures = 0;

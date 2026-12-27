@@ -89,7 +89,7 @@ The bursts, without any spread in the code:
 | Control room | `live.json` every 2.5 s, **every 1 s in the countdown**. Each answer = 2 SQL statements, 1 Redis call, a presigned GET per participant photo and a new Mercure key. Messages every 20 s, studio invites 20 s (3 s while one is open), people 60 s. 3 Mercure streams | [code] |
 | Stage / moderation / studio | state every 5 s, a presence POST every 10 s while publishing, lists 20 s | [code] |
 | One host with 4 tabs open in the countdown | **~99 requests a minute** from one address and one browser. That is above the bot-blocker's 90 a minute per IP + User-Agent, and no exemption is documented for host pages | [code] - **check in Run A** |
-| Watch page (spectator) | on load: HTML, 3 × `/-/time`, state, `watch/token` (= 1 `addParticipant` at Cloudflare, a hidden viewer), people. Then people every 60 s, state at GO-2 s / GO+1 s / end+1 s, 1 native EventSource. **At most 200** (`ONLINE_WATCH_MAX_SPECTATORS`, default 200); more get `studio_full` and try again every 60 s | [code] |
+| "Watch the stage" (spectator; since 2026-12 the round's studio takes none - its `watch/token` answers `watch_moved` 404) | per event day, `/en/online-competitions/{id}/stage/watch` (`online_stage_watch_controller.js`): on load HTML, `…/stage/watch/state` (no `/-/time`: the offset comes from its `serverNowMs`), `…/stage/watch/token` (= 1 `addParticipant` at Cloudflare, a hidden viewer of the day's **public stage meeting**, never the hall); people once joined, then every 60 s (`people.js` NET_MS). State every 15 s, at the stage's `changesAtMs` and 0-2 s after every push on the day's stopwatch topics (`online.board`, `online.stage`, another round's clock), 1 native EventSource. Anonymous state answers are shared (`SharedAnswers`, 2 s); a signed-in viewer's is built for them. **At most 200** in the stage meeting (`ONLINE_WATCH_MAX_SPECTATORS`); more get `stage_full` 409 and try again in ~60 s. **Only while the event's "Allow spectators" is on and the day has a hall** - else every page, state and key is a 404 | [code] |
 
 ### 1.4 The whole evening
 
@@ -109,7 +109,7 @@ Assumptions [estimate]: 150 puzzlers in ~130 entries (solo, a few pairs and team
 | Running, finish wave (board fan-out at its cap) | up to ~92 req/s | ~140 | ~185 |
 | **The minute after time's up** | ~1,000 within 0.5 s at end+1 s, then ~200 board reads within 2 s, ~130 end stills, ~77 req/s of 3-s beats until the next round | ×1.5 | ×2 |
 | Review | hosts only: list 30 s, photos read straight from R2. Plus the 2-hour "decision" polls of the phones: 60 s each = ~3 req/s | | |
-| Spectators | ~7 requests each on load, then ~3.3 req/s; 200 state reads within 0.5 s at each check | same | 200 (k6) |
+| Spectators | 4 requests each on load, then 200 × (state / 15 s + people / 60 s) ≈ 17 req/s; in a finish wave up to one state read per spectator every 1-2 s (one per board push, spread 0-2 s) ≈ 100-200 req/s | same | 200 (k6) |
 | Hosts | ~2 req/s each, ~5 req/s in the countdown | | 2-3 real hosts |
 | Uploads (presign + event per photo) | ~4.3 photos/s, ~13/s in the last 3 minutes | ~5 / ~15 | ~8.7 / ~26 |
 
@@ -127,10 +127,10 @@ Assumptions [estimate]: 150 puzzlers in ~130 entries (solo, a few pairs and team
 
 | | Base | Stress / Run B |
 |---|---|---|
-| RealtimeKit hall (one meeting per event day) | 200 device peers + 5 hosts | **~305** |
+| RealtimeKit hall (one meeting per event day) | 200 device peers + 5 hosts (cameras, second devices, hosts - no spectators) | **~305** |
 | Publishers in the round | 130 puzzle cameras (900 kbit/s 720p layer + 150 kbit/s 180p layer) + 1-5 host cameras (1.5-2.5 Mbit/s) + host microphones | 150 + 5 |
 | After Done (lounge in the hall) | lounge cameras (450 + 150 kbit/s), up to 12 voices, every viewer 16-24 small tiles | 150 × 16 tiles |
-| Studio (one meeting per round) | host + guest + up to 200 hidden viewers | 50 viewers in Run B |
+| Stage meeting (`stage:{event}:{day}`, one per event day) | the hosts on the Stage + the guests standing + up to 200 hidden spectators | 50 spectators in Run B |
 | Cloudflare REST calls | ~1 `addParticipant` per person and room (~150 + 5 + up to 200 viewers) + a key refresh per extra device or reconnect (~150): **~500 within the first minutes**. The limit is 3,500 per 5 min for RealtimeKit, **and these calls also count against the global 1,200 per 5 min per user** | same |
 | Participant-minutes of the real evening | ~205 × 180 min + 200 × 120 min ≈ 61,000 → ~$102 after the 10,000 free [estimate, for the budget of February] | |
 | R2 | ~31,000 PUTs and ~1 GB per evening. With the time-lapse on: +1 PUT and +2.4 MB a minute per filming device (~37 GB per evening, kept 7 days) | |
@@ -148,7 +148,7 @@ All numbers are on the test's own clock (k6, the browser's `getStats()`), unless
 
 | Check | Pass |
 |---|---|
-| p95 per endpoint, steady phases | heartbeat ≤ 150 ms · `/-/time` ≤ 100 ms · state ≤ 250 ms · events ≤ 250 ms · media presign ≤ 250 ms · board ≤ 200 ms · people ≤ 300 ms · `live.json` with 400 participants ≤ 500 ms · watch token ≤ 1.5 s (includes the Cloudflare call) · watch people ≤ 300 ms |
+| p95 per endpoint, steady phases | heartbeat ≤ 150 ms · `/-/time` ≤ 100 ms · state ≤ 250 ms · events ≤ 250 ms · media presign ≤ 250 ms · board ≤ 200 ms · people ≤ 300 ms · `live.json` with 400 participants ≤ 500 ms · stage watch token ≤ 1.5 s (includes the Cloudflare call) · stage watch state / people ≤ 300 ms |
 | p95 within ±3 s of GO and of time's up | ≤ 500 ms, p99 ≤ 1 s, nothing over 5 s |
 | Errors | 5xx + no answer < 0.1 % of requests; **0** API refusals (`rate_limited`, `retry`, `too_many_pending_media`) for traffic of the real clients' shape; 0 refused events; nothing left in any phone's outbox at the end |
 | Mercure fan-out | push → arrival (`asOfMs` → received) p95 ≤ 500 ms, p99 ≤ 1 s with ≥ 800 subscribers; no stream dropped that was not cut on purpose; the hub < 180 MB of its 256 MB |
@@ -207,10 +207,17 @@ markdown report. Measured locally: ~1 GB of memory and < 0.5 core per 100 phones
   run as `camera` / `controls` devices of one entry (`device.ready` with `roles`); the controls device uploads nothing;
 - hosts (`HOSTS` × `HOST_TABS`): signed in once (the maintainer account's e-mail + password from the environment), the
   control room, `live.json` every 2.5 s (1 s in the countdown), people every 60 s, messages every 20 s;
-- spectators (`SPECTATORS`): watch page, 3 × `/-/time`, the round's state, `watch/token` (counts `studio_full`), people
-  every 60 s, the native EventSource (`match=`), the state at the three checks - no RealtimeKit join, k6 cannot.
-  **A draft's watch page is 404 for anyone who may not edit the event** (`OnlineWatchGate`), so on production the k6
-  spectators run signed in as the host (`WATCH_SIGNED_IN=1`) - their reads are the same;
+- spectators (`SPECTATORS`; the event from the roster or `COMPETITION_ID`): "Watch the stage" - the page, its state at
+  once, every 15 s, at `changesAtMs` and 0-2 s after each board push (the run's planned finishes and time's up stand in
+  for the pushes, which arrive in the other VU - only this k6 process's own phones: browser cameras and other
+  generators' phones are missing, an under-count when they share the round), the stage key once (counts `stage_full`; `stage_watch_closed` = a 404),
+  people every 60 s once joined, the native EventSource on the day's topics (one `match=` each) - no RealtimeKit join,
+  k6 cannot. `SPOOF_IPS=1` gives every spectator its own address locally (the watch limits count per IP: the key 60 a
+  minute, state + people 2,000 a minute). **The event's "Allow spectators" must be on** - the internal API cannot set it,
+  so it is a manual step on the event's Online timing page (Stage card) after `seed.mjs create`; a camera round with
+  `--no-video` has no hall, so no stage for spectators at all. **A draft's stage is 404 for anyone who may not edit the
+  event** (`OnlineStageWatchGate`), so on production the k6 spectators run signed in as the host (`WATCH_SIGNED_IN=1`) -
+  their reads are the same, but each state answer is built for them (no shared answer), heavier than anonymous ones;
 - the clock-sync accuracy: each phone's offset after its 8 samples (trend `clock_offset`); record `chronyc tracking`
   on the box before and after;
 - uploads: `UPLOADS=full` presigns and PUTs to the store the server names (R2 on both targets), `UPLOADS=off` sends
@@ -227,7 +234,7 @@ runner's host 1 presses "Start in 10 s" when told to (`--start-in`).
 ### 3.2 Video: headless Chromium with a fake camera
 
 **Built (2026-12-21): `tools/online-load/browsers/run.mjs`** (Node + `playwright-core`, the full Chromium in its new
-headless mode, one browser process per device) opens the **real compete, pair, control-room and watch pages** with the
+headless mode, one browser process per device) opens the **real compete, pair, control-room and stage watch pages** with the
 roster's personal links, so the browsers make the real HTTP, Mercure and RealtimeKit load at once. Report:
 `out/<name>/report.json` + `report.html` (verdict per device, fps over time, CPU, calibration steps).
 
@@ -254,7 +261,8 @@ Flags on **every** browser, no exception (in the code, not an option):
 - **Roles:** camera device (welcome button, "I'm ready" once camera and clock are green - the page joins the hall and
   publishes by itself, MANUAL subscriptions as it does), second device (the camera page's pairing code, `/pair#CODE`,
   sent on as `#paired` controls), host (signed in as the test event's maintainer, the control room; host 1 presses
-  "Start in 10 s" `--start-in` seconds after the last device joined), spectator (watch page).
+  "Start in 10 s" `--start-in` seconds after the last device joined), spectator ("Watch the stage" of the event day; a 404
+  = "Allow spectators" off, which fails it).
   **Stage host** (`--stage N`; `STAGE_HOST_EMAIL` / `STAGE_HOST_PASSWORD`, else the host's account - one account in the
   control room and on the stage at once worked locally): the event day's stage page, "Start camera and microphone"
   (pressed until the hall is there), on the stage, the Host scene, Go live. Its fake camera is the clip, its fake
@@ -282,7 +290,7 @@ Flags on **every** browser, no exception (in the code, not an option):
   **1206** wherever it shows (console, page errors, the key answers, WebSocket frames - §3.3: next to a full meeting's
   words `1206`, any other in an error or a text frame `1206_other`, both fail the device; in a log line `1206_hint`, in
   a binary frame `ws_1206`, which fail no device but stand in the run's verdict); 4xx/5xx of the key endpoints (403,
-  5xx and "studio full" fail the device, their 409/422 are the pages' "not yet"). Drop and rejoin: `--rejoin N
+  5xx and "stage full" fail the device, their 409/422 are the pages' "not yet"). Drop and rejoin: `--rejoin N
   --rejoin-after S` closes N camera pages at S seconds and opens them again. `--shots`: a picture of a page whose step
   failed (local, sandbox) and locally of every page at the end; refused on production, no pictures without it. At
   07:00 on production every browser closes at once; 20 s later the process exits whatever it is doing (exit code 3).
@@ -344,7 +352,7 @@ devices, or ~14 camera + 14 second devices. **The dry run measures the real numb
   10,000; "The included usage applies to all accounts". No beta or free period is mentioned
   ([pricing](https://developers.cloudflare.com/realtime/realtimekit/platform/pricing/)). Billed per second from join to leave;
   creating meetings and participants is free; every browser tab is billed on its own
-  ([FAQ](https://developers.cloudflare.com/realtime/realtimekit/faq/)). Hidden watch-page viewers are participants too.
+  ([FAQ](https://developers.cloudflare.com/realtime/realtimekit/faq/)). Hidden stage-watch viewers are participants too.
 - **API limits** [price]: 3,500 requests per 5 min, and they count against the global API limit of 1,200 per 5 min per user
   ([RealtimeKit limits](https://developers.cloudflare.com/realtime/realtimekit/platform/limits/),
   [API limits](https://developers.cloudflare.com/fundamentals/api/reference/limits/)).
@@ -544,7 +552,8 @@ bash node.sh browsers/run.mjs --target sandbox --name base-cpx62 --cameras 1 --o
 #    meeting's, not the box's: run again with --min-healthy 0.8 and say so in the report
 bash node.sh browsers/run.mjs --target sandbox --name calib-ccx63 --calibrate --offset 1  --max-browsers 59   # CCX63
 bash node.sh browsers/run.mjs --target sandbox --name calib-cpx62 --calibrate --offset 61 --max-browsers 39   # CPX62
-# 2. 110 in one meeting, both boxes started together: watch-page spectators join the round's studio (nobody on air).
+# 2. 110 in one meeting, both boxes started together: spectators join the day's stage meeting (nobody on air; the
+#    event's "Allow spectators" on first, else every spectator gets a 404).
 #    --duration counts once a box's browsers are all open (~4 s each), so both overlap for 5 min
 bash node.sh browsers/run.mjs --target sandbox --name probe-a --spectators 80 --max-browsers 80 --duration 360  # CCX63
 bash node.sh browsers/run.mjs --target sandbox --name probe-b --spectators 30 --max-browsers 30 --duration 560  # CPX62
@@ -593,11 +602,11 @@ What stands in the way today:
 - `/api/compete/*`, `/-/time`: CrowdSec decisions (bans only, no captcha) + 100 req/s burst 200 per address. Fits with ≤ 30
   devices per address. **A Hetzner address that is on CrowdSec's community blocklist is refused outright** - check every
   generator address before the run.
-- Watch page, control room and other HTML: `myspeedpuzzling-edge` (CrowdSec with captcha) + **the bot-blocker** (90 requests a
+- Stage watch page, control room and other HTML: `myspeedpuzzling-edge` (CrowdSec with captcha) + **the bot-blocker** (90 requests a
   minute per address + User-Agent, a risk score on HTML pages).
 - Mercure: the shared `public-edge` (CrowdSec + the same rate limit).
 - CrowdSec scenarios read the access log. Which of the venue's paths its exceptions cover is in the server's own repository;
-  check the watch page's reads there before Run A.
+  check the stage watch page's reads (`/online-competitions/*/stage/watch/*`) there before Run A.
 - **The sandbox serves `/build` through the same per-address rate limit** (100 req/s, burst 200). ~28 cold browsers per box
   loading their chunks at once would get 429s and spoil the join times. So each box starts its browsers **one every 2 s**
   from **a warmed profile copied per browser** (assets and the service worker already cached); the 110-browser probe too,
@@ -662,7 +671,7 @@ a dump offered first where it is cheap.
 | lily CPU, web threads or p95 at 2× (but fine at 1×) | for the evening: pause every batch job, move the 18:30 backup, a third web replica or 48 threads, `cpus` caps on the sandbox and the other heavy tenants for the evening; rerun Run A in the reserve slot |
 | lily itself is not enough | **a dedicated web box for the event**: a Hetzner Cloud CCX43 (16 dedicated vCPU, €0.3766/h, ~€3 for an 8-hour day) with the web container, serving `/api/compete/*`, `/-/time` and the compete page through lily's Traefik over WireGuard to lily's Postgres and Redis. A lily.srv change; rehearsed on 24 Feb, never first on the 28th |
 | The `async` queue falls behind on `VerifyOnlineMedia` | the HEAD outside the transaction on its own transport and consumer (STATUS.md "Next" 3) - a code change before February |
-| Mercure fan-out or memory | raise its 256 MB cap; spectators on YouTube instead of the watch page (obs-youtube.md) |
+| Mercure fan-out or memory | raise its 256 MB cap; spectators on YouTube instead of "Watch the stage" (obs-youtube.md) |
 | One meeting cannot hold ~305 peers | split the hall: one meeting per round and one per lounge table, or the cameras on Cloudflare's Realtime SFU (venue.md §2.5's own fallback) |
 | Video unstable with 150 publishers | **a cap per round**: at most ~100 cameras per round (two heats), or camera only for the top of the board; the simple timer for the rest |
 | Cloudflare REST 429s at the doors | spread the joins (keys asked for over 2-3 minutes by a server-side queue), keys made ahead for the people already checked in |
@@ -671,6 +680,12 @@ a dump offered first where it is cheap.
 ## 7. Loose ends this plan does not settle
 
 - The per-meeting participant limit and the load-test policy for RealtimeKit wait for Cloudflare's answer (§3.3).
+- "Allow spectators" of the test event is set by hand (Online timing page → Stage card): the internal API has no stage
+  settings, so `seed.mjs` only reminds. Without it every spectator of Run A and Run B is a 404.
+- The stage watch limits count per address: state + people 2,000 a minute (`online_watch_people_ip`), the key 60 a minute
+  (`online_watch_ip`). One read per board push makes 50 spectators on one Run B box (80 in the probe) ~3,000 state reads
+  a minute in the finish wave - silent 429s (the page skips a failed read, the runner counts only key answers). Before
+  §3.2: fewer spectators per address, or the generators' addresses let through.
 - Whether the time-lapse runs on production on 28 Feb (§1.4): Jan's call. With it, the `timelapse` worker goes onto lily first.
 - Real phones (iPhone, Android) are not simulated: device-test.md and the team of 10 on 24 Feb cover them.
 - The page load of 300 devices is served from lily without a CDN (~0.6 GB in minutes) [estimate]; Run B measures it from

@@ -9,7 +9,8 @@
  *   browser opens /pair#CODE and is sent to the personal link as the Done button (venue.md §4);
  * - hosts: sign in (HOST_EMAIL / HOST_PASSWORD - a maintainer of the test event, never a real person's account), the
  *   control room; host 1 presses "Start in 10 s" --start-in seconds after the last device joined;
- * - spectators: the round's watch page (a hidden viewer);
+ * - spectators: the event day's "Watch the stage" page (a hidden viewer of the day's public stage meeting, never the hall -
+ *   only while the event's "Allow spectators" is on: else the page answers 404, which fails the spectator);
  * - stage hosts (--stage): signed in like a host (STAGE_HOST_EMAIL / STAGE_HOST_PASSWORD, else HOST_*), the event day's
  *   stage page: "Start camera and microphone" (fake camera = the clip, fake microphone = a 440 Hz tone - an input; the
  *   browser's output stays muted), joins the stage, the Host scene, "Go live" - its camera and voice go to every page
@@ -352,9 +353,9 @@ function attachListeners(device) {
                 note(`${response.status()} ${url}: ${body.slice(0, 200)}`);
                 count1206(body, { inError: true, noted: body.length <= 200 });
 
-                // The watch key's "studio full" (409) is the studio's capacity, not a "not yet"
-                if (body.includes('studio_full')) {
-                    count('studio_full');
+                // The stage watch key's "stage full" (409) is the stage meeting's capacity, not a "not yet"
+                if (body.includes('stage_full')) {
+                    count('stage_full');
                 }
             } catch (e) {
                 // The page went away
@@ -691,7 +692,18 @@ async function goToLounge(device) {
 
 async function spectator(index) {
     const device = await openDevice('spectator', `Spectator ${index + 1}`);
-    await device.page.goto(`${site.baseUrl}/en/online-rounds/${roster.roundId}/watch`, { waitUntil: 'domcontentloaded' });
+    const response = await device.page.goto(`${site.baseUrl}/en/online-competitions/${roster.competitionId}/stage/watch`, { waitUntil: 'domcontentloaded' });
+
+    // The closed page ("Allow spectators" off, no live video that day, a draft for a stranger) answers 404 and never asks
+    // for a key: counted here, so the verdict says so
+    if (response !== null && response.status() === 404) {
+        device.codes['404'] = (device.codes['404'] ?? 0) + 1;
+        device.errors.push('404 from the stage watch page - "Allow spectators" off or no live video that day?');
+        log(`${device.label}: the stage is closed to spectators (404)`);
+
+        return device;
+    }
+
     device.joinedAtMs = Date.now();
     log(`${device.label} watching`);
 

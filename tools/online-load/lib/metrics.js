@@ -12,7 +12,7 @@ export const ENDPOINTS = [
     'board', 'people', 'stage', 'messages', 'venue',
     'pairing_code', 'pair_page', 'pair',
     'login', 'control_page', 'live', 'host_people', 'host_messages',
-    'watch_page', 'watch_state', 'watch_token', 'watch_people',
+    'stage_watch_page', 'stage_watch_state', 'stage_watch_token', 'stage_watch_people',
 ];
 // Answers by status: 2xx, the refusals the API names (contract §6), other 4xx, 5xx, and no answer at all (`net`)
 export const STATUS_CLASSES = ['2xx', '3xx', '404', '409', '413', '422', '429', '4xx', '503', '5xx', 'net'];
@@ -66,9 +66,14 @@ export const uploadsSkipped = new Counter('uploads_skipped');
 // A second device paired by code (evening.js), and the ones that could not be
 export const pairings = new Counter('pairings');
 export const pairingFailures = new Counter('pairing_failures');
-// The watch page's key (a hidden viewer at RealtimeKit): given, refused because the studio is full
-export const watchTokens = new Counter('watch_tokens');
-export const watchFull = new Counter('watch_full');
+// "Watch the stage": keys of the day's public stage meeting given (a hidden viewer at RealtimeKit), refused because the
+// stage meeting is full (`stage_full`, ONLINE_WATCH_MAX_SPECTATORS), and pages that found the stage closed (a 404 from
+// the page, its state or its key: "Allow spectators" off, no live video that day, a draft for a stranger)
+export const stageWatchTokens = new Counter('stage_watch_tokens');
+export const stageFull = new Counter('stage_full');
+export const stageWatchClosed = new Counter('stage_watch_closed');
+// A stage watch page that answered something else than 404 and was no stage page (another status, a challenge page)
+export const stageWatchUnreadable = new Counter('stage_watch_unreadable');
 // A board read within 3 s of GO (the panel's unspread read at the start)
 export const boardAtGo = new Trend('board_at_go', true);
 

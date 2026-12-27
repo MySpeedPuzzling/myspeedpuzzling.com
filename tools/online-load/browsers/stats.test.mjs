@@ -153,11 +153,15 @@ test('a full page once is not enough: --lounge-min-tiles counts in 95 % of the s
     assert.equal(summarise(arriving).verdict, 'ok');
 });
 
-test('a key endpoint\'s 403, 5xx or full studio fails the device, its 409 does not', () => {
+test('a key endpoint\'s 403, 5xx or full stage fails the device, its 409 does not', () => {
     assert.match(summarise(camera(24, { codes: { 403: 1 } })).verdict, /403 from a key endpoint ×1/);
     assert.match(summarise(camera(24, { codes: { 503: 2 } })).verdict, /503 from a key endpoint ×2/);
-    assert.match(summarise(camera(24, { codes: { 409: 1, studio_full: 1 } })).verdict, /studio full ×1/);
+    assert.match(summarise({ role: 'spectator', label: 'S', startedAtMs: 0, samples: [], errors: [], codes: { 409: 1, stage_full: 1 } }).verdict, /stage full ×1/);
     assert.equal(summarise(camera(24, { codes: { 409: 3, 422: 1 } })).verdict, 'ok');
+});
+
+test('a spectator whose stage watch key answers 404 fails: the stage is closed to spectators', () => {
+    assert.match(summarise({ role: 'spectator', label: 'S', startedAtMs: 0, samples: [], errors: [], codes: { 404: 1 } }).verdict, /stage closed \(404 ×1\)/);
 });
 
 test('the run\'s verdict names every 1206, also the ones no device\'s verdict counts', () => {

@@ -12,7 +12,8 @@
  *   (camera required + live video unless told otherwise; results by **review** - a Finished tap never becomes an
  *   official result, so the event can be deleted afterwards), N made-up people "Load Tester 0001…" in that round.
  *   Writes input/roster.json (the round, every personal link - secrets, mode 0600), input/links.csv (the same links for
- *   participants.js) and out/seeded-<target>.json (the ids only, what cleanup may delete).
+ *   participants.js) and out/seeded-<target>.json (the ids only, what cleanup may delete). Spectators need the event's
+ *   "Allow spectators" turned on by hand (Online timing page → Stage card): the internal API cannot set it.
  * cleanup: prints the exact scope first - the event, its rounds, its people (every one must be a "Load Tester NNNN"),
  *   their stored pictures - and deletes only with --confirm: every participant's online media, then the event (its
  *   rounds, people and links go with it). It refuses an event it did not seed (another id than out/seeded-<target>.json,
@@ -236,6 +237,10 @@ async function create() {
 
     console.log(`Created on ${site.target}: event ${competitionId} (${args.public ? 'public' : 'draft'}), round ${roundId} (${minutes} min, planned ${startsAt.toISOString()}), ${participants} people, camera ${args.camera}, video ${video ? 'on' : 'off'}, results by review.`);
     console.log(`input/roster.json + input/links.csv written (${list.length} personal links - secrets, not printed); ids in ${statePath}.`);
+    // The internal API has no stage settings: spectators ("Watch the stage") need the switch turned on by hand
+    console.log(args.camera === 'required' && !video
+        ? 'Spectators: none possible - a camera round without live video has no hall, so "Watch the stage" answers 404.'
+        : `Spectators: turn on "Allow spectators" by hand (the event's Online timing page, its Stage card, signed in as the maintainer) - until then "Watch the stage" answers 404 to every spectator: ${site.baseUrl}/en/online-competitions/${competitionId}/stage/watch`);
 }
 
 async function cleanup() {

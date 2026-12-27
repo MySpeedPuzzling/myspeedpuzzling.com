@@ -79,6 +79,16 @@ $ns-ios-footnote: #6d6d72;
     cursor: pointer;
 }
 
+// A row's name and its value: side by side, or the value under the name where both do not fit (settings/_rows.html.twig)
+.ns-row-pair {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .875rem;
+    min-width: 0;
+}
+
 .ns-row-static .ns-row-main,
 .ns-row-state .ns-row-main {
     cursor: default;

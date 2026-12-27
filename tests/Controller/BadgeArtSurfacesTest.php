@@ -41,13 +41,12 @@ final class BadgeArtSurfacesTest extends WebTestCase
         $reveal = $crawler->filter('[data-testid="achievements-to-reveal"]');
         self::assertCount(1, $reveal);
         self::assertSame('/en/my/achievement-reveals', $reveal->attr('href'));
-        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-outline-primary[data-controller="share-link"]'), 'One coral button: Reveal it');
         self::assertStringContainsString('1 new achievement to reveal', $reveal->text());
         self::assertStringContainsString('Reveal it', $reveal->text());
         self::assertCount(0, $crawler->filter('main img[src*="speed_500_pieces"], .container img[src*="speed_500_pieces"]'));
     }
 
-    public function testShareIsTheCoralButtonWithNothingToReveal(): void
+    public function testNoCallOutWithNothingToReveal(): void
     {
         $browser = self::createClient();
         $this->earn('streak', 3, revealed: true);
@@ -57,7 +56,6 @@ final class BadgeArtSurfacesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="achievements-to-reveal"]'));
-        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-primary[data-controller="share-link"]'));
     }
 
     public function testAnotherViewerSeesNoRevealCallOut(): void

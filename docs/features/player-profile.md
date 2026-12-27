@@ -9,16 +9,18 @@ overview first". The head and the tabs: `docs/features/player-header.md`. All re
 In this order on a phone; from 1200 px the parts marked ▸ are a second column of 390 px beside the results and "About you" is its
 last part (`_profile-page.scss`).
 
+Under the tabs, before everything: tier, place and karma (`<twig:PlayerStanding>`, `docs/features/player-header.md`).
+
 1. One notice at most (`WhatStandsAboveTheContent`).
 2. **Your latest results**: five, the latest saved, "All 168 results" beside the name. Under them, where it applies: new
-   achievements to reveal (`_reveal.html.twig`, its button is the page's coral one and Share in the header is white), the line about
+   achievements to reveal (`_reveal.html.twig`, its button is the page's coral one), the line about
    what left the page, "Getting started" folded (below 1200 px it comes after the rows), "Hidden for now".
 3. ▸ **My times** (`_times.html.twig`): two sizes at most, each opens these results.
 4. ▸ **My months** (`docs/features/my-months.md`, a trial): the three newest months, each opens the Calendar.
 5. ▸ **The rows** (`_rows.html.twig`): Achievements with three medals and how many, Pairs & teams, People you follow; Calendar only
    while there is no month to show. No row for what there is none of.
 6. **MSP Rating over time** (only on the ladder), **Photos**, **Galleries** (only with a gallery).
-7. ▸ **About you** (`_about_you.html.twig`) with "Edit".
+7. ▸ **About you** (`_about_you.html.twig`) with "Edit", own organizations and "Private profile".
 
 | | What stands there |
 |---|---|

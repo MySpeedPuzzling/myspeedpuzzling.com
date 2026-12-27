@@ -165,8 +165,6 @@ final class PlayerProfileController extends AbstractController
             'months' => $isOwnProfile && count($latestResults) > 1 ? $this->getPlayerMonths->latest($player->playerId) : [],
             'fact' => $fact,
             'achievements' => $achievements,
-            // "Add a time" up to the first result, "Reveal them" while new achievements wait: the header's Share is white then
-            'has_coral_button' => $isOwnProfile && (count($latestResults) < 2 || ($achievements !== null && $achievements->toReveal > 0)),
             'events' => $isOwnProfile === false && $latestResults !== [] ? $this->countEventsOfPlayer->attended($player->playerId) : 0,
             'both_solved' => $bothSolved,
             'compared_with' => $bothSolved > 0 ? PlayerCardActions::decide($player, $loggedProfile)->comparedWith : null,

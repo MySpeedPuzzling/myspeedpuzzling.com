@@ -33,17 +33,13 @@ final class ProfileProgressionTest extends WebTestCase
 
         $crawler = $this->page($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $ring = $crawler->filter('.player-head-avatar a.xp-avatar-ring.xp-avatar-ring-header.xp-level-band-2');
+        $ring = $crawler->filter('.player-head-avatar a.xp-avatar-ring.xp-avatar-ring-slim.xp-level-band-2');
         self::assertCount(1, $ring);
         self::assertStringStartsWith('/en/how-xp-works?return=', (string) $ring->attr('href'));
         self::assertStringStartsWith('Level 12, ', (string) $ring->attr('aria-label'));
         self::assertMatchesRegularExpression('/^--xp-progress: 0\.\d+$/', (string) $ring->attr('style'));
-        self::assertSame('Lv 12', trim($ring->filter('.xp-level-tab')->text()));
         self::assertCount(1, $ring->filter('.lb-avatar-xl'));
-
-        // The compact bar keeps the ring, without the tab
-        self::assertCount(1, $crawler->filter('.player-bar .xp-avatar-ring-bar .lb-avatar-lg'));
-        self::assertCount(0, $crawler->filter('.player-bar .xp-level-tab'));
+        self::assertSame('Lv 12', trim($ring->filter('.xp-level-tab')->text()));
 
         // One avatar of this size on the page: the old XP block with its own 52 px avatar is gone
         self::assertCount(1, $crawler->filter('.lb-avatar-xl'));
@@ -61,7 +57,6 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertStringStartsWith('/en/my/xp-history?return=', (string) $ring->attr('href'));
         self::assertStringContainsString('xp-level-band-6', (string) $ring->attr('class'));
         self::assertSame('--xp-progress: 1', $ring->attr('style'));
-        self::assertCount(1, $ring->filter('.xp-level-tab.xp-level-tab-max'));
     }
 
     public function testNoRingForAnOptedOutPlayerAndTheAvatarStaysAlone(): void
@@ -93,7 +88,7 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.player-head-avatar .xp-avatar-ring'));
     }
 
-    public function testTheMspRatingChipShowsThePlaceAndLinksTheLadder(): void
+    public function testThePlaceOnTheLadderIsUnderTheTabsAndLinksIt(): void
     {
         $browser = self::createClient();
         $this->rate(PlayerFixture::PLAYER_WITH_STRIPE, 0.9);
@@ -101,20 +96,23 @@ final class ProfileProgressionTest extends WebTestCase
 
         $crawler = $this->page($browser, null, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        $chip = $crawler->filter('.player-head-chips a.player-chip-competition');
+        $chip = $crawler->filter('[data-testid="player-standing"] a[data-testid="standing-place"]');
         self::assertCount(1, $chip);
-        self::assertSame('#2 MSP Rating', trim($chip->text()));
+        self::assertStringContainsString('MSP Rating', $chip->text());
+        self::assertSame('#2', trim($chip->filter('.lb-rank-podium-2')->text()), 'The medal of the ladder');
         self::assertStringStartsWith('/en/msp-rating?return=', (string) $chip->attr('href'));
-        // A free visitor sees one lock at the top of the profile: the header's skill-tier chip
-        self::assertCount(1, $crawler->filter('.player-header [data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(1, $crawler->filter('.player-head-chips [data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(0, $crawler->filter('.profile-body [data-bs-target="#membersExclusiveModal"]'));
+        // No lock for a guest, one for a visitor without a membership - beside the place, never alone
+        $locks = '.player-header [data-bs-target="#membersExclusiveModal"], [data-testid="player-standing"] [data-bs-target="#membersExclusiveModal"], .profile-body [data-bs-target="#membersExclusiveModal"]';
+        self::assertCount(0, $crawler->filter($locks));
+        $crawler = $this->page($browser, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertSame(['standing-tier'], $crawler->filter($locks)->extract(['data-testid']));
+        $crawler = $this->page($browser, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertCount(0, $crawler->filter('[data-testid="player-standing"]'));
 
-        // At most three chips; out of the ladder = no place
-        self::assertLessThanOrEqual(3, $crawler->filter('.player-head-chips > li')->count());
+        // Out of the ladder = no place
         $this->database()->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $crawler = $this->page($browser, null, PlayerFixture::PLAYER_WITH_STRIPE);
-        self::assertCount(0, $crawler->filter('.player-chip-competition'));
+        self::assertCount(0, $crawler->filter('[data-testid="standing-place"]'));
     }
 
     public function testTheNavbarShowsTheViewersAvatarWithTheirRingAndRunsNoXpQuery(): void
@@ -155,7 +153,7 @@ final class ProfileProgressionTest extends WebTestCase
             $crawler = $this->page($browser, $viewer, PlayerFixture::PLAYER_WITH_STRIPE);
             $who = $viewer ?? 'guest';
 
-            self::assertCount(0, $crawler->filter('.xp-avatar-ring, .xp-level-tab'), $who);
+            self::assertCount(0, $crawler->filter('.xp-avatar-ring'), $who);
             self::assertCount(1, $crawler->filter('.player-head-avatar > .lb-avatar-xl'), $who);
             self::assertCount(1, $crawler->filter('.lb-avatar-xl'), $who . ': no stray second avatar');
             self::assertCount(0, $crawler->filter('[data-testid="way-to-achievements"]'), $who);

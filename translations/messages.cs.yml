@@ -2815,7 +2815,7 @@ recap_progress:
     "title": "Tři věci, které mají členové nejraději"
     "difficulty":
       "title": "Víš, jak těžké puzzle je"
-      "text": "Obtížnost u každého puzzle, tvoje výkonnostní úroveň a jak dlouho by ti puzzle mělo trvat, ještě než otevřeš krabici."
+      "text": "Obtížnost u každého puzzle, tvoje úroveň dovedností a jak dlouho by ti puzzle mělo trvat, ještě než otevřeš krabici."
       "predicted": "Tvůj předpokládaný čas: %time%"
     "progress":
       "title": "Sleduj, jak se zrychluješ"
@@ -2844,7 +2844,7 @@ recap_progress:
         "title": "Obtížnost puzzle všude"
         "text": "Ikona obtížnosti u každého puzzle, filtr podle obtížnosti a řazení od nejlehčích nebo nejtěžších."
       "predictions":
-        "title": "Výkonnostní úroveň a předpokládané časy"
+        "title": "Úroveň dovedností a předpokládané časy"
         "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
@@ -3595,7 +3595,7 @@ recap_progress:
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
-        <li>Z vašich výsledků počítáme statistiky, výkonnostní úroveň, hodnocení MSP Rating a předpokládané časy. Hodnocení a úroveň jsou veřejné, pokud si je v nastavení nevypnete. Předpokládané časy vidíte vy a – pokud si je nevypnete – zobrazují se i v analytice soutěží, kterých se účastníte (bod 21). U vašeho sólového výsledku vidí i ostatní členové, jaký čas byl pro něj předpovězený, pokud jste si předpokládané časy nevypnuli, nevystoupili z žebříčků a nemáte soukromý profil. Předpokládaný čas dvojice nebo týmu vidí její členové, i když si předpokládané časy některý z nich vypnul; ostatní členové ho u výsledku vidí, jen když nikdo z dvojice nebo týmu nemá soukromý profil ani nevystoupil z žebříčků.</li>
+        <li>Z vašich výsledků počítáme statistiky, úroveň dovedností, hodnocení MSP Rating a předpokládané časy. Hodnocení a úroveň jsou veřejné, pokud si je v nastavení nevypnete. Předpokládané časy vidíte vy a – pokud si je nevypnete – zobrazují se i v analytice soutěží, kterých se účastníte (bod 21). U vašeho sólového výsledku vidí i ostatní členové, jaký čas byl pro něj předpovězený, pokud jste si předpokládané časy nevypnuli, nevystoupili z žebříčků a nemáte soukromý profil. Předpokládaný čas dvojice nebo týmu vidí její členové, i když si předpokládané časy některý z nich vypnul; ostatní členové ho u výsledku vidí, jen když nikdo z dvojice nebo týmu nemá soukromý profil ani nevystoupil z žebříčků.</li>
         <li>Puzzled, ohlédnutí za vaším rokem, vidíte jen vy, dokud nezapnete jeho veřejnou stránku. Pak každý, kdo má odkaz – i bez účtu –, uvidí vaše jméno, vaše puzzle a vaše čísla za ten rok, dokud ji nevypnete. Se soukromým profilem nejdřív potvrdíte upozornění.</li>
         <li>Vyvíjíme vlastní modely pro předpokládané časy, hledání a doporučování puzzle. K tomu kopírujeme výsledky, sbírky a další seznamy puzzle, půjčování, nabídky na tržišti, předpovědi, notifikace (jejich druh a čas) a hledání do jiného systému na našem vlastním serveru – s interními čísly místo jmen hráčů, bez e-mailů, fotek a zpráv; hledání tak, jak byla napsaná; i údaje soukromých profilů. Modely vznikají a běží na našem vlastním serveru a kopie kvůli tomu neposíláme žádné cizí službě umělé inteligence. Kopie mažeme nejpozději po 12 měsících.</li>
         <li>Smazané výsledky uchováváme 24 měsíců jako bezpečnostní kopii, abychom je mohli obnovit po technické poruše; nikde se nezobrazují a se smazáním účtu se smažou okamžitě.</li>
@@ -4995,7 +4995,7 @@ puzzle_intelligence:
         no_data: "Zatím nedostatek dat. Statistiky se objeví, jakmile toto puzzle složí více hráčů."
     methodology:
         meta:
-            description: "Jak MySpeedPuzzling počítá obtížnost puzzle, dovednostní úrovně hráčů a MSP Rating — kompletní metodika našich puzzle statistik."
+            description: "Jak MySpeedPuzzling počítá obtížnost puzzle, úrovně dovedností hráčů a MSP Rating — kompletní metodika našich puzzle statistik."
         title: "Jak počítáme obtížnost puzzle a MSP Rating"
         subtitle: "Úplná transparentnost našich algoritmů pro statistiky puzzle"
         show_formula: "Zobrazit přesný vzorec"
@@ -8144,7 +8144,7 @@ comparison_similar:
     view_profile: "Zobrazit profil"
     nobody: "Teď tu není nikdo nový stejně rychlý jako ty – slož ještě pár puzzlí a zkus to znovu"
     footnote: "Vybíráme z hráčů s veřejným profilem, kteří se účastní žebříčků."
-    tier_title: "Úroveň pro %pieces% dílků"
+    tier_title: "Úroveň dovedností pro %pieces% dílků"
     reason:
         speed: "Podobná rychlost"
         skill: "Top %their% % u %pieces% dílků, ty jsi v top %yours% %"
@@ -9327,11 +9327,14 @@ player_header:
     link_copied: "Odkaz zkopírován"
     member: "Člen"
     private_profile: "Soukromý profil"
-    skill_tier: "Úroveň"
-    tier_title: "Úroveň pro %pieces% dílků"
-    no_tier_yet: "Zatím bez úrovně"
-    no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně"
-    tier_locked_title: "Úrovně jsou pro členy"
+    skill_tier: "Úroveň dovedností"
+    tier_title: "Úroveň dovedností pro %pieces% dílků"
+    no_tier_yet: "Dovednost: zatím ne"
+    no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně dovedností"
+    tier_locked_title: "Úrovně dovedností jsou pro členy"
+    tier_locked: "Pro členy"
+    tier_among: "Mezi %percent% nejlepších"
+    karma: "Karma"
     more_actions: "Další akce"
     compare: "Přidat do porovnání"
     compare_open: "Otevřít porovnání"
@@ -9339,7 +9342,6 @@ player_header:
 player_progress:
     ring_label: "Úroveň %level%, %xp% XP. Jak fungují úrovně"
     ring_label_own: "Úroveň %level%, %xp% XP. Odkud se vzaly tvoje XP"
-    msp_chip: "#%rank% MSP Rating"
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
@@ -11483,7 +11485,6 @@ progression_hub:
     help_label: "Jak funguje pokrok"
 
 karma:
-    chip: "Karma %karma%"
     chip_title: "Karma: přijaté příspěvky do databáze puzzlí"
     infinite_title: "Nekonečná karma - díky za všechno, co pro MySpeedPuzzling děláš"
     leaderboard:

@@ -84,9 +84,9 @@ final class KarmaPagesTest extends WebTestCase
         self::assertSelectorTextContains('#karma-items', 'Your suggested change was accepted');
         self::assertSame(2, $this->derivationRuns($browser));
 
-        // The chip on their own profile opens the history
+        // The number on their own profile opens the history
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertSelectorExists('a.player-chip-karma[href^="/en/my/karma?return="]');
+        self::assertSelectorExists('a[data-testid="standing-karma"][href^="/en/my/karma?return="]');
     }
 
     public function testTheKarmaListLeavesOutPrivateProfilesButListsAdmins(): void
@@ -133,9 +133,9 @@ final class KarmaPagesTest extends WebTestCase
         );
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
-        $chip = $crawler->filter('a.player-chip-karma-infinite');
+        $chip = $crawler->filter('a[data-testid="standing-karma"]');
         self::assertCount(1, $chip);
-        self::assertSame('∞ karma', trim($chip->text()));
+        self::assertSame('∞', trim($chip->filter('.karma-infinite')->text()));
     }
 
     public function testTheKarmaListFiltersByKindAndPeriod(): void
@@ -202,7 +202,7 @@ final class KarmaPagesTest extends WebTestCase
         }
     }
 
-    public function testHiddenKarmaHasNoChipForAnybodyAndANoteOnTheOwnersHistory(): void
+    public function testHiddenKarmaIsOnNobodysProfileAndANoteOnTheOwnersHistory(): void
     {
         $browser = self::createClient();
         $this->launch($browser);
@@ -212,11 +212,11 @@ final class KarmaPagesTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.player-chip-karma');
+        self::assertSelectorNotExists('[data-testid="standing-karma"]');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
-        self::assertSelectorNotExists('.player-chip-karma');
+        self::assertSelectorNotExists('[data-testid="standing-karma"]');
 
         $browser->request('GET', '/en/my/karma');
         self::assertResponseIsSuccessful();

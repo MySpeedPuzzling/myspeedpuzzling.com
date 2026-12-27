@@ -133,7 +133,7 @@ SELECT
     player.level,
     player.achievement_points,
     -- The header's chips (docs/features/player-header.md) ride on this row: the MSP Rating place only while the player
-    -- is on the ladder, the skill tier for PlayerHeader::tierChip() (members-only, its rules decide who sees it)
+    -- is on the ladder, the skill tier for PlayerStanding (members-only, its rules decide who sees it)
     CASE WHEN player.is_private = false AND player.ranking_opted_out = false AND header_elo.id IS NOT NULL
         THEN {$mspRatingRank}
     END AS msp_rating_rank,

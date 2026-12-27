@@ -53,10 +53,9 @@ final class PlayerBlocklistTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
-        // The ⋯ menu is in the header and in its compact bar, and its line asks first
+        // Its line in the ⋯ menu asks first
         $lines = $crawler->filter('form[data-testid="block-player"][data-turbo-confirm^="Block this player? You will stop seeing"]');
-        self::assertCount(2, $lines);
-        self::assertSame(['Block', 'Block'], $lines->extract(['data-native-confirm-button']));
+        self::assertSame(['Block'], $lines->extract(['data-native-confirm-button']));
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
         self::assertCount(0, $crawler->filter('[data-testid="block-player"]'));

@@ -1,6 +1,2 @@
-{# The "New" badge of the comparison entry points (footer, header icon, ⋯ menu). on_icon: sits on the icon button's top edge #}
-{%- if on_icon|default(false) -%}
-    {{ include('_label.html.twig', {kind: 'new', class: 'player-head-compare__new', attributes: {'aria-hidden': 'true'}}, with_context = false) }}
-{%- else -%}
-    {{ include('_label.html.twig', {kind: 'new', class: 'ms-1'}, with_context = false) }}
-{%- endif -%}
+{# The "New" badge of the comparison's entry points #}
+{{- include('_label.html.twig', {kind: 'new', class: 'ms-1'}, with_context = false) -}}

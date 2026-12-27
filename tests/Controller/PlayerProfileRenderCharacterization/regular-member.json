@@ -2,12 +2,11 @@
     "h1": [
         "John Doe"
     ],
-    "chips": [
+    "standing": [
         "No tier yet",
-        "#1 MSP Rating ▲ 1Up 1 place since 7 Oct"
+        "#1 ▲ 1 Up 1 place since 7 Oct MSP Rating"
     ],
     "private_alert": [],
-    "standing": [],
     "rating_history_frame": 1,
     "chart": null,
     "results": {

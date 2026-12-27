@@ -12,7 +12,7 @@
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
      {% endif %}
      {% if can_ask %}{{ include('listing_requests/_selection_attributes.html.twig') }}{% endif %}>
-    <twig:PlayerHeader player="{{ player }}" tab="library" :slim="true" />
+    <twig:PlayerHeader player="{{ player }}" tab="library" />
 
     {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
 

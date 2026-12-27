@@ -22,7 +22,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
  * change to them is a change of what players see - review it like one.
  *
  * The ratings world below puts players the ladder leaves out (private, opted out) above the ranked ones, a tie among
- * them, and a stored day the header chip's move compares with. The recent activity is left out on purpose (its query
+ * them, and a stored day the move beside the place compares with. The recent activity is left out on purpose (its query
  * changes on its own).
  */
 final class PlayerProfileRenderCharacterizationTest extends WebTestCase
@@ -126,9 +126,8 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
 
         return [
             'h1' => self::texts($crawler->filter('h1')),
-            'chips' => self::texts($crawler->filter('.player-chip')),
+            'standing' => self::texts($crawler->filter('[data-testid^="standing-"]')),
             'private_alert' => self::texts($crawler->filter('[data-testid="private-profile"]')),
-            'standing' => self::texts($crawler->filter('.profile-standing .card')),
             'rating_history_frame' => $crawler->filter('turbo-frame#msp-rating-history')->count(),
             'chart' => $chart->count() === 0 ? null : [
                 'heading' => self::texts($chart->filter('h2, h3.part-title')),
@@ -230,7 +229,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
     /**
      * 500 pieces today: Private 1.9 (left out: private), Admin 1.8 (left out: opted out), Regular 1.5 = With stripe 1.5
      * (a tie), With favorites 1.2. 1000 pieces: Private 1.3, Regular 1.1, With favorites 1.0.
-     * Stored 7 Oct (the day the header chip's move compares with on 14 Oct): Private 1.95, Admin 1.85, With favorites 1.7,
+     * Stored 7 Oct (the day the move beside the place compares with on 14 Oct): Private 1.95, Admin 1.85, With favorites 1.7,
      * Regular 1.6, With stripe 1.3; an older day 1 Oct the move must not pick.
      */
     public static function ratingsWorld(): void

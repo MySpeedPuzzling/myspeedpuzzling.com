@@ -17,10 +17,8 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * levels, gold at 50 (band(), components/_xp.scss .xp-level-band-*, design-spec §9), so a level reads at first sight.
  *
  * Variants:
- *  - header: the player header's avatar - the arc, a "Lv 12" tab under it, the whole avatar a link (own XP history,
- *    or how levels work for anybody else)
- *  - slim: the small header of the other player pages - the same link, the arc only
- *  - bar: the compact bar's small avatar - the arc only
+ *  - slim: the player header's avatar - the arc, the whole avatar a link (own XP history, or how levels work for anybody
+ *    else), the level as "Lv 12" on its lower edge, and in the link's name for a screen reader
  *  - nav: the navbar avatar of the signed-in player - the arc only
  *
  * Reads the player's profile row only (xp_total, level, experience_system_opted_out ride on it) - no query. Renders
@@ -31,14 +29,12 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
 #[AsTwigComponent]
 final class XpRing
 {
-    public const string VARIANT_HEADER = 'header';
     public const string VARIANT_SLIM = 'slim';
-    public const string VARIANT_BAR = 'bar';
     public const string VARIANT_NAV = 'nav';
 
     public null|PlayerProfile $player = null;
 
-    public string $variant = self::VARIANT_HEADER;
+    public string $variant = self::VARIANT_SLIM;
 
     public bool $visible = false;
 

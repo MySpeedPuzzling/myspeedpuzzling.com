@@ -26677,7 +26677,7 @@ puzzle_card:
     solved: "Gelegt"
     solved_times: "%count%× gelegt"
     no_time_yet: "%count%× gelegt, noch ohne Zeit"
-    likely_for_members: "Deine Zeit, für Mitglieder"
+    likely_for_members: "Deine Vorhersage, für Mitglieder"
     fastest_pair: "Schnellstes Paar"
     fastest_team: "Schnellstes Team"
 

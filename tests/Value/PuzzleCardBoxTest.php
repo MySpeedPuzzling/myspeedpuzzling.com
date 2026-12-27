@@ -135,7 +135,8 @@ final class PuzzleCardBoxTest extends TestCase
         self::assertTrue($says([], true, null));
         self::assertFalse($says(['no time'], true, null));
         self::assertFalse($says([], true, 'first try'));
-        self::assertFalse($says([], false, null));
+        self::assertTrue($says([], false, null), 'No lock that may have nothing behind it');
+        self::assertFalse($says(['no time'], false, null));
         self::assertFalse($says(['solo waits'], true, null));
     }
 

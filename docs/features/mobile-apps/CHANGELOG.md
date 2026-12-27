@@ -43,6 +43,8 @@ installed version.
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
+  dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).

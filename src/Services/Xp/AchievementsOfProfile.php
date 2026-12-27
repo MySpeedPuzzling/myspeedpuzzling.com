@@ -39,6 +39,10 @@ readonly final class AchievementsOfProfile
         // What the owner has not revealed yet is never shown before the reveal; everybody else sees every medal
         $shown = array_values(array_filter($all, static fn (BadgeResult $badge): bool => $own === false || $badge->isRevealed() || $badge->id === null));
 
+        if ($own === false && $shown === []) {
+            return null;
+        }
+
         // The one-offs (Early Adopter, Santa Claus) first, then the highest tier, the newest first within a tier: the order of
         // the achievements page
         $rank = static fn (BadgeResult $badge): int => $badge->tier === null ? PHP_INT_MAX : $badge->tier->value;

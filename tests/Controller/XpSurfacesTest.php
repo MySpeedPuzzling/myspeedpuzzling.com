@@ -110,7 +110,7 @@ final class XpSurfacesTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('xp-ring', $content);
         self::assertStringNotContainsString('xp-level-tab', $content);
-        self::assertStringNotContainsString('achievements-showcase', $content);
+        self::assertStringNotContainsString('way-to-achievements', $content);
         self::assertStringNotContainsString('xp-teaser', $content);
 
         $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_06);

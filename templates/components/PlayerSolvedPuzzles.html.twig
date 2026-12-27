@@ -3,8 +3,31 @@
     {# Nothing to filter, to sort or to switch between #}
     {{ include('solved_puzzles/_empty_state.html.twig', {own: this.isOwner, rows: 'results'}, with_context = false) }}
 {% else %}
+    {# First whose results: the numbers count results, as many as the filters leave (docs/features/player-results-page.md) #}
+    {% set kind_options = [] %}
+    {% for category, kind in {
+        solo: {label: 'ladder.solo', icon: 'one', count: this.soloResultsCount|plain_number, empty: this.soloSolvedPuzzles|length == 0},
+        duo: {label: 'ladder.duo', icon: 'pair', count: this.duoResultsCount|plain_number, empty: this.duoSolvedPuzzles|length == 0},
+        group: {label: 'ladder.team', icon: 'team', count: this.teamResultsCount|plain_number, empty: this.teamSolvedPuzzles|length == 0},
+    } %}
+        {% set kind_options = kind_options|merge([{
+            label: kind.label|trans,
+            icon: kind.icon,
+            count: kind.count,
+            selected: this.category == category,
+            disabled: kind.empty,
+            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeResultsCategory', 'data-live-category-param': category},
+        }]) %}
+    {% endfor %}
+    {{ include('_seg_switch.html.twig', {
+        options: kind_options,
+        label: 'puzzle_toggles.kinds_label'|trans,
+        class: 'puzzle-category-types mb-3',
+        chosen: {class: ['active'], 'aria-current': 'true'},
+    }, with_context = false) }}
+
     {% if this.worthFiltering %}
-    {# The search, then every filter as a pill, then the count and the order (docs/design-system/filters.md) #}
+    {# The search, then every filter as a pill, then the order (docs/design-system/filters.md) #}
     {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
     {% set pills = this.filterPills %}
     {% set pill_keys = pills|map(pill => pill.key) %}
@@ -13,9 +36,9 @@
         {% set words = pill.isName ? pill.label : pill.label|trans(pill.parameters) %}
         {% set chosen = chosen|merge({(pill.key): chosen[pill.key] is defined ? chosen[pill.key] ~ ', ' ~ words : words}) %}
     {% endfor %}
-    {% set puzzles_count = this.puzzlesCount %}
+    {% set results_count = this.resultsCount %}
     {# Nothing found has its own "Clear all", so the one by the count goes: never two in view #}
-    {% set clear = puzzles_count == 0 ? null : 'resetFilters' %}
+    {% set clear = results_count == 0 ? null : 'resetFilters' %}
     {% set filters_order %}
         {#- Solo only: the placings, and the latest attempt against its prediction - not on the profile of a player who
             turned predictions off. For members: difficulty and predictions -#}
@@ -250,7 +273,7 @@
         {{ include('filters/_sheet.html.twig', {
             id: 'solved-puzzles-filters',
             parts: parts,
-            show: 'puzzle_search.filters.show_results'|trans({'%count%': puzzles_count}),
+            show: 'puzzle_search.filters.show_results'|trans({'%count%': results_count}),
             clear: 'resetFilters',
             is_filtered: chosen is not empty,
         }, with_context = false) }}
@@ -265,37 +288,14 @@
         }, with_context = false),
         bar: include('filters/_bar.html.twig', {pills: pills, action: 'toggleFilter', sheet: 'solved-puzzles-filters', remove: 'removeFilter', clear: clear}, with_context = false),
         end: include('filters/_row_end.html.twig', {
-            count: 'brand_directory.puzzles_count'|trans({'%count%': puzzles_count, '%formatted_count%': puzzles_count|plain_number}),
-            count_attributes: {class: ['ls-list'], id: 'solved-puzzles-count'},
+            count: 'player_results.count'|trans({'%count%': results_count, '%number%': results_count|plain_number}),
+            count_attributes: {class: ['visually-hidden'], id: 'solved-puzzles-count'},
             clear: chosen is empty ? null : clear,
             after: filters_order,
         }, with_context = false),
         sheet: filters_sheet,
     }, with_context = false) }}
     {% endif %}
-
-    {# Category tabs #}
-    {% set kind_options = [] %}
-    {% for category, kind in {
-        solo: {label: 'ladder.solo', icon: 'one', count: this.soloSolvedPuzzles|length, empty: this.soloSolvedPuzzles|length == 0},
-        duo: {label: 'ladder.duo', icon: 'pair', count: this.duoPuzzlesCount, empty: this.duoSolvedPuzzles|length == 0},
-        group: {label: 'ladder.team', icon: 'team', count: this.teamPuzzlesCount, empty: this.teamSolvedPuzzles|length == 0},
-    } %}
-        {% set kind_options = kind_options|merge([{
-            label: kind.label|trans,
-            icon: kind.icon,
-            count: kind.count,
-            selected: this.category == category,
-            disabled: kind.empty,
-            attributes: {'data-action': 'live#action', 'data-live-action-param': 'changeResultsCategory', 'data-live-category-param': category},
-        }]) %}
-    {% endfor %}
-    {{ include('_seg_switch.html.twig', {
-        options: kind_options,
-        label: 'puzzle_toggles.kinds_label'|trans,
-        class: 'puzzle-category-types my-3',
-        chosen: {class: ['active'], 'aria-current': 'true'},
-    }, with_context = false) }}
 
     {# Content based on selected category: the first rows of the tab (PlayerSolvedPuzzles::PAGE_SIZE), "Show more" adds
        the next ones - filters and sorts run over the whole history on the server #}

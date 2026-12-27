@@ -45,7 +45,7 @@ final class ProfileSocialTest extends WebTestCase
     {
         $this->browser = self::createClient();
         // The newest one: the profile has the latest five
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => self::TIME]);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => self::TIME]);
         $this->seedApplauseAndComment();
     }
 

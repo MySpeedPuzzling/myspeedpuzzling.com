@@ -1,0 +1,2 @@
+{% if place is not empty %}<p class="profile-about-more">{{ place }}</p>{% endif %}
+{% if elsewhere is not empty %}<p class="profile-about-more">{% for link in elsewhere %}{{ link }}{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}

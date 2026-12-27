@@ -193,7 +193,7 @@ final class PlayerResultsControllerTest extends WebTestCase
         self::assertCount(0, $page->filter('tr[id^="solved-"], .show-rest'));
         // The same page for every guest: nothing for people who knew it before
         self::assertCount(0, $page->filter('[data-testid="results-moved"]'));
-        self::assertSame(['way-to-achievements', 'way-to-calendar'], $this->waysIn($page), 'A member without an achievement yet: no card, so a row');
+        self::assertSame(['way-to-calendar'], $this->waysIn($page), 'No row for what there is none of');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE);
@@ -219,28 +219,29 @@ final class PlayerResultsControllerTest extends WebTestCase
     }
 
     /**
-     * The achievements lost their tab: on one's own profile they are a row, on somebody else's the card with "Show all" or a row
+     * The achievements lost their tab: they are a row, on somebody else's profile once there is one
      */
     public function testTheAchievementsHaveAWayInWhereverTheyHadATab(): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        $achievements = 'a[href^="/en/player-achievements/"]';
-        $has = function (null|string $viewer, string $player) use ($browser, $achievements): array {
+        $rows = function (null|string $viewer, string $player) use ($browser): int {
             $viewer === null ?: TestingLogin::asPlayer($browser, $viewer);
-            $page = $browser->request('GET', self::PROFILE . $player);
 
-            return [$page->filter('.achievements-showcase ' . $achievements)->count() > 0, $page->filter('[data-testid="way-to-achievements"]')->count()];
+            return $browser->request('GET', self::PROFILE . $player)->filter('[data-testid="way-to-achievements"]')->count();
         };
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM badge WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
         // Nobody else sees the achievements of a player without a membership
-        self::assertSame([false, 0], $has(null, PlayerFixture::PLAYER_REGULAR));
-        // A member without any yet: no card for a visitor
-        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM badge WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
-        self::assertSame([false, 1], $has(null, PlayerFixture::PLAYER_WITH_STRIPE));
-        // …on one's own the row is always there
-        self::assertSame([false, 1], $has(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
-        self::assertSame([false, 1], $has(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $rows(null, PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $rows(null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // Not revealed yet is the owner's matter: everybody else sees the medal
+        $database->executeStatement("INSERT INTO badge (id, player_id, type, earned_at, tier) VALUES (:id, :player, 'streak', :day, 1)", ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'day' => '2026-10-01 10:00:00']);
+        self::assertSame(1, $rows(null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // On one's own the row is always there
+        self::assertSame(1, $rows(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(1, $rows(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR));
     }
 
     public function testPagesWithoutATabStandUnderTheProfile(): void

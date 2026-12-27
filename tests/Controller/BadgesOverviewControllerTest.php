@@ -55,7 +55,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testAMembersProfileShowsTheirAchievementsShowcase(): void
+    public function testAMembersProfileShowsTheirAchievementsRow(): void
     {
         $browser = self::createClient();
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -67,8 +67,10 @@ final class BadgesOverviewControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.achievements-showcase .achievements-showcase-item'));
-        self::assertCount(1, $crawler->filter('.achievements-showcase a.show-all-link[href^="/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE . '?return="]'));
+        $row = $crawler->filter('[data-testid="way-to-achievements"]');
+        self::assertCount(1, $row->filter('img.badge-art'));
+        self::assertSame('1', trim($row->filter('.ns-row-value')->text()));
+        self::assertSame('/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE, $row->attr('href'));
     }
 
     public function testAMembersShelfStartsWithTheRevealThenTheBestTiersThenTheProgress(): void

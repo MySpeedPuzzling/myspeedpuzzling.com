@@ -159,7 +159,7 @@ final class ProfileProgressionTest extends WebTestCase
             self::assertCount(0, $crawler->filter('.xp-avatar-ring, .xp-level-tab'), $who);
             self::assertCount(1, $crawler->filter('.player-head-avatar > .lb-avatar-xl'), $who);
             self::assertCount(1, $crawler->filter('.lb-avatar-xl'), $who . ': no stray second avatar');
-            self::assertCount(0, $crawler->filter('.achievements-showcase, .achievements-teaser'), $who);
+            self::assertCount(0, $crawler->filter('[data-testid="way-to-achievements"]'), $who);
         }
 
         // The navbar keeps the avatar (or initial), only without the ring
@@ -184,7 +184,8 @@ final class ProfileProgressionTest extends WebTestCase
         // 27 since 2026-12-11: + the same four applause/comment statements
         // 26 since 2026-12-19: the Puzzled 2026 menu row asks nothing any more
         // 18 since 2026-12-26: without the list
-        self::assertSame(18, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
+        // 16 since 2026-12-27: the numbers and what the two have in common instead of the chart and the cards of the standing
+        self::assertSame(16, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
     }
 
     private function measure(KernelBrowser $browser, null|string $viewer, string $playerId): int

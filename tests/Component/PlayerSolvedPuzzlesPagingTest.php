@@ -39,7 +39,7 @@ final class PlayerSolvedPuzzlesPagingTest extends WebTestCase
         self::assertSame('50 of ' . $total, new Crawler($html)->filter('[data-show-more-count]')->text());
         self::assertCount(PlayerSolvedPuzzles::PAGE_SIZE, new Crawler($html)->filter('.ls-list [data-controller="row-link"]'), 'The rows fade while others come');
         self::assertCount(0, new Crawler($html)->filter('.ls-list .filter-place, .ls-list .puzzle-category-types'), 'What filters them does not');
-        self::assertSame('Solo ' . $total, new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every puzzle');
+        self::assertSame('Solo ' . array_sum(array_map(count(...), $results->soloSolvedPuzzles)), new Crawler($html)->filter('.puzzle-category-types [data-live-category-param="solo"]')->text(), 'The solo tab counts every result, a puzzle solved twice is two');
         self::assertStringContainsString('data-live-action-param="showMore"', $html);
 
         // Ranks are looked up for the rows on screen only - every shown timed solo row has one

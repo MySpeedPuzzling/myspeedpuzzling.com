@@ -42,6 +42,10 @@ final class RecentActivity
     #[LiveProp]
     public bool $autoRefresh = false;
 
+    /** By the day solved and with that day, as somebody else's profile has it; the owner's list goes by the day of saving */
+    #[LiveProp]
+    public bool $byDaySolved = false;
+
     /** One line under the first row, the own profile's: with the page only, a re-render has none */
     public null|ResultFact $fact = null;
 
@@ -130,7 +134,7 @@ final class RecentActivity
     private function fetchItems(): array
     {
         if ($this->playerId !== null) {
-            return $this->getRecentActivity->forPlayer($this->playerId, $this->limit);
+            return $this->getRecentActivity->forPlayer($this->playerId, $this->limit, $this->byDaySolved);
         }
 
         return $this->getRecentActivity->latest($this->limit);

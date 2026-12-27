@@ -915,10 +915,6 @@ loading_place:
 "profile":
   "add_to_favorites": "Seguir"
   "remove_from_favorites": "Dejar de seguir"
-  "add_more": "Añade más sobre ti"
-  "about_me": "Acerca de mí"
-  "location": "Ubicación"
-  "nationality": "Nacionalidad"
   "statistics": "Estadísticas"
   "statistics_time": "Tiempo gastado armando"
   "statistics_puzzles_solved": "Número de puzzles resueltos"
@@ -944,6 +940,12 @@ loading_place:
   "rows":
     "pairs": "%count% pareja|%count% parejas"
     "teams": "%count% equipo|%count% equipos"
+  "overview":
+    "solves": "%number% resolución|%number% resoluciones"
+    "events": "%number% evento|%number% eventos"
+    "since": "aquí desde %year%"
+    "both_solved": "Ambos habéis resuelto %number% puzzle|Ambos habéis resuelto %number% puzzles"
+    "usually": "normalmente %time%"
   "about_you":
     "title": "Sobre ti"
     "edit": "Editar"
@@ -9214,6 +9216,7 @@ player_results:
     latest: "Últimos resultados"
     all: "Todos los resultados"
     moved: "La búsqueda y los filtros están ahora en %page%"
+    count: "%number% resultado|%number% resultados"
     all_count: "%number% resultado|Los %number% resultados"
     all_count_short: "Los %number%"
     both_moved: "La búsqueda y los filtros están en %results%, el tiempo medio en %statistics%"
@@ -11447,7 +11450,6 @@ player_progress:
     msp_chip_title: "Puesto %rank% en la clasificación MSP Rating (%pieces% piezas)"
     how_it_works: "Cómo funciona"
     showcase:
-        earned: "%earned% de %total%"
         teaser: "Has conseguido logros."
         teaser_link: "Hazte miembro para verlos."
         reveal_title: "{1}1 logro nuevo por descubrir|[0,Inf[%count% logros nuevos por descubrir"

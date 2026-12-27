@@ -1199,10 +1199,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Folgen"
   "remove_from_favorites": "Nicht mehr folgen"
-  "add_more": "Mehr über dich hinzufügen"
-  "about_me": "Über mich"
-  "location": "Ort"
-  "nationality": "Nationalität"
   "statistics": "Statistiken"
   "statistics_time": "Zeit fürs Zusammensetzen verbracht"
   "statistics_puzzles_solved": "Anzahl gelöster Puzzles"
@@ -1228,6 +1224,12 @@ competition_referees:
   "rows":
     "pairs": "%count% Paar|%count% Paare"
     "teams": "%count% Team|%count% Teams"
+  "overview":
+    "solves": "%number% gelöst"
+    "events": "%number% Event|%number% Events"
+    "since": "hier seit %year%"
+    "both_solved": "Ihr habt beide %number% Puzzle gelöst|Ihr habt beide %number% Puzzles gelöst"
+    "usually": "meist %time%"
   "about_you":
     "title": "Über dich"
     "edit": "Bearbeiten"
@@ -9211,6 +9213,7 @@ player_results:
     latest: "Neueste Ergebnisse"
     all: "Alle Ergebnisse"
     moved: "Suche und Filter findest du jetzt unter %page%"
+    count: "%number% Ergebnis|%number% Ergebnisse"
     all_count: "%number% Ergebnis|Alle %number% Ergebnisse"
     all_count_short: "Alle %number%"
     both_moved: "Suche und Filter findest du unter %results%, die Durchschnittszeit unter %statistics%"
@@ -11567,7 +11570,6 @@ player_progress:
     ring_label: "Level %level%, %xp% XP. So funktionieren Level"
     ring_label_own: "Level %level%, %xp% XP. Woher deine XP kamen"
     showcase:
-        earned: "%earned% von %total%"
         teaser: "Du hast Erfolge verdient."
         teaser_link: "Werde Mitglied, um sie zu sehen."
         reveal_title: "{1}1 neuer Erfolg zum Aufdecken|[0,Inf[%count% neue Erfolge zum Aufdecken"

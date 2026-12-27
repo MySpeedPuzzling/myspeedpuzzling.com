@@ -1,101 +1,61 @@
 {#
-    The body of somebody else's profile, or that it is private.
+    The body of somebody else's profile (docs/features/player-profile.md): a short overview, what they solved lately, the ways
+    further, the rating, photos, about them, who came through them - or that the profile is private. Two columns on a wide screen
+    like the own one, there the overview and the rows stand beside the results.
+
+    Nothing solved yet: one sentence, and what they say about themselves.
 #}
-{# The latest results stand first: "how did it go lately" is why the owner and the visitors come. All of them, with search
-   and filters, are the next tab (docs/features/player-results-page.md) #}
-{% if not is_masked_profile %}
-    {{ include('player_profile/_latest_results.html.twig', {player: player, own: false, results: latest_results, count: null, fact: null, to_reveal: 0, average_moved: false, viewer_signed_in: logged_user.profile is not null}, with_context = false) }}
-{% endif %}
-
-{# Near the top: the member's achievements, best first #}
-<twig:AchievementsShowcase :player="player" class="mb-3" />
-
 {% if is_masked_profile %}
     {{ include('player_profile/_private.html.twig', with_context = false) }}
 {% else %}
-    {{ include('player_profile/_ways_in.html.twig', {
-        player: player,
-        own: false,
-        with_achievements: has_achievements_row,
-        with_calendar: latest_results is not empty,
-    }, with_context = false) }}
+    {% set solved = latest_results is not empty %}
+    <div class="profile-body{{ solved ? ' profile-body--columns profile-body--others' }}">
+        <div class="profile-body-main">
+            {{ include('player_profile/_latest_results.html.twig', {player: player, own: false, results: latest_results, count: numbers.all, fact: null, to_reveal: 0, average_moved: logged_user.profile is not null and logged_user.profile.activeMembership, viewer_signed_in: logged_user.profile is not null}, with_context = false) }}
+        </div>
 
-    <div class="my-4">
-        <twig:Chart:PlayerAverageTimeChart playerId="{{ player.playerId }}" />
-    </div>
+        <div class="profile-body-side">
+            {% if solved %}
+                {{ include('player_profile/_overview.html.twig', {player: player, numbers: numbers, events: events, both_solved: both_solved, compared_with: compared_with}, with_context = false) }}
+                {{ include('player_profile/_rows.html.twig', {player: player, own: false, achievements: achievements, people: numbers}, with_context = false) }}
+            {% endif %}
+            {{ include('player_profile/_about.html.twig', {player: player}, with_context = false) }}
+        </div>
 
-    {# Skill tier and MSP Rating in detail - below the fold: the header's chips say the essentials #}
-    <div class="profile-standing mb-4">
-        {{ include('player_profile/_standing_cards.html.twig', {
-            player_id: player.playerId,
-            out_of_rankings: player.rankingOptedOut ? 'opted_out' : (player.isPrivate ? 'private' : null),
-            own: false,
-            member: logged_user.profile is not null and logged_user.profile.activeMembership,
-        }, with_context = false) }}
+        {% if player.mspRatingRank is not null or result_photos.hasAny() or profile_galleries is not empty %}
+            <div class="profile-body-more">
+                {{ include('player_profile/_more.html.twig', {player: player, own: false, result_photos: result_photos, galleries: profile_galleries}, with_context = false) }}
+            </div>
+        {% endif %}
 
-        {# The MSP Rating day by day (docs/features/msp-rating-history.md) - only for a player on the ladder, loaded
-           when it scrolls into view so the profile pays nothing for it up front #}
-        {% if player.mspRatingRank is not null %}
-            <turbo-frame id="msp-rating-history" class="d-block w-100" src="{{ path('msp_rating_card', {playerId: player.playerId}) }}" loading="lazy" data-controller="loading-place">
-                {% set shapes %}<div class="msp-profile-history msp-profile-history-loading"><i class="ls-bar"></i><i class="ls-block"></i><i class="ls-block"></i></div>{% endset %}{{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
-            </turbo-frame>
+        {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
+        {% if affiliate_supporters is not null and shows_referral_program() %}
+            <div class="profile-body-last">
+                {% set supporters_title %}{{ 'referral.supporters.title'|trans }}{% if affiliate_supporters.total_count > 0 %} <span class="part-count">{{ affiliate_supporters.total_count }}</span>{% endif %}{% endset %}
+                {{ include('_part_head.html.twig', {
+                    title: supporters_title,
+                    note: affiliate_supporters.public_supporters|length < affiliate_supporters.total_count
+                        ? 'referral.supporters.privacy_note'|trans({'%total%': affiliate_supporters.total_count, '%shown%': affiliate_supporters.public_supporters|length}) : null,
+                }, with_context = false) }}
+
+                {% if affiliate_supporters.total_count > 0 %}
+                    <div class="d-flex flex-wrap gap-3" data-testid="referral-supporters">
+                        {% for supporter in affiliate_supporters.public_supporters %}
+                            <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
+                               class="d-flex align-items-center gap-2 text-decoration-none">
+                                {{ include('_player_avatar.html.twig', {
+                                    player_id: supporter.player_id,
+                                    name: player_display_name(supporter.player_name, supporter.player_code),
+                                    avatar: supporter.player_avatar,
+                                    country_code: supporter.player_avatar is null ? supporter.player_country : null,
+                                    size: 'sm',
+                                }, with_context = false) }}
+                                <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
         {% endif %}
     </div>
-
-    {# "Photos" (docs/features/result-photos.md "As built: phase 3"): the row of the player's photos shown to others,
-       newest first, "See all" opens their grid - on the profile a row of small squares under the rankings (Jan 2026-12-07:
-       not that high on the profile, half the size at most), on the puzzle page a link #}
-    {% if result_photos.hasAny() %}
-        <div class="mb-4">
-            {{ include('result_photos/_strip.html.twig', {
-                strip: result_photos,
-                title: 'result_photos.strip.player_title'|trans,
-                see_all_url: path('player_photos', {playerId: player.playerId}), profile_owner_id: player.playerId,
-            }, with_context = false) }}
-        </div>
-    {% endif %}{% if profile_galleries is not empty %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: false}, with_context = false) }}{% endif %}
-
-    {# What the player filled in; a value of spaces only is none #}
-    {% set info_facts = {
-        bio: player.bio|default('')|trim is not empty,
-        city: player.city|default('')|trim is not empty,
-        country: player.countryCode is not null,
-        facebook: player.facebook|default('')|trim is not empty,
-        instagram: player.instagram|default('')|trim is not empty,
-        twitch: player.twitch|default('')|trim is not empty,
-    }|filter(filled => filled) %}
-    {% if info_facts is not empty %}
-        {{ include('_part_head.html.twig', {title: 'profile.personal_info'|trans, class: 'mt-4'}, with_context = false) }}
-        {{ include('player_profile/_info.html.twig', {player: player, facts: info_facts, own: false}, with_context = false) }}
-    {% endif %}
-
-    {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
-    {% if affiliate_supporters is not null and shows_referral_program() %}
-        <div class="mt-4">
-            {% set supporters_title %}{{ 'referral.supporters.title'|trans }}{% if affiliate_supporters.total_count > 0 %} <span class="part-count">{{ affiliate_supporters.total_count }}</span>{% endif %}{% endset %}
-            {{ include('_part_head.html.twig', {
-                title: supporters_title,
-                note: affiliate_supporters.public_supporters|length < affiliate_supporters.total_count
-                    ? 'referral.supporters.privacy_note'|trans({'%total%': affiliate_supporters.total_count, '%shown%': affiliate_supporters.public_supporters|length}) : null,
-            }, with_context = false) }}
-
-            {% if affiliate_supporters.total_count > 0 %}
-                <div class="d-flex flex-wrap gap-3" data-testid="referral-supporters">
-                    {% for supporter in affiliate_supporters.public_supporters %}
-                        <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
-                           class="d-flex align-items-center gap-2 text-decoration-none">
-                            {{ include('_player_avatar.html.twig', {
-                                player_id: supporter.player_id,
-                                name: player_display_name(supporter.player_name, supporter.player_code),
-                                avatar: supporter.player_avatar,
-                                country_code: supporter.player_avatar is null ? supporter.player_country : null,
-                                size: 'sm',
-                            }, with_context = false) }}
-                            <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>
-                        </a>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
-    {% endif %}
 {% endif %}

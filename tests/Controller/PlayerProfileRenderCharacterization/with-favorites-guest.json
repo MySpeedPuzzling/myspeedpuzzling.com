@@ -7,24 +7,12 @@
         "#3 MSP Rating ▼ 2Down 2 places since 7 Oct"
     ],
     "private_alert": [],
-    "standing": [
-        "MSP Rating Ranking Ranked among 3 players #3 · 1200 View full ladder",
-        "MSP Rating Ranking Ranked among 2 players #2 · 1000 View full ladder"
-    ],
+    "standing": [],
     "rating_history_frame": 1,
-    "chart": {
-        "heading": [
-            "500 pieces average time per month"
-        ],
-        "pieces": [],
-        "brands": [],
-        "filters": [],
-        "locked": 1,
-        "canvas": 0
-    },
+    "chart": null,
     "results": {
         "tabs": [
-            "Solo 7 [active]",
+            "Solo 8 [active]",
             "Pair 0 [disabled]",
             "Team 0 [disabled]"
         ],
@@ -44,7 +32,7 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo 7",
+            "Solo 8",
             "Pair 0 [disabled] [active]",
             "Team 0 [disabled]"
         ],
@@ -58,7 +46,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 7",
+            "Solo 8",
             "Pair 0 [disabled]",
             "Team 0 [disabled] [active]"
         ],

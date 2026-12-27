@@ -110,14 +110,20 @@ final class PlayerProfileControllerTest extends WebTestCase
         $this->fillIn(['bio' => "Cats & <b>landscapes</b>\n\nTea too", 'city' => 'Prague', 'facebook' => '  ', 'instagram' => null, 'twitch' => null]);
 
         // A visitor: the filled fields only, the words as they were typed
-        $info = $browser->request('GET', $profile)->filter('.player-info');
-        self::assertSame(['About me', 'Location', 'Nationality'], $info->filter('dt')->each(static fn (Crawler $name): string => $name->text()));
-        self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $info->filter('dd')->first()->html());
+        $info = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertSame('Personal info', trim($info->filter('.part-title')->text()));
+        self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $info->filter('.profile-about-card')->html());
+        self::assertSame(['Prague, Czechia'], $info->filter('.profile-about-more')->each(static fn (Crawler $line): string => trim($line->text())));
+
+        // The place alone needs no card
+        $this->fillIn(['bio' => ' ']);
+        $info = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertSame(['Prague, Czechia', 0], [trim($info->text()), $info->filter('.part-title')->count()]);
 
         // Nothing filled in: nothing of it, not even its name
         $this->fillIn(['bio' => ' ', 'city' => null, 'country' => null]);
         $page = $browser->request('GET', $profile);
-        self::assertCount(0, $page->filter('.player-info'));
+        self::assertCount(0, $page->filter('[data-testid="profile-about"]'));
         self::assertNotContains('Personal info', $page->filter('h2.part-title')->each(static fn (Crawler $title): string => $title->text()));
 
         // The owner always has it, with the way to change it

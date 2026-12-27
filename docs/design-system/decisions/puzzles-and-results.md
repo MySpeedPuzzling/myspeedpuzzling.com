@@ -326,6 +326,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** Share, Edit profile, Message and Compare take two taps on these pages; the tier, the place and the karma stand only on the
   profile.
 
+### Solo, pair, team first on Results (`rsw`, 27 December, part of the profile's redesign)
+
+- **What:** the switch stands above the search and carries the numbers; the line "23 puzzles" above the list is gone.
+- **The problem:** the first choice of the page stood between the filters and the list, and the same number was there twice.
+- **Why this one:** Jan's pick, reason not recorded.
+- **The numbers count results, not puzzles:** ours. They add up to "All 168 results" of the profile; a row says "Solved 3×" where there are fewer rows.
+- **Turned down:** "168 results on 141 puzzles" (ours: two numbers to explain one).
+
 ### My own profile: my times first (`pown`, 27 December, part of the profile's redesign)
 
 - **What:** my five latest results with one true line under the newest, then "My times" at the two sizes I solve most, rows with
@@ -343,6 +351,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the profile as a diary, day by day (the Calendar is that page); three puzzles to remember, chosen by hand (a page
   that asks for work before it is good); an invitation to galleries on the profile (they have their own page); a covered chart.
 - **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics, my referral link is on its page.
+
+### Somebody else's profile: an overview first (`poth`, 27 December, part of the profile's redesign)
+
+- **What:** one line about the player, "You both solved 7 puzzles", how long they usually take, then the latest results by the day
+  they were solved, with my own time in each row. The ways further, the rating, photos and their words follow.
+- **The problem:** a visitor read a list of times and then charts, and nothing said who this is and what the two have in common.
+- **Why this one:** Jan picked it from three drawings. He had asked for a short overview from which others choose where to go.
+- **The usual time, never the fastest:** ours. A visitor asks whether they could puzzle together; a record would be the first number about a
+  person who came to have fun. The fastest is on Results for who looks for it.
+- **The day solved, not the day saved:** ours. After an import the page said that a puzzle of 2019 was solved "an hour ago". On my own
+  page the order stays by saving, there I look for what I have just added.
+- **"3 events" counts events where people met**, as the achievement does: ours. One number in two places, and "at an event" keeps its meaning.
+- **The place alone is a line, not a card:** ours. A card with the heading "Personal info" for two words is a box around nothing.
+- **Turned down:** a logbook with months and days (the results start below the first screen, the Calendar is that page); three puzzles
+  to remember and a story so far (nice for the few with years of results, empty for the most).
+- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row.
 
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 

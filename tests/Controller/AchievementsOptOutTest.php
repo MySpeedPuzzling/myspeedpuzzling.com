@@ -55,7 +55,7 @@ final class AchievementsOptOutTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::MEMBER_PROFILE);
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.achievements-showcase');
+        self::assertSelectorNotExists('[data-testid="way-to-achievements"]');
         self::assertCount(0, $crawler->filter('a[href^="' . self::MEMBER_PAGE . '"]'));
 
         $browser->request('GET', self::MEMBER_PAGE);
@@ -82,7 +82,7 @@ final class AchievementsOptOutTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::MEMBER_PROFILE);
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.achievements-showcase');
+        self::assertSelectorNotExists('[data-testid="way-to-achievements"]');
         self::assertCount(0, $crawler->filter('a[href^="' . self::MEMBER_PAGE . '"]'));
 
         $browser->request('GET', self::MEMBER_PAGE);

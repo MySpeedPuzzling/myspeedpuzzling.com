@@ -1,5 +1,5 @@
-// The body of a profile (templates/player_profile/_own.html.twig, docs/features/player-profile.md). One column in the order
-// of the markup, only "About you" comes last there; from 1200 px a second one beside the results, as wide as a phone
+// The body of a profile (templates/player_profile/_own.html.twig, _others.html.twig, docs/features/player-profile.md). One column
+// in the order of the markup, only the visitor's overview comes first and "About" last there; from 1200 px a second one beside the results, as wide as a phone
 
 $profile-two-columns: 1200px;
 
@@ -18,8 +18,16 @@ $profile-two-columns: 1200px;
             display: contents;
         }
 
+        .profile-overview {
+            order: -1;
+        }
+
         .profile-about {
             order: 3;
+        }
+
+        > .profile-body-last {
+            order: 4;
         }
     }
 
@@ -51,7 +59,8 @@ $profile-two-columns: 1200px;
 }
 
 .profile-body-main,
-.profile-body-more {
+.profile-body-more,
+.profile-body-last {
     min-width: 0;
 }
 
@@ -91,10 +100,19 @@ $profile-two-columns: 1200px;
             grid-row: 1 / span 2;
             grid-column: 2;
             gap: 2rem;
+
+            // The overview's line without its card stands as close to the next card as to its own
+            > .profile-overview:has(> .facts-line:last-child) + .profile-rows {
+                margin-top: -1.25rem !important;
+            }
         }
 
         > .profile-body-more {
             gap: 2rem;
+        }
+
+        > .profile-body-last {
+            grid-column: 1;
         }
 
         // The table of results in two thirds of the page: the puzzle has what the others leave
@@ -126,6 +144,22 @@ $profile-two-columns: 1200px;
 
             .result-col-menu {
                 width: 56px;
+            }
+        }
+
+        // Where the words are shorter, the line under the newest result gets the room
+        &:not(.profile-body--others) .result-col-when:is(:lang(en), :lang(de), :lang(fr), :lang(ja)) {
+            width: 140px;
+        }
+
+        // A day in the place of "59 minutes ago", and "My time: 01:33:32" under the time
+        &.profile-body--others .result-table {
+            .result-col-when {
+                width: 120px;
+            }
+
+            .result-col-time {
+                width: 164px;
             }
         }
     }
@@ -175,6 +209,19 @@ $profile-two-columns: 1200px;
 
     .profile-latest .profile-latest-all-short {
         display: inline;
+    }
+}
+
+// --- What a visitor reads first ------------------------------------------------------------------------------------------
+.profile-overview {
+    > .facts-line {
+        margin-bottom: .75rem;
+        color: $gray-900;
+        font-size: .9375rem;
+    }
+
+    > .facts-line:last-child {
+        margin-bottom: 0;
     }
 }
 
@@ -296,5 +343,10 @@ $profile-two-columns: 1200px;
 }
 
 .profile-about-card .profile-about-more {
+    color: $text-soft;
+}
+
+p.profile-about-place {
+    margin: 0;
     color: $text-soft;
 }

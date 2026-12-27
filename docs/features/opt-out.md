@@ -112,8 +112,7 @@ karma opt-outs.
 - **Query-level filtering** - `GetXpLeaderboard::board()` leaves the player off the Achievement Points board,
   `GetAchievementHolders` out of the holder lists (counts still include everyone). Both still also leave out XP opt-outs,
   as before
-- **Player pages** - no achievements showcase on the profile (`AchievementsShowcase`) and no Achievements tab
-  (`PlayerHeader`) for anybody; `PlayerAchievementsController` sends others to the profile and shows the owner one line
+- **Player pages** - no row "Achievements" on the profile (`AchievementsOfProfile`) for anybody; `PlayerAchievementsController` sends others to the profile and shows the owner one line
   with a "Change in settings" link (`player_achievements_hidden.html.twig`); the detail sheet ignores `?player=` of such a
   player (`AchievementInfoController::visibleSubject()`)
 - **The player's own surfaces** - no achievements on the recap (`XpRecapCelebration::achievements()`; the XP lines stay),

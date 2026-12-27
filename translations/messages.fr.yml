@@ -1246,10 +1246,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Suivre"
   "remove_from_favorites": "Ne plus suivre"
-  "add_more": "Ajoutez des informations sur vous"
-  "about_me": "À propos de moi"
-  "location": "Lieu"
-  "nationality": "Nationalité"
   "statistics": "Statistiques"
   "statistics_time": "Temps passé à assembler"
   "statistics_puzzles_solved": "Nombre de puzzles résolus"
@@ -1275,6 +1271,12 @@ competition_referees:
   "rows":
     "pairs": "%count% duo|%count% duos"
     "teams": "%count% équipe|%count% équipes"
+  "overview":
+    "solves": "%number% résolution|%number% résolutions"
+    "events": "%number% événement|%number% événements"
+    "since": "ici depuis %year%"
+    "both_solved": "%number% puzzle résolu par vous deux|%number% puzzles résolus par vous deux"
+    "usually": "d’habitude %time%"
   "about_you":
     "title": "À propos de vous"
     "edit": "Modifier"
@@ -9283,6 +9285,7 @@ player_results:
     latest: "Derniers résultats"
     all: "Tous les résultats"
     moved: "La recherche et les filtres sont maintenant dans %page%"
+    count: "%number% résultat|%number% résultats"
     all_count: "%number% résultat|Les %number% résultats"
     all_count_short: "Les %number%"
     both_moved: "La recherche et les filtres sont dans %results%, le temps moyen dans %statistics%"
@@ -9335,7 +9338,6 @@ player_progress:
     msp_chip_title: "Rang %rank% au classement MSP Rating (%pieces% pièces)"
     how_it_works: "Comment ça marche"
     showcase:
-        earned: "%earned% sur %total%"
         teaser: "Vous avez obtenu des succès."
         teaser_link: "Devenez membre pour les voir."
         reveal_title: "{1}1 nouveau succès à révéler|[0,Inf[%count% nouveaux succès à révéler"

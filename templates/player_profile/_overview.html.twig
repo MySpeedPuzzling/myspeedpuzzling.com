@@ -1,0 +1,31 @@
+{#
+    What a visitor reads first about a player: how much and since when, what the two have in common, how long they usually
+    take. Never how fast they were once - who looks for it finds it on Results.
+
+      player          PlayerProfile
+      numbers         ProfileNumbers
+      events          how many events they were at (CountEventsOfPlayer)
+      both_solved     how many puzzles the viewer has solved too, compared_with: the comparison of the two
+#}
+{% import 'settings/_rows.html.twig' as rows %}
+{% set facts = [
+    'profile.overview.solves'|trans({'%count%': numbers.all, '%number%': numbers.all|plain_number}),
+    events > 0 ? 'profile.overview.events'|trans({'%count%': events, '%number%': events|plain_number}) : null,
+    player.registeredAt is not null ? 'profile.overview.since'|trans({'%year%': player.registeredAt|date('Y')}) : null,
+]|filter(fact => fact is not null) %}
+<div class="profile-overview" data-testid="profile-overview">
+    <p class="facts-line">
+        {%- for fact in facts %}<span>{% if not loop.first %}<span class="facts-dot" aria-hidden="true">·</span>{% endif %}{{ fact }}</span>{% endfor -%}
+    </p>
+    {% if both_solved > 0 or numbers.usualTimes is not empty %}
+        <div class="ns-group">
+            {% if both_solved > 0 %}
+                {{ rows.open(path('comparison', {kind: 'solo', with: compared_with}), 'profile.overview.both_solved'|trans({'%count%': both_solved, '%number%': both_solved|plain_number}), {icon: 'compare', nofollow: true, testid: 'both-solved'}) }}
+            {% endif %}
+            {% for size in numbers.usualTimes %}
+                {% set pieces %}{{ 'pieces_count'|trans({'%count%': size.pieces})|raw }}{% endset %}
+                {{ rows.open(path('player_results', {playerId: player.playerId, category: size.category, pieces: size.piecesParam}), pieces, {icon: 'time', nofollow: true, value: 'profile.overview.usually'|trans({'%time%': size.usual|roundedTime}), testid: 'usual-time'}) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

@@ -43,10 +43,10 @@
     <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">{{ 'forms.save'|trans }}</button></div></noscript>
 {% endmacro %}
 
-{# A row that opens a page. options: help, value, pictures (markup before the value), icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value) #}
+{# A row that opens a page. options: help, value, pictures (markup before the value), icon, tone ('rare' | 'danger' | 'waiting'), testid, row_id, value_ok (a ✓ before the value), nofollow #}
 {% macro open(href, label, options = {}) %}
     {%- set o = options -%}
-    <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>
+    <a class="ns-row ns-row-open{{ o.tone|default(null) ? ' ns-row-' ~ o.tone }}" href="{{ href }}"{% if o.nofollow|default(false) %} rel="nofollow"{% endif %}{% if o.row_id|default(null) %} id="{{ o.row_id }}"{% endif %}{% if o.testid|default(null) %} data-testid="{{ o.testid }}"{% endif %}>
         {% if o.icon|default(null) %}<span class="ns-row-icon" aria-hidden="true">{{ include('_icon_named.html.twig', {name: o.icon}, with_context = false) }}</span>{% endif %}
         <span class="ns-row-main">
             <span class="ns-row-label">{{ label }}</span>

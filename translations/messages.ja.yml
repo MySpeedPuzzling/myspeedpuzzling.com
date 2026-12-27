@@ -1594,10 +1594,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "フォロー"
   "remove_from_favorites": "フォローをやめる"
-  "add_more": "プロフィール情報を追加"
-  "about_me": "自己紹介"
-  "location": "所在地"
-  "nationality": "国籍"
   "statistics": "統計"
   "statistics_time": "組み立てに費やした時間"
   "statistics_puzzles_solved": "解いたパズル数"
@@ -1623,6 +1619,12 @@ competition_referees:
   "rows":
     "pairs": "ペア%count%組"
     "teams": "チーム%count%組"
+  "overview":
+    "solves": "完成%number%回"
+    "events": "イベント%number%回"
+    "since": "%year%年から参加"
+    "both_solved": "2人とも完成したパズル：%number%個"
+    "usually": "いつもは%time%"
   "about_you":
     "title": "あなたについて"
     "edit": "編集"
@@ -9202,6 +9204,7 @@ player_results:
     latest: "最新の記録"
     all: "すべての記録"
     moved: "検索と絞り込みは「%page%」に移りました"
+    count: "%number%件の結果"
     all_count: "すべての記録(%number%件)"
     all_count_short: "すべて(%number%件)"
     both_moved: "検索と絞り込みは「%results%」、平均タイムは「%statistics%」にあります"
@@ -11438,7 +11441,6 @@ player_progress:
     msp_chip_title: "MSP Ratingランキング（%pieces%ピース）で%rank%位"
     how_it_works: "仕組み"
     showcase:
-        earned: "%total%個中%earned%個"
         teaser: "実績を獲得しています。"
         teaser_link: "メンバーになると確認できます。"
         reveal_title: "{1}公開待ちの新しい実績が1件あります|[0,Inf[公開待ちの新しい実績が%count%件あります"

@@ -36,16 +36,22 @@ readonly final class GetRecentActivity
      * tracked_at index backwards filtering every time: the whole table (565k rows, 0.5-0.9 s on production 2026-10-26)
      * for a player with fewer than limit times, and far back for one who has not tracked lately.
      *
+     * By the day solved, for somebody else's profile: no index has that order, so it is sorted from all the player's own times
+     * (a few ms for the busiest).
+     *
      * @throws PlayerNotFound
      * @return array<RecentActivityItem>
      */
-    public function forPlayer(string $playerId, int $limit): array
+    public function forPlayer(string $playerId, int $limit, bool $byDaySolved = false): array
     {
         if (Uuid::isValid($playerId) === false) {
             throw new PlayerNotFound();
         }
 
         $notHidden = $this->notHidden('puzzle_solving_time');
+
+        $order = ($byDaySolved ? 'COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, ' : '')
+            . 'puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC';
 
         $query = <<<SQL
 WITH matched AS MATERIALIZED (
@@ -54,7 +60,7 @@ WITH matched AS MATERIALIZED (
         FROM puzzle_solving_time
         WHERE puzzle_solving_time.player_id = :playerId
             {$notHidden}
-        ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
+        ORDER BY {$order}
         LIMIT :limit
     )
     UNION
@@ -64,7 +70,7 @@ WITH matched AS MATERIALIZED (
         WHERE puzzle_solving_time.team IS NOT NULL
             AND (puzzle_solving_time.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
             {$notHidden}
-        ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
+        ORDER BY {$order}
         LIMIT :limit
     )
 ),
@@ -79,10 +85,10 @@ listed AS MATERIALIZED (
     INNER JOIN player ON puzzle_solving_time.player_id = player.id
     -- The brand was an inner join and puzzle.manufacturer_id is nullable: a time of a puzzle without one is left out
     WHERE puzzle.manufacturer_id IS NOT NULL
-    ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
+    ORDER BY {$order}
     LIMIT :limit
 )
-{$this->selectFromListed()}
+{$this->selectFromListed($byDaySolved)}
 SQL;
 
         $data = $this->database
@@ -459,10 +465,11 @@ SQL;
      * same rows. The skill tier is the one at PlayerHeader::TIER_PIECES_COUNT pieces: player_skill is unique per player
      * and pieces count.
      */
-    private function selectFromListed(): string
+    private function selectFromListed(bool $byDaySolved = false): string
     {
         $tierPieces = PlayerHeader::TIER_PIECES_COUNT;
         $teamName = EventTeamName::sql('named');
+        $daySolved = $byDaySolved ? 'COALESCE(listed.finished_at, listed.tracked_at) DESC, ' : '';
 
         return <<<SQL
 SELECT
@@ -526,7 +533,7 @@ FROM listed
 LEFT JOIN competition ON competition.id = listed.competition_id
 LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, listed.competition_series_id)
 LEFT JOIN relay_result ON relay_result.id = listed.relay_result_id
-ORDER BY listed.tracked_at DESC, listed.time_id DESC
+ORDER BY {$daySolved}listed.tracked_at DESC, listed.time_id DESC
 SQL;
     }
 

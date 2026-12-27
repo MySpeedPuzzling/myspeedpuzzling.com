@@ -15,11 +15,17 @@ readonly final class ProfileNumbers
     /** "Usually" needs more than ProfileCardFacts::MEDIAN_NEEDS_MORE_THAN, like the profile's link preview */
     private const int SIZES_UP_TO = 2;
 
+    /** Whose usual time others read: the two sizes everybody compares themselves at */
+    private const array USUAL_FOR_OTHERS = [500, 1000];
+
     /**
      * @param list<ProfileSize> $sizes every size of every kind
+     * @param int $pairs with how many pairs and teams the results are
      */
     public function __construct(
         public array $sizes,
+        public int $pairs = 0,
+        public int $teams = 0,
     ) {
     }
 
@@ -55,6 +61,22 @@ readonly final class ProfileNumbers
             array_filter($this->sizes, static fn (ProfileSize $size): bool => $size->category === 'solo' && $size->timed >= self::TIMES_FROM),
             static fn (ProfileSize $size): int => $size->timed,
         );
+    }
+
+    /**
+     * What somebody else reads: how long the player usually takes, never how fast they were once
+     *
+     * @return list<ProfileSize>
+     */
+    public function usualTimes(): array
+    {
+        $usual = array_values(array_filter(
+            $this->sizes,
+            static fn (ProfileSize $size): bool => $size->category === 'solo' && $size->usual !== null && in_array($size->pieces, self::USUAL_FOR_OTHERS, true),
+        ));
+        usort($usual, static fn (ProfileSize $a, ProfileSize $b): int => $a->pieces <=> $b->pieces);
+
+        return $usual;
     }
 
     /**

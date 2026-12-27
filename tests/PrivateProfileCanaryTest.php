@@ -1395,7 +1395,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $browser = self::createClient();
         $this->recalculateCommunityStats();
         // Their pair is his newest result: the profile has the latest five
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
 
         foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
             if ($viewerId !== null) {

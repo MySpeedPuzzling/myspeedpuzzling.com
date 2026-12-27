@@ -435,7 +435,7 @@ final class PlayerAchievementsPageTest extends WebTestCase
         self::assertCount(AchievementCounts::totalHolding(1), $links);
     }
 
-    public function testTheProfileShowcaseHasTheSameOrderEarlyAdopterThenTheHighestTier(): void
+    public function testTheProfilesRowHasTheSameOrderEarlyAdopterThenTheHighestTier(): void
     {
         $browser = self::createClient();
         $member = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -449,10 +449,11 @@ final class PlayerAchievementsPageTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . $member);
 
         self::assertResponseIsSuccessful();
-        $links = $crawler->filter('.achievements-showcase-item')->each(static fn ($a): string => (string) $a->attr('href'));
-        self::assertStringStartsWith('/en/achievements/supporter/info', $links[0] ?? '');
-        self::assertStringStartsWith('/en/achievements/puzzles_solved/info?tier=5', $links[1] ?? '');
-        self::assertStringStartsWith('/en/achievements/streak/info?tier=1', $links[2] ?? '');
+        $medals = $crawler->filter('[data-testid="way-to-achievements"] img.badge-art')->each(static fn ($medal): string => (string) $medal->attr('src'));
+        self::assertCount(3, $medals);
+        self::assertStringContainsString('supporter', $medals[0]);
+        self::assertStringContainsString('puzzles_solved', $medals[1]);
+        self::assertStringContainsString('streak', $medals[2]);
     }
 
     private function insertBadge(string $playerId, string $type, null|int $tier, bool $revealed): void

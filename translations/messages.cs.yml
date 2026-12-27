@@ -1257,10 +1257,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Sledovat"
   "remove_from_favorites": "Přestat sledovat"
-  "add_more": "Doplň o sobě víc"
-  "about_me": "O mně"
-  "location": "Lokace"
-  "nationality": "Národnost"
   "statistics": "Statistiky"
   "statistics_time": "Čas strávený skládáním"
   "statistics_puzzles_solved": "Počet složených puzzlí"
@@ -1286,6 +1282,12 @@ competition_referees:
   "rows":
     "pairs": "%count% dvojice|%count% dvojice|%count% dvojic"
     "teams": "%count% tým|%count% týmy|%count% týmů"
+  "overview":
+    "solves": "%number% složení"
+    "events": "%number% event|%number% eventy|%number% eventů"
+    "since": "tady od roku %year%"
+    "both_solved": "Oba máte složené %number% puzzle|Oba máte složená %number% puzzle|Oba máte složených %number% puzzlí"
+    "usually": "obvykle %time%"
   "about_you":
     "title": "O tobě"
     "edit": "Upravit"
@@ -9291,6 +9293,7 @@ player_results:
     latest: "Poslední výsledky"
     all: "Všechny výsledky"
     moved: "Hledání a filtry jsou teď na stránce %page%"
+    count: "%number% výsledek|%number% výsledky|%number% výsledků"
     all_count: "Celkem %number% výsledek|Všechny %number% výsledky|Všech %number% výsledků"
     all_count_short: "Všechny (%number%)"
     both_moved: "Hledání a filtry jsou na stránce %results%, průměrný čas na stránce %statistics%"
@@ -9343,7 +9346,6 @@ player_progress:
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
-        earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"

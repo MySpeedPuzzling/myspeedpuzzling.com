@@ -7,55 +7,32 @@
         "#3 MSP Rating ▼ 2Down 2 places since 7 Oct"
     ],
     "private_alert": [],
-    "standing": [
-        "Skill tier qualification 500 pieces Puzzles solved by at least 20 other puzzlers 0 / 10",
-        "MSP Rating Ranking Ranked among 3 players #3 · 1200 View full ladder",
-        "MSP Rating Ranking Ranked among 2 players #2 · 1000 View full ladder"
-    ],
+    "standing": [],
     "rating_history_frame": 1,
-    "chart": {
-        "heading": [
-            "500 pieces average time per month",
-            "Filters"
-        ],
-        "pieces": [
-            "1000",
-            "1500",
-            "500"
-        ],
-        "brands": [],
-        "filters": [
-            "average-time-filter-all",
-            "average-time-filter-pieces",
-            "average-time-filter-first",
-            "average-time-filter-period"
-        ],
-        "locked": 0,
-        "canvas": 1
-    },
+    "chart": null,
     "results": {
         "tabs": [
-            "Solo 7 [active]",
+            "Solo 8 [active]",
             "Pair 0 [disabled]",
             "Team 0 [disabled]"
         ],
         "brands": [],
         "teams": [],
         "rows": [
-            "Puzzle 2 500 pieces500 pcs · Ravensburger 1st try #1 of 4 22.22 5 Oct 00:22:30 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
-            "Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #3 of 4 10.71 30 Aug 00:46:40 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
-            "Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #4 of 4 10.17 2 Sept 00:49:10 | corner | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
-            "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #4 of 4 10 7 Oct 00:50:00 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
-            "Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #4 of 4 9.68 5 Sept 00:51:40 | corner | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
-            "Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try Solved 2× #3 of 3 11.76 24 Sept 01:25:00 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
-            "Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #4 of 4 11.11 18 Sept 02:15:00 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012"
+            "Puzzle 2 500 pieces500 pcs · Ravensburger 1st try #1 of 4 22.22 5 Oct 00:22:30 My time: 00:33:20 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
+            "Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #3 of 4 10.71 30 Aug 00:46:40 My time: 00:53:20 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
+            "Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #4 of 4 10.17 2 Sept 00:49:10 My time: 00:35:50 | corner | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
+            "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #4 of 4 10 7 Oct 00:50:00 My time: 00:35:00 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
+            "Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #4 of 4 9.68 5 Sept 00:51:40 My time: 00:37:30 | corner | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
+            "Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try Solved 2× #3 of 3 11.76 24 Sept 01:25:00 My time: 01:08:20 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
+            "Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #4 of 4 11.11 18 Sept 02:15:00 My time: 02:05:00 | corner | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012"
         ],
         "empty": [],
         "shown": []
     },
     "results_duo": {
         "tabs": [
-            "Solo 7",
+            "Solo 8",
             "Pair 0 [disabled] [active]",
             "Team 0 [disabled]"
         ],
@@ -69,7 +46,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 7",
+            "Solo 8",
             "Pair 0 [disabled]",
             "Team 0 [disabled] [active]"
         ],

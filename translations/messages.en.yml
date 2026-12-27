@@ -1692,10 +1692,6 @@ faq:
 profile:
     add_to_favorites: "Follow"
     remove_from_favorites: "Unfollow"
-    add_more: "Add more about you"
-    about_me: "About me"
-    location: "Location"
-    nationality: "Nationality"
     statistics: "Statistics"
     statistics_time: "Time spent assembling"
     statistics_puzzles_solved: "Number of puzzles solved"
@@ -1721,6 +1717,12 @@ profile:
     rows:
         pairs: "%count% pair|%count% pairs"
         teams: "%count% team|%count% teams"
+    overview:
+        solves: "%number% solve|%number% solves"
+        events: "%number% event|%number% events"
+        since: "here since %year%"
+        both_solved: "You both solved %number% puzzle|You both solved %number% puzzles"
+        usually: "usually %time%"
     about_you:
         title: "About you"
         edit: "Edit"
@@ -9716,6 +9718,7 @@ player_results:
     latest: "Latest results"
     all: "All results"
     moved: "Search and filters are on %page% now"
+    count: "%number% result|%number% results"
     all_count: "All %number% result|All %number% results"
     all_count_short: "All %number%"
     both_moved: "Search and filters are on %results%, the average time is on %statistics%"
@@ -9768,7 +9771,6 @@ player_progress:
     msp_chip_title: "Place %rank% on the MSP Rating ladder (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
-        earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"

@@ -71,7 +71,7 @@ final class BadgeArtSurfacesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="achievements-to-reveal"]'));
         // Everyone else sees the finished badges, the unrevealed one too
-        self::assertCount(2, $crawler->filter('.achievements-showcase-item'));
+        self::assertCount(2, $crawler->filter('[data-testid="way-to-achievements"] img.badge-art'));
     }
 
     public function testAFreeOwnerGetsOneQuietLineInsteadOfTheirBadges(): void

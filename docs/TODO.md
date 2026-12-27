@@ -48,7 +48,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## A player's Results page (`docs/features/player-results-page.md`, 2026-12-26)
 
-- [ ] After an import of old results the profile's five are the latest saved, Results starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
+- [ ] After an import of old results the own profile's five are the latest saved, Results (and what others see) starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
 - [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
 - [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out

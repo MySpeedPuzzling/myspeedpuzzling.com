@@ -12,7 +12,7 @@
     "chart": null,
     "results": {
         "tabs": [
-            "Solo 10 [active]",
+            "Solo 11 [active]",
             "Pair 0 [disabled]",
             "Team 0 [disabled]"
         ],
@@ -39,7 +39,7 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo 10",
+            "Solo 11",
             "Pair 0 [disabled] [active]",
             "Team 0 [disabled]"
         ],
@@ -57,7 +57,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 10",
+            "Solo 11",
             "Pair 0 [disabled]",
             "Team 0 [disabled] [active]"
         ],

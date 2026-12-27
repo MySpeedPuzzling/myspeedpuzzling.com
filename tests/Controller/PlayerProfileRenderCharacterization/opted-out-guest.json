@@ -6,19 +6,10 @@
     "private_alert": [],
     "standing": [],
     "rating_history_frame": 0,
-    "chart": {
-        "heading": [
-            "500 pieces average time per month"
-        ],
-        "pieces": [],
-        "brands": [],
-        "filters": [],
-        "locked": 1,
-        "canvas": 0
-    },
+    "chart": null,
     "results": {
         "tabs": [
-            "Solo 8 [active]",
+            "Solo 15 [active]",
             "Pair 0 [disabled]",
             "Team 0 [disabled]"
         ],
@@ -43,7 +34,7 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo 8",
+            "Solo 15",
             "Pair 0 [disabled] [active]",
             "Team 0 [disabled]"
         ],
@@ -61,7 +52,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 8",
+            "Solo 15",
             "Pair 0 [disabled]",
             "Team 0 [disabled] [active]"
         ],

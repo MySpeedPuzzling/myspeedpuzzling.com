@@ -1,0 +1,23 @@
+{#
+    What a player says about themselves on their own profile, as others read it: a card with their words and links, only the
+    place is a line. Nothing filled in is nothing.
+
+      player   PlayerProfile
+#}
+{% set place = [player.city|default('')|trim, player.countryCode ? player.countryCode.localizedName(app.request.locale) : '']|filter(part => part is not empty)|join(', ') %}
+{% set elsewhere = [
+    player.facebook|default('')|trim is empty ? '' : player.facebook|facebook,
+    player.instagram|default('')|trim is empty ? '' : player.instagram|instagram,
+    player.twitch|default('')|trim is empty ? '' : player.twitch|twitch,
+]|filter(link => link is not empty) %}
+{% if player.bio|default('')|trim is not empty or elsewhere is not empty %}
+    <section class="profile-about" aria-labelledby="profile-about-title" data-testid="profile-about">
+        {{ include('_part_head.html.twig', {title: 'profile.personal_info'|trans, id: 'profile-about-title'}, with_context = false) }}
+        <div class="profile-about-card">
+            {% if player.bio|default('')|trim is not empty %}<p>{{ player.bio|trim|nl2br }}</p>{% endif %}
+            {{ include('player_profile/_place_and_links.html.twig', {place: place, elsewhere: elsewhere}, with_context = false) }}
+        </div>
+    </section>
+{% elseif place is not empty %}
+    <p class="profile-about profile-about-place" data-testid="profile-about">{{ place }}</p>
+{% endif %}

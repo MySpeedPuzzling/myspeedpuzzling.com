@@ -1,6 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
-import { backReturnsToPlace } from '../back_in_place.js';
 
 // native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
 const HOLD = 'data-msp-refresh-hold';
@@ -56,10 +55,6 @@ export default class extends Controller {
 
     connect() {
         this.watchRenders();
-
-        if (!backReturnsToPlace()) {
-            return;
-        }
 
         // A copy taken while a page loaded: the button is ready again (that load ended with the page it was on)
         this.loading = false;

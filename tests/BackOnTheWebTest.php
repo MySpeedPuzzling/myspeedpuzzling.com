@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use SpeedPuzzling\Web\Services\Sandbox\SandboxMode;
-use SpeedPuzzling\Web\Twig\BackInPlaceTwigExtension;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -18,8 +15,10 @@ use Symfony\Component\Process\Process;
 final class BackOnTheWebTest extends TestCase
 {
     private const string SETUP = <<<'JS'
-        import { backReturnsToPlace, installBackOnTheWeb } from './assets/back_in_place.js';
-        const doc = Object.assign(new EventTarget(), { querySelector: () => null, documentElement: { style: {}, hasAttribute: (name) => on && name === 'data-back-in-place' } });
+        import { installBackOnTheWeb } from './assets/back_in_place.js';
+        const doc = Object.assign(new EventTarget(), { querySelector: () => null, documentElement: { style: {} } });
+        const body = (name) => ({ classList: { contains: (other) => other === name } });
+        doc.body = body('');
         const win = { document: doc, location: { href: '/here' }, innerHeight: 800, scrollY: 0, scrollTo(x, y) { this.scrollY = y; } };
         // Turbo's History: start() gives the entry a new identifier
         const history = {
@@ -33,46 +32,66 @@ final class BackOnTheWebTest extends TestCase
 
         JS;
 
+    private const string VISITS = <<<'JS'
+        let loads = 0;
+        let at = '/here';
+        Object.defineProperty(win.location, 'href', { get: () => at, set: (to) => { at = to; loads++; } });
+        const render = (to) => {
+            const event = Object.assign(new Event('turbo:before-render', { cancelable: true }), { detail: { newBody: body(to) } });
+            doc.dispatchEvent(event);
+            return event.defaultPrevented ? 'held' : 'drawn';
+        };
+        const visit = (action, from, to, url = '/there') => {
+            at = '/here';
+            doc.body = body(from);
+            doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action, url } }));
+            const drawn = render(to);
+            return `${action}:${at}:${drawn}`;
+        };
+
+        JS;
+
     /**
-     * The switch (docs/features/feature_flags.md "Back on the web"): on everywhere but on production, and never in the apps
+     * In place on every page: a full page load would start each of them at the top
      */
-    #[DataProvider('provideSwitch')]
-    public function testTheSwitchIsOffOnlyOnProduction(bool $sandbox, string $environment, bool $on): void
+    public function testBackIsNeverAFullPageLoad(): void
     {
-        self::assertSame($on, new BackInPlaceTwigExtension(new SandboxMode($sandbox), $environment)->backInPlace());
+        self::assertSame('advance:/here:drawn restore:/here:drawn', $this->script(self::VISITS . <<<'JS'
+            process.stdout.write([visit('advance', '', ''), visit('restore', '', '')].join(' '));
+            JS));
     }
 
     /**
-     * @return iterable<string, array{bool, string, bool}>
+     * Until after 28 February 2027 (docs/TODO.md "Back on the web") the pages of online events keep the full page load, on the
+     * way from them and to them: one load, and nothing drawn (no second page view) before it. A link is left alone; an
+     * address with a # loads no page, so Turbo's answer has to be drawn
      */
-    public static function provideSwitch(): iterable
+    public function testBackFromAndToAPageOfAnOnlineEventLoadsThePageInFull(): void
     {
-        yield 'production' => [false, 'prod', false];
-        yield 'the sandbox, the same image' => [true, 'prod', true];
-        yield 'dev' => [false, 'dev', true];
-        yield 'tests' => [false, 'test', true];
-    }
-
-    /**
-     * Off: Back is a full page load as it was, a link is left alone, Turbo's history is not touched. On: Turbo's own visit
-     */
-    public function testWithoutTheSwitchBackLoadsThePageInFull(): void
-    {
-        $script = <<<'JS'
-            const seen = [];
-            for (const action of ['advance', 'restore']) {
-                const visit = Object.assign(new Event('turbo:visit', { cancelable: true }), { detail: { action, url: '/there' } });
-                doc.dispatchEvent(visit);
-                seen.push(`${action}:${visit.defaultPrevented}:${win.location.href}`);
-            }
-            history.stop();
-            history.start();
-            seen.push(history.restorationIdentifier, backReturnsToPlace(win));
-            process.stdout.write(seen.join(' '));
-            JS;
-
-        self::assertSame('advance:false:/here restore:true:/there new false', $this->script($script, on: false));
-        self::assertSame('advance:false:/here restore:false:/here page true', $this->script($script));
+        self::assertSame([
+            'link from' => 'advance:/here:drawn',
+            'link to' => 'advance:/here:drawn',
+            'back from' => 'restore:/there:held',
+            'back to' => 'restore:/there:held',
+            'between two' => 'restore:/there:held',
+            'back to a #' => 'restore:/here:drawn',
+            'a form answered after it' => 'drawn',
+            'loads' => 3,
+        ], json_decode($this->script(self::VISITS . <<<'JS'
+            const online = 'links-as-before';
+            const seen = {
+                'link from': visit('advance', online, ''),
+                'link to': visit('advance', '', online),
+                'back from': visit('restore', online, ''),
+                'back to': visit('restore', '', online),
+                'between two': visit('restore', online, online),
+                'back to a #': visit('restore', '', online, '/there#list'),
+            };
+            doc.dispatchEvent(new Event('turbo:load'));
+            seen['a form answered after it'] = render(online);
+            seen.loads = loads;
+            process.stdout.write(JSON.stringify(seen));
+            JS), true, flags: JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -108,12 +127,33 @@ final class BackOnTheWebTest extends TestCase
                 seen.push(win.scrollY);
             }
             // Kept rows, but not all of them: the last one with "Show more" at the bottom of the screen
-            doc.querySelector = () => ({ querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 100 }) }) });
+            doc.querySelector = (selector) => selector === '[data-kept-rows]' ? { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 100 }) }) } : null;
             history.data = { scrollPosition: { x: 0, y: 9000 } };
             win.scrollY = 4400;
             doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: 'restore' } }));
             doc.dispatchEvent(new Event('turbo:load'));
             seen.push(win.scrollY);
+            process.stdout.write(seen.join(' '));
+            JS));
+    }
+
+    /**
+     * Home's feed comes back with its first cards only: always the top, also when the old place is there by chance. A link
+     * scrolls by itself
+     */
+    public function testHomeStartsAtTheTop(): void
+    {
+        self::assertStringContainsString('data-back-at-top', (string) file_get_contents(__DIR__ . '/../templates/home_feed/feed.html.twig'));
+        self::assertSame('0 700', $this->script(<<<'JS'
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? {} : null;
+            history.data = { scrollPosition: { x: 0, y: 700 } };
+            const seen = [];
+            for (const action of ['restore', 'advance']) {
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                win.scrollY = 700;
+                doc.dispatchEvent(new Event('turbo:load'));
+                seen.push(win.scrollY);
+            }
             process.stdout.write(seen.join(' '));
             JS));
     }
@@ -185,7 +225,7 @@ final class BackOnTheWebTest extends TestCase
      */
     public function testWhatAScriptOpenedIsKeptForTheEntry(): void
     {
-        $script = <<<'JS'
+        self::assertSame('[null,null,{"year":2025,"all":true},null,1,null]', $this->script(<<<'JS'
             const { registerHooks } = await import('node:module');
             registerHooks({ resolve: (name, context, next) => name === '@hotwired/turbo' ? { url: 'data:text/javascript,export const session = globalThis.turboSession;', format: 'module', shortCircuit: true } : next(name, context) });
             const kept = new Map();
@@ -202,18 +242,15 @@ final class BackOnTheWebTest extends TestCase
             keepForBack('year', 1);
             seen.push(keptForBack('year'));
             process.stdout.write(JSON.stringify(seen));
-            JS;
-
-        self::assertSame('[null,null,{"year":2025,"all":true},null,1,null]', $this->script($script));
-        self::assertSame('[null,null,null,null,0,null]', $this->script($script, on: false));
+            JS));
     }
 
-    private function script(string $script, bool $on = true): string
+    private function script(string $script): string
     {
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
-        $process = new Process([$node, '--input-type=module', '-e', sprintf('const on = %s;', $on ? 'true' : 'false') . self::SETUP . $script], __DIR__ . '/..');
+        $process = new Process([$node, '--input-type=module', '-e', self::SETUP . $script], __DIR__ . '/..');
 
         return $process->mustRun()->getOutput();
     }

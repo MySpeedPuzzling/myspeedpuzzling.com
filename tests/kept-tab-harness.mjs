@@ -2,7 +2,7 @@
 // Turbo with its own browser adapter and jsdom's history, the real Stimulus and Bootstrap's own tabs, over the pages the
 // server rendered. In the apps also their page cache and the refresh in place, installed like app.js does.
 //
-// Input on stdin: {app, switch, pages: {path: html}, walk: [{path, tab}]}. For every page of the walk: a link to
+// Input on stdin: {app, pages: {path: html}, walk: [{path, tab}]}. For every page of the walk: a link to
 // it, a tap on the tab, a link away, Back, and the link to it again. Every answer of the server carries its number (`#inside`).
 //
 // Faked: fetch, matchMedia, IntersectionObserver, scrolling; a Live Component renders nothing.
@@ -36,7 +36,6 @@ const dom = new JSDOM(elsewhere, { url: 'https://msp.test/start', pretendToBeVis
 const w = dom.window;
 
 w.isNativeApp = input.app;
-w.document.documentElement.toggleAttribute('data-back-in-place', input.switch);
 w.scrollTo = () => {};
 w.scrollBy = () => {};
 w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -131,13 +130,6 @@ for (const { path, tab } of input.walk) {
     $(`#${tab}`).click();
     await wait(50);
     const tapped = state();
-    const kept = Object.keys(w.sessionStorage).filter((key) => key.startsWith('msp-kept:')).length;
-
-    if (!input.app && !input.switch) {
-        // Back is a full page load then, which jsdom has not
-        result.push({ opened, tapped, kept });
-        continue;
-    }
 
     await link('/elsewhere');
     const back = await arrive(() => w.history.back());
@@ -149,7 +141,7 @@ for (const { path, tab } of input.walk) {
     $(`#${tab}`).click();
     await wait(50);
 
-    result.push({ opened, tapped, kept, back: back.first, atRest: back.rest, firstAgain, linked: (await link(path)).first });
+    result.push({ opened, tapped, back: back.first, atRest: back.rest, firstAgain, linked: (await link(path)).first });
 }
 
 process.stdout.write(JSON.stringify(result));

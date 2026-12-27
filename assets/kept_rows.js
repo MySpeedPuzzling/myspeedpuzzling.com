@@ -2,7 +2,7 @@
 // so the first answer is complete and Turbo finds the old place in it (src/Services/RequestedKeptRows.php). A list that was
 // opened further says so on its element, `data-kept-rows` (src/Value/KeptRows.php); it is kept per history entry.
 //
-// Behind the switch of back_in_place.js and not in the apps (docs/features/feature_flags.md "Back on the web").
+// Not in the apps: there Back shows a kept copy or a native screen (app.js).
 
 const HEADER = 'X-Kept-Rows';
 const LONGEST = 4000;

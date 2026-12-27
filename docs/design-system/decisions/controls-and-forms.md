@@ -97,6 +97,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** the same word at the end of the list, big enough to hit, with an arrow, quiet and dark. **Why this one:** ours.
 - **Turned down:** a round button that follows you: it lies on the pictures and close to the bar at the bottom.
 
+### Back keeps your place (27 December, live; being built: online events, after 28 February)
+
+- **What:** Back and Forward show the page where you left it, with the rows you had opened, at once and without sliding.
+- **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
+  cost the whole way there again.
+- **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
+- **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
+  them, so the old place would be another card or the footer.
+
 ## One of several
 
 ### One of a few (`switch`, 23 December, live)

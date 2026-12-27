@@ -777,6 +777,30 @@ final class PuzzleAddControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-puzzle-add-form-target="newCollectionFields"]'));
     }
 
+    /** The list has no empty answer, a page opened before that still sends one */
+    public function testANewCollectionWithoutAnAnswerIsForItsOwnerOnly(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add?mode=collection');
+        $submission = [
+            ...$this->submissionOf($crawler),
+            'mode' => 'collection',
+            'collection' => 'Puzzles from the attic',
+            'collectionVisibility' => '',
+        ];
+
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $submission,
+            'time_id' => $crawler->filter('input[name="time_id"]')->attr('value'),
+            'new_puzzle_id' => $crawler->filter('input[name="new_puzzle_id"]')->attr('value'),
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertSame('private', self::getContainer()->get(Connection::class)->fetchOne("SELECT visibility FROM collection WHERE name = 'Puzzles from the attic'"));
+    }
+
     /**
      * A page opened before the membership ended still sends the collection picked there. It is refused with everything
      * filled in kept, and saving once more puts the puzzle into the main collection.

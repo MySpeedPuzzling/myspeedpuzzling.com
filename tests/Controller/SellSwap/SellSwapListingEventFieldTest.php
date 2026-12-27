@@ -98,7 +98,7 @@ final class SellSwapListingEventFieldTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $options = $crawler->filter('select[name="edit_sell_swap_list_settings_form[shippingCountries][]"]')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value');
-        self::assertStringContainsString('"placeholder":"Suchen","hidePlaceholder":false', (string) $options);
+        self::assertStringContainsString('"placeholder":"Suchen"', (string) $options);
     }
 
     public function testSellerGoingNowhereGetsTheReminderOnly(): void

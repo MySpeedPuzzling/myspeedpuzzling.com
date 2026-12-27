@@ -85,9 +85,8 @@ final class EditSellSwapListSettingsFormType extends AbstractType
             'choice_attr' => CountryChoices::choiceAttr(...),
             'tom_select_options' => [
                 ...CountryChoices::TOM_SELECT_OPTIONS,
-                // Under the chosen countries stands the line to search in: it says so, empty it looked like a mistake
+                // Also on the line under the chosen countries: empty it looked like a mistake
                 'placeholder' => $this->translator->trans('forms.search'),
-                'hidePlaceholder' => false,
             ],
         ]);
 

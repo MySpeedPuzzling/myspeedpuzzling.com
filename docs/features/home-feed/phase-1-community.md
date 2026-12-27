@@ -100,7 +100,7 @@ sheet's rows.
 
 ### Web, phone (< 992 px)
 
-- Header line: H1 + a scope **dropdown button** (the list behind ⋯ of `.claude/rules/frontend.md`, from the bottom on phones): World, your country (the guest
+- Header line: H1 + a scope **dropdown button** (the list behind ⋯ of `.claude/rules/components.md`, from the bottom on phones): World, your country (the guest
   guess `players_scope_guess_controller.js` fills it), then the existing country typeahead
   (`country_typeahead_controller.js`, TomSelect, flags and counts). No offcanvas sheet.
 - The in-page instant search field (`Players:Search`) stays - the web has no native screen.

@@ -56,17 +56,18 @@ export function installStayInPlace(session, win = window) {
             return;
         }
 
-        // The place is gone, as on Back: Home comes with its first cards only, a long list with its first 200 rows
+        // The place is gone, as on Back: a long list comes with its first 200 rows
         const gone = place - win.scrollY > win.innerHeight;
-        // What must be read stands at the top of the page and does not float (base.html.twig): a photo that could not be sent
-        const toRead = doc.querySelector('main > [data-flash]') !== null;
+        // Home starts at the top as on Back, and so does a page with something that must be read: that stands there and does
+        // not float (base.html.twig), like a photo that could not be sent
+        const atTop = ['[data-back-at-top]', 'main > [data-flash]'].some((mark) => doc.querySelector(mark) !== null);
         place = null;
 
-        if (gone || toRead) {
+        if (gone || atTop) {
             const { style } = doc.documentElement;
             style.scrollBehavior = 'auto';
             // Not scrollTo(): that one still glides when the style was set just before it
-            doc.scrollingElement.scrollTop = toRead || doc.querySelector('[data-back-at-top]') !== null ? 0 : endOfKeptRows(win);
+            doc.scrollingElement.scrollTop = atTop ? 0 : endOfKeptRows(win);
             style.scrollBehavior = '';
         }
     });

@@ -274,7 +274,7 @@ final class BackOnTheWebTest extends TestCase
                 shorter: run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4],
             };
             home = {};
-            seen.home = run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4];
+            seen.home = run({ scroll: 'preserve' })[4];
             home = null;
             notice = {};
             seen['a message to read'] = run({ scroll: 'preserve' })[4];

@@ -1,0 +1,33 @@
+# Long lists: show more, page numbers, "Show all"
+
+Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components), this page has the sizes, the states and the exceptions.
+The rules: "The Show More Rule", "The Page Numbers Rule". Why: [decisions](decisions/controls-and-forms.md#buttons-and-what-they-do).
+
+A total nobody counted is not said, and never counted for this.
+
+## Show more
+
+A second button that says how many come ("Show 50 more"), under it "50 of 1891", and "Show all" while the whole list has at most 500 rows. When
+everything is shown nothing stands there. In code: `_show_more.html.twig`, however the list grows.
+
+- On a phone as wide as the page, 48 px high; on a computer as wide as its words, in the middle.
+- A short list on a page, whose other rows are here already: a quiet line as wide as the list, "Show 17 more" with an arrow down
+  (`_show_rest.html.twig`), no count under it. What is not the rest of that list (a whole table, a second group) is a fold.
+- The library's lists have every row in the page: 50 show, "Show all" is offered at any length, and the search, filters, sorts and
+  "Select all" take the rows that wait too (`_rows_in_steps.html.twig`). A full box is one row; the words count puzzles.
+- After a tap the focus stands on the first new row and nothing scrolls.
+- A link to another page that has the whole list: the words and › (`_show_all.html.twig`), at the right of the part's name or under its
+  first rows. Words that may need two lines stand on a line of their own, the › right behind the last word (`is-sentence`). Never an
+  arrow →, never a button.
+- The one exception to "never a button": a row of photos that slides sideways on a phone ends with a tile as large as a photo,
+  "Show all" and the number under it (`.rp-tile-all` in `result_photos/_strip.html.twig`), only when there are more photos than the
+  row holds and always besides the link in the part's head, never instead of it; on a computer the last photo in the row says "+N".
+
+## Page numbers
+
+"‹ Page 3 of 24 ›": two round arrows of 48 px and the words between them. In code: `_page_numbers.html.twig`.
+
+- An arrow that leads nowhere is not there and its place stays, so nothing moves from page to page.
+- Brand, piece-count and artist pages also have the quiet links "First" and "Last" from six pages on, never the one to where you are:
+  in the same line, on a phone under the arrows.
+- Real links with the page's filters. The first page has its plain address, never `?page=1`.

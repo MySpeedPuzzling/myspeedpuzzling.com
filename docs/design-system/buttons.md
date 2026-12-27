@@ -1,0 +1,80 @@
+# Buttons and the keyboard's ring
+
+Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components), this page has the sizes, the states and the exceptions.
+The rules: "The One Button Rule", "The Focus Rule". Why: [decisions](decisions/controls-and-forms.md#buttons-and-what-they-do).
+
+## Which one
+
+| Class | Look | For |
+|---|---|---|
+| `.btn-primary` | coral, white words | the one main action of the screen |
+| `.btn-outline-primary` | white, a grey line (`$edge`), dark words, a coral icon | the second button |
+| `.btn-outline-secondary` | the same without coral, the icon has the words' colour | the other buttons; "Cancel" beside another button |
+| `.btn-delete` | white, `coral-ink` words | what deletes, turns somebody's work down ("Reject") or takes it back |
+| `.btn-quiet` | plain words | the way out that changes nothing ("Not now", "Keep", "Cancel" under the main button), "Select all", "Back to top" |
+| `.link-button` | like a link | a word in a sentence or a row that does something; `--quiet`: dark and underlined, what can be done in a row but need not be ("Withdraw", "Not this person") |
+
+- Side by side `.btn-outline-primary` and `.btn-outline-secondary` weigh the same, so a row that needs a leader needs one `.btn-primary`.
+- The coral icon must be a direct child of the button. A page with a darker coral of its own sets `--btn-icon` on its root (events,
+  organiser).
+- What leads to another page ("How the import works") is a link, never `.btn-quiet`. In a form both looks of "Cancel" are the `cancel` of
+  `form/_end.html.twig`.
+- **Deleting** also means leaving, removing and taking out, when one more press does not bring it back: in a question, and on a page or
+  in a window whose own answer it is ("Remove from Wish List").
+- On a coral ground the main button is white (`btn-light`), a second one has a white line and white words (`btn-outline-light`).
+- The old looks (`btn-link`, the coloured outlines, `btn-accent`) are not used again: `OldButtonGuardTest` holds the places that are left,
+  their numbers only fall.
+
+## Size and place
+
+- 44 px high (48 on Android: `html.platform-android`, written by the server), `row` at 500, 1.375rem at both ends (in a title's row on a
+  phone .75rem), .375rem between buttons.
+- Fully round (`$btn-border-radius: 1.75rem` in `_user-variables.scss`): a pill in every size up to 56 px high, large corners when a long
+  label wraps to two lines. No shadow. Joined to a field (`.input-group`) the button keeps the field's corners, a `.btn-group` is round at
+  its two ends only.
+- Always one row: what does not fit on a phone is a round button with only its icon.
+- A button that fits keeps its one line; only one wider than its place (a long German word at 320px) takes a second. Its neighbours
+  never squeeze it. If a long label does not fit, its plus goes first.
+- **Only an icon:** `.btn-icon`, a circle of 44 px (48 in the Android app; `.btn-sm` and `.btn-xs` as high as the buttons beside them).
+  `.btn-icon-until-sm` / `-until-xl`: a circle only below that width, where the word is hidden; `.btn-icon-md-until-xxl`: only between the
+  two. Only the stopwatch and ⋯ go without a word, always with an `aria-label`.
+- **A small button to touch** (`.btn-hit` beside `.btn-sm` / `.btn-xs`): 44 px to hit (48 in the Android app) around what is drawn smaller.
+  `.btn-quiet` and `.link-button` have it already. A row of such buttons that can wrap has `.btn-hit-row` around it: its lines stand just
+  far enough apart (9 px, 13 px in the Android app) that no two hit areas overlap.
+- **Two parts in a button's words** (`.btn-facts` around two spans, "Continue to payment · €6.00 / month"): the style draws the dot between
+  them, and none when they stand on two lines.
+
+## States
+
+| | Coral | White with a coral icon | White without coral | Deleting |
+|---|---|---|---|---|
+| under the mouse, pressed, chosen | `coral-hover` | coral, white words and icon | `ground` | a very pale red, a `coral-ink` line |
+| its list is open | | stays white | stays white | |
+| switched off | paler | paler | paler | paler |
+
+On its way: "Saving…" after `$loading-wait` ([loading.md](loading.md)).
+
+## How many
+
+One coral button per screen. A message with a button (a notice, an empty list, a page that says one thing) has one, and at most
+one quiet underlined way beside it. Two coral ones only for one and the same step. An event's "Registration" at the top only leads
+down to the card, where "Register" does it.
+
+## Pages that keep their own
+
+The page of an online round and its stage (`.compete`, `.online-stage`, `.online-stage-leave`): round corners only. Size, padding, weight,
+place and colours stay as walked, also in the Android app (`$btn-kept` in `components/_buttons.scss`).
+
+## The keyboard's ring
+
+2px in `ink` with 2px between it and the part, the same for every button, pill, switch, ×, link, fold and card that can be pressed.
+
+- The 2px are white around a button, so it is seen on coral and on a photo; a white button has a white line outside as well; on a dark
+  ground (footer, the picture viewer) the line itself is white.
+- Inside where it would be cut off or lie over a neighbour: a line of a list, a row that is one link, ⋯ on a card, the ×.
+- It follows the part's own corners, 4px where the part has none.
+- A field keeps its edge. The clap and the comment under a result have no ring, they turn coral.
+- Links, buttons and folds have it by themselves (`components/_buttons.scss`). A part that needs it elsewhere takes `@include focus-ring`
+  (`$inside: true` where it would be cut off) or `focus-ring-white` for what can stand on coral or on a photo (`_mixins.scss`), in
+  `:focus-visible` only. It is a real `outline`, so nothing moves and it stays in the high contrast colours of Windows.
+- The organiser pages and those of a live online round follow in March 2027 (`docs/TODO.md`).

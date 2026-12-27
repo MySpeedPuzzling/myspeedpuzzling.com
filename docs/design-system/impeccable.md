@@ -9,7 +9,8 @@ files after every edit.
 | File | What it does |
 |---|---|
 | `PRODUCT.md` | who comes first, what the product is, what never changes. No looks. |
-| `DESIGN.md` | the standard for screens: colours, type, corners, shadows, components, do's and don'ts |
+| `DESIGN.md` | the standard for screens in short: colours, type, corners, shadows, one rule per component, do's and don'ts |
+| `docs/design-system/<component>.md` | the rest of each component: sizes, states, exceptions, platforms ([index](README.md)) |
 | `.impeccable/config.json` | the detector's settings and its agreed exceptions, each with a reason |
 | `.impeccable/design.json` | shadows, motion, breakpoints and component samples for the tool's own panel |
 | `.impeccable/critique/ignore.md` | decisions a review must not raise again |
@@ -41,7 +42,8 @@ landing page or a celebration. `live` writes a script into `base.html.twig`: onl
 
 ## The loop for a visible change
 
-1. Read `PRODUCT.md`, `DESIGN.md` and the area's rule file. Look for the shared partial.
+1. Read `PRODUCT.md`, `DESIGN.md`, the page of every component you touch ([index](README.md)) and the area's rule file. Look for the
+   shared partial.
 2. Bigger than a tweak: `shape`, and agree on the brief. The choices show the web, iOS and Android.
 3. Build with real content.
 4. **Look at the rendered page.** The scan of a template cannot see our stylesheet, the page scan can:
@@ -69,11 +71,12 @@ never silenced.
 
 ## Where it does not decide
 
-- Our own rules win: `DESIGN.md`, `.claude/rules/`, Jan's decisions in the feature docs.
+- Our own rules win: `DESIGN.md`, the components' pages, `.claude/rules/`, Jan's decisions in the feature docs.
 - The apps' native parts (Swift, Kotlin): the detector does not read them. `adapt` and `audit` have native versions.
 - A clean scan is not a good design.
 
 ## Upkeep
 
-`DESIGN.md` changes when a decision changes, in the same PR. `/impeccable doctor` tells when the files and the tool drift
+`DESIGN.md` changes when a rule changes, a component's page when its look does, in the same PR. `DESIGN.md` stays short enough to read in
+one go: a rule is one to three sentences, a size or an exception goes to the page. Then `.impeccable/design.json` follows. `/impeccable doctor` tells when the files and the tool drift
 apart (known and fine: it asks whether the platform should be `android`; no - the shells show the website).

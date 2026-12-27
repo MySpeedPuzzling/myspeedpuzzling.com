@@ -1,0 +1,56 @@
+# Windows, questions and sheets from the bottom
+
+Part of the design system: the rule is in [`DESIGN.md`](../../DESIGN.md#components), this page has the sizes, the states and the exceptions.
+The rules: "The Window Rule", "The Question Rule". Why: [decisions](decisions/controls-and-forms.md#windows-and-the-page-around-them).
+
+## Windows
+
+One frame for all (`_window.scss`): white, no edge, no line under the title; a window's own stylesheet sets no corners, shadow or
+place of its own. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends. The
+page behind is dimmed in our dark blue.
+
+- **Phones,** in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
+  (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
+  the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
+  a photo over the whole screen goes on in its black. A grab handle only where a finger can pull
+  the window down (the achievement); anywhere else it promises a drag that is not there.
+- **From 576px:** a card in the middle, 16px corners, 1.5rem inside.
+- **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
+  the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
+  On a phone on its side (`$window-low-screen`) only the title with × stays, the buttons come after the last line.
+  A question keeps its buttons in view there too: it has no ×, so a text that ends at its lower edge would show no way out.
+  A form folded away in a `<details data-holds-the-form>` takes the buttons with it until it is opened.
+- Where only the content scrolls, a line shows under the title as soon as something lies under it, and one above the buttons.
+- What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+
+## A sheet from the bottom
+
+A Bootstrap window comes from the bottom on a phone by itself (`_window.scss`). A sheet of another kind (the filters, the list
+behind ⋯, a player's card, the scanner's sheets) says in its own file when it is open:
+
+```scss
+@include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
+```
+
+Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
+everything, so a sheet from the bottom is better no `<dialog>`. Where it has to be one (a window over a form or over another
+window: the add form's "My fields"), `<dialog class="modal">` with `.modal-dialog` > `.modal-content` inside is the same window as
+the others, and the strip stands in it: `{% if is_ios() %}<div class="bottom-edge" aria-hidden="true"></div>{% endif %}` as its
+last child. A script that builds one takes the title, the end and that strip from `assets/window_html.js`. `long: true`
+is for a long list or text: wide on a computer, almost the whole height of a phone, the whole screen in the Android app.
+
+## Questions before something is gone
+
+The question as the title, what happens as the text, the button says what it does ("Delete", "Block", never "OK"). The apps ask with the
+system's box. Whether to ask at all or to offer Undo: [undo.md](../features/undo.md).
+
+- 420 px wide with 16px corners; on a phone 20px from both sides with 20px corners, the buttons under each other, Cancel last. No
+  ×. Escape and a tap beside it are Cancel. The focus starts on Cancel where something is gone, else on the verb.
+- Organiser pages (`organizer/_confirm_dialog.html.twig`) and "Replace a saved result?" (`replace_results_dialog.js`) look the same,
+  but the focus always starts on Cancel / "Go back": hosts press Enter fast. "Go back" stands above "Replace", outlined;
+  "Replace" always has red words: a saved time is overwritten.
+- While it is sent the window stays: a wheel in the button after .4 s, "Close" after 10 s. A lost connection is said in it.
+- A question with a count, a small choice or a third answer stays a window of the page and looks the same, in the apps too (28px
+  corners there): `_question_window.html.twig`. Three answers stand under each other everywhere: the main one, the other one
+  outlined, Cancel. An answer that loses something is never the quiet Cancel ("Discard" is outlined).

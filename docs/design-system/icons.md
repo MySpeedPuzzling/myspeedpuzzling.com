@@ -35,6 +35,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   `line` until the player has puzzled today, then `on` (with `own-icon--empty` if a script may switch it back).
 - On **inside a filled button** (coral, red, dark) a heart or a star is solid in the button's own colour:
   `own_icon('fav', 'line', 'bi own-icon--solid')`. The state never hangs on the button's fill alone.
+- "On" always has a second sign: a tick, an edge, a changed word. The icon is 24 px where it is what you recognise, so it helps people
+  with poor sight.
 - An unknown name or look throws. Write names as literals (a condition or a map of literals is fine): `OwnIconNamesTest`
   then checks them without rendering the page.
 - A name that comes in a variable (a list of tiles, an enum of PHP) goes through `_icon_named.html.twig`: a bare name is one of

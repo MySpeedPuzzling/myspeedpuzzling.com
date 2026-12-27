@@ -5,6 +5,9 @@ One look for every field, picked by Jan on 2026-12-23. The boxes, edges, errors 
 a form come from `templates/form/` and are switched on form by form. Organisers' forms have them too, except displays, the online
 settings of a season, the league wizard and the participants' import: those keep their " * Required" until their turn.
 
+The rule in short is in [`DESIGN.md`](../../DESIGN.md#components). A hint stands only where people really go wrong; the error takes its place
+and says what to do. Rare fields fold behind "More details".
+
 ## A Symfony form
 
 ```twig
@@ -23,7 +26,7 @@ the classes `is-invalid`, `invalid-feedback`, `form-text` are those of Symfony's
 ## Star or "optional"
 
 Marks show only where a form has both kinds. All needed (sign in) or one field: nothing. All optional: no marks, the one line "You
-can leave anything empty". **Adding and editing look the same**: a needed field keeps its star when it is already filled in.
+can leave anything empty". A field that starts with an answer has no mark. **Adding and editing look the same**: a needed field keeps its star when it is already filled in.
 `FieldMarkExtension` works it out:
 
 | Field | Mark |
@@ -121,7 +124,12 @@ names the forms without big marks, so a new one is a decision.
 
 Its buttons are the family's (44px, 48 on Android, round ends).
 
-On a page nothing stays: the end comes after the last field, never a bar over the page. A window is the other case: its buttons are
+On a phone the main button takes the whole width, Cancel stands below, Delete after a line; a computer has one row on the right, Delete
+alone on the left. The place of Cancel only ever leads away and changes nothing: another answer that sends or saves ("I solved them
+alone") is the `second`, under the main button or left of it.
+
+On a page nothing stays: the end comes after the last field, never a bar over the page. Two exceptions: Back and Continue in "Add an
+event", Save in "Choose your rounds". A window is the other case: its buttons are
 always in view, so where the fields can be taller than the screen (an offer, "Your copy", a new gallery) the end stands in the
 `.modal-footer`; outside the `<form>` the main button gets `main_attributes: {form: …}`. In a short window it is the last thing in the `.modal-body`.
 While a keyboard leaves a window with such a foot at most 26rem, the buttons stand in one row there too (`low-window`, a container query on

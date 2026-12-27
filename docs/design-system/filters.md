@@ -23,6 +23,7 @@ and My data.
   plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
   Where the list has a count it stands beside it (`setting` of `_row_end`, the marketplace), so the first row of the list starts higher;
   no room for it whole (a very small phone, a long name, "Clear all") and it has its own line under the count.
+- "Filters" counts what is on. The search text is 16 px, or an iPhone zooms in.
 - One filter alone that opens its part (the country above an achievement's holders) stands without "Filters" (`only_pills`).
 - **The one pill with a field in it:** any other number of pieces, at the end of Records' piece counts (`.records-chip-form`). It is
   typed there and sent with its arrow or Enter; it is right as it is, no other row gets one.

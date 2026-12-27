@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerCard;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
+use SpeedPuzzling\Web\Query\GetPlayerMonths;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetProfileNumbers;
 use SpeedPuzzling\Web\Query\GetProfilePeople;
@@ -51,6 +52,7 @@ final class PlayerProfileController extends AbstractController
         readonly private WhatStandsAboveTheContent $whatStandsAboveTheContent,
         readonly private GetRecentActivity $getRecentActivity,
         readonly private GetPlayerCard $getPlayerCard,
+        readonly private GetPlayerMonths $getPlayerMonths,
         readonly private CountEventsOfPlayer $countEventsOfPlayer,
         readonly private GetProfileNumbers $getProfileNumbers,
         readonly private GetProfilePeople $getProfilePeople,
@@ -141,6 +143,8 @@ final class PlayerProfileController extends AbstractController
             ? $this->getPlayerCard->byPlayerId($player->playerId, withActivity: false, viewerId: $loggedProfile->playerId)->bothSolvedCount
             : 0;
 
+        $achievements = $isHidden ? null : $this->achievementsOfProfile->rowFor($player, $loggedProfile);
+
         // The link preview (docs/features/profile-link.md): the player's own privacy setting, never the viewer's
         $cardFacts = $this->getProfileCardFacts->ofProfile($player);
 
@@ -158,8 +162,11 @@ final class PlayerProfileController extends AbstractController
             'latest_results' => $latestResults,
             'numbers' => $numbers,
             'people' => $people,
+            'months' => $isOwnProfile && count($latestResults) > 1 ? $this->getPlayerMonths->latest($player->playerId) : [],
             'fact' => $fact,
-            'achievements' => $isHidden ? null : $this->achievementsOfProfile->rowFor($player, $loggedProfile),
+            'achievements' => $achievements,
+            // "Add a time" up to the first result, "Reveal them" while new achievements wait: the header's Share is white then
+            'has_coral_button' => $isOwnProfile && (count($latestResults) < 2 || ($achievements !== null && $achievements->toReveal > 0)),
             'events' => $isOwnProfile === false && $latestResults !== [] ? $this->countEventsOfPlayer->attended($player->playerId) : 0,
             'both_solved' => $bothSolved,
             'compared_with' => $bothSolved > 0 ? PlayerCardActions::decide($player, $loggedProfile)->comparedWith : null,

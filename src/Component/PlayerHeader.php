@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
 use SpeedPuzzling\Web\Query\HasExistingConversation;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Services\Xp\AchievementsToReveal;
 use SpeedPuzzling\Web\Value\ComparisonSubjectRef;
 use SpeedPuzzling\Web\Value\MspRatingTimeline;
 use SpeedPuzzling\Web\Value\PlayerHeaderTab;
@@ -44,7 +43,7 @@ final class PlayerHeader
      */
     public bool $slim = false;
 
-    /** The page has a coral button of its own ("Add a time"): one per screen, so the header's Share is the white one */
+    /** The page has a coral button of its own ("Add a time", "Reveal them"): one per screen, so the header's Share is the white one */
     public bool $pageHasCoralButton = false;
 
     /** The player's name is the page's <h1> - on the pages without one of their own */
@@ -57,10 +56,7 @@ final class PlayerHeader
 
     public bool $isOwnProfile = false;
 
-    /**
-     * Share is a quiet white button: the page says so ($pageHasCoralButton), or achievements wait to be revealed on the own
-     * profile - "Reveal them" in the showcase is the coral one then (AchievementsShowcase)
-     */
+    /** Share is a quiet white button: the page has the coral one ($pageHasCoralButton) */
     public bool $hasQuietShare = false;
 
     /** A private profile this viewer may not see (PrivateProfileAccess decided it in GetPlayerProfile) */
@@ -106,7 +102,6 @@ final class PlayerHeader
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HasExistingConversation $hasExistingConversation,
-        readonly private AchievementsToReveal $achievementsToReveal,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -128,14 +123,7 @@ final class PlayerHeader
             return;
         }
 
-        $this->hasQuietShare = $this->slim === false
-            && $this->isOwnProfile
-            && $this->currentTab === PlayerHeaderTab::Profile
-            && $this->within === false
-            && (
-                $this->pageHasCoralButton
-                || ($player->activeMembership && $this->achievementsToReveal->countFor($player) > 0)
-            );
+        $this->hasQuietShare = $this->isOwnProfile && $this->pageHasCoralButton;
 
         // A hidden private profile has nothing but its profile page
         if ($this->isHidden === false) {

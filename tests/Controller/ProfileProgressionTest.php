@@ -105,11 +105,10 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(1, $chip);
         self::assertSame('#2 MSP Rating', trim($chip->text()));
         self::assertStringStartsWith('/en/msp-rating?return=', (string) $chip->attr('href'));
-        // A free visitor sees one lock at the top of the profile: the header's skill-tier chip - the rating card below
-        // carries no "Player Insights" lock any more
+        // A free visitor sees one lock at the top of the profile: the header's skill-tier chip
         self::assertCount(1, $crawler->filter('.player-header [data-bs-target="#membersExclusiveModal"]'));
         self::assertCount(1, $crawler->filter('.player-head-chips [data-bs-target="#membersExclusiveModal"]'));
-        self::assertCount(0, $crawler->filter('.profile-standing [data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(0, $crawler->filter('.profile-body [data-bs-target="#membersExclusiveModal"]'));
 
         // At most three chips; out of the ladder = no place
         self::assertLessThanOrEqual(3, $crawler->filter('.player-head-chips > li')->count());

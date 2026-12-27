@@ -1,5 +1,5 @@
 {#
-    The body of the own profile (docs/features/player-profile.md): how did it go lately, my times, the ways further with their
+    The body of the own profile (docs/features/player-profile.md): how did it go lately, my times, my months, the ways further with their
     numbers, the rating, photos, about me. Two columns on a wide screen, in this order on a phone - only "Getting started" stands
     after the rows there and "About you", in the second column, last.
 
@@ -26,7 +26,9 @@
     <div class="profile-body-side">
         {{ include('player_profile/_times.html.twig', {player_id: player.playerId, numbers: numbers}, with_context = false) }}
         {% if several %}
-            {{ include('player_profile/_rows.html.twig', {player: player, own: true, achievements: achievements, people: people}, with_context = false) }}
+            {# A trial (docs/features/my-months.md): while it stands, it is the way to the Calendar #}
+            {{ include('activity_calendar/_my_months.html.twig', {months: months, player_id: player.playerId}, with_context = false) }}
+            {{ include('player_profile/_rows.html.twig', {player: player, own: true, achievements: achievements, people: people, calendar: months is empty}, with_context = false) }}
         {% endif %}
         {{ include('player_profile/_about_you.html.twig', {player: player}, with_context = false) }}
     </div>

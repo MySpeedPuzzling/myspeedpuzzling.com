@@ -4168,5 +4168,5 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 
 ## My months (`docs/features/my-months.md`, a trial, 2026-12-27)
 
-- [ ] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.
+- [x] Include the block on the own profile (`activity_calendar/_my_months.html.twig` with `GetPlayerMonths::latest()`), for its owner only. The Calendar's list does not wait for it.
 - [ ] Four weeks after the block is live: how often is it opened? Few: only the row "Calendar" stays, how to take the block out stands in its doc.

@@ -1,17 +1,18 @@
 # "My months" and the Calendar as a page of the month
 
-Status: **a trial (27 December 2026)**, in two steps. The Calendar's list of the month comes first and works on its own. The block
-"My months" is built, no page includes it yet: the own profile gets it in a change of its own. Few taps four weeks after that: the block
+Status: **a trial (27 December 2026)**, in two steps. The Calendar's list of the month works on its own. The block
+"My months" stands on the own profile since 27 December 2026 (`player_profile/_own.html.twig`), after "My times". Few taps four weeks after that: the block
 goes, the row "Calendar" stays. Why it is so, and what was turned down: `docs/design-system/decisions/puzzles-and-results.md` "My months".
 
 ## What a player sees
 
-- **On the own profile only, not included yet:** "My months", the three newest months with a solve. Each row has the month's name (the year only when it
+- **On the own profile only:** "My months", the three newest months with a solve. Each row has the month's name (the year only when it
   is another one), up to three pictures of its newest puzzles (two under 360 px) and "9 solves". It opens the Calendar on that month,
   "All months" opens the Calendar.
 - **On the Calendar**, on everybody's: under the grid "December 2026, 9 solves" and every solve of that month, the newest first: ten,
   then "Show more", 50 at a time, the same at every width. The heading has the full number. The grid is what it was. A chosen day
   takes the list's place, with all its rows; its × brings the month back.
+- While the block stands, the own profile has no row "Calendar"; without months the row is there. Others always read the row.
 - No months for a player with no solve or only one. An empty month has the line "No puzzles in the calendar this month." and no list.
 
 ## The number is the rows
@@ -49,5 +50,5 @@ the owner; the page that includes it decides that.
 
 ## To take it out again
 
-The include on the profile (once it is there), then the partial, `_my-months.scss`, `GetPlayerMonths::latest()`, `PlayerMonth` and `PlayerMonthPicture`.
+The include on the profile (and `calendar:` beside it, which hides the row), `'months'` in `PlayerProfileController`, then the partial, `_my-months.scss`, `GetPlayerMonths::latest()`, `PlayerMonth` and `PlayerMonthPicture`.
 The Calendar's list needs only `GetPlayerMonths::isListed()` and can stay or go on its own.

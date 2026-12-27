@@ -68,11 +68,11 @@ final class MspRatingLadderControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/msp-rating', 301);
     }
 
-    public function testThePositionLineAndTheProfileCardShowTheSameRankAndTotal(): void
+    public function testThePositionLineAndTheRatingCardShowTheSameRankAndTotal(): void
     {
         // Reported 2026-10-06: #300 of 1126 on the ladder, #303 of 1136 on the profile at the same moment - the
         // profile card still counted the players who opted out of rankings. The ladder's card became the position line
-        // of the board (design-spec §4), on the unfiltered list it must still say what the profile card says
+        // of the board (design-spec §4), on the unfiltered list it must still say what the rating card says (on Statistics since 2026-12-27)
         $browser = self::createClient();
         $container = self::getContainer();
 
@@ -101,12 +101,12 @@ final class MspRatingLadderControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $positionLine = $ladder->filter('[data-testid="lb-position"]')->text();
 
-        $profile = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+        $statistics = $browser->request('GET', '/en/player-statistics/' . PlayerFixture::PLAYER_REGULAR);
         $this->assertResponseIsSuccessful();
-        $profileCard = $profile->filter('[data-live-name-value="PlayerRatingProfile"]')->text();
+        $ratingCard = $statistics->filter('[data-live-name-value="PlayerRatingProfile"]')->text();
 
-        self::assertStringContainsString('Ranked among 3 players', $profileCard);
-        self::assertStringContainsString('#2', $profileCard);
+        self::assertStringContainsString('Ranked among 3 players', $ratingCard);
+        self::assertStringContainsString('#2', $ratingCard);
         self::assertStringContainsString('#2', $positionLine);
         self::assertStringContainsString('3', $positionLine);
         self::assertSame('2', trim($ladder->filter('#my-rating-row .lb-rank')->text()));

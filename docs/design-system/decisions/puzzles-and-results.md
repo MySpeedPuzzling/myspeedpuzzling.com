@@ -374,7 +374,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. Up to five buttons per result, and "Not filled" told a visitor nothing. **Lost:** changing or
   deleting takes two taps.
 
-### My months (27 December, a trial: the Calendar's list first, the block on the profile after it)
+### My months (27 December, a trial: on the own profile and as the Calendar's list)
 
 - **What:** on my own profile the three newest months, each with pictures and its number of solves. A tap opens the Calendar on that
   month, and under the grid stands every solve of it. [my-months.md](../../features/my-months.md).

@@ -159,6 +159,7 @@ final class SomebodysProfileTest extends WebTestCase
     {
         $this->solve(3000);
         self::assertSame(['way-to-calendar'], $this->waysIn($this->profile()));
+        self::assertCount(0, $this->profile()->filter('[data-testid="my-months"]'), 'The months are the owner\'s');
 
         // The same two at two sizes are one pair
         $this->solveWith(['Ivy Marsh'], 2400, 2);

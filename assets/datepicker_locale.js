@@ -240,9 +240,10 @@ export function startOnOwnDay(field, now = new Date()) {
         if (Math.abs(days) === 1) {
             const day = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
             field.value = day;
-            field.dataset.startsToday = day;
             // The form's checks that read the day (first try, the event's date) may have asked with the other one
             field.dispatchEvent(new Event('change', { bubbles: true }));
+            // After it: in a form that came back (form_set_aside.js) the listener below is there already
+            field.dataset.startsToday = day;
         } else if (days < 0) {
             latest = given;
         }

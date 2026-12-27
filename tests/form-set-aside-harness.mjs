@@ -36,6 +36,9 @@ export { Modal };
 let generation = 0;
 registerHooks({
     resolve(specifier, context, nextResolve) {
+        if (specifier.endsWith('.css')) {
+            return { url: 'data:text/javascript,', shortCircuit: true };
+        }
         if (specifier === 'bootstrap') {
             return { url: bootstrap, shortCircuit: true };
         }
@@ -48,6 +51,15 @@ registerHooks({
     },
 });
 
+// The device's own day (datepicker_locale.js#startOnOwnDay asks `new Date()`), the same on every day the tests run
+let ownDay = 27;
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+    constructor(...args) {
+        super(...(args.length > 0 ? args : [2026, 11, ownDay, 12]));
+    }
+};
+
 const clock = createVirtualClock();
 installVirtualClock(clock);
 let windowKeys = null;
@@ -56,6 +68,7 @@ let previousWindow = null;
 async function run(input) {
     generation++;
     clock.reset();
+    ownDay = 27;
     previousWindow?.close();
     globalThis.asked = 0;
 
@@ -64,7 +77,7 @@ async function run(input) {
 
     const page = (body) => `<!DOCTYPE html><html lang="${server.lang}"><head><meta name="turbo-cache-control" content="no-cache">`
         + (server.viewer === null ? '' : `<meta name="msp-native-auth" content="in" data-msp-viewer="${server.viewer}">`)
-        + `</head><body>${body}</body></html>`;
+        + `</head><body data-controller="datepicker">${body}</body></html>`;
     const form = ({ refused = false, name = server.prefilled } = {}) => {
         const id = ++server.made;
 
@@ -78,7 +91,8 @@ async function run(input) {
                 <input name="comment" value="${name}">
                 <input name="hours" value="" data-ppm-validator-target="timeHours">
                 <input name="minutes" value="" data-ppm-validator-target="timeMinutes">
-                <input name="day" value="${server.today}" data-starts-today="${server.today}">
+                <label for="day">Date completed</label>
+                <input class="date-picker" id="day" data-datepicker-options='{"altInput":true,"dateFormat":"d.m.Y"}' name="day" value="${server.today}" data-starts-today="${server.today}">
                 <input type="hidden" name="pieces" value="500" data-ppm-validator-target="puzzlePiecesCount">
                 <div data-controller="artist-picker" data-artist-picker-url-value="/artists" data-artist-picker-texts-value="{}">
                     <select multiple name="artists[]" data-artist-picker-target="select"></select>
@@ -169,7 +183,7 @@ async function run(input) {
     const application = Application.start(w.document.documentElement);
     const errors = [];
     application.handleError = (error) => errors.push(error.message);
-    for (const [identifier, file] of [['submit-prevention', 'submit_prevention'], ['ppm-validator', 'ppm_validator'], ['artist-picker', 'artist_picker'], ['result-photos', 'result_photos']]) {
+    for (const [identifier, file] of [['datepicker', 'datepicker'], ['submit-prevention', 'submit_prevention'], ['ppm-validator', 'ppm_validator'], ['artist-picker', 'artist_picker'], ['result-photos', 'result_photos']]) {
         application.register(identifier, (await import(`../assets/controllers/${file}_controller.js`)).default);
     }
     // Connects the first time and fails when it comes back
@@ -463,15 +477,30 @@ async function run(input) {
             type('comment', 'typed');
             await go('/en/messages');
             server.today = '28.12.2026';
+            ownDay = 28;
             await back();
 
             return { back: { ...now(), startsToday: field('day').dataset.startsToday } };
+        },
+        async 'an evening west of the server'() {
+            // Tomorrow for the server, still today on the device
+            server.today = '28.12.2026';
+            await go('/en/puzzle-add?evening');
+            await settle();
+            const first = field('day').value;
+            type('comment', 'typed');
+            await go('/en/messages');
+            await back();
+            await settle();
+
+            return { first, back: { ...now(), startsToday: field('day').dataset.startsToday } };
         },
         async 'past midnight with a chosen day'() {
             type('day', '20.12.2026');
             delete field('day').dataset.startsToday;
             await go('/en/messages');
             server.today = '28.12.2026';
+            ownDay = 28;
             await back();
 
             return { back: now() };
@@ -511,6 +540,24 @@ async function run(input) {
             await settle();
 
             return { asked, askedAfterYes: globalThis.asked, saves: server.saves.length, title: now().title };
+        },
+        async calendar() {
+            await settle();
+            touch(field('day'));
+            field('day')._flatpickr.setDate('20.12.2026', true, 'd.m.Y');
+            const calendars = () => w.document.querySelectorAll('.flatpickr-calendar').length;
+            const before = calendars();
+            await go('/en/messages');
+            const away = calendars();
+            await back();
+            await settle();
+            const again = field('day')._flatpickr;
+
+            return {
+                before, away, back: now(), calendars: calendars(),
+                chosen: again?.selectedDates.map((date) => date.getDate()),
+                shown: w.document.querySelectorAll('.flatpickr-alt').length,
+            };
         },
         async artists() {
             await settle();

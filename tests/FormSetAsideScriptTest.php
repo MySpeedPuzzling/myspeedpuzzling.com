@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * The real Turbo, Stimulus and the form's own controllers in jsdom (tests/form-set-aside-harness.mjs); the stand-in server
  * gives every fresh form an id of its own, so `id-1` is the form of the first page and any other id a fresh one.
  *
- * @phpstan-type Page array{title: null|string, comment: null|string, id: null|string, token: null|string, uploadToken: null|string, day: null|string, forms: int}
+ * @phpstan-type Page array{title: null|string, comment: null|string, id: null|string, token: null|string, uploadToken: null|string, day: null|string, forms: int, startsToday?: string, refusal?: bool}
  */
 final class FormSetAsideScriptTest extends TestCase
 {
@@ -27,14 +27,14 @@ final class FormSetAsideScriptTest extends TestCase
     {
         $facts = $this->scenario('back');
 
-        self::assertSame('/en/messages', $facts['away']['title']);
+        self::assertSame('/en/messages', self::page($facts, 'away')['title']);
         self::assertSame(
             ['title' => 'Add', 'comment' => 'typed', 'id' => 'id-1', 'token' => 'token-2', 'uploadToken' => 'upload-2', 'day' => '27.12.2026', 'forms' => 1],
             $facts['back'],
         );
         self::assertSame([], $facts['errors']);
 
-        self::assertSame('typed', $this->scenario('back twice')['back']['comment']);
+        self::assertSame('typed', self::page($this->scenario('back twice'))['comment']);
     }
 
     /**
@@ -63,12 +63,12 @@ final class FormSetAsideScriptTest extends TestCase
     {
         $facts = $this->scenario($scenario);
 
-        self::assertSame('Add', $facts['back']['title']);
-        self::assertSame('', $facts['back']['comment']);
-        self::assertNotSame('id-1', $facts['back']['id']);
+        self::assertSame('Add', self::page($facts)['title']);
+        self::assertSame('', self::page($facts)['comment']);
+        self::assertNotSame('id-1', self::page($facts)['id']);
         // Its own token: a whole fresh form, never half of the other one
-        self::assertSame(str_replace('id-', 'token-', (string) $facts['back']['id']), $facts['back']['token']);
-        self::assertSame(1, $facts['back']['forms']);
+        self::assertSame(str_replace('id-', 'token-', (string) self::page($facts)['id']), self::page($facts)['token']);
+        self::assertSame(1, self::page($facts)['forms']);
 
         // The fresh form is alive: Save works
         if ($scenario === 'a controller that does not survive') {
@@ -79,10 +79,10 @@ final class FormSetAsideScriptTest extends TestCase
             self::assertSame([], $facts['errors']);
         }
         if ($scenario === 'another language on the way') {
-            self::assertSame('', $facts['atOnce']['comment']);
+            self::assertSame('', self::page($facts, 'atOnce')['comment']);
         }
         if ($scenario === 'another account in the app') {
-            self::assertSame('typed again', $facts['same']['comment']);
+            self::assertSame('typed again', self::page($facts, 'same')['comment']);
         }
         // Nothing sends itself a second time after Back
         if (str_starts_with($scenario, 'left')) {
@@ -94,63 +94,66 @@ final class FormSetAsideScriptTest extends TestCase
     {
         $facts = $this->scenario('back after saving a form that came back');
 
-        self::assertSame('Saved', $facts['saved']['title']);
+        self::assertSame('Saved', self::page($facts, 'saved')['title']);
         self::assertSame([['id-1', 'typed']], $facts['saves']);
-        self::assertSame('', $facts['back']['comment']);
-        self::assertNotSame('id-1', $facts['back']['id']);
+        self::assertSame('', self::page($facts)['comment']);
+        self::assertNotSame('id-1', self::page($facts)['id']);
     }
 
     public function testOpeningTheFormFreshGivesAnEmptyOneAndForgetsTheOther(): void
     {
         $facts = $this->scenario('opened fresh');
-        self::assertSame(['', 'id-2'], [$facts['fresh']['comment'], $facts['fresh']['id']]);
-        self::assertSame('', $facts['first']['comment']);
+        self::assertSame(['', 'id-2'], [self::page($facts, 'fresh')['comment'], self::page($facts, 'fresh')['id']]);
+        self::assertSame('', self::page($facts, 'first')['comment']);
 
-        self::assertSame('', $this->scenario('another address')['fresh']['comment']);
+        self::assertSame('', self::page($this->scenario('another address'), 'fresh')['comment']);
 
         $newest = $this->scenario('only the newest');
-        self::assertSame('second', $newest['second']['comment']);
-        self::assertSame('', $newest['first']['comment']);
+        self::assertSame('second', self::page($newest, 'second')['comment']);
+        self::assertSame('', self::page($newest, 'first')['comment']);
     }
 
     public function testASaveThatFailedOrWasRefusedKeepsTheForm(): void
     {
         $lost = $this->scenario('lost save');
-        self::assertSame(['typed', 'id-1'], [$lost['back']['comment'], $lost['back']['id']]);
+        self::assertSame(['typed', 'id-1'], [self::page($lost)['comment'], self::page($lost)['id']]);
         // The tap and the one try by itself - none after Back
         self::assertSame(2, $lost['saves']);
 
         $refused = $this->scenario('refused save');
-        self::assertTrue($refused['refused']['refusal']);
-        self::assertTrue($refused['back']['refusal']);
-        self::assertSame('typed', $refused['back']['comment']);
-        self::assertSame($refused['refused']['id'], $refused['back']['id']);
+        self::assertTrue(self::page($refused, 'refused')['refusal'] ?? null);
+        self::assertTrue(self::page($refused)['refusal'] ?? null);
+        self::assertSame('typed', self::page($refused)['comment']);
+        self::assertSame(self::page($refused, 'refused')['id'], self::page($refused)['id']);
     }
 
     public function testThePageKeepsItsFormUntilTheNextOneIsThere(): void
     {
-        self::assertSame(['typed', 1], [$this->scenario('visit that never answers')['waiting']['comment'], $this->scenario('visit that never answers')['waiting']['forms']]);
+        self::assertSame(['typed', 1], [self::page($this->scenario('visit that never answers'), 'waiting')['comment'], self::page($this->scenario('visit that never answers'), 'waiting')['forms']]);
 
         $facts = $this->scenario('offline page');
-        self::assertSame('Offline', $facts['offline']['title']);
-        self::assertSame('typed', $facts['back']['comment']);
+        self::assertSame('Offline', self::page($facts, 'offline')['title']);
+        self::assertSame('typed', self::page($facts)['comment']);
     }
 
     public function testItIsKeptForTwoHoursAndAnUntouchedDayMovesOverMidnight(): void
     {
-        self::assertSame('typed', $this->scenario('within two hours')['back']['comment']);
+        self::assertSame('typed', self::page($this->scenario('within two hours'))['comment']);
 
-        $untouched = $this->scenario('past midnight')['back'];
-        self::assertSame(['typed', '28.12.2026', '28.12.2026'], [$untouched['comment'], $untouched['day'], $untouched['startsToday']]);
+        $untouched = self::page($this->scenario('past midnight'));
+        self::assertSame(['typed', '28.12.2026', '28.12.2026'], [$untouched['comment'], $untouched['day'], $untouched['startsToday'] ?? null]);
 
-        self::assertSame('20.12.2026', $this->scenario('past midnight with a chosen day')['back']['day']);
+        $evening = $this->scenario('an evening west of the server');
+        self::assertSame(['27.12.2026', 'typed', '27.12.2026', '27.12.2026'], [$evening['first'], self::page($evening)['comment'], self::page($evening)['day'], self::page($evening)['startsToday'] ?? null]);
+
+        self::assertSame('20.12.2026', self::page($this->scenario('past midnight with a chosen day'))['day']);
     }
 
     public function testAWindowLeftOpenIsShut(): void
     {
         $facts = $this->scenario('a window left open');
 
-        self::assertSame('typed', $facts['back']['comment']);
+        self::assertSame('typed', self::page($facts)['comment']);
         self::assertFalse($facts['open']);
         self::assertSame('none', $facts['display']);
     }
@@ -158,6 +161,16 @@ final class FormSetAsideScriptTest extends TestCase
     public function testThePaceIsAskedAboutOnce(): void
     {
         self::assertSame(['asked' => 1, 'askedAfterYes' => 1, 'saves' => 1, 'title' => 'Saved'], $this->scenario('the pace question'));
+    }
+
+    public function testTheCalendarIsBuiltAgainOnTheChosenDay(): void
+    {
+        $facts = $this->scenario('calendar');
+
+        self::assertSame([1, 0, 1], [$facts['before'], $facts['away'], $facts['calendars']]);
+        self::assertSame('20.12.2026', self::page($facts)['day']);
+        self::assertSame([20], $facts['chosen']);
+        self::assertSame(1, $facts['shown']);
     }
 
     public function testTheArtistsComeBackInTheirOrder(): void
@@ -181,13 +194,25 @@ final class FormSetAsideScriptTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>&array{back: Page, away: array{title: string}, saved: Page, fresh: Page, first: Page, second: Page, same: Page, atOnce: Page, waiting: Page, offline: Page}
+     * @return array<string, mixed>
      */
     private function scenario(string $name): array
     {
-        /** @var array<string, mixed>&array{back: Page, away: array{title: string}, saved: Page, fresh: Page, first: Page, second: Page, same: Page, atOnce: Page, waiting: Page, offline: Page} $facts */
+        /** @var array<string, mixed> $facts */
         $facts = ScriptHarnessProcess::run(self::HARNESS, ['scenario' => $name]);
 
         return $facts;
+    }
+
+    /**
+     * @param array<string, mixed> $facts
+     * @return Page the page shown at that moment of the scenario
+     */
+    private static function page(array $facts, string $moment = 'back'): array
+    {
+        /** @var Page $page */
+        $page = $facts[$moment];
+
+        return $page;
     }
 }

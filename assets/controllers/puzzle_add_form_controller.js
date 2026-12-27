@@ -35,6 +35,8 @@ export default class extends Controller {
         if (this.hasCollectionSectionTarget) {
             const collectionInput = this.collectionSectionTarget.querySelector('input[type="text"], select');
             if (collectionInput) {
+                // Before Tom Select takes the field: it drops a value that is no option of its list
+                this.collectionBefore = collectionInput.value;
                 // The same functions every time: a form set aside connects again (form_set_aside.js)
                 this.boundCollectionChange ??= this.handleCollectionChange.bind(this);
                 this.boundAutoSelect ??= this._autoSelectSingleOption.bind(this);
@@ -161,6 +163,13 @@ export default class extends Controller {
 
     _autoSelectSingleOption(event) {
         const tomselect = event.target.tomselect;
+        const before = this.collectionBefore;
+
+        // The name typed for a new collection, in a form that was set aside and came back
+        if (tomselect && !event.target.value && before && !this.isUuid(before) && before !== this.systemIdValue) {
+            tomselect.createItem(before);
+        }
+
         if (!tomselect || event.target.value) {
             return; // Already has value or no tomselect
         }

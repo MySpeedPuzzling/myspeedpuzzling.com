@@ -53,7 +53,8 @@ export default class extends Controller {
         this.selectTarget.replaceChildren(...picked.map(({ value, option }) => {
             const element = new Option(option?.text ?? value, value, true, true);
 
-            if (option?.count !== undefined && option.count !== null) {
+            // A name just typed has none to show
+            if (!option?.isNew && option?.count !== undefined && option.count !== null) {
                 element.dataset.count = String(option.count);
             }
 

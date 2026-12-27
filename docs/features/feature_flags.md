@@ -573,6 +573,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
 - **Remove when:** it has been live a few weeks without trouble.
 
+## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
+
+- **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,
+  `.claude/rules/features/add-form.md`).
+- **Flag:** env var `ADD_FORM_KEEPS_TYPED` → parameter `addFormKeepsTyped` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormSetAside`: without it the form has no mark, and the script leaves such a form alone.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ADD_FORM_KEEPS_TYPED=0` (Infisical, then
+  a deploy) and Back shows a fresh form as before.
+- **Remove when:** it has been live a few weeks without trouble.
+
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 
 - **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a

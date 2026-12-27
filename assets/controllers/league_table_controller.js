@@ -102,7 +102,7 @@ export default class extends Controller {
         this.moveTo(url);
         // The link that was pressed is gone with the old content: the keyboard stays where it was
         const chosen = [...(this.pressedDate && this.hasDatesTarget ? this.datesTarget : part).querySelectorAll('[aria-current]')];
-        const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen.at(-1);
+        const pressed = chosen.find((link) => link.getAttribute('href') === this.pressed) ?? chosen[chosen.length - 1];
 
         if (document.activeElement === document.body) {
             pressed?.focus({ preventScroll: true });

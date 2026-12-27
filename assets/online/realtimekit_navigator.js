@@ -55,7 +55,7 @@ export function unnamedTrack(track) {
 
 // Getters and methods of the browser's objects work only on the object itself, never on a proxy of it
 const reader = (replaced) => (target, name) => {
-    if (Object.hasOwn(replaced, name)) {
+    if (Object.prototype.hasOwnProperty.call(replaced, name)) {
         return replaced[name];
     }
 

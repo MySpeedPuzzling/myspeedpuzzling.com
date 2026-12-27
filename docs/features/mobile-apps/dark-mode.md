@@ -155,8 +155,10 @@ Open points:
   shell repaints the bars once.
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
-- **Which addresses get `look: "light"`:** the pages with the body class `links-as-before`. The design session moves that decision
-  into one PHP class, which the templates and the path configuration both ask, with a test that keeps them equal. No second list.
+- **Which addresses get `look: "light"`:** the routes of `Services\OnlineEventPages` (design session, #1906), the one place that also sets
+  the body class `links-as-before`. `routes()` goes straight into `NativePathConfiguration::patternsFor()`; the property is added
+  together with the shells' part. Not in it yet, decided later: the analytics studio, start and stop of the organisers' round
+  stopwatch, `competitor_pages_live_results`
 
 ## Checklist for 1.4.0
 

@@ -38,13 +38,13 @@ const JOBS = { ground: GROUND, word: WORD, line: LINE, shadow: LINE };
 
 /** What else the colour could be there, for the guard's message. */
 const HINTS = {
-    card: 'a card or a list; $page = the page itself, $raised = a window or an open list, $field = a field, $plate = the chosen piece of a switch',
+    card: 'a card or a list; $page = the page itself, $raised = a window or an open list, $field = a field, $plate = the chosen piece of a switch, $stays-white = white in the dark too (a QR code)',
     button: 'a white button, nothing in the dark',
     off: 'switched off, locked',
     dim: 'the page behind a window',
     fill: 'a grey tile, a chip, a row under the mouse; $back = a grey page with cards on it, $off = switched off',
     track: 'the empty part of a bar, a shape while loading; $line when it is a line drawn as a ground',
-    toast: 'a dark plate on the light page: the short message, a small hint',
+    toast: 'a dark plate on the light page: the short message, a small hint; $stays-dark = the same dark blue in every look',
     behind: 'the gap round something that lies on a card',
     'shadow-tone': 'the colour of a shadow; better a shared one, $shadow-card …',
     veil: 'a ground a little darker than what lies under it',
@@ -53,7 +53,7 @@ const HINTS = {
 
 /** Names a file gives itself, where only the name of the name says the job. */
 const OWN_NAMES = {
-    ground: /^(?:--[\w-]+|\$[\w-]+)-(?:stripe|sunken|soft|hover|pill|field|surface-2)$|^--ss-(?:soft|hover)$|^\$(?:lb-stripe|pstats-track|secondary|light)$/,
+    ground: /^(?:--[\w-]+|\$[\w-]+)-(?:stripe|sunken|soft|hover|pill|field|wash|surface-2)$|^--ss-(?:soft|hover)$|^\$(?:lb-stripe|pstats-track|secondary)$/,
     track: /^\$(?:progress-track|shape-bar)$/,
     word: /^\$[\w-]+-(?:ink-2|ink-body|heading|past)$|^--ss-faint$/,
     line: /^\$[\w-]+-(?:grid|divider|line-colour)$/,
@@ -65,6 +65,8 @@ const SPECIAL = [
     [/^\$input-disabled-bg$/, 'gray-200', 'off'],
     [/^\$modal-backdrop-bg$/, 'gray-900', 'dim'],
     [/^\$footer-bg$/, 'gray-900', null],
+    // .bg-light is a card, .text-light a word on coral
+    [/^\$light$/, 'white', null],
     [/focus-ring$/, 'white', null],
 ];
 

@@ -20,7 +20,7 @@ const APART = /^(?:compete|online_\w+|display|display_editor|standing_embed|live
 async function compile(folder, sheet) {
     const sass = require('sass');
     const postcss = require('postcss');
-    const modules = path.join(__dirname, '../../node_modules/');
+    const modules = path.join(path.dirname(require.resolve('bootstrap/package.json')), '../');
     const { css } = sass.compile(path.join(folder, 'assets/styles', `${sheet}.scss`), {
         loadPaths: [modules],
         importers: [{ findFileUrl: (url) => (url.startsWith('~') ? new URL(url.slice(1), pathToFileURL(modules)) : null) }],

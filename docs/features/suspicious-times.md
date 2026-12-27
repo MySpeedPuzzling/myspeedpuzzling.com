@@ -26,7 +26,7 @@ Only in somebody's own results - on pages with the badge:
 - the player's profile - results table and its "Recent activity" feed;
 - the pair's / team's page (listed, never one of its best times);
 - the result detail opened from such a row - for anybody who may see the player (hidden players stay a 404), never
-  the best attempt nor part of the standing (`docs/features/puzzle-result-detail.md`);
+  part of the standing and the best attempt only when every time there waits (`docs/features/puzzle-result-detail.md`);
 - the player's own data: the results export (without a rank) and the API's results of a player (`/me/results`, `/players/{id}/results`, `solves`).
 
 The shared feeds (Hub "Latest" and "Favorites", `/recent-activity`) leave it out.

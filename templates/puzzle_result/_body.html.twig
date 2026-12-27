@@ -93,7 +93,7 @@
                         <span class="pr-attempt-date">{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact') }}</span>
                         <div class="pr-attempt-pills">
                             {%- if attempt.isBest and not one %}{{ include('_label.html.twig', {label: 'puzzle_result.best'|trans, icon: 'best', class: 'pr-best-mark', attributes: {title: 'puzzle_result.personal_best'|trans}}, with_context = false) }}{% endif -%}
-                            {{- include('_leaderboard_time_badges.html.twig', {time: attempt}) -}}
+                            {{- include('_leaderboard_time_badges.html.twig', {time: attempt, verification_said: one and result.bestAttempt is not null}) -}}
                             {%- if one and attempt.time is null and not attempt.isUnfinished %}{{ include('_result_pill.html.twig', {kind: 'relax'}, with_context = false) }}{% endif -%}
                             {%- if not own_attempt %}{{ comments }}{% endif -%}
                         </div>

@@ -17,7 +17,15 @@
                 <span class="pr-figure-label">
                     {%- if result.attempts|length == 1 %}{{ 'puzzle_result.time'|trans }}{% else %}{{ 'puzzle_result.best_time'|trans }} · {{ include('puzzle_result/_pace.html.twig', {result: result, time: best.time}, with_context = false) }}{% endif -%}
                 </span>
-                <span class="pr-best-time">{{ best.time|puzzlingTime }}</span>
+                {% if best.suspicious %}
+                    {#- Every time of theirs waits for verification: no place, no comparison, and the time says so itself -#}
+                    <span class="pr-best-waits">
+                        <span class="pr-best-time">{{ best.time|puzzlingTime }}</span>
+                        {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'result-time-waits'}, with_context = false) }}
+                    </span>
+                {% else %}
+                    <span class="pr-best-time">{{ best.time|puzzlingTime }}</span>
+                {% endif %}
             </div>
             {% if standing is not null %}
                 <div class="pr-place" data-testid="result-place">

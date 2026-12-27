@@ -90,10 +90,11 @@ readonly final class PuzzleCardBox
     }
 
     /**
-     * It would only say "Not solved yet" - over "Nobody has a time yet" that is the same thing twice, so there it is left out
+     * It has no time and only says "Not solved yet" - over "Nobody has a time yet" that is the same thing twice, so there it is
+     * left out. The lock as well: only some of these puzzles have a prediction (from their picture), it would promise it for all
      */
     public function saysOnlyNotSolved(PuzzleCardTimes $times): bool
     {
-        return $this->lead === PuzzleCardBoxLead::NoEstimate && $times->solveCount === 0;
+        return in_array($this->lead, [PuzzleCardBoxLead::NoEstimate, PuzzleCardBoxLead::ForMembers], true) && $times->solveCount === 0;
     }
 }

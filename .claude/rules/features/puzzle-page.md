@@ -76,4 +76,4 @@ card. Nothing opens it yet - the tap in the lists comes with its own change.
   alone. Never `.puzzle-toggles-<id>` in the card: that stream puts the page's four switches there.
 - A picture kept secret: grey place without an address, and no prediction, so no lock and one line. A puzzle kept secret: the whole
   card is a 404 for everybody but the organisers.
-- Nobody has solved it and nothing to predict: no box, the sentence in place of the numbers says it.
+- Nobody has solved it: a box only for an estimate or an own solve, no lock; the sentence in place of the numbers says it.

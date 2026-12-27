@@ -166,11 +166,12 @@ final class PuzzleCardControllerTest extends WebTestCase
             }
         }
 
-        // Control: once the picture is shown a free player meets the lock, over the same sentence
-        $this->database()->update('puzzle', ['hide_image_until' => '2000-01-01'], ['id' => $untouched]);
+        // Control: once the picture is shown a free player meets the lock, but not on the puzzle nobody has solved
+        $this->database()->executeStatement("UPDATE puzzle SET hide_image_until = '2000-01-01' WHERE id IN (:a, :b)", ['a' => $untouched, 'b' => $noClock]);
         TestingLogin::asPlayer($browser, self::FREE);
+        self::assertSame('for_members', $this->card($browser, $noClock)->filter('.puzzle-card-box')->attr('data-lead'));
         $card = $this->card($browser, $untouched);
-        self::assertSame('for_members', $card->filter('.puzzle-card-box')->attr('data-lead'));
+        self::assertCount(0, $card->filter('.puzzle-card-box'));
         self::assertCount(1, $card->filter('.puzzle-card-numbers.is-empty'));
     }
 
@@ -204,9 +205,11 @@ final class PuzzleCardControllerTest extends WebTestCase
     public function testAFreePlayerSeesTheLockAndNoTimeBehindIt(): void
     {
         $browser = $this->browser(self::FREE);
-        $open = $this->puzzle('Never solved');
+        $open = $this->puzzle('Solved by others');
         $mine = $this->puzzle('Solved once');
         $this->seedDifficulty($open, 3);
+        $this->solo(self::MEMBER, $open, 3000);
+        $this->countNumbers($open);
         $this->solo(self::FREE, $mine, 3725);
 
         $card = $this->card($browser, $open);
@@ -317,7 +320,8 @@ final class PuzzleCardControllerTest extends WebTestCase
             [['solo', 'secret picture'], 'own_best', false],
             [['pair', 'solo waits', 'secret picture'], 'pair_best', true],
             [['no time'], 'for_members', false],
-            [[], 'for_members', false],
+            // Nobody has solved it: no box
+            [[], null, false],
         ];
 
         foreach ($expected as [$results, $lead, $twoLines]) {
@@ -329,8 +333,8 @@ final class PuzzleCardControllerTest extends WebTestCase
             }
 
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
-            self::assertSame($lead, $box->attr('data-lead'), $case);
-            self::assertSame($twoLines, str_contains((string) $box->attr('class'), 'has-two-lines'), $case);
+            self::assertSame($lead === null ? [] : [$lead], $box->extract(['data-lead']), $case);
+            self::assertSame($twoLines, str_contains(implode('', $box->extract(['class'])), 'has-two-lines'), $case);
 
             $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
             $statuses->reset();

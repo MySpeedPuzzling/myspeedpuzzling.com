@@ -78,7 +78,7 @@ WHERE g.owner_id = :ownerId
     AND g.hidden_by_moderators_at IS NULL
     AND {$where}
 ORDER BY g.created_at DESC, g.id DESC
-SQL, $parameters);
+SQL, $parameters, $ownersView);
 
         $this->noteShownFor($galleries, $ownersView);
 
@@ -114,7 +114,7 @@ WHERE chosen_viewer.viewer_id = :viewerId
     AND NOT {$this->privateProfileAccess->sqlIsPrivate('owner')}
     AND NOT {$blocked}
 ORDER BY chosen_viewer.added_at DESC, g.id DESC
-SQL, ['viewerId' => strtolower($viewerId)]);
+SQL, ['viewerId' => strtolower($viewerId)], false);
 
         $this->noteShownFor($galleries, false);
 
@@ -138,6 +138,7 @@ SQL, ['viewerId' => strtolower($viewerId)]);
         $album = GallerySource::Album->value;
         // D3 on read: a result the owner was edited out of shows no photo of theirs, not even as the cover
         $ownersOwn = ResultPhotosVisibility::sqlEditableBy('pst', ':ownerId');
+        $sharedWith = self::sqlSharedWith();
 
         $query = <<<SQL
 SELECT
@@ -148,6 +149,7 @@ SELECT
     g.hidden_by_moderators_at IS NOT NULL AS hidden_by_moderators,
     g.link_stopped_at IS NOT NULL AS link_stopped,
     (SELECT COUNT(*) FROM gallery_item gi WHERE gi.gallery_id = g.id) AS items,
+    {$sharedWith} AS shared_with,
     (
         SELECT pst.finished_puzzle_photo
         FROM gallery_item gi
@@ -177,6 +179,7 @@ SQL;
          *     hidden_by_moderators: bool,
          *     link_stopped: bool,
          *     items: int|string,
+         *     shared_with: null|int,
          *     cover_path: null|string,
          *     contains_asked: int|string,
          * }> $rows
@@ -199,6 +202,7 @@ SQL;
                 linkStopped: $row['link_stopped'] && $visibility === GalleryVisibility::OnlyMe,
                 items: (int) $row['items'],
                 coverPath: $row['cover_path'],
+                sharedWith: $row['shared_with'],
                 containsAsked: (int) $row['contains_asked'],
             );
         }, $rows);
@@ -208,8 +212,10 @@ SQL;
      * @param array<string, null|string> $parameters
      * @return list<SharedGalleryOverview>
      */
-    private function overviews(string $from, array $parameters): array
+    private function overviews(string $from, array $parameters, bool $ownersView): array
     {
+        $sharedWith = $ownersView ? self::sqlSharedWith() : 'CAST(NULL AS BIGINT)';
+
         $query = <<<SQL
 SELECT
     g.id,
@@ -221,7 +227,8 @@ SELECT
     owner.code AS owner_code,
     owner.avatar AS owner_avatar,
     facts.photos,
-    facts.cover_path
+    facts.cover_path,
+    {$sharedWith} AS shared_with
 {$from}
 SQL;
 
@@ -237,6 +244,7 @@ SQL;
          *     owner_avatar: null|string,
          *     photos: int|string,
          *     cover_path: null|string,
+         *     shared_with: null|int,
          * }> $rows
          */
         $rows = $this->database->fetchAllAssociative($query, [
@@ -255,7 +263,19 @@ SQL;
             ownerAvatar: $row['owner_avatar'],
             coverPath: $row['cover_path'],
             photos: (int) $row['photos'],
+            sharedWith: $row['shared_with'],
         ), $rows);
+    }
+
+    /**
+     * How many people album `g` is shown to, as its owner reads it ("Shared with 3", the number of `gallery_sharing`) - null
+     * unless it is "Only people I choose". For the owner's own lists only: nobody else is told that there are others.
+     */
+    private static function sqlSharedWith(): string
+    {
+        $chosen = GalleryVisibility::Chosen->value;
+
+        return "CASE WHEN g.visibility = '{$chosen}' THEN (SELECT COUNT(*) FROM gallery_viewer WHERE gallery_viewer.gallery_id = g.id) END";
     }
 
     /**

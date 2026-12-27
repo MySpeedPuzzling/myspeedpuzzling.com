@@ -159,7 +159,7 @@ something:
 - **Only words:** still one list, so who may see, write to or ask whom is as before. Addresses, code and the API say
   "favorite". A split into two lists would be a task of its own.
 
-### Who can see it (`whos`, 27 December, being built)
+### Who can see it (`whos`, 27 December, live)
 
 - **What:** Everybody / Only people I choose / Only me, for a player's own collections and lists: where it is chosen, under the
   title of the page and in the library. The question above the choices is "Who can see it?".
@@ -168,7 +168,9 @@ something:
 - **Turned down:** Public / Chosen people / Private: shorter, but "private" does not say whether people you chose can see it.
 - **One order** (ours): from narrow to wide, Only me first, Everybody last. What is chosen beforehand did not change.
 - **Galleries** keep the two choices only they have, "On my profile" and "Anyone with the link"; "Chosen people" there became
-  "Only people I choose".
+  "Only people I choose". On the owner's gallery cards it reads "Shared with 3", as in the library: three lines in German and
+  French became one or two, and the number says more. Without anybody "Shared with nobody yet", not the library's "Choose people…": there
+  it is a link, here a label, and a label tells how it is. Only the owner sees it.
 - **On somebody else's page** these words never stand, "I" would be the wrong person: a chosen viewer reads "Shared with you",
   everybody else "This list is private".
 - **Keep their own words:** an organization's collection ("Only the team"), an event's list. The API says public / shared / private.

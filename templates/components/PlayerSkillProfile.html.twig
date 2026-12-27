@@ -47,19 +47,25 @@
             {% endif %}
             #}
         {% elseif progress is not empty %}
-            {# No skill tier yet: how far they are #}
+            {# No skill tier yet: how far they are. Enough puzzles and still none: it is computed every 15 minutes, the number is
+               counted right now #}
+            {% set own = logged_user.profile.playerId == playerId %}
             {% set body %}
                 {% for pc, data in progress %}
                     <div class="{{ not loop.last ? 'mb-2 pb-2 border-bottom' : '' }}">
                         <div class="fw-medium mb-1">{{ 'pieces_count'|trans({ '%count%': pc })|raw }}</div>
 
+                        {% if data.qualifying_puzzles >= minQualifyingPuzzles %}
+                            <p class="standing-words" data-testid="skill-tier-soon">{{ (own ? 'recap_progress.competition.skill_soon' : 'puzzle_intelligence.skill.tier_soon')|trans }}</p>
+                        {% else %}
                         {{ include('_progress.html.twig', {
                             name: 'puzzle_intelligence.skill.progress_qualifying'|trans({'%count%': minSolversPerPuzzle}),
                             number: data.qualifying_puzzles ~ ' / ' ~ minQualifyingPuzzles,
                             percent: data.qualifying_puzzles / minQualifyingPuzzles * 100,
-                            you: logged_user.profile.playerId == playerId,
+                            you: own,
                             class: 'fs-sm',
                         }, with_context = false) }}
+                        {% endif %}
                     </div>
                 {% endfor %}
             {% endset %}

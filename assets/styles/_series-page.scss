@@ -137,6 +137,39 @@ a.ev-next-title {
     gap: .25rem;
 }
 
+// On a phone the ⋯ stands beside the label and the title only and the logo under the date: the place, the time and the rest
+// take the whole width
+@include media-breakpoint-down(lg) {
+    .ev-next {
+        grid-template-rows: auto 1fr;
+        grid-template-areas:
+            "leaf main main"
+            "logo main main"
+            "actions actions actions";
+    }
+
+    .ev-next-side {
+        display: contents;
+
+        > .ev-row-logo {
+            grid-area: logo;
+            align-self: start;
+            justify-self: center;
+            margin-top: .5rem;
+        }
+
+        > .ev-row-actions {
+            grid-row: 1;
+            grid-column: 3;
+            align-self: start;
+        }
+    }
+
+    .ev-next:has(> .ev-next-side > .ev-row-actions) :is(.ev-next-label, .ev-next-title) {
+        margin-right: 3rem;
+    }
+}
+
 .ev-next-actions {
     grid-area: actions;
     display: flex;

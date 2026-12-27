@@ -289,9 +289,13 @@ final class SeriesPageUiTest extends WebTestCase
 
         $next = $crawler->filter('[data-series-next]');
         self::assertSame('Season One · Sprint 3', trim($next->filter('.ev-next-title')->text()));
-        self::assertSame('Live now', trim($next->filter('.label-pill.ev-when-live')->text()));
-        self::assertSame('live now', trim($crawler->filter('[data-series-fact="next"]')->text()));
+        self::assertSame('Live now', trim($next->filter('h2#series-next-title .label-pill.ev-when-live')->text()));
+        self::assertCount(1, $next->filter('.label-pill'), '"Live now" alone, no "Next" beside it');
+        self::assertCount(0, $next->filter('.ev-next-when'));
         self::assertCount(1, $crawler->filter('.ev-detail-facts .live-dot'), 'the header says Live too');
+        self::assertCount(1, $crawler->filter('[data-series-facts]'), 'control');
+        self::assertCount(1, $crawler->filter('.ev-series-side dl'), 'control');
+        self::assertDoesNotMatchRegularExpression('/live now|Next/i', $crawler->filter('[data-series-facts]')->text() . $crawler->filter('.ev-series-side dl')->text(), 'the card and the header say it, nothing else');
     }
 
     public function testSeveralPastYearsGetYearChipsAndALineForTheRest(): void

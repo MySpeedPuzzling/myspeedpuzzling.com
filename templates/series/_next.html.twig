@@ -1,9 +1,9 @@
 {#
     The series page's Next card (owner: workstream A, docs/features/events-page/detail-pages.md "Series page"): the first
-    live session, else the first upcoming one - never a long span. A white card: leaf, the label "Next" (the section's H2), the
-    session's name linking its page (a session: `#round-<id>`), place or Online with the start time in the event's zone
-    (online: the visitor's own time after it, filled in the browser), the countdown - none beyond 30 days: the leaf has
-    the day, and the year stands after the place when it is not this one -, the tags, then "I'm going!" / "✓ You're
+    live session, else the first upcoming one - never a long span. A white card: leaf, the label "Next", or "Live now" alone
+    while it runs (the section's H2), the session's name linking its page (a session: `#round-<id>`), place or Online with
+    the start time in the event's zone (online: the visitor's own time after it, filled in the browser), the countdown -
+    none beyond 30 days: the leaf has the day, and the year stands after the place when it is not this one -, the tags, then "I'm going!" / "✓ You're
     going!" / "Registration" or "✓ Registered" and the external "Registration ↗".
     No attendance statement on this page: page.next.isGoing and registrationStep come from the viewer's rows.
     Variables: page (SeriesPage)
@@ -15,7 +15,7 @@
     <section class="ev-next" aria-labelledby="series-next-title" data-series-edition="{{ next.competitionId }}" data-series-next>
         {{ include('event_parts/_date_leaf.html.twig', {leaf: row.leaf}) }}
         <div class="ev-next-main">
-            <h2 class="ev-next-label" id="series-next-title">{{ include('_label.html.twig', {kind: 'you', label: 'series_page.next'|trans}, with_context = false) }}</h2>
+            <h2 class="ev-next-label" id="series-next-title">{{ row.when.live|default(false) ? include('event_parts/_when.html.twig', {when: row.when}) : include('_label.html.twig', {kind: 'you', label: 'series_page.next'|trans}, with_context = false) }}</h2>
             {% if row.leaf.from %}
                 <span class="visually-hidden">
                     {{- row.leaf.from|events_date('yMMMMEEEEd') -}}
@@ -34,7 +34,7 @@
                 {%- if not row.when and row.leaf.from and row.leaf.from|date('Y', false) != now()|date('Y') %}<span class="ev-next-year">{{ row.leaf.from|events_date('y') }}</span>{% endif -%}
                 {%- if row.time %}{{ include('event_parts/_event_time.html.twig', {time: row.time, online: row.place.isOnline}) }}{% endif -%}
             </div>
-            {% if row.when %}
+            {% if row.when and not row.when.live %}
                 <p class="ev-next-when">{{ include('event_parts/_when.html.twig', {when: row.when}) }}</p>
             {% endif %}
             {#- "✓ You're going!" is the button below - not a second time as a tag -#}

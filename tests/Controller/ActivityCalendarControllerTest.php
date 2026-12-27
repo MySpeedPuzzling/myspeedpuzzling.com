@@ -125,4 +125,31 @@ final class ActivityCalendarControllerTest extends WebTestCase
         self::assertSame('No puzzles in the calendar on this day.', $calendar->render()->crawler()->filter('[data-testid="calendar-day-empty"]')->text());
         self::assertSame('No puzzles in the calendar this month.', $calendar->render()->crawler()->filter('[data-testid="calendar-month-empty"]')->text());
     }
+
+    /**
+     * A month without a puzzle is one line under the month switch: no empty grid, no zeros, no empty chart
+     */
+    public function testAMonthWithoutAPuzzleIsOneLine(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_WITH_STRIPE, 'year' => 2016, 'month' => 2], $browser);
+        $parts = '.activity-calendar-grid, .activity-calendar-dot, .activity-calendar-heat-cell, canvas';
+
+        $empty = $calendar->render()->crawler();
+        self::assertCount(1, $empty->filter('[data-testid="calendar-month-empty"]'));
+        self::assertCount(0, $empty->filter($parts));
+        self::assertCount(2, $empty->filter('[data-live-action-param="prevMonth"], [data-live-action-param="nextMonth"]'), 'the way out');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)'
+            . " VALUES (:id, :player, :puzzle, 3600, '2016-01-10 12:00', '2016-01-10 12:00', true, false, false, false, 1, 'solo')",
+            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_500_01],
+        );
+        $full = $calendar->call('prevMonth')->render()->crawler();
+        self::assertCount(0, $full->filter('[data-testid="calendar-month-empty"]'));
+        self::assertCount(1, $full->filter('.activity-calendar-grid'));
+        self::assertCount(7, $full->filter('.activity-calendar-heat-cell'));
+        self::assertCount(1, $full->filter('canvas'));
+    }
 }

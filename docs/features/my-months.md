@@ -13,7 +13,8 @@ goes, the row "Calendar" stays. Why it is so, and what was turned down: `docs/de
   then "Show more", 50 at a time, the same at every width. The heading has the full number. The grid is what it was. A chosen day
   takes the list's place, with all its rows; its × brings the month back.
 - While the block stands, the own profile has no row "Calendar"; without months the row is there. Others always read the row.
-- No months for a player with no solve or only one. An empty month has the line "No puzzles in the calendar this month." and no list.
+- No months for a player with no solve or only one. An empty month has the line "No puzzles in the calendar this month."
+  and the month switch: no grid, no streak, no weekdays, no chart (without a membership the locked card stays).
 
 ## The number is the rows
 

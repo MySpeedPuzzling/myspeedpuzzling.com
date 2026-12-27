@@ -27,6 +27,8 @@ readonly final class SharedGalleryOverview
         /** The cover finish's cover photo this viewer is shown - null when they are shown none */
         public null|string $coverPath,
         public int $photos,
+        /** For the owner alone: the people an "Only people I choose" album is shown to. Anybody else: null, never read */
+        public null|int $sharedWith,
     ) {
     }
 }

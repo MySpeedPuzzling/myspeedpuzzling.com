@@ -5185,6 +5185,7 @@ puzzle_intelligence:
         improvement_title: "Tu Mejora"
         progress_title: "Calificación para el nivel de habilidad"
         progress_qualifying: "Puzzles resueltos por al menos %count% otros puzzleros"
+        tier_soon: "El nivel de habilidad aparecerá en menos de 15 minutos"
         ranking_opted_out: "Has optado por no participar en el seguimiento de habilidad."
         private_profile_explanation: "Los niveles de habilidad no están disponibles para perfiles privados. Tus datos de resolución aún ayudan a calificar la dificultad de puzzles, pero las clasificaciones requieren un perfil público para mantener el sistema justo."
         tiers:
@@ -10765,7 +10766,6 @@ participants_sheet_people:
     "about": "Sobre la serie"
     "editions": "Ediciones"
     "since": "Desde"
-    "next": "Próxima"
     "following_note": "Verás la próxima fecha de esta serie en «Tus eventos», en la página de eventos."
 "event_rounds":
   "title": "Rondas"
@@ -21955,6 +21955,7 @@ gallery:
         only_me: "Solo yo"
         link: "Cualquiera con el enlace"
         chosen: "Solo las personas que yo elija"
+        chosen_nobody: "Aún sin compartir"
         profile: "En mi perfil"
     visibility_hint:
         link: "No aparece en tu perfil ni en las búsquedas."

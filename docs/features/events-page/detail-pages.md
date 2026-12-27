@@ -150,9 +150,10 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 - **Row text**: the edition's name and the session's round name ("Season One · Sprint 3"), else the edition name;
   under it the place (in person) and the start time in the event's zone - one line of facts; a time that does not fit
   beside a long address goes to the next line as a whole; tags as on the events page.
-- **Next card**: the first live session, else the first upcoming one. A white card: leaf, label "Next", title, place or Online and
+- **Next card**: the first live session, else the first upcoming one. A white card: leaf, label "Next" (while it runs "Live now" alone), title, place or Online and
   the time, the countdown (none beyond 30 days: the leaf has the day, the year stands after the place when it is not this one), "I'm going" / "✓ You're going" / the registration state
-  and "Registration ↗". It links the edition page (a session: `#round-<id>`).
+  and "Registration ↗". It links the edition page (a session: `#round-<id>`). Under 992 px the place and the time take the
+  full width: the ⋯ stands beside the title only, the logo under the leaf.
 - **Ongoing**: spans over 31 days their rounds do not define, while they run (the events page rule) - never "Live",
   never the Next card.
 - **Date not set**: editions with neither a date nor a round, listed last with "Date not set", as today.
@@ -160,10 +161,10 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   with the **Results** tag per session. Year chips switch the year in place; the newest year shows 5 lines and
   "Show 9 more", the last line of the card (`_show_rest.html.twig`). Without JavaScript every year is shown under its own heading.
 - **Facts**: editions (every edition, the undated ones too - the events page's directory count), since (the first
-  dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), "live now" while a session runs, how often - **about every week /
+  dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), how often - **about every week /
   about twice a month / about once a month** from the median gap of the last 8 session starts (at least 3 sessions;
   otherwise nothing is said).
-- **Side column** (from 992 px): "About" (editions, how often, since, "Live now", website by its host, place or Online) and, for a
+- **Side column** (from 992 px): "About" (editions, how often, since, website by its host, place or Online) and, for a
   follower, "You get the next date of this series under “Your events” on the events page."
 - **Page sections** (organiser-written) stay, below the upcoming agenda and above the past.
 - **Rounds on rows and lines** (every series page): the category pills of a session's rounds when the series has two
@@ -395,7 +396,7 @@ Where the build differs from the text above (details in the plan's "Foundation d
 
 - **Zone names** are ICU's localised generic names on both sides ("22:00 Eastern Time", "Central European Time"), not
   "New York Time" / "Czechia Time"; hours are two-digit ("04:00"), 24 h in every locale.
-- **No "how often"** fact on the series page (Answers 3) - facts are editions, since, coming, live now.
+- **No "how often"** fact on the series page (Answers 3) - facts are editions, since, coming ("Live now" stands in the header and on the Next card).
 - **JSON-LD** lives in two partials, `event_parts/_event_json_ld.html.twig` (event and edition page) and
   `event_parts/_series_json_ld.html.twig`. The `Event` is emitted for a publicly visible page whose timeline has a start
   (`RoundsTimeline::$start`/`$end`, date-only); with two or more sessions it adds a `subEvent` per session named

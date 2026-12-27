@@ -104,6 +104,19 @@ final class FeedAssemblerTest extends TestCase
         self::assertSame(FeedMoment::PersonalBest, $guest[0]->moment);
     }
 
+    public function testASessionOfOnePuzzleSaysTheViewersOwnTimeToo(): void
+    {
+        $other = '018d0000-0000-0000-0000-0000000000d1';
+        $sets = new FeedViewerSets(['italy' => 2472, 'other' => 3000]);
+        $again = [self::row(30, $other, 'italy'), self::row(20, $other, 'italy'), self::row(10, $other, 'italy')];
+
+        self::assertSame(['viewer_seconds' => 2472], FeedAssembler::viewerSecondsOfSession($again, self::VIEWER, $sets));
+        self::assertSame([], FeedAssembler::viewerSecondsOfSession($again, null, $sets));
+        // Two puzzles have no one time to compare; a session the viewer took part in is their own
+        self::assertSame([], FeedAssembler::viewerSecondsOfSession([...$again, self::row(5, $other, 'other')], self::VIEWER, $sets));
+        self::assertSame([], FeedAssembler::viewerSecondsOfSession([...$again, self::row(5, $other, 'italy', with: self::VIEWER)], self::VIEWER, $sets));
+    }
+
     public function testTheSeenMarkerSitsWhereTheViewerLeftOff(): void
     {
         $assembler = new FeedAssembler();

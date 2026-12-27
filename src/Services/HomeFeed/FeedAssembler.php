@@ -96,6 +96,28 @@ final class FeedAssembler
     }
 
     /**
+     * The same for a player's session of one puzzle only (FeedCard::isOnePuzzleAgain()); none on a session of several, and
+     * none when the viewer took part in one of them
+     *
+     * @param list<FeedRow> $rows
+     * @return array<string, int>
+     */
+    public static function viewerSecondsOfSession(array $rows, null|string $viewerId, FeedViewerSets $sets): array
+    {
+        if ($viewerId === null || count(FeedCard::byPuzzle($rows)) !== 1) {
+            return [];
+        }
+
+        foreach ($rows as $row) {
+            if ($row->involves($viewerId)) {
+                return [];
+            }
+        }
+
+        return self::viewerSecondsOf($rows[0], $viewerId, $sets);
+    }
+
+    /**
      * The weight that counts for this viewer: a switched-off kind's facts make no card of their own, a shown photo
      * earns a card (decided at read time - photos can be made public or hidden later)
      */

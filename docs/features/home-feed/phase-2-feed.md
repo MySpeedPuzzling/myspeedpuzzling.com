@@ -1582,7 +1582,8 @@ row (`_row.html.twig` with `times`) with "×N" after the name and the times unde
   never a lazy frame. `result()` is its fastest result: the row opens it and shows its applause and comments, read in the
   page's two statements for finishes, never summed.
 - **Names:** the pair or team only when the same people did every one, else the player alone (`sessionPeople()`).
-- **Tests:** `FeedAssemblerTest`, `HomeFeedGroupSocialTest::testOnePuzzleFinishedAgainAndAgainIsOneRowWithItsTimes`.
+- **"You 00:22:30"** as on a finish of somebody else (`FeedAssembler::viewerSecondsOfSession()`).
+- **Tests:** `FeedAssemblerTest`, `HomeFeedCanaryTest` (a private or blocked partner), `HomeFeedGroupSocialTest::testOnePuzzleFinishedAgainAndAgainIsOneRowWithItsTimes`.
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

@@ -32,7 +32,7 @@ extension SceneController: UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = tabBarController
+        window?.rootViewController = RootController(content: tabBarController)
         window?.makeKeyAndVisible()
         if let window {
             launchCover.show(in: window)
@@ -52,6 +52,7 @@ extension SceneController: UIWindowSceneDelegate {
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
         PushNotifications.shared.tabBarController = tabBarController
         RevealedPage.tabBarController = tabBarController
+        PurchaseIntentRouter.shared.tabBarController = tabBarController
 
         // Back online: the page in front tries again by itself; a tab shown again (or the app back in front) while the
         // phone is online: so does its page if it shows "No connection" (ConnectionReturn)

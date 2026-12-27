@@ -309,6 +309,13 @@ html:where(.dim-as-before) .bottom-edge {
     mask: linear-gradient(transparent, transparent);
 }
 
+// While they are there they say the colour, and the page's own edge would only be seen: a line in full white over a window that
+// still fades, or over a card that is dimmed. Hidden from people the same way; without the boxes it stays as it is
+body:has(> .window-strips) .bottom-edge {
+    -webkit-mask: linear-gradient(transparent, transparent);
+    mask: linear-gradient(transparent, transparent);
+}
+
 .window-strips::part(top) {
     top: -8px;
 }

@@ -1334,7 +1334,9 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
   real dim (its colour and `opacity`), so a window needs no line of its own: a new kind of sheet from the bottom
   goes into `SHEET_DIMS`. Dims and windows are laid in the order they lie on the screen: a window over a card dims the card there too.
 - **The box:** 14 px high, 8 px of it outside the page, in a popover of its own, shown after the last `<dialog>` or ⋯ list that
-  opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`.
+  opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
+  there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window
+  fades or a card under it is dimmed.
 - **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
   the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
   page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).

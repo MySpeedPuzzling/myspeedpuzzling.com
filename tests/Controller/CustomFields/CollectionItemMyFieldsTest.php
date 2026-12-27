@@ -99,7 +99,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="your-copy-no-my-fields"]'));
         // One quiet line: only the owner sees these fields, never the collection's page
         self::assertStringContainsString('Only you see these fields', $block->text());
-        self::assertStringContainsString('not even when the collection is public', $block->text());
+        self::assertStringContainsString('not even when everybody can see the collection', $block->text());
         self::assertCount(5, $block->filter('[data-custom-field]'));
         self::assertSame('top shelf', $block->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame('12.5', $block->filter('input[name="my_fields[' . $price . ']"]')->attr('value'));

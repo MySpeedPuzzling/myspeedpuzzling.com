@@ -12,7 +12,7 @@
             attr: {'data-turbo': 'false'}
         }) }}
 
-        {{ form_row(form.visibility, {help: 'solved_puzzles.form.visibility_help'}) }}
+        {{ form_row(form.visibility) }}
 
         {{ include('form/_end.html.twig', {main: 'solved_puzzles.edit.submit'|trans, cancel: {attributes: {'data-bs-dismiss': 'modal'}}, form: form}, with_context: false) }}
 

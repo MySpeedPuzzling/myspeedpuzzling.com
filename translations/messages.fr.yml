@@ -40,10 +40,6 @@
   "notifications_finishes": "Notifications, puzzles terminés récemment"
 "navigation":
   "home": "Accueil"
-"form":
-  "visibility": "Visibilité"
-  "visibility_public": "Publique"
-  "visibility_private": "Privée"
 "footer":
   "created_with_love": "Créé avec amour pour les puzzles et le code par %simona% et %jan%"
   "tagline": "MySpeedPuzzling est la plus grande plateforme de speed puzzling au monde et un tracker de temps de puzzle."
@@ -3793,8 +3789,7 @@ competition_referees:
     "relax": "%count%× relax"
   "add_puzzle": "Ajouter puzzle à la collection"
   "moving_from": "Déplacement depuis %collection%"
-  "private": "Privée"
-  "change_to_public_hint": "Changer en publique pour partager"
+  "change_to_public_hint": "Choisissez « Tout le monde » pour la partager"
   "add_puzzle_here":
     "button": "Ajouter un puzzle"
   "add_puzzle_form":
@@ -3829,7 +3824,6 @@ competition_referees:
     "submit": "Enregistrer les modifications"
     "title": "Modifier la collection %name%"
   "edit_system":
-    "info": "Vous pouvez uniquement modifier la visibilité de votre Collection de Puzzles. Le nom et la description ne peuvent pas être modifiés."
     "meta":
       "title": "Modifier la collection de puzzles"
     "submit": "Enregistrer les modifications"
@@ -3849,7 +3843,7 @@ competition_referees:
     "puzzle_added": "Le puzzle a été ajouté à la collection avec succès."
     "puzzle_removed": "Le puzzle a été retiré de la collection."
     "collection_unavailable": "Cette collection n'est plus disponible — elle a peut-être été supprimée."
-    "system_updated": "La visibilité de la collection de puzzles a été mise à jour avec succès."
+    "system_updated": "La collection de puzzles a été mise à jour avec succès."
     "updated": "La collection a été mise à jour avec succès."
     "puzzle_moved": "Le puzzle a été déplacé dans la collection avec succès."
   "form":
@@ -3857,11 +3851,11 @@ competition_referees:
     "default_help": "Présélectionnée chaque fois que vous ajoutez un puzzle à une collection. Sans collection par défaut, c'est Collection de Puzzles."
     "description": "Description"
     "name": "Nom"
-    "visibility_help": "Les collections publiques sont visibles par tous les utilisateurs, les privées seulement par vous."
     "type": "Qu'y a-t-il dedans ?"
     "icon": "Icône"
     "color": "Couleur"
     "who_sees": "Qui peut la voir ?"
+    "who_sees_list": "Qui peut la voir ?"
     "visibility":
       "private": "Moi seulement"
       "shared": "Seulement les personnes que je choisis"
@@ -3893,7 +3887,6 @@ competition_referees:
     "message": "%name% ne la montre pas aux autres."
     "to_profile": "Voir le profil"
   "private_collection": "Cette collection est privée"
-  "public": "Publique"
   "remove": "Retirer"
   "remove_from": "Retirer de %collection%"
   remove_confirm: "Retirer de %collection% ? Votre commentaire, le nombre d'exemplaires et les photos de votre exemplaire y disparaissent aussi."
@@ -3909,9 +3902,6 @@ competition_referees:
   "in_your_collection": "Dans votre collection"
   "title": "Bibliothèque de puzzles"
   "title_other": "Bibliothèque de puzzles de %name%"
-  "visibility":
-    "private": "Privée"
-    "public": "Publique"
   type:
     "owned":
       "name": "Mes puzzles"
@@ -3977,13 +3967,11 @@ competition_referees:
   "description": "Puzzles dans votre collection que vous n'avez pas encore résolus"
   "edit":
     "meta":
-      "title": "Modifier la visibilité des puzzles non résolus"
+      "title": "Modifier les puzzles non résolus"
     "submit": "Enregistrer les modifications"
-    "title": "Modifier la visibilité des puzzles non résolus"
+    "title": "Modifier les puzzles non résolus"
   "flash":
-    "updated": "La visibilité des puzzles non résolus a été mise à jour avec succès."
-  "form":
-    "visibility_help": "La liste publique des puzzles non résolus est visible par tous les utilisateurs, la liste privée uniquement par vous."
+    "updated": "La liste des puzzles non résolus a été mise à jour avec succès."
   "meta":
     "title": "Puzzles non résolus"
   "name": "Puzzles non résolus"
@@ -3998,16 +3986,15 @@ competition_referees:
   "title_other": "Liste de souhaits de %name%"
   "description": "Puzzles que vous souhaitez obtenir"
   "edit":
-    "title": "Modifier la visibilité de la liste de souhaits"
+    "title": "Modifier la liste de souhaits"
     "meta":
-      "title": "Modifier la visibilité de la liste de souhaits"
+      "title": "Modifier la liste de souhaits"
     "submit": "Enregistrer les modifications"
   "form":
-    "visibility_help": "La liste de souhaits publique est visible par tous les utilisateurs, la liste privée uniquement par vous."
     "remove_on_add": "Retirer automatiquement de la liste de souhaits"
     "remove_on_add_help": "Si coché, ce puzzle sera automatiquement retiré de votre liste de souhaits lorsque vous l'ajoutez à une collection, ajoutez un temps de résolution ou l'empruntez."
   "flash":
-    "updated": "La visibilité de la liste de souhaits a été mise à jour avec succès."
+    "updated": "La liste de souhaits a été mise à jour avec succès."
     "added": "Le puzzle a été ajouté à votre liste de souhaits."
     "removed": "Le puzzle a été retiré de votre liste de souhaits."
     "login_required": "Vous devez être connecté pour gérer votre liste de souhaits."
@@ -4273,14 +4260,12 @@ competition_referees:
   "title_other": "Puzzles Résolus de %name%"
   "description": "Tous les puzzles que vous avez complétés"
   "edit":
-    "title": "Modifier la visibilité des puzzles résolus"
+    "title": "Modifier les puzzles résolus"
     "meta":
-      "title": "Modifier la visibilité des puzzles résolus"
+      "title": "Modifier les puzzles résolus"
     "submit": "Enregistrer les modifications"
-  "form":
-    "visibility_help": "La liste publique des puzzles résolus est visible par tous, la liste privée uniquement par vous."
   "flash":
-    "updated": "La visibilité des puzzles résolus a été mise à jour avec succès."
+    "updated": "La liste des puzzles résolus a été mise à jour avec succès."
   "private": "Cette liste de puzzles résolus est privée"
 "image_editor":
   "title": "Modifier l'image"
@@ -10983,9 +10968,9 @@ collection_sharing:
     add_submit: "Ajouter"
     add_title: "Ajouter des personnes"
     added: "Ajouté à la liste."
-    change_visibility: "Changer la visibilité"
+    change_visibility: "Changer qui la voit"
     choose_people: "Choisir des personnes…"
-    form_help: "Seulement les personnes que je choisis : vous les choisissez après l'enregistrement, et personne d'autre ne voit la collection."
+    form_help: "Vous choisissez les personnes après l'enregistrement."
     intro: "Seuls vous et les personnes de cette liste voyez cette collection. Personne n'est prévenu quand vous ajoutez quelqu'un - les personnes ajoutées la trouvent dans votre bibliothèque de puzzles."
     limit_note: "Une collection peut être partagée avec %limit% personnes au maximum."
     limit_reached: "Cette collection est partagée avec %limit% personnes, le maximum possible. Retirez quelqu'un pour en ajouter une autre."
@@ -11001,11 +10986,10 @@ collection_sharing:
     shared_with_you: "Partagée avec vous"
     short_title: "Qui peut la voir"
     status:
-        private: "Cette collection est actuellement privée, vous seul la voyez donc. Les personnes ci-dessous la verront dès que vous choisirez « Seulement les personnes que je choisis »."
-        public: "Cette collection est actuellement publique, tout le monde la voit donc. Choisissez « Seulement les personnes que je choisis » pour ne la montrer qu'aux personnes ci-dessous."
+        private: "Pour l'instant, personne d'autre que vous ne voit cette collection. Les personnes ci-dessous la verront dès que vous choisirez « Seulement les personnes que je choisis »."
+        public: "Pour l'instant, tout le monde voit cette collection. Choisissez « Seulement les personnes que je choisis » pour ne la montrer qu'aux personnes ci-dessous."
     suggestions: "Personnes que vous suivez :"
     title: "Qui peut voir « %name% »"
-    visibility_shared: "Seulement les personnes que je choisis"
     with_you:
         intro: "Les collections que d'autres joueurs ont choisi de vous montrer."
         title: "Partagées avec vous"
@@ -14900,7 +14884,7 @@ my_fields:
         edit: "Modifier"
         fill: "Remplir"
     collection_item:
-        private_note: "Ces champs ne sont visibles que par vous. Ils n’apparaissent jamais sur la page de votre collection, même quand la collection est publique."
+        private_note: "Ces champs ne sont visibles que par vous. Ils n’apparaissent jamais sur la page de votre collection, même quand tout le monde voit la collection."
         none: "Envie de noter autre chose sur votre exemplaire - son état, son prix, où il est rangé ? Ajoutez vos propres champs ; vous seul(e) les verrez."
         saved: "Enregistré."
         not_saved: "Votre commentaire est enregistré. Vos propres champs n’ont pas pu être enregistrés - réessayez."
@@ -21919,10 +21903,9 @@ gallery:
     visibility:
         only_me: "Moi seulement"
         link: "Toute personne ayant le lien"
-        chosen: "Personnes choisies"
+        chosen: "Seulement les personnes que je choisis"
         profile: "Sur mon profil"
     visibility_hint:
-        only_me: "Une galerie privée."
         link: "Ni sur votre profil, ni dans la recherche."
         chosen: "Les joueurs que vous choisissez, comme pour une collection partagée."
         profile: "Affichée avec votre rangée de photos."
@@ -21931,7 +21914,7 @@ gallery:
         edit_title: "Modifier la galerie"
         title: "Titre"
         description: "Description"
-        visibility: "Qui peut la voir"
+        visibility: "Qui peut la voir ?"
         create: "Créer la galerie"
         save: "Enregistrer"
         with_results: "{1}1 puzzle terminé y sera ajouté.|[0,Inf[%count% puzzles terminés y seront ajoutés."
@@ -22073,7 +22056,7 @@ gallery_sharing:
     native_title: "Qui la voit"
     intro: "Seuls vous et les personnes de cette liste voyez cette galerie. Personne n’est prévenu quand vous l’ajoutez : on la trouve dans Mes galeries, sous « Partagé avec vous », et sur votre profil."
     status:
-        other: "La galerie est actuellement « %visibility% ». Les personnes ci-dessous la verront quand vous choisirez « Personnes choisies »."
+        other: "La galerie est actuellement « %visibility% ». Les personnes ci-dessous la verront quand vous choisirez « Seulement les personnes que je choisis »."
     switch: "La montrer seulement à elles"
     private_profile: "Votre profil est privé. Les personnes ici n’ouvrent cette galerie que si elles sont aussi sur la liste de qui peut voir votre profil."
     add_help: "Cherchez par nom ou code de joueur. Personne n’est prévenu."

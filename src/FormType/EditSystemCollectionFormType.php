@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\FormData\EditSystemCollectionFormData;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -25,16 +25,14 @@ final class EditSystemCollectionFormType extends AbstractType
             CollectionFormType::addLook($builder);
         }
 
-        $builder->add('visibility', ChoiceType::class, [
-            'label' => 'form.visibility',
+        $builder->add('visibility', EnumType::class, [
+            'class' => CollectionVisibility::class,
+            'label' => 'collections.form.who_sees',
             'required' => true,
             'expanded' => true,
             'big_marks' => true,
-            'choices' => [
-                'collections.form.visibility.public' => CollectionVisibility::Public,
-                'collections.form.visibility.private' => CollectionVisibility::Private,
-                'collections.form.visibility.shared' => CollectionVisibility::Shared,
-            ],
+            'choices' => CollectionVisibility::choices(),
+            'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);
     }
 

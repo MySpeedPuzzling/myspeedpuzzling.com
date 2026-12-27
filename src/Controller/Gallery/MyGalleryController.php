@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * The owner's page of an album (docs/features/galleries.md §6.1 `my_gallery`, §6.2 `manage`): every item - those not
  * shown to others greyed with the reason (GalleryItemState) -, drag to arrange, the cover, Remove, Add photos, the
  * sharing card (Share by link / the link with Share and Copy / Stop / Reset / Use the old link again, the private
- * warning; G3: Chosen people → `gallery_sharing`, On my profile, the readiness line with "Show them"), Edit and Delete.
+ * warning; G3: Only people I choose → `gallery_sharing`, On my profile, the readiness line with "Show them"), Edit and Delete.
  * Keyed by the gallery id, never the token (D15); only its owner opens it - an admin passes GalleryAccess::canView() by
  * id, never canEdit(). `?prompt=1` (after sharing it or adding finishes only the owner sees) opens "Show these photos
  * to others?" at once (§4.1).

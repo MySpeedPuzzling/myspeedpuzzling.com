@@ -17,4 +17,23 @@ enum CollectionVisibility: string
     case Public = 'public';
     case Private = 'private';
     case Shared = 'shared';
+
+    /**
+     * The order in which a form offers them, everywhere the same: from narrow to wide.
+     *
+     * @return list<self>
+     */
+    public static function choices(): array
+    {
+        return [self::Private, self::Shared, self::Public];
+    }
+
+    /**
+     * Everybody / Only people I choose / Only me - the one set of words for the owner's collections and lists, where it
+     * is chosen, under the page's title and in the library. An organization's collection has its own words.
+     */
+    public function translationKey(): string
+    {
+        return 'collections.form.visibility.' . $this->value;
+    }
 }

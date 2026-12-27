@@ -16,7 +16,7 @@
         <a href="{{ kind.url }}" class="library-name stretched-link">{# A break after the slash of "Sell/Swap" in a narrow tile #}{{ list.name|e|replace({'/': '/<wbr>'})|raw }}</a>
         <span class="library-meta">
             {% if isOwnProfile %}
-                {% set visibility = ('collections.visibility.' ~ (list.isPublic ? 'public' : 'private'))|trans %}
+                {% set visibility = ('collections.form.visibility.' ~ (list.isPublic ? 'public' : 'private'))|trans %}
                 <span title="{{ visibility }}">{% if list.isPublic %}{{ own_icon('public', 'line', 'bi') }}{% else %}{{ own_icon('hidden', 'line', 'bi') }}{% endif %}</span><span class="visually-hidden">{{ visibility }}, </span>
             {% endif %}
             {% if list.isLendBorrowList %}

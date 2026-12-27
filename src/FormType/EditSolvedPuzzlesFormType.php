@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\FormType;
 use SpeedPuzzling\Web\FormData\EditSolvedPuzzlesFormData;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -21,15 +21,14 @@ final class EditSolvedPuzzlesFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->add('visibility', ChoiceType::class, [
-            'label' => 'form.visibility',
+        $builder->add('visibility', EnumType::class, [
+            'class' => CollectionVisibility::class,
+            'label' => 'collections.form.who_sees_list',
             'required' => true,
             'expanded' => true,
             'big_marks' => true,
-            'choices' => [
-                'form.visibility_public' => CollectionVisibility::Public,
-                'form.visibility_private' => CollectionVisibility::Private,
-            ],
+            'choices' => [CollectionVisibility::Private, CollectionVisibility::Public],
+            'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);
     }
 

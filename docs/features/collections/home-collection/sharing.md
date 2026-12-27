@@ -77,7 +77,7 @@ by the owner") only while her Solved puzzles list is public to everybody - a sha
 ## UI
 
 - **"Who can see <collection>"** - `collection_sharing` (`/{_locale}/who-can-see-collection/{collectionId|main}`, all 6 locales): status line
-  (shared / public / private with a "Change visibility" link), private-profile warning, the player-search picker,
+  (shared / public / private with a "Change who sees it" link), private-profile warning, the player-search picker,
   favourites as one-tap chips (`collection_sharing_add`, CSRF `collection-sharing`), the list with avatars and Remove
   (`collection_sharing_remove`), an empty state, the cap message. A chosen person private to the owner (found by
   their exact code) is a masked row - "Hidden Puzzler" + code, no name, picture, country or profile link
@@ -86,7 +86,7 @@ by the owner") only while her Solved puzzles list is public to everybody - a sha
   membership (like the collection itself); the main collection is everybody's; removing never needs one.
 - Reached from the visibility field ("Choose people…" under the select on the edit pages and modals), the "Shared with
   N" pill on the owner's collection page, and the owner's library card. Saving "Only people I choose" with nobody
-  chosen yet (or from the sharing page's "Change visibility") lands on the sharing page.
+  chosen yet (or from the sharing page's "Change who sees it") lands on the sharing page.
 - Viewer side: "Shared with you" label on the collection page and the owner's library cards; a compact "Shared with
   you" section on the viewer's own library (owner avatar, collection name, count) - only when there is any. Not
   session-cached: a cached list would keep showing a revoked or blocked collection; the statement is an index lookup

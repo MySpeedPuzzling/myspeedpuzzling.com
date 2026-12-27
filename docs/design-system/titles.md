@@ -12,8 +12,8 @@ The rules: "The Page Title Rule", "The Plain Heading Rule". Why: [decisions](dec
   first, the rest behind ⋯. Where the words do not fit, the last button becomes round.
 - **One more button** may stand in the title's own line on a phone (`beside`), when it leads to the reader's own things and a row of its
   own would only push the list down: "Manage my offers" on the marketplace.
-- **What else belongs to the name** is small: a state (BETA, New, Default) right after it (`state`), facts (whose, how many, Private /
-  Public) on one line under it (`facts`, `.facts-line`); where it wraps, no dot is left alone.
+- **What else belongs to the name** is small: a state (BETA, New, Default) right after it (`state`), facts (whose, how many, Only me /
+  Everybody) on one line under it (`facts`, `.facts-line`); where it wraps, no dot is left alone.
 - **A sentence or two under it** is `class="page-intro"`: the size of normal words, never Bootstrap's `.lead`, at most about 65 characters
   in a line.
 

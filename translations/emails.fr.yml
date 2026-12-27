@@ -595,7 +595,7 @@ borrow_request:
     how_to_answer: "Répondez pour chaque puzzle : oui, vous ne l'avez plus, ou pas cette fois. Un oui ouvre un chat pour convenir de l'échange."
     answer: "Répondre"
     no_addresses: "Nous ne partageons jamais les adresses e-mail : vous répondez directement dans MySpeedPuzzling."
-    opt_out: "Vous recevez cet e-mail car votre collection de puzzles est publique. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
+    opt_out: "Vous recevez cet e-mail car d'autres personnes peuvent voir votre collection de puzzles. <a href=\"%settingsUrl%\">Paramètres e-mail</a> · <a href=\"%unsubscribeUrl%\">Ne plus recevoir ces e-mails</a>"
 listing_request:
     subject: "{1}%buyer% demande un puzzle de votre liste vente/échange|[0,Inf[%buyer% demande %count% puzzles de votre liste vente/échange"
     preheader: "Répondez d’un geste par puzzle sur MySpeedPuzzling."

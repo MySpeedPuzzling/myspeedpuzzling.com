@@ -19,7 +19,7 @@
                 value: choice.vars.value,
                 checked: choice.vars.checked,
                 words: ('gallery.visibility.' ~ choice.vars.value)|trans,
-                help: ('gallery.visibility_hint.' ~ choice.vars.value)|trans,
+                help: choice.vars.value == 'only_me' ? null : ('gallery.visibility_hint.' ~ choice.vars.value)|trans,
             }, with_context: false) }}
             {% do choice.setRendered %}
         {% endfor %}

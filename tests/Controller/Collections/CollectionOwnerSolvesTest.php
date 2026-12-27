@@ -135,7 +135,7 @@ final class CollectionOwnerSolvesTest extends WebTestCase
 
     /**
      * The way she actually goes (her Solved puzzles list is private by default): "Show others which ones you solved"
-     * opens the list's setting in the modal, saving "Public" brings her back to the collection, where "Share the
+     * opens the list's setting in the modal, saving "Everybody" brings her back to the collection, where "Share the
      * solved ones" is now offered.
      */
     public function testTheOwnerMakesHerSolvedListPublicFromTheCollectionAndComesBackToShareIt(): void
@@ -150,7 +150,7 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $form = $modal->filter('form')->form();
         self::assertStringContainsString('return=' . self::PAGE, (string) $modal->filter('form')->attr('action'));
-        $form['edit_solved_puzzles_form[visibility]'] = '0'; // Public
+        $form['edit_solved_puzzles_form[visibility]'] = 'public';
         $browser->submit($form);
 
         self::assertResponseRedirects(self::PAGE);
@@ -162,7 +162,7 @@ final class CollectionOwnerSolvesTest extends WebTestCase
         $this->database()->executeStatement("UPDATE player SET solved_puzzles_visibility = 'private' WHERE id = :id", ['id' => self::OWNER]);
         $modal = $browser->request('GET', '/en/edit-solved-puzzles/' . self::OWNER . '?return=https://evil.example/x', server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         $form = $modal->filter('form')->form();
-        $form['edit_solved_puzzles_form[visibility]'] = '0'; // Public
+        $form['edit_solved_puzzles_form[visibility]'] = 'public';
         $browser->submit($form);
         self::assertResponseRedirects('/en/puzzle-library/' . self::OWNER);
     }

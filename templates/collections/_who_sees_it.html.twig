@@ -6,8 +6,9 @@
 {%- else -%}
 <a href="{{ edit_path }}" data-turbo="true" data-turbo-frame="modal-frame" data-testid="collection-visibility"{% if visibility == 'private' %} title="{{ 'collections.change_to_public_hint'|trans }}"{% endif %}>
 {%- endif %}
-    {%- if visibility == 'shared' -%}{{ own_icon('shared', 'line', 'bi me-1') }}{{ 'collection_sharing.visibility_shared'|trans }}
-    {%- elseif visibility == 'public' -%}{{ own_icon('public', 'line', 'bi me-1') }}{{ 'collections.public'|trans }}
-    {%- else -%}{{ own_icon('hidden', 'line', 'bi me-1') }}{{ 'collections.private'|trans }}
+    {%- if visibility == 'shared' -%}{{ own_icon('shared', 'line', 'bi me-1') -}}
+    {%- elseif visibility == 'public' -%}{{ own_icon('public', 'line', 'bi me-1') -}}
+    {%- else -%}{{ own_icon('hidden', 'line', 'bi me-1') -}}
     {%- endif -%}
+    {{- ('collections.form.visibility.' ~ visibility)|trans }}
 {%- if edit_path is null -%}</span>{%- else -%}</a>{%- endif %}

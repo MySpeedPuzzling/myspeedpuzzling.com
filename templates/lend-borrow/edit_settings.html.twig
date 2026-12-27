@@ -18,7 +18,7 @@
                 <div class="card-body">
                     {{ form_start(form) }}
 
-                    {{ form_row(form.visibility, {help: 'collections.form.visibility_help'}) }}
+                    {{ form_row(form.visibility) }}
 
                     {{ include('form/_end.html.twig', {main: 'lend_borrow.edit_settings.submit'|trans, cancel: {href: cancelUrl}, form: form}, with_context: false) }}
 

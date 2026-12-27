@@ -359,14 +359,11 @@ final class PuzzleAddFormType extends AbstractType
 
         $builder->add('collectionVisibility', EnumType::class, [
             'class' => CollectionVisibility::class,
-            'label' => 'form.visibility',
+            'choices' => CollectionVisibility::choices(),
+            'label' => 'collections.form.who_sees',
             'required' => false,
             'empty_data' => CollectionVisibility::Private->value,
-            'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
-                CollectionVisibility::Private => 'form.visibility_private',
-                CollectionVisibility::Public => 'form.visibility_public',
-                CollectionVisibility::Shared => 'collection_sharing.visibility_shared',
-            },
+            'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);
 
         $builder->add('collectionComment', TextareaType::class, [

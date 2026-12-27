@@ -114,6 +114,39 @@ only when the app's theme stops being light.
   a dark or white flash.
 - An older app has none of this. The site stays light there and shows no switch, because the app never said it can.
 
+## The contract between page and shell (proposal, nothing built)
+
+Names become final when the first 1.4.0 build goes to testers; then `NativeContractTest` pins them.
+
+| Who says it | How | What |
+|---|---|---|
+| The shell: "I can do this" | bridge component `appearance` in its user agent, as with every other native feature | the site turns dark and shows the switch only then (`native_bridge_component('appearance')`), never by the version number |
+| The page: its look | event `connect` of that component, on every visit, also Back and a kept copy | `setting`: `auto`, `light` or `dark` (the player's choice) and `page`: `light` on a page that stays light, else empty |
+| The address: "light on purpose" | path configuration property `look: "light"` | known before the page is asked for; versions without the component ignore it |
+
+**Which look a screen has**, first match wins:
+
+1. The address has `look: "light"`, or its page said `page: light` → light.
+2. The page has loaded and said nothing → light.
+3. Otherwise the setting: `light`, `dark`, or with `auto` the phone's own.
+
+While a page is still loading, rule 2 does not count yet: the shell keeps the ground of the look it expects, from the setting it
+stored last. A dark app then never blinks white between two dark pages, and an online event page starts light at once.
+
+The shell stores the setting, not the look, so `auto` follows the phone also at the next launch. It tells the web view the same
+look, so the page's own `prefers-color-scheme` and the bars cannot disagree.
+
+Open points:
+
+- **Pages already loaded in the other tabs** when the setting changes: the website turns them (as it does for a sign-in), the
+  shell repaints the bars once.
+- **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
+  as it is in front.
+- **A guest, or a player on two phones:** is the choice kept per phone or on the account? Per phone is simpler and is known
+  before the first page. For the design session and Jan.
+- Which addresses get `look: "light"`: the pages with `links-as-before` in `base.html.twig`, `live_results/_layout.html.twig` and
+  `online_broadcast_seat/page.html.twig`. The list has to come from the same place as that class, with a test that keeps both equal.
+
 ## Order
 
 1. Jan's pick, colours as names with a light and a dark value (design session).

@@ -64,6 +64,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
+### The puzzle's card (27 December, built, nothing opens it yet)
+
+- **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
+  round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
+- **The problem:** to put a puzzle on the wishlist or to see my time on it, people leave the list and lose their place.
+- **Why this one:** Jan wanted one card for every list. It takes the parts of the player's card and of the puzzle page's switches, so
+  nothing new has to be learned. My box stands first, because my own things come first (1).
+- **The time that counts leads:** a pair's verified time stands before a faster one of mine that waits for verification, and the
+  waiting one stands under it with its words, never hidden.
+- **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
+- **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills. The price: one line
+  alone in the high box, in the middle, where the picture is still secret and nothing is predicted.
+- **The words under the heart and the collection do not change** ("Wishlist", not "On wishlist"): the ring, the full icon and the
+  weight say it. Reason: ours, four places in a row on a small phone have no room for longer words.
+
 ### A sign that the prediction opens (`ptap`, 27 December, live)
 
 - **What:** the small info sign in the corner of the prediction, only where a tap opens what it rests on. It is part of the one button

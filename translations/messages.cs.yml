@@ -26666,6 +26666,20 @@ puzzle_toggles:
     owned_already: "Už ho máš ve sbírce."
     borrowed_already: "Máš ho půjčené."
 
+# The puzzle's card (docs/features/puzzle-card.md)
+puzzle_card:
+    title: "Karta puzzle"
+    meta_title: "%name% – karta puzzle"
+    unavailable: "Karta tohoto puzzle není k dispozici."
+    best: "Tvůj nejlepší čas"
+    best_pair: "Tvůj nejlepší čas ve dvou"
+    best_team: "Tvůj nejlepší čas v týmu"
+    solved_times: "složeno %count%×"
+    no_time_yet: "Složeno %count%×, zatím bez času"
+    likely_for_members: "Tvůj pravděpodobný čas, pro členy"
+    fastest_pair: "Nejrychlejší dvojice"
+    fastest_team: "Nejrychlejší tým"
+
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:
     solved:

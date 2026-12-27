@@ -1,0 +1,268 @@
+// The puzzle's card (templates/puzzle/_card.html.twig, docs/features/puzzle-card.md). Its frame, name, numbers, circles and
+// buttons are the player's card's (players/_card.scss) and the puzzle page's switches (_puzzle-page-head.scss); here is what
+// only a puzzle has. Every part has one height whatever stands in it: the card opens before its content comes.
+
+$puzzle-card-narrow: '(max-width: 350px)';
+$puzzle-card-line: rgba($primary, .28);
+
+.puzzle-card-head {
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+}
+
+// The whole picture, never cut
+.puzzle-card-picture {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 66px;
+
+    img {
+        width: auto;
+        height: auto;
+        max-width: 72px;
+        max-height: 66px;
+        border-radius: 3px;
+        box-shadow: $shadow-picture;
+    }
+
+    &.is-empty {
+        border-radius: 6px;
+        background: $gray-200;
+        color: $gray-600;
+        font-size: 28px;
+        line-height: 1;
+    }
+}
+
+.puzzle-card-title {
+    font-size: 1.125rem;
+    line-height: 1.22;
+    @include long-name-wraps;
+
+    &.is-long {
+        font-size: 1rem;
+    }
+}
+
+.puzzle-card-facts {
+    display: block;
+}
+
+.puzzle-card-difficulty {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    height: 19px;
+    color: $gray-900;
+}
+
+// What the puzzle is to the viewer
+.puzzle-card-box {
+    height: 62px;
+    margin-bottom: .875rem;
+    padding: 0 .75rem;
+    border-radius: 8px;
+    background: $gray-200;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.35;
+
+    &.is-own {
+        background: $primary-tint;
+        box-shadow: $bar-coral;
+    }
+
+    &.has-two-lines {
+        height: 94px;
+    }
+
+    @media #{$puzzle-card-narrow} {
+        padding: 0 .625rem;
+    }
+}
+
+.puzzle-card-box-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .625rem;
+    // Alone in the box it stands in the middle of it
+    height: 100%;
+
+    &:not(:last-child) {
+        height: 59px;
+    }
+}
+
+.puzzle-card-box-words {
+    min-width: 0;
+
+    > * {
+        display: block;
+    }
+}
+
+.puzzle-card-box-title {
+    color: $gray-900;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+}
+
+.puzzle-card-box-words > .puzzle-card-box-with {
+    display: flex;
+}
+
+.puzzle-card-box-state,
+.puzzle-card-box-high,
+.puzzle-card-box-lock,
+.puzzle-card-box-words > .puzzle-card-box-state,
+.puzzle-card-box-words > .puzzle-card-box-lock {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+
+    .own-icon {
+        flex: none;
+        font-size: 15px;
+        line-height: 1;
+    }
+}
+
+.puzzle-card-box-lock {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+
+    // As high as a finger
+    &::before {
+        position: absolute;
+        inset: -13px 0;
+        content: "";
+    }
+
+    &:hover {
+        color: $gray-900;
+    }
+}
+
+.puzzle-card-box-time {
+    flex: none;
+    color: $gray-900;
+    font-size: 1.3125rem;
+    font-weight: $font-weight-medium;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+
+    &.is-likely {
+        color: $success-ink;
+        font-size: 1.1875rem;
+    }
+
+    @media #{$puzzle-card-narrow} {
+        font-size: 1.1875rem;
+    }
+}
+
+.puzzle-card-box-next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    height: 35px;
+    border-top: 1px solid $puzzle-card-line;
+    color: $gray-900;
+    white-space: nowrap;
+
+    .range-chip {
+        font-size: .875rem;
+        line-height: 21px;
+    }
+
+    .puzzle-card-box-state,
+    .puzzle-card-box-lock {
+        color: $gray-700;
+    }
+
+    .puzzle-card-box-state .own-icon {
+        @media #{$puzzle-card-narrow} {
+            display: none;
+        }
+    }
+}
+
+.puzzle-card-box-high {
+    color: $success-ink;
+    font-weight: $font-weight-medium;
+}
+
+.puzzle-card-box-waiting-time {
+    font-variant-numeric: tabular-nums;
+}
+
+// Nobody has a time yet: as high as the three numbers
+.puzzle-card-numbers.is-empty {
+    display: grid;
+    place-items: center;
+    min-height: 3.5rem;
+    margin: 0 0 .875rem;
+    padding: .25rem .75rem;
+    border-radius: $card-border-radius;
+    background: $gray-200;
+    text-align: center;
+}
+
+// Four places, always: the first two are drawn anew by a stream (puzzle/_card_switches.html.twig)
+.puzzle-card-toggles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: .25rem;
+    margin-bottom: .875rem;
+
+    form {
+        min-width: 0;
+    }
+
+    .is-nothing {
+        color: $text-soft;
+
+        .own-icon {
+            opacity: .55;
+        }
+    }
+}
+
+.puzzle-card-switches {
+    display: contents;
+}
+
+.puzzle-card-buttons {
+    flex-wrap: nowrap;
+    gap: .5rem;
+
+    > * {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .players-card-action {
+        font-weight: $font-weight-medium;
+
+        .own-icon {
+            font-size: 17px;
+            color: $primary-ink;
+        }
+
+        @media #{$puzzle-card-narrow} {
+            padding-inline: .625rem;
+            font-size: .875rem;
+
+            .own-icon {
+                display: none;
+            }
+        }
+    }
+}

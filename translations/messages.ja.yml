@@ -26658,6 +26658,20 @@ puzzle_toggles:
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
 
+# The puzzle's card (docs/features/puzzle-card.md)
+puzzle_card:
+    title: "パズルカード"
+    meta_title: "%name% – パズルカード"
+    unavailable: "このパズルのカードは表示できません。"
+    best: "自己ベスト"
+    best_pair: "ペアでのベスト"
+    best_team: "チームでのベスト"
+    solved_times: "完成 %count%回"
+    no_time_yet: "完成 %count%回、タイムはまだありません"
+    likely_for_members: "あなたの予測タイム（メンバー向け）"
+    fastest_pair: "最速ペア"
+    fastest_team: "最速チーム"
+
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:
     solved:

@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Value;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Results\PersonalEstimate;
+use SpeedPuzzling\Web\Results\PuzzleCardTimes;
+use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\EstimateBasis;
+use SpeedPuzzling\Web\Value\PuzzleCardBox;
+use SpeedPuzzling\Web\Value\PuzzleCardBoxLead;
+use SpeedPuzzling\Web\Value\PuzzleCardBoxSecondLine;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
+
+/**
+ * What the viewer's box on the puzzle's card says in every case (docs/features/puzzle-card.md "Your box").
+ */
+final class PuzzleCardBoxTest extends TestCase
+{
+    private const int SOLO = 3000;
+    private const int UNBOXED = 3100;
+    private const int PAIR = 2000;
+    private const int TEAM = 1500;
+    private const int SOLO_WAITING = 900;
+    private const int GROUP_WAITING = 800;
+
+    /**
+     * @param list<string> $results
+     */
+    #[DataProvider('provideCases')]
+    public function testWhatTheBoxSays(
+        array $results,
+        string $viewer,
+        null|string $estimate,
+        PuzzleCardBoxLead $lead,
+        null|int $seconds,
+        null|PuzzleCardBoxSecondLine $secondLine,
+        bool $twoLines,
+    ): void {
+        $box = PuzzleCardBox::decide(self::times($results), $viewer !== 'free', $viewer === 'member, predictions off', self::estimate($estimate));
+
+        self::assertSame($lead, $box->lead);
+        self::assertSame($seconds, $box->seconds);
+        self::assertSame($secondLine, $box->secondLine);
+        self::assertSame($twoLines, $box->hasTwoLines);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string, null|string, PuzzleCardBoxLead, null|int, null|PuzzleCardBoxSecondLine, bool}>
+     */
+    public static function provideCases(): iterable
+    {
+        yield 'own time, a better next try' => [['solo'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::NextTry, true];
+        yield 'own time, the bar is high' => [['solo'], 'member', 'slower', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::BarHigh, true];
+        yield 'own time, the picture still secret' => [['solo'], 'member', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, true];
+        yield 'own time, an estimate that is not from own solves' => [['solo'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::SOLO, null, true];
+        yield 'own time, free' => [['solo'], 'free', null, PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::ForMembers, true];
+        yield 'own time, predictions off' => [['solo'], 'member, predictions off', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
+        yield 'own time leads before a pair and one that waits' => [['solo', 'pair', 'solo waits'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::NextTry, true];
+        yield 'only without the picture' => [['unboxed'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::UNBOXED, null, false];
+        yield 'only without the picture, free' => [['unboxed'], 'free', null, PuzzleCardBoxLead::OwnBest, self::UNBOXED, null, false];
+        yield 'a pair' => [['pair'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
+        yield 'a team' => [['team'], 'free', null, PuzzleCardBoxLead::TeamBest, self::TEAM, null, false];
+        yield 'a pair stands before a faster team' => [['pair', 'team'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
+        yield 'a pair counts, the own time waits' => [['pair', 'solo waits'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
+        yield 'the same without a membership' => [['pair', 'solo waits'], 'free', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
+        yield 'the same with the predictions off' => [['team', 'solo waits'], 'member, predictions off', null, PuzzleCardBoxLead::TeamBest, self::TEAM, PuzzleCardBoxSecondLine::Waiting, true];
+        yield 'a pair counts, another one waits' => [['pair', 'pair waits'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
+        yield 'only a time that waits' => [['solo waits'], 'member', null, PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, null, false];
+        yield 'only a pair time that waits' => [['pair waits'], 'free', null, PuzzleCardBoxLead::Waiting, self::GROUP_WAITING, null, false];
+        yield 'both wait, the own one is said' => [['solo waits', 'pair waits'], 'member', null, PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, null, false];
+        yield 'solved without a time' => [['no time'], 'member', 'first try', PuzzleCardBoxLead::Likely, null, null, false];
+        yield 'solved without a time, free' => [['no time'], 'free', null, PuzzleCardBoxLead::ForMembers, null, null, false];
+        yield 'not solved' => [[], 'member', 'first try', PuzzleCardBoxLead::Likely, null, null, false];
+        yield 'not solved, no pace yet' => [[], 'member', 'community', PuzzleCardBoxLead::Community, null, null, false];
+        yield 'not solved, nothing to say' => [[], 'member', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
+        yield 'not solved, free' => [[], 'free', null, PuzzleCardBoxLead::ForMembers, null, null, false];
+        yield 'not solved, predictions off' => [[], 'member, predictions off', null, PuzzleCardBoxLead::NoEstimate, null, null, false];
+    }
+
+    /**
+     * Whatever mix of results, membership and estimate comes: the height is the one the list said, a second line only
+     * stands in the high box, nothing of an estimate reaches somebody who may not see it, and none is asked for in vain.
+     */
+    public function testEveryMixKeepsTheHeightAndTheLocks(): void
+    {
+        $kinds = ['solo', 'unboxed', 'pair', 'team', 'solo waits', 'pair waits', 'no time'];
+
+        for ($mix = 0; $mix < 2 ** count($kinds); $mix++) {
+            $results = array_values(array_filter($kinds, static fn (int $bit): bool => ($mix & (1 << $bit)) !== 0, ARRAY_FILTER_USE_KEY));
+            $times = self::times($results);
+
+            foreach (['member', 'free', 'member, predictions off'] as $viewer) {
+                foreach (['better', 'slower', 'first try', 'community', null] as $estimate) {
+                    $case = sprintf('%s; %s; %s', implode(', ', $results), $viewer, $estimate ?? 'no estimate');
+                    $maySee = $viewer === 'member';
+                    $box = PuzzleCardBox::decide($times, $viewer !== 'free', $viewer === 'member, predictions off', self::estimate($estimate));
+
+                    self::assertSame($times->lines->areTwo($viewer === 'member, predictions off'), $box->hasTwoLines, $case);
+                    self::assertTrue($box->secondLine === null || $box->hasTwoLines, $case);
+                    self::assertTrue($box->estimate === null || $maySee, $case);
+                    self::assertTrue($box->estimate === null || PuzzleCardBox::usesEstimate($times), $case);
+                    self::assertSame($times->hasTime(), $box->lead->isOwnTime(), $case);
+                    self::assertSame($times->hasTime(), $box->seconds !== null, $case);
+                    self::assertSame($box->secondLine === PuzzleCardBoxSecondLine::Waiting, $box->waitingSeconds !== null, $case);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $results
+     */
+    private static function times(array $results): PuzzleCardTimes
+    {
+        $has = array_fill_keys($results, true);
+
+        return new PuzzleCardTimes(
+            solveCount: count($results),
+            bestSoloSeconds: match (true) {
+                isset($has['solo']) => self::SOLO,
+                isset($has['unboxed']) => self::UNBOXED,
+                default => null,
+            },
+            bestPairSeconds: isset($has['pair']) ? self::PAIR : null,
+            bestTeamSeconds: isset($has['team']) ? self::TEAM : null,
+            waitingSoloSeconds: isset($has['solo waits']) ? self::SOLO_WAITING : null,
+            waitingGroupSeconds: isset($has['pair waits']) ? self::GROUP_WAITING : null,
+            lines: PuzzleCardLines::of(array_filter([
+                PuzzleCardLines::SOLO => isset($has['solo']),
+                PuzzleCardLines::SOLO_UNBOXED => isset($has['unboxed']),
+                PuzzleCardLines::SOLO_WAITING => isset($has['solo waits']),
+                PuzzleCardLines::GROUP => isset($has['pair']) || isset($has['team']),
+                PuzzleCardLines::GROUP_WAITING => isset($has['pair waits']),
+            ])),
+        );
+    }
+
+    private static function estimate(null|string $kind): null|PersonalEstimate
+    {
+        return match ($kind) {
+            null => null,
+            'community' => new PersonalEstimate('p', 500, EstimateBasis::Community, null, 7, null, false, communitySeconds: 3470, communityPlayers: 312),
+            'first try' => self::prediction(EstimateBasis::Measured, 3300, null),
+            'better' => self::prediction(EstimateBasis::YourSolves, 2400, self::SOLO),
+            'slower' => self::prediction(EstimateBasis::YourSolves, 3900, self::SOLO),
+            default => throw new \LogicException($kind),
+        };
+    }
+
+    private static function prediction(EstimateBasis $basis, int $seconds, null|int $best): PersonalEstimate
+    {
+        return new PersonalEstimate('p', 500, $basis, new TimePredictionResult($seconds, $seconds - 200, $seconds + 200, 1.0), 12, DifficultyTier::Average, false, bestSeconds: $best);
+    }
+}

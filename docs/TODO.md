@@ -584,7 +584,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Once App Analytics has data: `APP_STORE_PROVIDER_TOKEN` (App Store Connect → App Analytics → Campaigns)
 - [ ] 28 days after launch: is "Before and after the app" filled, do the numbers make sense?
 
-## Dark theme (tester idea, Jan 2026-12-12)
+## Dark theme (tester idea, Jan 2026-12-12; in the apps from 1.4.0, Jan 2026-12-27)
 
 - [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
 
@@ -2716,7 +2716,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       Android build is out.
 - [x] iPhone app: the tab bar is easier to see for people with impaired sight - a coral border around the active tab and a
       whiter bar (Jan's pick 2026-12-15, for 1.1.0: [native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar
-      look"; since 1.3.1 for whoever has Increase Contrast or Reduce Transparency on). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
+      look"; since 1.4.0 for whoever has Increase Contrast or Reduce Transparency on). Asked for by Carine; the answer (MSP #661) names the version, no further mail promised.
 - [ ] iPhone app, iOS 26.1 with Reduce Motion: the selected tab's coral is missing for up to four frames when the page under the
       bar jumps from dark to white during a tap ([native-chrome.md](features/mobile-apps/native-chrome.md) "Tab bar look";
       iOS 27.2 does not do it). Also there: a look at the bar on a real iPhone, and with VoiceOver's own voice.
@@ -2787,7 +2787,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       scan; a code no puzzle has can go to an existing puzzle without one). Promised to #M7ZVXH (MSP #761, follow-up
       F397).
 - [x] Android widgets after the beta feedback (GitHub #1179, part 3): "Puzzlers I follow" fills a tall widget instead of
-      leaving white space under 4 rows (app 1.3.1). Promised to an Android beta tester (MSP #764, follow-up F398).
+      leaving white space under 4 rows (app 1.4.0). Promised to an Android beta tester (MSP #764, follow-up F398).
 - [ ] The rest of that promise (GitHub #1179, part 3; MSP #764, F398): a larger widget builds on what the smaller one
       shows, and a stopwatch shortcut that starts with scanning the puzzle.
 

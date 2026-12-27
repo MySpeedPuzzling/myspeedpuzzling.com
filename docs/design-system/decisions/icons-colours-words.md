@@ -89,7 +89,7 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
-### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.3.1)
+### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.4.0)
 
 - **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the
   bar. The picture on Me has a coral ring when it is selected.

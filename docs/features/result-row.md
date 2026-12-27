@@ -95,7 +95,7 @@ the same field: `attributes` for their script or GET form, `scan_button` where t
 A few results in a narrow place are the row of the puzzle lists at every width, never the table: `.result-rows.result-rows-small`
 (`_puzzle-row.scss`) around `.puzzle-row.puzzle-row-small`, the time in `.puzzle-row-time` at the end of the name's line.
 
-- The chosen day of the calendar (`components/ActivityCalendar.html.twig`): Solo / Pair / Team with the dot of the month's legend,
+- The solves of the calendar's month and of its chosen day (`activity_calendar/_solve.html.twig`, `my-months.md`): in the month also the date, Solo / Pair / Team with the dot of the month's legend,
   the pills, the pencil beside the row. A tap opens the result.
 - "Hidden for now" (`hidden_results/_profile_block.html.twig`): its actions under the row, nothing is a link.
 

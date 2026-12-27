@@ -341,6 +341,9 @@
 @import "notification-settings";
 @import "settings";
 
+// "My months" of the own profile (templates/activity_calendar/_my_months.html.twig)
+@import "my-months";
+
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "native-app";
 

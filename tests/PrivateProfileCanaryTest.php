@@ -1118,6 +1118,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The list of a month under her pair partner's Calendar (docs/features/my-months.md): the pair's solve is a row in it,
+     * and it says nothing of who was the other half - neither to a stranger nor to the friend
+     */
+    public function testHerPartnersCalendarListsThePairsSolveWithoutHer(): void
+    {
+        $browser = self::createClient();
+        $solvedOn = self::getContainer()->get(Connection::class)->fetchOne("SELECT to_char(finished_at, 'YYYY-MM') FROM puzzle_solving_time WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::assertIsString($solvedOn);
+        [$year, $month] = explode('-', $solvedOn);
+        $url = '/en/activity-calendar/' . PlayerFixture::PLAYER_REGULAR . '?year=' . $year . '&month=' . (int) $month;
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $this->get($browser, $url);
+            $list = $browser->getCrawler()->filter('[data-testid="calendar-month-solves"]')->outerHtml();
+            self::assertStringContainsString(PuzzleSolvingTimeFixture::TIME_12, $list, 'No canary: the pair\'s solve is not listed.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $list);
+            self::assertStringNotContainsString(self::OWNER, $list);
+        }
+    }
+
+    /**
      * Result photos (docs/features/result-photos.md §4): her pair partner switched "Show to others" on for their pair's
      * photos - a result with a member masked for the viewer shows none of them, so a stranger gets neither the photos
      * (the stored paths) nor her id on the result detail and her partner's pair results; the friend sees the photos

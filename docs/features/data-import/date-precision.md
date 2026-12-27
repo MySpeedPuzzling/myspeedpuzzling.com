@@ -130,7 +130,8 @@ result is a result** - unaffected. What needs a real day leaves a result without
 
 | Reader | Decision |
 |---|---|
-| Activity calendar: days, the month's totals, weekday bars, the list of a picked day - `GetPlayerActivityCalendar`, `ActivityCalendar::loadSelectedDaySolvings()` | **Left out** (`finished_at_precision IS NULL`) |
+| Activity calendar: days, the month's totals, weekday bars, the list of a picked day - `GetPlayerActivityCalendar`, `ActivityCalendar::resultsOfSelectedDay()` | **Left out** (`finished_at_precision IS NULL`) |
+| The Calendar's list of a month and "My months" - `GetPlayerMonths` (docs/features/my-months.md) | A month is in its month, "in December" instead of a day; a **year is left out** |
 | Streaks - calendar (`activeDaysInMonth`), achievements (`GetPlayerStatsSnapshot::allTimeLongestStreakDays()`, `AchievementReplayState::addDay()`), statistics page (`PerCategoryStatistics::$activeDays`), digest (`PlayerPeriodActivityReader`) | **Left out** |
 | Time spent per day (statistics page) - `PerCategoryStatistics` | **Left out** of the per-day sums; in every total |
 | Weekend Puzzler - `GetPlayerStatsSnapshot`, `AchievementFirstMetDates` (`exact_day`) | **Left out** - a weekday of an invented day is a lie |

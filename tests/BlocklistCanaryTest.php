@@ -1596,7 +1596,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->request('GET', '/en/result/' . $timeId);
         self::assertResponseStatusCodeSame(404);
         // The profile and the results it is in are not there for the blocker either
-        foreach (['/en/player-profile/', '/en/player-results/'] as $page) {
+        foreach (['/en/player-profile/', '/en/player-results/', '/en/activity-calendar/'] as $page) {
             $browser->request('GET', $page . self::BLOCKED);
             self::assertResponseStatusCodeSame(404, $page);
         }

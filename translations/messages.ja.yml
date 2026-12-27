@@ -7411,6 +7411,12 @@ official_results:
   "prev_month": "前の月"
   "next_month": "次の月"
   "no_activity_this_month": "この月のカレンダーにはパズルがありません。"
+  "solves": "%count%回完成"
+  "month_solves": "%month%、%count%回完成"
+  "in_month": "{1}1月|{2}2月|{3}3月|{4}4月|{5}5月|{6}6月|{7}7月|{8}8月|{9}9月|{10}10月|{11}11月|[0,Inf[12月"
+  "my_months":
+    "title": "月ごとの記録"
+    "all": "すべての月"
   "no_solvings_on_day": "この日のカレンダーにはパズルがありません。"
   "clear_selection": "選択を解除"
   "first_attempt_marker": "初回挑戦"

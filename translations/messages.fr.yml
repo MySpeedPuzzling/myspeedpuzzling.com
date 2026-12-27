@@ -26672,6 +26672,21 @@ puzzle_toggles:
     owned_already: "Il est déjà dans votre collection."
     borrowed_already: "Vous l’avez emprunté."
 
+# The puzzle's card (docs/features/puzzle-card.md)
+puzzle_card:
+    title: "Carte du puzzle"
+    meta_title: "%name% – carte du puzzle"
+    unavailable: "La carte de ce puzzle n’est pas disponible."
+    best: "Record personnel"
+    best_pair: "Record en duo"
+    best_team: "Record en équipe"
+    solved: "Résolu"
+    solved_times: "résolu %count%×"
+    no_time_yet: "Résolu %count%×, sans temps"
+    likely_for_members: "Temps probable, pour les membres"
+    fastest_pair: "Duo le plus rapide"
+    fastest_team: "Équipe la plus rapide"
+
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:
     solved:

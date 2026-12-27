@@ -35,7 +35,8 @@ final class PuzzleTogglesTest extends WebTestCase
     private const string PAGE = '/en/puzzle/' . self::PUZZLE;
     private const string ADD = '/en/collections/' . self::PUZZLE . '/add-at-once';
     private const string REMOVE = '/en/collections/' . self::PUZZLE . '/remove-at-once';
-    private const string WISH = '[data-puzzle-toggle="wish"]';
+    // The page's own four; a stream carries the heart of the puzzle's card as well (PuzzleCardControllerTest)
+    private const string WISH = '.puzzle-status-toggles [data-puzzle-toggle="wish"]';
     private const string COLLECTION = '[data-puzzle-toggle="collection"]';
     private const array STREAM = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'];
 

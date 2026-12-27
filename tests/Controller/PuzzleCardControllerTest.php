@@ -1,0 +1,462 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\PuzzleRedirect;
+use SpeedPuzzling\Web\Events\PuzzleSolved;
+use SpeedPuzzling\Web\MessageHandler\RecalculatePuzzleStatisticsOnSolvingTimeChange;
+use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Tests\ComparisonSeeding;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The puzzle's card (docs/features/puzzle-card.md). What "Your box" says in every case: PuzzleCardBoxTest.
+ */
+final class PuzzleCardControllerTest extends WebTestCase
+{
+    use ComparisonSeeding;
+    use QueryCountAssertions;
+
+    private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const string FREE = PlayerFixture::PLAYER_REGULAR;
+    private const string STREAM = 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml';
+
+    public function testAGuestGetsThePuzzleItsNumbersAndOneWay(): void
+    {
+        $browser = self::createClient();
+        $puzzle = $this->puzzle('A quiet harbour');
+        $solver = $this->seedPlayer('Fast Fiona');
+        $this->solo($solver, $puzzle, 1800);
+        $this->solo($this->seedPlayer('Slow Sam'), $puzzle, 3600);
+        $this->countNumbers($puzzle);
+
+        $card = $this->card($browser, $puzzle);
+
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringStartsWith('<turbo-frame id="puzzle-card">', trim($content));
+        self::assertStringNotContainsString('<html', $content);
+        self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
+
+        $name = $card->filter('#puzzle-card-name a[data-turbo-frame="_top"]');
+        self::assertSame('A quiet harbour', trim($name->text()));
+        self::assertSame('/en/puzzle/' . $puzzle, $name->attr('href'));
+        self::assertSame(['Fastest', 'Median', 'Solved'], self::texts($card, '.puzzle-card-numbers dt'));
+        self::assertSame(['00:30:00', '00:45:00', '2×'], self::texts($card, '.puzzle-card-numbers dd'));
+
+        self::assertCount(0, $card->filter('.puzzle-card-box, .puzzle-card-toggles, .puzzle-card-difficulty'));
+        self::assertSame(['Open the puzzle'], self::texts($card, '.puzzle-card-buttons a'));
+        self::assertStringNotContainsString('Fiona', $content, 'Numbers only, nobody is named');
+    }
+
+    public function testADirectVisitIsANoindexPageWithThePuzzleAsCanonical(): void
+    {
+        $browser = self::createClient();
+
+        $page = $browser->request('GET', '/en/puzzle-card/' . PuzzleFixture::PUZZLE_500_01);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex, follow', $page->filter('meta[name="robots"]')->attr('content'));
+        self::assertStringEndsWith('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, (string) $page->filter('link[rel="canonical"]')->attr('href'));
+        self::assertCount(0, $page->filter('link[rel="alternate"][hreflang]'));
+        self::assertCount(1, $page->filter('h1'));
+        self::assertCount(1, $page->filter('turbo-frame#puzzle-card .puzzle-card'));
+        self::assertStringContainsString('Turbo-Frame', (string) $browser->getResponse()->headers->get('Vary'));
+    }
+
+    public function testAPuzzleThatIsGoneSaysSoAndAMergedOneOpensTheSurvivor(): void
+    {
+        $browser = self::createClient();
+
+        $gone = $this->card($browser, Uuid::uuid7()->toString());
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame("This puzzle's card isn't available.", trim($gone->filter('turbo-frame#puzzle-card .players-card-unavailable p')->text()));
+
+        // Kept secret by a competition: the very same words
+        $secret = $this->seedPuzzle(500, 'Nobody knows me', hideUntil: new DateTimeImmutable('2099-01-01'));
+        $hidden = $this->card($browser, $secret);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($gone->filter('turbo-frame')->outerHtml(), $hidden->filter('turbo-frame')->outerHtml());
+
+        $merged = Uuid::uuid7();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist(new PuzzleRedirect(Uuid::uuid7(), $merged, Uuid::fromString(PuzzleFixture::PUZZLE_500_01), new DateTimeImmutable('2025-01-01')));
+        $entityManager->flush();
+        $this->card($browser, $merged->toString());
+        self::assertResponseRedirects('/en/puzzle-card/' . PuzzleFixture::PUZZLE_500_01, 301);
+    }
+
+    /**
+     * The picture a competition keeps until its start: neither the card nor its page has its address, for nobody
+     */
+    public function testAPictureKeptSecretIsNowhere(): void
+    {
+        $browser = self::createClient();
+        $puzzle = $this->seedPuzzle(500, 'Known by name', $this->seedManufacturer('Kept'), image: 'kept-secret-box.jpg', imageRatio: 1.4, hideImageUntil: new DateTimeImmutable('2099-01-01'));
+
+        foreach ([null, self::FREE, self::MEMBER, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([true, false] as $inFrame) {
+                $card = $inFrame ? $this->card($browser, $puzzle) : $browser->request('GET', '/en/puzzle-card/' . $puzzle);
+                self::assertResponseIsSuccessful();
+                self::assertStringNotContainsString('kept-secret-box', (string) $browser->getResponse()->getContent());
+                self::assertCount(1, $card->filter('.puzzle-card-picture.is-empty'));
+            }
+        }
+
+        // Control: after the reveal it is there
+        $this->database()->update('puzzle', ['hide_image_until' => '2000-01-01'], ['id' => $puzzle]);
+        $this->card($browser, $puzzle);
+        self::assertStringContainsString('kept-secret-box', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * Nobody gets a prediction before the picture is shown, so there is no lock either: it would promise a member something.
+     * And where nobody has solved the puzzle, "Not solved yet" does not stand over the sentence that says the same.
+     */
+    public function testNoLockAndNothingSaidTwiceWhileThePictureIsSecret(): void
+    {
+        $browser = self::createClient();
+        $brand = $this->seedManufacturer('Kept too');
+        $secret = new DateTimeImmutable('2099-01-01');
+        $untouched = $this->seedPuzzle(500, 'Untouched', $brand, hideImageUntil: $secret);
+        $noClock = $this->seedPuzzle(500, 'No clock', $brand, hideImageUntil: $secret);
+        $timed = $this->seedPuzzle(500, 'Timed', $brand, hideImageUntil: $secret);
+
+        foreach ([self::FREE, self::MEMBER] as $viewer) {
+            $this->solo($viewer, $noClock, null);
+            $this->solo($viewer, $timed, 3000);
+        }
+
+        $this->countNumbers($untouched, $noClock, $timed);
+
+        foreach ([self::FREE, self::MEMBER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            $card = $this->card($browser, $untouched);
+            self::assertCount(0, $card->filter('.puzzle-card-box'));
+            self::assertCount(1, $card->filter('.puzzle-card-numbers.is-empty'));
+
+            $card = $this->card($browser, $noClock);
+            self::assertSame('no_estimate', $card->filter('.puzzle-card-box')->attr('data-lead'), 'Solved without a time: that is said');
+
+            $card = $this->card($browser, $timed);
+            $box = $card->filter('.puzzle-card-box');
+            self::assertSame(['own_best', null], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+            self::assertStringNotContainsString('has-two-lines', (string) $box->attr('class'));
+
+            foreach ([$untouched, $noClock, $timed] as $puzzle) {
+                self::assertCount(0, $this->card($browser, $puzzle)->filter('[data-bs-target="#membersExclusiveModal"]'));
+            }
+        }
+
+        // Control: once the picture is shown a free player meets the lock, but not on the puzzle nobody has solved
+        $this->database()->executeStatement("UPDATE puzzle SET hide_image_until = '2000-01-01' WHERE id IN (:a, :b)", ['a' => $untouched, 'b' => $noClock]);
+        TestingLogin::asPlayer($browser, self::FREE);
+        self::assertSame('for_members', $this->card($browser, $noClock)->filter('.puzzle-card-box')->attr('data-lead'));
+        $card = $this->card($browser, $untouched);
+        self::assertCount(0, $card->filter('.puzzle-card-box'));
+        self::assertCount(1, $card->filter('.puzzle-card-numbers.is-empty'));
+    }
+
+    public function testNumbersWithoutASoloTime(): void
+    {
+        $browser = self::createClient();
+        $nobody = $this->puzzle('Untouched');
+        $pairOnly = $this->puzzle('For two');
+        [$one, $two] = [$this->seedPlayer('One'), $this->seedPlayer('Two')];
+        $this->seedTime($one, $pairOnly, 2700, new DateTimeImmutable('2025-03-01'), teamId: $this->seedTeam([$one, $two]));
+        $untimed = $this->puzzle('No clock');
+        $this->solo($one, $untimed, null);
+        $waiting = $this->puzzle('Waits');
+        $this->solo($one, $waiting, 60, suspicious: true);
+        $this->countNumbers($nobody, $pairOnly, $untimed, $waiting);
+
+        $card = $this->card($browser, $nobody);
+        self::assertCount(0, $card->filter('.puzzle-card-numbers dt'));
+        self::assertNotSame('', trim($card->filter('.puzzle-card-numbers.is-empty')->text()));
+
+        $card = $this->card($browser, $pairOnly);
+        self::assertSame(['Fastest pair', 'Solved'], self::texts($card, '.puzzle-card-numbers dt'));
+        self::assertSame(['00:45:00', '1×'], self::texts($card, '.puzzle-card-numbers dd'));
+
+        self::assertSame(['Solved'], self::texts($this->card($browser, $untimed), '.puzzle-card-numbers dt'));
+
+        $this->card($browser, $waiting);
+        self::assertStringNotContainsString('00:01:00', (string) $browser->getResponse()->getContent(), 'A time that waits for verification is nobody\'s record');
+    }
+
+    public function testAFreePlayerSeesTheLockAndNoTimeBehindIt(): void
+    {
+        $browser = $this->browser(self::FREE);
+        $open = $this->puzzle('Solved by others');
+        $mine = $this->puzzle('Solved once');
+        $this->seedDifficulty($open, 3);
+        $this->solo(self::MEMBER, $open, 3000);
+        $this->countNumbers($open);
+        $this->solo(self::FREE, $mine, 3725);
+
+        $card = $this->card($browser, $open);
+        $box = $card->filter('.puzzle-card-box');
+        self::assertSame('for_members', $box->attr('data-lead'));
+        self::assertSame('Your likely time, for members', trim($box->filter('button[data-bs-target="#membersExclusiveModal"]')->text()));
+        self::assertDoesNotMatchRegularExpression('/\d{2}:\d{2}/', $box->html());
+        self::assertCount(0, $card->filter('.puzzle-card-difficulty'));
+        // What is free stands before the lock
+        self::assertStringContainsString('puzzle-card-numbers', (string) $box->previousAll()->first()->attr('class'));
+
+        $box = $this->card($browser, $mine)->filter('.puzzle-card-box');
+        self::assertSame(['own_best', 'for_members'], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+        self::assertSame('01:02:05', trim($box->filter('.puzzle-card-box-time')->text()));
+        self::assertStringContainsString('#1 of 1 · solved 1×', $box->text());
+        self::assertCount(1, $box->filter('.puzzle-card-box-next button[data-bs-target="#membersExclusiveModal"]'));
+        self::assertCount(0, $box->filter('.range-chip'));
+    }
+
+    /**
+     * Also somebody who has solved the puzzle sees the prediction for the next try - and never one that says "slower"
+     */
+    public function testAMemberSeesTheNextTryUnderTheirBest(): void
+    {
+        $browser = self::createClient();
+        $puzzle = PuzzleFixture::PUZZLE_500_01;
+        $this->solo(self::MEMBER, $puzzle, 6000);
+        $this->database()->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 6000, suspicious = false, unboxed = false WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => self::MEMBER, 'puzzle' => $puzzle]);
+        self::getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
+        TestingLogin::asPlayer($browser, self::MEMBER);
+
+        foreach ([['next_try', 0.75], ['bar_high', 1.1]] as [$secondLine, $ratio]) {
+            $this->database()->executeStatement('UPDATE player_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
+            $this->database()->executeStatement('UPDATE global_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
+            $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
+
+            self::assertSame(['own_best', $secondLine], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+            self::assertStringContainsString('has-two-lines', (string) $box->attr('class'));
+            self::assertSame('01:40:00', trim($box->filter('.puzzle-card-box-time')->text()));
+            self::assertCount($secondLine === 'next_try' ? 1 : 0, $box->filter('.range-chip'));
+        }
+
+        // Switched off: one line, nothing predicted
+        $this->database()->executeStatement('UPDATE player SET time_predictions_opted_out = true WHERE id = :id', ['id' => self::MEMBER]);
+        $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
+        self::assertSame(['own_best', null], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+        self::assertStringNotContainsString('has-two-lines', (string) $box->attr('class'));
+    }
+
+    public function testATimeTogetherSaysWithWhomAndNeverNamesAPrivatePartner(): void
+    {
+        $browser = $this->browser(self::FREE);
+        $pair = $this->puzzle('For two');
+        $this->seedTime(self::FREE, $pair, 2700, new DateTimeImmutable('2025-03-01'), teamId: $this->seedTeam([self::FREE], ['Aunt Olive']));
+        // Tracked by the partner, and faster alone - but that one waits for verification
+        $partner = $this->seedPlayer('Hidden Hana', private: true, code: 'hanahidden');
+        $withPrivate = $this->puzzle('With somebody private');
+        $this->seedTime($partner, $withPrivate, 2400, new DateTimeImmutable('2025-03-01'), teamId: $this->seedTeam([$partner, self::FREE]));
+        $this->solo(self::FREE, $withPrivate, 70, suspicious: true);
+
+        $box = $this->card($browser, $pair)->filter('.puzzle-card-box');
+        self::assertSame('pair_best', $box->attr('data-lead'));
+        self::assertStringContainsString('with Aunt Olive', $box->text());
+
+        $box = $this->card($browser, $withPrivate)->filter('.puzzle-card-box');
+        self::assertSame(['pair_best', 'waiting'], [$box->attr('data-lead'), $box->attr('data-second-line')]);
+        self::assertSame('00:40:00', trim($box->filter('.puzzle-card-box-time')->text()));
+        self::assertStringContainsString('00:01:10', $box->filter('.puzzle-card-box-next')->text());
+        $content = (string) $browser->getResponse()->getContent();
+
+        foreach (['Hidden Hana', 'hanahidden', 'HANAHIDDEN', $partner] as $trace) {
+            self::assertStringNotContainsString($trace, $content);
+        }
+    }
+
+    /**
+     * The list says how high the card opens before it comes: for every mix of results the statuses of the list and the
+     * card itself say the same
+     */
+    public function testTheListAndTheCardAgreeOnTheHeight(): void
+    {
+        $browser = $this->browser(self::FREE);
+        $team = $this->seedTeam([self::FREE], ['Aunt Olive']);
+        $day = new DateTimeImmutable('2025-03-01');
+        $solve = [
+            'solo' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, 3000),
+            'unboxed' => function (string $puzzle): void {
+                $id = $this->solo(self::FREE, $puzzle, 3100);
+                $this->database()->executeStatement('UPDATE puzzle_solving_time SET unboxed = true WHERE id = :id', ['id' => $id]);
+            },
+            'solo waits' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, 90, suspicious: true),
+            'pair' => fn (string $puzzle): string => $this->seedTime(self::FREE, $puzzle, 2000, $day, teamId: $team),
+            'pair waits' => fn (string $puzzle): string => $this->seedTime(self::FREE, $puzzle, 80, $day, suspicious: true, teamId: $team),
+            'no time' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, null),
+            'secret picture' => fn (string $puzzle): int|string => $this->database()->update('puzzle', ['hide_image_until' => '2099-01-01'], ['id' => $puzzle]),
+        ];
+        $expected = [
+            [['solo'], 'own_best', true],
+            [['solo', 'unboxed', 'pair'], 'own_best', true],
+            [['unboxed'], 'own_best', false],
+            [['unboxed', 'solo waits', 'pair'], 'own_best', false],
+            [['solo waits'], 'waiting', false],
+            [['pair'], 'pair_best', false],
+            [['pair', 'solo waits'], 'pair_best', true],
+            [['pair', 'pair waits'], 'pair_best', false],
+            [['pair waits'], 'waiting', false],
+            [['pair waits', 'solo waits'], 'waiting', false],
+            [['solo', 'secret picture'], 'own_best', false],
+            [['pair', 'solo waits', 'secret picture'], 'pair_best', true],
+            [['no time'], 'for_members', false],
+            // Nobody has solved it: no box
+            [[], null, false],
+        ];
+
+        foreach ($expected as [$results, $lead, $twoLines]) {
+            $case = implode(', ', $results) ?: 'nothing';
+            $puzzle = $this->puzzle('Case ' . $case);
+
+            foreach ($results as $result) {
+                $solve[$result]($puzzle);
+            }
+
+            $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
+            self::assertSame($lead === null ? [] : [$lead], $box->extract(['data-lead']), $case);
+            self::assertSame($twoLines, $box->count() > 0 && str_contains((string) $box->attr('class'), 'has-two-lines'), $case);
+
+            $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
+            $statuses->reset();
+            self::assertSame($twoLines, $statuses->byPlayerId(self::FREE)->puzzleCardHasTwoLines($puzzle, predictionsOff: false), $case);
+        }
+    }
+
+    public function testTheHeartAndTheCollectionAreDrawnAnewByTheAnswerOfATap(): void
+    {
+        $browser = $this->browser(self::FREE);
+        $puzzle = $this->puzzle('Wished for');
+
+        $switches = $this->card($browser, $puzzle)->filter('.puzzle-card-switches-' . $puzzle);
+        self::assertSame('/en/wishlist/' . $puzzle . '/add', $switches->filter('form')->attr('action'));
+        self::assertSame('false', $switches->filter('[data-toggle="wish"]')->attr('aria-pressed'));
+        self::assertSame('modal-frame', $switches->filter('a[data-toggle="collection"]')->attr('data-turbo-frame'));
+
+        $browser->request('POST', '/en/wishlist/' . $puzzle . '/add', ['context' => 'detail', 'toggle' => 'tap', 'removeOnCollectionAdd' => '1'], server: ['HTTP_ACCEPT' => self::STREAM]);
+        self::assertResponseIsSuccessful();
+        $stream = new Crawler((string) $browser->getResponse()->getContent());
+        $drawn = $stream->filter('turbo-stream[targets=".puzzle-card-switches-' . $puzzle . '"]');
+        self::assertCount(1, $drawn);
+        self::assertStringContainsString('aria-pressed="true"', $drawn->html());
+
+        $switches = $this->card($browser, $puzzle)->filter('.puzzle-card-switches-' . $puzzle);
+        self::assertSame('true', $switches->filter('[data-toggle="wish"]')->attr('aria-pressed'));
+        self::assertSame('Wishlist', trim($switches->filter('[data-toggle="wish"] .puzzle-status-toggle-word')->text()), 'The word stays');
+    }
+
+    /**
+     * The same number as on the puzzle's page, for the one who blocked a seller as well
+     */
+    public function testTheOffersAreThoseOfThePage(): void
+    {
+        $browser = $this->browser(self::FREE);
+        /** @var array{puzzle_id: string, player_id: string} $offer */
+        $offer = $this->database()->fetchAssociative('SELECT puzzle_id, player_id FROM sell_swap_list_item WHERE player_id <> :me ORDER BY id LIMIT 1', ['me' => self::FREE]);
+        $count = fn (): string => trim($this->card($browser, $offer['puzzle_id'])->filter('[data-testid="puzzle-card-offers"] .puzzle-status-toggle-word')->text());
+        $before = (int) $count();
+        self::assertGreaterThan(0, $before);
+        /** @var int $ofSeller */
+        $ofSeller = $this->database()->fetchOne('SELECT count(*) FROM sell_swap_list_item WHERE puzzle_id = :puzzle AND player_id = :seller', ['puzzle' => $offer['puzzle_id'], 'seller' => $offer['player_id']]);
+
+        $this->seedBlock(self::FREE, $offer['player_id']);
+
+        self::assertSame($before - $ofSeller, (int) $count());
+    }
+
+    /**
+     * What one card costs. The signed-in ones carry what every signed-in request loads (the profile).
+     */
+    public function testTheStatementBudgets(): void
+    {
+        $browser = self::createClient();
+        $puzzle = $this->puzzle('Counted');
+        $solved = $this->puzzle('Counted, solved');
+        $this->solo(self::FREE, $solved, 3000);
+        $this->solo(self::MEMBER, $solved, 3000);
+
+        foreach (
+            [
+                [null, $puzzle, 2, 'guest: is it secret, the card'],
+                [self::FREE, $puzzle, 6, 'free, not solved'],
+                [self::FREE, $solved, 8, 'free, solved'],
+                [self::MEMBER, $puzzle, 7, 'member, not solved'],
+                [self::MEMBER, $solved, 9, 'member, solved'],
+            ] as [$viewer, $puzzleId, $budget, $who]
+        ) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $this->card($browser, $puzzleId);
+            $this->startCountingQueries($browser);
+            $this->card($browser, $puzzleId);
+            self::assertResponseIsSuccessful();
+            $this->assertQueryCountAtMost($browser, $budget, $who . "\n" . implode("\n", array_map(static fn (string $sql): string => substr((string) preg_replace('/\s+/', ' ', $sql), 0, 110), $this->executedSql($browser))));
+        }
+    }
+
+    private function puzzle(string $name): string
+    {
+        return $this->seedPuzzle(500, $name, $this->seedManufacturer('Brand of ' . $name));
+    }
+
+    private function countNumbers(string ...$puzzleIds): void
+    {
+        foreach ($puzzleIds as $puzzleId) {
+            self::getContainer()->get(RecalculatePuzzleStatisticsOnSolvingTimeChange::class)(new PuzzleSolved(Uuid::uuid7(), Uuid::fromString($puzzleId)));
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    private function solo(string $playerId, string $puzzleId, null|int $seconds, bool $suspicious = false): string
+    {
+        return $this->seedTime($playerId, $puzzleId, $seconds, new DateTimeImmutable('2025-03-01'), suspicious: $suspicious);
+    }
+
+    private function browser(string $playerId): KernelBrowser
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, $playerId);
+
+        return $browser;
+    }
+
+    private function card(KernelBrowser $browser, string $puzzleId): Crawler
+    {
+        return $browser->request('GET', '/en/puzzle-card/' . $puzzleId, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function texts(Crawler $crawler, string $selector): array
+    {
+        return $crawler->filter($selector)->each(static fn (Crawler $node): string => trim($node->text()));
+    }
+
+    private function database(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
+    }
+}

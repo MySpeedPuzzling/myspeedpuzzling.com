@@ -44,14 +44,28 @@ class CrashReportingTest {
             RenderProcessWatch.pageStage("turboIsReady ............... [session: home, isReady: false]"),
         )
         assertEquals(null, RenderProcessWatch.pageStage("visitProposedToLocation .. [session: home, location: https://x]"))
-        // A background end for memory is a breadcrumb only; a crash, or any end with the app in front, is an event
-        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = false))
-        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = null, appInFront = false))
-        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = true, appInFront = false))
-        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = false, appInFront = true))
+        // An end for memory in the background, or heard of right on the return, is a breadcrumb only; a crash, or an end
+        // under the player's eyes, is an event
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = false, inFrontForMs = null))
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = null, inFrontForMs = null))
+        assertFalse(RenderProcessWatch.isWorthAnEvent(didCrash = false, inFrontForMs = 115))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = true, inFrontForMs = null))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = true, inFrontForMs = 60))
+        assertTrue(RenderProcessWatch.isWorthAnEvent(didCrash = false, inFrontForMs = RenderProcessWatch.SETTLED_IN_FRONT_MS))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000, lastReportedAt = null))
         assertFalse(RenderProcessWatch.shouldReport(now = 1_200, lastReportedAt = 1_000))
         assertTrue(RenderProcessWatch.shouldReport(now = 1_000 + RenderProcessWatch.DEDUPE_MS, lastReportedAt = 1_000))
+    }
+
+    @Test
+    fun onlyTheTimeSinceTheLastReturnCounts() {
+        RenderProcessWatch.cameToFront(now = 1_000)
+        assertEquals(9_000L, RenderProcessWatch.timeInFront(now = 10_000))
+        RenderProcessWatch.leftFront()
+        assertNull(RenderProcessWatch.timeInFront(now = 11_000))
+        RenderProcessWatch.cameToFront(now = 60_000)
+        assertEquals(60L, RenderProcessWatch.timeInFront(now = 60_060))
+        RenderProcessWatch.leftFront()
     }
 
     @Test

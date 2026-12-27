@@ -34,7 +34,7 @@ A guest: … More · search · the globe with the language · Sign in · Create 
   the end of the line, where it looks like a button.
 - **Buttons** are the site's own ([buttons.md](buttons.md)), 40 px high like the search: Add and Create an account coral, Sign in white
   with a grey line. Add as its plus alone is a circle.
-- An open menu, a hovered word: a grey field (`$gray-200`). No line in a menu has a colour of its own.
+- An open menu, a hovered word: a grey field (`$fill`). No line in a menu has a colour of its own.
 
 ## How a menu opens
 

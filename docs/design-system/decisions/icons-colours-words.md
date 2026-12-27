@@ -95,6 +95,17 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
+### Colours are named by what they are for (28 December, how it is built, no pick)
+
+- **What:** in our styles a ground, a word and a line have names of their own: `$card`, `$ink`, `$line`. In the light nothing
+  changes: every sheet is the same to the byte. Which name is for what: [colours-by-job.md](../colours-by-job.md).
+- **Why:** one grey had three jobs. The grey of a line is also an empty bar and the edge of a tile; white is a card, a window
+  and a word on coral. A dark look has to change a card and leave the word, and nobody can do that while both are called white.
+- **Turned down:** turning the finished colours round by a rule (photos, coral and shadows come out wrong); a second value typed
+  beside every colour (some 1900 places, forgotten in the next new rule); switching while the page runs, with a custom property
+  for each colour (Sass cannot do its sums with them, and the pages of online events use the same file: not before March).
+- **Cost:** a builder has to think what a colour is for. A guard says it, with the name to write.
+
 ### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.4.0)
 
 - **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the

@@ -108,7 +108,7 @@ function jobOf(property) {
         return 'shadow';
     }
 
-    if (/^background|bg(?:-color)?$|(?:ground|surface|-plate|-tint)$/.test(name) || OWN_NAMES.ground.test(name)) {
+    if (/^background|bg(?:-color)?$|(?:ground|surface|-plate|-tint|-dim)$/.test(name) || OWN_NAMES.ground.test(name)) {
         return 'ground';
     }
 
@@ -358,7 +358,7 @@ function catchUp(root) {
     try {
         git('merge', '--no-edit', `${renaming}^`);
     } catch {
-        stop('Main as it was before the renaming clashes with this branch. Solve that, commit, and run the same command again.');
+        stop(`Main as it was before the renaming clashes with this branch in:\n${git('diff', '--name-only', '--diff-filter=U')}\nSolve that, commit, and run the same command again.`);
     }
 
     const { changes } = run(root, true);
@@ -369,7 +369,12 @@ function catchUp(root) {
     }
 
     // Where the two still differ, it is this branch's own change in a line next to a renamed one
-    git('merge', '--no-edit', '-X', 'ours', renaming);
+    try {
+        git('merge', '--no-edit', '-X', 'ours', renaming);
+    } catch {
+        stop('Your files are renamed. Merging the renaming itself clashes outside the styles: solve that and commit, then merge origin/main as always.');
+    }
+
     const again = count(run(root, true).changes);
 
     if (again > 0) {

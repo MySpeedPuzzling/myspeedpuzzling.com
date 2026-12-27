@@ -81,6 +81,7 @@ final class ColoursByJobGuardTest extends TestCase
         yield 'a shadow' => ['.a { box-shadow: 0 1px 2px rgba($gray-900, .1); }', '.a { box-shadow: 0 1px 2px rgba($shadow-tone, .1); }'];
         yield 'a soft veil' => ['.a { background: rgba($gray-900, .07); }', '.a { background: rgba($veil, .07); }'];
         yield 'the page behind a window' => ['.a { background: rgba($gray-900, $window-dim); }', '.a { background: rgba($dim, $window-dim); }'];
+        yield 'its own name' => ['.a { --window-dim: #{rgba($gray-900, $window-dim)}; }', '.a { --window-dim: #{rgba($dim, $window-dim)}; }'];
         yield 'sums' => [
             '.a { background: tint-color($primary, 90%); color: shade-color($primary, 30%); border-color: darken($line, 5%); }',
             '.a { background: ground-tint($primary, 90%); color: word-shade($primary, 30%); border-color: word-darken($line, 5%); }',

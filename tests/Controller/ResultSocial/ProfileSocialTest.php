@@ -44,8 +44,14 @@ final class ProfileSocialTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
-        // The newest one: the profile has the latest five
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => self::TIME]);
+        // Solved yesterday, so the profile has it among its latest five; the other attempt on the puzzle today, it stays the
+        // one the row on Results opens
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . " - INTERVAL '1 day' WHERE id = :time", ['time' => self::TIME]);
+        $database->executeStatement(
+            'UPDATE puzzle_solving_time SET finished_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :player AND puzzle_id = :puzzle AND puzzling_type = \'solo\' AND id <> :time',
+            ['player' => self::PROFILE, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'time' => self::TIME],
+        );
         $this->seedApplauseAndComment();
     }
 
@@ -171,7 +177,7 @@ final class ProfileSocialTest extends WebTestCase
     {
         PlayerProfileRenderCharacterizationTest::ratingsWorld();
 
-        foreach (['guest' => [null, 8 + 2, 7 + 2], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 13 + 2, 11 + 2]] as $who => [$viewerId, $profile, $results]) {
+        foreach (['guest' => [null, 8 + 2, 7 + 2], 'signed-in other' => [PlayerFixture::PLAYER_WITH_FAVORITES, 14 + 2, 12 + 2]] as $who => [$viewerId, $profile, $results]) {
             self::assertSame([$profile, $results], [$this->measure(self::URL, $viewerId, 'sc-activity-'), $this->measure(self::RESULTS, $viewerId)], $who);
         }
 
@@ -179,7 +185,7 @@ final class ProfileSocialTest extends WebTestCase
             'UPDATE player SET reactions_opted_out = true, comments_opted_out = true WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_WITH_FAVORITES],
         );
-        self::assertSame([13, 11], [$this->measure(self::URL, PlayerFixture::PLAYER_WITH_FAVORITES), $this->measure(self::RESULTS, PlayerFixture::PLAYER_WITH_FAVORITES)], 'opted out of both');
+        self::assertSame([14, 12], [$this->measure(self::URL, PlayerFixture::PLAYER_WITH_FAVORITES), $this->measure(self::RESULTS, PlayerFixture::PLAYER_WITH_FAVORITES)], 'opted out of both');
     }
 
     /**

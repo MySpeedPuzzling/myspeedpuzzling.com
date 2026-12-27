@@ -36,6 +36,7 @@ final class DatePrecisionCoverageTest extends TestCase
         'Query/AchievementSqlRules.php' => 'Night Owl: the logging day equals the solve day - never a spreadsheet import or a result of "Mark as solved" (`created_via`), and only those two store a precision.',
         'Query/FindSimilarSpeedPuzzler.php' => self::LONG_WINDOW,
         'Query/GetCandidatePrediction.php' => self::ORDER,
+        'Query/GetEarlierTimes.php' => self::ORDER . ' The own profile compares its newest result, one of a known day, with the results before it.',
         'Query/GetCoPuzzlers.php' => self::FIRST_LAST . ' The shortcut score decays over a half-life of months.',
         'Query/GetPlayerUsualChange.php' => self::ORDER . ' The days between two solves of a puzzle choose v13\'s gap group: a result known to its month stands on the first of it, the same for the fit and every reader.',
         'Query/GetPredictionTrackRecord.php' => self::ORDER . ' Live predictions are made for results of known days only.',

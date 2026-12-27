@@ -231,6 +231,12 @@
     font-size: .8125rem;
 }
 
+.ns-row-pictures {
+    display: flex;
+    flex: none;
+    gap: .125rem;
+}
+
 .ns-row-value .bi {
     margin-right: .25rem;
 }

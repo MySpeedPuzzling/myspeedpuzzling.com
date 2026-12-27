@@ -1,0 +1,61 @@
+{#
+    The body of somebody else's profile (docs/features/player-profile.md): a short overview, what they solved lately, the ways
+    further, the rating, photos, about them, who came through them - or that the profile is private. Two columns on a wide screen
+    like the own one, there the overview and the rows stand beside the results.
+
+    Nothing solved yet: one sentence, and what they say about themselves.
+#}
+{% if is_masked_profile %}
+    {{ include('player_profile/_private.html.twig', with_context = false) }}
+{% else %}
+    {% set solved = latest_results is not empty %}
+    <div class="profile-body{{ solved ? ' profile-body--columns profile-body--others' }}">
+        <div class="profile-body-main">
+            {{ include('player_profile/_latest_results.html.twig', {player: player, own: false, results: latest_results, count: numbers.all, fact: null, to_reveal: 0, average_moved: logged_user.profile is not null and logged_user.profile.activeMembership, viewer_signed_in: logged_user.profile is not null}, with_context = false) }}
+        </div>
+
+        <div class="profile-body-side">
+            {% if solved %}
+                {{ include('player_profile/_overview.html.twig', {player: player, numbers: numbers, events: events, both_solved: both_solved, compared_with: compared_with}, with_context = false) }}
+                {{ include('player_profile/_rows.html.twig', {player: player, own: false, achievements: achievements, people: numbers}, with_context = false) }}
+            {% endif %}
+            {{ include('player_profile/_about.html.twig', {player: player}, with_context = false) }}
+        </div>
+
+        {% if player.mspRatingRank is not null or result_photos.hasAny() or profile_galleries is not empty %}
+            <div class="profile-body-more">
+                {{ include('player_profile/_more.html.twig', {player: player, own: false, result_photos: result_photos, galleries: profile_galleries}, with_context = false) }}
+            </div>
+        {% endif %}
+
+        {# The web, and the app versions reviewed with the referral program (docs/features/referral-program.md) #}
+        {% if affiliate_supporters is not null and shows_referral_program() %}
+            <div class="profile-body-last">
+                {% set supporters_title %}{{ 'referral.supporters.title'|trans }}{% if affiliate_supporters.total_count > 0 %} <span class="part-count">{{ affiliate_supporters.total_count }}</span>{% endif %}{% endset %}
+                {{ include('_part_head.html.twig', {
+                    title: supporters_title,
+                    note: affiliate_supporters.public_supporters|length < affiliate_supporters.total_count
+                        ? 'referral.supporters.privacy_note'|trans({'%total%': affiliate_supporters.total_count, '%shown%': affiliate_supporters.public_supporters|length}) : null,
+                }, with_context = false) }}
+
+                {% if affiliate_supporters.total_count > 0 %}
+                    <div class="d-flex flex-wrap gap-3" data-testid="referral-supporters">
+                        {% for supporter in affiliate_supporters.public_supporters %}
+                            <a href="{{ path('player_profile', {playerId: supporter.player_id}) }}"{{ player_card(supporter.player_id, hidden: false) }}
+                               class="d-flex align-items-center gap-2 text-decoration-none">
+                                {{ include('_player_avatar.html.twig', {
+                                    player_id: supporter.player_id,
+                                    name: player_display_name(supporter.player_name, supporter.player_code),
+                                    avatar: supporter.player_avatar,
+                                    country_code: supporter.player_avatar is null ? supporter.player_country : null,
+                                    size: 'sm',
+                                }, with_context = false) }}
+                                <small class="text-body">{{ player_display_name(supporter.player_name, supporter.player_code) }}</small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endif %}

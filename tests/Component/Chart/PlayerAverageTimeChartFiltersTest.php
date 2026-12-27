@@ -43,7 +43,7 @@ final class PlayerAverageTimeChartFiltersTest extends WebTestCase
             ->render()
             ->crawler();
         self::assertSame(['average-time-filter-pieces-on', 'average-time-filter-brand-on', 'average-time-filter-first', 'average-time-filter-period-on'], self::pills($crawler));
-        self::assertStringContainsString('1000 pieces average time per week', $crawler->filter('h2')->first()->text());
+        self::assertStringContainsString('1000 pieces average time per week', $crawler->filter('h3')->first()->text());
 
         // One × takes its own choice only
         $crawler = $component->call('removeFilter', ['filter' => 'brand'])->render()->crawler();

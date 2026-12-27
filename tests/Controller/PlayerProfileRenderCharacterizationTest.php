@@ -131,7 +131,7 @@ final class PlayerProfileRenderCharacterizationTest extends WebTestCase
             'standing' => self::texts($crawler->filter('.profile-standing .card')),
             'rating_history_frame' => $crawler->filter('turbo-frame#msp-rating-history')->count(),
             'chart' => $chart->count() === 0 ? null : [
-                'heading' => self::texts($chart->filter('h2')),
+                'heading' => self::texts($chart->filter('h2, h3.part-title')),
                 // The two lists as sets: equal counts come in whatever order the database's aggregate gives (they swapped between
                 // runs on one database), the order itself is PlayerAverageTimeChartTest's. The heading above pins the default
                 'pieces' => self::sorted($chart->filter('input[name="average-time-pieces"]')->each(static fn (Crawler $choice): string => (string) $choice->attr('value'))),

@@ -94,6 +94,25 @@ $result-row-ppm: 1200px;
         color: $text-soft;
     }
 
+    // --- The own profile's list: one true thing about the newest, both days of an old solve added now
+    .result-row-fact,
+    .result-row-later {
+        grid-column: 2 / -1;
+        margin-top: .2rem;
+        font-size: .8125rem;
+        line-height: 1.4;
+    }
+
+    .result-row-fact {
+        color: $success-ink;
+        font-weight: $font-weight-medium;
+    }
+
+    .result-row-later {
+        margin-top: .1rem;
+        color: $text-soft;
+    }
+
     // --- The picture: its own shape, at most 64 px, the difficulty on its corner
     .diff-corner-host {
         width: 64px;
@@ -425,7 +444,9 @@ $result-row-ppm: 1200px;
 
         &.result-row-own {
             .ps-tags,
-            .ps-members {
+            .ps-members,
+            .result-row-fact,
+            .result-row-later {
                 padding-right: 2rem;
             }
 

@@ -7,6 +7,8 @@
     results, never to the component's endpoint -#}
 {%- set solved_social = result_social_for(this.shownTimeIds) -%}
 {%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
+{#- A visitor's own best times on these puzzles: one statement for every row shown -#}
+{%- set my_times = this.myBestTimes -%}
 {%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">
@@ -43,6 +45,7 @@
                     with_place: columns.place,
                     with_ppm: columns.ppm,
                     with_menu: columns.menu,
+                    my_time: puzzle.time is not null ? my_times[puzzle.puzzleId]|default(null) : null,
                     rank: this.placeOf(puzzle),
                     personal_best: this.personalBest(puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,

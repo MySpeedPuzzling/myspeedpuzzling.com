@@ -90,6 +90,10 @@
                 </details>
             {% endif %}
         </div>
+        {% if report.timesAreSoloOnly and rows|filter(row => row.averageTime is not null) is not empty %}
+            {# The chart counts solo times: no way to it from the times of pairs and teams #}
+            <p class="pstats-card__more"><a class="text-decoration-none" href="#how-fast" data-testid="to-how-fast">{{ 'statistics.page.sizes.by_month'|trans }} <i class="bi bi-arrow-down" aria-hidden="true"></i></a></p>
+        {% endif %}
     </section>
 
     {# --- Brands -------------------------------------------------------------------------------------------------- #}

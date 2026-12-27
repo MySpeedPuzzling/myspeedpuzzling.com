@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
-use SpeedPuzzling\Web\Tests\AchievementCounts;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
@@ -18,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class BadgeArtSurfacesTest extends WebTestCase
 {
-    public function testTheProfileShowcaseShowsEachRevealedBadgeBestFirstAndTheUnrevealedOnesAsOneCallOut(): void
+    public function testTheOwnProfileShowsTheBestMedalsInARowAndTheUnrevealedOnesInOneLine(): void
     {
         $browser = self::createClient();
         $this->earn('streak', 3, revealed: true);
@@ -29,34 +28,23 @@ final class BadgeArtSurfacesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        $showcase = $crawler->filter('.achievements-showcase');
-        $items = $showcase->filter('.achievements-showcase-item');
-        // The row holds what is revealed; the owner's unrevealed one is the call-out above it
-        self::assertCount(2, $items);
-        // Two tiered achievements + the held Early Adopter, which counts for its holders (in the total too)
-        self::assertStringContainsString('3 of ' . AchievementCounts::totalHolding(1), $showcase->text());
+        $row = $crawler->filter('[data-testid="way-to-achievements"]');
+        // Two tiered achievements + the held Early Adopter, which counts for its holders
+        self::assertSame('3', trim($row->filter('.ns-row-value')->text()));
+        // The row holds what is revealed: the one-off Early Adopter first, then the highest tier (Jan 2026-10-12)
+        $medals = $row->filter('img.badge-art');
+        self::assertCount(2, $medals);
+        self::assertStringContainsString('/supporter-single.webp', (string) $medals->eq(0)->attr('src'));
+        self::assertStringContainsString('/streak-t3.webp?v=', (string) $medals->eq(1)->attr('src'));
 
-        // The one-off Early Adopter first, then the highest tier (Jan 2026-10-12): the Gold streak
-        self::assertCount(1, $items->eq(0)->filter('img.badge-art[src^="/img/badges/webp/144/supporter-single.webp"]'));
-        $streak = $items->eq(1)->filter('img.badge-art');
-        // The sheet shows this player's medal (?player=), not the viewer's - and its buttons lead back to the profile
-        self::assertSame('/en/achievements/streak/info?tier=3&player=' . PlayerFixture::PLAYER_ADMIN . '&return=/en/player-profile/' . PlayerFixture::PLAYER_ADMIN . '&return_title=Admin%20User', $items->eq(1)->attr('href'));
-        self::assertStringStartsWith('/img/badges/webp/144/streak-t3.webp?v=', (string) $streak->attr('src'));
-        self::assertSame('56', $streak->attr('width'));
-
-        // The owner's unrevealed badge: one call-out saying how many and what to do, leading to the reveal page - its
-        // picture is not in the page
-        $reveal = $showcase->filter('a.achievements-showcase-reveal');
+        // The owner's unrevealed badge: one call-out saying how many, leading to the reveal page - its picture is not in the page
+        $reveal = $crawler->filter('[data-testid="achievements-to-reveal"]');
         self::assertCount(1, $reveal);
         self::assertSame('/en/my/achievement-reveals', $reveal->attr('href'));
+        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-outline-primary[data-controller="share-link"]'), 'One coral button: Reveal it');
         self::assertStringContainsString('1 new achievement to reveal', $reveal->text());
         self::assertStringContainsString('Reveal it', $reveal->text());
-        self::assertCount(0, $showcase->filter('img[src*="speed_500_pieces"]'));
-
-        // It is the page's coral button, so the header's Share is quiet
-        self::assertCount(1, $reveal->filter('.btn-primary'));
-        self::assertCount(1, $crawler->filter('.player-head-actions button.btn-outline-primary[data-controller="share-link"]'));
-        self::assertCount(0, $crawler->filter('.player-head-actions .btn-primary'));
+        self::assertCount(0, $crawler->filter('main img[src*="speed_500_pieces"], .container img[src*="speed_500_pieces"]'));
     }
 
     public function testShareIsTheCoralButtonWithNothingToReveal(): void
@@ -68,7 +56,7 @@ final class BadgeArtSurfacesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.achievements-showcase-reveal'));
+        self::assertCount(0, $crawler->filter('[data-testid="achievements-to-reveal"]'));
         self::assertCount(1, $crawler->filter('.player-head-actions button.btn-primary[data-controller="share-link"]'));
     }
 
@@ -81,9 +69,9 @@ final class BadgeArtSurfacesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.achievements-showcase-reveal'));
+        self::assertCount(0, $crawler->filter('[data-testid="achievements-to-reveal"]'));
         // Everyone else sees the finished badges, the unrevealed one too
-        self::assertCount(2, $crawler->filter('.achievements-showcase-item'));
+        self::assertCount(2, $crawler->filter('[data-testid="way-to-achievements"] img.badge-art'));
     }
 
     public function testAFreeOwnerGetsOneQuietLineInsteadOfTheirBadges(): void
@@ -98,14 +86,12 @@ final class BadgeArtSurfacesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('.achievements-showcase'));
         self::assertCount(0, $crawler->filter('main img.badge-art, .container img.badge-art'));
-        $teaser = $crawler->filter('.achievements-teaser');
-        self::assertCount(1, $teaser);
-        self::assertStringContainsString('You have earned achievements.', $teaser->text());
-        self::assertCount(1, $teaser->filter('a[href="/en/membership"]'));
+        $row = $crawler->filter('[data-testid="way-to-achievements"]');
+        self::assertSame('You have earned achievements. Become a member to see them.', trim($row->filter('.ns-row-help')->text()));
+        self::assertCount(0, $crawler->filter('[data-testid="achievements-to-reveal"]'));
         // The medal in front of the line and nothing else: no lock
-        self::assertCount(1, $teaser->filter('.own-icon'));
+        self::assertCount(1, $row->filter('.own-icon'));
     }
 
     public function testTheExplainerShowsTheClickedBadgeBigElseTheFirstTierLocked(): void

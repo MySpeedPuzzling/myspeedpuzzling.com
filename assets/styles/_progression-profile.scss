@@ -244,12 +244,6 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-// The achievements showcase (components/AchievementsShowcase.html.twig): best first, scrolling sideways on phones
-.achievements-showcase {
-    padding: 1rem 1rem .75rem;
-    @include white-card;
-}
-
 // The owner's unrevealed achievements: one call-out - the empty puzzles of the reveal page (the same tray picture),
 // how many, what they are, one button. The whole call-out is the link, the button is its visible target.
 .achievements-showcase-reveal {
@@ -257,7 +251,7 @@ a.xp-avatar-ring:focus-visible {
     flex-wrap: wrap;
     align-items: center;
     gap: .625rem .875rem;
-    margin: .25rem 0 .5rem;
+    margin: 1rem 0 0;
     padding: .75rem;
     border-radius: .75rem;
     background: rgba($primary, .07);
@@ -336,91 +330,8 @@ a.xp-avatar-ring:focus-visible {
     }
 }
 
-.achievements-showcase-row {
-    display: flex;
-    gap: .5rem;
-    margin: 0 -1rem;
-    padding: .125rem 1rem;
-    overflow-x: auto;
-    list-style: none;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    > li {
-        flex: 0 0 auto;
-        scroll-snap-align: start;
-    }
-}
-
-.achievements-showcase-item {
-    display: block;
-    border-radius: 50%;
-    line-height: 0;
-
-    .badge-art {
-        width: 56px;
-        height: 56px;
-    }
-
-    &:focus-visible {
-        @include focus-ring;
-    }
-}
-
-// Personal info (player_profile/_info.html.twig): "About" of the event pages (.ev-side-facts), as wide as one can read
-.player-info {
-    margin-top: 1rem;
-
-    .ev-side-facts {
-        max-width: 40rem;
-    }
-
-    dd.player-info-long {
-        margin-bottom: .375rem;
-    }
-
-    // What they wrote about themselves: under its name on a phone, beside it is a column of single words
-    @media (max-width: 575.98px) {
-        .player-info-long {
-            grid-column: 1 / -1;
-        }
-
-        dt.player-info-long {
-            margin-bottom: -.25rem;
-        }
-    }
-}
-
-.player-info-add {
-    margin: 0;
-
-    .ev-side-facts + & {
-        margin-top: .75rem;
-    }
-}
-
-// The profile's latest results (player_profile/_latest_results.html.twig) and the button to all of them
+// The profile's latest results (player_profile/_latest_results.html.twig)
 .profile-latest {
-    margin-bottom: 1.75rem;
-}
-
-.profile-latest-all {
-    margin-top: 1rem;
-    text-align: center;
-}
-
-.profile-latest-moved {
-    margin: .5rem 0 0;
-    color: $text-soft;
-    font-size: $font-size-sm;
-}
-
-// The pages without a tab (player_profile/_ways_in.html.twig)
-.profile-ways-in {
     margin-bottom: 1.75rem;
 }
 
@@ -434,6 +345,11 @@ a.xp-avatar-ring:focus-visible {
 
     @media (min-width: 768px) {
         grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    }
+
+    // Not on the ladder: the rating's component says nothing to others
+    &:not(:has(.card)) {
+        display: none;
     }
 
     > div {

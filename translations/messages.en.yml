@@ -1692,10 +1692,6 @@ faq:
 profile:
     add_to_favorites: "Follow"
     remove_from_favorites: "Unfollow"
-    add_more: "Add more about you"
-    about_me: "About me"
-    location: "Location"
-    nationality: "Nationality"
     statistics: "Statistics"
     statistics_time: "Time spent assembling"
     statistics_puzzles_solved: "Number of puzzles solved"
@@ -1710,6 +1706,27 @@ profile:
       faster: "Latest: %percent%% faster than predicted"
       slower: "Latest: %percent%% slower than predicted"
       on_target: "Latest: as predicted"
+    times:
+        title: "My times"
+        puzzles: "My puzzles"
+        usually: "Usually"
+        open: "Results with %pieces% pieces: %number%"
+        solo: "%number% solo"
+        pair: "%number% as a pair"
+        team: "%number% in a team"
+    rows:
+        pairs: "%count% pair|%count% pairs"
+        teams: "%count% team|%count% teams"
+    overview:
+        solves: "%number% solve|%number% solves"
+        events: "%number% event|%number% events"
+        since: "here since %year%"
+        both_solved: "You both solved %number% puzzle|You both solved %number% puzzles"
+        usually: "usually %time%"
+    about_you:
+        title: "About you"
+        edit: "Edit"
+        empty: "Say something about yourself"
 
 my_profile:
     meta:
@@ -2333,6 +2350,7 @@ statistics:
             size: "Size"
             solves: "Solves"
             relax: "Relax"
+            by_month: "Average time month by month"
             best: "Fastest"
             average: "Average"
             pieces: "Pieces"
@@ -2366,12 +2384,19 @@ statistics:
         locks:
             sizes: "Fastest and average time of the size|Fastest and average times of all %number% sizes"
             brands: "All %number% brands|All %number% brands"
+        how_fast:
+            title: "How fast"
+            note: "Not changed by the period above."
         upsell:
             title: "More with membership"
             activity: "Activity chart"
             activity_day: "puzzles, time and pieces for the day|puzzles, time and pieces for each of %number% days"
             activity_month: "puzzles, time and pieces for the month|puzzles, time and pieces for each of %number% months"
             activity_year: "puzzles, time and pieces for the year|puzzles, time and pieces for each of %number% years"
+            average: "Average time"
+            average_sub: "for every size, month by month"
+            tier: "Skill tier"
+            tier_sub: "the place among all players, for each size"
             changes: "Changes"
             changes_sub: "against the month or year before, on puzzles, pieces, time and days"
             bests: "Personal bests"
@@ -3293,7 +3318,7 @@ membership:
                 text: "How long a puzzle should take you, alone or with your pair or team, and whether you beat it once you add your time."
             statistics:
                 title: "Statistics with charts and filters"
-                text: "Your puzzling day by day, month by month: personal bests, records, how you puzzled and puzzles, pieces, time and days against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
+                text: "Your puzzling day by day, month by month: personal bests, average times, records, how you puzzled and puzzles, pieces, time and days against the period before - filtered by size, brand, 1st tries, events, your own dates or your own fields."
                 short: "Charts, bests and filters"
             leaderboard_chart:
                 title: "Where you stand on each puzzle"
@@ -9693,6 +9718,20 @@ player_results:
     latest: "Latest results"
     all: "All results"
     moved: "Search and filters are on %page% now"
+    count: "%number% result|%number% results"
+    all_count: "All %number% result|All %number% results"
+    all_count_short: "All %number%"
+    both_moved: "Search and filters are on %results%, the average time is on %statistics%"
+    average_moved: "The average time is on %statistics% now"
+    added_later: "Added %ago%, solved on %date%"
+    solved_earlier: "Solved on %date%"
+    fact:
+        best: "Your fastest %pieces% pieces so far"
+        best_pair: "Your fastest %pieces% pieces as this pair so far"
+        best_team: "Your fastest %pieces% pieces in this team so far"
+        faster_than_first: "%time% faster than your first time on it"
+        faster_than_last: "%time% faster than last time"
+        number: "Result number %number%"
 
 player_header:
     pages: "Player pages"
@@ -9732,7 +9771,6 @@ player_progress:
     msp_chip_title: "Place %rank% on the MSP Rating ladder (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
-        earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"

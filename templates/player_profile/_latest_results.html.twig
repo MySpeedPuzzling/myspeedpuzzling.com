@@ -1,25 +1,52 @@
 {#
-    The profile's first part: the latest results as the rows of every list (RecentActivity) and the button to all of them.
+    The profile's first part: the latest results as the rows of every list (RecentActivity) and the way to all of them.
     None yet: the owner gets the way to the first one, a visitor one sentence.
 
       player             PlayerProfile
       own                true for the owner
       results            RecentActivityItem[], the page's only question about them
-      viewer_signed_in   the line about the move is for people who knew the page before - never on a guest's shared copy, nor
-                         where the few results have no filters
+      count              how many results there are, as Solo, Pair and Team on the results page add up to; null: not said
+      fact               null|ResultFact: one true thing about the newest one, the owner's alone
+      to_reveal          the owner's new achievements that wait to be revealed
+      viewer_signed_in   the line about what left the page is for people who knew it before - never on a guest's shared copy,
+                         nor where the few results have no filters
+      average_moved      the viewer knew the average time on this page: only members had it
 #}
 {% set on_profile = constant('SpeedPuzzling\\Web\\Component\\RecentActivity::ON_PROFILE') %}
 <div class="profile-latest" data-testid="latest-results">
     {% if results is empty %}
-        {{ include('solved_puzzles/_empty_state.html.twig', {own: own, rows: 'results'}, with_context = false) }}
+        {{ include('solved_puzzles/_empty_state.html.twig', {own: own, rows: 'results', button: 'add_solving'|trans}, with_context = false) }}
     {% else %}
-        {{ include('_part_head.html.twig', {title: (own ? 'player_results.latest_own' : 'player_results.latest')|trans}, with_context = false) }}
-        <twig:RecentActivity :items="results" :playerId="player.playerId" :limit="on_profile" :isOnProfile="true" />
-        <div class="profile-latest-all">
-            <a class="btn btn-outline-secondary" href="{{ path('player_results', {playerId: player.playerId}) }}" data-testid="all-results">{{ 'player_results.all'|trans }}</a>
-            {% if viewer_signed_in and results|length == on_profile and results_have_just_moved() %}
-                <p class="profile-latest-moved" data-testid="results-moved">{{ 'player_results.moved'|trans({'%page%': 'player_header.tabs.results'|trans}) }}</p>
-            {% endif %}
-        </div>
+        {% set all %}
+            {%- if count is null -%}
+                {{ 'player_results.all'|trans }}
+            {%- else -%}
+                <span class="profile-latest-all">{{ 'player_results.all_count'|trans({'%count%': count, '%number%': count|plain_number}) }}</span>
+                {#- Beside a long name on a phone -#}
+                <span class="profile-latest-all-short">{{ 'player_results.all_count_short'|trans({'%number%': count|plain_number}) }}</span>
+            {%- endif -%}
+        {% endset %}
+        {{ include('_part_head.html.twig', {
+            title: (own ? 'player_results.latest_own' : 'player_results.latest')|trans,
+            link: count is null or count > 1 ? {url: path('player_results', {playerId: player.playerId}), label: all, attr: {'data-testid': 'all-results'}} : null,
+        }, with_context = false) }}
+        <twig:RecentActivity :items="results" :playerId="player.playerId" :limit="on_profile" :isOnProfile="true" :byDaySolved="not own" :fact="fact" />
+
+        {% if to_reveal > 0 %}{{ include('player_profile/_reveal.html.twig', {count: to_reveal}, with_context = false) }}{% endif %}
+
+        {# One line at most, about both as long as both are news #}
+        {% set results_moved = viewer_signed_in and results|length == on_profile and results_have_just_moved() %}
+        {% set average_moved = viewer_signed_in and results|length == on_profile and average_moved and average_time_has_just_moved() %}
+        {% if results_moved or average_moved %}
+            {% set to_results %}<a class="link-underline" href="{{ path('player_results', {playerId: player.playerId}) }}">{{ 'player_header.tabs.results'|trans }}</a>{% endset %}
+            {% set to_statistics %}<a class="link-underline" href="{{ path('player_statistics', {playerId: player.playerId}) }}#how-fast" rel="nofollow">{{ 'player_header.tabs.statistics'|trans }}</a>{% endset %}
+            <p class="profile-latest-moved" data-testid="{{ results_moved ? 'results-moved' : 'average-moved' }}">
+                {{- (results_moved and average_moved ? 'player_results.both_moved' : (results_moved ? 'player_results.moved' : 'player_results.average_moved'))|trans({'%results%': to_results, '%page%': to_results, '%statistics%': to_statistics})|raw -}}
+            </p>
+        {% endif %}
+
+        {% if own and results|length == 1 %}
+            <p class="profile-latest-add"><a class="btn btn-primary" href="{{ path('puzzle_add') }}">{{ 'add_solving'|trans }}</a></p>
+        {% endif %}
     {% endif %}
 </div>

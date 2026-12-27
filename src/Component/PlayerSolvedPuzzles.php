@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetCollectionPuzzleIds;
+use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Results\CollectionPuzzleIds;
@@ -225,10 +226,12 @@ final class PlayerSolvedPuzzles
     /** @var array<array<SolvedPuzzle>> */
     public array $soloSolvedPuzzles = [];
 
-    // Distinct puzzles of the pair/team tabs - their rows are per puzzle AND pair/team, the tab counts puzzles
-    public int $duoPuzzlesCount = 0;
+    /** Results, not puzzles, as many as the filters leave: the numbers of the switch (docs/features/player-results-page.md) */
+    public int $soloResultsCount = 0;
 
-    public int $teamPuzzlesCount = 0;
+    public int $duoResultsCount = 0;
+
+    public int $teamResultsCount = 0;
 
     /**
      * The player's rank on the puzzle of every shown solo row, by puzzle id (GetRanking::forPuzzles())
@@ -307,6 +310,7 @@ final class PlayerSolvedPuzzles
         readonly private TranslatorInterface $translator,
         readonly private EventsPageDates $dates,
         readonly private RequestedKeptRows $requestedKeptRows,
+        readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
     ) {
         $this->personalBests = new PersonalBests();
     }
@@ -628,8 +632,10 @@ final class PlayerSolvedPuzzles
         // first try is everybody's (docs/features/first-try-integrity.md), so its own flag is all the filter reads
         $this->duoSolvedPuzzles = $this->puzzlesSorter->groupPuzzlesByTeam($duoSolvedPuzzles, $this->onlyFirstTries, $this->onlyUnboxed);
         $this->teamSolvedPuzzles = $this->puzzlesSorter->groupPuzzlesByTeam($teamSolvedPuzzles, $this->onlyFirstTries, $this->onlyUnboxed);
-        $this->duoPuzzlesCount = self::distinctPuzzlesCount($this->duoSolvedPuzzles);
-        $this->teamPuzzlesCount = self::distinctPuzzlesCount($this->teamSolvedPuzzles);
+        // A place belongs to the fastest time alone, so under that filter every puzzle is one result
+        $this->soloResultsCount = $placing !== null ? count($this->soloSolvedPuzzles) : $this->resultsCount($this->soloSolvedPuzzles);
+        $this->duoResultsCount = $this->resultsCount($this->duoSolvedPuzzles);
+        $this->teamResultsCount = $this->resultsCount($this->teamSolvedPuzzles);
 
         $this->keepTheShownRowsOfTheSameList();
 
@@ -1051,11 +1057,17 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * @param array<string, non-empty-array<SolvedPuzzle>> $groupedPuzzles
+     * Every attempt of the listed puzzles; under "first tries" and "unboxed" only those that are one
+     *
+     * @param array<array<SolvedPuzzle>> $groupedPuzzles
      */
-    private static function distinctPuzzlesCount(array $groupedPuzzles): int
+    private function resultsCount(array $groupedPuzzles): int
     {
-        return count(array_unique(array_map(static fn(array $group): string => $group[array_key_first($group)]->puzzleId, $groupedPuzzles)));
+        return array_sum(array_map(
+            fn(array $group): int => count(array_filter($group, fn(SolvedPuzzle $result): bool
+                => ($this->onlyFirstTries === false || $result->firstAttempt) && ($this->onlyUnboxed === false || $result->unboxed))),
+            $groupedPuzzles,
+        ));
     }
 
     /**
@@ -1411,15 +1423,40 @@ final class PlayerSolvedPuzzles
     }
 
     /**
-     * The words beside the order: how many puzzles the open tab has now, the number of its tab
+     * How many results the open tab has now, the number of its tab
      */
-    public function getPuzzlesCount(): int
+    public function getResultsCount(): int
     {
         return match ($this->category) {
-            'duo' => $this->duoPuzzlesCount,
-            'group' => $this->teamPuzzlesCount,
-            default => count($this->soloSolvedPuzzles),
+            'duo' => $this->duoResultsCount,
+            'group' => $this->teamResultsCount,
+            default => $this->soloResultsCount,
         };
+    }
+
+    /**
+     * The viewer's own best time on the listed puzzles, beside somebody else's results - solo only, as those times are
+     *
+     * @return array<string, int> seconds keyed by puzzle id
+     */
+    public function getMyBestTimes(): array
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($viewer === null || $this->isOwner() || $this->category !== 'solo') {
+            return [];
+        }
+
+        $puzzleIds = [];
+
+        foreach ($this->getShownRows() as $group) {
+            foreach ($group as $shown) {
+                $puzzleIds[] = $shown->puzzleId;
+                break;
+            }
+        }
+
+        return $this->getPlayerBestSoloTimes->forPuzzles($viewer->playerId, $puzzleIds);
     }
 
     public function getActiveFiltersCount(): int

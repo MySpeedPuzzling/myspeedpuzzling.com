@@ -332,7 +332,8 @@ final class MonthRecapPagesTest extends WebTestCase
     {
         $browser->request('GET', $url, server: $server === [] ? ['HTTP_USER_AGENT' => 'Mozilla/5.0'] : $server);
         self::assertResponseIsSuccessful($why);
-        self::assertStringNotContainsString('my-month', (string) $browser->getResponse()->getContent(), $why);
+        // Its addresses; the profile has "My months", which lead to the Calendar
+        self::assertStringNotContainsString('/my-month/', (string) $browser->getResponse()->getContent(), $why);
     }
 
     /**

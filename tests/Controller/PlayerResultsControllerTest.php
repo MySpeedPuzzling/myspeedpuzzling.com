@@ -189,17 +189,17 @@ final class PlayerResultsControllerTest extends WebTestCase
         $latest = $page->filter('[data-testid="latest-results"]');
         self::assertSame('Latest results', trim($latest->filter('.part-title')->text()));
         self::assertCount(5, $latest->filter('tr[id^="activity-"]'));
-        self::assertSame(self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE, $latest->filter('[data-testid="all-results"]')->attr('href'));
+        self::assertSame(self::RESULTS . PlayerFixture::PLAYER_WITH_STRIPE, $latest->filter('a[data-testid="all-results"]')->attr('href'));
         self::assertCount(0, $page->filter('tr[id^="solved-"], .show-rest'));
         // The same page for every guest: nothing for people who knew it before
         self::assertCount(0, $page->filter('[data-testid="results-moved"]'));
-        self::assertSame(['way-to-achievements', 'way-to-calendar'], $this->waysIn($page), 'A member without an achievement yet: no card, so a row');
+        self::assertSame(['way-to-calendar'], $this->waysIn($page), 'No row for what there is none of');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $page = $browser->request('GET', self::PROFILE . PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertSame('Your latest results', trim($page->filter('[data-testid="latest-results"] .part-title')->text()));
-        self::assertSame('Search and filters are on Results now', trim($page->filter('[data-testid="results-moved"]')->text()));
-        self::assertSame(['way-to-calendar', 'way-to-pairs', 'way-to-favorites'], $this->waysIn($page));
+        self::assertSame('Search and filters are on Results, the average time is on Statistics', trim($page->filter('[data-testid="results-moved"]')->text()));
+        self::assertSame(['way-to-achievements'], $this->waysIn($page), 'No row for nobody: no pair, no team, nobody followed; the months lead to the Calendar');
     }
 
     public function testAPlayerWithoutAResultSaysItInOneSentence(): void
@@ -215,34 +215,33 @@ final class PlayerResultsControllerTest extends WebTestCase
         TestingLogin::asPlayer($browser, $player);
         $page = $browser->request('GET', self::PROFILE . $player);
         self::assertCount(1, $page->filter('[data-testid="latest-results"] a[href="/en/puzzle-add"]'));
-        self::assertCount(0, $page->filter('.achievements-teaser'), 'nothing earned: the row alone');
-        self::assertSame(['way-to-achievements', 'way-to-calendar', 'way-to-pairs', 'way-to-favorites'], $this->waysIn($page));
+        self::assertSame([], $this->waysIn($page), 'OwnProfileTest has the states of one\'s own');
     }
 
     /**
-     * The achievements lost their tab: whoever had it and has no card with "Show all" gets a row
+     * The achievements lost their tab: they are a row, on somebody else's profile once there is one
      */
     public function testTheAchievementsHaveAWayInWhereverTheyHadATab(): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        $achievements = 'a[href^="/en/player-achievements/"]';
-        $has = function (null|string $viewer, string $player) use ($browser, $achievements): array {
+        $rows = function (null|string $viewer, string $player) use ($browser): int {
             $viewer === null ?: TestingLogin::asPlayer($browser, $viewer);
-            $page = $browser->request('GET', self::PROFILE . $player);
 
-            return [$page->filter('.achievements-showcase ' . $achievements)->count() > 0, $page->filter('[data-testid="way-to-achievements"]')->count()];
+            return $browser->request('GET', self::PROFILE . $player)->filter('[data-testid="way-to-achievements"]')->count();
         };
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('DELETE FROM badge WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
         // Nobody else sees the achievements of a player without a membership
-        self::assertSame([false, 0], $has(null, PlayerFixture::PLAYER_REGULAR));
-        // A member without any yet: no card for a visitor
-        self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM badge WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
-        self::assertSame([false, 1], $has(null, PlayerFixture::PLAYER_WITH_STRIPE));
-        // …their own card is there from the start
-        self::assertSame([true, 0], $has(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
-        // The free owner's one line leads elsewhere
-        self::assertSame([false, 1], $has(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $rows(null, PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $rows(null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // Not revealed yet is the owner's matter: everybody else sees the medal
+        $database->executeStatement("INSERT INTO badge (id, player_id, type, earned_at, tier) VALUES (:id, :player, 'streak', :day, 1)", ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'day' => '2026-10-01 10:00:00']);
+        self::assertSame(1, $rows(null, PlayerFixture::PLAYER_WITH_STRIPE));
+        // On one's own the row is always there
+        self::assertSame(1, $rows(PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(1, $rows(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR));
     }
 
     public function testPagesWithoutATabStandUnderTheProfile(): void
@@ -266,6 +265,10 @@ final class PlayerResultsControllerTest extends WebTestCase
 
         self::assertTrue($new('2027-01-10 23:59:59 UTC'));
         self::assertFalse($new('2027-01-11 00:00:00 UTC'));
+
+        $averageTime = static fn (string $now): bool => new NewPageBadgeTwigExtension(new MockClock($now))->hasAverageTimeJustMoved();
+        self::assertTrue($averageTime('2027-01-15 23:59:59 UTC'));
+        self::assertFalse($averageTime('2027-01-16 00:00:00 UTC'));
     }
 
     /**

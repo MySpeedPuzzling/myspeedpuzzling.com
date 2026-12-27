@@ -1257,10 +1257,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Sledovat"
   "remove_from_favorites": "Přestat sledovat"
-  "add_more": "Doplň o sobě víc"
-  "about_me": "O mně"
-  "location": "Lokace"
-  "nationality": "Národnost"
   "statistics": "Statistiky"
   "statistics_time": "Čas strávený skládáním"
   "statistics_puzzles_solved": "Počet složených puzzlí"
@@ -1275,6 +1271,27 @@ competition_referees:
     faster: "Naposledy: o %percent% % rychleji než předpověď"
     slower: "Naposledy: o %percent% % pomaleji než předpověď"
     on_target: "Naposledy: přesně podle předpovědi"
+  "times":
+    "title": "Moje časy"
+    "puzzles": "Moje puzzle"
+    "usually": "Obvykle"
+    "open": "Výsledky na %pieces% dílků: %number%"
+    "solo": "%number%× sólo"
+    "pair": "%number%× ve dvojici"
+    "team": "%number%× v týmu"
+  "rows":
+    "pairs": "%count% dvojice|%count% dvojice|%count% dvojic"
+    "teams": "%count% tým|%count% týmy|%count% týmů"
+  "overview":
+    "solves": "%number% složení"
+    "events": "%number% event|%number% eventy|%number% eventů"
+    "since": "tady od roku %year%"
+    "both_solved": "Oba máte složené %number% puzzle|Oba máte složená %number% puzzle|Oba máte složených %number% puzzlí"
+    "usually": "obvykle %time%"
+  "about_you":
+    "title": "O tobě"
+    "edit": "Upravit"
+    "empty": "Napiš něco o sobě"
 "my_profile":
   "meta":
     "title": "Můj profil"
@@ -1875,6 +1892,7 @@ competition_referees:
       "size": "Velikost"
       "solves": "Složení"
       "relax": "Relax"
+      "by_month": "Průměrný čas měsíc po měsíci"
       "best": "Nejlepší"
       "average": "Průměr"
       "pieces": "Dílků"
@@ -1908,12 +1926,19 @@ competition_referees:
     "locks":
       "sizes": "Nejlepší a průměrný čas velikosti|Nejlepší a průměrné časy všech %number% velikostí|Nejlepší a průměrné časy všech %number% velikostí"
       "brands": "Všechny %number% značky|Všechny %number% značky|Všech %number% značek"
+    "how_fast":
+      "title": "Jak rychle"
+      "note": "Období nahoře tuhle část nemění."
     "upsell":
       "title": "Více s členstvím"
       "activity": "Graf aktivity"
       "activity_day": "puzzle, čas a dílky za den|puzzle, čas a dílky za každý z %number% dní|puzzle, čas a dílky za každý z %number% dní"
       "activity_month": "puzzle, čas a dílky za měsíc|puzzle, čas a dílky za každý z %number% měsíců|puzzle, čas a dílky za každý z %number% měsíců"
       "activity_year": "puzzle, čas a dílky za rok|puzzle, čas a dílky za každý z %number% let|puzzle, čas a dílky za každý z %number% let"
+      "average": "Průměrný čas"
+      "average_sub": "pro každou velikost, měsíc po měsíci"
+      "tier": "Úroveň dovedností"
+      "tier_sub": "místo mezi všemi hráči, pro každou velikost"
       "changes": "Změny"
       "changes_sub": "oproti předchozímu měsíci nebo roku u puzzlí, dílků, času a dní"
       "bests": "Osobní rekordy"
@@ -2827,7 +2852,7 @@ recap_progress:
         "text": "Jak dlouho by ti puzzle mělo trvat, samotnému nebo s tvým párem či týmem, a jestli se ti to po přidání času povedlo překonat."
       "statistics":
         "title": "Statistiky s grafy a filtry"
-        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
+        "text": "Tvoje skládání den po dni, měsíc po měsíci: osobní rekordy, průměrné časy, rekordy období, způsob skládání a puzzle, dílky, čas a dny proti předchozímu období - s filtry podle velikosti, značky, prvních pokusů, akcí, vlastních dat nebo tvých vlastních polí."
         "short": "Grafy, rekordy a filtry"
       "leaderboard_chart":
         "title": "Kde stojíš u každého puzzle"
@@ -9268,6 +9293,20 @@ player_results:
     latest: "Poslední výsledky"
     all: "Všechny výsledky"
     moved: "Hledání a filtry jsou teď na stránce %page%"
+    count: "%number% výsledek|%number% výsledky|%number% výsledků"
+    all_count: "Celkem %number% výsledek|Všechny %number% výsledky|Všech %number% výsledků"
+    all_count_short: "Všechny (%number%)"
+    both_moved: "Hledání a filtry jsou na stránce %results%, průměrný čas na stránce %statistics%"
+    average_moved: "Průměrný čas je teď na stránce %statistics%"
+    added_later: "Přidáno %ago%, složeno %date%"
+    solved_earlier: "Složeno %date%"
+    fact:
+        best: "Tvůj zatím nejlepší čas na %pieces% dílků"
+        best_pair: "Zatím nejlepší čas téhle dvojice na %pieces% dílků"
+        best_team: "Zatím nejlepší čas tohohle týmu na %pieces% dílků"
+        faster_than_first: "O %time% rychleji než napoprvé"
+        faster_than_last: "O %time% rychleji než minule"
+        number: "Výsledek číslo %number%"
 
 player_header:
     pages: "Stránky hráče"
@@ -9307,7 +9346,6 @@ player_progress:
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
-        earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"

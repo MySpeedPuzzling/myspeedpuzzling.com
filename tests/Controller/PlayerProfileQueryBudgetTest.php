@@ -44,16 +44,23 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // their results (docs/features/collections/solved-puzzles-collection-filter.md) - never for anybody else
         // Since 2026-12-26 the list is a page of its own (docs/features/player-results-page.md): the profile lost it and the
         // season's card, 18 / 23 / 27 / 28 / 14 / 24 / 1 / 22 / 20 until then; neither page may cost what the old one did
+        // Since 2026-12-27 the own profile has its numbers instead of the average time and the cards of the standing
+        // (docs/features/player-profile.md): + 1 the numbers, + 1 the people, + 1 what the newest result is compared with, + 1 the months;
+        // - 3 the supporters of the owner's own link, - 3 the chart and the cards, for a member - 5 (18 until then)
+        // …and somebody else's an overview (the numbers, the events, for a signed-in viewer what the two have in common) instead
+        // of the average time and the cards of the standing: a guest + 0, a free viewer + 1, a member - 2. On Results + 1 for a
+        // signed-in viewer, their own best times beside the listed ones; 15 / 19 / 16 and 13 / 14 / 13 until then
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 9];
-        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 15, 13];
-        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 16, 14];
-        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 19, 14];
+        yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 16, 14];
+        yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14, 14];
+        yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 17, 15];
         yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 7, 8];
-        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 16, 13];
+        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 17, 14];
+        yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 14, 14];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1, 1];
-        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 11, 14];
-        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 12, 13];
+        yield 'private, owner' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_PRIVATE, 14, 14];
+        yield 'private, allow-listed viewer' => [PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_FAVORITES, 13, 14];
     }
 
     #[DataProvider('providePages')]
@@ -70,6 +77,34 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
             $this->measure($browser, '/en/player-profile/' . $profileId),
             $this->measure($browser, '/en/player-results/' . $profileId),
         ], ($viewerId ?? 'guest') . ' on ' . $profileId);
+    }
+
+    /**
+     * The statistics end with "How fast" (docs/features/player-statistics.md): the average time and the two cards of the standing for
+     * a member (+ 5: the chart's two, the tier's two, the rating's one), the rating card alone for everybody else (+ 1)
+     *
+     * @return iterable<string, array{string, null|string, int}>
+     */
+    public static function provideStatistics(): iterable
+    {
+        yield 'guest' => [PlayerFixture::PLAYER_REGULAR, null, 10];
+        yield 'signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 14];
+        yield 'owner without a membership' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14];
+        yield 'member on another player' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 18];
+        yield 'member, own' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18];
+    }
+
+    #[DataProvider('provideStatistics')]
+    public function testTheStatisticsCost(string $playerId, null|string $viewerId, int $statements): void
+    {
+        $browser = self::createClient();
+        PlayerProfileRenderCharacterizationTest::ratingsWorld();
+
+        if ($viewerId !== null) {
+            TestingLogin::asPlayer($browser, $viewerId);
+        }
+
+        self::assertSame($statements, $this->measure($browser, '/en/player-statistics/' . $playerId), ($viewerId ?? 'guest') . ' on ' . $playerId);
     }
 
     /**

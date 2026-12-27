@@ -239,7 +239,7 @@ final class AchievementInfoSheetTest extends WebTestCase
     }
 
     /**
-     * Profile -> a showcase medal -> "See who earned it" -> Back lands on the profile again (Jan 2026-10-11), not on
+     * A page -> its medal -> "See who earned it" -> Back lands on the profile again (Jan 2026-10-11), not on
      * the catalogue: the opener passes ?return=, the sheet's buttons carry it on, the holders page's Back and its
      * country filter keep it (docs/features/return-url.md)
      */
@@ -250,12 +250,8 @@ final class AchievementInfoSheetTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $profile = '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE;
 
-        // The showcase on the own profile opens the sheet with the profile as the way back
-        $crawler = $browser->request('GET', $profile);
-        self::assertResponseIsSuccessful();
-        $medal = $crawler->filter('a.achievements-showcase-item')->first()->attr('href');
-        self::assertNotNull($medal);
-        self::assertStringContainsString('return=' . $profile, $medal);
+        // The way back is in the address, whichever page opens the sheet
+        $medal = '/en/achievements/puzzles_solved/info?tier=3&player=' . PlayerFixture::PLAYER_WITH_STRIPE . '&return=' . $profile . '&return_title=Profile';
 
         $crawler = $browser->request('GET', $medal, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertResponseIsSuccessful();

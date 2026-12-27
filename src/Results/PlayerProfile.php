@@ -192,11 +192,11 @@ readonly final class PlayerProfile
          * @var list<string>
          */
         public array $revealedPrivatePlayerIds = [],
-        /**
-         * The four below are filled for the signed-in player's own profile only (GetPlayerProfile::byUserId()).
-         */
+        /** Of somebody else only when they are not private (GetPlayerProfile::byId()) */
         public null|DateTimeImmutable $registeredAt = null,
         /**
+         * The three below are filled for the signed-in player's own profile only (GetPlayerProfile::byUserId()).
+         *
          * No membership row at all - never subscribed, never claimed a voucher, never was granted one, never
          * had a trial. The one eligibility rule of the free trial (docs/features/free-trial/README.md).
          */

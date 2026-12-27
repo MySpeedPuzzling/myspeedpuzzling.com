@@ -68,6 +68,16 @@ readonly final class RecentActivityItem
     ) {
     }
 
+    /**
+     * Solved more than 30 days before it was saved, on a day that is known: "2 hours ago" alone would say it was solved then
+     */
+    public function isAddedLater(): bool
+    {
+        return $this->finishedAt !== null
+            && $this->datePrecision === DatePrecision::Day
+            && $this->finishedAt < $this->trackedAt->modify('-30 days');
+    }
+
     public function isRelaxMode(): bool
     {
         return $this->time === null && $this->piecesPlaced === null && $this->relayTotalSeconds === null;

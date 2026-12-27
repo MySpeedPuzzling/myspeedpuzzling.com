@@ -9,15 +9,12 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   the profile, with everything it can do - search, filters, order, Solo / Pair / Team, 50 rows and more. It opens
   **newest first**; an address that names an order keeps it.
 - **Tabs** (`docs/features/player-header.md`): Profile · Results · Statistics · Insights (own only) · Library.
-- **The profile** starts with the five latest results, the button "All results" under them. Only a notice stands above
-  them, and "Getting started" does not: it is folded under them. Then, where they apply: hidden results, achievements, the ways in to Achievements, Calendar, Pairs & teams and the people the player follows, the
-  average time, the standing, photos, galleries, personal info, referrals.
-- **For two weeks** a signed-in player reads, where all five are shown, "Search and filters are on Results now" under the button
-  (`NewPageBadgeTwigExtension::RESULTS_MOVED_UNTIL`; the date of the going live + 14 days).
+- **The profile** starts with the five latest results and "All results" beside their name. The rest of it, and the line that says for a
+  while what left it: `docs/features/player-profile.md`.
 
 | | Profile | Results |
 |---|---|---|
-| No result, own | the way to the first one, "Getting started" folded, then the rest | the way to the first one |
+| No result, own | the way to the first one, "Getting started" folded, About you | the way to the first one |
 | No result, somebody else's | "No puzzles here yet.", no Calendar row | "No puzzles here yet." |
 | Few results | five at most | no filters (`isWorthFiltering`, as before) |
 | Private, viewer not let in | the notice, no tabs, no counts | the same notice (`player_profile/_private.html.twig`) |
@@ -25,8 +22,15 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
 
 ## Rules
 
-- **Two orders on purpose.** The profile's five are the latest **saved** (`GetRecentActivity`, the feed's order), Results
-  is the newest **solved**. They differ after an import of old results (docs/TODO.md).
+- **Solo / Pair / Team stands first**, with the numbers of **results** in it, also with filters on: a puzzle solved three times is three, and its one row
+  says "Solved 3×". So Solo + Pair + Team is "All 168 results" of the profile (`docs/features/player-profile.md`).
+  "First tries" and "Unboxed" count the attempts that are one; under a placing filter a puzzle is one result, a place belongs to the
+  fastest time alone. The count is not repeated above the list; a screen reader hears it after a filter
+  (`#solved-puzzles-count`). Only solo results: the switch stays with "Pair 0" and "Team 0" switched off, so the number is there.
+- **My own best time** stands in grey in every solo row of somebody else's results (`getMyBestTimes()`, one statement for the
+  rows shown, signed-in viewers only). Not beside a pair or a team: a time of one is not compared with a time of two.
+- **Two orders on purpose.** The own profile's five are the latest **saved** (`GetRecentActivity`, the feed's order), Results and
+  somebody else's profile the newest **solved**. They differ after an import of old results.
 - **A place only beside the time that earned it** (`PlayerSolvedPuzzles::placeOf()`): the ranking's place belongs to the
   fastest time. Newest first shows the latest attempt, which can be slower; then the row has no place. No query of its own:
   the ranking read with the page carries its time.
@@ -39,8 +43,8 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
   before they signed in, so the line about the move is not on it.
 - **Ways back.** Changing a result from the list returns to Results, deleting one and letting go of a place in an event
   too. In the apps Results is refreshed like the profile (`NativeSnapshotPolicy::REFRESH_ROUTES`).
-- **Achievements row:** only where no achievements card with "Show all" stands on the profile
-  (`PlayerProfileController::hasAchievementsRow()`), and never where the page is not open to the viewer.
+- **Achievements row:** always on the own profile; on somebody else's once there is one, and never where the page is not open to
+  the viewer (`AchievementsOfProfile`).
 - **Own pages behind the profile** (Calendar, Achievements, the people the player follows) mark the tab "Profile"
   (`<twig:PlayerHeader tab="profile" :within="true">`): the tab leads back up, it is not the page.
 - **Statements:** both pages are pinned per viewer in `PlayerProfileQueryBudgetTest`. Neither may cost what the old
@@ -51,9 +55,8 @@ Status: **part 1 of the profile's redesign, live (26 December 2026)**. Why it is
 `PlayerResultsControllerTest` (addresses, redirects, robots, the private notice, ways in, the place), the canaries of the
 list (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`, `TrackerlessTimeCanaryTest`,
 `SeriesPickCanaryTest`, `CustomValuesPrivacyCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `WaitingEventLinkCanaryTest`,
-`HiddenResultCanaryTest`) ask both addresses, `KeptRowsTest` for Back.
+`HiddenResultCanaryTest`) ask both addresses, `KeptRowsTest` for Back, `SomebodysProfileTest` for the numbers in the switch and my own time.
 
 ## Not in part 1
 
-Short head on phones, the average time and the cards of the skill tier and MSP Rating on Statistics, three numbers and
-"about" on top for visitors, hidden results as one line on Results, numbers in the rows.
+Short head on phones, hidden results as one line on Results.

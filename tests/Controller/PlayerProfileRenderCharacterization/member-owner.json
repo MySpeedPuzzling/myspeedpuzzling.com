@@ -7,35 +7,12 @@
         "#1 MSP Rating ▲ 2Up 2 places since 7 Oct"
     ],
     "private_alert": [],
-    "standing": [
-        "Skill tier qualification 500 pieces Puzzles solved by at least 20 other puzzlers 0 / 10",
-        "MSP Rating Ranking Ranked among 3 players #1 · 1500 View full ladder"
-    ],
+    "standing": [],
     "rating_history_frame": 1,
-    "chart": {
-        "heading": [
-            "500 pieces average time per month",
-            "Filters"
-        ],
-        "pieces": [
-            "1000",
-            "1500",
-            "2000",
-            "500"
-        ],
-        "brands": [],
-        "filters": [
-            "average-time-filter-all",
-            "average-time-filter-pieces",
-            "average-time-filter-first",
-            "average-time-filter-period"
-        ],
-        "locked": 0,
-        "canvas": 1
-    },
+    "chart": null,
     "results": {
         "tabs": [
-            "Solo 10 [active]",
+            "Solo 11 [active]",
             "Pair 0 [disabled]",
             "Team 0 [disabled]"
         ],
@@ -62,7 +39,7 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo 10",
+            "Solo 11",
             "Pair 0 [disabled] [active]",
             "Team 0 [disabled]"
         ],
@@ -80,7 +57,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 10",
+            "Solo 11",
             "Pair 0 [disabled]",
             "Team 0 [disabled] [active]"
         ],

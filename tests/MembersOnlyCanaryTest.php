@@ -334,7 +334,8 @@ final class MembersOnlyCanaryTest extends WebTestCase
     }
 
     /**
-     * The other pages with a chart behind a lock: its data are in a member's page and in nobody else's.
+     * The other pages with a chart behind a lock: its data are in a member's page and in nobody else's. The average time has no
+     * lock on a page any more - "How fast" on Statistics is there for members only (PlayerStatisticsControllerTest).
      */
     public function testChartsOfOtherPagesKeepTheirDataToMembers(): void
     {
@@ -342,7 +343,6 @@ final class MembersOnlyCanaryTest extends WebTestCase
         $player = PlayerFixture::PLAYER_REGULAR;
         $pages = [
             'result_tries' => '/en/result/' . PuzzleSolvingTimeFixture::TIME_01,
-            'average_time' => "/en/player-profile/{$player}",
             'event_times' => '/en/events/wjpc-2024',
             'activity_statistics' => "/en/activity-calendar/{$player}",
             'comparison_charts' => '/en/compare?kind=solo&tab=charts',

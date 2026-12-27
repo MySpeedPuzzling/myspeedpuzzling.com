@@ -1,0 +1,12 @@
+{#
+    "How fast", the last part of the statistics page, members only (docs/features/player-statistics.md): the average time by
+    month with filters of its own, then the skill tier and the MSP Rating. All of the player's times, never the period above.
+    The card of the sizes leads here.
+
+      player_id, own, out_of_rankings   see player_profile/_standing_cards.html.twig
+#}
+<section class="pstats-fast" id="how-fast" aria-labelledby="how-fast-title" data-testid="how-fast">
+    {{ include('_part_head.html.twig', {title: 'statistics.page.how_fast.title'|trans, id: 'how-fast-title', note: 'statistics.page.how_fast.note'|trans}, with_context = false) }}
+    <twig:Chart:PlayerAverageTimeChart playerId="{{ player_id }}" />
+    {{ include('player_profile/_standing_cards.html.twig', {player_id: player_id, out_of_rankings: out_of_rankings, own: own, member: true}, with_context = false) }}
+</section>

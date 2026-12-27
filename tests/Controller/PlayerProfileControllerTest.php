@@ -54,7 +54,7 @@ final class PlayerProfileControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        foreach (['the average time chart' => '/en/player-profile/', 'the results' => '/en/player-results/'] as $what => $page) {
+        foreach (['the average time chart' => '/en/player-statistics/', 'the results' => '/en/player-results/'] as $what => $page) {
             $crawler = $browser->request('GET', $page . PlayerFixture::PLAYER_WITH_STRIPE);
 
             $this->assertResponseIsSuccessful();
@@ -79,7 +79,7 @@ final class PlayerProfileControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
         self::assertCount(1, $crawler->filter('.getting-started'));
         self::assertCount(5, $crawler->filter('.getting-started-step'));
-        self::assertCount(1, $crawler->filter('[data-testid="latest-results"] ~ div .getting-started details:not([open])'), 'folded, under the results');
+        self::assertCount(1, $crawler->filter('[data-testid="latest-results"] ~ .getting-started details:not([open])'), 'folded, under the results');
 
         $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertCount(0, $crawler->filter('.getting-started'));
@@ -103,34 +103,41 @@ final class PlayerProfileControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(404);
     }
 
-    public function testPersonalInfoShowsWhatIsFilledIn(): void
+    public function testOthersReadWhatIsFilledIn(): void
     {
         $browser = self::createClient();
         $profile = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
         $this->fillIn(['bio' => "Cats & <b>landscapes</b>\n\nTea too", 'city' => 'Prague', 'facebook' => '  ', 'instagram' => null, 'twitch' => null]);
 
         // A visitor: the filled fields only, the words as they were typed
-        $info = $browser->request('GET', $profile)->filter('.player-info');
-        self::assertSame(['About me', 'Location', 'Nationality'], $info->filter('dt')->each(static fn (Crawler $name): string => $name->text()));
-        self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $info->filter('dd')->first()->html());
-        self::assertCount(0, $info->filter('[data-testid="profile-info-add"]'));
+        $info = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertSame('Personal info', trim($info->filter('.part-title')->text()));
+        self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $info->filter('.profile-about-card')->html());
+        self::assertSame(['Prague, Czechia'], $info->filter('.profile-about-more')->each(static fn (Crawler $line): string => trim($line->text())));
+
+        // The place alone needs no card
+        $this->fillIn(['bio' => ' ']);
+        $info = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertSame(['Prague, Czechia', 0], [trim($info->text()), $info->filter('.part-title')->count()]);
 
         // Nothing filled in: nothing of it, not even its name
         $this->fillIn(['bio' => ' ', 'city' => null, 'country' => null]);
         $page = $browser->request('GET', $profile);
-        self::assertCount(0, $page->filter('.player-info'));
+        self::assertCount(0, $page->filter('[data-testid="profile-about"]'));
         self::assertNotContains('Personal info', $page->filter('h2.part-title')->each(static fn (Crawler $title): string => $title->text()));
 
-        // The owner always has it, with the one way to fill it in
+        // The owner always has it, with the way to change it
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $info = $browser->request('GET', $profile)->filter('.player-info');
-        self::assertCount(0, $info->filter('dt'));
-        self::assertSame('/en/edit-profile', $info->filter('[data-testid="profile-info-add"]')->attr('href'));
+        $about = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertSame(['About you', 'Say something about yourself'], [trim($about->filter('.part-title')->text()), trim($about->filter('.profile-about-card')->text())]);
+        self::assertSame(['/en/edit-profile', '/en/edit-profile'], $about->filter('a')->extract(['href']));
 
-        $this->fillIn(['bio' => 'Cats', 'city' => 'Prague', 'country' => 'cz', 'facebook' => 'sample', 'instagram' => 'sample', 'twitch' => 'sample']);
-        $info = $browser->request('GET', $profile)->filter('.player-info');
-        self::assertCount(6, $info->filter('dt'));
-        self::assertCount(0, $info->filter('[data-testid="profile-info-add"]'));
+        $this->fillIn(['bio' => "Cats & <b>landscapes</b>\nTea too", 'city' => 'Prague', 'country' => 'cz', 'facebook' => 'sample', 'instagram' => 'sample', 'twitch' => 'sample']);
+        $about = $browser->request('GET', $profile)->filter('[data-testid="profile-about"]');
+        self::assertStringContainsString('Cats &amp; &lt;b&gt;landscapes&lt;/b&gt;<br>', $about->html());
+        self::assertSame('Prague, Czechia', trim($about->filter('.profile-about-more')->first()->text()));
+        self::assertCount(2, $about->filter('.profile-about-more')->last()->filter('a'), 'Facebook has a name only');
+        self::assertCount(0, $about->filter('[data-testid="profile-info-add"]'));
     }
 
     /**

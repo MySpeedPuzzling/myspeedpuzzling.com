@@ -54,6 +54,13 @@ final class PlayerStatistics
     #[LiveProp]
     public bool $streakOptedOut = false;
 
+    /**
+     * The player has no skill tier nor rating (player_profile/_standing_cards.html.twig). Readable in the page, so the reason
+     * ('opted_out' | 'private') is there for the owner alone, everybody else's says 'no_cards'
+     */
+    #[LiveProp]
+    public null|string $outOfRankings = null;
+
     #[LiveProp(writable: true, url: true)]
     public null|int $year = null;
 

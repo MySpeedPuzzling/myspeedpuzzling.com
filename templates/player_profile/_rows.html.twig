@@ -1,0 +1,43 @@
+{#
+    The player's pages without a tab, one row each with its number - no row for what there is none of.
+
+      player         PlayerProfile
+      own            true for the owner: their page Pairs & teams and the people they follow are personal, so somebody else's pairs
+                     and teams are the results with them
+      achievements   null | AchievementsRow
+      calendar       false where the months themselves lead to the Calendar
+      people         where the numbers of pairs and teams are: ProfilePeople, the owner's (with `followed`), else ProfileNumbers
+#}
+{% import 'settings/_rows.html.twig' as rows %}
+{% set inside %}
+    {% if achievements is not null %}
+        {% set medals %}{% for medal in achievements.medals %}{{ badge_art(medal.type, medal.tier, 34) }}{% endfor %}{% endset %}
+        {{ rows.open(path('player_achievements', {playerId: player.playerId}), 'player_header.tabs.achievements'|trans, {
+            icon: 'medal',
+            help: achievements.forMembers ? 'player_progress.showcase.teaser'|trans ~ (sells_membership() ? ' ' ~ 'player_progress.showcase.teaser_link'|trans) : null,
+            pictures: medals,
+            value: achievements.earned > 0 ? achievements.earned : null,
+            testid: 'way-to-achievements',
+        }) }}
+    {% endif %}
+    {% if calendar ?? true %}
+        {{ rows.open(path('activity_calendar', {playerId: player.playerId}), 'player_header.tabs.calendar'|trans, {icon: 'cal', testid: 'way-to-calendar'}) }}
+    {% endif %}
+    {% if people.pairs + people.teams > 0 %}
+        {{ rows.open(own ? path('pairs_and_teams') : path('player_results', {playerId: player.playerId, category: people.pairs > 0 ? 'duo' : 'group'}), 'menu.pairs_and_teams'|trans, {
+            icon: 'team',
+            value: [
+                people.pairs > 0 ? 'profile.rows.pairs'|trans({'%count%': people.pairs}),
+                people.teams > 0 ? 'profile.rows.teams'|trans({'%count%': people.teams}),
+            ]|filter(part => part)|join(', '),
+            nofollow: not own,
+            testid: 'way-to-pairs',
+        }) }}
+    {% endif %}
+    {% if own and people.followed > 0 %}
+        {{ rows.open(path('player_favorite_puzzlers', {playerId: player.playerId}), 'menu.favorite_puzzlers'|trans, {icon: 'fav', value: people.followed, testid: 'way-to-favorites'}) }}
+    {% endif %}
+{% endset %}
+{% if inside|trim is not empty %}
+    <div class="ns-group profile-rows" data-testid="profile-ways-in">{{ inside }}</div>
+{% endif %}

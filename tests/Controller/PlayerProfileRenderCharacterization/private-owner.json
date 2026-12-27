@@ -4,24 +4,12 @@
     ],
     "chips": [],
     "private_alert": [],
-    "standing": [
-        "Skill tier Skill tiers are not available for private profiles. Your solving data still helps rate puzzle difficulty, but rankings require a public profile to keep the system fair.",
-        "MSP Rating Ranking MSP Rating ranking is not available for private profiles. Switch to a public profile to compete on the ladder and see your ranking."
-    ],
+    "standing": [],
     "rating_history_frame": 0,
-    "chart": {
-        "heading": [
-            "500 pieces average time per month"
-        ],
-        "pieces": [],
-        "brands": [],
-        "filters": [],
-        "locked": 1,
-        "canvas": 0
-    },
+    "chart": null,
     "results": {
         "tabs": [
-            "Solo 10 [active]",
+            "Solo 13 [active]",
             "Pair 2",
             "Team 0 [disabled]"
         ],
@@ -48,7 +36,7 @@
     },
     "results_duo": {
         "tabs": [
-            "Solo 10",
+            "Solo 13",
             "Pair 2 [active]",
             "Team 0 [disabled]"
         ],
@@ -70,7 +58,7 @@
     },
     "results_group": {
         "tabs": [
-            "Solo 10",
+            "Solo 13",
             "Pair 2",
             "Team 0 [disabled] [active]"
         ],

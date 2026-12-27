@@ -3731,7 +3731,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $thirdTime = PuzzleSolvingTimeFixture::TIME_08;
         $connection = self::getContainer()->get(Connection::class);
         // The newest one: the profile has the latest five
-        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
         $connection->executeStatement(
             'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKED, 'content' => 'Words of the blocked one'],
@@ -3776,7 +3776,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $thirdTime = PuzzleSolvingTimeFixture::TIME_08;
         $connection = self::getContainer()->get(Connection::class);
         // The newest one: the profile has the latest five
-        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW . ', finished_at = ' . TestClock::SQL_NOW . ' WHERE id = :time', ['time' => $thirdTime]);
         $connection->executeStatement(
             'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . " - INTERVAL '1 hour')",
             ['id' => Uuid::uuid7()->toString(), 'time' => $thirdTime, 'player' => self::BLOCKER, 'content' => 'Words of the blocker'],

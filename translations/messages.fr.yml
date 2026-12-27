@@ -1246,10 +1246,6 @@ competition_referees:
 "profile":
   "add_to_favorites": "Suivre"
   "remove_from_favorites": "Ne plus suivre"
-  "add_more": "Ajoutez des informations sur vous"
-  "about_me": "À propos de moi"
-  "location": "Lieu"
-  "nationality": "Nationalité"
   "statistics": "Statistiques"
   "statistics_time": "Temps passé à assembler"
   "statistics_puzzles_solved": "Nombre de puzzles résolus"
@@ -1264,6 +1260,27 @@ competition_referees:
     faster: "Dernier : %percent% % plus rapide que prévu"
     slower: "Dernier : %percent% % plus lent que prévu"
     on_target: "Dernier : comme prévu"
+  "times":
+    "title": "Mes temps"
+    "puzzles": "Mes puzzles"
+    "usually": "D’habitude"
+    "open": "Résultats en %pieces% pièces : %number%"
+    "solo": "%number% en solo"
+    "pair": "%number% en duo"
+    "team": "%number% en équipe"
+  "rows":
+    "pairs": "%count% duo|%count% duos"
+    "teams": "%count% équipe|%count% équipes"
+  "overview":
+    "solves": "%number% résolution|%number% résolutions"
+    "events": "%number% événement|%number% événements"
+    "since": "ici depuis %year%"
+    "both_solved": "%number% puzzle résolu par vous deux|%number% puzzles résolus par vous deux"
+    "usually": "d’habitude %time%"
+  "about_you":
+    "title": "À propos de vous"
+    "edit": "Modifier"
+    "empty": "Dites quelque chose sur vous"
 "my_profile":
   "meta":
     "title": "Mon profil"
@@ -1864,6 +1881,7 @@ competition_referees:
       "size": "Taille"
       "solves": "Résolus"
       "relax": "Relax"
+      "by_month": "Temps moyen mois par mois"
       "best": "Meilleur"
       "average": "Moyenne"
       "pieces": "Pièces"
@@ -1897,12 +1915,19 @@ competition_referees:
     "locks":
       "sizes": "Meilleur temps et moyenne de la taille|Meilleurs temps et moyennes des %number% tailles"
       "brands": "Les %number% marques|Les %number% marques"
+    "how_fast":
+      "title": "La vitesse"
+      "note": "La période ci-dessus ne change rien ici."
     "upsell":
       "title": "Plus avec l’abonnement"
       "activity": "Graphique d’activité"
       "activity_day": "puzzles, temps et pièces du jour|puzzles, temps et pièces pour chacun des %number% jours"
       "activity_month": "puzzles, temps et pièces du mois|puzzles, temps et pièces pour chacun des %number% mois"
       "activity_year": "puzzles, temps et pièces de l’année|puzzles, temps et pièces pour chacune des %number% années"
+      "average": "Temps moyen"
+      "average_sub": "pour chaque taille, mois par mois"
+      "tier": "Niveau de compétence"
+      "tier_sub": "la place parmi tous les joueurs, pour chaque taille"
       "changes": "Évolutions"
       "changes_sub": "par rapport au mois ou à l’année précédente, sur les puzzles, les pièces, le temps et les jours"
       "bests": "Records personnels"
@@ -2819,7 +2844,7 @@ competition_referees:
         "text": "Le temps qu'un puzzle devrait vous prendre, seul ou avec votre duo ou équipe, et si vous l'avez battu une fois votre temps ajouté."
       "statistics":
         "title": "Statistiques avec graphiques et filtres"
-        "text": "Vos puzzles jour après jour, mois après mois : records personnels, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
+        "text": "Vos puzzles jour après jour, mois après mois : records personnels, temps moyens, records, votre façon de puzzler et puzzles, pièces, temps et jours face à la période précédente, filtrés par taille, marque, premiers essais, événements, vos propres dates ou vos propres champs."
         "short": "Graphiques, records et filtres"
       "leaderboard_chart":
         "title": "Votre place sur chaque puzzle"
@@ -9260,6 +9285,20 @@ player_results:
     latest: "Derniers résultats"
     all: "Tous les résultats"
     moved: "La recherche et les filtres sont maintenant dans %page%"
+    count: "%number% résultat|%number% résultats"
+    all_count: "%number% résultat|Les %number% résultats"
+    all_count_short: "Les %number%"
+    both_moved: "La recherche et les filtres sont dans %results%, le temps moyen dans %statistics%"
+    average_moved: "Le temps moyen est maintenant dans %statistics%"
+    added_later: "Ajouté %ago%, terminé le %date%"
+    solved_earlier: "Terminé le %date%"
+    fact:
+        best: "Vos %pieces% pièces les plus rapides jusqu’ici"
+        best_pair: "Vos %pieces% pièces les plus rapides dans ce duo jusqu’ici"
+        best_team: "Vos %pieces% pièces les plus rapides dans cette équipe jusqu’ici"
+        faster_than_first: "%time% de moins que la première fois"
+        faster_than_last: "%time% de moins que la dernière fois"
+        number: "Résultat numéro %number%"
 
 player_header:
     pages: "Pages du joueur"
@@ -9299,7 +9338,6 @@ player_progress:
     msp_chip_title: "Rang %rank% au classement MSP Rating (%pieces% pièces)"
     how_it_works: "Comment ça marche"
     showcase:
-        earned: "%earned% sur %total%"
         teaser: "Vous avez obtenu des succès."
         teaser_link: "Devenez membre pour les voir."
         reveal_title: "{1}1 nouveau succès à révéler|[0,Inf[%count% nouveaux succès à révéler"

@@ -170,7 +170,6 @@ final class EmptyListsTest extends WebTestCase
             $comments => ['feature-request-no-comments', 'No comments yet.', []],
             '/en/puzzle/' . $puzzle . '/photos' => ['result-photos-empty', 'No photos yet.', []],
             '/en/share-my-photos' => ['photo-wall-preview-empty', 'No photos yet.', []],
-            '/en/player-profile/' . $id => ['profile-galleries-empty', 'Choose “On my profile” for a gallery to show it here.', []],
             '/en/activity-calendar/' . $id . '?year=2016&month=2' => ['calendar-month-empty', 'No puzzles in the calendar this month.', []],
             '/en/notifications?filter=you' => ['notifications-empty-filter', 'Nothing about you yet. Applause, comments and messages about your puzzling will be here.', []],
             '/en/notifications-dropdown' => ['bell-empty', 'Your notifications will be here. Follow puzzlers to see their new times here. Find puzzlers', ['/en/puzzlers']],

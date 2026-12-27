@@ -119,6 +119,8 @@ SELECT
     moderator_since,
     player.karma,
     player.karma_opted_out,
+    -- "here since 2024" on their profile: nobody reads it of a private player
+    CASE WHEN player.is_private THEN NULL ELSE player.registered_at END AS registered_at,
     player.achievements_opted_out,
     player.comments_opted_out,
     player.reactions_opted_out,

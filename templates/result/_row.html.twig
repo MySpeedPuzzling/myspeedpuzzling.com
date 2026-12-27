@@ -12,9 +12,12 @@
       - row_id (string): the row's id - kept, the refresh of the lists morphs by it. Never a player's id
       - result (SolvedPuzzle, or RecentActivityItem in a feed)
       - feed (bool): Recent activity - when it was saved ("12 minutes ago") in the place of the day, no PPM, no photos
+      - by_day_solved (bool): a feed that says the day of solving, not of saving - somebody else's profile
+      - fact (null|ResultFact): one true thing about it, under the puzzle - the newest result of the own profile only
       - with_who (bool): results of many people - they lead the row, in a column of their own on a computer
       - own (bool): one of the viewer's own among other people's - tinted, with the pill "You"
       - my_time (null|int): the viewer's best time on the puzzle, beside somebody else's
+      - own_profile (bool): a feed of one's own results, on the own profile
       - row_class (string): what the list adds to the row's class
       - puzzle_url (string), position (int: the first pictures load at once)
       - attempts (int): "Solved 5×" from 2 on
@@ -37,6 +40,9 @@
 {%- set my_time = my_time|default(null) -%}
 {%- set personal_best = personal_best|default(false) -%}
 {%- set prediction_percent = prediction_percent|default(null) -%}
+{%- set fact = fact|default(null) -%}
+{#- The own profile's list goes by the day of saving: an old solve added now says both days on a line of its own -#}
+{%- set added_later = feed and own_profile|default(false) and result.isAddedLater -%}
 {%- set time_id = result.timeId ?? result.id -%}
 {#- A feed has the people nobody has claimed yet among the others, the profile's list counts them -#}
 {%- set people = result.players is null ? [] : result.players|filter(person => person.anonymousSlot is null) -%}
@@ -63,7 +69,7 @@
 {%- set finish_estimate = not feed and result.isUnfinished and result.placedInSeconds is not null and result.finishedLaterSeconds is null -%}
 {#- When: the day it was solved, in a feed when it was saved. A result known to its month or year only: "5 years ago" would
     be counted from a day nobody knows - the month or year itself, and nothing counts it up (date-precision.md) -#}
-{%- set saved_ago = feed and (result.finishedAt is null or result.datePrecision.value == 'day') -%}
+{%- set saved_ago = feed and (result.finishedAt is null or (result.datePrecision.value == 'day' and not by_day_solved|default(false))) -%}
 {%- set when = null -%}
 {%- set when_short = null -%}
 {%- if saved_ago -%}
@@ -108,10 +114,17 @@
         <a class="ps-puzzle-name" href="{{ puzzle_url }}" title="{{ result.puzzleName }}">{{ result.puzzleName }}</a>
         <div class="ps-puzzle-meta">
             <span class="result-row-maker">{{ include('_pieces_brand.html.twig', {pieces: result.piecesCount, brand: result.manufacturerName}) }}</span>
-            {%- if when_short is not null -%}
+            {%- if when_short is not null and not added_later -%}
                 <span class="result-row-phone result-row-date"><span aria-hidden="true"> · </span>{{ when_short }}</span>
             {%- endif -%}
         </div>
+
+        {% if fact is not null %}<div class="result-row-fact" data-testid="result-fact">{{ fact.messageKey|trans(fact.parameters) }}</div>{% endif %}
+        {% if added_later %}<div class="result-row-later" data-testid="result-added-later">
+            {#- The table has a column for the day of saving -#}
+            {%- set solved_day = {'%ago%': result.trackedAt|ago, '%date%': result_date(result.finishedAt, result.datePrecision, 'medium')} -%}
+            <span class="result-row-phone">{{ 'player_results.added_later'|trans(solved_day) }}</span><span class="result-row-wide">{{ 'player_results.solved_earlier'|trans(solved_day) }}</span>
+        </div>{% endif %}
 
         {% if not with_who %}{{ who }}{% endif %}
     </td>

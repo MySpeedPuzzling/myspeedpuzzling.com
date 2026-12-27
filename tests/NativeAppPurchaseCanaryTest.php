@@ -550,16 +550,34 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
     #[DataProvider('apps')]
     public function testAProfileShowsNoReferralInTheApps(string $userAgent): void
     {
-        // PLAYER_REGULAR is in the referral program: the own profile shows the supporters and the share link on the web
+        // PLAYER_REGULAR is in the referral program. The own profile leads to the referral page with the share link, somebody
+        // else's profile shows who came through theirs
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
-        $profile = $browser->getContainer()->get(RouterInterface::class)->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]);
+        $router = $browser->getContainer()->get(RouterInterface::class);
+        $profile = $router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]);
+        $referralPage = $router->generate('affiliate_dashboard', ['_locale' => 'en']);
 
-        $browser->request('GET', $profile, server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
+        $browser->request('GET', $referralPage, server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
         self::assertStringContainsString('?ref=player1', (string) $browser->getResponse()->getContent(), 'control: the web shows the share link');
+        $crawler = $browser->request('GET', $profile, server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
+        self::assertGreaterThan(0, $crawler->filter('.player-header a[href="' . $referralPage . '"]')->count(), 'control: the own profile on the web leads to it');
 
         $browser->request('GET', $profile, server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();
-        $this->assertNoPurchaseMarkup($browser, (string) $browser->getResponse()->getContent(), allowMembershipLink: false);
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('href="' . $referralPage, $html);
+        $this->assertNoPurchaseMarkup($browser, $html, allowMembershipLink: false);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $crawler = $browser->request('GET', $profile, server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
+        self::assertCount(1, $crawler->filter('[data-testid="referral-supporters"]'), 'control: the web shows the supporters');
+
+        $crawler = $browser->request('GET', $profile, server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="referral-supporters"]'), 'the supporters in the app');
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString($browser->getContainer()->get(TranslatorInterface::class)->trans('referral.supporters.title', [], null, 'en'), $html);
+        $this->assertNoPurchaseMarkup($browser, $html, allowMembershipLink: false);
     }
 
     #[DataProvider('apps')]

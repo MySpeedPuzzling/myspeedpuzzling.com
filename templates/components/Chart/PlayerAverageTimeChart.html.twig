@@ -1,5 +1,5 @@
 <div {{ attributes }} class="card card-body p-3">
-    {{ include('_part_head.html.twig', {title: (interval == 'week' ? 'average_time_chart.heading_week' : 'average_time_chart.heading_month')|trans({'%pieces%': this.pieces})}, with_context = false) }}
+    {{ include('_part_head.html.twig', {title: (interval == 'week' ? 'average_time_chart.heading_week' : 'average_time_chart.heading_month')|trans({'%pieces%': this.pieces}), level: 3}, with_context = false) }}
 
     {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
         {# The filters as pills (docs/design-system/filters.md), none while there is nothing to filter #}

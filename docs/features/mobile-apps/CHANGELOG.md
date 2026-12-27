@@ -12,7 +12,8 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.0 (being made; Jan, 2026-12-27):** a dark theme in both apps. The site turns dark only in an app that says it can (a
+- **1.4.0 (being made; Jan, 2026-12-27):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
+  page slides aside for. The site turns dark only in an app that says it can (a
   bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
   and no dark flash; compete and Stage are walked in a test build before the review. The camera and microphone texts below
   must be in the App Store by about 14 Feb, the Canadian event's tests are on 24 Feb

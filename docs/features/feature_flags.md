@@ -715,7 +715,9 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **The privacy policy follows it:** with the switch (or with the own bucket at R2's `eu` endpoint, `ONLINE_MEDIA_PRIMARY_*`) the policy and the
   data deletion page say more (`legal_text_parts`, venue.md §7) - move `PrivacyPolicyController::UPDATED_ON` when you flip it.
   Turning it off must not hide the promises about data that still exists: read venue.md §7 first.
-- **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
+- **Default:** **OFF** (`.env`, dev, tests). **On in production since 2026-12-28** (Jan: "i want timelapses to be testable",
+  before the Canadian online event's tests on 24 + 28 Feb 2027; lily.srv `ONLINE_TIMELAPSE=1` + service `timelapse-consumer`),
+  on the sandbox since 2026-12-20. The person's own consent stays off by default when it is on.
 - **Off means:**
   - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,
     even with a consent left on the row (`OnlineRoundState`);

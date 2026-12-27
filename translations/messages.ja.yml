@@ -10711,7 +10711,6 @@ participants_sheet_people:
     "editions": "エディション%count%件"
     "since": "%date%から"
     "coming": "今後の日程%count%件"
-    "next": "次回%date%"
     "live_now": "開催中"
   "next": "次回"
   "upcoming": "今後"
@@ -10744,7 +10743,6 @@ participants_sheet_people:
   "taking_part": "参加"
   competitors_link: "出場者"
   "facts":
-    "next": "次回%date%"
     "with_results": "結果のあるラウンド%count%件"
   "side":
     "next_round": "次のラウンド"

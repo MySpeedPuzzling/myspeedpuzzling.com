@@ -55,6 +55,38 @@ readonly final class RoundsTimeline
     }
 
     /**
+     * "Results" stands above the rounds: the published standings, the latest finished round's top 3 (detail-pages.md
+     * "Results on the event page")
+     */
+    public function opensWithResults(null|EventPageResults $results): bool
+    {
+        return count($this->rounds) > 1 && ($this->standings !== [] || $results?->preview !== null);
+    }
+
+    /**
+     * The next round (or the one running now) when it is not the first thing of the page's list: "Results", the earlier
+     * rounds or the latest past one stand above it. Only then the facts link it - its date stands at the round alone
+     */
+    public function nextRoundFurtherDown(null|EventPageResults $results): null|TimelineRound
+    {
+        $first = $this->byDates() ? ($this->comingUpRounds()[0] ?? null) : ($this->rounds[0] ?? null);
+
+        if ($first?->round->id === $this->nextRoundId && $this->opensWithResults($results) === false) {
+            return null;
+        }
+
+        return $this->nextRound();
+    }
+
+    /**
+     * The first round not over, a running one before one still ahead; null when every round is over, or none
+     */
+    public function nextRound(): null|TimelineRound
+    {
+        return array_find($this->rounds, fn (TimelineRound $round): bool => $round->round->id === $this->nextRoundId);
+    }
+
+    /**
      * The past rounds behind "Show N earlier rounds"
      *
      * @return list<TimelineRound>

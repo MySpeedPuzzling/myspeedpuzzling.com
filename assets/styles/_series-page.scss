@@ -108,7 +108,7 @@ a.ev-next-title {
 
 // As on a row of the list, on every screen
 .ev-next-meta {
-    @include ev-flow(".ev-place, .ev-time");
+    @include ev-flow(".ev-place, .ev-next-year, .ev-time");
     row-gap: .125rem;
 }
 

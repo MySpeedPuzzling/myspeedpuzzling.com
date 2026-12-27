@@ -1,15 +1,20 @@
 {#
-    The edition and event pages' facts as a strip under the header on phones, hidden from 992 px where the side column
-    says the same (owner: workstream B): the next round's date and time (or the round running now) and how many rounds
-    have results. Nothing without either. Variables: the page's timeline
+    The edition and event pages' facts as a strip under the header on phones, hidden from 992 px (owner: workstream B):
+    the round running now, or the next one while it is not the first one in sight - then its name is the way to it, with a
+    line under it (RoundsTimeline::nextRoundFurtherDown()) - and how many rounds have results. Never the next round's date - it stands
+    at the round. Nothing without any of them. Variables: the page's timeline, event_results (optional)
 #}
-{%- set next = timeline.nextRoundId is not null ? timeline.rounds|filter(item => item.round.id == timeline.nextRoundId)|first : null -%}
-{% if next or timeline.roundsWithResults > 0 %}
+{%- set next = timeline.nextRound -%}
+{%- set live = next and next.status.value == 'live' -%}
+{%- set further_down = timeline.nextRoundFurtherDown(event_results|default(null)) -%}
+{% if live or further_down or timeline.roundsWithResults > 0 %}
     <ul class="ev-facts-strip facts-line facts-line--auto" data-event-facts>
-        {% if next and next.status.value == 'live' %}
-            <li class="ev-when-live">{{ include('event_parts/_live.html.twig') }}<span class="ev-facts-strip-round">{{ round_name(next.round.name, next.round.generatedName) }}</span></li>
-        {% elseif next %}
-            <li><a class="ev-facts-strip-link" href="#round-{{ next.round.id }}">{{ 'event_rounds.facts.next'|trans({'%date%': next.round.dayKnown ? next.leaf.from|events_date('MMMEd') : week_of(next.round.startsAt, next.round.timezone, 'MMMd', true)}) }}{% if next.time %} · {{ event_time(next.time) }}{% endif %}</a></li>
+        {% if live %}
+            <li class="ev-when-live">{{ include('event_parts/_live.html.twig') }}
+                {%- if further_down %}<a class="ev-facts-strip-link ev-facts-strip-round text-decoration-underline" href="#round-{{ next.round.id }}">{{ round_name(next.round.name, next.round.generatedName) }}</a>
+                {%- else %}<span class="ev-facts-strip-round">{{ round_name(next.round.name, next.round.generatedName) }}</span>{% endif %}</li>
+        {% elseif further_down %}
+            <li><a class="ev-facts-strip-link" href="#round-{{ further_down.round.id }}">{{ 'event_rounds.next_round'|trans }} <span class="text-decoration-underline">{{ round_name(further_down.round.name, further_down.round.generatedName) }}</span></a></li>
         {% endif %}
         {% if timeline.roundsWithResults > 0 %}
             <li>{{ 'event_rounds.facts.with_results'|trans({'%count%': timeline.roundsWithResults}) }}</li>

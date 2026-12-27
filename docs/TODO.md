@@ -2492,7 +2492,7 @@ Replaces "Format chips / an 'Organisation' level above series" - the level is bu
       than this feature, but its key messages use them ("Saved as a draft", "cannot go back to draft").
 - [ ] Header action buttons and social icons of the event family are 40 px (`ev-action-button`), not the 44 px target.
 - [ ] Browser review leftovers (2026-10-09, all minor): the series page's facts strip (".ev-facts-strip": "2 editions
-      · since … · next …") still starts a wrapped line with "·" at 360 px (older than this feature - the byline, the
+      · since … · …") still starts a wrapped line with "·" at 360 px (older than this feature - the byline, the
       organization facts and the cards were fixed); "Save as draft" stays enabled on "Add several dates" while no date is
       checked (the server refuses); on "Move to another series" the address prefix sits above the label and the
       taken-address error still says "type another one" while a free suggestion is filled in; the "by <organization>"

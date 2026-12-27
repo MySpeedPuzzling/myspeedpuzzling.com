@@ -120,13 +120,14 @@ Events › Riverbend Jigsaw Association › Harbor Jigsaw Nights   (breadcrumb: 
      page; **Delete** returns to the parent (events page, or the series page for an edition).
 - **Description** below, as today (`nl2br`, `data-event-description` kept).
 - **Facts strip** (phones) / **side column** (from 992 px): the same facts as a strip under the header on phones and as
-  a card in a right column on desktop, so the agenda starts right under the header.
+  a card in a right column on desktop, so the agenda starts right under the header. **The next date is never among them**
+  (Jan, 2026-12-27, `ndate`): it stands once, at the round or on the Next card.
 
 ## Series page
 
 ```
 header (Follow series · Website · Share · ⋯ Manage series / Add edition / Page content)
-facts strip: 21 editions · since May 2025 · 7 upcoming dates · next Tue 13 Oct
+facts strip: 21 editions · since May 2025 · 7 upcoming dates
 ┌ Next ─────────────────────────────────────────────┐
 │ [TUE 13 OCT] Individual 500                        │
 │              Online · 20:00 Toronto Time           │
@@ -150,7 +151,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   under it the place (in person) and the start time in the event's zone - one line of facts; a time that does not fit
   beside a long address goes to the next line as a whole; tags as on the events page.
 - **Next card**: the first live session, else the first upcoming one. A white card: leaf, label "Next", title, place or Online and
-  the time, the countdown (or the full date beyond 30 days), "I'm going" / "✓ You're going" / the registration state
+  the time, the countdown (none beyond 30 days: the leaf has the day, the year stands after the place when it is not this one), "I'm going" / "✓ You're going" / the registration state
   and "Registration ↗". It links the edition page (a session: `#round-<id>`).
 - **Ongoing**: spans over 31 days their rounds do not define, while they run (the events page rule) - never "Live",
   never the Next card.
@@ -159,10 +160,10 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
   with the **Results** tag per session. Year chips switch the year in place; the newest year shows 5 lines and
   "Show 9 more", the last line of the card (`_show_rest.html.twig`). Without JavaScript every year is shown under its own heading.
 - **Facts**: editions (every edition, the undated ones too - the events page's directory count), since (the first
-  dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), next (date, or "live now"), how often - **about every week /
+  dated session), "N upcoming dates" (live + upcoming sessions - dates, not editions), "live now" while a session runs, how often - **about every week /
   about twice a month / about once a month** from the median gap of the last 8 session starts (at least 3 sessions;
   otherwise nothing is said).
-- **Side column** (from 992 px): "About" (editions, how often, since, next, website by its host, place or Online) and, for a
+- **Side column** (from 992 px): "About" (editions, how often, since, "Live now", website by its host, place or Online) and, for a
   follower, "You get the next date of this series under “Your events” on the events page."
 - **Page sections** (organiser-written) stay, below the upcoming agenda and above the past.
 - **Rounds on rows and lines** (every series page): the category pills of a session's rounds when the series has two
@@ -190,7 +191,7 @@ Past · 14             year chips [2026 · 5] [2025 · 9]; newest year open, 5 l
 
 ```
 header (crumb with the series; I'm going · Follow series · Registration ↗ · Website ↗ · Share · ⋯)
-facts strip: next Wed 21 Oct · 18:45 New York Time · 5 rounds with results
+facts strip: Next round: Sprint 5 · 5 rounds with results      (the way to it: "Results" or past rounds stand above)
 Rounds · 6
   [ Show 4 earlier rounds ]                         (<details>; opens itself when a #round-<id> link points inside)
   [WED 16 SEP] Sprint 4  ·Solo· 60 min · 18:45 New York Time (+ 00:45 next day, … (yours))
@@ -206,6 +207,10 @@ marketplace card                      (unchanged)
 page sections                         (the edition's own, then its series'; unchanged content)
 participants                          (the CompetitionParticipants component, unchanged)
 ```
+
+- **The way to the next round** (`RoundsTimeline::nextRoundFurtherDown()`): its name as a link in the facts strip and in the side
+  column, only while it is not the first one in sight - earlier rounds or the "Results" block stand above it. Without its
+  date, the name underlined in the strip. A running round is named in the strip ("Live now · Final") either way.
 
 ### Rounds timeline (both pages, one partial)
 
@@ -390,7 +395,7 @@ Where the build differs from the text above (details in the plan's "Foundation d
 
 - **Zone names** are ICU's localised generic names on both sides ("22:00 Eastern Time", "Central European Time"), not
   "New York Time" / "Czechia Time"; hours are two-digit ("04:00"), 24 h in every locale.
-- **No "how often"** fact on the series page (Answers 3) - facts are editions, since, coming, next.
+- **No "how often"** fact on the series page (Answers 3) - facts are editions, since, coming, live now.
 - **JSON-LD** lives in two partials, `event_parts/_event_json_ld.html.twig` (event and edition page) and
   `event_parts/_series_json_ld.html.twig`. The `Event` is emitted for a publicly visible page whose timeline has a start
   (`RoundsTimeline::$start`/`$end`, date-only); with two or more sessions it adds a `subEvent` per session named

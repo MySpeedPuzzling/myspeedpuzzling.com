@@ -113,10 +113,12 @@ again. Nothing is ever added by it - the player looks at it and taps "Add":
   more (`RecordImportFileHashHandler`), so the new one is read instead of being closed. A third upload is closed in
   favour of the good one.
 - **We do it** - `myspeedpuzzling:reread-import <importId>` (`RereadImport`), one import at a time:
-  - nothing added yet, or results only → `in_place`: "Start over" for its sheets. Rows that were added keep what they
-    are, decisions about puzzles stay. A finished import goes on again;
-  - puzzles added as "owned" → `as_new_import`: those rows can not say more (what they made is what Undo takes back),
-    so the stored rows are read as a new import (the file is not needed), and "never twice" adds only the missing results.
+  - nothing added yet → `in_place`: "Start over" for its sheets, decisions about puzzles stay. A finished import goes
+    on again;
+  - anything added (puzzles as "owned", or results only) → `as_new_import`: those rows can not say more (what they made
+    is what Undo takes back), so the stored rows are read as a new import (the file is not needed), and "never twice" adds
+    only what is missing - the results of owned puzzles, or the collection's puzzles of results. Until 2026-12-27 an import
+    with results only was read in place, and the puzzles of those results never got into the collection.
     Their typed answers and "leave it out" stay (not "a puzzle I own", which answered a status nobody understood), and
     what they removed since stays removed: a puzzle no longer in the collection (or moved to another one) is not put back, a
     row whose result is gone is left out, and so is a wish that is gone (`DataImportRowRepository::copyAsRead()`). A row that made a puzzle or a result on their own

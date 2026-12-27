@@ -162,6 +162,21 @@ $est-mint-text: $success-ink;
         }
     }
 
+    // The sign that it can be tapped, in the corner over the bar's empty line: the card is as tall as without it
+    &__info {
+        position: absolute;
+        top: .5rem;
+        right: .625rem;
+        color: $text-soft;
+        font-size: 1rem;
+    }
+
+    // Only "Typically ≈ 45 min", without the bar: in the middle, as the words
+    &__title ~ &__more &__info {
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
     &__title {
         color: $est-ink;
         font-size: .9375rem;

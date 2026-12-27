@@ -71,7 +71,9 @@ best and my times stand left, the prediction right (`--two`).
 - One time is "My time" and stands once; two or more are "All my times (3) · latest 01:08:25, 12 Dec" and open; when the latest is the best, only its day ("latest 12 Dec"). The way to the
   next goal ("2:42 from the top 50") is the first line inside.
 - The prediction has no title: the bar says "Likely for you" (beside the green box "Our prediction"). What it rests on, and the
-  sentence about the collection, are in the window a tap opens - the one of the lists.
+  sentence about the collection, are in the window a tap opens - the one of the lists. The small info sign in the corner says that
+  it opens. It is drawn inside the one button over the prediction, and only there: not on the lock, not where there is nothing to
+  predict from, not on Pair and Team.
 - Relax and unfinished results only: the line "Your result …" with its pencil in place of my best. A hidden result has its own
   row above them. Where there is nothing to predict from, these and my best come first and "Not enough data …" stands under them
   (Solo, `--own-first`; on Pair and Team the line-up's name leads).

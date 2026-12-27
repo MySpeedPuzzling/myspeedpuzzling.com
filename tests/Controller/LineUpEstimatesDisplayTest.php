@@ -125,6 +125,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         self::assertStringNotContainsString('≈', $card->text(), 'no single time');
         self::assertMatchesRegularExpression('/^You solo: [\d:]+–[\d:]+ (min|h)$/', trim($card->filter('[data-testid="estimate-card-alone"]')->text()));
         self::assertStringNotContainsString('est-card--estimated', (string) $card->attr('class'));
+        self::assertCount(0, $card->filter('.est-card__info'), 'no sign of a window where no tap opens one');
         self::assertCount(1, $page->filter('[data-testid="line-up-sheet"]'), 'the web sheet, once per page');
         self::assertSame(1, $this->statementsWith($browser, self::FAKE), 'one estimate statement for the shown line-up');
         self::assertSame(1, $this->statementsWith($browser, 'habit AS ('), 'one statement for the line-ups');
@@ -361,6 +362,7 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $card = $frame->filter('[data-testid="estimate-card"]');
         self::assertSame('team', $card->attr('data-tab'));
         self::assertStringContainsString('est-card--estimated', (string) $card->attr('class'), 'D5: dashed outline');
+        self::assertCount(0, $card->filter('.est-card__info'), 'no sign of a window where no tap opens one');
         self::assertSame('For your team (estimated)', $card->filter('[data-testid="estimate-card-line-up-title"]')->text());
         // The team has a guest (Grandma): the rough sentence says why, by name, without a gendered pronoun
         $rough = $card->filter('[data-testid="estimate-card-line-up-rough"]');

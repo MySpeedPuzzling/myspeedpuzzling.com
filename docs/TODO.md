@@ -7,6 +7,9 @@ that would otherwise be forgotten. Newest section on top.
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
+## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
+- [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
+
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 

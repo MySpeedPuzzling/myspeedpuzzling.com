@@ -948,12 +948,16 @@ How it is made, iOS 26+ (the classic bar of iOS 17-18 is solid and has no marker
 - **Known on 26.1, not on 27.2**: in the first one to three frames of a tap (60 a second) the marker's sides run to a slight point, in the
   strong look as in the soft one (there since 1.1.0; a dark line shows it more). Tried without success: UIKit's capsule corner
   (`cornerConfiguration`) and giving the corner the spring of the marker's size.
+- **Known on 26.1 with Reduce Motion, not on 27.2**: when the page under the bar jumps from dark to white while the marker
+  travels, the marker is clear for up to four frames before its coral is back. Without Reduce Motion the page fades over and the
+  coral stays; over pages that stay white too. A second fill behind the marker's glass did not help (filmed).
 - **The picture on Me ends on the glyphs' line** ("Tab bar" above): its ring is drawn on its rim, not around it, so the image is
   as tall as the glyphs' and needs no room kept free (before, the idle picture ended 3 pt higher than the other icons).
 
 Seen on 26.1 and 27.2 simulators: both looks over four pages, both settings switched on and off while the app runs, taps, a
-press and a sliding finger filmed; signed in through all five tabs, with a sheet open. `TabBarContrastWalkTests` reads the
-line from screenshots against a running site. Not seen: a real iPhone, VoiceOver's own voice.
+press and a sliding finger filmed; signed in through all five tabs, with a sheet, the keyboard over a page and over a form, the
+search and back, the largest text, Reduce Motion, Increase Contrast. `TabBarContrastWalkTests` reads the line from screenshots
+against a running site. Not seen: a real iPhone, VoiceOver's own voice.
 
 Android's tile behind the selected tab is as faint (1.2:1, but a white bar and a dark label): docs/TODO.md, on its own. Jan
 likes it as it is (2026-12-27).

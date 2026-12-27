@@ -24,8 +24,6 @@ request moves its item from here to the version's lines below when it merges; a 
   widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
   say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
   `push_channel_followed`, six languages
-- **The next version that changes Android anyway:** the own widget's Czech label for two to four puzzles is "složená puzzle",
-  as on the iPhone (Android; `stats_solved`, quantity `few`, in `values-cs/widget_strings.xml` still says "složené puzzle")
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 
@@ -43,6 +41,7 @@ server's path configuration, which already reaches every installed version.
   circle from its middle as in the top bar *(iOS)*
 - The "Puzzlers I follow" widget fills its height: as many results as fit, up to five, sharing the room; before, a tall one
   stayed empty under four rows and a low one cut the second row off *(Android)* - [widget.md](widget.md) "Personal widget"
+- The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"

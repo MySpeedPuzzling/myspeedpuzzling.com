@@ -51,6 +51,7 @@ const TITLE_ID = 'dynamic-modal-title';
  *   scrollable too - the sheet has a fixed height, so a body that doesn't scroll would be clipped. Not for a new window:
  *   a window is as high as what is in it
  * The element must carry data-modal-size (even empty), or these attributes are never read.
+ * - data-sheet: in the apps on a phone a sheet with a handle that a finger pulls down (native_sheets.js)
  * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *
  * A window over this one ("Please verify your time" inside the frame, the photo editor at the end of <body>): its Bootstrap
@@ -277,7 +278,7 @@ export default class extends Controller {
 
     showError() {
         this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setLayout(null, this.expectedSheet());
         this.element.removeAttribute('aria-labelledby');
         this.errorTarget.hidden = false;
 
@@ -544,7 +545,7 @@ export default class extends Controller {
         }
 
         this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setLayout(null, this.expectedSheet());
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
         // Only a link can be asked for again
@@ -676,7 +677,9 @@ export default class extends Controller {
         }
 
         const row = trigger.matches('[data-row-link-target]') ? trigger.closest('[data-controller~="row-link"]') : null;
-        const menu = trigger.closest('.dropdown-menu')?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? null;
+        // The computer's top bar: the word stands right before its panel (desk_menu_controller.js)
+        const menu = trigger.closest('.desk-panel')?.previousElementSibling
+            ?? trigger.closest('.dropdown-menu')?.parentElement?.querySelector('[data-bs-toggle="dropdown"]') ?? null;
         this.busyTrigger = trigger;
         this.busyTrigger.setAttribute('aria-busy', 'true');
         this.pressed = row ?? menu ?? trigger;
@@ -695,6 +698,11 @@ export default class extends Controller {
         return this.trigger?.dataset?.modalSize ?? null;
     }
 
+    /** The shapes come up like what follows them: a sheet, unless a question comes */
+    expectedSheet() {
+        return this.expectedSize() === 'modal-question' ? null : 'look';
+    }
+
     setSize(size) {
         const dialog = this.element.querySelector('.modal-dialog');
         dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl', 'modal-question');
@@ -703,12 +711,18 @@ export default class extends Controller {
         }
     }
 
-    setLayout(contentRoot) {
+    setLayout(contentRoot, sheetKind = contentRoot?.getAttribute('data-sheet') ?? null) {
         const dialog = this.element.querySelector('.modal-dialog');
         const sheet = contentRoot !== null && contentRoot.hasAttribute('data-modal-sheet');
         dialog.classList.toggle('modal-dialog-scrollable', sheet || (contentRoot !== null && contentRoot.hasAttribute('data-modal-scrollable')));
         dialog.classList.toggle('modal-sheet-sm-down', sheet);
         dialog.classList.toggle('modal-fullscreen', contentRoot !== null && contentRoot.hasAttribute('data-modal-fullscreen'));
+
+        if (sheetKind === null) {
+            this.element.removeAttribute('data-sheet');
+        } else {
+            this.element.setAttribute('data-sheet', sheetKind);
+        }
     }
 
     handlePopState = () => {

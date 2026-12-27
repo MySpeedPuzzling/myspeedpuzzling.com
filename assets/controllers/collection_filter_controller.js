@@ -288,7 +288,7 @@ export default class extends Controller {
         if (this.hasSearchTarget && params.has('q')) this.searchTarget.value = params.get('q');
 
         [[this.tomSelect, 'brand'], [this.artistTomSelect, 'artist']].forEach(([select, name]) => {
-            if (select && params.has(name) && Object.hasOwn(select.options, params.get(name))) {
+            if (select && params.has(name) && Object.prototype.hasOwnProperty.call(select.options, params.get(name))) {
                 select.setValue(params.get(name), true);
             }
         });

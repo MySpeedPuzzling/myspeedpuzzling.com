@@ -64,6 +64,12 @@ something:
 - **Why this one:** reason not recorded. We had suggested three arrows, because a red star beside a name also means
   "favourite". Ask before you redraw the sign of another level.
 
+### "For organizers" and More (`menu`, 27 December)
+
+- **What:** "For organizers" is a calendar with a plus, More is three lines.
+- **Why this one:** ours: Events, a calendar with a star, stands right above it in the same bar, and an organiser adds events.
+  The three lines are what people know as "there is more". The phones take the calendar with their new menu.
+
 ### The edge of a flag (`sms`, 26 December, live; being built: organisers' pages and live rounds, after 28 February)
 
 - **What:** a thin quiet line. **Why this one:** ours: the white part of a flag needs an end; the soft shadow had none and

@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The sheet in the apps (docs/design-system/windows.md "The sheet in the apps"): a handle that is a button, one pull for the
+ * player card and the windows (assets/sheet_pull.js, native_sheets.js), and what must never move with a finger. The scripts
+ * run in jsdom under the real Stimulus and Bootstrap (tests/sheet-pull-harness.mjs); how it looks is seen on a phone only.
+ */
+final class SheetPullScriptTest extends TestCase
+{
+    private const string ROOT = __DIR__ . '/..';
+
+    public function testAPullHasTheLimitsAndTheSpringOfThePlayerCard(): void
+    {
+        [$limits, $spring] = $this->scenarios(['limits', 'spring']);
+
+        self::assertEquals([
+            '97' => true,
+            '96' => false,
+            'flick 25' => true,
+            'flick 24' => false,
+            'slow 25' => false,
+            'up' => false,
+            'sideways' => false,
+        ], $limits, 'Jan likes how the player card feels: its limits are the limits of every sheet');
+        self::assertSame([
+            'moved' => 'translateY(60px)',
+            'back' => ['', 'transform 180ms ease-out'],
+            'rest' => ['', ''],
+            'atOnce' => 'none',
+        ], $spring);
+    }
+
+    public function testWhatIsDraggedItselfKeepsItsFinger(): void
+    {
+        [$theirs, $scrolled] = $this->scenarios(['theirs', 'scrolled']);
+
+        self::assertSame([
+            '#text' => true,
+            '#range' => false,
+            '#chart' => false,
+            '#photo' => false,
+            '#tile' => false,
+            '#reorder' => false,
+            '#line' => false,
+            '#comment' => true,
+            '#comment, typing' => false,
+            '#note, scrolled' => false,
+            'two fingers' => false,
+        ], $theirs, 'A range, a chart, a row of photos, a tile to sort, the list behind ⋯, the field someone types in: the sheet stays');
+
+        self::assertSame([
+            'content' => ['moved' => '', 'kept' => false],
+            'name' => true,
+            'nameMoves' => 'translateY(40px)',
+            'handleCloses' => true,
+        ], $scrolled, 'Scrolled down only the handle and the name beside it hold the sheet');
+    }
+
+    public function testAWindowThatAsksForItIsASheet(): void
+    {
+        [$window, $asBefore] = $this->scenarios(['window', 'asBefore']);
+
+        self::assertSame([
+            // The first stop of VoiceOver and TalkBack
+            'first' => ['BUTTON', 'sheet-handle', 'Close'],
+            'android' => true,
+            'dim' => true,
+            'tapCloses' => true,
+            'dimGone' => true,
+            'dimBack' => true,
+            'handles' => 1,
+            'coming' => false,
+            // [still open, back in its place, its dim going]
+            'refused' => [true, '', false],
+        ], $window);
+
+        self::assertSame(['handles' => 0, 'moved' => '', 'kept' => false, 'open' => true, 'wide' => ['', true]], $asBefore, 'Without the word, and on a wide screen, a window is as before');
+    }
+
+    public function testThePlayerCardGoesDownHoweverItIsClosed(): void
+    {
+        [$card, $under, $browser] = $this->scenarios(['card', 'under', 'browser']);
+
+        self::assertSame([
+            'first' => ['sheet-handle', 'Close'],
+            'focus' => true,
+            // [open for everybody, gone for the eyes, the focus]
+            'goesDown' => [false, false, 'anna'],
+            'next' => [true, '/card/tom', 1],
+            'stays' => true,
+            'pulled' => ['translateY(97px)', false, false, ''],
+            'gone' => [true, null],
+            'short' => [true, 'transform 180ms ease-out'],
+            'escape' => true,
+            'still' => true,
+        ], $card);
+        self::assertSame(['closed' => [false, true], 'dim' => true, 'after' => true, 'cardClosed' => true], $under, 'A pull closes only the upper one');
+        self::assertSame(['handles' => 0, 'atOnce' => true, 'pulled' => [false, false], 'gone' => true], $browser, 'The website stays as it was');
+    }
+
+    public function testThePagesSayWhichWindowsAreSheets(): void
+    {
+        self::assertStringContainsString(' data-sheet="look">', $this->read('templates/puzzle_result/_modal.html.twig'));
+        self::assertSame(
+            1,
+            preg_match('/<div[^>]*data-online-control-target="endDialog"[^>]*>/', $this->read('templates/online_rounds/control.html.twig'), $endTheRound),
+        );
+        self::assertStringNotContainsString('data-sheet', $endTheRound[0], '"End the round": no handle and no pull, a finger must never close it by accident');
+        self::assertStringContainsString(
+            '<template id="sheet-handle"><button type="button" class="sheet-handle" aria-label="{{ \'forms.close\'|trans }}"></button></template>',
+            $this->read('templates/base.html.twig'),
+        );
+    }
+
+    public function testTheStyleGoesAsLongAsTheScript(): void
+    {
+        $style = $this->read('assets/styles/_sheet.scss');
+
+        self::assertSame(1, preg_match('/const SLIDE_MS = (\d+);/', $this->read('assets/sheet_pull.js'), $script));
+        self::assertSame(1, preg_match('/^\$sheet-leaves: \.(\d+)s;/m', $style, $leaves));
+        self::assertSame((int) $script[1], (int) $leaves[1] * 10);
+        self::assertStringContainsString('$sheets-have-a-cross: false !default;', $style, 'The one switch that brings the × back on every sheet');
+    }
+
+    private function read(string $file): string
+    {
+        return (string) file_get_contents(self::ROOT . '/' . $file);
+    }
+
+    /**
+     * @param list<string> $scenarios
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function scenarios(array $scenarios): array
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/sheet-pull-harness.mjs']);
+        $process->setInput(json_encode($scenarios, JSON_THROW_ON_ERROR));
+        $process->setTimeout(90);
+        $process->mustRun();
+
+        /** @var list<array<string, mixed>> $facts */
+        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertCount(count($scenarios), $facts);
+
+        return $facts;
+    }
+}

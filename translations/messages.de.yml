@@ -38,6 +38,16 @@
   "actions_menu": "Aktionen"
   "notifications_about_you": "Benachrichtigungen, neu für dich: %count%"
   "notifications_finishes": "Benachrichtigungen, neu gelegte Puzzles"
+"top_bar":
+  "label": "Hauptmenü"
+  "your_puzzling": "Dein Puzzeln"
+  "your_puzzles": "Deine Puzzles"
+  "account": "Konto"
+  "help": "Hilfe"
+  "take_part": "Mitmachen"
+  "next": "Was als Nächstes?"
+  "referrals": "Empfehlungen"
+
 "footer":
   "created_with_love": "Mit Liebe für Puzzles und Code erstellt von %simona% und %jan%"
   "tagline": "MySpeedPuzzling ist die weltweit größte Speedpuzzeln-Plattform und der Zeit-Tracker für deine Puzzles."
@@ -26801,6 +26811,7 @@ result_row:
         when: "Wann"
         puzzle: "Puzzle"
         details: "Details"
+        social: "Applaus und Kommentare"
         place: "Platz"
         date: "Datum"
         time: "Zeit"

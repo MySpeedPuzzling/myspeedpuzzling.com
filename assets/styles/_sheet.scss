@@ -1,0 +1,171 @@
+// The sheet in the apps on a phone (docs/design-system/windows.md "The sheet in the apps"): a handle on top, a finger pulls it
+// down, it comes up from below and goes down again, the dim with it. The player card and every window with `data-sheet`; the
+// pull: sheet_pull.js, native_sheets.js. In a browser and on a computer nothing of this is there.
+
+// THE switch: true brings the × back beside the handle, on all sheets to look at
+$sheets-have-a-cross: false !default;
+
+$sheet-handle-height: 28px;
+$sheet-comes: .22s;
+$sheet-rise: cubic-bezier(.2, .8, .2, 1);
+$sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
+
+.sheet-handle {
+    display: none;
+    flex: none;
+    width: 100%;
+    height: $sheet-handle-height;
+    padding: 0;
+    border: 0;
+    background: $white;
+    touch-action: none;
+
+    &::before {
+        display: block;
+        width: 36px;
+        height: 5px;
+        margin: 10px auto auto;
+        border-radius: 9px;
+        // 3 : 1 on white: it is a button
+        background: $gray-600;
+        content: '';
+    }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
+}
+
+.players-card-layer.is-sheet .sheet-handle {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+}
+
+// Not a sheet: its × is for a screen reader only, there is the star in its place
+.native-app .players-card-layer:not(.is-sheet) .players-card-close {
+    @include visually-hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .players-card-layer.is-leaving {
+        .players-card-dialog {
+            transform: translateY(100%);
+            transition: transform $sheet-leaves ease-out;
+            animation: none;
+        }
+
+        .native-app & .players-card-scrim {
+            opacity: 0;
+            transition: opacity $sheet-leaves linear;
+            animation: none;
+        }
+    }
+}
+
+.players-card-layer.is-leaving .players-card-scrim {
+    pointer-events: none;
+}
+
+@keyframes sheet-dim {
+    from { opacity: 0; }
+}
+
+@media (max-width: 575.98px) {
+    html.native-app .modal[data-sheet] {
+        .sheet-handle {
+            display: flex;
+            align-items: flex-start;
+        }
+
+        // Only its body scrolls; on its way up or down it reaches below the screen
+        &:has(> .modal-dialog-scrollable) {
+            overflow: hidden;
+        }
+    }
+
+    // Where it stands, also without motion: no step down before it goes (_window.scss)
+    html.native-app .modal[data-sheet].fade > .modal-dialog {
+        transform: none;
+    }
+
+    // The puzzle's name right under the handle, as far as a button of 44px (Android 48) on its first line needs
+    html.native-app .modal[data-sheet] .pr-body {
+        --pr-top: .75rem;
+    }
+
+    html.native-app.platform-android .modal[data-sheet] .pr-body {
+        --pr-top: .8125rem;
+    }
+
+    @if not $sheets-have-a-cross {
+        html.native-app {
+            .players-card-layer.is-sheet .players-card-close {
+                display: none;
+            }
+
+            // Not that of a window over this one
+            .modal[data-sheet='look'] .btn-close:is([data-bs-dismiss='modal'], [data-action~='dynamic-modal#dismiss']):not(.modal .modal .btn-close) {
+                display: none;
+            }
+
+            // ⋯ stands where the × was
+            .modal[data-sheet='look'] {
+                .pr-view {
+                    --pr-corner: 0rem;
+                }
+
+                .pr-view:has(.pr-body.has-menu) {
+                    --pr-corner: 1.75rem;
+                }
+
+                .pr-window-buttons .pr-menu {
+                    margin-right: 0;
+                }
+            }
+        }
+    } @else {
+        html.native-app .players-card-layer.is-sheet .players-card-head {
+            grid-template-columns: 52px minmax(0, 1fr) auto auto;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html.native-app .modal[data-sheet].fade {
+            // It slides and does not fade; how long this takes is what Bootstrap waits for
+            opacity: 1;
+            transition: opacity $sheet-leaves linear;
+
+            > .modal-dialog {
+                transition: transform $sheet-comes linear;
+
+                > .modal-content {
+                    transform: translateY(100%);
+                    transition: transform $sheet-leaves ease-out;
+                }
+            }
+
+            &.show > .modal-dialog > .modal-content {
+                transform: none;
+                transition: transform $sheet-comes $sheet-rise;
+            }
+        }
+
+        // Bootstrap waits for a transition of the dim before the window comes: an animation lets them start together
+        html.native-app body.sheet-coming > .modal-backdrop {
+            transition: none;
+            animation: sheet-dim .2s ease-out;
+        }
+
+        html.native-app body > .modal-backdrop.is-leaving {
+            opacity: 0;
+            transition: opacity $sheet-leaves linear;
+
+            &:not(.show) {
+                transition: none;
+            }
+        }
+    }
+}

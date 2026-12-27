@@ -346,6 +346,48 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** side by side (tight in German); on top as in Apple's own apps (the keyboard never covers them, but they
   are far from the thumb).
 
+### The computer's top bar with two menus, More and Me (`menu`, 27 December)
+
+- **What:** the site's sections as words with an icon above them, two menus (Me, More), one row of 64 px. "The Top Bar Rule".
+- **The problem:** two rows of 97 px, a list behind the picture with up to 20 lines in no order, and half of the site only in the
+  footer.
+- **Why two menus and not one large one:** Jan's pick. *Me* is everything that is yours, *More* is the rest: who looks for something
+  knows which of the two before opening it.
+- **Hover as well as a click:** a menu is looked into without deciding, and a click still works for a finger and the keyboard. It
+  waits a moment (200 ms), so a mouse on its way to the search opens nothing.
+- **No number on the shield:** a moderator would always see one. The counts stand at the queues.
+- **It grows with the window:** Jan: "on big screen it looks condensed so add some". The menus get wider with it, never taller.
+- **Turned down:** a panel from the side (it covers the page and is a phone's way); one popup with everything; the search as wide
+  as the free space (it pushed the words together); the bar as wide as the window (at 1920 px the logo is far from the page).
+- **The menus are in every page** (3 to 5 KB more, compressed), not loaded when they open: the first hover answers at once, and the
+  menus work without JavaScript.
+- **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
+- **Large letters** that do not fit: the header of before, until the phones have their new one.
+
+### One dim for the whole screen (27 December, being built)
+
+- **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
+  bars dim and clear in the same moment as the page.
+- **The problem:** Jan: the page came apart into pieces when a window opened. A result and a player's card also dimmed in two
+  colours, and a window over a card made the page darker a second time.
+- **Why this one:** Jan: the pieces looked weird, not like a native app. Ours for the colour: it was already the rule, only the
+  apps still had black.
+- **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
+- **Not yet:** the windows of the results desk, the participants sheet and the control room, until the online events of
+  February 2027 are over: people who run an event see nothing change before it.
+
+### One sheet in the apps, with a handle (27 December, being built)
+
+- **What:** every sheet has a handle and goes down with a finger; one that is only looked at has no ×. "The sheet in the apps" in
+  windows.md.
+- **The problem:** Jan: "there is 2 different card types (opening)". A result faded in, had a × and could not be pulled; a player's
+  card came up from below, had a handle and felt "more like native".
+- **Why this one:** Jan's pick is the feel of the player card, so its limits and its spring are everybody's.
+- **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
+- **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
+  have to colour the strips behind its bars again in every frame of the pull.
+- **Before:** no handle, because these windows could not be dragged (polish.md, 9 December). Now they can.
+
 ### Titles (`ttl`, 23 December, live)
 
 - **What:** one size for a page, one for a part, no icon beside them; buttons with icon and word below on a phone. "The Page

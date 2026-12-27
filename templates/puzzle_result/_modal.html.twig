@@ -3,7 +3,7 @@
     scrolls. Its width: _puzzle-result.scss. Back closes it (data-modal-history, dynamic_modal_controller.js).
 #}
 <turbo-frame id="modal-frame">
-    <div class="pr-view{{ result.attempts|length > 1 ? ' pr-view--several' }}" data-modal-size="" data-modal-scrollable data-modal-history>
+    <div class="pr-view{{ result.attempts|length > 1 ? ' pr-view--several' }}" data-modal-size="" data-modal-scrollable data-modal-history data-sheet="look">
         {{ include('puzzle_result/_view.html.twig', {in_modal: true}) }}
     </div>
 </turbo-frame>

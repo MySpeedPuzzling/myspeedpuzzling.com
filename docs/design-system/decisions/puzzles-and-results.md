@@ -189,6 +189,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   (you see it at once, but not how much, and on a rating all bars look the same).
 - **Use something else when:** the numbers are not people's times: then it is the small table.
 
+### The date and applause in a list of times (`times`, 27 December, being built)
+
+- **What:** the date is in every row, on a phone the first thing under the name, in numbers in every language but English. Applause and
+  comments have one place in every row, on every width. The crown and the arrow stand beside each number, not in the head only.
+- **The problem:** a full row on a phone left out its date, so some rows had one and some not. The hands and the bubble followed the
+  facts and jumped from row to row.
+- **Why this one:** Jan: he must see everything important, the date too; the applause deserves one fixed place; he wants icons for the
+  gaps. Ours for the rest: at the front the date has the same place whatever follows, and the head is out of sight in a long list. A row
+  with many facts is a line higher, before it hid some of them. Two letters of a very long name are the price of the signs on a computer.
+- **Turned down:** the signs of the gaps in the head only (the names keep those two letters, but the numbers say nothing further down);
+  "2 new" in words beside the bubble (it would push the bubble out of its place, so it is a dot with the words as its label).
+
 ### Behind the fastest, behind the one above (`gapi`, 23 December, live)
 
 - **What:** a crown and an arrow up.

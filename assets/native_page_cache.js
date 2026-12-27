@@ -103,6 +103,8 @@ export function prepareSnapshot(body, refreshes = false) {
     // The player card (players_card_controller.js) is the way to the page the player left for: Back shows the list
     // without it
     body.querySelectorAll('.players-card-layer').forEach((layer) => layer.remove());
+    // The boxes behind the iPhone's bars stay a moment after the last window (native_window_strips.js)
+    body.querySelectorAll('.window-strips').forEach((strips) => strips.remove());
 
     const ignored = refreshes ? `${WIDGETS}, ${LIVE_ROOT}` : WIDGETS;
     if (body.querySelector(`${OPEN_OVER_THE_PAGE}, ${BUSY}, ${NOT_RESTORABLE}`) !== null || hasTouchedField(body, ignored)) {

@@ -18,7 +18,7 @@ const GAP_PX = 8;
 const STAYS_AFTER_MS = 4000;
 // What opens over the page: menus, pickers' lists, windows, sheets, the picture viewer
 const LAYERS = [
-    '.dropdown-menu.show', '.ts-wrapper.dropdown-active .ts-dropdown', '.flatpickr-calendar.open',
+    '.dropdown-menu.show', '.desk-panel.is-open', '.ts-wrapper.dropdown-active .ts-dropdown', '.flatpickr-calendar.open',
     '.modal.show', '.modal-backdrop', 'dialog[open]', '.offcanvas.show', '.filter-sheet.show', '.filter-sheet.is-panel-open',
     '.players-card-layer:not([hidden])', '.ev-menu-layer:not([hidden])', '.ss-overlay:not([hidden])', '.rx-popover:not([hidden])',
     '.multiscan-sheet:not(.d-none)', '.lg-container.lg-show',

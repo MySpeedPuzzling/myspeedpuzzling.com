@@ -1,0 +1,317 @@
+/**
+ * The strips behind the iPhone app's glass bars dim and clear together with the page (iOS 26 and later;
+ * docs/features/mobile-apps/native-chrome.md "The strips and the dim").
+ *
+ * WebKit gives a strip the colour of the topmost fixed box at the page's edge, and it looks only when a fixed box comes or
+ * goes - never while one fades. So a box of ours lies at each edge, on top of the windows, and as long as a dim moves it is
+ * replaced in every frame by one with the colour the page has in that frame. A mask hides the box itself: a transparent
+ * colour, `opacity` or a clip would hide it from WebKit too (iOS 27.2). The boxes stand in a small shadow tree of a
+ * popover, which lies above every window, <dialog> and list; a new child of <body> in every frame made the browser go through all `:has()` rules of the page (16 times the cost, measured).
+ *
+ * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
+ * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
+ */
+import { DIM_AS_BEFORE } from './native_window_dim.js';
+
+export const STRIPS = 'window-strips';
+
+// What dims the page, each with its colour as `background-color`: that of a window, that of a sheet from the bottom (its white
+// is behind the menu at once), and that of the list behind ⋯, which lies above both
+const WINDOW_DIM = '.modal-backdrop';
+const SHEET_DIMS = [
+    '.offcanvas-backdrop',
+    '.multiscan-sheet-backdrop:not(.d-none)',
+    '.players-card-layer.is-sheet:not([hidden]) > .players-card-scrim',
+    '.ev-menu-layer.is-sheet:not([hidden]) > .ev-menu-scrim',
+].join(', ');
+const LIST_DIM = '.action-list-shade';
+const DIMS = `${WINDOW_DIM}, ${SHEET_DIMS}, ${LIST_DIM}`;
+// In the browser's top layer, where nothing on <body> lies above it
+const DIALOG = 'dialog.modal[open]';
+// Above every window and with a `.bottom-edge` of its own colour: the photo viewer, a photo full size, the stage's question.
+// While one is open the boxes are away, they would lie white above it
+const OWN_COLOUR = 'html.lg-on, dialog[open]:not(.modal)';
+// A question inside a window brings its dim as a shadow, over that window too (_question.scss)
+const QUESTION_INSIDE = '.modal .modal.show';
+// From the bottom on a phone: the strip behind the menu goes on in the window's white
+const WINDOW = '.modal';
+const NOT_FROM_THE_BOTTOM = '.modal-question';
+const PHONE = '(max-width: 575.98px)';
+
+// Only on a page under the bars (base.html.twig): one the app shows as its own sheet has none
+const UNDER_THE_BARS = 'body > .bottom-edge';
+
+const EVENTS = ['show.bs.modal', 'shown.bs.modal', 'hide.bs.modal', 'hidden.bs.modal', 'show.bs.offcanvas', 'hide.bs.offcanvas',
+    'hidden.bs.offcanvas', 'msp:overlay-changed', 'toggle', 'close'];
+// Of a dim or a window only: buttons and rows have them all the time
+const MOTION = ['transitionrun', 'transitionend', 'animationstart', 'animationend'];
+// So many frames without a change and nothing moves any more
+const QUIET_FRAMES = 4;
+// iOS 26 follows the strip's colour with the tint of its bar. The box at the top stays in the page's own colour until it has:
+// taken away at once, the strip went grey once more. iOS 27 needs no wait, and there the page's content would come back late
+const LEAVING_MS = 500;
+const leavesAtOnce = (win) => win.CSS.supports('overflow-anchor', 'auto'); // 27.2 has it, 26.1 not
+const WHITE = [255, 255, 255];
+
+/** `rgb()` / `rgba()` as [red, green, blue, alpha]; null for anything else */
+export function colourOf(value) {
+    const parts = /^rgba?\(([^)]+)\)$/.exec(value ?? '')?.[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+
+    return parts === undefined || parts.length < 3 || parts.some(Number.isNaN) ? null : [...parts.slice(0, 3), parts[3] ?? 1];
+}
+
+/** `colour` laid over `under`, as opaque as its alpha times `opacity` */
+export function over(under, [red, green, blue, alpha], opacity = 1) {
+    const share = alpha * opacity;
+
+    return [red, green, blue].map((channel, index) => under[index] * (1 - share) + channel * share);
+}
+
+// Of the features of WebKit 26 one it has had since then; the user agent has said "18" ever since
+export const paintsStrips = (win = window) => win.nativePlatform === 'ios' && win.CSS?.supports?.('anchor-name', '--strip') === true;
+
+export function installNativeWindowStrips(win = window) {
+    if (!paintsStrips(win)) {
+        return null;
+    }
+
+    const doc = win.document;
+    const strips = new WindowStrips(win);
+    EVENTS.forEach((type) => doc.addEventListener(type, strips.wake, true));
+    MOTION.forEach((type) => doc.addEventListener(type, strips.moved, true));
+    // A copy of the page is made, another page comes, this one goes: never a box left behind
+    ['turbo:before-cache', 'turbo:before-render'].forEach((type) => doc.addEventListener(type, strips.drop));
+    win.addEventListener('pagehide', strips.drop);
+    // The app was away in the middle of it: as the page is now
+    doc.addEventListener('visibilitychange', () => (doc.visibilityState === 'visible' ? strips.wake() : strips.pause()));
+
+    return strips;
+}
+
+export class WindowStrips {
+    constructor(win) {
+        this.win = win;
+        this.doc = win.document;
+        this.host = null;
+        this.under = null;
+        this.shown = '';
+        this.quiet = 0;
+        this.frame = null;
+        this.leaving = null;
+        this.page = null;
+        // What goes another way than its own close - taken out by a stream or a re-render. Watches only while something dims
+        this.watcher = new win.MutationObserver(() => this.wake());
+        this.watching = false;
+    }
+
+    wake = () => {
+        this.quiet = 0;
+
+        if (this.frame === null && (this.host !== null || this.isDimmed())) {
+            this.frame = this.win.requestAnimationFrame(this.step);
+        }
+    };
+
+    moved = (event) => {
+        if (event.target instanceof this.win.Element && event.target.matches(`${DIMS}, ${WINDOW}`)) {
+            this.wake();
+        }
+    };
+
+    step = () => {
+        this.frame = null;
+
+        try {
+            this.paint();
+        } catch (error) {
+            this.drop();
+            this.win.console?.warn('The strips behind the bars stay as WebKit has them', error);
+        }
+    };
+
+    pause() {
+        if (this.frame !== null) {
+            this.win.cancelAnimationFrame(this.frame);
+            this.frame = null;
+        }
+    }
+
+    drop = () => {
+        this.pause();
+        clearTimeout(this.leaving);
+        this.leaving = null;
+        this.watcher.disconnect();
+        this.watching = false;
+        this.takeAway();
+        this.page = null;
+    };
+
+    takeAway() {
+        this.host?.remove();
+        this.host = null;
+        this.under = null;
+        this.shown = '';
+    }
+
+    /** Only what is drawn: a list in a bar that hides is still in the page, and so is its shade */
+    all(selector) {
+        return [...this.doc.querySelectorAll(selector)].filter((element) => element.checkVisibility());
+    }
+
+    isDimmed() {
+        return this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
+    }
+
+    paint() {
+        const dimmed = this.isDimmed();
+
+        if (dimmed && this.doc.documentElement.classList.contains(DIM_AS_BEFORE)) {
+            this.drop();
+
+            return;
+        }
+
+        this.page ??= this.colourAtTheTop();
+
+        if (this.doc.querySelector(OWN_COLOUR) !== null) {
+            this.takeAway();
+            this.watch();
+
+            return;
+        }
+
+        const { top, bottom } = this.colours();
+        // Without a dim the page's content shows through again behind the menu, at once
+        const changed = this.put(dimmed ? this.above() : null, dimmed ? [top, bottom] : [top]);
+        this.quiet = changed ? 0 : this.quiet + 1;
+
+        if (dimmed) {
+            clearTimeout(this.leaving);
+            this.leaving = null;
+            this.watch();
+        } else if (this.leaving === null) {
+            this.leaving = setTimeout(this.drop, leavesAtOnce(this.win) ? 0 : LEAVING_MS);
+        }
+
+        if (this.quiet < QUIET_FRAMES) {
+            this.frame ??= this.win.requestAnimationFrame(this.step);
+        }
+    }
+
+    watch() {
+        if (!this.watching) {
+            this.watching = true;
+            // <html> too: the photo viewer says there that it is open
+            this.watcher.observe(this.doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'popover'] });
+        }
+    }
+
+    /** What lies above everything on <body>: only what is shown after it lies above that */
+    above() {
+        return this.all(`${DIALOG}, ${LIST_DIM}`).sort((a, b) => Number(a.matches(LIST_DIM)) - Number(b.matches(LIST_DIM))).pop() ?? null;
+    }
+
+    /** The page's colour with everything that lies over it at the two edges, from the lowest to the highest */
+    colours() {
+        let top = this.page;
+        let bottom = WHITE;
+        const styleOf = (element, pseudo) => this.win.getComputedStyle(element, pseudo);
+        const dim = (colour, opacity = 1) => {
+            if (colour !== null) {
+                top = over(top, colour, opacity);
+                bottom = over(bottom, colour, opacity);
+            }
+        };
+        const dimWith = (element) => {
+            const style = styleOf(element);
+            dim(colourOf(style.backgroundColor), Number(style.opacity));
+        };
+        const phone = this.win.matchMedia(PHONE).matches;
+        // Bootstrap's fades in, a <dialog> is there at once
+        const cover = (window) => {
+            if (phone && window.querySelector(':scope > .modal-dialog')?.matches(NOT_FROM_THE_BOTTOM) === false) {
+                bottom = over(bottom, [...WHITE, 1], Number(styleOf(window).opacity));
+            }
+        };
+        const sheet = (element) => {
+            dimWith(element);
+            bottom = WHITE;
+        };
+
+        this.all(SHEET_DIMS).forEach(sheet);
+        this.all(WINDOW_DIM).forEach(dimWith);
+        this.all(WINDOW).filter((window) => window.style.display === 'block').forEach(cover);
+        this.all(QUESTION_INSIDE).forEach((question) => {
+            const shadow = styleOf(question.querySelector('.modal-content')).boxShadow;
+            dim(colourOf(/rgba?\([^)]+\)(?= 0px 0px 0px [1-9])/.exec(shadow)?.[0]), Number(styleOf(question).opacity));
+        });
+        this.all(DIALOG).forEach((dialog) => {
+            dim(colourOf(styleOf(dialog, '::backdrop').backgroundColor));
+            cover(dialog);
+        });
+        this.all(LIST_DIM).forEach(sheet);
+
+        return { top, bottom };
+    }
+
+    /** The page's own colour at its upper edge: of a bar that stands there (WebKit goes on in it), else white */
+    colourAtTheTop() {
+        const width = this.win.innerWidth;
+
+        for (const element of this.doc.elementsFromPoint(width / 2, 4)) {
+            if (element.closest(`${DIMS}, ${WINDOW}, .players-card-layer`) !== null) {
+                continue;
+            }
+
+            for (let box = element; box !== null && box !== this.doc.body; box = box.parentElement) {
+                const style = this.win.getComputedStyle(box);
+                const colour = colourOf(style.backgroundColor);
+
+                if (['fixed', 'sticky'].includes(style.position) && box.offsetWidth >= width * .9 && colour?.[3] === 1) {
+                    return colour.slice(0, 3);
+                }
+            }
+        }
+
+        return WHITE;
+    }
+
+    /** New boxes where the colour is another one: WebKit looks when a box comes. True when it did */
+    put(above, strips) {
+        const colours = strips.map((colour) => `rgb(${colour.map(Math.round).join(', ')})`);
+        const shown = colours.join();
+
+        if (above !== this.under) {
+            this.host?.remove();
+            this.host = null;
+            this.under = above;
+        } else if (shown === this.shown && this.host?.isConnected) {
+            return false;
+        }
+
+        if (this.host === null) {
+            this.host = this.doc.createElement('div');
+            this.host.className = STRIPS;
+            this.host.setAttribute('aria-hidden', 'true');
+            this.host.popover = 'manual';
+            this.host.attachShadow({ mode: 'open' });
+        }
+
+        this.host.shadowRoot.replaceChildren(...colours.map((colour, index) => {
+            const box = this.doc.createElement('div');
+            box.setAttribute('part', `strip ${index === 0 ? 'top' : 'bottom'}`);
+            box.style.backgroundColor = colour;
+
+            return box;
+        }));
+
+        if (!this.host.isConnected) {
+            this.doc.body.append(this.host);
+            this.host.showPopover();
+        }
+
+        this.shown = shown;
+
+        return true;
+    }
+}

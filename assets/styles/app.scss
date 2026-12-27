@@ -82,6 +82,7 @@
 }
 
 @import 'window'; // before every page's own, so a window can still say otherwise
+@import 'sheet';
 @import 'action-list';
 
 // Our own icon set (docs/design-system/icons.md)
@@ -348,6 +349,7 @@
 @import "my-months";
 
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
+@import "desk-bar";
 @import "native-app";
 
 // The native apps only: key flows (keyboard, search, stopwatch, edit profile, puzzle list) - docs/features/mobile-apps/polish.md
@@ -409,6 +411,12 @@ body {
 
     @media (min-width: 992px) {
         --header-height: 97px;
+
+        // The computer's top bar (_desk-bar.scss). Not where it is not: the apps on a wide tablet, very large letters, a page
+        // with a header of its own (an online event's)
+        &:has(.has-desk-bar):not(.desk-off) {
+            --header-height: 64px;
+        }
     }
 }
 

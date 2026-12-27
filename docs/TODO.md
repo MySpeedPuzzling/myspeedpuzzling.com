@@ -4,6 +4,9 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
+- [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
+
 ## A lock beside every name (`docs/features/list-of-times.md`, 2026-12-26)
 - [ ] After 28 February 2027: the rounds of online events still show guests and free players a lock beside every name (`lock_tier` in `round_results/_player_times.html.twig`); take it out as everywhere else
 
@@ -21,6 +24,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The small header of a player's pages (`docs/features/player-header.md`, 2026-12-27) on a real iPhone and Android phone, in the browser and in the apps:
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey
+- [ ] A player's card in the Android app: its upper edge was torn and, drawn without the graphics card, the whole card missing on the emulator, before and
+      after the one dim of 2026-12-27. On a real Android phone: tap a name in a puzzle's list, the card stands there whole, with round corners
 - [ ] The same header with VoiceOver and TalkBack: name, code, "Member" (also with large letters, where it is not seen), the list behind the dots, the tabs
 - [ ] The profile with the small header (2026-12-27) on both phones: from tab to tab nothing in the header moves; Share opens the phone's own sheet; the tier,
       place and karma are easy to hit (48 px on Android)
@@ -67,6 +72,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The organisers' own parts (`templates/organizer/`, 2026-12-25)
 - [ ] Notice, empty place, tabs and progress of the organisers stay until March. Then their templates call the shared parts inside,
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
+- [ ] After 28 February: the windows of the Results desk, the participants sheet and the control room get the dim of all others: `assets/native_window_dim.js`,
+  `dim-as-before` in `_native-app.scss` / `_window.scss` / `native_window_strips.js` and its test go
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in

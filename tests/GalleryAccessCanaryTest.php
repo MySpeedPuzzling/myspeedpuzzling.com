@@ -372,7 +372,7 @@ final class GalleryAccessCanaryTest extends WebTestCase
             if ($opens) {
                 self::assertStringContainsString('players/p/john-cover.jpg', $this->pageOf($browser, $token), "{$state}: no canary ({$who})");
             } else {
-                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$state}: the 404 names the owner ({$who})");
+                self::assertStringNotContainsString(self::OWNER_NAME, self::withoutTheOwnersMenu($browser, $viewer), "{$state}: the 404 names the owner ({$who})");
             }
 
             $browser->request('GET', $card);
@@ -427,6 +427,24 @@ final class GalleryAccessCanaryTest extends WebTestCase
         return $token;
     }
 
+    /**
+     * The owner reads his own name in the head of the computer's menu Me: that one element is left out, for him alone.
+     * Everything else on the page is looked at, and for everybody else the whole page.
+     */
+    private static function withoutTheOwnersMenu(KernelBrowser $browser, null|string $viewer): string
+    {
+        $page = (string) $browser->getResponse()->getContent();
+
+        if ($viewer !== self::OWNER) {
+            return $page;
+        }
+
+        $page = (string) preg_replace('~<span class="desk-me-who"><b>' . preg_quote(self::OWNER_NAME, '~') . '</b>~', '', $page, -1, $count);
+        self::assertLessThanOrEqual(1, $count, 'The owner\'s menu Me names him once (the card\'s address has no menu)');
+
+        return $page;
+    }
+
     private function assertClosed(KernelBrowser $browser, string $token, string $card, string $state, bool $ownerToo): void
     {
         foreach ($ownerToo ? [null, self::STRANGER, self::OWNER] : [null, self::STRANGER] as $viewer) {
@@ -437,7 +455,7 @@ final class GalleryAccessCanaryTest extends WebTestCase
                 $who = $viewer ?? 'guest';
                 self::assertResponseStatusCodeSame(404, "{$state}: {$url} ({$who})");
                 self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'), "{$state}: {$url}");
-                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$state}: {$url} names the owner");
+                self::assertStringNotContainsString(self::OWNER_NAME, self::withoutTheOwnersMenu($browser, $viewer), "{$state}: {$url} names the owner");
             }
         }
 

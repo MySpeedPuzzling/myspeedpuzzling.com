@@ -75,7 +75,7 @@ export default class extends Controller {
 
     // Asked from a ⋯ menu that has closed meanwhile: the keyboard goes back to the menu's button (Escape too)
     closed() {
-        if (this.source && !this.source.checkVisibility()) {
+        if (this.source?.checkVisibility?.() === false) {
             (this.source.closest('.mng-menu') ?? this.source.closest('details'))?.querySelector('summary')?.focus({ preventScroll: true });
         }
     }

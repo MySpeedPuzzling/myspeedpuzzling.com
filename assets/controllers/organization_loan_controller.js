@@ -70,7 +70,7 @@ export default class extends Controller {
         // A row below the list has gone with its button, maybe the last one there: on to the nearest button before it
         const buttons = document.querySelectorAll(`[data-${this.identifier}-target="focus"]`);
 
-        return this.hasFocusTarget ? this.focusTarget : Array.from(buttons).findLast((button) => button.offsetParent !== null);
+        return this.hasFocusTarget ? this.focusTarget : Array.from(buttons).filter((button) => button.offsetParent !== null).pop();
     }
 
     filterController() {

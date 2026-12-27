@@ -40,6 +40,16 @@ accessibility:
     notifications_about_you: "Notifications, new for you: %count%"
     notifications_finishes: "Notifications, new finishes"
 
+top_bar:
+    label: "Main menu"
+    your_puzzling: "Your puzzling"
+    your_puzzles: "Your puzzles"
+    account: "Account"
+    help: "Help"
+    take_part: "Take part"
+    next: "What to solve next"
+    referrals: "Referrals"
+
 footer:
     created_with_love: "Created with love for puzzles and code by %simona% and %jan%"
     tagline: "MySpeedPuzzling is the world's largest speed puzzling platform and jigsaw puzzle time tracker."
@@ -27061,6 +27071,7 @@ result_row:
         when: "When"
         puzzle: "Puzzle"
         details: "Details"
+        social: "Applause and comments"
         place: "Place"
         date: "Date"
         time: "Time"

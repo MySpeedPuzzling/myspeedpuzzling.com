@@ -880,7 +880,7 @@ export default class extends Controller {
 
     _keyboardMayToggle(target) {
         // An open modal, question or menu owns the keyboard
-        if (document.querySelector('.modal.show, dialog[open], .dropdown-menu.show, .offcanvas.show')) return false;
+        if (document.querySelector('.modal.show, dialog[open], .dropdown-menu.show, .desk-panel.is-open, .offcanvas.show')) return false;
 
         if (!(target instanceof Element) || target === document.body || target === document.documentElement) return true;
 

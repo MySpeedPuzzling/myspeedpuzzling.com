@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Panther;
 
 use Facebook\WebDriver\WebDriverDimension;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 
 /**
  * The site header is `position: sticky` and every viewport-fixed overlay follows
@@ -104,5 +105,37 @@ final class StickyHeaderTest extends AbstractPantherTestCase
 
         self::assertIsArray($shortPage);
         self::assertGreaterThanOrEqual($shortPage['viewportHeight'], $shortPage['footerBottom'], json_encode($shortPage));
+    }
+
+    /** A link to a round (`#round-<id>`, from the event's facts and its side column) stops with the round under the header */
+    public function testAJumpToARoundStopsUnderTheHeader(): void
+    {
+        $client = self::createBrowserClient();
+
+        foreach ([[390, 844], [1440, 900]] as [$width, $height]) {
+            $client->manage()->window()->setSize(new WebDriverDimension($width, $height));
+            $client->request('GET', '/en/events/wjpc-2024');
+            $client->executeScript(sprintf("location.hash = 'round-%s'", CompetitionRoundFixture::ROUND_WJPC_FINAL));
+            $gap = null;
+
+            // The jump glides (scroll-behavior), so its end is waited for
+            for ($i = 0; $i < 40; $i++) {
+                $before = $gap;
+                $gap = $client->executeScript(sprintf(
+                    "return Math.round(document.getElementById('round-%s').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom)",
+                    CompetitionRoundFixture::ROUND_WJPC_FINAL,
+                ));
+
+                if ($gap === $before) {
+                    break;
+                }
+
+                usleep(100_000);
+            }
+
+            self::assertIsInt($gap);
+            self::assertGreaterThanOrEqual(0, $gap, sprintf('The round stands behind the header at %d px', $width));
+            self::assertLessThan(60, $gap, sprintf('The round stands far under the header at %d px', $width));
+        }
     }
 }

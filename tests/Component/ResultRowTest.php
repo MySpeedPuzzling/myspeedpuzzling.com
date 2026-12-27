@@ -55,7 +55,7 @@ final class ResultRowTest extends WebTestCase
     {
         $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
         $this->addGroupTime(['Grandma']);
-        $columns = ['Picture', 'Puzzle', 'Details', 'Place', 'PPM', 'Date', 'Time', 'Actions'];
+        $columns = ['Picture', 'Puzzle', 'Details', 'Applause and comments', 'Place', 'PPM', 'Date', 'Time', 'Actions'];
 
         // Pairs and teams have no place among everybody
         foreach (['solo' => $columns, 'duo' => array_values(array_diff($columns, ['Place']))] as $category => $expected) {
@@ -79,14 +79,14 @@ final class ResultRowTest extends WebTestCase
 
         // Somebody else's: nothing for a visitor to change
         $theirs = $this->results($browser);
-        self::assertSame(['Picture', 'Puzzle', 'Details', 'Place', 'PPM', 'Date', 'Time'], $columns($theirs));
-        self::assertSame([7], $cells($theirs));
+        self::assertSame(['Picture', 'Puzzle', 'Details', 'Applause and comments', 'Place', 'PPM', 'Date', 'Time'], $columns($theirs));
+        self::assertSame([8], $cells($theirs));
 
         // Only relaxed solves: neither a place nor a pace
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = NULL WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         $relaxed = $this->results($browser);
-        self::assertSame(['Picture', 'Puzzle', 'Details', 'Date', 'Time'], $columns($relaxed));
-        self::assertSame([5], $cells($relaxed));
+        self::assertSame(['Picture', 'Puzzle', 'Details', 'Applause and comments', 'Date', 'Time'], $columns($relaxed));
+        self::assertSame([6], $cells($relaxed));
     }
 
     public function testAVisitorsRowHasNeitherMenuNorAPhotoNotShownToOthers(): void

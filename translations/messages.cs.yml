@@ -3571,7 +3571,7 @@ recap_progress:
         <li>Kdo výsledek vidí – i lidé bez účtu –, vidí, kolikrát se mu tleskalo a kdo tleskal: vaše jméno se tam a v upozornění majiteli výsledku zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se jen započítáte – a nikdy hráči, který vás zablokoval.</li>
         <li>Majitel výsledku se o potlesku dozví v upozorněních a, pokud používá push notifikace, i v telefonu; obojí lze vypnout v nastavení.</li>
         <li>Potlesk můžete kdykoli vzít zpět. Je součástí stažení vašich dat a smaže se s vaším účtem nebo s výsledkem.</li>
-        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich, kteří vás mají mezi oblíbenými hráči, může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
+        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich, kteří vás sledují, může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
         <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
     </ul>
     <h3 class="h5">Komentáře k výsledkům</h3>

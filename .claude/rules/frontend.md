@@ -32,8 +32,7 @@ Jan does not type design commands: pick the step by the size of the change and j
   `... detect --viewport 390x844 <dev url>`) and fix what you see before you call it done.
 - **A new screen or a redesign**: load the skill `impeccable` yourself; also `PRODUCT.md`. Its `shape` before code, its `polish` at
   the end; `critique` first when an existing page is redesigned. Ask Jan only what changes the result, in one round.
-- **The pages of online events stay as they are until March 2027**: `OnlineEventPages` knows them by route (Twig `online_event_page()`, the
-  class `links-as-before` on `<body>`). Whoever must know such a page asks that class, never a list of its own.
+- **Online events' pages stay as they are until March 2027** (`links-as-before`): ask `OnlineEventPages` / Twig `online_event_page()`.
 - **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral are settled (`docs/design-system/colour-unification.md`). Grey words are `$text-soft`,
   `$gray-600` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).

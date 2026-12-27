@@ -226,11 +226,21 @@ enum ProfileTabAvatar {
         return image.withRenderingMode(.alwaysOriginal)
     }
 
-    private static func round(_ image: UIImage) -> UIImage {
+    /// The picture cut to the circle: a wide or a tall one keeps its proportions, what is outside is cut off
+    static func round(_ image: UIImage) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
             UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: size, height: size)).addClip()
-            image.draw(in: CGRect(x: 0, y: 0, width: size, height: size))
+            image.draw(in: filling(image.size))
         }
+    }
+
+    /// Pure (TabBarTests): where a picture of this size lies so that it fills the circle, centred - as the button in the
+    /// top bar shows it (AvatarButton, `scaleAspectFill`)
+    static func filling(_ picture: CGSize) -> CGRect {
+        guard picture.width > 0, picture.height > 0 else { return CGRect(x: 0, y: 0, width: size, height: size) }
+        let scale = max(size / picture.width, size / picture.height)
+        let width = picture.width * scale, height = picture.height * scale
+        return CGRect(x: (size - width) / 2, y: (size - height) / 2, width: width, height: height)
     }
 
     private static func initialsImage(_ initials: String) -> UIImage {

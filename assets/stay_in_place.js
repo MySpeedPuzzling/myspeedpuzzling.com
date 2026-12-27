@@ -65,7 +65,8 @@ export function installStayInPlace(session, win = window) {
         if (gone || toRead) {
             const { style } = doc.documentElement;
             style.scrollBehavior = 'auto';
-            win.scrollTo(0, toRead || doc.querySelector('[data-back-at-top]') !== null ? 0 : endOfKeptRows(win));
+            // Not scrollTo(): that one still glides when the style was set just before it
+            doc.scrollingElement.scrollTop = toRead || doc.querySelector('[data-back-at-top]') !== null ? 0 : endOfKeptRows(win);
             style.scrollBehavior = '';
         }
     });

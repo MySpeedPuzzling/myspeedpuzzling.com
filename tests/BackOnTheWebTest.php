@@ -248,6 +248,7 @@ final class BackOnTheWebTest extends TestCase
             doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
             history.location = new URL(base + '/here');
             win.location.href = base + '/here?search=a';
+            doc.scrollingElement = { set scrollTop(y) { win.scrollY = y; } };
             installStayInPlace(session, win);
             const run = (options, { left = 900, back = 900, target = doc.documentElement, overtakenBy = null } = {}) => {
                 win.scrollY = left;

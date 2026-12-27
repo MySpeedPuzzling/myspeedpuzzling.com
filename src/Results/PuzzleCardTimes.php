@@ -26,6 +26,8 @@ readonly final class PuzzleCardTimes
         public null|int $waitingGroupSeconds = null,
         public PuzzleCardLines $lines = PuzzleCardLines::One,
         public array $partners = [],
+        /** People of an imported event result nobody has claimed yet: they have no name, the card says "+2" */
+        public int $unclaimedPartners = 0,
     ) {
     }
 

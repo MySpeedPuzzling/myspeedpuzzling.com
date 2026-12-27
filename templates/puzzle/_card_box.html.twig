@@ -26,7 +26,7 @@
                     {# The names give way, the number stays. A private partner has neither a name nor an id here #}
                     {% set names = times.partners|map(partner => partner.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(partner.playerName, partner.playerCode)) %}
                     <span class="puzzle-card-box-with">
-                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}</span><span class="text-nowrap">&nbsp;· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
+                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}</span><span class="text-nowrap">{% if times.unclaimedPartners > 0 %}&nbsp;+{{ times.unclaimedPartners }}{% endif %}&nbsp;· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
                     </span>
                 {% endif %}
             {% elseif lead == 'likely' %}

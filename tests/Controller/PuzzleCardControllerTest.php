@@ -334,7 +334,7 @@ final class PuzzleCardControllerTest extends WebTestCase
 
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
             self::assertSame($lead === null ? [] : [$lead], $box->extract(['data-lead']), $case);
-            self::assertSame($twoLines, str_contains(implode('', $box->extract(['class'])), 'has-two-lines'), $case);
+            self::assertSame($twoLines, $box->count() > 0 && str_contains((string) $box->attr('class'), 'has-two-lines'), $case);
 
             $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
             $statuses->reset();

@@ -13,15 +13,10 @@
 /** @type {Map<string, Promise<void>>} */
 const asked = new Map();
 
-const PRESENT = {
-    zbarWasm: () => typeof zbarWasm !== 'undefined',
-    barcodeDetectorPolyfill: () => typeof barcodeDetectorPolyfill !== 'undefined',
-};
-
 /** Whether the script's global can be used - `typeof` throws for a `const` whose script failed half way */
 export function isZbarGlobalReady(name) {
     try {
-        return PRESENT[name]();
+        return (name === 'zbarWasm' ? typeof zbarWasm : typeof barcodeDetectorPolyfill) !== 'undefined';
     } catch {
         return false;
     }

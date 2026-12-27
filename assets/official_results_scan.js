@@ -149,9 +149,7 @@ async function qrDetectorClass() {
         } else {
             await loadZbar();
 
-            detectorClass = isZbarGlobalReady('barcodeDetectorPolyfill') && barcodeDetectorPolyfill.BarcodeDetectorPolyfill
-                ? barcodeDetectorPolyfill.BarcodeDetectorPolyfill
-                : null;
+            detectorClass = (isZbarGlobalReady('barcodeDetectorPolyfill') && barcodeDetectorPolyfill.BarcodeDetectorPolyfill) || null;
         }
     }
 

@@ -31,6 +31,16 @@ const POLYFILL = { src: '/barcode-detector-polyfill.js', global: 'barcodeDetecto
 const tags = () => [...document.head.querySelectorAll('script')];
 
 const scenarios = {
+    // First: afterwards the decoder is there
+    async 'the decoder: a failed download is tried again'() {
+        const other = { src: '/other.js', global: 'zbarWasm' };
+        const first = loadZbarScript(other);
+        tags()[0].onerror(new Error('offline'));
+        await assert.rejects(first);
+        loadZbarScript(other);
+        assert.equal(tags().length, 1);
+        tags()[0].remove();
+    },
     // Two scanners in one document, the second asks while the first one's download is still on its way
     async 'the decoder: the second scanner waits, each script runs once'() {
         const order = [];
@@ -54,15 +64,6 @@ const scenarios = {
         assert.equal(tags().length, 0, 'no tag a copy of the page could bring back');
         await scanner();
         assert.equal(tags().length, 0, 'what ran is never run again');
-    },
-    async 'the decoder: a failed download is tried again'() {
-        const other = { src: '/other.js', global: 'nothing' };
-        const first = loadZbarScript(other);
-        tags()[0].onerror(new Error('offline'));
-        await assert.rejects(first);
-        loadZbarScript(other);
-        assert.equal(tags().length, 1);
-        tags()[0].remove();
     },
     // A real plugin before its picture loaded: a double tap asks for the measures at once
     async 'the photo viewer: a double tap before the picture loaded'() {

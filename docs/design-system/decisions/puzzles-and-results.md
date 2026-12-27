@@ -316,7 +316,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. Up to five buttons per result, and "Not filled" told a visitor nothing. **Lost:** changing or
   deleting takes two taps.
 
-### My months (27 December, a trial, being built)
+### My months (27 December, a trial: the Calendar's list first, the block on the profile after it)
 
 - **What:** on my own profile the three newest months, each with pictures and its number of solves. A tap opens the Calendar on that
   month, and under the grid stands every solve of it. [my-months.md](../../features/my-months.md).
@@ -330,7 +330,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **A chosen day takes the month's place:** ours. One list under the grid, never two.
 - **Turned down:** the statistics above the list on a phone (a tap on "40 solves" would not land on solves); counting the extra rows
   apart ("9 solves" over ten rows: the number says one thing and the list another).
-- **Open again when:** few people open it after four weeks. Then only the row "Calendar" stays.
+- **Open again when:** few people open it after four weeks. Then the block goes and only the row "Calendar" stays.
 
 ### New achievements to reveal (`rvl`, 25 December, live)
 

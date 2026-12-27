@@ -103,6 +103,9 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
 - **Gaps** (`TimeGap`): only between times finished within the limit. None for pieces placed, none in the extra time
   (`extra-time.md`), none from one group to the next. They are counted from the rows the viewer sees: somebody they blocked leaves
   no trace, whoever comes next is "behind nobody" (`BlocklistCanaryTest`). The ranking of one puzzle counts by that puzzle's own time.
+- **The date** stands only in an online event's rows, and only where it is another day than the round's (its own zone), which the page
+  says above the list (`EditionRoundDetail::saysDayOf()`). A day earlier or later has none: that is the same day in another time zone.
+  Known only to the month or year, or a round whose day is not known: the date stays.
 - The order is the query's, never sorted again in a template.
 - **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
   "Latest results" only the first (`follows`).

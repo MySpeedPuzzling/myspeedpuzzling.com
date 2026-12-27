@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use DateTimeZone;
+use SpeedPuzzling\Web\Services\ResultDateFormatter;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -79,6 +81,28 @@ readonly final class EditionRoundDetail
     public function localStartsAt(): DateTimeImmutable
     {
         return $this->startsAt->setTimezone(new DateTimeZone($this->timezone));
+    }
+
+    /**
+     * Whether a time added to the round says its day: only when that is another day than the round's own, which the page
+     * says above the list. The day before and the day after are the same day somewhere else in the world. What is known
+     * only to a month or a year, and any time of a round whose day is not known, is always said.
+     */
+    public function saysDayOf(RoundResult $result): bool
+    {
+        if ($result->finishedAt === null) {
+            return false;
+        }
+
+        if (!$this->dayKnown || $result->datePrecision !== DatePrecision::Day) {
+            return true;
+        }
+
+        // Both as calendar days without a zone: the round's in its own zone, the result's as its row writes it
+        $roundDay = new DateTimeImmutable($this->localStartsAt()->format('Y-m-d'));
+        $resultDay = new DateTimeImmutable(ResultDateFormatter::machine($result->finishedAt, $result->datePrecision));
+
+        return $roundDay->diff($resultDay)->days > 1;
     }
 
     /**

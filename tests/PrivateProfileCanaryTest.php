@@ -1143,6 +1143,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The puzzle's card (docs/features/puzzle-card.md) names whom the viewer's best time together was with: her pair partner
+     * is no friend of hers, so neither the card nor its own page has her name, id or code; once she allows him both name her
+     */
+    public function testThePuzzlesCardNamesHerToHerPartnerOnlyOnceSheAllowsHim(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $code = $connection->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $surfaces = ['card' => ['HTTP_TURBO_FRAME' => 'puzzle-card'], 'page' => []];
+        $box = function (array $server) use ($browser): string {
+            $this->get($browser, '/en/puzzle-card/' . PuzzleFixture::PUZZLE_1000_01, $server);
+
+            return $browser->getCrawler()->filter('.puzzle-card-box[data-lead="pair_best"]')->text();
+        };
+
+        foreach ($surfaces as $surface => $server) {
+            self::assertStringContainsString('01:00:00', $box($server), "No canary: the {$surface} does not lead with the pair's time.");
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
+            self::assertStringNotContainsString(self::OWNER, $content, $surface);
+            self::assertDoesNotMatchRegularExpression('/\b' . preg_quote($code, '/') . '\b/i', $content, $surface);
+        }
+
+        // A block between the two outranks her choice
+        $connection->executeStatement('DELETE FROM user_block WHERE (blocker_id = :owner AND blocked_id = :viewer) OR (blocker_id = :viewer AND blocked_id = :owner)', ['owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR]);
+        $connection->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        foreach ($surfaces as $surface => $server) {
+            self::assertStringContainsString(self::OWNER_NAME, $box($server), $surface);
+        }
+    }
+
+    /**
      * Result photos (docs/features/result-photos.md §4): her pair partner switched "Show to others" on for their pair's
      * photos - a result with a member masked for the viewer shows none of them, so a stranger gets neither the photos
      * (the stored paths) nor her id on the result detail and her partner's pair results; the friend sees the photos

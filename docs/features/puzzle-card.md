@@ -55,7 +55,8 @@ the fastest team; without any time the number of solves; nobody at all: a senten
 - Nobody has solved the puzzle: a box only when it has something more to say, an estimate or a solve of the viewer's own. "Not
   solved yet" over "Nobody has a time yet" is the same thing twice. A free player gets no lock there either: only some of these
   puzzles have a prediction for members (from their picture), and a lock would promise it for all of them.
-- A private partner has neither a name nor an id here.
+- A private partner has neither a name nor an id here. People of an imported event result nobody has claimed yet have no name:
+  "with Anna +2", and nothing where nobody else is known.
 
 **Two lines or one.** The box is 3.875 or 5.875 rem high (62 and 94 px on a phone) whatever stands in it; only with large
 letters do its words wrap, and it grows. `PuzzleCardLines` is the one rule, for the card and for the list:
@@ -75,5 +76,6 @@ anew from the statuses, so it costs no statement where no card is open.
 
 ## Guards
 
+`PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `TrackerlessTimeCanaryTest`,
 `PuzzleCardBoxTest`, `PuzzleCardControllerTest` (who sees what, the 404s, the secret picture, the height, the offers, the
 budgets), `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.

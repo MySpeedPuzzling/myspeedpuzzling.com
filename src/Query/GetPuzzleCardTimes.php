@@ -70,7 +70,8 @@ SELECT
                 'player_name', COALESCE(p.name, member.puzzler ->> 'player_name'),
                 'player_code', p.code,
                 'player_country', p.country,
-                'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')}
+                'is_private', {$this->privateProfileAccess->sqlIsPrivate('p')},
+                'anonymous_slot', member.puzzler ->> 'anonymous_slot'
             ) ORDER BY member.position
         )
         FROM best_together
@@ -90,6 +91,9 @@ SQL;
             $group => $row['has_group'],
         ]);
 
+        $partners = $row['partners'] === null ? [] : array_values(Puzzler::createPuzzlersFromJson($row['partners'], $playerId));
+        $known = array_values(array_filter($partners, static fn (Puzzler $partner): bool => $partner->anonymousSlot === null));
+
         return new PuzzleCardTimes(
             solveCount: $times->solveCountAny,
             bestSoloSeconds: $times->fastestSeconds,
@@ -98,7 +102,8 @@ SQL;
             waitingSoloSeconds: $row['waiting_solo_seconds'],
             waitingGroupSeconds: $row['waiting_group_seconds'],
             lines: PuzzleCardLines::of($kinds),
-            partners: $row['partners'] === null ? [] : array_values(Puzzler::createPuzzlersFromJson($row['partners'], $playerId)),
+            partners: $known,
+            unclaimedPartners: count($partners) - count($known),
         );
     }
 }

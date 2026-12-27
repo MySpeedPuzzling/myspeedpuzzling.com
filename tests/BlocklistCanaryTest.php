@@ -68,6 +68,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use WithRankingData;
 
     use AnalyticsStudioTesting;
+    use ComparisonSeeding;
     use InteractsWithLiveComponents;
     use UnfinishedResultSeeding;
     use RelaxSolveSeeding;
@@ -1047,6 +1048,39 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful($url);
             self::assertStringNotContainsString($card, (string) $browser->getResponse()->getContent(), $url);
         }
+    }
+
+    /**
+     * The puzzle's card (docs/features/puzzle-card.md): the offers of a seller the viewer blocked are not counted. Their own
+     * best time together stays with whom it was, as in their own results (GetPuzzleCardTimes)
+     */
+    public function testThePuzzlesCardCountsNoOfferOfABlockedSellerAndKeepsTheOwnTimeTogether(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $puzzle = $this->seedPuzzle(500, 'Card canary', $this->seedManufacturer('Card canary brand'));
+        $this->seedTime(self::BLOCKER, $puzzle, 2700, new DateTimeImmutable('2025-03-01'), teamId: $this->seedTeam([self::BLOCKER, self::BLOCKED]));
+        $database->executeStatement(
+            "INSERT INTO sell_swap_list_item (id, player_id, puzzle_id, listing_type, condition, added_at, reserved, published_on_marketplace)
+             VALUES (:id, :seller, :puzzle, 'swap', 'like_new', " . TestClock::SQL_NOW . ', false, true)',
+            ['id' => Uuid::uuid7()->toString(), 'seller' => self::BLOCKED, 'puzzle' => $puzzle],
+        );
+        $card = static function (string $viewer) use ($browser, $puzzle): array {
+            TestingLogin::asPlayer($browser, $viewer);
+            $card = $browser->request('GET', '/en/puzzle-card/' . $puzzle, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']);
+            self::assertResponseIsSuccessful();
+
+            return [trim($card->filter('[data-testid="puzzle-card-offers"]')->text()), $card->filter('.puzzle-card-box')->text('')];
+        };
+
+        self::assertSame('1 offer', $card(self::BLOCKER)[0], 'No canary: the offer is not counted before the block.');
+
+        $this->block();
+
+        [$offers, $box] = $card(self::BLOCKER);
+        self::assertSame('0 offers', $offers);
+        self::assertStringContainsString('with ' . self::BLOCKED_NAME, $box);
+        self::assertSame('1 offer', $card(self::BYSTANDER)[0]);
     }
 
     private function block(): void

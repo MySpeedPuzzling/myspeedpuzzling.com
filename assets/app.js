@@ -20,6 +20,8 @@
     }
 })();
 
+// Safari before 16 has no form.requestSubmit(): before everything that hears a click or a submit
+import './request_submit.js';
 // Before Turbo: a page with something unsaved hears Back first
 import './back_question.js';
 import './styles/app.scss';

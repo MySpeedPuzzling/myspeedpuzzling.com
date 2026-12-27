@@ -61,6 +61,15 @@ the `giftVoucherAnnouncement` parameter and the `$giftVoucherAnnouncementMode` b
 lily's compose files does nothing. It replaced `GIFT_PROMO` (the lava-lamp promo card on Home, the own profile and the
 membership page, #730), removed earlier that day together with the card.
 
+## Retired: `PAIRS_TEAMS_PICKER_PUBLIC` (removed 2026-12-27)
+
+Removed 2026-12-27, Jan: the Solo / Pair / Team picker (`docs/features/pairs-and-teams/README.md`) is the add/edit form's only
+way to say who solved it - on for everybody since 2026-09-20. The old co-puzzler rows (`_group_puzzler_input.html.twig`,
+`add_copuzzler_controller.js`), their texts, `CoPuzzlerPicker::isEnabled()`, the parameter and the Twig global are gone. There is
+no kill switch any more: a fault of the picker is fixed forward. The field stays `group_players[]`, so a form of the old rows
+still saves; one with an empty row is refused and keeps what was typed (`CoPuzzlerPickerTest`, `PuzzleAddControllerTest`,
+`EditTimeControllerTest`). A box `.env` that still sets the flag is harmless - nothing reads it.
+
 ## Retired: `TYPED_BARCODE` (removed 2026-12-24)
 
 Removed 2026-12-24, Jan: typing a barcode in the add form (`docs/features/barcode-scanner/typed-barcode.md`) is for
@@ -121,17 +130,6 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
 Back and Forward on the website return to the old place in a list (`assets/back_in_place.js`). On in dev, in tests and on the sandbox (`SandboxMode`), **off on production**; no env var. `BackInPlaceTwigExtension` decides, `base.html.twig` puts `data-back-in-place` on `<html>` (never in the apps, they always worked this way), the scripts ask `backReturnsToPlace()`: `app.js` through `installBackOnTheWeb()`, `analytics_controller.js` (page views), `puzzle_load_more_controller.js` and `rows_in_steps.js` (remembered rows), `app.js` for `kept_rows.js` (the rows Back asks for), `kept_for_back.js` (what a script had opened). Off = every Back is a full page load that starts at the top. Tests: `BackOnTheWebTest` (both states), `KeptRowsTest`.
 
 **Remove after Jan's iPhone try** on the sandbox (`docs/TODO.md` "Back on the web"): the extension, the attribute (also in `tests/Controller/golden/`), `backReturnsToPlace()` and the old handler in `installBackOnTheWeb()`, `gaLoadsAgain`.
-
-## A list's search goes to the top on a phone (admins only, 2026-12-25)
-
-A tap into the search above a list moves the page once, so that the first results are in sight above the keyboard
-(`docs/design-system/filters.md` "The search goes to the top on a phone"). **On only for admins** (`ADMIN_ACCESS`), so that it can be
-tried on real phones; no env var. The one gate is in `templates/filters/_search.html.twig`: `search-to-top` in `data-controller`.
-Everybody else's page is the same as before and never loads `search_to_top_controller.js`. Test: `SearchToTopGateTest` (both sides).
-
-**Remove when Jan says yes** after his try on an iPhone and an Android phone: the condition in the template and its note,
-`SearchToTopGateTest`, the notes in `search_to_top_controller.js` and in `filters.md`. If he says no: also the controller,
-`assets/search_to_top.js`, `SearchToTopScriptTest` with its harness, and the sections in `filters.md` and `keyboard.md`.
 
 ## Two-factor sign-in (`TWO_FACTOR_ENABLED`)
 
@@ -705,17 +703,6 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Gated files:** `src/Services/EventDayHint.php` (`forPick()` null), `src/Twig/EventDayHintTwigExtension.php` +
   `templates/_solving_time_form.html.twig` (no URL)
 - **Remove when:** never - it is the off switch of a new part of the app's most important form.
-
-## Pairs & teams picker rollout (`PAIRS_TEAMS_PICKER_PUBLIC`)
-
-- **Feature:** the Solo / Pair / Team picker of the add/edit time form (`docs/features/pairs-and-teams/README.md`)
-- **Flag:** env var `PAIRS_TEAMS_PICKER_PUBLIC` → parameter `pairsTeamsPickerPublic` (`config/services.php`), read through `CoPuzzlerPicker::isEnabled()` and exposed as Twig global `pairs_teams_picker_public`. Twig global — keep it resolvable in `.env` (see the operational note at the top).
-- **Default:** **ON** since launch (2026-09-20, Jan's call: full rollout, fix forward). It is the kill switch now: `0` sends everybody but admins (`is_granted('ADMIN_ACCESS')`) back to the old co-puzzler rows. Only the *form UI* is gated: teams are resolved for every group time, the "Pairs & teams" page, team pages and filters are live for everyone.
-- **Gated files:**
-  - `src/Services/CoPuzzlerPicker.php` — `isEnabled()`, the single decision point
-  - `src/Controller/PuzzleAddController.php`, `src/Controller/EditTimeController.php` — pass `copuzzler_picker_enabled`; the old rows' favorites query only runs while the old UI renders
-  - `templates/_solving_time_form.html.twig` — picker vs. old rows (`_group_puzzler_input.html.twig` + `add_copuzzler_controller.js`)
-- **Remove when:** the picker has been live without trouble for a couple of weeks — then delete `templates/_group_puzzler_input.html.twig`, `assets/controllers/add_copuzzler_controller.js`, the `favorite_players` template variable of both controllers, `forms.choose_from_favorites` / `puzzle_add.teamplayer` / `puzzle_add.add_puzzler` / `puzzle_add.group_puzzling` / `puzzle_add.player_code_info` translations, and the flag itself
 
 ## The online venue's time-lapse (`ONLINE_TIMELAPSE`)
 

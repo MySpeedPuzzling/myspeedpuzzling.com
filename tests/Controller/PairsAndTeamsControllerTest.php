@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\MessageHandler\NotifyWhenPuzzlingTeamRenamed;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\FoldAssertions;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -25,15 +24,6 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class PairsAndTeamsControllerTest extends WebTestCase
 {
     use FoldAssertions;
-
-    use OverridesFeatureFlagEnv;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testAnonymousVisitorIsSentToSignIn(): void
     {
@@ -185,8 +175,6 @@ final class PairsAndTeamsControllerTest extends WebTestCase
 
     public function testPreparedTeamIsListedDeletableAndOneTapAwayInTheAddForm(): void
     {
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', true);
-
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
@@ -227,8 +215,6 @@ final class PairsAndTeamsControllerTest extends WebTestCase
 
     public function testSomebodyElsesTeamIsNeverFilledIn(): void
     {
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', true);
-
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 

@@ -6,9 +6,10 @@ import { createRequire } from 'node:module';
 
 const { JSDOM } = createRequire(import.meta.url)('jsdom');
 
-async function phone({ top = 400, listEnd = 2000, scroll = 0, isPhone = true, before = '', tabs = 0 } = {}) {
+async function phone({ top = 400, listEnd = 2000, scroll = 0, isPhone = true, before = '', tabs = 0, body = '' } = {}) {
     const { window } = new JSDOM(`<main><div id="content">${tabs > 0 ? '<nav style="position: sticky"></nav>' : ''}<div id="around">${before}<input id="field" type="search"></div></div></main>`, { url: 'https://msp.test/', pretendToBeVisual: true });
     const { document } = window;
+    document.body.className = body;
     const field = document.getElementById('field');
     const moves = [];
     const page = { top: scroll };
@@ -63,6 +64,14 @@ const scenarios = {
         assert.deepEqual(moves, []);
         assert.equal(room(), 0);
         assert.notEqual(document.activeElement, field);
+    },
+    async 'nothing on a page that stays as it is until the online events are over'() {
+        const { document, field, moves, room, bringSearchUp, holdPage } = await phone({ scroll: 300, body: 'lang-en links-as-before' });
+        assert.equal(bringSearchUp(field), false);
+        holdPage(field);
+        assert.deepEqual(moves, []);
+        assert.equal(room(), 0);
+        assert.notEqual(document.activeElement, field, 'the browser gives the focus');
     },
     async 'never from a window, a sheet, or what stands still'() {
         for (const around of ['<dialog open>', '<div class="modal">', '<div popover>', '<div style="position: fixed">']) {

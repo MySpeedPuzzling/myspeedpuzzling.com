@@ -126,9 +126,6 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('result_review_emails_per_day', '%env(int:RESULT_REVIEW_EMAILS_PER_DAY)%');
     $parameters->set('result_review_email_spacing_seconds', '%env(int:RESULT_REVIEW_EMAIL_SPACING_SECONDS)%');
 
-    // Pairs & teams picker rollout (docs/features/feature_flags.md): admins only until flipped to 1.
-    $parameters->set('pairsTeamsPickerPublic', '%env(bool:PAIRS_TEAMS_PICKER_PUBLIC)%');
-
     // This installation is the sandbox (docs/features/sandbox/README.md): banner, noindex, a membership for everybody,
     // the sandbox-only commands allowed. 0 everywhere else - production never sets it.
     $parameters->set('env(SANDBOX)', '0');
@@ -287,7 +284,6 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$signInLinkLifetimeSeconds', '%signInLinkLifetimeSeconds%')
         ->bind('$signInLinkReuseGraceSeconds', '%signInLinkReuseGraceSeconds%')
         ->bind('$kernelSecret', '%kernel.secret%')
-        ->bind('$pairsTeamsPickerPublic', '%pairsTeamsPickerPublic%')
         ->bind('$displayImagePreset', '%displayImagePreset%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')

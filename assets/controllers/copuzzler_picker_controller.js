@@ -4,6 +4,7 @@ import { renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { DOUBLE_CLICK_MS } from '../question.js';
+import { disposeBootstrapInstance } from '../left_page_release.js';
 
 /**
  * Solo / Pair / Team picker of the add/edit time form - docs/features/pairs-and-teams/README.md.
@@ -121,7 +122,7 @@ export default class extends Controller {
         if (this.hasThirdTarget) {
             this.thirdTarget.removeEventListener('shown.bs.modal', this.thirdOpened);
             this.thirdTarget.removeEventListener('hidden.bs.modal', this.thirdClosed);
-            Modal.getInstance(this.thirdTarget)?.dispose();
+            disposeBootstrapInstance(Modal.getInstance(this.thirdTarget));
         }
 
         if (this.tomSelect) {

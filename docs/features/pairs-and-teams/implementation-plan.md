@@ -13,8 +13,8 @@ Design, decisions and UX spec: [`README.md`](README.md). This file is the build 
 > notification) + shareable `?team=` profile filter · API `team_id` / `team_name` on result rows (additive only -
 > Jan: no renames, `solo`/`duo`/`team` stay; no `/me/teams`, no `team_name` input) · guest tools (rename, link to an
 > account with the other player's consent) · archive · empty-team cleanup command · boot-migration advisory lock.
-> **Open:** remove `PAIRS_TEAMS_PICKER_PUBLIC` + the old co-puzzler rows after a couple of quiet weeks · "combined
-> view" and the GIN → `puzzling_team_id` profile speed-up (TODO list at the bottom).
+> **Removed 2026-12-27:** `PAIRS_TEAMS_PICKER_PUBLIC` + the old co-puzzler rows (`docs/features/feature_flags.md`, "Retired").
+> **Open:** "combined view" and the GIN → `puzzling_team_id` profile speed-up (TODO list at the bottom).
 
 Six phases, each shippable on its own. Phase 1 is invisible and carries all the data risk; phases 2–4 are
 the visible feature; 5–6 are follow-ups. Every phase ends with the full gate: `phpstan`, `cs-fix`,

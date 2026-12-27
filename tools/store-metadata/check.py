@@ -231,8 +231,9 @@ def check_ios() -> list[tuple]:
         read(IOS / field)
     notes = read(IOS / "review_information/notes.txt")
     if notes is not None:
-        if len(notes) > 4000:
-            errors.append(f"ios/review_information/notes.txt: {len(notes)} chars > 4000")
+        # Apple allows 4000; the demo account's password is typed at the end by hand (updating-listings.md)
+        if len(notes) > 3900:
+            errors.append(f"ios/review_information/notes.txt: {len(notes)} chars > 3900 (4000 less room for the password line)")
         if re.search(r"password\s*[:=]\s*\S", notes, re.IGNORECASE):
             errors.append("ios/review_information/notes.txt: looks like it contains a password - never commit one")
     return rows

@@ -48,6 +48,21 @@ final class ActivityCalendarStreakCalculatorTest extends TestCase
         self::assertSame(2, $calculator->calculate($days, new \DateTimeImmutable('2026-04-17'))->longest);
     }
 
+    /** A morning in Auckland: the result carries the player's day, which is UTC's tomorrow */
+    public function testAStreakThatReachedUtcsTomorrowIsRunning(): void
+    {
+        $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 20:00:00'));
+
+        $streak = $calculator->calculate(['2026-04-15', '2026-04-16', '2026-04-17']);
+
+        self::assertSame(3, $streak->current);
+        self::assertTrue($streak->puzzledToday);
+        // Two days ahead is nobody's today
+        self::assertSame(0, $calculator->calculate(['2026-04-17', '2026-04-18'])->current);
+        // A given day is the player's own: nothing after it counts
+        self::assertSame(0, $calculator->calculate(['2026-04-17'], new \DateTimeImmutable('2026-04-16'))->current);
+    }
+
     public function testThreeConsecutiveDaysEndingToday(): void
     {
         $calculator = new ActivityCalendarStreakCalculator(new MockClock('2026-04-16 12:00:00'));

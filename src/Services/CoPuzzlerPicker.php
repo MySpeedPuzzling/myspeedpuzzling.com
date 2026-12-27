@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Query\GetCoPuzzlerChips;
-use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * What the add/edit time form needs to render the Solo / Pair / Team picker
@@ -15,17 +14,7 @@ readonly final class CoPuzzlerPicker
 {
     public function __construct(
         private GetCoPuzzlerChips $getCoPuzzlerChips,
-        private Security $security,
-        private bool $pairsTeamsPickerPublic,
     ) {
-    }
-
-    /**
-     * Rollout flag PAIRS_TEAMS_PICKER_PUBLIC (docs/features/feature_flags.md): admins only until flipped.
-     */
-    public function isEnabled(): bool
-    {
-        return $this->pairsTeamsPickerPublic || $this->security->isGranted('ADMIN_ACCESS');
     }
 
     /**
@@ -49,10 +38,6 @@ readonly final class CoPuzzlerPicker
      */
     public function formState(array $groupPlayers, null|string $trackerPlayerId = null, null|string $viewerPlayerId = null): array
     {
-        if ($this->isEnabled() === false) {
-            return ['chips' => [], 'tracker' => null, 'viewerKey' => null];
-        }
-
         // One chip per person, exactly as the group is saved
         $groupPlayers = PuzzlersGrouping::splitInputs($groupPlayers);
 

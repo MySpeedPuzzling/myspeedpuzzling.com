@@ -394,6 +394,28 @@ final class EditTimeControllerTest extends WebTestCase
     /**
      * Every way the co-puzzlers of a result can be edited, each step on the result the one before it left
      */
+    /**
+     * docs/features/player-timezone.md "The day a new result starts with": the edit form shows the stored day, and no
+     * day is an answer too ("I do not remember the date")
+     */
+    #[TestWith(['2026-10-03 00:00:00', '03.10.2026'])]
+    #[TestWith([null, ''])]
+    public function testTheStoredDayIsNeverReplacedByToday(null|string $stored, string $shown): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET finished_at = :day, seconds_to_solve = CASE WHEN CAST(:day AS timestamp) IS NULL THEN NULL ELSE seconds_to_solve END WHERE id = :id',
+            ['day' => $stored, 'id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+
+        $field = $browser->request('GET', self::PAIR_EDIT_URL)->filter('input[name$="[finishedAt]"]');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($shown, $field->attr('value') ?? '');
+        self::assertNull($field->attr('data-starts-today'));
+    }
+
     public function testCoPuzzlersAreKeptAddedSwappedAndRemovedAsTheFormSaysThem(): void
     {
         $browser = self::createClient();
@@ -523,15 +545,21 @@ final class EditTimeControllerTest extends WebTestCase
 
         $submission = $this->submission($crawler, CompetitionSeriesFixture::EDITION_OFFLINE_1);
 
-        $browser->request('POST', self::EDIT_URL, [
+        $crawler = $browser->request('POST', self::EDIT_URL, [
             'edit_puzzle_solving_time_form' => $submission,
-            'group_players' => [''],
+            'group_players' => ['Anna', ''],
         ], [], [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form[name="edit_puzzle_solving_time_form"]', 'One of the puzzlers is empty');
+        // What a tab still open with the old rows (gone since 2026-12-27) typed stays, without the empty row
+        self::assertSame(
+            ['Anna'],
+            $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): null|string => $input->attr('value')),
+        );
+        self::assertSame($submission['timeMinutes'], $crawler->filter('input[name="edit_puzzle_solving_time_form[timeMinutes]"]')->attr('value'));
         self::assertNull($this->linkedCompetitionId($database));
     }
 

@@ -114,8 +114,8 @@ and says "Sort by: ..." to a screen reader; under 360 px only its icon is left. 
 
 ## The search goes to the top on a phone
 
-Jan's pick of 2026-12-25 (`assets/search_to_top.js`, called by `search_to_top_controller.js`). Until it was tried on
-real phones only an admin's page has it (`docs/features/feature_flags.md`). A tap into the search moves the page once,
+Jan's pick of 2026-12-25, for everybody since 2026-12-27 (`assets/search_to_top.js`, called by `search_to_top_controller.js`,
+which `filters/_search.html.twig` brings along). A tap into the search moves the page once,
 at once, so that the field stands 8 px under what is fixed at the top: the head, a compact bar, sticky tabs. The first results are in
 sight above the keyboard.
 
@@ -128,6 +128,7 @@ sight above the keyboard.
 - The script sets the focus itself, on the tap's `mousedown` and with `preventScroll`. With the browser's own focus an iPhone puts the
   page back half a second later and moves the field to the middle. The cursor stands behind what is typed; the next tap moves it.
 - The focus by another way (the ×, a key, a script) moves nothing.
+- Not on the pages of online events (`links-as-before` on `<body>`): they stay as they are until 28 February 2027 (`docs/TODO.md`).
 
 Test: `SearchToTopScriptTest`. The site's own search has a screen of its own and is not part of this.
 

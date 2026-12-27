@@ -4,7 +4,7 @@
 {% form_theme solving_time_form 'form/fields.html.twig' %}
 {% set speed = initial_mode|default('speed_puzzling') == 'speed_puzzling' %}
 {# file-drop-area wires the photo inputs itself: in the edit modal (calendar, puzzle page) the <body> one ran before the form came #}
-<div data-controller="{{ copuzzler_picker_enabled|default(false) ? '' : 'add-copuzzler ' }}image-editor file-drop-area"
+<div data-controller="image-editor file-drop-area"
      data-image-editor-title-value="{{ 'image_editor.title'|trans }}"
      data-image-editor-rotate-left-value="{{ 'image_editor.rotate_left'|trans }}"
      data-image-editor-rotate-right-value="{{ 'image_editor.rotate_right'|trans }}"
@@ -541,7 +541,7 @@
                             {% set date_wrong = solving_time_form.finishedAt.vars.errors|length > 0 %}
                             {{ form_label(solving_time_form.finishedAt, null, {'label_attr': {'class': speed ? 'required' : '', 'data-puzzle-add-form-target': 'dateLabel'}}) }}
                             <div class="position-relative">
-                                {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.finishedAt.vars.id ~ '_error1'} : {})}) }}
+                                {{ form_widget(solving_time_form.finishedAt, {'attr': {'data-first-try-check-target': 'date', 'class': 'form-control rounded date-picker pe-5', 'data-datepicker-options': '{"altInput": true, "dateFormat": "d.m.Y", "maxDate": "today"}'}|merge(starts_today|default(false) ? {'data-starts-today': solving_time_form.finishedAt.vars.value} : {})|merge(date_wrong ? {'aria-invalid': 'true', 'aria-describedby': solving_time_form.finishedAt.vars.id ~ '_error1'} : {})}) }}
                                 {{ own_icon('cal', 'line', 'bi position-absolute top-50 end-0 translate-middle-y me-3 pe-none') }}
                             </div>
                             {{ form_help(solving_time_form.finishedAt) }}
@@ -584,29 +584,7 @@
                 {# Group players section (Speed + Relax only) #}
                 <div class="result-form-part" data-puzzle-add-form-target="groupSection">
                     <h2 class="field-group-title">{{ 'puzzle_add.part.who'|trans }}</h2>
-                    {% if copuzzler_picker_enabled|default(false) %}
-                        {{ include('_copuzzler_picker.html.twig') }}
-                    {% else %}
-                        {% set has_group_players = filled_group_players is defined and filled_group_players|length > 0 %}
-                        <div data-controller="toggle">
-                            <button type="button" class="btn btn-outline-primary w-100 mb-3 {{ has_group_players ? 'hidden' }}" data-action="click->toggle#toggle click->add-copuzzler#addPuzzler" data-toggle-target-param="group">
-                                {{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_add.group_puzzling'|trans }}
-                            </button>
-
-                            <div class="card card-body result-form-box mb-3 {{ not has_group_players ? 'hidden' }}" data-toggle-target="group">
-                                <div data-add-copuzzler-target="puzzlersGroup" data-ppm-validator-target="groupPlayers">
-                                    {% for filled_group_player in filled_group_players %}
-                                        {{ include('_group_puzzler_input.html.twig', {
-                                            inputId: loop.index,
-                                            inputValue: filled_group_player,
-                                        }) }}
-                                    {% endfor %}
-                                </div>
-
-                                <button id="add-puzzler" data-action="click->add-copuzzler#addPuzzler" data-add-copuzzler-target="addPuzzlerBtn" type="button" class="btn btn-sm btn-outline-primary">{{ own_icon('plus', 'line', 'bi me-1') }}{{ 'puzzle_add.add_puzzler'|trans }}</button>
-                            </div>
-                        </div>
-                    {% endif %}
+                    {{ include('_copuzzler_picker.html.twig') }}
                 </div>
 
                 {# Competition section (Speed Puzzling only) #}
@@ -759,10 +737,4 @@
             </div>
         </div>
     {{ form_end(solving_time_form) }}
-
-    {% if not copuzzler_picker_enabled|default(false) %}
-        <div id="puzzler-input-template" data-add-copuzzler-target="puzzlerTemplate">
-            {{ include('_group_puzzler_input.html.twig') }}
-        </div>
-    {% endif %}
 </div>

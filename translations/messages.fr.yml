@@ -573,15 +573,11 @@ loading_place:
   "not_in_list": "(pas dans la liste)"
   "choose_manufacturer": "Choisir un fabricant dans la liste"
   "time_from_stopwatch": "Temps du chronomètre"
-  "add_puzzler": "Ajouter un co-puzzleur du groupe"
-  "teamplayer": "Co-puzzleur"
-  "player_code_info": "Choisissez parmi les personnes que vous suivez ou saisissez le code du joueur (commence par #). Si le puzzleur n'a pas de compte sur myspeedpuzzling.com, veuillez saisir son nom."
   "mode":
     "speed_puzzling": "Speed Puzzling"
     "relax": "Relax (sans temps)"
     "to_collection": "Puzzle à la Collection"
   "competition_result": "Résultat de compétition"
-  "group_puzzling": "Puzzle en duo/groupe"
   official_entry:
     notice: "Rempli à partir des résultats officiels de %round% à %event%. Vérifiez-le et enregistrez-le sur votre profil."
     which_one: "Les résultats officiels listent le duo/l'équipe par son nom - lequel d'entre eux êtes-vous ?"

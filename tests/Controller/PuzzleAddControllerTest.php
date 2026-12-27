@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
@@ -18,26 +20,17 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\StopwatchFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class PuzzleAddControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     public function testAnonymousUserIsRedirected(): void
     {
         $browser = self::createClient();
@@ -45,6 +38,48 @@ final class PuzzleAddControllerTest extends WebTestCase
         $browser->request('GET', '/en/puzzle-add');
 
         $this->assertResponseRedirects();
+    }
+
+    /**
+     * @return iterable<string, array{string, null|string, string}>
+     */
+    public static function playersDays(): iterable
+    {
+        yield 'Los Angeles in the evening' => ['2026-10-15 03:30:00', 'America/Los_Angeles', '14.10.2026'];
+        yield 'Auckland in the morning' => ['2026-10-14 20:00:00', 'Pacific/Auckland', '15.10.2026'];
+        yield 'no zone known' => ['2026-10-15 03:30:00', null, '15.10.2026'];
+    }
+
+    /**
+     * docs/features/player-timezone.md "The day a new result starts with"
+     */
+    #[DataProvider('playersDays')]
+    public function testAFreshFormStartsWithThePlayersToday(string $now, null|string $timezone, string $day): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->set(ClockInterface::class, new MockClock(new DateTimeImmutable($now, new DateTimeZone('UTC'))));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET timezone = :zone WHERE id = :id', ['zone' => $timezone, 'id' => PlayerFixture::PLAYER_REGULAR]);
+
+        $field = $browser->request('GET', '/en/puzzle-add')->filter('input[name="puzzle_add_form[finishedAt]"]');
+
+        self::assertSame($day, $field->attr('value'));
+        // The device's own today may still replace it
+        self::assertSame($day, $field->attr('data-starts-today'));
+    }
+
+    public function testAFormSentAndRefusedKeepsItsDay(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $form = $browser->request('GET', '/en/puzzle-add')->filter('form[name="puzzle_add_form"]')->form();
+        $form['puzzle_add_form[finishedAt]'] = '03.10.2026';
+
+        $field = $browser->submit($form)->filter('input[name="puzzle_add_form[finishedAt]"]');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('03.10.2026', $field->attr('value'));
+        self::assertNull($field->attr('data-starts-today'));
     }
 
     public function testLoggedInUserCanAccessForm(): void
@@ -275,14 +310,11 @@ final class PuzzleAddControllerTest extends WebTestCase
 
     /**
      * An empty co-puzzler row used to fall through to a 200 re-render of a valid form, which Turbo Drive
-     * discards - production logged visitors clicking save six times in a row with nothing happening.
+     * discards - production logged visitors clicking save six times in a row with nothing happening. The picker
+     * cannot send one, a tab still open with the old rows (gone since 2026-12-27) can: refused, what was typed stays.
      */
     public function testEmptyCoPuzzlerIsRejectedWithVisibleError(): void
     {
-        // The old co-puzzler rows - what PAIRS_TEAMS_PICKER_PUBLIC=0 falls back to. The picker cannot submit
-        // an empty co-puzzler at all; the server refuses one either way.
-        $this->overrideFeatureFlagEnv('PAIRS_TEAMS_PICKER_PUBLIC', false);
-
         $browser = self::createClient();
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -290,16 +322,21 @@ final class PuzzleAddControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $timesBefore = $this->countPlayerTimes($database);
 
-        $browser->request('POST', '/en/puzzle-add', [
-            'puzzle_add_form' => $this->validSpeedPuzzlingSubmission($browser, CompetitionSeriesFixture::EDITION_EJJ_68),
-            'group_players' => [''],
+        $submission = $this->validSpeedPuzzlingSubmission($browser, CompetitionSeriesFixture::EDITION_EJJ_68);
+        $crawler = $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $submission,
+            'group_players' => ['#ADMIN', '', 'Babička Marie'],
         ], [], [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
         ]);
 
         $this->assertResponseStatusCodeSame(422);
         $this->assertSelectorTextContains('form[name="puzzle_add_form"]', 'One of the puzzlers is empty');
-        $this->assertSelectorExists('input[name="group_players[]"].is-invalid');
+        self::assertSame(
+            ['#ADMIN', 'Babička Marie'],
+            $crawler->filter('input[name="group_players[]"]')->each(static fn(Crawler $input): null|string => $input->attr('value')),
+        );
+        self::assertSame($submission['timeMinutes'], $crawler->filter('input[name="puzzle_add_form[timeMinutes]"]')->attr('value'));
         self::assertSame($timesBefore, $this->countPlayerTimes($database));
     }
 

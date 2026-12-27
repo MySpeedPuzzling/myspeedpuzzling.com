@@ -41,7 +41,6 @@ use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
-use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
@@ -81,6 +80,7 @@ use SpeedPuzzling\Web\Value\ResultPhotoRef;
 use SpeedPuzzling\Web\Value\PuzzleAddMode;
 use SpeedPuzzling\Web\Value\ResultEntryCheck;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\SolveDate;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
@@ -106,7 +106,6 @@ final class PuzzleAddController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetStopwatch $getStopwatch,
         readonly private TranslatorInterface $translator,
-        readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
         readonly private LoggerInterface $logger,
         readonly private GetPlayerCollections $getPlayerCollections,
@@ -173,7 +172,8 @@ final class PuzzleAddController extends AbstractController
 
         $activePuzzle = null;
         $activeStopwatch = null;
-        $data = new PuzzleAddFormData($this->clock->now());
+        // The player's today, not the server's; the browser has the last word (`starts_today` below)
+        $data = new PuzzleAddFormData(SolveDate::dayOf($this->clock->now(), $userProfile->timezone));
 
         // The new result's id and a new puzzle's id travel in the form - rendered on GET, kept through a refused
         // submit - so the same form sent twice saves once (docs/features/duplicate-results.md, Layer 1)
@@ -855,10 +855,9 @@ final class PuzzleAddController extends AbstractController
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
-            'filled_group_players' => $groupPlayers,
-            // Only the old co-puzzler rows list favorites up front; the picker fetches its suggestions on demand
-            'favorite_players' => $this->coPuzzlerPicker->isEnabled() ? [] : $this->getFavoritePlayers->forPlayerId($userProfile->playerId),
-            'copuzzler_picker_enabled' => $this->coPuzzlerPicker->isEnabled(),
+            // Only a fresh form's own day may become the device's today (docs/features/player-timezone.md "The day a new
+            // result starts with") - never what was sent, never the day of an official result
+            'starts_today' => $request->isMethod('GET') && $officialEntry === null,
             'copuzzler_picker' => $this->coPuzzlerPicker->formState($groupPlayers),
             'filled_team_name' => $teamName,
             'hide_new_puzzle' => $data->puzzle === null || trim($data->puzzle) === '' || Uuid::isValid($data->puzzle) || $data->brand === null,

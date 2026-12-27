@@ -609,6 +609,11 @@ br gzip`, never PHP; `.wasm` gets `application/wasm` from /etc/mime.types. Check
   answered (tested). Once a source's scripts ran - or were still downloading when the 8 s ran out - no other source is
   tried; zbar is then unavailable for that page view, as when jsdelivr failed before.
 
+**Each script runs once per document** (`assets/zbar_scripts.js`, shared with the QR reader of the judge pages; 2026-12-27, the
+apps' error beacon: "zbarWasm is not defined", "barcodeDetectorPolyfill has already been declared"): the document outlives
+Turbo visits, and a second scanner took a script still downloading for loaded, so the polyfill ran before zbar. It declares
+itself with `const`: after that it can neither be read nor run again. Whoever asks waits for the same download.
+
 The reports carry `zbar_source` (`self` / `cdn`) and `zbar_failures` (the sources that failed before it).
 
 Tested in Chrome (fake camera, our files served by the dev stack): ours works → `self`; our script blocked → `cdn`,

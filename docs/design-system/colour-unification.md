@@ -50,7 +50,7 @@ Each step is one PR with before / after pictures at 390 and 1280 px.
       Left: the live screens, templates and scripts.
 
 Not touched: the logo, artwork and badges, other companies' colours, `$danger`, stage displays, the pictures people make and
-save (`assets/result_picture/`; the panel around them has the shared coral since 2026-12-25), printed sheets.
+save (`assets/result_picture/`; the panel around them has the shared coral since 2026-12-25 and the shared greys since 2026-12-27), printed sheets.
 
 ## Before you delete a class
 

@@ -3,6 +3,7 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { Modal } from 'bootstrap';
 import { ASK_SNOOZE_KEY, OFFER_DISMISSED_KEY, askAllowed, offerAllowed } from '../push_soft_ask.js';
+import { disposeBootstrapInstance } from '../left_page_release.js';
 
 // The page's one `status` exchange with the shell (both shells answer by event name - two `status` messages in flight
 // would cross their replies). Shared by every instance of this controller (one module): a second asker on the same
@@ -317,7 +318,7 @@ export default class extends BridgeComponent {
             return;
         }
 
-        Modal.getInstance(this.sheetTarget)?.dispose();
+        disposeBootstrapInstance(Modal.getInstance(this.sheetTarget));
         this.sheetTarget.classList.remove('show');
         this.sheetTarget.style.display = 'none';
         document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());

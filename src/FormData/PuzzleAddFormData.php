@@ -181,7 +181,7 @@ final class PuzzleAddFormData
     public null|string $collectionComment = null;
 
     /**
-     * @param DateTimeImmutable $finishedAt the default day - the clock's now, passed in (a form data object reads no clock)
+     * @param DateTimeImmutable $finishedAt the default day - the player's today, passed in (a form data object reads no clock)
      */
     public function __construct(DateTimeImmutable $finishedAt)
     {

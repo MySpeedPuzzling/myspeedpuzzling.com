@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\FormType\UnfinishedResultFields;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EditUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\RecordDuplicatePrevention;
-use SpeedPuzzling\Web\Query\GetFavoritePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetXpEntriesForSolve;
@@ -65,7 +64,6 @@ final class EditTimeController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetPuzzleOverview $getPuzzleOverview,
         readonly private TranslatorInterface $translator,
-        readonly private GetFavoritePlayers $getFavoritePlayers,
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
         readonly private FirstTryFormCheck $firstTryFormCheck,
         readonly private FormPhotoStash $formPhotoStash,
@@ -397,13 +395,9 @@ final class EditTimeController extends AbstractController
             'solved_puzzle' => $solvedPuzzle,
             'solving_time_form' => $editTimeForm,
             'suggested_seconds' => $solvedPuzzle->time !== null ? $suggestedSeconds : null,
-            'filled_group_players' => $groupPlayers,
             'selected_add_puzzle' => false,
             'selected_add_manufacturer' => false,
             'active_stopwatch' => null,
-            // Only the old co-puzzler rows list favorites up front; the picker fetches its suggestions on demand
-            'favorite_players' => $this->coPuzzlerPicker->isEnabled() ? [] : $this->getFavoritePlayers->forPlayerId($player->playerId),
-            'copuzzler_picker_enabled' => $this->coPuzzlerPicker->isEnabled(),
             // Somebody else's time: whoever tracked it stays in the group, shown as a chip that cannot be removed
             'copuzzler_picker' => $this->coPuzzlerPicker->formState(
                 $groupPlayers,

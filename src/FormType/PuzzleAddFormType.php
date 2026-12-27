@@ -362,8 +362,9 @@ final class PuzzleAddFormType extends AbstractType
             'choices' => CollectionVisibility::choices(),
             'label' => 'collections.form.who_sees',
             'required' => false,
+            // No empty line before the answers. "Only me" is chosen beforehand and saved when nothing is sent: never "optional"
+            'placeholder' => false,
             'empty_data' => CollectionVisibility::Private->value,
-            // "Only me" is chosen beforehand and saved when it is left empty: never "optional"
             'field_mark' => FieldMark::None,
             'choice_label' => static fn (CollectionVisibility $visibility): string => $visibility->translationKey(),
         ]);

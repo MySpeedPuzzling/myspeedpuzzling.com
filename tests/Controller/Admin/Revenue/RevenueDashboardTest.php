@@ -220,8 +220,9 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame(14975, self::number($amount()), '5,990 pesos at CZK 2.5 per 100');
         self::assertSame([$paidAt->modify('first day of previous month')->format('Y-n')], CnbHttpMock::$askedMonths, 'the list of the month before is the valid one');
 
+        CnbHttpMock::reset();
         $this->sync();
-        self::assertCount(1, CnbHttpMock::$askedMonths, 'kept - not asked again by every sync');
+        self::assertSame([], CnbHttpMock::$askedMonths, 'kept - not asked again by every sync');
     }
 
     public function testWebhookAndStoreSyncsStayInTheirLane(): void

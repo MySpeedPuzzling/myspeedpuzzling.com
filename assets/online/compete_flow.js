@@ -82,6 +82,7 @@ export const DEVICE_KEY = 'msp-online-device';
  *                                    (Phase 2: raised hands - compete_detection_page.js; shown in `on` mode)
  * @property {{measure: string, pieces: number, eventId?: string, momentMs?: number}|null} pieces   reported at this run's time-up
  * @property {boolean} emptyMat       the empty-mat photo was taken
+ * @property {boolean} heard          "I hear it" was said to the test sound (ready_todos.js)
  * @property {Object<string, boolean>} seen   once-per-start marks: `countdown:<startedAtMs>`, `start:<…>`, `startPhoto:<…>`, …
  * @property {Object<string, {how: string, atMs: number|null}>} takenBack   this run's undo ('undone') / "Keep
  *                                    puzzling" ('continued') made here of another device's tap (venue.md §4) and its
@@ -100,7 +101,7 @@ export const DEVICE_KEY = 'msp-online-device';
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [], stops: [] };
+    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, heard: false, seen: {}, takenBack: {}, evidence: [], stops: [] };
 }
 
 /**
@@ -2462,6 +2463,7 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
         progress.ready = stored.ready === true;
         progress.takenOver = stored.takenOver === true;
         progress.emptyMat = stored.emptyMat === true;
+        progress.heard = stored.heard === true;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};
     }
 

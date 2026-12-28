@@ -1,41 +1,27 @@
-// "Make my time-lapse" (docs/features/online-competitions/venue.md §5, venue-parts.md §2 "Get ready"): the person's own
-// switch for the time-lapse pictures, apart from the evidence's consent - on the Get ready screen and in the lobby, only
-// in a camera round (a simple-timer round never asks), never in an organiser's preview. Kept on the server
-// (`POST …/timelapse`, the state's participant.timelapse); the pictures themselves are timelapse.js.
+// "Make my time-lapse" (docs/features/online-competitions/venue.md §5, venue-parts.md §2): the switch in the lobby's
+// "Change my settings", where an answer given on Get ready can still be changed. The question itself is a to-do
+// (ready_todos.js); the answer and its way to the server are one for both (timelapse_consent.js). The pictures are
+// timelapse.js.
 
 import { register } from './panels.js';
-import { CAMERA_NONE, cameraModeOf } from './compete_flow.js';
-
-// How long an answer of the server wins over a state that says otherwise (one fetched before the answer)
-const ANSWER_HOLD_MS = 15_000;
 
 export default register({
     name: 'timelapse',
-    screens: ['checklist', 'waiting'],
+    screens: ['waiting'],
     element: null,
     context: null,
     input: null,
     note: null,
-    // The answer being waited for: what was asked (true / false), else null
-    asking: null,
-    shown: null,
-    // What the server answered, held until a state agrees (a state fetched before the answer would flip the box back)
-    answered: null,
-    answeredAt: 0,
 
     mount(element, context) {
         this.element = element;
         this.context = context;
     },
 
-    update(state) {
-        // Offered at all (the server's ONLINE_TIMELAPSE - without it the page has no mount element either), a camera
-        // round, not an organiser's preview
-        const applies = !this.context.preview
-            && state?.participant?.timelapseOffered === true
-            && cameraModeOf(state) !== CAMERA_NONE;
+    update() {
+        const consent = this.context.timelapse?.() ?? null;
 
-        if (!applies) {
+        if (consent === null || !consent.offered()) {
             this.clear();
 
             return;
@@ -45,18 +31,12 @@ export default register({
             this.build();
         }
 
-        if (this.asking !== null) {
-            return;
-        }
-
-        const now = state.participant.timelapse === true;
-
-        if (this.answered !== null && now !== this.answered && Date.now() - this.answeredAt < ANSWER_HOLD_MS) {
-            return;
-        }
-
-        this.answered = null;
-        this.show(now);
+        this.input.disabled = consent.asking !== null;
+        this.input.checked = consent.asking ?? consent.on();
+        this.note.hidden = consent.problem === null;
+        this.note.textContent = consent.problem === null
+            ? ''
+            : this.context.t(consent.problem === 'not_possible' ? 'timelapse_not_possible' : 'timelapse_failed');
     },
 
     unmount() {
@@ -94,54 +74,15 @@ export default register({
         this.note = note;
     },
 
-    show(on) {
-        this.shown = on;
-        this.input.checked = on;
-    },
-
     async ask(on) {
-        this.asking = on;
-        this.input.disabled = true;
-        this.note.hidden = true;
-        let answer = null;
+        const asking = this.context.timelapse().ask(on);
+        this.update();
+        await asking;
 
-        try {
-            answer = await this.context.api.timelapse({ consent: on });
-        } catch (e) {
-            answer = null;
+        // The page may have gone meanwhile
+        if (this.input !== null) {
+            this.update();
         }
-
-        // The page went meanwhile
-        if (this.input === null) {
-            return;
-        }
-
-        this.asking = null;
-        this.input.disabled = false;
-
-        if (answer?.kind === 'ok' && typeof answer.data?.timelapse === 'boolean') {
-            this.answered = answer.data.timelapse;
-            this.answeredAt = Date.now();
-            this.show(answer.data.timelapse);
-
-            if (on && answer.data.timelapse === false) {
-                // The media consent is withdrawn: no pictures of any kind
-                this.say(this.context.t('timelapse_not_possible'));
-            }
-
-            // The capture reads the state - asked again at once, not at the next beat
-            this.context.refresh?.();
-
-            return;
-        }
-
-        this.show(this.shown === true);
-        this.say(this.context.t('timelapse_failed'));
-    },
-
-    say(text) {
-        this.note.textContent = text;
-        this.note.hidden = false;
     },
 
     clear() {
@@ -151,8 +92,5 @@ export default register({
 
         this.input = null;
         this.note = null;
-        this.asking = null;
-        this.shown = null;
-        this.answered = null;
     },
 });

@@ -2,14 +2,16 @@
     Get ready (README §5.5, venue-parts.md §2 "As built: Get ready", 2026-12-21): what a first-timer must do, one line for
     what the page checks by itself, and "I'm ready". Nothing else - every switch, the set-up tips, the second device and
     who sees the camera wait behind "More options" (options_panel.js lends them into its sheet).
-    - Camera rounds: two to-dos - "1. Whole puzzle area in the frame" (ticked while the camera is live: the page cannot see
-      the frame, the preview above shows it) and "2. Photo of your empty mat" with its button.
+    - Camera rounds: four short things, one open at a time (_todo_row.html.twig, ready_todos.js) - the whole puzzle area in
+      the frame (ticked while the camera is live: the page cannot see the frame, the preview above shows it), "Can you hear
+      us?", the photo of the empty mat (optional) and the time-lapse. In a round that notices raised hands its test is the
+      fourth, and the time-lapse is asked in the lobby (_lobby_setup.html.twig).
     - One line for the checks the page makes (compete_flow.js checklistRows(), painted on every copy of a row): "Camera,
       clock and connection work" - "Checking…" while one is still on its way, and the first row that failed, with its one
       fix, instead of both. Rows that are fine are never listed (compete.scss `.compete-ready-sum`).
-    "I'm ready" needs the camera and the synced clock; its tap also unlocks the beeps and keeps the screen on.
-    The simple timer (join-link.md §3.1): no to-dos, no camera, photo or empty-mat row (data-camera-only / data-timer-only,
-    by the root's data-camera-mode).
+    "I'm ready" needs the camera and the synced clock, none of the answers; its tap also unlocks the beeps and keeps the
+    screen on. The simple timer (join-link.md §3.1): no to-dos, no camera or photo row (data-camera-only / data-timer-only,
+    by the root's data-camera-mode) - its sound is asked in the lobby.
 #}
 {% set sum_rows = [
     {name: 'camera', label: 'compete.checklist.row_camera', icon: 'bi-camera-video', camera_only: true},
@@ -19,7 +21,7 @@
 ] %}
 
 <section class="compete-screen compete-screen--checklist" data-compete-screen="checklist" aria-labelledby="compete-checklist-title" hidden>
-    <h1 class="compete-title" id="compete-checklist-title"><span data-camera-only>{{ 'compete.checklist.camera_title'|trans }}</span><span data-timer-only>{{ 'compete.checklist.title'|trans }}</span></h1>
+    <h1 class="compete-title" id="compete-checklist-title">{{ 'compete.checklist.title'|trans }}</h1>
 
     {{ include('compete/_start_banners.html.twig') }}
     <div class="compete-alert" data-compete-show="otherDevice" role="status" hidden>
@@ -36,8 +38,9 @@
 
     <div class="compete-get-ready">
         <ol class="compete-todos" data-camera-only>
-            {{ include('compete/_todo_row.html.twig', {name: 'camera', number: 1, label: 'compete.checklist.todo_frame'}, with_context = false) }}
-            {{ include('compete/_todo_row.html.twig', {name: 'emptyMat', number: 2, label: 'compete.checklist.todo_mat'}, with_context = false) }}
+            {% for name in ['camera', 'sound', 'emptyMat', 'timelapse'] %}
+                {{ include('compete/_todo_row.html.twig', {name: name, place: 'checklist'}, with_context = false) }}
+            {% endfor %}
             {%~ if detection is defined and detection is not null %}
             {{ include('compete/_detection_check.html.twig') }}
             {%~ endif %}

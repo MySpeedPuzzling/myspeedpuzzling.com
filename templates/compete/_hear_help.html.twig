@@ -1,0 +1,17 @@
+{#
+    "Can't hear?" (assets/online/hear_help.js): opened by the buttons beside "… is speaking" (_speaking.html.twig). A sheet
+    from the bottom; while puzzling it stands at the top instead, so it never covers Finished (`data-place`). In the iOS app
+    with the leave-guard component the back swipe closes it, as with "More options".
+#}
+<div class="compete-sheet-backdrop" data-hear-backdrop hidden></div>
+<dialog class="compete-hear" data-hear-help aria-labelledby="compete-hear-title">
+    <h2 class="compete-hear__title" id="compete-hear-title" data-hear-title tabindex="-1">{{ 'compete.hearing.title'|trans }}</h2>
+    {{ include('compete/_hearing_help.html.twig', with_context = false) }}
+    <div class="compete-todo__buttons">
+        <button type="button" class="btn btn-outline-primary" data-hear-play><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'compete.checklist.sound_play'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary" data-hear-close>{{ 'compete.result.close'|trans }}</button>
+    </div>
+</dialog>
+{% if is_ios() and native_bridge_component('leave-guard') %}
+<div data-hear-guard data-controller="native-leave-guard" data-native-leave-guard-held-value="false" hidden></div>
+{% endif %}

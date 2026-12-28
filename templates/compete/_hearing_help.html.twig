@@ -1,0 +1,12 @@
+{#
+    What to try when nothing is heard ("Can you hear us?" → "I hear nothing", and "Can't hear?"). The script shows the
+    lines of this device (assets/online/sound_check.js hearingHelp()): silent mode first on an iPhone, "On an iPhone, …"
+    where the browser does not say surely what it is, not at all on Android and on a computer.
+#}
+<ul class="compete-hearing-help">
+    <li data-hearing-silent="iphone" hidden>{{ 'compete.hearing.silent_iphone'|trans }}</li>
+    <li data-hearing-silent="maybe" hidden>{{ 'compete.hearing.silent_maybe'|trans }}</li>
+    <li data-hearing-volume="phone">{{ 'compete.hearing.volume_phone'|trans }}</li>
+    <li data-hearing-volume="computer" hidden>{{ 'compete.hearing.volume_computer'|trans }}</li>
+    <li>{{ 'compete.hearing.bluetooth'|trans }}</li>
+</ul>

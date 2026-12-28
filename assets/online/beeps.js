@@ -255,29 +255,36 @@ export class Beeps {
     }
 
     /**
-     * One sine tone `inSeconds` from now on the audio clock, with a short fade in and out (no clicks).
+     * One sine tone `inSeconds` from now on the audio clock of the beeps
      */
-    tone({ frequency, durationMs, gain: level }, inSeconds) {
-        try {
-            const context = this.context;
-            const at = context.currentTime + inSeconds;
-            const duration = durationMs / 1000;
-            const oscillator = context.createOscillator();
-            const gain = context.createGain();
-            oscillator.type = 'sine';
-            oscillator.frequency.setValueAtTime(frequency, at);
-            gain.gain.setValueAtTime(0.0001, at);
-            gain.gain.exponentialRampToValueAtTime(level, at + 0.01);
-            gain.gain.setValueAtTime(level, at + Math.max(0.01, duration - 0.04));
-            gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-            oscillator.connect(gain);
-            gain.connect(context.destination);
-            oscillator.start(at);
-            oscillator.stop(at + duration + 0.02);
+    tone(tone, inSeconds) {
+        return playTone(this.context, tone, inSeconds);
+    }
+}
 
-            return { oscillator, gain, at };
-        } catch (e) {
-            return null;
-        }
+/**
+ * One sine tone `inSeconds` from now on a context's audio clock, with a short fade in and out (no clicks) - null when the
+ * context refused.
+ */
+export function playTone(context, { frequency, durationMs, gain: level }, inSeconds) {
+    try {
+        const at = context.currentTime + inSeconds;
+        const duration = durationMs / 1000;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(level, at + 0.01);
+        gain.gain.setValueAtTime(level, at + Math.max(0.01, duration - 0.04));
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(at);
+        oscillator.stop(at + duration + 0.02);
+
+        return { oscillator, gain, at };
+    } catch (e) {
+        return null;
     }
 }

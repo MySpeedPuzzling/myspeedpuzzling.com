@@ -7,6 +7,8 @@ with the switch.
   [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
 - **Values only.** A rule that looks wrong in the dark has the wrong name: change it in its own file (`$card` → `$raised`), do not
   write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there.
+- **A library's own sheet comes later** and wins (flatpickr, Quill, Coloris; a controller loads it), so its dark colours are the one
+  exception: a block at the end of `dark.scss` behind `:not(#dark)`. A new library with a window of its own needs one too.
 - **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
   shadow lifts nothing on a dark page, so a card has a thin light upper edge.
 - **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something

@@ -89,7 +89,8 @@ What leads there, all only while the look is open for the person:
 - Settings, in the list and beside its pages.
 
 The menu stays loaded behind the page and a page is kept for Back, so the choice shown there is read again from the cookie
-whenever it comes in front (`chosen_look_controller.js`).
+whenever it comes in front (`chosen_look_controller.js`): on `pageshow` and `visibilitychange`, and in the apps' menu when the shell
+says `msp:menu-opened`. That page is loaded and visible to itself all the time, and opening it moves no focus (iOS 27.2).
 
 ### The message
 

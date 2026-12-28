@@ -330,7 +330,7 @@ $card-large-letters: 15.5rem;
     text-align: left;
 }
 
-@mixin card-button-arrow {
+@mixin card-button-chevron {
     content: "\F285"; // bi-chevron-right
     margin-left: auto;
     color: $quiet;
@@ -528,7 +528,7 @@ $card-large-letters: 15.5rem;
             }
 
             &::after {
-                @include card-button-arrow;
+                @include card-button-chevron;
             }
         }
     }

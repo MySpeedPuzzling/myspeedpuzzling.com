@@ -370,7 +370,7 @@ $puzzle-card-large-letters: 17.9rem;
 
         // The stopwatch and the offers are pages, wishlist and collection open in place
         > a.puzzle-status-toggle::after {
-            @include card-button-arrow;
+            @include card-button-chevron;
         }
     }
 }

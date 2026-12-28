@@ -99,6 +99,21 @@ final class NativePageCacheScriptTest extends TestCase
             self::assertSame(['/en/faq fetched', [], []], [$not['text'], $not['messages'], $not['messagesLater']], json_encode($case, JSON_THROW_ON_ERROR));
         }
 
+        // iOS first starts a visit with the answer, for a screen that never appears, then goes back - before that visit has
+        // ended or just after
+        foreach ([0, 200] as $iosPopsAfter) {
+            $ios = [...$saved, 'goesBackTo' => '/en/faq', 'iosPopsAfter' => $iosPopsAfter];
+            $without = $this->harness([...$ios, 'handedMessage' => false]);
+            self::assertSame(['/en/faq fetched', []], [$without['text'], $without['messages']], 'the fault on iOS');
+
+            $back = $this->harness([...$ios, 'handedMessage' => true]);
+            self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], "iOS after {$iosPopsAfter} ms");
+        }
+
+        // The same page loaded again later (a refresh): it was said already
+        $refreshed = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'iosPopsAfter' => 2000, 'handedMessage' => true]);
+        self::assertSame(['/en/faq fetched', [], []], [$refreshed['text'], $refreshed['messages'], $refreshed['messagesLater']]);
+
         // The answer itself is shown: it says it, and nothing is added
         $shown = $this->harness([...$saved, 'goesBackTo' => null, 'handedMessage' => true]);
         self::assertSame(['answer', ['Paid', 'Saved'], []], [$shown['text'], $shown['messages'], $shown['messagesLater']]);

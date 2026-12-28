@@ -132,7 +132,14 @@ async function run(input) {
                 clockJumps(input.late);
             }
             const target = input.wanders ? new URL('/en/hub', location) : location;
-            setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, goesBack ? { action: 'restore' } : options), 0);
+            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, visitOptions), after);
+            // iOS begins with the answer, for a screen that never appears, and `iosPopsAfter` ms later goes back without it
+            if (goesBack && input.iosPopsAfter !== undefined) {
+                start(options, 0);
+                start({ action: 'restore' }, input.iosPopsAfter);
+            } else {
+                start(goesBack ? { action: 'restore' } : options, 0);
+            }
         },
         visitStarted(visit) {
             this.currentVisit = visit;
@@ -217,7 +224,7 @@ async function run(input) {
             await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
-            await until(ended(0));
+            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'));
             const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
             out.text = text();
             out.messages = messages();

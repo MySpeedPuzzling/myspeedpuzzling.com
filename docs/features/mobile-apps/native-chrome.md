@@ -1828,18 +1828,21 @@ replace it, Android goes blank ("The add flow"). The puzzle database and the own
 
 ## A message after a form (2026-12-28)
 
-"Saved" was lost on Android wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+"Saved" was lost in both apps wherever a form leads back to the screen it was opened from (seen on editing a hidden result
 from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
 the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
-answer away and loads the page again. The change is there, the message is not.
+answer away and loads the page again. The change is there, the message is not. Android starts one visit, the way back. iOS
+starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
+the pop's restore visit without it.
 
 `assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
 next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
 page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
-for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). Any other visit forgets
-them, so nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
+says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
+nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
 Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
-Not covered: a form with `data-turbo="false"` (the app loads its answer itself). Walked on Android 2026-12-28; iOS is still to be looked at.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
 
 ## Navigation timing (2026-12-05)
 

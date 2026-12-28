@@ -528,7 +528,7 @@
                     {% endif %}
 
                     {{ include('form/_label.html.twig', {words: 'multiscan.resolve.search_label'|trans, for: 'multiscan-resolve-query'}, with_context: false) }}
-                    <input type="search" id="multiscan-resolve-query" class="form-control mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off" autofocus>
+                    <input type="search" id="multiscan-resolve-query" class="form-control mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off">
 
                     {% if results|length > 0 %}
                         <div class="d-flex flex-column gap-1 mb-2">

@@ -27,11 +27,20 @@ final class MultiscanRefusalScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(6, $results);
+        self::assertCount(8, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);
         }
+    }
+
+    /** `autofocus` scrolls the words above the search away - the script gives the cursor, where there is a mouse */
+    public function testTheSearchDoesNotTakeTheCursorByItself(): void
+    {
+        $tray = (string) file_get_contents(__DIR__ . '/../templates/components/MultiscanTray.html.twig');
+
+        self::assertStringContainsString('id="multiscan-resolve-query"', $tray);
+        self::assertStringNotContainsString('autofocus', $tray);
     }
 
     /** What the script looks for is what the template writes */

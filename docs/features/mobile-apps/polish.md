@@ -115,7 +115,9 @@ top: the page behind started its pull to refresh, the card stayed, and a white h
 - **Versions**: every version of the Android app so far (1.0.0 to 1.4.0) has Hotwire 1.4.1, where the page speaks through
   `TurboSessionChannel`. An unknown message is only written into the app's log; without the channel nothing is said.
   `NativeRefreshHoldScriptTest` fails when the library gets another version: look the names up again.
-- **Seen on a phone**: not yet (docs/TODO.md).
+- **Seen on the Pixel emulator** (app 1.4.0, 2026-12-28): flicks of 110 ms without a rest, five each on the puzzle's card, the
+  player's card, a result and the filters: 20 of 20 closed, the page not loaded, nothing left under the bar; a pull on the page
+  afterwards loads it on all four. A pull that starts on the dark beside them does nothing (12 of 12). A real phone: docs/TODO.md.
 
 ## A pull on a window over the app's own sheet (2026-12-28)
 

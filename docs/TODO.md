@@ -72,9 +72,9 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
-- [ ] A hasty flick on a sheet in the Android app (`docs/features/mobile-apps/polish.md`, 2026-12-28), on a page at its very top: twenty flicks without any
-      rest on the handle of a puzzle's card and of a player's card, a result, the filters: each closes, no half circle under the bar. A pull on the dark beside
-      it loads nothing. After every way of closing a pull on the page refreshes again
+- [ ] A hasty flick on a sheet in the Android app (`docs/features/mobile-apps/polish.md`, 2026-12-28), on a page at its very top, on a real phone (the
+      emulator is done): some flicks without any rest on the handle of a player's card and a result close it, no half circle under the bar. Closed by its
+      handle, beside, by Back: a pull on the page refreshes again
 - [ ] The small header of a player's pages (`docs/features/player-header.md`, 2026-12-27) on a real iPhone and Android phone, in the browser and in the apps:
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey

@@ -186,6 +186,9 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
 - [ ] "Your questions and tips" (`puzzle_qa/mine`) leads to the question, no puzzle's card there: only if somebody misses it
 
+## The puzzle's card on Home (`docs/features/puzzle-card.md` "On Home", 2026-12-28)
+- [ ] A walk in both apps: a tap on a cover, a name in "Was faster than you on …" and a row of an opened group; Back closes the card and the feed stands where it was
+
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
 - [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".

@@ -85,6 +85,7 @@ import { prefersReducedMotion } from './reduced_motion.js';
 import { installLazyImageReveal, revealLoadedLazyImages } from './lazy_image_reveal.js';
 import { installLiveLostRequest } from './live_lost_request.js';
 import { installPushOpenMarkerCleanup } from './push_open_marker.js';
+import { useLettersOfThePage } from './chart_letters.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
@@ -159,6 +160,7 @@ installChartColours(app);
 
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {
+    useLettersOfThePage(event.detail.Chart);
     // Charts draw at once when the visitor asked their system for less motion (reduced_motion.js)
     if (prefersReducedMotion()) {
         event.detail.Chart.defaults.animation = false;

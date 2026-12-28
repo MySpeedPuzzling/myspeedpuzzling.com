@@ -16,7 +16,13 @@
 }) }}
     {{ include('form/_fill_in.html.twig', {form: report_form}, with_context: false) }}
     {{ form_row(report_form.reason) }}
-    {{ form_row(report_form.details) }}
+    {# Kept on the device until it is sent (assets/kept_words.js), per reported thing. Not for a photo: it is named by its
+       place, and tomorrow another photo may stand there - words about one never come back for another #}
+    {{ form_row(report_form.details, photo|default(null) is not null ? {} : {attr: report_form.details.vars.attr|merge({
+        'data-controller': 'kept-words',
+        'data-kept-words-player-value': logged_user.profile.playerId,
+        'data-kept-words-place-value': 'report-' ~ subject_type.value ~ '-' ~ subject_id|lower,
+    })}) }}
 
     <p class="text-muted small mb-3">{{ 'content_report.what_happens'|trans }}</p>
 

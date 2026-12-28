@@ -10,6 +10,8 @@ import { guessCountry } from '../country_guess.js';
  * - Searchable with flags; every <option> carries `data-flag` and `data-alias` (the English name, so "Czechia" finds
  *   "Česko"). Countries of "The most common" are listed again under "All countries" - TomSelect shows such an option
  *   in both groups (`.ts-cloned`), and while the player types the copy is hidden so a result is listed once.
+ * - "Choose your country" is an entry of the list (it clears the country), but in the field it is only a hint: grey, and
+ *   away while something is typed (assets/styles/_profile-completion.scss).
  * - While no country is saved, preselects a guess and says "We think you're from …" - nothing is stored until the
  *   player saves. The guess: the country of the time zone (the saved one, else the browser's - a device's zone says
  *   where somebody lives far better than the browser language, plenty of people browse in en-US), else the browser's
@@ -29,6 +31,8 @@ export default class extends Controller {
 
         this.tomSelect = new TomSelect(this.selectTarget, {
             allowEmptyOption: true,
+            // The same hint once Backspace has taken the entry out of the field
+            placeholder: this.selectTarget.querySelector('option[value=""]')?.textContent.trim() ?? null,
             openOnFocus: false,
             maxOptions: null,
             // `flag` is the country's code: "ca" finds Canada first
@@ -42,9 +46,13 @@ export default class extends Controller {
 
         this.tomSelect.wrapper.classList.add('profile-country');
 
-        this.tomSelect.on('type', (query) => {
-            this.tomSelect.wrapper.classList.toggle('profile-country--searching', query !== '');
-        });
+        // `update` = Tom Select emptied its input itself: a country was picked, the field was left
+        const input = this.tomSelect.control_input;
+        for (const type of ['input', 'update']) {
+            input.addEventListener(type, () => {
+                this.tomSelect?.wrapper.classList.toggle('profile-country--searching', input.value !== '');
+            });
+        }
 
         this.tomSelect.on('change', () => {
             this.suggestedTarget.hidden = true;

@@ -63,7 +63,7 @@
             ]}, with_context = false) }}
 
             {% if totals.requests == 0 %}
-                {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'api_usage.no_requests'|trans, test_id: 'api-usage-no-requests'}, with_context = false) }}
+                <p class="text-muted my-3" data-testid="api-usage-no-requests">{{ 'api_usage.no_requests'|trans }}</p>
             {% else %}
                 {{ include('_part_head.html.twig', {title: 'api_usage.per_day'|trans, class: 'mt-4'}, with_context = false) }}
                 <div class="card card-body mb-4">

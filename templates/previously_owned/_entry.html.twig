@@ -57,7 +57,7 @@
                  }|json_encode }}">
                 {% for photo in entry.photos %}
                     <figure class="mb-0">
-                        <a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.thumbnailUrl }}" data-alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}">
+                        <a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.thumbnailUrl }}" data-alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}"{% if photo.caption is not null %} data-caption="{{ photo.caption }}"{% endif %}>
                             <img src="{{ photo.thumbnailUrl }}" alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}" loading="lazy" width="120" height="120" referrerpolicy="no-referrer">
                         </a>
                         {% if photo.caption is not null %}<figcaption class="fs-xs text-muted text-break">{{ photo.caption }}</figcaption>{% endif %}

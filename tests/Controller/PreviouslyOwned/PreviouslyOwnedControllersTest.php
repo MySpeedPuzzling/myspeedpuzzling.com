@@ -142,6 +142,7 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="previously-owned-delete"]'));
         $photo = $sheet->filter('[data-controller="photo-viewer"] a[data-photo-viewer-target="item"][data-action="photo-viewer#open"]');
         self::assertSame(self::CAPTION, $photo->attr('data-alt'), 'The photo opens in the site\'s viewer');
+        self::assertSame(self::CAPTION, $photo->attr('data-caption'), 'with its caption under it');
 
         // A page of its own without the modal
         $this->browser->request('GET', $this->entryUrl());

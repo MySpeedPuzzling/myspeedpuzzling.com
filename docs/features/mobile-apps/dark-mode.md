@@ -200,6 +200,27 @@ with WebView 133 (emulator), each on a light and on a dark phone. Not tried: our
 - **Android:** `UiModeManager.setApplicationNightMode` (12+) changes the app's configuration, not the page, as long as the theme stays light.
   That is the way to tell the start picture in advance; the picture itself was not looked at.
 
+## As built on Android (off by default)
+
+In a build only with `-Pmsp.darkLook=true`. Without it the app does not name `appearance` and stays light, on a dark phone too. Not tried
+on a phone yet.
+
+- **Which look:** `Look.kt` holds the rules above, tested on their own; the same cases as the iPhone's. `AppLook.kt` keeps one `PageLook`
+  for each screen with a page, and the whole app wears the look of the page in front of the tab in front.
+- **How it is worn:** the activity is never made anew, so the dark values (`MspDarkLook`) are laid over its theme, and what is already on
+  the screen is painted again: the signs of the system bars, the tab bar, the top bar, the menu. A screen, sheet, dialog or menu made
+  later takes the theme as it is then. Colours are read from the activity's theme (`Palette.host`): Material wraps some views
+  in a copy of the theme that stays as it was.
+- **The page** is told by `webView.dispatchConfigurationChanged` after the theme changed (`AppLook.tell`).
+- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.WAIT_MS`), a guess until it is measured in
+  our own shell.
+- **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`
+  (`tools/store-assets/icon/build_dark_logo.py`). The bar and the loading logo pick theirs by the app's look (`bar_logo_dark`,
+  `loading_sweep_dark`).
+- **The start picture** is drawn before our code runs. Its dark ground and logo lie in `src/darkLook/res` with the `-night` ending and are
+  only in a build with the flag. Android 12+ is told the choice in advance (`setApplicationNightMode`), older ones follow the phone.
+- **An empty page** (EmptyPage) counts the dark ground as empty too, but not black: that is a video before its first picture.
+
 ## Checklist for 1.4.0
 
 - [ ] Online event pages: light bars and no dark flash, also on the way in and on Back

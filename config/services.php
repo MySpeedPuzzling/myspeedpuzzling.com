@@ -215,6 +215,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(BOXES_IN_ADD_FORM)', '1');
     $parameters->set('boxesInAddForm', '%env(bool:BOXES_IN_ADD_FORM)%');
 
+    // Kill switch of "Back to the add form finds what was typed" (assets/form_set_aside.js,
+    // .claude/rules/features/add-form.md): 0 = Back shows a fresh form, as before
+    $parameters->set('env(ADD_FORM_KEEPS_TYPED)', '1');
+    $parameters->set('addFormKeepsTyped', '%env(bool:ADD_FORM_KEEPS_TYPED)%');
+
     // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page
     $parameters->set('env(APP_PUBLIC_SINCE_IOS)', '');

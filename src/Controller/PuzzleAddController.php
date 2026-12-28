@@ -54,6 +54,7 @@ use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
 use SpeedPuzzling\Web\Services\AddFormSameBox;
+use SpeedPuzzling\Web\Services\AddFormSetAside;
 use SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields;
 use SpeedPuzzling\Web\Services\HiddenResults\AddFormHiddenUntil;
 use SpeedPuzzling\Web\Services\PuzzlersGrouping;
@@ -131,6 +132,7 @@ final class PuzzleAddController extends AbstractController
         readonly private HiddenResultRepository $hiddenResultRepository,
         readonly private SearchPuzzle $searchPuzzle,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
+        readonly private AddFormSetAside $addFormSetAside,
     ) {
     }
 
@@ -855,6 +857,8 @@ final class PuzzleAddController extends AbstractController
             // "Add to my profile" of an official result is that puzzle's entry - nothing to change there
             'can_replace_puzzle' => $officialEntryRef === null,
             'solving_time_form' => $addTimeForm,
+            // Back finds what was typed (assets/form_set_aside.js) - null while switched off
+            'form_mark' => $this->addFormSetAside->markFor($userProfile, $request->getLocale()),
             // Only a fresh form's own day may become the device's today (docs/features/player-timezone.md "The day a new
             // result starts with") - never what was sent, never the day of an official result
             'starts_today' => $request->isMethod('GET') && $officialEntry === null,

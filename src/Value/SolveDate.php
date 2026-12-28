@@ -103,12 +103,25 @@ readonly final class SolveDate
     }
 
     /**
-     * The latest day a player may give as a solve's day: their today. Without a time zone nobody knows which day it is
-     * where they are - then only a day that has not begun anywhere yet is refused, never a far-east morning's own day.
+     * The latest day a player may give as a solve's day: their today. Without a time zone it is the latest one of their
+     * country's zones (a morning in Vladivostok, not Moscow's evening before), without a country too only a day that has
+     * not begun anywhere yet is refused.
      */
-    public static function latestDayOf(DateTimeImmutable $now, null|string $timezone): DateTimeImmutable
+    public static function latestDayOf(DateTimeImmutable $now, null|string $timezone, null|string $country): DateTimeImmutable
     {
-        return self::todayOf($now, TimezoneIdentifier::normalize($timezone) ?? self::EARLIEST_ZONE);
+        $zone = TimezoneIdentifier::normalize($timezone);
+        $zones = $zone !== null ? [$zone] : (TimezoneIdentifier::ofCountry($country) ?: [self::EARLIEST_ZONE]);
+        $latest = self::todayOf($now, $zones[0]);
+
+        foreach ($zones as $candidate) {
+            $day = self::todayOf($now, $candidate);
+
+            if ($day->format('Y-m-d') > $latest->format('Y-m-d')) {
+                $latest = $day;
+            }
+        }
+
+        return $latest;
     }
 
     /**

@@ -126,9 +126,9 @@ Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wro
 
 ## "Mark as solved", scanning many boxes, the activity calendar
 
-- **The latest day "Mark as solved" and scanning many boxes take** is today in the stored zone. With no zone stored nobody knows
-  which day it is where the player is, so only a day that has not begun anywhere yet is refused (`SolveDate::latestDayOf()`,
-  UTC+14). A far-east morning's own day used to be refused as "in the future". The year they offer first follows the same day.
+- **The latest day "Mark as solved" and scanning many boxes take** is today in the stored zone (`SolveDate::latestDayOf()`).
+  With no zone stored it is the latest day of the country's zones, without a country too the latest day that has begun anywhere
+  (UTC+14). A far-east morning's own day used to be refused as "in the future". The year they offer first follows the same day.
 - **The marked day of the activity calendar and its last month are the viewer's**, also on somebody else's calendar:
   `HomeFeedReader::zoneOf()` (the stored zone, else the main zone of the country, else UTC). A link to a month still ahead shows
   the viewer's own last month. The streak keeps its own rule (above).

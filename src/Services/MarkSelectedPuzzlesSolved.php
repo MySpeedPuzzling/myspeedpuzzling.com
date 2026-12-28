@@ -55,7 +55,7 @@ readonly final class MarkSelectedPuzzlesSolved
         $month = mb_substr($request->request->getString('when_month'), 0, 2);
         $day = mb_substr($request->request->getString('when_day'), 0, 2);
 
-        $latestDay = SolveDate::latestDayOf($this->clock->now(), $player->timezone);
+        $latestDay = SolveDate::latestDayOf($this->clock->now(), $player->timezone, $player->country);
         $latestYear = (int) $latestDay->format('Y');
 
         if ($request->request->getBoolean('confirm') === false || $selection->canMark() === false) {

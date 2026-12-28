@@ -76,21 +76,22 @@ final class ActivityCalendarControllerTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{0: string, 1: null|string, 2: string, 3?: bool}>
+     * @return iterable<string, array{string, null|string, null|string, string}>
      */
     public static function daysAroundMidnight(): iterable
     {
-        yield 'Auckland, New Year\'s morning' => ['2026-12-31 20:00:00', 'Pacific/Auckland', '2027-01-01'];
-        yield 'Los Angeles, New Year\'s Eve' => ['2027-01-01 03:30:00', 'America/Los_Angeles', '2026-12-31'];
-        yield 'no zone stored: the main one of their country (London)' => ['2026-12-31 23:30:00', null, '2026-12-31'];
-        yield 'neither zone nor country: the server\'s day' => ['2027-01-01 03:30:00', null, '2027-01-01', false];
+        yield 'Auckland, New Year\'s morning' => ['2026-12-31 20:00:00', 'Pacific/Auckland', 'gb', '2027-01-01'];
+        yield 'Los Angeles, New Year\'s Eve' => ['2027-01-01 03:30:00', 'America/Los_Angeles', 'gb', '2026-12-31'];
+        yield 'no zone stored, New Zealand' => ['2026-12-31 20:00:00', null, 'nz', '2027-01-01'];
+        yield 'no zone stored, the USA' => ['2027-01-01 03:30:00', null, 'us', '2026-12-31'];
+        yield 'neither zone nor country: the server\'s day' => ['2027-01-01 03:30:00', null, null, '2027-01-01'];
     }
 
     /**
      * The marked day and the last month one can turn to are the viewer's, also on somebody else's calendar
      */
     #[DataProvider('daysAroundMidnight')]
-    public function testTodayAndTheLastMonthAreTheViewers(string $now, null|string $timezone, string $today, bool $withCountry = true): void
+    public function testTodayAndTheLastMonthAreTheViewers(string $now, null|string $timezone, null|string $country, string $today): void
     {
         $browser = self::createClient();
         $browser->disableReboot();
@@ -99,7 +100,7 @@ final class ActivityCalendarControllerTest extends WebTestCase
         $clock = $browser->getContainer()->get('clock');
         $clock->modify($now);
         $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement('UPDATE player SET timezone = :zone, country = :country WHERE id = :player', ['zone' => $timezone, 'country' => $withCountry ? 'gb' : null, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $database->executeStatement('UPDATE player SET timezone = :zone, country = :country WHERE id = :player', ['zone' => $timezone, 'country' => $country, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
         // A month without a puzzle has no grid
         foreach (['2026-12-31', '2027-01-01'] as $day) {
             $database->executeStatement(
@@ -117,7 +118,11 @@ final class ActivityCalendarControllerTest extends WebTestCase
         }
 
         $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'year' => (int) substr($today, 0, 4), 'month' => (int) substr($today, 5, 2)], $browser);
-        $calendar->call('nextMonth');
+        $nextMonth = static fn (): Crawler => $calendar->render()->crawler()->filter('[data-live-action-param="nextMonth"]');
+        self::assertNotNull($nextMonth()->attr('disabled'), 'The last month is the viewer\'s');
+        $calendar->call('prevMonth');
+        self::assertNull($nextMonth()->attr('disabled'));
+        $calendar->call('nextMonth')->call('nextMonth');
         self::assertSame($today, $calendar->render()->crawler()->filter('[aria-current="date"]')->attr('data-live-date-param'), 'No month after the viewer\'s own');
     }
 

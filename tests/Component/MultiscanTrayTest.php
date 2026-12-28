@@ -1082,12 +1082,12 @@ final class MultiscanTrayTest extends WebTestCase
     }
 
     /**
-     * No time zone stored: at the test clock's noon it is already the 15th in the far east
+     * Neither a time zone nor a country: at the test clock's noon it is already the 15th in the far east
      */
-    public function testMarkAsSolvedTakesTodayOfAPlayerFarEastWithoutAZone(): void
+    public function testMarkAsSolvedTakesTodayOfAPlayerWhoMayBeFarEast(): void
     {
         $client = self::createClient();
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET timezone = NULL WHERE id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET timezone = NULL, country = NULL WHERE id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
         $tray = $this->tray($client, data: ['presetAction' => 'mark_solved']);
 
         $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);

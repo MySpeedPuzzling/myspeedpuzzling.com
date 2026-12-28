@@ -153,30 +153,31 @@ final class MarkSelectedPuzzlesSolvedControllerTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, null|string, string, bool, string}>
+     * @return iterable<string, array{string, null|string, null|string, string, bool, string}>
      */
     public static function daysAroundMidnight(): iterable
     {
-        yield 'no zone stored, a morning in New Zealand' => ['2026-10-14 20:00:00', null, '2026-10-15', true, '2026'];
-        yield 'no zone stored, a day not begun anywhere' => ['2026-10-14 20:00:00', null, '2026-10-16', false, '2026'];
-        yield 'Auckland, New Year\'s morning' => ['2026-12-31 20:00:00', 'Pacific/Auckland', '2027-01-01', true, '2027'];
-        yield 'Los Angeles, New Year\'s Eve' => ['2027-01-01 03:30:00', 'America/Los_Angeles', '2026-12-31', true, '2026'];
-        yield 'Los Angeles, the server\'s day is still tomorrow' => ['2026-10-15 03:30:00', 'America/Los_Angeles', '2026-10-15', false, '2026'];
+        yield 'no zone stored, a morning in New Zealand' => ['2026-10-14 20:00:00', null, 'nz', '2026-10-15', true, '2026'];
+        yield 'no zone stored, New Year\'s Eve in Britain' => ['2026-12-31 20:00:00', null, 'gb', '2027-01-01', false, '2026'];
+        yield 'neither zone nor country, a day begun somewhere' => ['2026-10-14 20:00:00', null, null, '2026-10-15', true, '2026'];
+        yield 'Auckland, New Year\'s morning' => ['2026-12-31 20:00:00', 'Pacific/Auckland', 'gb', '2027-01-01', true, '2027'];
+        yield 'Los Angeles, New Year\'s Eve' => ['2027-01-01 03:30:00', 'America/Los_Angeles', 'gb', '2026-12-31', true, '2026'];
+        yield 'Los Angeles, the server\'s day is still tomorrow' => ['2026-10-15 03:30:00', 'America/Los_Angeles', 'gb', '2026-10-15', false, '2026'];
     }
 
     #[DataProvider('daysAroundMidnight')]
-    public function testThePlayersOwnTodayIsTakenAndNoLaterDay(string $now, null|string $timezone, string $day, bool $taken, string $latestYear): void
+    public function testThePlayersOwnTodayIsTakenAndNoLaterDay(string $now, null|string $timezone, null|string $country, string $day, bool $taken, string $latestYear): void
     {
         $browser = $this->member();
         $browser->disableReboot();
         /** @var MockClock $clock the test environment's clock (config/services_test.php) */
         $clock = $browser->getContainer()->get('clock');
         $clock->modify($now);
-        $this->connection()->executeStatement('UPDATE player SET timezone = :zone WHERE id = :player', ['zone' => $timezone, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $this->connection()->executeStatement('UPDATE player SET timezone = :zone, country = :country WHERE id = :player', ['zone' => $timezone, 'country' => $country, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
 
         $select = ['_token' => 'csrf-token', 'puzzleIds' => [self::UNSOLVED_PUZZLE]];
         $modal = $browser->request('POST', self::COLLECTION, $select, server: self::FRAME);
-        self::assertSame($latestYear, $modal->filter('select[name="when_year"] option')->eq(1)->attr('value'));
+        self::assertSame($latestYear, $modal->filter('select[name="when_year"] option')->eq(1)->attr('value'), 'the latest year offered');
 
         [$year, $month, $dayOfMonth] = explode('-', $day);
         $browser->request('POST', self::COLLECTION, [...$select, 'confirm' => '1', 'when_year' => $year, 'when_month' => (string) (int) $month, 'when_day' => (string) (int) $dayOfMonth], server: self::FRAME);

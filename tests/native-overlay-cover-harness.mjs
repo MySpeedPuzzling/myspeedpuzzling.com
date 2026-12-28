@@ -47,11 +47,13 @@ window.HTMLElement.prototype.showPopover = function () {};
 const { Application } = await import(stimulus);
 const { Dropdown, Modal, Offcanvas } = await import('bootstrap');
 const { installActionLists } = await import('../assets/action_list.js');
+const { installNativeSheets } = await import('../assets/native_sheets.js');
 const { default: Overlay } = await import('../assets/controllers/native_overlay_controller.js');
 const { COVER_CHANGED } = await import('../assets/native_cover.js');
 const { prepareSnapshot, FETCHED_AT } = await import('../assets/native_page_cache.js');
 globalThis.log = [];
 installActionLists(Dropdown);
+installNativeSheets(Modal);
 const application = new Application(document.documentElement);
 await application.start();
 application.register('native-overlay', Overlay);
@@ -107,6 +109,29 @@ const scenarios = {
         await calm();
 
         return { first, opening, closing: said() };
+    },
+    // The sheet's own script touches <body> before Bootstrap does, and the observer of <body> is the first to speak
+    async sheet() {
+        await page(modal().replace('<div class="modal fade"', '<div class="modal fade" data-sheet="look"'));
+        await show();
+        const opening = covers();
+        log.length = 0;
+        await hide();
+        await calm();
+
+        return { opening, closing: covers() };
+    },
+    // Signed in or the switch turned in a page of the same document: <html> follows, before the page is painted
+    async switched() {
+        const has = () => document.documentElement.classList.contains('native-cover');
+        const result = {};
+        for (const [name, app] of [['on', APP], ['off', INSTALLED], ['onAgain', APP]]) {
+            document.body.replaceWith(Object.assign(document.createElement('body'), { innerHTML: app }));
+            await calm();
+            result[name] = has();
+        }
+
+        return result;
     },
     async installed() {
         const first = await page(modal(), { app: INSTALLED });

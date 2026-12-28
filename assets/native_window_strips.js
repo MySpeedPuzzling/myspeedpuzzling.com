@@ -73,7 +73,7 @@ export function over(under, [red, green, blue, alpha], opacity = 1) {
 export const paintsStrips = (win = window) => win.nativePlatform === 'ios' && win.CSS?.supports?.('anchor-name', '--strip') === true;
 
 export function installNativeWindowStrips(win = window) {
-    if (!paintsStrips(win) || win.document.documentElement.classList.contains(APP_COVERS_BARS)) {
+    if (!paintsStrips(win)) {
         return null;
     }
 
@@ -161,7 +161,8 @@ export class WindowStrips {
     }
 
     isDimmed() {
-        return this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
+        return !this.doc.documentElement.classList.contains(APP_COVERS_BARS)
+            && this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
     }
 
     paint() {

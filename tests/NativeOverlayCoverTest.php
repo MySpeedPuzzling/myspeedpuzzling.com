@@ -12,7 +12,7 @@ use Symfony\Component\Process\Process;
  * `cover` of the bridge component `overlay`: the page tells an app that darkens its own bars what is on its way over the page,
  * a card from the bottom or a question in the middle (assets/native_cover.js, docs/features/mobile-apps/native-chrome.md "The
  * bars and an open window"). Said when a window starts to move, never when it has arrived; every page starts with "nothing
- * open", or the bars would stay away. An app without the name `bars` hears exactly what it always heard.
+ * open", or the bars would stay away. An app without the name `bars`, or with the switch off (NativeCoveredBarsTest), hears exactly what it always heard.
  *
  * Runs the real controller, Stimulus, Bootstrap and list behind ⋯ in jsdom (tests/native-overlay-cover-harness.mjs).
  */
@@ -24,7 +24,7 @@ final class NativeOverlayCoverTest extends TestCase
     private static null|array $facts = null;
 
     private const array SCENARIOS = [
-        'window', 'installed', 'kinds', 'questionOverCard', 'refused', 'filters', 'list', 'playerCard', 'ownWindows', 'dialog', 'onlineEvent',
+        'window', 'sheet', 'switched', 'installed', 'kinds', 'questionOverCard', 'refused', 'filters', 'list', 'playerCard', 'ownWindows', 'dialog', 'onlineEvent',
         'turned', 'nextPage', 'refreshed', 'broughtBack', 'copies',
     ];
 
@@ -44,6 +44,16 @@ final class NativeOverlayCoverTest extends TestCase
             'opened' => [['open' => true, 'window' => false, 'cover' => 'card']],
             'leaving' => [self::NOTHING_OPEN],
         ], self::facts('list'));
+    }
+
+    public function testASheetSaysNoOtherWordFirst(): void
+    {
+        self::assertSame(['opening' => ['card', 'card'], 'closing' => [null, null]], self::facts('sheet'));
+    }
+
+    public function testTheMarkOnHtmlFollowsEveryPage(): void
+    {
+        self::assertSame(['on' => true, 'off' => false, 'onAgain' => true], self::facts('switched'));
     }
 
     public function testAnInstalledAppHearsWhatItAlwaysHeard(): void

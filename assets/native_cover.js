@@ -12,7 +12,7 @@
  */
 import { DIM_AS_BEFORE } from './native_window_dim.js';
 
-// <html> of an app that darkens its bars itself (base.html.twig, the name `bars` in its user agent)
+// <html> of an app that darkens its bars itself (NativeCoveredBars: the name `bars` in its user agent, and the switch)
 export const APP_COVERS_BARS = 'native-cover';
 // A window that is no Bootstrap one opened or closed (the scanner's sheets, the organisers' ⋯)
 export const COVER_CHANGED = 'msp:cover-changed';
@@ -33,8 +33,8 @@ const DIALOG_CARD = { open: 'dialog.modal[open] > .modal-dialog:not(.modal-quest
 // Whatever else dims the page: in the middle of it
 const QUESTIONS = '.modal.show, dialog.modal[open], dialog.question[open], .multiscan-sheet:not(.d-none)';
 
-/** @param {Element|null} coming a Bootstrap window that begins to open: its dim comes first, the class `show` only after it */
-export function coverOf(doc = document, coming = null) {
+/** @param {Element} [coming] a Bootstrap window that begins to open: its dim comes first, the class `show` only after it */
+export function coverOf(doc = document, coming = undefined) {
     // The pages of online events keep their bars and strips until March 2027 (native_window_dim.js)
     if (doc.documentElement.classList.contains(DIM_AS_BEFORE)) {
         return null;
@@ -44,11 +44,11 @@ export function coverOf(doc = document, coming = null) {
     const isCard = ({ open, upTo, leaving }) => fits(upTo)
         && [...doc.querySelectorAll(open)].some((element) => leaving === undefined || !element.matches(leaving));
 
-    if ([...CARDS, DIALOG_CARD].some(isCard) || (coming !== null && fits(CARDS[0].upTo) && !isQuestion(coming))) {
+    if ([...CARDS, DIALOG_CARD].some(isCard) || (coming && fits(CARDS[0].upTo) && !isQuestion(coming))) {
         return 'card';
     }
 
-    return coming !== null || doc.querySelector(QUESTIONS) !== null ? 'question' : null;
+    return coming || doc.querySelector(QUESTIONS) !== null ? 'question' : null;
 }
 
 const isQuestion = (modal) => modal.querySelector('.modal-dialog')?.matches('.modal-question') === true;

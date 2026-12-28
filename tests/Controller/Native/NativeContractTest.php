@@ -315,27 +315,6 @@ final class NativeContractTest extends WebTestCase
         self::assertFalse(PlatformDetector::requestHasBridgeComponent($browser->getRequest(), 'button'));
     }
 
-    /**
-     * An app that darkens its own bars while a window is open says `bars` in its user agent: the first answer has the
-     * class, so the page never paints its strips under them (native-chrome.md "The bars and an open window"). An installed
-     * Android app has `overlay` alone and gets the page it always got
-     */
-    public function testAnAppThatDarkensItsBarsIsKnownBeforeThePageIsDrawn(): void
-    {
-        $browser = self::createClient();
-        $agent = 'MySpeedPuzzling Android/1.4.0; Hotwire Native Android; Turbo Native Android; bridge-components: [button %s]';
-
-        $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => sprintf($agent, 'overlay')]);
-        self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('native-cover', (string) $crawler->filter('html')->attr('class'));
-        self::assertStringContainsString('<div hidden data-controller="native-overlay"></div>', (string) $browser->getResponse()->getContent());
-
-        $crawler = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => sprintf($agent, 'overlay bars')]);
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('native-cover', (string) $crawler->filter('html')->attr('class'));
-        self::assertSame('true', $crawler->filter('[data-controller="native-overlay"]')->attr('data-native-overlay-cover-value'));
-    }
-
     protected function tearDown(): void
     {
         $this->restoreSocialLoginEnv();

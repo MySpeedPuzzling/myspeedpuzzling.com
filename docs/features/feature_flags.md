@@ -502,6 +502,19 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
 - **Remove when:** no supported version of the apps is older than the first one with the menu
 
+## The apps' bars with an open window (`COVERED_BARS_IOS`, `COVERED_BARS_ANDROID`)
+
+- **Feature:** in an app a window from the bottom lies over the menu, and page and bars go dark together
+  (`docs/features/mobile-apps/native-chrome.md` "The bars and an open window")
+- **Flags:** one env var per phone → parameters `coveredBarsIos` / `coveredBarsAndroid` (`config/services.php`, **no `.env`
+  line**) → `NativeCoveredBars::areOffered()`, Twig `native_bars_are_covered()`. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`
+- **Default:** `nobody`: today's page and today's messages, byte for byte (`NativeCoveredBarsTest`). An app without the name `bars`
+  in its user agent keeps them whatever the switch says. Pages of the apps are in no shared cache, so `admins` stays with them
+- **Before `everybody`:** the walk on both phones, a small one too
+- **Kill switch:** `nobody`; the next page an app opens is as before
+- **Remove when:** no supported version of the apps is older than the first one with `bars`
+
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 
 - **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,

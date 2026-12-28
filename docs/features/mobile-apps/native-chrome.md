@@ -58,7 +58,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only so far) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool, window: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page; `window` = a window and no small list ([rc-fixes.md](rc-fixes.md)). A shell with `bars` also gets `cover: "card" \| "question" \| null` ("The bars and an open window" below) | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
-| `bars` (no shell has it yet) | none yet (a name: `native_bridge_component('bars')` in `base.html.twig` → `html.native-cover`) | - | - | - (this shell darkens its own bars while a window is open - "The bars and an open window" below) |
+| `bars` (no shell has it yet) | none yet (a name: `NativeCoveredBars` → `html.native-cover`) | - | - | - (this shell darkens its own bars while a window is open - "The bars and an open window" below) |
 | `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
@@ -1463,15 +1463,16 @@ bar away under a card and lays its own dark over the bars that stay. The page on
 - **The bars always come back:** every page sends its state once when it is there, so a link in an open window, Back and a copy
   of the page all end in `null`. A page that cannot speak - an error screen, a page without our layout, one that never
   arrives - is the app's: it forgets `cover` whenever a visit starts and shows its bars with an error.
-- **Known before the page is drawn:** the shell has the name `bars` in its user agent, the server prints
+- **Two things together:** the shell has the name `bars` in its user agent, and the switch of its phone is on for this person
+  (`COVERED_BARS_IOS` / `COVERED_BARS_ANDROID`, `feature_flags.md`; `NativeCoveredBars`). Then the server prints
   `html.native-cover` into the first answer. `overlay` alone is no sign, installed Android apps have it. Such an app gets no strips
   (`.bottom-edge`, `.window-strips`), and the ends of the filters, the scanner's sheets and the full-screen windows keep
-  clear of the phone's own strip (`env(safe-area-inset-bottom)`, 0 as long as the bar is there). Without the name nothing
-  changes, neither the look nor the messages.
+  clear of the phone's own strip (`env(safe-area-inset-bottom)`, 0 as long as the bar is there). With only one of the
+  two nothing changes, neither the look nor the messages.
 - **Back** and a tap on the app's dark do the same: the shell replies to the last `change`, the page closes what is on top. For
   such an app also the scanner's sheets and the organisers' ⋯, which Back passed over before.
 - **Left as they are:** the pages of online events (`html.dim-as-before`: `cover` stays `null`, the strips stay) until March 2027,
-  and a photo at its full size, which keeps its black strip.
+  and, until the trial with a result has passed, a photo at its full size: `null`, with its black strip. Then it is a `card` too.
 - One list says what a card is: `CARDS` in `assets/native_cover.js`, compared with the style sheets by `BottomSheetEdgeTest`.
   `NativeOverlayCoverTest` runs the messages.
 

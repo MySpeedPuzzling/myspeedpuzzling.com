@@ -3,7 +3,7 @@
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import * as bootstrap from 'bootstrap';
-import { COVER_CHANGED, coverOf } from '../native_cover.js';
+import { APP_COVERS_BARS, COVER_CHANGED, coverOf } from '../native_cover.js';
 import { SHOWN_VIEWER, releaseStaleViewerLock } from '../viewer_lock.js';
 
 // What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh); the
@@ -30,7 +30,7 @@ const OWN_WINDOWS_DIM = '.multiscan-sheet-backdrop:not(.d-none), .ev-menu-layer:
  * of the app the page then scrolls by itself, so it is said at once, while the window is still fading in.
  *
  * `cover` ("card" | "question" | null, native_cover.js), only for an app that darkens its own bars with it
- * (`bars` in its user agent, the value below): said in the moment a window starts to move, coming and going.
+ * (`bars` in its user agent and the switch on, the value below): said in the moment a window starts to move, coming and going.
  * `open` and `window` keep their own moments. Every page says it once when it is there, so the bars always come back.
  */
 export default class extends BridgeComponent {
@@ -56,6 +56,8 @@ export default class extends BridgeComponent {
         document.addEventListener('close', this.report, true);
         // The player card (players_card_controller.js)
         document.addEventListener('msp:overlay-changed', this.report);
+        // Turbo keeps <html>: somebody may have signed in, or the switch was turned since the first page
+        document.documentElement.classList.toggle(APP_COVERS_BARS, this.coverValue);
         if (this.coverValue) {
             this._watchCover();
         }
@@ -72,15 +74,13 @@ export default class extends BridgeComponent {
         const report = () => this._reportCover();
 
         // The event comes first and may be refused, Bootstrap's classes follow in the same breath
-        const moves = (event) => queueMicrotask(() => {
-            if (event.defaultPrevented || signal.aborted) {
-                return;
-            }
+        const moves = (event) => {
+            // At once: the observer of <body> may speak before the microtask does
             if (event.type === 'show.bs.modal') {
-                this.coming = event.target;
+                this.coming = event;
             }
-            report();
-        });
+            queueMicrotask(() => event.defaultPrevented || signal.aborted || report());
+        };
         MOVES.forEach(name => document.addEventListener(name, moves, { signal }));
         // <dialog>: `toggle` comes later, in older WebViews never
         this.dialogs = new MutationObserver(this.report);
@@ -122,12 +122,13 @@ export default class extends BridgeComponent {
     }
 
     _cover() {
+        const window = this.coming?.target;
         // There now, or it never came
-        if (this.coming !== null && (this.coming.classList.contains('show') || !this.coming.isConnected || !document.body.classList.contains(MODAL_STARTED_CLASS))) {
+        if (window && (this.coming.defaultPrevented || window.classList.contains('show') || !window.isConnected || !document.body.classList.contains(MODAL_STARTED_CLASS))) {
             this.coming = null;
         }
 
-        return coverOf(document, this.coming);
+        return coverOf(document, this.coming?.target);
     }
 
     // Only this field: the others have moments of their own

@@ -37,6 +37,7 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
         <div id="reorder" data-touch="none">2</div><div id="list" popover="manual"><p id="line">Edit</p></div>
         <div id="notes" style="overflow-y: auto"><p id="note">Long</p></div></div>`)}
     ${shell('end-the-round', '', '<div class="modal-body" id="end">End the round?</div>')}
+    ${shell('dynamic-modal-container', '', '<div class="modal-body">From the server</div>')}
     ${shell('over', 'data-sheet="look"', '<div class="modal-body" id="members">Members only</div>')}
 </body></html>`, { url: 'https://msp.test/en/players', pretendToBeVisual: true });
 
@@ -238,6 +239,17 @@ const scenarios = {
         const { moved, kept } = finger($('#end'), sheet, SLOW(200));
         const facts = { handles: sheet.querySelectorAll('.sheet-handle').length, moved, kept, open: isOpen('end-the-round') };
         await shut('end-the-round');
+        // The one from the server: no sheet, then its content is one, then the next is none
+        const keepsThePage = () => sheetOf('dynamic-modal-container').hasAttribute('data-native-prevent-pull-to-refresh');
+        await open('dynamic-modal-container');
+        facts.shared = [keepsThePage()];
+        $('#dynamic-modal-container').setAttribute('data-sheet', 'look');
+        await clock.advance(1);
+        facts.shared.push(keepsThePage());
+        await shut('dynamic-modal-container');
+        $('#dynamic-modal-container').removeAttribute('data-sheet');
+        await clock.advance(1);
+        facts.shared.push(keepsThePage());
         phone = false;
         await open('look');
         facts.wide = [finger($('#text'), sheetOf('look'), SLOW(200)).moved, isOpen('look')];
@@ -333,6 +345,38 @@ const scenarios = {
         return facts;
     },
 
+    // In the apps it is the player's card's sheet: a pull closes it, and its height goes over to the one that comes
+    async puzzlePulled() {
+        native(true);
+        await click($('#harbour-name'));
+        const dialog = $('.players-card-dialog');
+        const facts = { handle: dialog.firstElementChild.className };
+        finger($('#puzzle-card'), dialog, SLOW(96));
+        facts.short = cardIsOpen();
+        await clock.advance(200);
+        const { moved } = finger($('#puzzle-card'), dialog, SLOW(97));
+        facts.pulled = [moved, cardIsOpen(), card().hidden];
+        await clock.advance(200);
+        facts.gone = [card().hidden, $('#puzzle-card'), $('#harbour').classList.contains('is-on-its-card')];
+        await click($('#harbour-name'));
+        const frame = $('#puzzle-card');
+        const heights = [];
+        Object.defineProperty(dialog, 'offsetHeight', { configurable: true, get: () => (frame.textContent === 'Harbour' ? 472 : 428) });
+        dialog.animate = ([from, to]) => heights.push([from.height, to.height]);
+        const newFrame = document.createElement('turbo-frame');
+        newFrame.textContent = 'Harbour';
+        const detail = { newFrame, render: (current, next) => current.replaceChildren(...next.childNodes) };
+        frame.dispatchEvent(new window.CustomEvent('turbo:before-frame-render', { bubbles: true, detail }));
+        detail.render(frame, newFrame);
+        facts.settles = heights;
+        delete dialog.offsetHeight;
+        delete dialog.animate;
+        await click($('.players-card-scrim'));
+        await clock.advance(400);
+
+        return facts;
+    },
+
     // What still follows the link: `true` = the script left the click alone
     async puzzleLink() {
         native(false);
@@ -366,6 +410,62 @@ const scenarios = {
         return facts;
     },
 
+    // The pages of online events, in the apps: gone at once however it is closed, only a pull slides
+    async cardOfAnOnlineEvent() {
+        native(true);
+        document.body.classList.add('links-as-before');
+        const ways = {
+            handle: () => click(card().querySelector('.sheet-handle')),
+            beside: () => click($('.players-card-scrim')),
+            escape: () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })),
+            pull: () => finger($('#player-card'), $('.players-card-dialog'), SLOW(97)),
+        };
+        const facts = {};
+
+        for (const [name, way] of Object.entries(ways)) {
+            await click($('#anna'));
+            await way();
+            facts[name] = card().hidden;
+            await clock.advance(400);
+        }
+
+        facts.pulled = card().hidden;
+        document.body.classList.remove('links-as-before');
+
+        return facts;
+    },
+
+    // The card's content is 44px lower than its grey shapes: in the apps the sheet goes down, in a browser it is as before
+    async cardSettles() {
+        const settles = async (app) => {
+            native(app);
+            await click($('#anna'));
+            const dialog = $('.players-card-dialog');
+            const frame = $('#player-card');
+            const moved = [];
+            Object.defineProperty(dialog, 'offsetHeight', { configurable: true, get: () => (frame.textContent === 'Anna' ? 384 : 428) });
+            dialog.animate = ([from, to]) => moved.push([from.height, to.height]);
+            const newFrame = document.createElement('turbo-frame');
+            newFrame.innerHTML = 'Anna<turbo-frame id="inner"></turbo-frame>';
+            const detail = { newFrame, render: (current, next) => current.replaceChildren(...next.childNodes) };
+            frame.dispatchEvent(new window.CustomEvent('turbo:before-frame-render', { bubbles: true, detail }));
+            detail.render(frame, newFrame);
+            const inner = { render: 'its own' };
+            $('#inner').dispatchEvent(new window.CustomEvent('turbo:before-frame-render', { bubbles: true, detail: inner }));
+            await click($('.players-card-scrim'));
+            await clock.advance(400);
+
+            return [frame.textContent, moved, inner.render];
+        };
+
+        const facts = { app: await settles(true), browser: await settles(false) };
+        document.body.classList.add('links-as-before');
+        facts.onlineEvent = await settles(true);
+        document.body.classList.remove('links-as-before');
+
+        return facts;
+    },
+
     async under() {
         native(true);
         await click($('#anna'));
@@ -392,7 +492,7 @@ const scenarios = {
 
             return moved;
         };
-        const facts = { lower: step(704, 425), same: step(704, 704), higher: step(200, 704) };
+        const facts = { lower: step(704, 425), same: step(704, 704), higher: step(428, 472) };
         phone = false;
         facts.wide = step(704, 425);
         phone = true;

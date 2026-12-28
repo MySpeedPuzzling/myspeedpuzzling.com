@@ -9373,7 +9373,6 @@ player_header:
     no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně dovedností"
     tier_locked_title: "Úrovně dovedností jsou pro členy"
     tier_locked: "Pro členy"
-    tier_among: "Mezi %percent% nejlepších"
     karma: "Karma"
     more_actions: "Další akce"
     compare: "Přidat do porovnání"

@@ -398,12 +398,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Under the profile's tabs the tier is big (`pline`, 27 December, live)
 
 - **What:** the skill tier with its sign on a pale square, the biggest thing under the tabs; place on the MSP Rating ladder and karma stand
-  small beside it. No boxes. Under the tier what it stands for: "Among the top 15%".
+  small beside it. No boxes. Under the tier the player's own share: "Top 12.4%".
 - **The problem:** three coloured pills side by side, all equally loud, in a row that needed two lines in German and without a membership.
 - **Why this one:** Jan's pick, he gave no reason. Ours for it: the tier is what people recognise themselves by, a place and a number only
   say something once you know the ladder.
-- **"Among the top 15%", not "Top 15%":** ours. It is the limit of the tier. The player's own share is on Statistics as "Top 12.4%", and the
-  same words would make two different numbers of it. Under the middle no share is said, it would be no praise.
+- **The own share, "Top 12.4%", not the tier's limit** (Jan, 28 December): for a day the line said "Among the top 15%", what the tier
+  stands for, and the own number stood only at the bottom of Statistics. Players missed it: one looks for one's own number, and a limit
+  that is true for everybody in the tier does not answer that. It is the number of the card on Statistics, digit by digit, so the two
+  never disagree.
+- **In every tier, below the middle too, always in the same words** (Jan, 28 December): turned down was ours, to say no share there because
+  it is no praise. Players there look for their number as well, and near the middle the line would come and go from day to day.
+- **A tap on the tier goes to that card**, not to the page that explains tiers: whoever taps their own number wants the exact number and
+  the way to the next tier. The card's "?" still leads to the explanation.
 - **Without a tier or a membership** "No tier yet" or the lock is the big one: Jan saw it drawn. The lock never stands alone, and a guest
   has none: a page does not open with nothing but what one cannot see (ours).
 - **The first three of the ladder wear its medal** (ours): the sign was there already.

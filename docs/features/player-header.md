@@ -125,18 +125,19 @@ What there is nothing of is not shown, and with nothing at all there is no line.
 
 ```
 [◆]  Expert                    #13 ▲1       86
-     Among the top 15%         MSP Rating   Karma
+     Top 12.4%                 MSP Rating   Karma
 ```
 
 The first part is the big one, with its sign on a pale square of its colour: the tier, "No tier yet" or the lock; where there is none of
 them, the place or karma. The others stand at the right edge on a phone, right after it from 768 px. 44 px high (Android 48), one row at
-every width in all six languages. "Among the top 15%" is the tier's limit (`SkillTier::minimumPercentile()`), from Proficient up; the
-player's own share is on Statistics (`PlayerSkillProfile`).
+every width in all six languages. "Top 12.4%" is the player's own share, in every tier: the same
+number in the same words as on the card on Statistics (one macro, `own_share`; `player_skill.skill_percentile` rides on the profile row).
+It runs from "Top 0.1%", never 0.0, to "Top 100.0%".
 Why it looks like this: `docs/design-system/decisions/puzzles-and-results.md` (`phead`, `pline`).
 
 | Part | Shown | Leads to |
 |---|---|---|
-| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile, which has no tiers | `methodology#skill-tier` |
+| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile, which has no tiers | `player_statistics#how-fast`: the exact number and the way to the next tier, or how far one is from the first. Without any result there is no such part: `methodology#skill-tier` |
 | The lock in its place | to a signed-in viewer without a membership, **only beside a place or karma**: a page never opens with nothing but what one cannot see. Never to a guest | `#membersExclusiveModal` |
 | Place, with ▲ ▼ since a week ago | while on the ladder; 1 to 3 wear the ladder's medal (`.lb-rank-podium`) | `msp_rating_ladder` |
 | Karma | above 0, not hidden by its player, after the launch switch (`XpFeatureGate`); "∞" in gold for a player with kudos | own: `karma_history`, somebody else's: `karma_leaderboard` |

@@ -9284,7 +9284,6 @@ player_header:
     no_tier_yet_title: "ティアの判定に必要な%pieces%ピースの記録がまだ足りません"
     tier_locked_title: "ティアはメンバー限定です"
     tier_locked: "メンバー限定"
-    tier_among: "上位%percent%以内"
     karma: "カルマ"
     more_actions: "その他の操作"
     compare: "比較に追加"

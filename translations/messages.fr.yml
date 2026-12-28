@@ -9365,7 +9365,6 @@ player_header:
     no_tier_yet_title: "Pas encore assez de résultats en %pieces% pièces pour un niveau de compétence"
     tier_locked_title: "Les niveaux de compétence sont réservés aux membres"
     tier_locked: "Pour les membres"
-    tier_among: "Dans le top %percent%"
     karma: "Karma"
     more_actions: "Plus d’actions"
     compare: "Ajouter à la comparaison"

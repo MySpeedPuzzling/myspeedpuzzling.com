@@ -62,7 +62,6 @@ const EXCEPTIONS = {
     '_player-statistics.scss': [['.pstats-picker__month &.is-active &::after', 'white', 'stays-white']],
     '_question.scss': [['.question', 'white', 'raised'], ['.question-text', 'white', 'raised'], ['.question-text', 'gray-300', 'line']],
     '_result-picture.scss': [
-        ['.rpe-sheet &__body', 'white', 'raised'],
         ['.rpe-guide &__corner', 'white', 'stays-white'],
         ['.rpe-rail, .rpe-tools &__line', 'gray-300', 'line'],
         ['.rpe-tones &__line', 'gray-300', 'line'],

@@ -1007,6 +1007,8 @@ loading_place:
   "social":
     "connect": "Conectar %provider%"
     "disconnect": "Desconectar"
+    "disconnect_question": "¿Desconectar %provider%? No podrás iniciar sesión con él hasta que lo conectes de nuevo."
+    "disconnect_question_app": "¿Desconectar %provider%? Ya no podrás iniciar sesión con él. Solo puedes conectarlo de nuevo en la web."
     "disconnected": "%provider% desconectado."
     "cannot_unlink_last": "Actualmente esta es la única forma de iniciar sesión en tu cuenta. Añade primero una contraseña y luego desconéctalo."
     "set_password_button": "Añadir una contraseña"
@@ -5880,6 +5882,9 @@ fair_use_policy:
     "add_me_as": "Añadirme como %name%"
     "change": "Cambiar"
     "leave": "Abandonar"
+    "leave_question": "¿Abandonar el evento? Puedes volver a apuntarte más tarde."
+    "leave_question_listed": "Tu anuncio para buscar compañero también se cierra."
+    "not_there_question": "¿No estuviste? El evento desaparece de tu perfil. Puedes añadirlo de nuevo con «Estuve allí»."
     "im_going": "¡Voy!"
 guest_registration:
     settings:
@@ -8478,6 +8483,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Guardado."
     "deleted": "Eliminado."
+    "put_back": "Ha vuelto."
     "prepared": "Guardado. Ahora lo tienes a un toque cuando añadas un tiempo."
     "nobody_picked": "Elige al menos una persona con la que armas puzzles."
     "archived": "Archivado. Ya no aparece entre tus atajos."
@@ -14422,6 +14428,7 @@ partner_finder:
         flash_found: "¡Enhorabuena! Tu anuncio se ha cerrado."
         flash_counted_down: "Genial, uno menos que encontrar. Tu anuncio sigue abierto."
         flash_removed: "Tu anuncio se ha quitado."
+        flash_open_again: "Tu anuncio vuelve a estar abierto."
         flash_expired: "La página estuvo abierta demasiado tiempo. Vuelve a intentarlo."
 
     # Part B: card.*, events_tag.*
@@ -14616,6 +14623,8 @@ borrow_request:
         answered: "Gracias, tus respuestas se han enviado."
         answered_chat: "Gracias, tus respuestas se han enviado. Acordad aquí la entrega."
         withdrawn: "Solicitud retirada."
+        open_again: "Tu solicitud vuelve a estar abierta."
+        answered_meanwhile: "Mientras tanto ha llegado una respuesta. Mírala antes de retirar tu solicitud."
     status:
         waiting: "Pendiente"
         yes: "Sí"
@@ -14644,6 +14653,7 @@ borrow_request:
         owner_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo con «Prestar a %name%»."
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
+        withdraw_question: "¿Retirar tu solicitud? %name% ya ha dicho que sí. Tendrías que volver a pedirlo."
         asker_hint: "Cuando %name% diga que sí, se abrirá un chat para acordar la entrega. Cuando tengas el puzzle, regístralo con «Ya lo tengo»."
     answer:
         yes: "Sí, te lo presto"
@@ -14734,6 +14744,8 @@ listing_request:
         answered_chat: "Gracias, tus respuestas se han enviado. Acordad aquí el pago y el envío."
         reserved_for_somebody_else: "{1}1 puzzle está reservado para otra persona: quita primero esa reserva para decir que sí.|[0,Inf[%count% puzzles están reservados para otra persona: quita primero esas reservas para decir que sí."
         withdrawn: "Solicitud retirada."
+        open_again: "Tu solicitud vuelve a estar abierta."
+        answered_meanwhile: "Mientras tanto ha llegado una respuesta. Mírala antes de retirar tu solicitud."
     status:
         waiting: "Esperando"
         yes: "Sí, reservado"
@@ -14767,6 +14779,7 @@ listing_request:
         mark_sold_confirm_button: "Marcar como vendido"
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
+        withdraw_question: "¿Retirar tu solicitud? %name% ya ha dicho que sí. Lo que tienes reservado volverá a quedar libre."
         offers_seller: "%name% ofrece a cambio"
         offers_buyer: "Ofreciste a cambio"
         offer_gone: "ya no está en la lista"
@@ -19094,6 +19107,7 @@ participant_linking:
         review: "Revisar"
         open_event: "Abrir el evento"
         not_me: "No soy yo"
+        not_me_question: "¿«%name%» es otra persona? El nombre se desvincula de tu perfil en %event% y la lista del organizador no te lo volverá a vincular."
         not_me_help: "Desvincular este nombre de tu perfil; la lista del organizador no te lo volverá a vincular"
     join:
         organiser_confirms: "En este evento, el organizador confirma quién es quién."
@@ -19691,6 +19705,7 @@ native_app:
             this_phone: "Este teléfono"
             last_registered: "Último registro: %date%"
             remove: "Quitar"
+            remove_question: "¿Quitar este teléfono? No recibirá notificaciones hasta que vuelvas a abrir la app en él."
             removed: "El teléfono se ha quitado y ya no recibirá notificaciones."
         ask:
             allow: "Permitir notificaciones"

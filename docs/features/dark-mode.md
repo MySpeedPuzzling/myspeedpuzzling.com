@@ -12,7 +12,8 @@ or browser, never on the account.
 `Services\PageAppearance::look()` answers light, automatic or dark for every answer of the server. The first step that fits
 wins:
 
-1. **The page never turns** - online event pages (`OnlineEventPages`, until March 2027) and the admin → light. Displays,
+1. **The page never turns** - online event pages, the Results desk and the participants sheet (`OnlineEventPages::staysLight()`,
+   until March 2027) and the admin → light. Displays,
    prints, embeds, the Puzzled story, the studio and the organisers' guide have layouts of their own, without the dark sheet.
 2. **Not open for this person** (`DARK_MODE`), or the build has no sheet `dark` → light.
 3. **An app that cannot paint its bars dark** (no bridge component `appearance` in its user agent, 1.3 and older) → light.
@@ -35,7 +36,9 @@ not found is light for an admin as well: the site does not know yet who asks.
 - the colours before the sheets arrive (`_dark_look.html.twig`; `FirstPaintColoursTest` compares it with the light ones);
 - `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
 - the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
-  clean pale edge (the apps use the same file). A light page has the plain `<img>`.
+  clean pale edge (the apps use the same file). A light page has the plain `<img>`;
+- a colour in a page's own `<style>`, once more for the dark: the viewer's row in a league (`league/_viewer_rows_style.html.twig`,
+  `AppearanceTest`).
 
 Scripts never ask for the look at the start: they ask `matchMedia()` with the link's own `media` and listen to its change.
 

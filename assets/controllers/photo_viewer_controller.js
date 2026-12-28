@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { moreIcon } from '../more_icon.js';
+import { wordsAsTyped } from '../viewer_words.js';
 import { readyToZoom } from '../viewer_zoom.js';
 import { ownIconHtml } from '../own_icon.js';
 
@@ -160,6 +161,7 @@ export default class extends Controller {
             },
         });
 
+        wordsAsTyped(gallery);
         readyToZoom(gallery);
         this.addMenu(gallery);
 

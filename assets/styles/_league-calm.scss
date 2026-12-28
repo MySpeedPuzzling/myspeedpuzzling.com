@@ -17,6 +17,16 @@
         box-shadow: none;
     }
 
+    // One pixel over their neighbours: at 125 or 150 % their edges lie between two pixels of the screen, and the weeks under
+    // them showed through a slit
+    .lg-col-team {
+        left: calc(#{$lg-rank-width} - 1px);
+    }
+
+    .lg-col-behind {
+        right: calc(var(--lg-total-width) - 1px);
+    }
+
     > :not(caption) > tr > * {
         border-bottom: 1px solid $border-color;
     }

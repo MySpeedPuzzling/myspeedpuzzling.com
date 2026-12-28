@@ -98,6 +98,8 @@
 // Places to go on to: a brand, a number of pieces (templates/_place_links.html.twig)
 @import 'place-links';
 @import 'tabs';
+// The places of a tab, one row that slides (templates/_shortcuts.html.twig)
+@import 'shortcuts';
 
 // User custom styles
 @import 'user';

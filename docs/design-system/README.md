@@ -14,6 +14,7 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Cards**, grey tiles, lists from edge to edge; **Shadows, rings and bars** | [cards-and-shadows.md](cards-and-shadows.md) | One Box, Lift, Edge to Edge |
 | **A page's title**, its buttons, the name of a part | [titles.md](titles.md) | Page Title, Plain Heading |
 | **The computer's top bar**, its menus More and Me | [top-bar.md](top-bar.md) | Top Bar |
+| **Shortcuts**: the places that belong to a tab | [shortcuts.md](shortcuts.md) | Shortcuts |
 | **Links** and names | [links.md](links.md) | Link |
 | **Windows**, questions, a sheet from the bottom | [windows.md](windows.md) | Window, Question |
 | **The list behind ⋯**, a list to pick from | [action-lists.md](action-lists.md) | List |

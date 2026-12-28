@@ -1,6 +1,6 @@
 {#
     The Community page's header (docs/features/home-feed/phase-1-community.md "Per platform"): one line - the title and
-    the World / country picker - then search. Branched on the server per platform:
+    the World / country picker - then the tab's shortcuts (_shortcuts.html.twig), then search. Branched on the server per platform:
       - iOS: the large title and a trailing pill (filters.md) that opens the scope sheet (players_scope, a native
         modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the pill ellipsizes a long country name
         and wraps under the title rather than squeezing it. Then a field-shaped row opening the native search screen.
@@ -89,6 +89,19 @@
             </div>
         {% endif %}
     </div>
+
+    {# Not on a country's page inside the apps: it lies on top of this one #}
+    {% if not pushed_country %}
+        {{ include('_shortcuts.html.twig', {items: [
+            {href: path('events'), icon: 'event', label: 'menu.events'|trans},
+            {href: path('msp_rating_ladder'), icon: 'place', label: 'menu.ladder'|trans},
+            {href: path('comparison'), icon: 'compare', label: 'comparison.title'|trans, nofollow: true},
+            {href: path('partner_finder'), icon: 'pplus', label: 'partner_finder.gate.footer_link'|trans},
+            {href: path('recent_activity'), icon: 'period', label: 'native_app.menu.short.latest_times'|trans},
+            {href: path('wjpc_hub'), icon: 'world', label: 'native_app.menu.short.wjpc'|trans},
+            xp_system_visible() ? {href: path('badges_overview'), icon: 'medal', label: 'native_app.menu.rows.all_achievements'|trans} : {},
+        ]}, with_context = false) }}
+    {% endif %}
 
     {% if platform == 'android' %}
         {# One of a few, always in sight (docs/design-system/filters.md); the row wraps, so "More" (the scope sheet, a

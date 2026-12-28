@@ -1,0 +1,119 @@
+// The places that belong to a tab, one row on its first screen (templates/_shortcuts.html.twig,
+// docs/design-system/shortcuts.md)
+
+$shortcuts-fade: 2.5rem;
+
+.shortcuts {
+    margin-bottom: .625rem;
+
+    @media (max-width: 575.98px) {
+        @include edge-to-edge;
+    }
+}
+
+.shortcuts-row {
+    display: flex;
+    margin: 0;
+    // The first word stands about where the page's text begins
+    padding: 0 .4375rem;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    // scroll_tabs_controller.js: the edge that hides more
+    .can-scroll-end > & {
+        mask-image: linear-gradient(to right, #000 calc(100% - #{$shortcuts-fade}), transparent);
+    }
+
+    .can-scroll-start > & {
+        mask-image: linear-gradient(to left, #000 calc(100% - #{$shortcuts-fade}), transparent);
+    }
+
+    .can-scroll-start.can-scroll-end > & {
+        mask-image: linear-gradient(to right, transparent, #000 $shortcuts-fade, #000 calc(100% - #{$shortcuts-fade}), transparent);
+    }
+
+    > li {
+        flex: none;
+    }
+
+    a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .1875rem;
+        min-width: 4rem;
+        min-height: 3.5rem;
+        padding: .25rem .5625rem;
+        border-radius: $border-radius;
+        color: $gray-900;
+        font-size: .8125rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.4;
+        text-decoration: none;
+        white-space: nowrap;
+        -webkit-user-select: none;
+        user-select: none;
+
+        @media (hover: hover) {
+            &:hover {
+                background: $gray-200;
+            }
+        }
+
+        &:active {
+            background: $gray-200;
+        }
+
+        &:focus-visible {
+            @include focus-ring($inside: true);
+        }
+    }
+
+    .own-icon,
+    .bi {
+        margin: 0;
+        color: $gray-700;
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+
+    // Bootstrap's are drawn to the edge of their box
+    .bi:not(.own-icon) {
+        font-size: 1.25rem;
+        line-height: 1.2;
+    }
+}
+
+// Either the row or the buttons beside the page's name: the row in the apps and on the website without the computer's top bar
+// (narrower than 992 px, or letters too large for it: _desk-bar.scss)
+.puzzle-page-head {
+    margin-bottom: .5rem;
+
+    .page-head-buttons {
+        display: none;
+    }
+}
+
+@media (min-width: 992px) {
+    :root:not(.desk-off) {
+        .shortcuts--web {
+            display: none;
+        }
+
+        .puzzle-page-head:has(.page-head-buttons) {
+            margin-bottom: 1rem;
+
+            .page-head-buttons {
+                display: flex;
+            }
+        }
+    }
+}

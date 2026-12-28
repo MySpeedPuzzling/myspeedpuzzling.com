@@ -90,6 +90,8 @@ $list-group-item-bg-scale:     75%;
 $list-group-item-color-scale:  -55%;
 $table-bg-scale:               75%;
 $btn-close-color:              #fff;
+$mark-bg:                      $warning-tint;
+$nav-tabs-link-active-color:   $text;
 $light:                        $card;
 $secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
 $progress-bg:                  $track;
@@ -110,6 +112,11 @@ $lb-tints: (
     (#9d3780, #f8dff0),
     (#6a5843, #ece7df),
 );
+
+// The settings pages in the iPhone app: groups on the page
+$ns-ios-grouped:               $page;
+$ns-ios-separator:             $line;
+$ns-ios-footnote:              $text-soft;
 
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;

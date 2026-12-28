@@ -9,9 +9,9 @@
 //  - Web: a settings page of white cards with the site's soft shadow (white on white always gets one), titles outside.
 // Rows: label + help leading, the control trailing (the same on all three).
 
-$ns-ios-grouped: #f2f2f7;
-$ns-ios-separator: rgba(60, 60, 67, .18);
-$ns-ios-footnote: #6d6d72;
+$ns-ios-grouped: #f2f2f7 !default;
+$ns-ios-separator: rgba(60, 60, 67, .18) !default;
+$ns-ios-footnote: #6d6d72 !default;
 
 .ns {
     max-width: 44rem;

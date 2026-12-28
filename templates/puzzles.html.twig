@@ -21,12 +21,22 @@
     {% set page_name %}<span class="d-sm-none">{{ 'puzzle_overview.title_short'|trans }}</span><span class="d-none d-sm-inline">{{ 'puzzle_overview.title'|trans }}</span>{% endset %}
     {{ include('_page_head.html.twig', {
         title: page_name,
-        buttons: [
+        class: 'puzzle-page-head',
+        buttons: is_native_app() ? [] : [
             {label: 'puzzle_picker.menu_label'|trans, icon: ['next'], url: path('puzzle_picker'), class: 'puzzle-picker-entry', attr: {title: 'puzzle_picker.title'|trans}},
             {label: 'puzzle_search.links.brands'|trans, icon: ['brand'], url: path('puzzle_brands')},
             {label: 'puzzle_search.links.artists'|trans, icon: ['artist'], url: path('artists')},
         ],
     }, with_context = false) }}
+    {# Where the computer's top bar does not stand it takes the place of the buttons above #}
+    {{ include('_shortcuts.html.twig', {items: [
+        {href: path('puzzle_picker'), icon: 'next', label: 'puzzle_picker.menu_label'|trans},
+        {href: path('marketplace'), icon: 'offer', label: 'marketplace.title'|trans},
+        {href: path('multiscan'), icon: 'bi-upc-scan', label: 'multiscan.title'|trans, nofollow: true},
+        {href: path('puzzle_brands'), icon: 'brand', label: 'puzzle_search.links.brands'|trans},
+        {href: path('artists'), icon: 'artist', label: 'native_app.menu.short.artists'|trans},
+        {href: path('puzzles_needing_improvement'), icon: 'wrench', label: 'native_app.menu.short.improve_puzzles'|trans, nofollow: true},
+    ]}, with_context = false) }}
 
     {# Default view renders server-side: the starting view comes from the app cache (the popular windows and strips,
        All time's initial_puzzles_v8), so the synchronous render is cheap and ships crawlable puzzle links + content in

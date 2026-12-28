@@ -207,7 +207,7 @@ export default class extends Controller {
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             console.error('Camera API not available');
-            alert('Camera is not available in this browser. Please try reloading the page.');
+            this._showCameraProblem(null);
             return;
         }
 
@@ -1954,7 +1954,7 @@ export default class extends Controller {
     initWebScanner() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             console.error('Camera API not available');
-            alert('Camera is not available in this browser. Please try reloading the page.');
+            this._showCameraProblem(null);
             return;
         }
 

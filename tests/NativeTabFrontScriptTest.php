@@ -52,6 +52,7 @@ final class NativeTabFrontScriptTest extends TestCase
         self::assertSame(['before' => true, 'after' => false], $result['tapClears'], 'a tap on the page proves it is in front');
         self::assertSame(['camera' => [], 'resumes' => false], $result['idleLeft'], 'a scanner not scanning must stay off');
         self::assertSame(['camera' => [], 'resumes' => false], $result['neverOpened'], 'a scanner never opened must not start after a tab round trip');
+        self::assertSame(['boxes' => [], 'hidden' => ['denied']], $result['noCamera'], 'no camera here: our own panel with "Type the code instead"');
         self::assertFalse($result['webWithoutChannel']);
     }
 }

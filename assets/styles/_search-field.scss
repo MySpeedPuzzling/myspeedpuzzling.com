@@ -1,6 +1,7 @@
 // The search of a list (templates/filters/_search.html.twig): the glass in front, Clear at the end while something is typed
 
 $search-field-edge: $border-color !default;
+$search-field-glass: min(28px, 2.254ex); // with large letters, beside the words of the field
 
 .search-field {
     position: relative;
@@ -21,6 +22,15 @@ $search-field-edge: $border-color !default;
     height: 44px;
     color: $text-soft;
     pointer-events: none;
+
+    @include any-large-letters {
+        // No higher than the field has room for
+        &.own-icon.bi > svg {
+            width: $search-field-glass;
+            height: $search-field-glass;
+            margin: 0;
+        }
+    }
 }
 
 // 16 px: a smaller text makes an iPhone zoom into the page
@@ -32,6 +42,10 @@ $search-field-edge: $border-color !default;
     border-radius: 12px;
     background-color: $field;
     font-size: 1rem;
+
+    @include any-large-letters {
+        padding-left: calc(.875rem + #{$search-field-glass} + 8px);
+    }
 
     // An empty field has no ×: its words may use that room
     &:placeholder-shown {

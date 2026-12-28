@@ -35,11 +35,15 @@ final class NativeSideMenuTest extends WebTestCase
         'puzzle_picker' => '/en/puzzle',
         'puzzle_brands' => '/en/puzzle',
         'artists' => '/en/puzzle',
+        'multiscan' => '/en/puzzle',
+        'puzzles_needing_improvement' => '/en/puzzle',
+        'partner_finder' => '/en/puzzlers',
+        'comparison' => '/en/puzzlers',
+        'recent_activity' => '/en/puzzlers',
+        'wjpc_hub' => '/en/puzzlers',
+        'badges_overview' => '/en/puzzlers',
         'import_guide' => '/en/faq',
     ];
-
-    /** Comes with the shortcuts on Puzzles and Community. SIDE_MENU_* stays off for players until this list is empty */
-    private const array WAITS_FOR_THE_SHORTCUTS = ['wjpc_hub', 'partner_finder', 'comparison', 'recent_activity', 'puzzles_needing_improvement', 'multiscan', 'badges_overview'];
 
     protected function tearDown(): void
     {
@@ -148,7 +152,7 @@ final class NativeSideMenuTest extends WebTestCase
     public function testNothingOfTodaysMenuIsLost(): void
     {
         $today = [];
-        $now = self::WAITS_FOR_THE_SHORTCUTS;
+        $now = [];
 
         foreach ([null, PlayerFixture::PLAYER_ADMIN] as $player) {
             $browser = $this->browser($player);

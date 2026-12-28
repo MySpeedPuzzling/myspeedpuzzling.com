@@ -55,40 +55,13 @@
                 <div class="card">
                     <div class="card-body">
                         <div class="d-flex align-items-start gap-3">
-                            <div class="d-flex flex-column align-items-center flex-shrink-0" style="min-width: 52px;">
-                                {% if not is_open %}
-                                    <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="pointer-events: none; min-width: 44px;">
-                                        <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
-                                        <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
-                                    </div>
-                                {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
-                                    {% if is_mine %}
-                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="pointer-events: none; min-width: 44px;">
-                                            <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
-                                            <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
-                                        </div>
-                                    {% elseif this.votesUsedThisMonth < 3 %}
-                                        <form method="post" action="{{ path('feature_request_vote', {'featureRequestId': fr.id}) }}" data-turbo-action="replace">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="min-width: 44px;">
-                                                <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
-                                                <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
-                                                <span style="font-size: 0.6rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>
-                                            </button>
-                                        </form>
-                                    {% else %}
-                                        <div class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2 disabled" style="min-width: 44px;" title="{{ 'feature_requests.vote_limit_reached'|trans }}">
-                                            <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
-                                            <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
-                                        </div>
-                                    {% endif %}
-                                {% else %}
-                                    <button class="btn btn-outline-secondary btn-sm d-flex flex-column align-items-center rounded-4 py-1 px-2" style="min-width: 44px;" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                                        <i class="bi bi-caret-up-fill" style="font-size: 1rem; line-height: 1;"></i>
-                                        <span class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">{{ fr.voteCount }}</span>
-                                        <span style="font-size: 0.6rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>
-                                    </button>
-                                {% endif %}
-                            </div>
+                            {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+                            {{ include('feature_request/_vote.html.twig', {
+                                request_id: fr.id,
+                                count: fr.voteCount,
+                                may: not is_open or is_mine or (is_member and this.votesUsedThisMonth >= 3) ? null : (is_member ? 'vote' : 'members'),
+                                in_list: true,
+                            }, with_context = false) }}
 
                             <div class="flex-grow-1 min-width-0">
                                 <a href="{{ path('feature_request_detail', {'featureRequestId': fr.id}) }}" class="text-decoration-none text-body">
@@ -124,7 +97,7 @@
                                 {% endif %}
                                 <span>{{ own_icon('comment', 'line', 'bi me-1') }}{{ fr.commentCount }}</span>
                                 {% if fr.githubUrl %}
-                                    <a href="{{ fr.githubUrl }}" target="_blank" rel="noopener" class="text-muted"><i class="bi bi-github"></i></a>
+                                    <a href="{{ fr.githubUrl }}" target="_blank" rel="noopener" class="text-muted" aria-label="{{ 'feature_requests.view_on_github'|trans }}"><i class="bi bi-github" aria-hidden="true"></i></a>
                                 {% endif %}
                             </div>
                         </div>

@@ -184,10 +184,10 @@ live_refresh:
     status_paused: "Automatická aktualizace pozastavena"
     status_idle: "Automatická aktualizace pozastavena během tvé nepřítomnosti"
     retrying: "Aktualizace se nepovedla, nový pokus za 1 sekundu|Aktualizace se nepovedla, nový pokus za %count% sekundy|Aktualizace se nepovedla, nový pokus za %count% sekund"
-    running: "Aktualizuje se každou minutu. Klikni pro pozastavení."
-    paused: "Aktualizace jsou pozastavené. Klikni pro pokračování."
-    idle: "Během tvé nepřítomnosti se aktualizace pozastavily. Klikni pro pokračování."
-    failed: "Aktualizace se nepovedla, za chvilku to zkusíme znovu. Klikni a zkus to hned."
+    running: "Aktualizuje se každou minutu. Stisknutím to pozastavíš."
+    paused: "Aktualizace jsou pozastavené. Stisknutím je zase spustíš."
+    idle: "Během tvé nepřítomnosti se aktualizace pozastavily. Stisknutím je zase spustíš."
+    failed: "Aktualizace se nepovedla, za chvilku to zkusíme znovu. Stisknutím to zkusíš hned."
 
 "round_results":
   "meta":
@@ -678,6 +678,7 @@ puzzle_result:
   "puzzle": "Puzzle"
   "puzzle_help": "Vyber existující puzzle (hledej podle jména, kódu značky, počtu dílků) nebo zadej název nových puzzlí, pokud je nenajdeš."
   "puzzle_list_help": "Hledej podle názvu, kódu značky nebo počtu dílků. Není v seznamu? Napiš název a přidej je jako nové puzzle."
+  "puzzle_list_failed": "Puzzle této značky se nepodařilo načíst."
   "brand": "Značka"
   "brand_help": "Vyber existující značku nebo zadej název nové značky, pokud ji nenajdeš."
   "brand_list_help": "Není v seznamu? Napiš název a přidej ji jako novou značku."
@@ -1999,6 +2000,7 @@ competition_referees:
   "screenshots":
     "label": "Snímky obrazovky"
     "add": "Přidat snímek obrazovky"
+    "again": "Snímky obrazovky prosím přidej znovu."
     "help": "Až %max% obrázky - snímek obrazovky často řekne víc než slova."
     "paste_hint": "Můžeš ho také vložit (Ctrl+V) nebo přetáhnout sem."
     "privacy": "Uvidí je jen náš tým. Na snímcích mohou být osobní údaje, třeba tvoje e-mailová adresa - klidně je ořízni."
@@ -3727,9 +3729,9 @@ recap_progress:
     <h2>1. Smazání účtu</h2>
     <ol>
         <li>Přihlaste se a otevřete <a href="%delete_link%">Nastavení → Smazat účet</a> (Nastavení najdete v uživatelském menu).</li>
-        <li>Chcete si ponechat své časy skládání? Klikněte na <strong>Exportovat má data</strong> – po smazání účtu už je nepůjde obnovit.</li>
-        <li>Klikněte na <strong>Poslat mi odkaz</strong>. Odkaz pošleme na e-mailovou adresu vašeho účtu a platí jednu hodinu.</li>
-        <li>Otevřete odkaz, zaškrtněte <strong>Rozumím, že je to trvalé a nelze to vrátit.</strong> a klikněte na <strong>Ano, trvale smazat můj účet</strong>.</li>
+        <li>Chcete si ponechat své časy skládání? Zvolte <strong>Exportovat má data</strong> – po smazání účtu už je nepůjde obnovit.</li>
+        <li>Zvolte <strong>Poslat mi odkaz</strong>. Odkaz pošleme na e-mailovou adresu vašeho účtu a platí jednu hodinu.</li>
+        <li>Otevřete odkaz, zaškrtněte <strong>Rozumím, že je to trvalé a nelze to vrátit.</strong> a zvolte <strong>Ano, trvale smazat můj účet</strong>.</li>
     </ol>
     <p>Účet se smaže okamžitě. Neexistuje žádná ochranná lhůta a cesta zpět už není.</p>
     <h2>2. Co se smaže</h2>
@@ -3751,7 +3753,7 @@ recap_progress:
     <p>Uchováváme je po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon. Záznamy o vašich platbách (platby, faktury a účtenky) uchovává Stripe, který pro nás zpracovává platby na webu, nebo u nákupu v aplikaci Apple či Google, a to po dobu, kterou vyžadují účetní a daňové předpisy. Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</p>
     <p>Dále: vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři, zůstávají v akci pod jménem, pod kterým byly zadány, už bez vazby na vás; fotky těchto záznamů z online soutěží uchováváme do konce jejich lhůty (30 dní u malých fotek, 12 měsíců u ostatních); kopie e-mailů, které jsme vám poslali, uchováváme 90 dní od odeslání; oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci a zůstávají v ní, už bez vazby na vás. Pokud jste koupili dárkové poukazy, záznam o nákupu zůstane, aby poukazy dál platily. Kopie bez jmen a e-mailů z účtů, na kterých vyvíjíme vlastní modely, smažeme nejpozději po 12 měsících.</p>
     <h2>4. Jen odpojení Googlu, Microsoftu, Applu nebo Facebooku</h2>
-    <p>Pokud si chcete účet ponechat a jen se přestat přihlašovat přes Google, Microsoft, Apple nebo Facebook, otevřete <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a> a u poskytovatele klikněte na <strong>Odpojit</strong>. Uložené propojení (identifikátor od poskytovatele, e-mail z okamžiku propojení, údaj o tom, kdy jste účet propojili a naposledy použili, a u Applu token pro odebrání našeho přístupu) se okamžitě smaže. Pokud je to váš jediný způsob přihlášení, nastavte si nejdřív heslo, ať se nezamknete mimo svůj účet.</p>
+    <p>Pokud si chcete účet ponechat a jen se přestat přihlašovat přes Google, Microsoft, Apple nebo Facebook, otevřete <a href="%security_link%">Nastavení → Přihlášení a zabezpečení</a> a u poskytovatele zvolte <strong>Odpojit</strong>. Uložené propojení (identifikátor od poskytovatele, e-mail z okamžiku propojení, údaj o tom, kdy jste účet propojili a naposledy použili, a u Applu token pro odebrání našeho přístupu) se okamžitě smaže. Pokud je to váš jediný způsob přihlášení, nastavte si nejdřív heslo, ať se nezamknete mimo svůj účet.</p>
     <h2>5. Odebrání MySpeedPuzzling na straně poskytovatele</h2>
     <p>Odpojení u nás na vašem účtu Google, Microsoft, Apple nebo Facebook nic nemění. Chcete-li nám odebrat přístup i tam, odeberte MySpeedPuzzling v nastavení poskytovatele:</p>
     <ul>
@@ -5264,7 +5266,7 @@ feature_requests:
     no_comments_yet: "Zatím žádné komentáře."
     no_comments_yet_write: "Zatím žádné komentáře. Napiš první."
     requested_by: "Navrhl/a"
-    votes: "hlasů"
+    votes: "{1}hlas|[2,4]hlasy|[0,Inf[hlasů"
     yours: "tvůj"
     edit_button: "Upravit"
     edit_title: "Upravit návrh funkce"
@@ -7926,7 +7928,7 @@ newsletter:
         turned_on: "Měsíční e-mail s novinkami je zapnutý. Děkujeme!"
     check_inbox:
         headline: "Ještě jeden krok: mrkni do e-mailu"
-        sent: "Klikni na odkaz v e-mailu, který jsme ti právě poslali, a newsletter je tvůj."
+        sent: "Otevři odkaz v e-mailu, který jsme ti právě poslali, a newsletter je tvůj."
         hint: "Nic nedorazilo? Dej tomu chvilku a mrkni i do spamu. Odkaz platí %hours% hodin."
         cta_homepage: "Prozkoumat MySpeedPuzzling"
     confirm:
@@ -7937,7 +7939,7 @@ newsletter:
         cta_homepage: "Prozkoumat MySpeedPuzzling"
     signup:
         title: "Už jen krůček"
-        text: "Na tuto adresu pošleme potvrzovací e-mail. Stačí kliknout na odkaz v něm a newsletter je tvůj."
+        text: "Na tuto adresu pošleme potvrzovací e-mail. Stačí otevřít odkaz v něm a newsletter je tvůj."
         email_label: "Tvůj e-mail"
         send_button: "Poslat potvrzovací e-mail"
         cancel_button: "Zrušit"
@@ -9411,8 +9413,8 @@ marketplace_events:
         change: "Změnit"
         nothing_marked: "Přivezeš nějaká puzzle?"
         choose_what_you_pack: "Vyber, co zabalíš"
-        seller_not_going: "Jdeš taky? Klikni na „Jdu na to!“ a můžeš přivézt puzzle ze svého seznamu."
-        seller_empty_not_going: "Nejdřív klikni na „Jdu na to!“, pak vyber, co přivezeš."
+        seller_not_going: "Jdeš taky? Zvol „Jdu na to!“ a můžeš přivézt puzzle ze svého seznamu."
+        seller_empty_not_going: "Nejdřív zvol „Jdu na to!“, pak vyber, co přivezeš."
         non_member_line: "Chceš na místě prodávat nebo vyměňovat i svá puzzle? To umožňuje %link%."
         non_member_link: "členství"
         member_no_listings: "Máš puzzle na prodej nebo výměnu? %link%"
@@ -9442,8 +9444,8 @@ marketplace_events:
         no_match: "Tvému hledání neodpovídá žádná nabídka."
     form:
         field_label: "Přivezu na"
-        reminder: "Chystáš se na puzzle událost? Klikni na její stránce na „Jdu na to!“ a můžeš toto puzzle vzít s sebou. Ostatní si ho tam od tebe převezmou osobně, bez posílání."
-        reminder_going: "Jdeš ještě jinam? Klikni na stránce události na „Jdu na to!“ a objeví se tady."
+        reminder: "Chystáš se na puzzle událost? Zvol na její stránce „Jdu na to!“ a můžeš toto puzzle vzít s sebou. Ostatní si ho tam od tebe převezmou osobně, bez posílání."
+        reminder_going: "Jdeš ještě jinam? Zvol na stránce události „Jdu na to!“ a objeví se tady."
         upcoming_events: "Nadcházející události"
     chat:
         prefill: "Ahoj! Šlo by přivézt %puzzle% na %event% (%date%)? Mám zájem ho koupit."
@@ -9462,7 +9464,7 @@ marketplace_events:
         divider: "Zatím nezabaleno · tito prodejci tam jdou, požádej je, ať to přivezou (%count%)"
     banner:
         seller_title: "Jdeš na puzzle událost? Vezmi svá puzzle s sebou!"
-        seller_text: "Na stránce události klikni na „Jdu na to!“ a vyber, co zabalíš. Účastníci od tebe pak mohou puzzle osobně koupit nebo s tebou vyměnit – a požádat tě, ať přivezeš i cokoli dalšího ze svého seznamu."
+        seller_text: "Na stránce události zvol „Jdu na to!“ a vyber, co zabalíš. Účastníci od tebe pak mohou puzzle osobně koupit nebo s tebou vyměnit – a požádat tě, ať přivezeš i cokoli dalšího ze svého seznamu."
         seller_button: "Nadcházející události"
         going_title: "Jdeš na %event% (%date%)."
         going_text: "Balíš nějaká puzzle? Vyber nabídky, které přivezeš, ať je ostatní uvidí ještě před událostí."
@@ -10682,6 +10684,7 @@ participants_sheet_people:
     "all_countries": "Všechny země"
     "more_countries": "Další země…"
     "guessed": "Odhadnuto podle tvého prohlížeče"
+    "guessed_app": "Odhadnuto podle tvého telefonu"
   "sheet":
     "title": "Země"
     "search_placeholder": "Hledat země"
@@ -13326,6 +13329,7 @@ player_timezone:
     help: "Díky němu ti MySpeedPuzzling ukáže časy podle tvého místního času. Vidíš ho jen ty."
     placeholder: "Vyber své časové pásmo"
     detected: "Zjištěno z tvého prohlížeče - uloží se, až uložíš profil."
+    detected_app: "Zjištěno z tvého telefonu - uloží se, až uložíš profil."
     region:
         europe: "Evropa"
         america: "Amerika"
@@ -14295,7 +14299,7 @@ puzzles_needing_improvement:
         title: "Puzzle k vylepšení - pomoz doplnit databázi puzzle"
     intro: "U těchto puzzle nám v databázi něco chybí. Pokud některé máš doma nebo je uvidíš v obchodě, můžeš údaje doplnit."
     how_title: "Jak to funguje"
-    how_it_works: "Seznam ukazuje puzzle bez EAN - třináctimístného čísla pod čárovým kódem na krabici - a puzzle, jejichž obrázek je příliš malý nebo rozmazaný. Klikni na „Navrhnout změnu“, napiš EAN nebo přidej ostrou fotku přední strany krabice a moderátor to zkontroluje. Za každou schválenou změnu získáš karmu."
+    how_it_works: "Seznam ukazuje puzzle bez EAN - třináctimístného čísla pod čárovým kódem na krabici - a puzzle, jejichž obrázek je příliš malý nebo rozmazaný. Zvol „Navrhnout změnu“, napiš EAN nebo přidej ostrou fotku přední strany krabice a moderátor to zkontroluje. Za každou schválenou změnu získáš karmu."
     karma_link: "Co je karma?"
     order_explained: "Nejdřív jsou puzzle, ke kterým zatím nikdo nic nenavrhl."
     open_picture: "Otevřít obrázek"
@@ -16548,7 +16552,8 @@ unlisted_puzzles:
             brand_help: "Značku, kterou známe, použijeme tak, jak je. Neznámá značka se přidá jako nová a také čeká na schválení."
     only_you: "Vidíš je jen ty. Do statistik, grafů ani žebříčků se nepočítají, dokud je nespáruješ s puzzle z databáze."
     we_tell_you: "Až se některé v databázi objeví, dáme ti vědět a ty ho potvrdíš."
-    empty: "Nemáš žádná puzzle mimo databázi. Když puzzle z tvé tabulky v databázi není, můžeš si ho ponechat tady."
+    empty: "Nemáš žádná puzzle mimo databázi."
+    empty_text: "Když puzzle z tvé tabulky v databázi není, můžeš si ho ponechat tady."
     results: "Výsledky: %number%"
     summary:
         puzzles: "Puzzle mimo databázi: %number%"
@@ -19400,7 +19405,7 @@ artists:
                 description: "Moderátoři projdou každý návrh, opraví překlepy ve jménech a sloučí duplicity do jedné stránky – staré odkazy dál fungují."
         yours:
             title: "Je některá stránka tvoje?"
-            description: "Najdi svou stránku a klikni na ní na „To jsem já“, nebo si požádej o novou, pokud tě zatím žádné puzzle neuvádí. Jakmile ji náš tým schválí, přidáš fotku, krátké bio, zemi a odkazy na svůj web nebo e-shop."
+            description: "Najdi svou stránku a zvol na ní „To jsem já“, nebo si požádej o novou, pokud tě zatím žádné puzzle neuvádí. Jakmile ji náš tým schválí, přidáš fotku, krátké bio, zemi a odkazy na svůj web nebo e-shop."
             find: "Najít svou stránku"
             request: "Požádat o stránku autora"
             questions: "Máš ke své stránce otázky? Napiš nám:"
@@ -19441,7 +19446,7 @@ artists:
         title: "Požádat o stránku autora"
         intro: "Žádné puzzle v naší databázi tě zatím neuvádí? Požádej o svou stránku už teď – bude připravená pro tvoje puzzle, jakmile je někdo přidá."
         already_there: "Je už tvoje jméno u nějakého puzzle? Pak tvoje stránka existuje –"
-        find_link: "najdi ji v seznamu autorů a klikni na „To jsem já“."
+        find_link: "najdi ji v seznamu autorů a zvol „To jsem já“."
         form:
             name: "Jméno autora"
             name_help: "Tak, jak je uvedené na tvých puzzle."
@@ -26723,8 +26728,11 @@ puzzle_card:
     solved_times: "složeno %count%×"
     no_time_yet: "Složeno %count%×, bez času"
     likely_for_members: "Tvůj pravděpodobný čas, pro členy"
+    likely_solo: "Nejspíš pro tebe sólo"
+    too_little_data: "Zatím málo dat"
     fastest_pair: "Nejrychlejší dvojice"
     fastest_team: "Nejrychlejší tým"
+    open_picture: "Otevřít obrázek puzzle %name% v plné velikosti"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

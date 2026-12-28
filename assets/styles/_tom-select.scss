@@ -143,6 +143,10 @@
 .ts-dropdown .create {
     padding: 3px 0.75rem;
 }
+// What was typed stands in it (`assets/tom_select_nothing_found.js`)
+.ts-dropdown .ts-nothing-found {
+    overflow-wrap: anywhere;
+}
 .ts-dropdown .option, .ts-dropdown [data-disabled], .ts-dropdown [data-disabled] [data-selectable].option {
     cursor: inherit;
     opacity: 0.5;
@@ -453,6 +457,33 @@
 }
 .ts-dropdown:has(.create) > .ts-list-help {
     display: none;
+}
+
+// "… could not be loaded. Try again" (`assets/tom_select_list_failed.js`): at the top of the open list, else under the field.
+// Asked for again, both keep their height: nothing below moves, neither a field nor "Add as a new …" in the list. The one
+// under the field keeps its room while the list is open too; only see-through, never hidden: Tab out of the open list goes
+// to its button
+.ts-list-failed {
+    min-height: 44px;
+}
+.ts-dropdown > .ts-list-failed {
+    padding: 0.25rem 0.75rem;
+
+    // It says "Loading" itself
+    ~ .ts-dropdown-content > .spinner {
+        display: none;
+    }
+}
+// The same space over the words on one line and on two, and "Loading" stands where the sentence stood
+.field-question.ts-list-failed {
+    align-items: baseline;
+
+    > span {
+        padding-top: 0.7rem;
+    }
+}
+.ts-wrapper.dropdown-active ~ .ts-list-failed {
+    opacity: 0;
 }
 
 // "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read

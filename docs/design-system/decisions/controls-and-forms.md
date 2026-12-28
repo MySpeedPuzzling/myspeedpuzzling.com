@@ -201,6 +201,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The moderators' pages** had rows of their own (Bootstrap's `nav-tabs`). Most were no tabs: open, approved and rejected are less of the
   same list. Now up to three states are the switch, four are pills, because four words with their numbers do not fit a phone.
 
+### Shortcuts of a tab (`mshell`, 27 December, being built)
+
+- **What:** the places that belong to Puzzles and to Community stand on that tab's first screen, in one row that slides, icon above the word.
+  "The Shortcuts Rule".
+- **Why this one:** ours. Jan picked the menu that lies under the page, with this row in its drawing. A menu for everything
+  opened each page in whatever tab one was in; a place on its own tab is found again, and the menu gets short.
+- **Turned down:** the long menu as it was.
+- **Use something else when:** it is a sister page (tabs), or it narrows the list below (a filter).
+
 ## Filters
 
 ### Above a list (`fbar`, `fdesk`, 23 December, live)
@@ -390,6 +399,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
 - **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
 
+### A brand's puzzles that did not load (28 December, being built)
+
+- **What:** "This brand's puzzles could not be loaded. Try again" stands at the top of the open list, above "Add as a new puzzle",
+  and under the field while the list is shut. Coming back to Puzzle asks again by itself, as Brand does. What was typed stays.
+  On a phone "Try again" opens no keyboard.
+- **The problem:** a list that failed looked like a brand without the puzzle, so the puzzle was added a second time.
+- **Why in two places:** the open list hides what is under the field, and somebody who has gone on to the time has no list open.
+- **Nothing moves under the finger:** the line keeps its height while it loads, in the list and under the field. In the list "Add as
+  a new puzzle" would else move up to where "Try again" was, and a second tap would add it. The field somebody is in further down stays
+  where it is when the line comes or goes, also when the known puzzle takes the place of the typed one and its fields go.
+- **Only the add and the edit form** have the words; the organisers' forms stay as they are for now.
+
 ### A puzzle is found with a dot its name lacks (28 December)
 
 - **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
@@ -445,6 +466,22 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
 - **Not yet:** the pages of online events, the results desk and the participants sheet, until the online events of
   February 2027 are over: people who run an event see nothing change before it.
+
+### One sheet in the apps, with a handle (27 December, being built)
+
+- **What:** every sheet has a handle and goes down with a finger; one that is only looked at has no ×. "The sheet in the apps" in
+  windows.md.
+- **The problem:** Jan: "there is 2 different card types (opening)". A result faded in, had a × and could not be pulled; a player's
+  card came up from below, had a handle and felt "more like native".
+- **Why this one:** Jan's pick is the feel of the player card, so its limits and its spring are everybody's.
+- **The handle is a button:** ours. Who cannot pull, or uses a screen reader, closes it with a tap.
+- **The dim stays while the finger pulls** and goes with the slide. Apple's own gets lighter with the finger; here the iPhone would
+  have to colour the strips behind its bars again in every frame of the pull.
+- **While a result scrolls** the handle and one line with the puzzle's name and ⋯ stay, as before. **Turned down** by us: the whole
+  head. It has three lines and would take about 100px of a small phone.
+- **The grey shapes are as high as what comes:** ours. They answer the tap at once, and the sheet comes up once. As high as an
+  ordinary window's they made a result jump up, and a player's card step down.
+- **Before:** no handle, because these windows could not be dragged (polish.md, 9 December). Now they can.
 
 ### Titles (`ttl`, 23 December, live)
 

@@ -26,7 +26,7 @@ page and loads again after signing in, so with the site's layout it would swallo
 use up an announcement shown once and hold one more live connection. `NativeSideMenuTest` keeps them out.
 
 It turns dark with the site ([dark-mode.md](../dark-mode.md)): the same dark sheet in its head and the same word to the shell about the
-chosen look, both only while the look is open for the person. Its ground is `#f3f5f9`, in the dark `#0b1020` (still to go into the dark sheet).
+chosen look, both only while the look is open for the person. Its ground is `$menu-ground` (`_side-menu.scss`): `#f3f5f9`, in the dark `#0b1020`.
 
 ## What is in it
 
@@ -44,5 +44,5 @@ Leaderboards, Marketplace, Stopwatch · Help · Take part · language · what th
   `_admin_menu_items.html.twig`. A page and not a part of the menu, so a queue is one Back away from the list. In English.
 
 `NativeSideMenuTest::testNothingOfTodaysMenuIsLost` compares it with today's menu: a page is in the new one, on Me, or its new
-place is named and really links it. `WAITS_FOR_THE_SHORTCUTS` are the pages that come with the shortcuts on Puzzles and
-Community; the switch stays off for players until that list is empty.
+place is named (`MOVED`) and really links it - most of those are the shortcuts on Puzzles and Community
+([shortcuts.md](../../design-system/shortcuts.md)).

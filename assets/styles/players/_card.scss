@@ -33,7 +33,7 @@ $players-card-bar: $primary-on-dark !default;
 
 .players-card-dialog {
     position: fixed;
-    width: 340px;
+    width: 360px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
     overflow-y: auto;
@@ -51,7 +51,7 @@ $players-card-bar: $primary-on-dark !default;
         @include focus-ring;
     }
 
-    // Phones: the full width at the bottom. In the apps with a grab handle instead of the ×
+    // Phones: the full width at the bottom. In the apps with a handle instead of the × (_sheet.scss)
     .is-sheet & {
         top: auto;
         right: 0;
@@ -67,16 +67,6 @@ $players-card-bar: $primary-on-dark !default;
 
     .native-app .is-sheet & {
         border-radius: 28px 28px 0 0;
-
-        &::before {
-            content: "";
-            display: block;
-            width: 36px;
-            height: 5px;
-            margin: .65rem auto 0;
-            border-radius: 9px;
-            background: $edge;
-        }
     }
 }
 
@@ -113,6 +103,17 @@ $players-card-bar: $primary-on-dark !default;
     }
 }
 
+// Has the focus after a tap or a click (players_card_controller.js)
+.is-tapped:focus-visible {
+    outline: none;
+}
+
+// Large letters: the width under which three times do not fit side by side
+$card-large-letters: 15.5rem;
+// … and four words not under their circles, on both cards ("Bibliothèque", "Chronomètre"). Just less than the card has on a
+// phone of 320 px
+$card-large-letters-buttons: 17.9rem;
+
 // The card itself
 .players-card {
     position: relative;
@@ -121,8 +122,12 @@ $players-card-bar: $primary-on-dark !default;
     font-size: .875rem;
     line-height: 1.45;
 
+    // The card's own width decides, not the screen's: it is a popover on a computer
+    container-type: inline-size;
+
+    // Right under the handle (_sheet.scss)
     .native-app .is-sheet & {
-        padding-top: .75rem;
+        padding-top: 0;
     }
 
     .is-sheet &.is-ios {
@@ -135,6 +140,16 @@ $players-card-bar: $primary-on-dark !default;
     display: flex;
     flex-direction: column;
     min-height: 29rem;
+
+    // In the apps' sheet, under its handle: a card with one line ("6 puzzles for sale"), each line more or less is 44px
+    .native-app .is-sheet & {
+        min-height: 25rem;
+    }
+
+    // The MSP Rating card with its chart
+    .native-app .is-sheet .is-rating & {
+        min-height: 30rem;
+    }
 
     > .ls,
     .ls-shapes {
@@ -227,6 +242,14 @@ $players-card-bar: $primary-on-dark !default;
             color: $quiet;
             font-size: 13px;
             line-height: 1;
+
+            // A letter of the last word, not a box after it: the arrow never stands alone on a line
+            &,
+            &::before {
+                @include large-letters($card-large-letters) {
+                    display: inline;
+                }
+            }
         }
     }
 }
@@ -297,6 +320,30 @@ $players-card-bar: $primary-on-dark !default;
     }
 }
 
+// Large letters: the round buttons are a list, a line each: the circle, its word, an arrow where another page opens
+@mixin card-button-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: .25rem 0;
+    font-size: .9375rem;
+    line-height: 1.35;
+    text-align: left;
+}
+
+@mixin card-button-chevron {
+    content: "\F285"; // bi-chevron-right
+    margin-left: auto;
+    color: $quiet;
+    font-family: bootstrap-icons;
+    font-size: 14px;
+    line-height: 1;
+}
+
 // Three numbers (_numbers.html.twig)
 .players-card-numbers {
     margin-bottom: .875rem;
@@ -305,6 +352,12 @@ $players-card-bar: $primary-on-dark !default;
     .hf-when {
         color: inherit;
         font-size: inherit;
+    }
+}
+
+.players-card-numbers .numbers__grid {
+    @include large-letters($card-large-letters) {
+        @include numbers-as-lines;
     }
 }
 
@@ -393,7 +446,8 @@ $players-card-bar: $primary-on-dark !default;
 
 .players-card-line {
     display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) 14px;
+    // The arrow grows with the letters: it ends where those below it do
+    grid-template-columns: minmax(20px, auto) minmax(0, 1fr) minmax(14px, auto);
     align-items: center;
     gap: .625rem;
     min-height: 44px;
@@ -451,10 +505,32 @@ $players-card-bar: $primary-on-dark !default;
             color: $primary-ink;
         }
     }
+
+    @include large-letters($card-large-letters-buttons) {
+        display: block;
+
+        a {
+            @include card-button-line;
+
+            &:not(:first-child) {
+                border-top: 1px solid $line;
+            }
+
+            &::after {
+                @include card-button-chevron;
+            }
+        }
+
+        // With the letters in a browser, as on the puzzle's card. Only here: on a computer a rem is 18 px
+        .players-card-shortcut-icon {
+            font-size: 1.1875rem;
+        }
+    }
 }
 
 .players-card-shortcut-icon {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 44px;
@@ -493,6 +569,13 @@ $players-card-bar: $primary-on-dark !default;
         flex: 0 0 44px;
         padding: 0;
         font-size: 20px;
+    }
+
+    // Large letters: "Vergleichen" and its icon need the room beside them
+    @include large-letters($card-large-letters) {
+        .players-card-action:not(.players-card-action-icon) {
+            padding-inline: .375rem;
+        }
     }
 }
 

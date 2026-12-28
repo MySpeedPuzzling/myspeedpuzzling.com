@@ -1,22 +1,35 @@
 import { Controller } from '@hotwired/stimulus';
+import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
 /**
- * The player card (docs/features/players-page/README.md "The player card"). Sits once on <body>; a tap on an element with
- * `data-player-card` (its address; only the Twig function player_card() writes it) opens that person's card instead of
- * following the link to the profile. One listener for the whole page: rows a Live Component draws again need nothing.
- *   - from 576 px up a popover next to the person, kept inside the viewport,
+ * The player's card (docs/features/players-page/README.md "The player card") and the puzzle's (docs/features/puzzle-card.md
+ * "The tap"). Sits once on <body>; a tap on an element with `data-player-card` or `data-opens-puzzle-card` (its address; only the
+ * Twig functions player_card() and puzzle_card() write it) opens that card instead of following the link to the page.
+ * One listener for the whole page: rows a Live Component draws again need nothing.
+ *   - from 576 px up a popover next to the person or the puzzle's name, kept inside the viewport,
  *   - below that a full-width bottom sheet over a scrim.
- * One card at a time, loaded into <turbo-frame id="player-card"> (PlayerCardController). Closes on × (inside the card,
- * data-players-card-close), Escape, the scrim, a tap outside or - the sheet - a swipe down; focus moves into the card and
- * back to the person. In the apps the sheet has a handle and no ×.
- * Ctrl/Cmd/Shift/Alt-click and the middle button keep opening the profile in a new tab, and so does a click inside
- * something that lies over the page (IGNORED) - the card would open under it.
+ * One card at a time, loaded into <turbo-frame id="player-card"> or "puzzle-card" (KINDS). Closes on × (inside the card,
+ * data-players-card-close), Escape, the scrim, a tap outside or - the sheet - a pull down (sheet_pull.js); focus moves into
+ * the card and back to what was tapped. In the apps the sheet has a handle and no ×, and it goes down however it is closed.
+ * Ctrl/Cmd/Shift/Alt-click and the middle button keep opening the page in a new tab, and a click inside something that lies
+ * over the page (IGNORED) follows the link - the card would open under it.
  *
  * The layer lives on <body> (no ancestor can clip or transform it) and goes with the page on a Turbo visit. Motion is
  * CSS only and switched off under prefers-reduced-motion (assets/styles/players/_card.scss).
  */
-const FRAME_ID = 'player-card';
-// No card over a modal, a menu, the search or the card itself: a link there goes to the profile
+// `name`: the id of the card's heading; `waiting`: the <template> of what stands in the card until it is there
+const PLAYER = { attribute: 'data-player-card', frame: 'player-card', name: 'players-card-name', waiting: 'player-card-waiting' };
+const PUZZLE = { attribute: 'data-opens-puzzle-card', frame: 'puzzle-card', name: 'puzzle-card-name', waiting: 'puzzle-card-waiting' };
+const KINDS = [PLAYER, PUZZLE];
+const OPENS = KINDS.map(({ attribute }) => `[${attribute}]`).join(', ');
+// One puzzle's row: its picture and its name open the same card, which stands beside the name
+const ROW = '.puzzle-row, .result-row';
+const ROW_NAME = '.puzzle-row-name, .ps-puzzle-name';
+// From this many letters on the name on the card is a size smaller (templates/puzzle/_card.html.twig)
+const LONG_NAME = 33;
+// The big picture (photo_viewer_controller.js) lies over the card: a tap or a key there is its own
+const VIEWER = '.lg-container';
+// No card over a modal, a menu, the search or the card itself: a link there goes to the page
 const IGNORED = '.modal, .offcanvas, dialog, .dropdown-menu, .global-search, .ss-overlay, .players-card-layer';
 // Something over the page opened or closed: Android's Back closes it first (native_overlay_controller.js)
 const CHANGED_EVENT = 'msp:overlay-changed';
@@ -26,13 +39,17 @@ const GAP = 8;
 const EDGE = 12;
 // The popover starts this far into a person row - right of the avatar and the name, not at the row's far end
 const NAME_WIDTH = 220;
-// The sheet: a pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it - the same as the
-// achievement sheet (achievement_sheet_controller.js). The finger moves SLOP px down before it drags the sheet
-const CLOSE_DISTANCE = 96;
-const FLICK_VELOCITY = 0.6;
-const FLICK_MIN = 24;
-const SLOP = 8;
-const SLIDE_MS = 180;
+// As large as the picture on the puzzle's card may be (_puzzle-card.scss)
+const PICTURE_WIDTH = 72;
+const PICTURE_HEIGHT = 66;
+// What a list shows for a puzzle without a picture (LazyImageTwigExtension)
+const NO_PICTURE = '/placeholder-puzzle.jpg';
+// The puzzle in the address of "Add a time" on the waiting card (templates/puzzle/_card_waiting.html.twig)
+const NO_PUZZLE = '00000000-0000-0000-0000-000000000000';
+// The row whose card is open (_puzzle-card.scss: seen where the card is a popover beside it)
+const ROW_IS_OPEN = 'is-on-its-card';
+// Has the focus after a tap or a click: no ring, that is for the keyboard (players/_card.scss)
+const TAPPED = 'is-tapped';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -42,12 +59,15 @@ export default class extends Controller {
         this.frame = null;
         this.anchor = null;
         this.url = null;
+        this.kind = PLAYER;
         this.offset = null;
         this.openingEvent = null;
         this.focusOnLoad = false;
         this.scrollFrame = null;
-        this.drag = null;
-        this.slideTimer = null;
+        this.pull = null;
+        this.leaving = null;
+        this.row = null;
+        this.byKeyboard = false;
         this.media = window.matchMedia(POPOVER_MEDIA);
 
         this.onTap = this.onTap.bind(this);
@@ -55,78 +75,114 @@ export default class extends Controller {
         this.onKeydown = this.onKeydown.bind(this);
         this.onViewportChange = this.onViewportChange.bind(this);
         this.onScroll = this.onScroll.bind(this);
+        this.onBeforeRender = this.onBeforeRender.bind(this);
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
-        this.onTouchStart = this.onTouchStart.bind(this);
-        this.onTouchMove = this.onTouchMove.bind(this);
-        this.onTouchEnd = this.onTouchEnd.bind(this);
-        this.onTouchCancel = this.onTouchCancel.bind(this);
+        this.onViewerClosed = this.onViewerClosed.bind(this);
+        this.onInput = (event) => { this.byKeyboard = event.type === 'keydown'; };
 
         // Back may bring a copy of the page that was taken with a card open
         this.element.querySelectorAll(':scope > .players-card-layer').forEach((layer) => layer.remove());
         this.element.addEventListener('click', this.onTap);
+        // Before anybody else hears it: the big picture keeps its Escape to itself
+        window.addEventListener('keydown', this.onInput, true);
+        window.addEventListener('pointerdown', this.onInput, true);
     }
 
     disconnect() {
         this.element.removeEventListener('click', this.onTap);
-        this.close({ restoreFocus: false });
+        window.removeEventListener('keydown', this.onInput, true);
+        window.removeEventListener('pointerdown', this.onInput, true);
+        this.close({ restoreFocus: false, slides: false });
         this.layer?.remove();
         this.layer = null;
         this.dialog = null;
+        this.pull = null;
     }
 
     onTap(event) {
-        const anchor = event.target instanceof Element ? event.target.closest('[data-player-card]') : null;
+        const anchor = event.target instanceof Element ? event.target.closest(OPENS) : null;
 
-        // Answered by somebody else already, or a new tab or window: the browser follows the link to the profile
+        // Answered by somebody else already, or a new tab or window: the browser follows the link
         if (anchor === null || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
         }
 
-        const url = anchor.getAttribute('data-player-card');
+        const kind = KINDS.find(({ attribute }) => anchor.hasAttribute(attribute));
+        const url = anchor.getAttribute(kind.attribute);
 
         if (!url || event.target.closest(IGNORED) !== null) {
             return;
         }
 
+        // The pages of online events stay as they are until March 2027, and a page without the waiting card opens none
+        if (kind === PUZZLE && (document.body.classList.contains('links-as-before') || document.getElementById(PUZZLE.waiting) === null)) {
+            return;
+        }
+
         event.preventDefault();
 
-        // The same person again closes their card
-        if (this.isOpen() && this.currentAnchor() === anchor) {
+        // The same person or puzzle again closes the card
+        if (this.isOpen() && this.isSame(anchor, url)) {
             this.close();
             return;
         }
 
         this.openingEvent = event;
-        this.show(anchor, url);
+        this.show(anchor, url, kind);
     }
 
-    show(anchor, url) {
+    isSame(anchor, url) {
+        const current = this.currentAnchor();
+        const row = anchor.closest(ROW);
+
+        return current === anchor || (current !== null && url === this.url && row !== null && row === current.closest(ROW));
+    }
+
+    show(anchor, url, kind) {
         const wasOpen = this.isOpen();
 
         this.ensureLayer();
-        this.resetDrag();
-        this.dialog.scrollTop = 0;
+
+        // The one before still goes down: gone, so this one comes up from below again
+        if (this.leaving !== null) {
+            this.putAway();
+            void this.layer.offsetWidth;
+        }
+
+        this.pull.reset();
         this.anchor = anchor;
         this.url = url;
+        this.kind = kind;
+        this.dialog.setAttribute('aria-labelledby', kind.name);
         this.applyMode();
+        this.markRow(kind === PUZZLE ? anchor.closest(ROW) : null);
 
         // A fresh frame per card: nothing of the previous person stays on screen while the next one loads
         this.removeFrame();
         const frame = document.createElement('turbo-frame');
-        frame.id = FRAME_ID;
+        frame.id = kind.frame;
         frame.className = 'players-card-frame ls-now';
+        frame.classList.toggle('is-rating', anchor.hasAttribute('data-rating-card'));
         // A load that takes long or fails says so with "Try again" (loading_place_controller.js)
         frame.setAttribute('data-controller', 'loading-place');
-        frame.append(document.getElementById('player-card-waiting').content.cloneNode(true));
+        frame.append(document.getElementById(kind.waiting).content.cloneNode(true));
+        frame.addEventListener('turbo:before-frame-render', this.onBeforeRender);
         frame.addEventListener('turbo:frame-load', this.onFrameLoad);
         frame.addEventListener('turbo:frame-missing', this.onFrameMissing);
         this.dialog.appendChild(frame);
         this.frame = frame;
+
+        if (kind === PUZZLE) {
+            this.fillFromTheRow(anchor);
+        }
+
         this.focusOnLoad = true;
         frame.setAttribute('src', url);
 
         this.layer.hidden = false;
+        // Not before: nothing scrolls while it is hidden, and the browser gives it back the place of the card before
+        this.dialog.scrollTop = 0;
         this.place();
 
         if (!wasOpen) {
@@ -138,27 +194,119 @@ export default class extends Controller {
         }
     }
 
+    /** What the row knows of the puzzle stands on its card at once, and the card has its height before it is there */
+    fillFromTheRow(anchor) {
+        const part = (name) => this.frame.querySelector(`[data-waiting-${name}]`);
+        const { cardName, cardFacts, cardBox } = anchor.dataset;
+        const picture = anchor.closest(ROW)?.querySelector(`[${PUZZLE.attribute}] img`);
+        const box = part('box');
+
+        part('name').textContent = cardName;
+        part('name').closest('h2').classList.toggle('is-long', [...cardName].length >= LONG_NAME);
+        part('facts').textContent = cardFacts;
+
+        // Only one the browser has already: a new one would come later than the card. A puzzle without one has the icon there
+        if (picture?.complete && picture.naturalWidth > 0 && !picture.src.endsWith(NO_PICTURE)) {
+            const copy = document.createElement('img');
+            const scale = Math.min(PICTURE_WIDTH / picture.naturalWidth, PICTURE_HEIGHT / picture.naturalHeight);
+            copy.alt = '';
+            copy.width = Math.round(picture.naturalWidth * scale);
+            copy.height = Math.round(picture.naturalHeight * scale);
+            copy.src = picture.currentSrc || picture.src;
+            part('picture').classList.remove('is-empty');
+            part('picture').append(copy);
+        }
+
+        // A guest has none
+        if (box !== null) {
+            if (cardBox === 'none') {
+                box.remove();
+                part('numbers').classList.add('is-empty');
+            } else if (cardBox === 'under') {
+                part('numbers').after(box);
+            } else {
+                box.classList.toggle('has-two-lines', cardBox === 'two');
+            }
+        }
+
+        this.frame.querySelectorAll('[data-puzzle-card-add]').forEach((link) => {
+            link.setAttribute('href', link.dataset.puzzleCardAdd.replace(NO_PUZZLE, this.url.split('/').pop()));
+        });
+        this.keepTheRowsAddress(anchor);
+        this.leavesInFull();
+    }
+
+    markRow(row) {
+        this.row?.classList.remove(ROW_IS_OPEN);
+        this.row = row;
+        row?.classList.add(ROW_IS_OPEN);
+    }
+
+    // Focus given by the script: the browser draws a ring for it also after a tap
+    focusOn(element) {
+        if (element === null || element === undefined) {
+            return;
+        }
+
+        if (!this.byKeyboard) {
+            element.classList.add(TAPPED);
+            const seen = () => {
+                element.classList.remove(TAPPED);
+                element.removeEventListener('blur', seen);
+                element.removeEventListener('keydown', seen);
+            };
+            element.addEventListener('blur', seen);
+            element.addEventListener('keydown', seen);
+        }
+
+        element.focus({ preventScroll: true });
+    }
+
+    /** The row's link may name a tab of the puzzle's page (Pair, Team): so do the ways to it from the card */
+    keepTheRowsAddress(anchor) {
+        const address = anchor?.getAttribute('href');
+
+        if (this.kind === PUZZLE && address) {
+            this.frame?.querySelectorAll('[data-puzzle-card-page]').forEach((link) => link.setAttribute('href', address));
+        }
+    }
+
     /**
-     * The person the card belongs to. A list drawn again meanwhile (a Live Component) has another element for them
+     * What was tapped. A list drawn again meanwhile (a Live Component) has another element for it
      */
     currentAnchor() {
         if (this.anchor !== null && !this.anchor.isConnected) {
-            this.anchor = [...document.querySelectorAll(`[data-player-card="${CSS.escape(this.url)}"]`)]
+            this.anchor = [...document.querySelectorAll(`[${this.kind.attribute}="${CSS.escape(this.url)}"]`)]
                 .find((element) => element.getClientRects().length > 0) ?? this.anchor;
         }
 
         return this.anchor !== null && this.anchor.isConnected ? this.anchor : null;
     }
 
-    close({ restoreFocus = true } = {}) {
+    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed (movesAsASheet()) */
+    close({ restoreFocus = true, slides = this.movesAsASheet() } = {}) {
         // Not isOpen(): a layer that went away with its page still has its listeners
         if (this.layer === null || this.layer.hidden) {
             return;
         }
 
-        this.layer.hidden = true;
-        this.resetDrag();
-        this.removeFrame();
+        const goesDown = slides && this.layer.isConnected && this.isSheet() && !isStill();
+
+        if (this.leaving !== null) {
+            if (!goesDown) {
+                this.putAway();
+            }
+
+            return;
+        }
+
+        // Closed for everybody from here on; only the eyes still see it go
+        if (goesDown) {
+            this.layer.classList.add('is-leaving');
+            this.leaving = setTimeout(() => this.putAway(), SLIDE_MS);
+        } else {
+            this.putAway();
+        }
 
         document.removeEventListener('click', this.onDocumentClick);
         document.removeEventListener('keydown', this.onKeydown);
@@ -171,19 +319,34 @@ export default class extends Controller {
         }
 
         const anchor = this.currentAnchor();
+        this.markRow(null);
         this.anchor = null;
         this.offset = null;
         this.openingEvent = null;
 
         if (restoreFocus) {
-            anchor?.focus({ preventScroll: true });
+            this.focusOn(anchor);
         }
 
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
     }
 
+    putAway() {
+        const wasLeaving = this.leaving !== null;
+        clearTimeout(this.leaving);
+        this.leaving = null;
+        this.layer.hidden = true;
+        this.layer.classList.remove('is-leaving');
+        this.pull.reset();
+        this.removeFrame();
+
+        if (wasLeaving) {
+            document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
+        }
+    }
+
     isOpen() {
-        return this.layer !== null && this.layer.isConnected && this.layer.hidden === false;
+        return this.layer !== null && this.layer.isConnected && this.layer.hidden === false && this.leaving === null;
     }
 
     ensureLayer() {
@@ -192,7 +355,7 @@ export default class extends Controller {
         }
 
         // A page refreshed in place throws away what the server did not send - the layer too, open or not
-        this.close({ restoreFocus: false });
+        this.close({ restoreFocus: false, slides: false });
 
         const layer = document.createElement('div');
         layer.className = 'players-card-layer';
@@ -204,22 +367,33 @@ export default class extends Controller {
         scrim.className = 'players-card-scrim';
         scrim.setAttribute('data-players-card-close', '');
 
-        // Named by the card's heading (templates/players/_card.html.twig) once it has loaded
+        // Named by the card's heading (show())
         const dialog = document.createElement('div');
         dialog.className = 'players-card-dialog';
         dialog.setAttribute('role', 'dialog');
-        dialog.setAttribute('aria-labelledby', 'players-card-name');
         dialog.tabIndex = -1;
-        dialog.addEventListener('touchstart', this.onTouchStart, { passive: true });
-        dialog.addEventListener('touchmove', this.onTouchMove, { passive: false });
-        dialog.addEventListener('touchend', this.onTouchEnd);
-        dialog.addEventListener('touchcancel', this.onTouchCancel);
+        // It does not bubble
+        dialog.addEventListener('lgAfterClose', this.onViewerClosed, true);
+
+        // The apps: the handle, the first stop of a screen reader too
+        const handle = sheetHandle();
+
+        if (handle !== null) {
+            handle.setAttribute('data-players-card-close', '');
+            dialog.append(handle);
+            // Android: a pull on the sheet never loads the page behind it again
+            dialog.setAttribute('data-native-prevent-pull-to-refresh', '');
+        }
 
         layer.append(scrim, dialog);
         document.body.appendChild(layer);
 
         this.layer = layer;
         this.dialog = dialog;
+        this.pull = new SheetPull(dialog, {
+            active: () => this.isOpen() && this.isSheet(),
+            close: () => this.close({ slides: true }),
+        });
     }
 
     removeFrame() {
@@ -227,10 +401,16 @@ export default class extends Controller {
             return;
         }
 
+        this.frame.removeEventListener('turbo:before-frame-render', this.onBeforeRender);
         this.frame.removeEventListener('turbo:frame-load', this.onFrameLoad);
         this.frame.removeEventListener('turbo:frame-missing', this.onFrameMissing);
         this.frame.remove();
         this.frame = null;
+    }
+
+    /** In the apps, but not yet on the pages of online events: there only a pull moves it */
+    movesAsASheet() {
+        return window.isNativeApp === true && !isPageAsBefore();
     }
 
     isSheet() {
@@ -257,7 +437,7 @@ export default class extends Controller {
             return;
         }
 
-        const person = this.currentAnchor();
+        const person = this.standsBeside();
 
         // Gone from the page: the card stays where it is
         if (person === null) {
@@ -298,6 +478,13 @@ export default class extends Controller {
         style.left = `${left}px`;
     }
 
+    // A puzzle's card stands beside its name also when the picture was tapped, so it never moves between the two
+    standsBeside() {
+        const anchor = this.currentAnchor();
+
+        return (this.kind === PUZZLE ? anchor?.closest(ROW)?.querySelector(ROW_NAME) : null) ?? anchor;
+    }
+
     // The popover is position: fixed - it follows the person while the page scrolls
     onScroll() {
         if (this.offset === null || this.scrollFrame !== null || this.currentAnchor() === null) {
@@ -307,7 +494,7 @@ export default class extends Controller {
         this.scrollFrame = requestAnimationFrame(() => {
             this.scrollFrame = null;
 
-            const person = this.currentAnchor();
+            const person = this.standsBeside();
 
             if (this.offset === null || person === null) {
                 return;
@@ -328,11 +515,23 @@ export default class extends Controller {
         this.place();
     }
 
-    onFrameLoad() {
-        // A page that wants no Turbo visit from it still gets none: the ways out of the card load the next page in full
-        if (this.turboIsOff()) {
-            this.dialog.querySelectorAll('a[data-turbo-frame="_top"]').forEach((link) => link.setAttribute('data-turbo', 'false'));
+    /** In the apps the sheet goes from the height of the grey shapes to that of the card, a line more or less, without a jump */
+    onBeforeRender(event) {
+        if (event.target !== this.frame || !this.movesAsASheet() || !this.isSheet()) {
+            return;
         }
+
+        const { render } = event.detail;
+        event.detail.render = (current, next) => {
+            const before = this.dialog.offsetHeight;
+            render(current, next);
+            settleHeight(this.dialog, before);
+        };
+    }
+
+    onFrameLoad() {
+        this.leavesInFull();
+        this.keepTheRowsAddress(this.currentAnchor());
 
         // The loaded card is taller or shorter than the placeholder - keep it inside the viewport
         this.place();
@@ -352,7 +551,7 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.close({ restoreFocus: false });
+        this.close({ restoreFocus: false, slides: false });
 
         if (this.turboIsOff()) {
             window.location.assign(event.detail.response.url);
@@ -360,6 +559,13 @@ export default class extends Controller {
         }
 
         event.detail.visit(event.detail.response);
+    }
+
+    // A page that wants no Turbo visit from it still gets none: the ways out of the card load the next page in full
+    leavesInFull() {
+        if (this.turboIsOff()) {
+            this.dialog.querySelectorAll('a[data-turbo-frame="_top"]').forEach((link) => link.setAttribute('data-turbo', 'false'));
+        }
     }
 
     turboIsOff() {
@@ -378,96 +584,13 @@ export default class extends Controller {
             return;
         }
 
-        // Inside the card - also what its own tap has replaced meanwhile ("Try again") -, or in the members modal the card
-        // opened on top of itself
-        if (event.composedPath().includes(this.dialog) || target.closest('.modal')) {
+        // Inside the card - also what its own tap has replaced meanwhile ("Try again") -, or in the members modal or the big
+        // picture the card opened on top of itself. The viewer is closed already when the tap that closes it comes by here
+        if (event.composedPath().includes(this.dialog) || target.closest(`.modal, ${VIEWER}`)) {
             return;
         }
 
         this.close({ restoreFocus: false });
-    }
-
-    // ---- The sheet follows a finger that pulls it down while its content is at the top ----
-
-    onTouchStart(event) {
-        this.drag = this.isSheet() && event.touches.length === 1 && this.slideTimer === null
-            ? { startX: event.touches[0].clientX, startY: event.touches[0].clientY, y: 0, lastY: 0, lastTime: 0, velocity: 0, moving: false }
-            : null;
-    }
-
-    onTouchMove(event) {
-        const drag = this.drag;
-
-        if (drag === null || event.touches.length !== 1) {
-            return;
-        }
-
-        const y = event.touches[0].clientY;
-
-        if (!drag.moving) {
-            const pull = y - drag.startY;
-
-            // Up, sideways, or the content is not at its top: an ordinary scroll
-            if (pull < 0 || this.dialog.scrollTop > 0 || Math.abs(event.touches[0].clientX - drag.startX) > Math.max(pull, SLOP)) {
-                this.drag = null;
-                return;
-            }
-
-            if (pull < SLOP) {
-                return;
-            }
-
-            drag.moving = true;
-            drag.startY = y;
-            this.dialog.style.transition = 'none';
-        } else if (event.timeStamp > drag.lastTime) {
-            drag.velocity = (y - drag.lastY) / (event.timeStamp - drag.lastTime);
-        }
-
-        event.preventDefault();
-        drag.y = Math.max(0, y - drag.startY);
-        drag.lastY = y;
-        drag.lastTime = event.timeStamp;
-        this.dialog.style.transform = `translateY(${drag.y}px)`;
-    }
-
-    onTouchEnd() {
-        const drag = this.drag;
-        this.drag = null;
-
-        if (drag === null || !drag.moving) {
-            return;
-        }
-
-        const closes = drag.y > CLOSE_DISTANCE || (drag.velocity > FLICK_VELOCITY && drag.y > FLICK_MIN);
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (closes && still) {
-            this.close();
-            return;
-        }
-
-        this.dialog.style.transition = still ? 'none' : `transform ${SLIDE_MS}ms ease-out`;
-        this.dialog.style.transform = closes ? 'translateY(100%)' : '';
-
-        if (closes) {
-            this.slideTimer = setTimeout(() => this.close(), SLIDE_MS);
-        }
-    }
-
-    onTouchCancel() {
-        this.resetDrag();
-    }
-
-    resetDrag() {
-        clearTimeout(this.slideTimer);
-        this.slideTimer = null;
-        this.drag = null;
-
-        if (this.dialog !== null) {
-            this.dialog.style.transition = '';
-            this.dialog.style.transform = '';
-        }
     }
 
     onKeydown(event) {
@@ -475,8 +598,8 @@ export default class extends Controller {
             return;
         }
 
-        // The members modal over the card closes first
-        if (document.querySelector('.modal.show')) {
+        // The members modal or the big picture over the card closes first
+        if (document.querySelector('.modal.show') || document.documentElement.classList.contains('lg-on')) {
             return;
         }
 
@@ -488,6 +611,13 @@ export default class extends Controller {
 
         if (event.key === 'Tab') {
             this.keepFocusInside(event);
+        }
+    }
+
+    // The big picture is closed: back to the one on the card
+    onViewerClosed(event) {
+        if (this.isOpen()) {
+            this.focusOn(event.target.querySelector('a[data-photo-viewer-target="item"]'));
         }
     }
 

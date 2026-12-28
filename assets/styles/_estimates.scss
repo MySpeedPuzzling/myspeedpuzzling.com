@@ -131,6 +131,15 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
     }
 }
 
+// Large letters: a range too long for its line takes two
+.est-line .range-chip {
+    @include large-letters(14.5rem) {
+        flex-shrink: 1;
+        border-radius: .75rem;
+        white-space: normal;
+    }
+}
+
 // --- Puzzle page card ---------------------------------------------------------------------------------------------------
 
 // Our prediction inside the card about the viewer (_puzzle-me.scss)

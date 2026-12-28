@@ -23,6 +23,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
   buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time. A line of facts with dots
   between them = `.facts-line` with a `.facts-dot` at the start of every fact but the first: no dot is left alone where it wraps.
+- **Large letters** (phones up to 200 %): the mixin `large-letters($limit)` (`_mixins.scss`), never an own `@container` in rem: in the apps only words
+  grow, rem and queries stay (`_letter_size.html.twig`, native-chrome.md "Large letters"). Look at 320 px and 200 % in German too.
 - **A colour is typed once, in `_variables.scss`**, used by its job, never a grey: `$card`, `$ink`, `$line`; `$white` = words on coral
   (`HandTypedColourGuardTest`, `docs/design-system/colours-by-job.md`).
 - **Tabs to sister pages = `_tabs.html.twig`** (`DESIGN.md` "The Tabs Rule"), never Bootstrap's `nav-tabs`; in the apps a tab replaces the page.
@@ -159,7 +161,6 @@ address to nobody. Two independent halves:
 - **Our own icons**: `{{ own_icon('wish', 'off', 'me-1') }}` - look `line` (a fact), `off` (soft coral: choose or open) or `on` (red: chosen, yours); a script toggles the one class `own-icon--on` on the `<i>`. One icon = one meaning: take the name from the dictionary in `docs/design-system/icons.md` before you use or draw one
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
-- **Live Components** (`src/Component/`): Server-rendered dynamic components
 - **A page of an older release** whose Live Components cannot re-render (stale checksum, or a signed prop that no longer fits
   after a `LiveProp` type was narrowed) is reloaded by `StaleLiveComponentPageSubscriber`; a repeat within 10 min reaches Sentry.
 - **Every list runs edge to edge on phones** (below 576 px; DESIGN.md "The Edge to Edge Rule"): the mixin
@@ -216,7 +217,6 @@ address to nobody. Two independent halves:
 - **A file input that accepts by extension takes its `accept` from `PlatformDetector::acceptExtensions()`**, never a literal `.xlsx,.csv`: the Android app's picker (Hotwire Native) reads the first entry as a MIME type and opens nothing ("No apps can perform this action", 2026-12-19). MIME types (`image/*`) are fine (`SpreadsheetPickerAcceptTest`).
 - **A members-only lock = `members_only/_glass.html.twig`** (`docs/features/membership-page.md` "How a lock looks"), never a blur, a screenshot or a "Members exclusive" button of your own.
 - **Sharing a page = `_share_link_button.html.twig`** (`share_link_controller.js`; `docs/features/sharing.md`): the apps' share sheet (bridge `share`), a browser's own sheet, else copy + "Link copied". Hand it the page's clean absolute URL (never `?return=`) and a title, never build another share widget; the icon defaults to the platform's (`bi-share` in the Android app). Gate it like the page: nothing for a secret puzzle, a draft / non-public event, a private list. Where each page has it and why: the doc's table
-- **Twig Templates** (`templates/`): Server-side rendered views with reusable partials
 - **The homepage** (`templates/homepage.html.twig`, `_homepage.scss`) shares the apps' guest Home pieces - the cover wall and "Today in the community" partials with a `--web` look, the anonymous `CommunityShowcase` snapshot (in both privacy canaries); design and SEO notes in `docs/features/homepage.md`
 
 ## Performance Optimizations

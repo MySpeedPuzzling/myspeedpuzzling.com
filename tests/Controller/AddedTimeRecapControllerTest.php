@@ -212,6 +212,9 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame(array_values(array_diff($zones, ['pace'])), $bar->filter('.range-bar__zone')->each(static fn ($node): string => preg_match('/range-bar__zone--(wow|great|within|long)/', (string) $node->attr('class'), $match) === 1 ? $match[1] : ''));
         self::assertSame(array_values(array_intersect_key(['wow' => 'Wow', 'great' => 'Great'], array_flip($zones))), array_values(array_filter($bar->filter('.range-bar__zone')->each(static fn ($node): string => $node->text()), static fn (string $name): bool => $name !== '')));
         self::assertSame($shown, $bar->filter('.range-bar__range, .range-bar__limit')->each(static fn ($node): string => $node->text()));
+        // The same words once more as a list, for large letters
+        $words = count($shown) === 3 ? ['Wow, ' . $shown[1], 'Great', $shown[2]] : [];
+        self::assertSame($words, $bar->filter('.range-bar__word')->each(static fn ($node): string => $node->text()));
         self::assertSame('Your time 1:56:40', $bar->filter('.range-bar__flag')->text());
         self::assertSame(!$mint, str_contains((string) $bar->attr('class'), 'range-bar--quiet'));
 

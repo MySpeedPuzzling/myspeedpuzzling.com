@@ -86,6 +86,13 @@ function freshWindow() {
     window.visualViewport = Object.assign(new window.EventTarget(), { width: 390, height: 700, scale: 1 });
     installVirtualClock(clock, [window]);
 
+    // jsdom measures nothing. The failed list's line: its words over "Try again" are two lines, "Loading" is one
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() {
+        const shut = this.closest('.ts-dropdown') && !this.closest('.dropdown-active');
+
+        return this.classList.contains('ts-list-failed') && !shut ? Math.max(this.querySelector('button') ? 84 : 44, parseFloat(this.style.minHeight) || 0) : 0;
+    } });
+
     for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
         Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
     }
@@ -161,6 +168,14 @@ globalThis.fetch = async (url, init = {}) => {
                 return structuredClone(answer.body);
             },
         };
+    }
+
+    // The editions somebody types, where the scenario has `editionAnswers`: {status, delayMs, options, network}
+    if (world.editionAnswers !== null && target.includes('competition-picker/editions')) {
+        const answer = world.editionAnswers.shift() ?? {};
+        if (answer.delayMs) { await delay(answer.delayMs); }
+        if (answer.network) { throw new TypeError('Failed to fetch'); }
+        return { ok: (answer.status ?? 200) === 200, status: answer.status ?? 200, json: async () => ({ options: structuredClone(answer.options ?? []), optgroups: [] }) };
     }
 
     if (target.includes('puzzle-by-brand')) {
@@ -276,24 +291,28 @@ function scannerParts(shared, typed) {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false }) {
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false, noNewNames = false }) {
+    // `noNewNames`: the edit form - its brands are in the page, nothing is added, a search without a hit says so
+    const nothing = 'data-list-nothing-found="Nothing for “%query%”"';
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
-        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
+        <div data-controller="time-form-autocomplete"${noNewNames ? ' data-time-form-autocomplete-allow-new-value="false"' : ''}${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
             ${scan.markup}
             ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
-                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: brandSearch })}"
+                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: !noNewNames, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: !noNewNames, options: embeddedBrands, searchField: brandSearch })}" ${noNewNames ? nothing : ''}
                 data-fetch-url="/en/puzzle-by-brand-autocomplete/"${takesSameBrand ? ' data-takes-same-brand="true"' : ''}
                 ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”" data-brand-use-text="Use brand %brand%"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
-                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, searchField: ['name'] })}"
+                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: !noNewNames, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: !noNewNames, searchField: ['name'] })}" ${noNewNames ? nothing : ''}
+                ${noFailedWords ? '' : 'data-list-failed="Not loaded." data-list-again="Again" data-list-loading="Loading"'}
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                <input type="text" name="puzzle_add_form[puzzleEans][0]">
                 <input type="text" name="puzzle_add_form[puzzleBrandCodes][0]">
                 ${scan.ean}
                 <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
@@ -304,7 +323,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
             <input type="text" name="puzzle_add_form[competition]" value="${competition}"
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: false, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: false, options: embeddedCompetitions.options ?? [], optgroups: embeddedCompetitions.optgroups ?? [], searchField: ['text', 'keywords'] })}"
-                data-competition-options-url="${COMPETITION_LIST_URL}">
+                ${nothing}${noNewNames ? '' : ` data-competition-options-url="${COMPETITION_LIST_URL}"`}>
         </div>
     </form>`;
 }
@@ -536,8 +555,8 @@ async function sharedCodeScenario(item, form, application) {
 }
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
-// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
-// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height}
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {typedEan} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'} | {toAgain: true} (Tab to it)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -561,7 +580,7 @@ async function keysScenario(item, form, application) {
     const rowsOf = (name) => [...tom(name).dropdown_content.querySelectorAll('[data-selectable]:not(.create)')];
     const cursor = () => {
         const active = window.document.activeElement;
-        return ['brand', 'puzzle'].find((name) => active === tom(name).control_input || active === tom(name).control) ?? (active.id || active.tagName);
+        return ['brand', 'puzzle', 'competition'].find((name) => active === tom(name).control_input || active === tom(name).control) ?? (active.id || active.tagName);
     };
     // jsdom calls the page unfocused while the cursor goes from one field to the next, and Tom Select then skips its blur
     window.document.hasFocus = () => true;
@@ -592,9 +611,19 @@ async function keysScenario(item, form, application) {
         if (step.tapRow) { rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
         if (step.into) { tom(step.into).focus(); await wait(20); }
         if (step.keys) { keys(step.keys); }
+        // At once, not key by key: signs the harness's keys stand for something else in
+        if (step.paste) { type(tom(step.in), step.paste); }
         if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
         if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
+        if (step.typedEan) { form.querySelector('input[name*="[puzzleEans]"]').value = step.typedEan; }
         if (step.press) { press(step.press); }
+        if (step.again) {
+            const button = form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button');
+            // As on an iPhone: a press nobody stopped takes the cursor out of its field, and the keyboard closes
+            if (button.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }))) { window.document.activeElement.blur(); }
+            button.click();
+        }
+        if (step.toAgain) { form.querySelector('[data-testid="list-failed"] button').focus(); }
         if (step.leave) { window.document.activeElement.blur(); }
         if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
         await wait(step.wait ?? 20);
@@ -618,6 +647,13 @@ async function keysScenario(item, form, application) {
             enterWaits: tom('puzzle').wrapper.classList.contains('ts-enter-waits'),
             time: form.querySelector('#time').value,
             suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
+            failed: form.querySelector('[data-testid="list-failed"]')?.textContent ?? null,
+            failedInList: tom('puzzle').isOpen ? (tom('puzzle').dropdown.querySelector('.ts-list-failed')?.textContent ?? null) : null,
+            failedHeights: [form.querySelector('[data-testid="list-failed"]'), tom('puzzle').dropdown.querySelector('.ts-list-failed')].map((box) => box?.offsetHeight ?? 0),
+            nothingFound: ['brand', 'puzzle', 'competition'].flatMap((name) => (tom(name).isOpen ? [...tom(name).dropdown_content.querySelectorAll('.no-results')].map((row) => `${name}: ${row.innerHTML}`) : [])),
+            competitionOpen: tom('competition').isOpen,
+            competitionLoading: tom('competition').isOpen && tom('competition').dropdown_content.querySelector('.spinner') !== null,
+            failedLines: form.querySelectorAll('.ts-list-failed').length,
         });
     }
 
@@ -632,7 +668,7 @@ async function scenario(item) {
     freshWindow();
     world.links = [];
     world.realDisconnect = !!item.reconnectAtMs;
-    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.puzzleAnswers = [...(item.puzzleAnswers ?? [])]; world.eanAnswers = [...(item.eanAnswers ?? [])];
+    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.puzzleAnswers = [...(item.puzzleAnswers ?? [])]; world.eanAnswers = [...(item.eanAnswers ?? [])]; world.editionAnswers = item.editionAnswers ? [...item.editionAnswers] : null;
     world.answers = {
         brands: item.brandAnswers ?? [{ status: 200, body: { options: item.brands ?? BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],

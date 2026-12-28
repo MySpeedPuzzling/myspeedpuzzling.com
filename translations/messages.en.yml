@@ -187,10 +187,10 @@ live_refresh:
     status_paused: "Auto-update paused"
     status_idle: "Auto-update paused while you were away"
     retrying: "Update failed, retrying in 1 second|Update failed, retrying in %count% seconds"
-    running: "Updates every minute. Click to pause."
-    paused: "Updates paused. Click to resume."
-    idle: "Updates paused while you were away. Click to resume."
-    failed: "Could not update, trying again shortly. Click to retry now."
+    running: "Updates every minute. Press to pause."
+    paused: "Updates paused. Press to resume."
+    idle: "Updates paused while you were away. Press to resume."
+    failed: "Could not update, trying again shortly. Press to retry now."
 
 round_results:
     meta:
@@ -708,6 +708,7 @@ forms:
     puzzle: "Puzzle"
     puzzle_help: "Choose existing puzzle (search by name, brand code, pieces) or add the new puzzle name when not found."
     puzzle_list_help: "Search by name, brand code or pieces. Not in the list? Type the name and add it as a new puzzle."
+    puzzle_list_failed: "This brand's puzzles could not be loaded."
     brand: "Brand"
     brand_help: "Choose existing brand or enter the new brand name when not found."
     brand_list_help: "Not in the list? Type the name and add it as a new brand."
@@ -1119,6 +1120,7 @@ events_page:
         all_countries: "All countries"
         more_countries: "More countries…"
         guessed: "Guessed from your browser"
+        guessed_app: "Guessed from your phone"
     sheet:
         title: "Countries"
         search_placeholder: "Search countries"
@@ -2459,6 +2461,7 @@ feedback:
     screenshots:
         label: "Screenshots"
         add: "Add screenshot"
+        again: "Please add your screenshots again."
         help: "Up to %max% pictures - a screenshot often says more than words."
         paste_hint: "You can also paste one (Ctrl+V) or drop it here."
         privacy: "Only our team sees them. Screenshots can show personal details, such as your e-mail address - crop them out if you like."
@@ -4247,9 +4250,9 @@ data_deletion:
         <h2>1. Delete your account</h2>
         <ol>
             <li>Sign in and open <a href="%delete_link%">Settings → Delete account</a> (Settings is in the user menu).</li>
-            <li>Want to keep your solving times? Click <strong>Export my data</strong> – once the account is gone, they cannot be recovered.</li>
-            <li>Click <strong>E-mail me the link</strong>. We send it to your account's e-mail address; it is valid for one hour.</li>
-            <li>Open the link, tick <strong>I understand that this is permanent and cannot be undone.</strong> and click <strong>Yes, permanently delete my account</strong>.</li>
+            <li>Want to keep your solving times? Choose <strong>Export my data</strong> – once the account is gone, they cannot be recovered.</li>
+            <li>Choose <strong>E-mail me the link</strong>. We send it to your account's e-mail address; it is valid for one hour.</li>
+            <li>Open the link, tick <strong>I understand that this is permanent and cannot be undone.</strong> and choose <strong>Yes, permanently delete my account</strong>.</li>
         </ol>
         <p>Your account is deleted immediately. There is no waiting period and no way back.</p>
         <h2>2. What gets deleted</h2>
@@ -4271,7 +4274,7 @@ data_deletion:
         <p>We keep them for as long as they are needed for these purposes, or as long as the law requires. The records of your payments (payments, invoices and receipts) are kept by Stripe, which processes our payments on the website, or by Apple or Google for a purchase in the app, for as long as accounting and tax law requires. Our backups are overwritten within 7 days, so the deleted data disappears from them by then too.</p>
         <p>Also: your entries in events that hold official results or that the organisers made stay in the event under the name they were entered with, no longer linked to you; the photos of these entries from online competitions are kept until their time limit ends (30 days for the small photos, 12 months for the others); copies of e-mails we sent you are kept for 90 days from sending; the Official photos you published for an event's organisers belong to the event and stay with it, no longer linked to you. If you bought gift vouchers, the record of that purchase stays, so that the vouchers stay valid. Copies without account names and e-mail addresses that we develop our own models on are deleted after at most 12 months.</p>
         <h2>4. Only disconnect Google, Microsoft, Apple or Facebook</h2>
-        <p>If you want to keep your account and just stop signing in with Google, Microsoft, Apple or Facebook, open <a href="%security_link%">Settings → Sign-in and security</a> and click <strong>Disconnect</strong> next to the provider. The stored link (the identifier from the provider, the e-mail address at the time of connecting, when it was connected and last used, and with Apple the token for revoking our access) is deleted immediately. If it is your only way to sign in, add a password first so you don't lock yourself out.</p>
+        <p>If you want to keep your account and just stop signing in with Google, Microsoft, Apple or Facebook, open <a href="%security_link%">Settings → Sign-in and security</a> and choose <strong>Disconnect</strong> next to the provider. The stored link (the identifier from the provider, the e-mail address at the time of connecting, when it was connected and last used, and with Apple the token for revoking our access) is deleted immediately. If it is your only way to sign in, add a password first so you don't lock yourself out.</p>
         <h2>5. Remove MySpeedPuzzling on the provider's side</h2>
         <p>Disconnecting on our side does not change anything in your Google, Microsoft, Apple or Facebook account. To withdraw our access there too, remove MySpeedPuzzling in the provider's settings:</p>
         <ul>
@@ -5505,7 +5508,7 @@ feature_requests:
     no_comments_yet: "No comments yet."
     no_comments_yet_write: "No comments yet. Write the first one."
     requested_by: "Suggested by"
-    votes: "votes"
+    votes: "{1}vote|[0,Inf[votes"
     yours: "yours"
     edit_button: "Edit"
     edit_title: "Edit Feature Request"
@@ -8350,7 +8353,7 @@ newsletter:
         turned_on: "The monthly news e-mail is on. Thanks!"
     check_inbox:
         headline: "One more step: check your inbox"
-        sent: "Click the link in the e-mail we've just sent you and the newsletter is yours."
+        sent: "Open the link in the e-mail we've just sent you and the newsletter is yours."
         hint: "Nothing there? Give it a minute and look into the spam folder. The link works for %hours% hours."
         cta_homepage: "Explore MySpeedPuzzling"
     confirm:
@@ -8361,7 +8364,7 @@ newsletter:
         cta_homepage: "Explore MySpeedPuzzling"
     signup:
         title: "Almost there"
-        text: "We'll send a confirmation e-mail to this address. Click the link inside and the newsletter is yours."
+        text: "We'll send a confirmation e-mail to this address. Open the link inside and the newsletter is yours."
         email_label: "Your e-mail address"
         send_button: "Send the confirmation e-mail"
         cancel_button: "Cancel"
@@ -9836,8 +9839,8 @@ marketplace_events:
         change: "Change"
         nothing_marked: "Bringing any puzzles?"
         choose_what_you_pack: "Choose what you'll pack"
-        seller_not_going: "Going too? Click “I'm going” and you can bring puzzles from your list."
-        seller_empty_not_going: "Click “I'm going” first, then choose what you'll bring."
+        seller_not_going: "Going too? Choose “I'm going” and you can bring puzzles from your list."
+        seller_empty_not_going: "Choose “I'm going” first, then pick what you'll bring."
         # An event that manages its registration (no "I'm going" there): a free spot, or not (full, waitlisted, not open)
         seller_not_going_register: "Going too? Register and you can bring puzzles from your list."
         seller_not_going_needs_spot: "Once you have a spot at this event, you can bring puzzles from your list."
@@ -9868,8 +9871,8 @@ marketplace_events:
         no_match: "No offer matches your search."
     form:
         field_label: "I'm bringing it to"
-        reminder: "Heading to a puzzle event? Click “I'm going” on its page and you can bring this puzzle along. People there can pick it up from you in person, no shipping."
-        reminder_going: "Going somewhere else too? Click “I'm going” on the event's page and it appears here."
+        reminder: "Heading to a puzzle event? Choose “I'm going” on its page and you can bring this puzzle along. People there can pick it up from you in person, no shipping."
+        reminder_going: "Going somewhere else too? Choose “I'm going” on the event's page and it appears here."
         upcoming_events: "Upcoming events"
     chat:
         prefill: "Hi! Could you bring %puzzle% to %event% (%date%)? I'd love to buy it."
@@ -9888,7 +9891,7 @@ marketplace_events:
         divider: "Not packed yet · these sellers are going, ask them to bring it (%count%)"
     banner:
         seller_title: "Going to a puzzle event? Bring your puzzles along!"
-        seller_text: "Click “I'm going” on the event's page and choose what you'll pack. People there can buy or swap with you in person, and ask you to bring anything else from your list."
+        seller_text: "Choose “I'm going” on the event's page and pick what you'll pack. People there can buy or swap with you in person, and ask you to bring anything else from your list."
         seller_button: "Upcoming events"
         going_title: "You're going to %event% on %date%."
         going_text: "Packing any puzzles? Choose which offers you'll bring, so people see them before the event."
@@ -13569,6 +13572,7 @@ player_timezone:
     help: "Lets MySpeedPuzzling show your times in your own time of day. Only you see it."
     placeholder: "Choose your time zone"
     detected: "Detected from your browser - it is saved once you save your profile."
+    detected_app: "Detected from your phone - it is saved once you save your profile."
     region:
         europe: "Europe"
         america: "Americas"
@@ -14539,7 +14543,7 @@ puzzles_needing_improvement:
         title: "Puzzles needing improvement - help complete the puzzle database"
     intro: "These puzzles are missing something in our database. If you have one of them at home, or find it in a shop, you can fill it in."
     how_title: "How it works"
-    how_it_works: "The list shows puzzles without an EAN - the 13-digit number under the barcode on the box - and puzzles whose picture is too small or blurry. Click \"Suggest a change\", type the EAN or add a sharp photo of the box front, and a moderator will check it. Every approved change earns you karma."
+    how_it_works: "The list shows puzzles without an EAN - the 13-digit number under the barcode on the box - and puzzles whose picture is too small or blurry. Choose \"Suggest a change\", type the EAN or add a sharp photo of the box front, and a moderator will check it. Every approved change earns you karma."
     karma_link: "What is karma?"
     order_explained: "Puzzles nobody has suggested anything for yet come first."
     open_picture: "Open the picture"
@@ -16792,7 +16796,8 @@ unlisted_puzzles:
             brand_help: "A brand we know is used as it is. A brand we do not know is added as a new one and waits for approval too."
     only_you: "Only you see these. They do not count in statistics, charts or rankings until you pair them with a catalogue puzzle."
     we_tell_you: "We tell you when one appears in the catalogue, and you confirm it."
-    empty: "You have no unlisted puzzles. When a puzzle of your spreadsheet is not in the catalogue, you can keep it here."
+    empty: "You have no unlisted puzzles."
+    empty_text: "When a puzzle of your spreadsheet is not in the catalogue, you can keep it here."
     results: "Results: %number%"
     summary:
         puzzles: "Unlisted puzzles: %number%"
@@ -26984,8 +26989,11 @@ puzzle_card:
     solved_times: "solved %count%×"
     no_time_yet: "Solved %count%×, no time yet"
     likely_for_members: "Your likely time, for members"
+    likely_solo: "Likely for you solo"
+    too_little_data: "Not enough data yet"
     fastest_pair: "Fastest pair"
     fastest_team: "Fastest team"
+    open_picture: "Open the picture of %name% full size"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

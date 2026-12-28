@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Component;
 
-use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
+use SpeedPuzzling\Web\Query\GetTimesOnListedPuzzles;
 use SpeedPuzzling\Web\Results\RecentActivityItem;
 use SpeedPuzzling\Web\Results\ResultFact;
+use SpeedPuzzling\Web\Results\TimesOnListedPuzzle;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
+use SpeedPuzzling\Web\Value\Puzzler;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -52,8 +55,8 @@ final class RecentActivity
     /** @var null|array<RecentActivityItem> */
     private null|array $cachedItems = null;
 
-    /** @var null|array<string, int> */
-    private null|array $cachedMyBestTimes = null;
+    /** @var null|array<string, TimesOnListedPuzzle> */
+    private null|array $viewersTimes = null;
 
     /** @var null|array<string, DifficultyTier> */
     private null|array $cachedDifficultyTiers = null;
@@ -63,7 +66,7 @@ final class RecentActivity
     public function __construct(
         readonly private GetRecentActivity $getRecentActivity,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
+        readonly private GetTimesOnListedPuzzles $getTimesOnListedPuzzles,
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
     ) {
     }
@@ -92,22 +95,44 @@ final class RecentActivity
      */
     public function getMyBestTimes(): array
     {
-        if ($this->cachedMyBestTimes !== null) {
-            return $this->cachedMyBestTimes;
-        }
+        return array_filter(
+            array_map(static fn (TimesOnListedPuzzle $times): null|int => $times->bestSolo, $this->viewersTimes()),
+            static fn (null|int $seconds): bool => $seconds !== null,
+        );
+    }
 
-        $profile = $this->retrieveLoggedUserProfile->getProfile();
-
-        if ($profile === null) {
-            return $this->cachedMyBestTimes = [];
-        }
-
-        $puzzleIds = array_values(array_unique(array_map(
-            static fn (RecentActivityItem $item): string => $item->puzzleId,
+    /**
+     * How high the viewer's box on a puzzle's card is (docs/features/puzzle-card.md "What a list says")
+     *
+     * @return array<string, PuzzleCardLines> by puzzle id
+     */
+    public function getCardLines(): array
+    {
+        $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+        $own = array_filter(
             $this->getItems(),
-        )));
+            static fn (RecentActivityItem $item): bool => $viewerId !== null && ($item->players === null ? $item->playerId === $viewerId : Puzzler::listContainsPlayer($item->players, $viewerId)),
+        );
 
-        return $this->cachedMyBestTimes = $this->getPlayerBestSoloTimes->forPuzzles($profile->playerId, $puzzleIds);
+        // One's own profile: every row is one's own, nothing to ask for
+        return $own !== [] && count($own) === count($this->getItems())
+            ? PuzzleCardLines::byPuzzle($own)
+            : array_map(static fn (TimesOnListedPuzzle $times): PuzzleCardLines => $times->cardLines, $this->viewersTimes());
+    }
+
+    /**
+     * The viewer's own times on the listed puzzles, one statement for both
+     *
+     * @return array<string, TimesOnListedPuzzle> by puzzle id
+     */
+    private function viewersTimes(): array
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        return $this->viewersTimes ??= $viewer === null ? [] : $this->getTimesOnListedPuzzles->ofPlayer(
+            $viewer->playerId,
+            array_values(array_unique(array_map(static fn (RecentActivityItem $item): string => $item->puzzleId, $this->getItems()))),
+        );
     }
 
     /**

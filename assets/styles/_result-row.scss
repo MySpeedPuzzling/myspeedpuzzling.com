@@ -24,6 +24,8 @@ $you-edge-in-row: $primary !default;
 .result-rows {
     @include white-card;
     @include row-ground;
+    // Asked by the two storeys at the end of this file
+    @include large-letters-container(puzzle-list);
 }
 
 .result-table {
@@ -446,7 +448,7 @@ $you-edge-in-row: $primary !default;
             display: flex;
             flex-wrap: wrap;
             column-gap: .5rem;
-            height: 1.25rem;
+            height: calc(1.25rem * var(--letters, 1));
             overflow: hidden;
             color: $text-soft;
             line-height: 1.25rem;
@@ -455,7 +457,7 @@ $you-edge-in-row: $primary !default;
             // Holds the line, so even the first of them can wrap out of it
             &::before {
                 content: '';
-                height: 1.25rem;
+                height: calc(1.25rem * var(--letters, 1));
                 margin-right: -.5rem;
             }
         }
@@ -776,5 +778,116 @@ $you-edge-in-row: $primary !default;
         border-block: 1px solid $line;
         border-radius: 0;
         box-shadow: none;
+    }
+}
+
+// Large letters: two storeys, as the rows of puzzles (_puzzle-row.scss). On top the picture and the time - in a feed under who it
+// was - then the name and all other words over the full width, whole. Below 992 px only: a table keeps its columns.
+@media (max-width: $result-row-phone) {
+    .result-rows .result-table .result-row.result-row {
+        @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            .ps-puzzle-name,
+            .ps-puzzle-meta,
+            .ps-members,
+            .result-row-fact,
+            .result-row-later,
+            .ps-tags,
+            .social-fixed {
+                grid-row: auto;
+                grid-column: 1 / -1;
+            }
+
+            .diff-corner-host {
+                grid-row: 1;
+                grid-column: 1;
+                margin-bottom: .5rem;
+            }
+
+            .ps-time-value {
+                grid-row: 1;
+                grid-column: 2;
+                align-self: center;
+                justify-self: end;
+            }
+
+            &.result-row-people {
+                .result-row-who .ps-members {
+                    grid-row: 1;
+                }
+
+                .diff-corner-host,
+                .ps-time-value {
+                    grid-row: 2;
+                }
+            }
+
+            .ps-puzzle-name {
+                -webkit-line-clamp: none;
+            }
+
+            .ps-puzzle-meta {
+                flex-wrap: wrap;
+                white-space: normal;
+            }
+
+            // The day has a line of its own, no dot at its start
+            .result-row-date {
+                flex-basis: 100%;
+                white-space: normal;
+
+                > [aria-hidden] {
+                    display: none;
+                }
+            }
+
+            // One under the other, their names whole
+            .ps-members {
+                grid-auto-flow: row;
+                grid-template-columns: minmax(0, 1fr);
+                gap: .25rem;
+            }
+
+            .lb-player {
+                height: auto;
+                min-height: 24px;
+            }
+
+            .lb-name,
+            .lb-event-name {
+                overflow: visible;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .result-row-more {
+                align-self: start;
+            }
+
+            .lb-event {
+                max-width: 100%;
+            }
+
+            // Applause and comments always have their own line here: no room kept for them beside the facts
+            .ps-tags::after {
+                content: none;
+            }
+        }
+    }
+}
+
+// "Auto-update in 42 seconds" in the gap above the feed (live_refresh.scss): a line of its own under the title
+.live-refresh-anchor .live-refresh-status-above {
+    @include any-large-letters {
+        position: static;
+        display: flex;
+        width: fit-content;
+        height: auto;
+
+        .live-refresh-text {
+            white-space: normal;
+            text-align: left;
+        }
     }
 }

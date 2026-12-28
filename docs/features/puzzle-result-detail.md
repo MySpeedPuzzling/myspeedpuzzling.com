@@ -167,10 +167,13 @@ the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
 - As high as its content, 460 px wide with one attempt, 560 px with several, from `lg` 860 px in two columns: time and
   comments left, chart and attempts right, ⋯ and × in a column of their own.
 - Everything scrolls (`.modal-body`), so a long name costs no height for long. What stays on a phone is one line: the
-  puzzle's name (cut there, and only there), ⋯ and ×. It lies behind the end of the puzzle and sticks, no script.
+  puzzle's name (cut there, and only there), ⋯ and ×. It lies behind the end of the puzzle and sticks, no script. In the apps the window is a sheet with a handle
+  and no ×, ⋯ stands in its place (`docs/design-system/windows.md` "The sheet in the apps").
 - **Back closes it** (`data-modal-history`) without reloading or losing the scroll position - see the hotwire guide
   "Layout and back button".
 - The full page is the same without the window: edge to edge on a phone, a card from 576 px.
+- Large letters (`native-chrome.md`): the place goes on a line of its own under the time; of an attempt the day and the pills have
+  the whole width, the time and the applause the line under them; Share, Edit and Photo stand under each other, Photo with its word.
 
 ## Why it replaced PR #92
 

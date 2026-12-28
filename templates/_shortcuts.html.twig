@@ -1,0 +1,17 @@
+{#
+    The places that belong to a tab, on its first screen (docs/design-system/shortcuts.md): one row under the page's name,
+    icon above the word, that slides sideways and fades at the edge where more is. In the apps, and on the website wherever
+    the computer's top bar, which has these places, does not stand (desk_bar/_words.html.twig). Styles: _shortcuts.scss.
+
+        {{ include('_shortcuts.html.twig', {items: […]}, with_context = false) }}
+
+      items   the most used first; empty ones are left out. Each one: href, icon (own_icon() name or a `bi-…` glyph), label,
+              nofollow (bool, optional)
+-#}
+<nav class="shortcuts{{ is_web() ? ' shortcuts--web' }}" aria-label="{{ 'native_chrome.more.explore'|trans }}" data-controller="scroll-tabs" data-testid="shortcuts">
+    <ul class="shortcuts-row" data-scroll-tabs-target="scroller">
+        {% for item in items|filter(item => item is not empty) %}
+            <li><a href="{{ item.href }}"{{ item.nofollow|default(false) ? ' rel="nofollow"' }}>{{ include('_icon_named.html.twig', {name: item.icon, look: 'off'}, with_context = false) }}<span>{{ item.label }}</span></a></li>
+        {% endfor %}
+    </ul>
+</nav>

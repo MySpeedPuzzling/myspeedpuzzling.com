@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\ComparisonSubject;
 use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\SignedNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -1281,8 +1282,7 @@ readonly final class ComparisonChartsFactory
             return '0';
         }
 
-        // A real minus sign, like a typeset axis
-        return $this->trans('axis.percent', ['%value%' => ($value > 0 ? '+' : '−') . abs($value)]);
+        return $this->trans('axis.percent', ['%value%' => SignedNumber::format($value)]);
     }
 
     /**

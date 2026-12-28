@@ -12,6 +12,7 @@ $times-name: 22px;
 $times-facts: 20px;
 $times-puzzles: 1140px;
 $times-picture: 52px;
+$times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of 390
 
 // Takes `visually-hidden` back
 @mixin times-seen-again {
@@ -386,9 +387,9 @@ $times-picture: 52px;
 // and below. The words stand where they stood
 .times-puzzle-line > .times-puzzle-name:focus-visible {
     @include focus-ring($inside: true);
-    max-width: calc(100% - .75rem + 8px);
+    max-width: calc(100% - var(--times-dot) + 8px);
     margin-right: -4px;
-    margin-left: calc(.75rem - 4px);
+    margin-left: calc(var(--times-dot) - 4px);
     padding: 0 4px;
 }
 
@@ -1318,14 +1319,15 @@ $times-picture: 52px;
 
 // The brand's dot stands in a strip the box above cuts off: not seen where the brand begins a line
 .times-puzzle-line {
+    --times-dot: .75rem;
     display: flex;
     flex-wrap: wrap;
-    margin-left: -.75rem;
+    margin-left: calc(-1 * var(--times-dot));
 
     > * {
         min-width: 0;
         max-width: 100%;
-        padding-left: .75rem;
+        padding-left: var(--times-dot);
     }
 }
 
@@ -1349,7 +1351,7 @@ $times-picture: 52px;
         content: '·';
         position: absolute;
         left: 0;
-        width: .75rem;
+        width: var(--times-dot);
         text-align: center;
     }
 }
@@ -2333,6 +2335,204 @@ $times-picture: 52px;
         // No facts, no buttons: a long name has their room
         &:has(.times-facts:empty):not(:has(.times-do)) > .times-people {
             grid-column-end: fastest;
+        }
+    }
+}
+
+// --- Large letters: two storeys, as the rows of results (_result-row.scss). On top the place and the time, in a list of many
+// puzzles the picture between them; then the names and all other words over the whole width, whole. The rows of a round keep
+// their own look, nothing is cut there
+.times-list .times-row.times-row:not(.times-row-event, .board-row) {
+    @include large-letters($times-two-storeys, times) {
+        display: flex;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: .125rem .5rem;
+        padding: .5rem var(--times-side);
+        background-size: 100% 1px;
+
+        &::before {
+            content: none;
+        }
+
+        > .times-place,
+        .times-picture {
+            position: static;
+            flex: none;
+            order: 0;
+        }
+
+        // As round as at normal letters
+        .lb-rank-podium {
+            width: calc(1.375rem * var(--letters, 1));
+            height: calc(1.375rem * var(--letters, 1));
+        }
+
+        > .times-time {
+            order: 1;
+            margin-left: auto;
+            white-space: normal;
+        }
+
+        > .times-people,
+        > .times-more,
+        .times-puzzle-words {
+            order: 2;
+            flex: 0 0 100%;
+        }
+
+        // `!important` twice: over this sheet's own rows of pairs, teams and puzzles, which say it too. No utility class
+        > .times-people {
+            display: block !important;
+            height: auto;
+        }
+
+        > .times-puzzle,
+        .times-under,
+        .times-pills,
+        .times-rest {
+            display: contents;
+
+            &::before {
+                content: none;
+            }
+        }
+
+        // The day, the facts, the gaps: one after the other, as many in a line as fit. The two signs always at the end on the right
+        > .times-more {
+            order: 3;
+            display: flex !important;
+            flex-flow: row wrap;
+            align-items: center;
+            gap: .125rem .75rem;
+        }
+
+        .times-facts {
+            display: flex;
+            flex-flow: row wrap;
+            align-items: center;
+            gap: .25rem .5rem;
+            max-width: 100%;
+            min-height: 0;
+            padding: 0;
+
+            &::before {
+                content: none;
+            }
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        .times-date,
+        .times-gap,
+        .times-social {
+            margin: 0;
+            font-size: .75rem;
+            line-height: 1.6667;
+            letter-spacing: normal;
+        }
+
+        .times-gap {
+            gap: .3rem;
+        }
+
+        .times-gaps,
+        .times-social {
+            position: static;
+            order: 0;
+            width: auto;
+            max-width: none;
+            height: auto;
+        }
+
+        .times-social {
+            order: 1;
+            margin-left: auto;
+
+            :is(.social-compact, .social-compact-parts, .rx-row, .rx-glyph, .rx-count, .post-action) {
+                height: auto;
+            }
+        }
+
+        // --- Whole names
+        .times-line {
+            flex-flow: row wrap;
+            margin: 0;
+            padding: 0;
+        }
+
+        .lb-player {
+            height: auto;
+            max-width: 100%;
+        }
+
+        .lb-avatar {
+            align-self: center;
+            margin: 0 2px 0 0;
+        }
+
+        .lb-name,
+        .lb-event-name,
+        .result-pill > span {
+            overflow: visible;
+            line-height: 1.35;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .times-puzzle-words {
+            // The room for the ring on both sides
+            flex-basis: calc(100% + 8px);
+            line-height: 1.35;
+        }
+
+        .times-puzzle-line {
+            --times-dot: calc(.75rem * var(--letters, 1));
+        }
+
+        .times-puzzle-name {
+            -webkit-line-clamp: none;
+        }
+
+        // As high as its words
+        .result-pill {
+            max-width: 100%;
+            height: auto;
+            margin: 0;
+            line-height: 1.35;
+        }
+    }
+}
+
+// A board of players: the same, place and number on top
+.times-list .times-row.board-row {
+    @include large-letters($times-two-storeys, times) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .125rem .5rem;
+        padding-block: .5rem;
+        background-size: 100% 1px;
+
+        > .board-who {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+
+        .lb-player {
+            height: auto;
+        }
+
+        .lb-rank-podium {
+            width: calc(1.375rem * var(--letters, 1));
+            height: calc(1.375rem * var(--letters, 1));
+        }
+
+        .lb-name {
+            overflow: visible;
+            line-height: 1.35;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
     }
 }

@@ -106,6 +106,11 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
 - **Picture**: at most 84 px wide and high, its own shape, centred in a box 84 px wide so all names start on one line.
   Small white discs hang over the corners of that box: top left the place in a chart, top right the viewer's own mark,
   bottom right the difficulty (`_difficulty_corner.html.twig`, members only, "not rated yet" included).
+- **Large letters: two storeys** (2026-12-28), every kind of row on this page: on top the picture and what ends the row (heart, ⋯, time,
+  day), under them the name and all other words over the full width, nothing cut. It changes where the list has less than 15 rem
+  (`large-letters`, in the apps by the same measure), never at normal letters. The list is what is measured: a new list of such rows
+  needs the mixin `puzzle-list`, else its rows stay on one storey. The list is a container only while letters are large
+  (`large-letters-container`): in older browsers a container holds the fixed menus inside it.
 - **Small rows** (`.puzzle-row-small`, `small` of `_row_picture`): a list of one's own data to look through (My data on a phone). The
   picture 56 px, at most two lines of the name, no marks (`statuses: null`).
 - **Compact rows** (`puzzle/_row_compact.html.twig` in a `.puzzle-rows-compact`): a list inside a card (Insights, an event's

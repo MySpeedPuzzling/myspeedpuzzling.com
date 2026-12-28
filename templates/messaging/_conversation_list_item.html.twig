@@ -6,13 +6,13 @@
 {%- set conv_rating = (conversation_ratings ?? {})[conversation.conversationId] ?? null -%}
 {%- set has_rating = conv_rating is not null and (conv_rating.myRatingStars is not null or conv_rating.canRate) -%}
 <div id="conversation-{{ conversation.conversationId }}" class="list-group-item list-group-item-action conversation-row {{ conversation.unreadCount > 0 ? 'conversation-unread' : '' }}">
-    <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="stretched-link"{% if is_native_app() and conversation.status.value == 'accepted' %} data-action="conversation-list#readOnTap"{% endif %}></a>
+    <a href="{{ path('conversation_detail', {conversationId: conversation.conversationId}) }}" class="stretched-link" aria-labelledby="conversation-head-{{ conversation.conversationId }} conversation-text-{{ conversation.conversationId }}"{% if is_native_app() and conversation.status.value == 'accepted' %} data-action="conversation-list#readOnTap"{% endif %}></a>
 
     <div class="conversation-row-face">
         {{ include('messaging/_avatar.html.twig', conversation.isOtherPlayerHidden ? {hidden: true} : {player_id: conversation.otherPlayerId, name: conversation.otherPlayerName, avatar: conversation.otherPlayerAvatar, country: conversation.otherPlayerCountry}, with_context = false) }}
     </div>
 
-    <div class="conversation-row-head">
+    <div class="conversation-row-head" id="conversation-head-{{ conversation.conversationId }}">
         <div class="conversation-row-name fw-bold {{ conversation.unreadCount > 0 ? 'text-dark' : '' }}"{% if conversation.unreadCount > 0 and is_native_app() and conversation.status.value == 'accepted' %} data-unread="text-dark"{% endif %}>
             {{ other_player_name }}
         </div>
@@ -31,7 +31,7 @@
         {% endif %}
     </div>
 
-    <div class="conversation-row-text">
+    <div class="conversation-row-text" id="conversation-text-{{ conversation.conversationId }}">
         {% if conversation.puzzleName %}
             <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
                 <span class="text-primary flex-shrink-0" style="font-size: 0.7rem;" title="{{ 'marketplace.title'|trans }}">{{ own_icon('offer', 'line', 'bi') }}</span>

@@ -71,6 +71,7 @@ import { installNativeHandedMessage } from './native_handed_message.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
+import { installNativeSheets } from './native_sheets.js';
 import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
@@ -222,6 +223,8 @@ if (window.isNativeApp) {
     installNativeTabFront(document);
     // One dim behind every window; on the iPhone the strips behind the glass bars dim with it (native_window_strips.js)
     installNativeWindowDim(document);
+    // Windows to look at and forms are sheets with a handle a finger pulls down (native_sheets.js)
+    installNativeSheets(Modal);
     installNativeWindowStrips(window);
 }
 

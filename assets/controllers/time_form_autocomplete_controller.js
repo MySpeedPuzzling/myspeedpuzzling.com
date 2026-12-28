@@ -1,7 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { holdStill } from '../keep_place.js';
+import { hideListFailed, showListFailed } from '../tom_select_list_failed.js';
 import { showListHelp } from '../tom_select_list_help.js';
+import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut } from '../first_wrong_field.js';
@@ -91,6 +94,10 @@ export default class extends Controller {
     _puzzleRequest = 0;
     // The player chose a brand and its puzzles are on their way - {enter: {event, text} | null, late, timer}
     _puzzleWait = null;
+    // The chosen brand's puzzles could not be loaded: "… Try again" (_showPuzzlesFailed())
+    _puzzlesFailed = false;
+    // The brand's puzzles are all in the list: only then "Nothing found" is true (tom_select_nothing_found.js)
+    _puzzlesKnown = false;
     // The brand being set right now was typed by the player (Enter, Tab or leaving the field), not set by a script
     _brandTyped = false;
     // A scan that found several brands put the cursor into Brand, the player has not typed or tapped there since
@@ -191,6 +198,7 @@ export default class extends Controller {
         this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
         this._missGeneration++;
         this._endPuzzleWait();
+        this.element.querySelectorAll('.ts-list-failed').forEach((line) => line.remove());
         window.visualViewport?.removeEventListener('resize', this._onViewportResize);
 
         // A list request still running ends here; a reconnect starts a new one
@@ -235,6 +243,12 @@ export default class extends Controller {
             });
         } else if (event.target === this.puzzleTarget) {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
+            // Asked for again by coming back, as the brands are - only where the failure is said (add and edit form)
+            event.detail?.tomSelect?.on('focus', () => {
+                if (this.puzzleTarget.dataset.listFailed && this._puzzlesFailed && this._puzzleWait === null) {
+                    this._loadPuzzlesAgain();
+                }
+            });
         }
 
         if (event.target !== this.brandTarget || this._brandOptionsUrl === '') {
@@ -416,6 +430,9 @@ export default class extends Controller {
         event.detail.options.onChange = (value) => {
             this.onBrandValueChanged(value);
         };
+
+        // After a scan (_optionsHeldBack) only what fits the code is in the list
+        sayNothingFoundInList(event.detail.options, this.brandTarget, () => (this._brandOptionsUrl === '' || this._brandOptions !== null) && this._optionsHeldBack === null);
 
         if (!this.allowNewValue) {
             return;
@@ -897,6 +914,43 @@ export default class extends Controller {
     }
 
     /**
+     * The list looks the same without the brand's puzzles as with none that fits, and the puzzle would be added a second
+     * time: the failure is said, in the list and under the field. Not once a puzzle is chosen.
+     */
+    _showPuzzlesFailed(busy = false) {
+        const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
+
+        if (!puzzleTom) {
+            return;
+        }
+
+        holdStill(puzzleTom.wrapper, () => {
+            if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
+                showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
+            } else {
+                hideListFailed(puzzleTom);
+            }
+        });
+    }
+
+    _tryPuzzlesAgain() {
+        if (isTouchFirst() || this._cursorIn(this.puzzleTarget)) {
+            // On a phone no keyboard opens for it
+            this._loadPuzzlesAgain();
+        } else {
+            // The cursor does the rest, and the list opens with its loading sign
+            this.puzzleTarget.tomselect.control_input.focus();
+        }
+    }
+
+    _loadPuzzlesAgain() {
+        const loading = this._fetchPuzzlesForPlayer(this.brandTarget.value);
+        this._showPuzzlesFailed(true);
+
+        return loading;
+    }
+
+    /**
      * The wait is over: no loading sign, Enter works at once again. `wait` = only if it is still this one
      */
     _endPuzzleWait(wait = this._puzzleWait) {
@@ -967,8 +1021,11 @@ export default class extends Controller {
             const existing = this._onlyPuzzleNamed(typed, data.results);
 
             if (existing !== null && puzzleTom.options[existing]) {
-                puzzleTom.setValue(existing);
-                puzzleTom.removeOption(typed, true);
+                // The fields of the new puzzle go, above the time somebody may be typing
+                holdStill(puzzleTom.wrapper, () => {
+                    puzzleTom.setValue(existing);
+                    puzzleTom.removeOption(typed, true);
+                });
             }
         }
 
@@ -991,6 +1048,7 @@ export default class extends Controller {
 
         const addNewPuzzleMessage = this.addNewPuzzleMessageValue || 'Add as a new puzzle';
         event.detail.options.render.option_create = (data, escape) => renderCreateOption(addNewPuzzleMessage, data.input, escape);
+        sayNothingFoundInList(event.detail.options, this.puzzleTarget, () => this._puzzlesKnown && this._optionsHeldBack === null);
 
         // Tom Select starts an input without options from a stand-in showing its value as is - the bare id of a puzzle
         // picked before a refused save, until fetchPuzzleOptions() brings the brand's list (seconds on a big brand). The
@@ -1023,6 +1081,9 @@ export default class extends Controller {
         // What is still on its way belongs to the brand before
         this._puzzleRequest++;
         this._endPuzzleWait();
+        this._puzzlesFailed = false;
+        this._puzzlesKnown = false;
+        this._showPuzzlesFailed();
 
         // Another brand chosen: a suggestion for the one before is moot
         this._removeBrandSuggestion();
@@ -1070,6 +1131,8 @@ export default class extends Controller {
     }
 
     onPuzzleValueChanged(value) {
+        this._showPuzzlesFailed(this._puzzleWait !== null);
+
         if (value) {
             this._clearPuzzleRequiredError();
 
@@ -1128,6 +1191,7 @@ export default class extends Controller {
             url.searchParams.set('brand', brandValue);
 
             const request = ++this._puzzleRequest;
+            this._puzzlesKnown = false;
             const isLatest = () => request === this._puzzleRequest && this.brandTarget.value === brandValue;
 
             // Store the promise so it can be awaited by barcode scan handler
@@ -1136,6 +1200,9 @@ export default class extends Controller {
                     if (!isLatest()) {
                         return null;
                     }
+
+                    this._puzzlesFailed = !response.ok && response.status !== 404;
+                    this._puzzlesKnown = !this._puzzlesFailed;
 
                     if (response.status === 404) {
                         this.onNewBrandCreated();
@@ -1152,9 +1219,11 @@ export default class extends Controller {
                     return response.json();
                 })
                 .then(data => {
-                    if (data && !isLatest()) {
+                    if (!isLatest()) {
                         return null;
                     }
+
+                    this._showPuzzlesFailed();
 
                     if (data && wait) {
                         this._takePuzzles(this.withOwnPuzzle(data, brandValue), wait);
@@ -1185,7 +1254,9 @@ export default class extends Controller {
                     console.error('There has been a problem with your fetch operation:', error);
 
                     if (isLatest()) {
+                        this._puzzlesFailed = true;
                         this._restoreTypedPuzzle();
+                        this._showPuzzlesFailed();
                     }
                 })
                 .finally(() => {
@@ -1272,6 +1343,7 @@ export default class extends Controller {
         this._removeBrandSuggestion();
 
         this.enablePuzzleField();
+        this._puzzlesKnown = false;
         puzzleTom.clear(true);
         puzzleTom.clearOptions();
         puzzleTom.addOption(option);
@@ -1293,6 +1365,7 @@ export default class extends Controller {
                 .then((data) => {
                     if (data && this.brandTarget.value === brand) {
                         puzzleTom.addOptions(data.results);
+                        this._puzzlesKnown = true;
                         this._fitListToSharedCode();
                         puzzleTom.refreshOptions(puzzleTom.isOpen);
                     }

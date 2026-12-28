@@ -41,6 +41,7 @@ final class FloatingMessageTest extends KernelTestCase
         self::assertSame('Tom & <b>Jerry</b>', $message->filter('[data-floating-message-text]')->text());
         self::assertCount(1, $message->filter('.floating-message-icon'));
         self::assertCount(0, $message->filter('[data-floating-message-action]'));
+        self::assertSame('Close', $message->filter('button.floating-message-close')->attr('aria-label'));
     }
 
     public function testATypeWrittenInATemplateIsKnown(): void
@@ -67,15 +68,19 @@ final class FloatingMessageTest extends KernelTestCase
         self::assertCount(1, $link);
         self::assertSame('Open', $link->text());
         self::assertSame('modal-frame', $link->attr('data-turbo-frame'));
+        self::assertCount(1, $link->closest('.floating-message')?->filter('[data-floating-message-action] + .floating-message-close') ?? [], 'The × comes after the action');
     }
 
     public function testItStaysLongEnoughAndOneAtATime(): void
     {
         $kinds = implode('', array_map(fn (string $type): string => $this->message(['message' => '', 'type' => $type])->outerHtml(), ['success', 'info', 'danger']));
 
+        $page = (string) file_get_contents(__DIR__ . '/../templates/base.html.twig');
+        self::assertSame(1, preg_match('~id="toast-container"[^>]*? data-action="([^"]+)"~', $page, $actions));
+
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-        $process = new Process([$node, __DIR__ . '/floating-message-harness.mjs']);
+        $process = new Process([$node, __DIR__ . '/floating-message-harness.mjs', $actions[1]]);
         $process->setInput($kinds);
         $process->mustRun();
 
@@ -98,6 +103,10 @@ final class FloatingMessageTest extends KernelTestCase
             'swiped' => [],
             'pressed' => ['done: Saved'],
             'afterPress' => 6250,
+            // Without an action, with one, its ×, words marked, the × on one without an action,
+            // on a page of an online event
+            'tapped' => [[], ['done: Moved'], [], ['done: Saved'], [], ['done: Saved']],
+            'focusAfter' => ['field', 0, 'first', 0],
             'longer' => [10250, 10250],
             'withPage' => [[], ['done: Saved'], ['done: Not moved']],
             'newer' => ['done: second'],

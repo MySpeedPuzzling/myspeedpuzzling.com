@@ -172,12 +172,16 @@ final class KeptRowsTest extends WebTestCase
         $all = $this->listOf('PlayerSolvedPuzzles', $this->client->request('GET', $url));
         self::assertNull($all->attr('data-kept-rows'));
 
+        // The browser says its address and gets the new one
+        $this->client->setServerParameter('HTTP_X_LIVE_URL', $url);
         $filtered = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, updated: ['collection' => PlayerSolvedPuzzles::COLLECTION_NONE]));
+        $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
         $kept = (string) $filtered->attr('data-kept-rows');
         $uncollected = $puzzles($filtered);
         self::assertGreaterThan(0, count($uncollected));
         self::assertLessThan(count($puzzles($all)), count($uncollected));
-        self::assertStringNotContainsString('none', (string) $this->client->getResponse()->headers->get('X-Live-Url'), 'Not in the address');
+        self::assertStringContainsString('sort=newest', $address, 'The other filters are in it');
+        self::assertStringNotContainsString('none', $address, 'Not in the address');
 
         $back = $this->listOf('PlayerSolvedPuzzles', $this->back($url, $kept));
         self::assertSame($uncollected, $puzzles($back));
@@ -202,6 +206,9 @@ final class KeptRowsTest extends WebTestCase
         $chip = $this->browserLiveRequest($this->client, $all, 'openOwnFields')->filter('[data-testid="profile-own-field"][data-field="' . $acquired . '"] [data-testid="profile-own-chip"]')->first();
         self::assertSame('Bought', trim($chip->text()));
         $own = $this->listOf('PlayerSolvedPuzzles', $this->browserLiveRequest($this->client, $all, 'toggleOwn', args: ['field' => $acquired, 'token' => (string) $chip->attr('data-live-token-param')]));
+        $address = (string) $this->client->getResponse()->headers->get('X-Live-Url');
+        self::assertStringContainsString('sort=newest', $address);
+        self::assertStringNotContainsString($acquired, $address, 'Not in the address');
         $keptOwn = (string) $own->attr('data-kept-rows');
         self::assertCount(1, $puzzles($own));
         self::assertSame($puzzles($own), $puzzles($this->listOf('PlayerSolvedPuzzles', $this->back($url, $keptOwn))));

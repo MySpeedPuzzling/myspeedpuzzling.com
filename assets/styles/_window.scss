@@ -40,6 +40,16 @@
     }
 }
 
+// In the apps: a sheet at most this share of what is to be seen, of the part above the keyboard too
+// (native_keyboard_fields_controller.js says how much that is). In the iPhone app `vh` counts the part behind its glass bars as
+// well, a fifth of the screen: a tall sheet stood with its handle or its × behind the top bar. Where nothing says it, the
+// box of the page, which ends there too
+@mixin app-sheet-height($share) {
+    .native-app & {
+        max-height: calc(var(--native-viewport-height, 100%) * #{$share});
+    }
+}
+
 .modal {
     --window-corner: #{$window-radius};
     // One written into a form sits in a .row, whose children get side padding

@@ -328,7 +328,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
 - **The problem:** the picker found nothing and offered "Add as a new puzzle": the easy way to a second Mr Bean.
 - **Why this one:** ours, one rule for both searches: punctuation never decides whether a puzzle is found.
-- **Turned down:** one letter with a dot ("c."): it would list half the brand.
+- **Turned down:** single letters ("c.", "a-z"): they would list half the brand.
 
 ### The event list while you type (27 December, being built)
 

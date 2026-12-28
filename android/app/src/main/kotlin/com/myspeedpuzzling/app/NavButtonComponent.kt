@@ -541,7 +541,7 @@ object NavButtons {
 
     /** One toolbar action, the page's or a pre-filled one: icon (it carries its colours), description, always shown */
     fun addAction(toolbar: androidx.appcompat.widget.Toolbar, index: Int, button: Button, onTap: () -> Unit): MenuItem =
-        toolbar.menu.add(Menu.NONE, MENU_ID_BASE + index, index, button.title).apply {
+        toolbar.menu.add(Menu.NONE, MENU_ID_BASE + index, index, Palette.barWords(toolbar.context, button.title)).apply {
             iconFor(button.androidImage)?.let { icon = androidx.core.content.ContextCompat.getDrawable(Palette.host(toolbar.context), it) }
             contentDescription = button.title
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)

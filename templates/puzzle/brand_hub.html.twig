@@ -84,7 +84,7 @@
 {% endblock %}
 
 {% block content %}
-    <div class="d-flex flex-wrap align-items-baseline justify-content-between column-gap-3">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between" style="column-gap: 1rem;">
         {{ include('_breadcrumb.html.twig', {items: is_first_page
             ? [
                 {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},

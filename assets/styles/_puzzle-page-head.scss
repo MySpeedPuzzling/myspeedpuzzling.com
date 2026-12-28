@@ -240,6 +240,28 @@ $puzzle-head-gap: .75rem;
     display: contents;
 }
 
+// Large letters: the circles under each other, the word beside its own, for the puzzle page and the puzzle's card (_puzzle-card.scss)
+@mixin switches-as-lines {
+    .puzzle-status-toggle {
+        @include card-button-line;
+
+        &:not(.is-nothing) {
+            color: $ink;
+        }
+    }
+
+    .puzzle-status-toggle-disc {
+        flex: none;
+    }
+
+    .puzzle-status-toggle-word {
+        font-size: inherit;
+        letter-spacing: normal;
+        overflow-wrap: break-word;
+        text-wrap: wrap;
+    }
+}
+
 // Solved · wishlist · collection · sell or lend: a circle over its word (components/PuzzleStatusToggles.html.twig). A long word
 // takes two lines, the circles stay in line
 .puzzle-status-toggles {
@@ -248,6 +270,26 @@ $puzzle-head-gap: .75rem;
     align-items: start;
     gap: .25rem;
     margin: .5rem 0 .125rem;
+
+    @include large-letters-container(puzzle-switches);
+
+    // It asks for its own width, so its places take the whole line, not it another shape
+    > .puzzle-status-toggle-cell {
+        @include large-letters($card-large-letters-buttons, puzzle-switches) {
+            @include switches-as-lines;
+
+            grid-column: 1 / -1;
+
+            &:not(:first-child) {
+                border-top: 1px solid $line;
+            }
+
+            // "Not solved" leads to the form on a page of its own, the others change or open in place
+            .puzzle-status-toggle[data-turbo-frame='_top']::after {
+                @include card-button-chevron;
+            }
+        }
+    }
 }
 
 .puzzle-status-toggle-cell {

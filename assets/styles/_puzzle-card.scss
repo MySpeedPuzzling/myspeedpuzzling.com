@@ -360,26 +360,9 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     @include large-letters($card-large-letters-buttons) {
+        @include switches-as-lines;
+
         display: block;
-
-        .puzzle-status-toggle {
-            @include card-button-line;
-
-            &:not(.is-nothing) {
-                color: $ink;
-            }
-        }
-
-        .puzzle-status-toggle-disc {
-            flex: none;
-        }
-
-        .puzzle-status-toggle-word {
-            font-size: inherit;
-            letter-spacing: normal;
-            overflow-wrap: break-word;
-            text-wrap: wrap;
-        }
 
         > .puzzle-status-toggle,
         .puzzle-card-switches > * + * {

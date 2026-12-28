@@ -222,7 +222,16 @@ $rc-indent: 36px;
 
 // The composer: in-flow, the last element of the thread (never position: fixed - D-one-surface)
 .rc-composer {
+    @include large-letters-container(comment);
+
     margin-top: .875rem;
+
+    // "Ajouter un commentaire…" takes two lines there, and an empty field does not grow by itself
+    .rc-field {
+        @include large-letters(15.5rem, comment) {
+            min-height: calc(2 * 1.4 * .9375rem * var(--letters, 1) + 1rem);
+        }
+    }
 }
 
 .rc-field {

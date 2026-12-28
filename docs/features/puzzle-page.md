@@ -115,7 +115,7 @@ guest gets no filters. Without a membership the chart is a low locked card.
 
 `PuzzleStatusToggles` (component + template): solved, wishlist, collection, sell or lend. A circle over its word, off grey, on
 white with a coral edge. Signed-in people only (a guest's page is shared), not on a secret puzzle (every tap would be
-refused).
+refused). Large letters: the four stand under each other, the word beside its circle, as on the puzzle's card.
 
 - **Solved** is a link: "Solved 3×" jumps to the own times (`#my-times`, else the times), "Not solved" opens the add form.
   The number is the XP one (`countPlayerSolvesOfPuzzle()`), read once for both; a result that waits for its check says

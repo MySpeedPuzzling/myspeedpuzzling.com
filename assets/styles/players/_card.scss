@@ -362,6 +362,10 @@ $card-large-letters: 15.5rem;
             padding-right: .75rem;
         }
 
+        dt {
+            margin-bottom: 0;
+        }
+
         // Under its word, where both do not fit in one line, it stays on the right
         .numbers__value {
             margin-left: auto;
@@ -571,6 +575,13 @@ $card-large-letters: 15.5rem;
         flex: 0 0 44px;
         padding: 0;
         font-size: 20px;
+    }
+
+    // Large letters: "Vergleichen" and its icon need the room beside them
+    @include large-letters($card-large-letters) {
+        .players-card-action:not(.players-card-action-icon) {
+            padding-inline: .375rem;
+        }
     }
 }
 

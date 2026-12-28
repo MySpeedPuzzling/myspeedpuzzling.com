@@ -1014,6 +1014,8 @@ every modal and sheet on the site and in the apps and unify:
   Android signal `DeadScroll` added (needs a new build)
 - [ ] After the web fix deploys: ask the two testers whether the page still freezes; after the next Android build, look
   for `Page does not scroll` in Sentry `android` (a report means another lock: its tags say page-made or shell-made)
+- [ ] With the next Android change: `DeadScroll.kt` still asks for the class `ev-sheet-open`, which no page has any more
+  (that window is an ordinary `.modal`): the line can go
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -1376,6 +1378,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
 - [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
+- [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
+      list says "Show all" - the same word here, in all six languages
 
 ## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
 - [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know

@@ -46,7 +46,7 @@ export const GENERATION = 'data-msp-generation';
 export const VIEWER = 'data-msp-viewer';
 export const RESTORED = 'data-msp-snapshot';
 
-export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show, .players-card-layer:not([hidden])';
+export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show, .players-card-layer:not([hidden]), .multiscan-sheet:not(.d-none), .ev-menu-layer:not([hidden])';
 export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
 // A flatpickr showing the day in a second input or the device's own picker (its field hidden either way): the copy
 // would get a third one - such a page is not kept (the Times boards' members' own dates: their page is not kept then)

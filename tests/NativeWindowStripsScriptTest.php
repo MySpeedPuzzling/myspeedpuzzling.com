@@ -49,6 +49,16 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertSame(['raised' => true, 'top' => 'rgb(64, 64, 64)', 'count' => 2, 'after' => 0], $topLayer, 'A list opened over a <dialog>: the boxes have to be shown after it to lie above it');
     }
 
+    public function testAnAppThatDarkensItsBarsGetsNoStrips(): void
+    {
+        self::assertSame([['strips' => 0, 'moving' => false]], $this->scenarios(['appCovers']));
+        self::assertStringContainsString(
+            "html.native-cover:not(.dim-as-before, .lg-on) :is(body, dialog.modal) > .bottom-edge {\n    display: none;",
+            (string) file_get_contents(__DIR__ . '/../assets/styles/_window.scss'),
+            'But the pages of online events and a photo at its full size keep theirs',
+        );
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

@@ -58,6 +58,26 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertSame([], $missing, 'A sheet from the bottom without `@include sheet-behind-the-menu(\'<selector of the open sheet>\')`: behind the iPhone app\'s menu it ends in a grey strip');
     }
 
+    /** One list for both: the strip behind the menu, and what an app that darkens its bars itself counts as a card */
+    public function testTheAppsHearOfTheSameSheets(): void
+    {
+        $styled = [];
+
+        foreach (new Finder()->files()->in(self::ROOT . '/assets/styles')->name('*.scss') as $file) {
+            preg_match_all("/@include sheet-behind-the-menu\('([^']+)'\)/", $file->getContents(), $found);
+            array_push($styled, ...$found[1]);
+        }
+
+        $script = (string) file_get_contents(self::ROOT . '/assets/native_cover.js');
+        self::assertSame(1, preg_match('/^export const CARDS = \[(.*?)^\];/ms', $script, $cards));
+        preg_match_all("/open: '([^']+)'/", $cards[1], $told);
+
+        self::assertEqualsCanonicalizing($styled, $told[1], 'CARDS in assets/native_cover.js: the sheets of `sheet-behind-the-menu`, word for word, or the app\'s bottom bar lies over the new one');
+        // The one with a width of its own
+        self::assertStringContainsString("@media (max-width: 767.98px) {\n    @include sheet-behind-the-menu('.multiscan-sheet:not(.d-none)');", (string) file_get_contents(self::ROOT . '/assets/styles/_multiscan.scss'));
+        self::assertStringContainsString("{ open: '.multiscan-sheet:not(.d-none)', upTo: '767.98px' }", $cards[1]);
+    }
+
     public function testSomethingDarkOverTheWholeScreenIsNeverOverAWhiteStrip(): void
     {
         $dark = [];

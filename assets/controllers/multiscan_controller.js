@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { say } from '../floating_message.js';
 import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
+import { COVER_CHANGED } from '../native_cover.js';
 import { sheetDelta } from '../native_keyboard_keep.js';
 import { createNotice } from '../notice.js';
 import { PhotoUpload, reportPhotoUpload } from '../photo_upload.js';
@@ -317,6 +318,7 @@ export default class extends Controller {
         const name = tray.getAttribute('data-multiscan-notice-name') || '';
         const rowKey = tray.getAttribute('data-multiscan-notice-row') || '';
         const sheetOpen = tray.getAttribute('data-multiscan-sheet-open') === '1';
+        document.dispatchEvent(new CustomEvent(COVER_CHANGED));
 
         if (sheetOpen) {
             this.scannerPause();

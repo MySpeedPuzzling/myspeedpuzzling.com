@@ -64,7 +64,8 @@ behind ⋯, a player's card, the scanner's sheets) says in its own file when it 
 @include sheet-behind-the-menu('.players-card-layer.is-sheet:not([hidden])');
 ```
 
-Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it. How it
+Then the strip behind the iPhone app's glass menu is white with it. `BottomSheetEdgeTest` fails for a new sheet without it, and
+until the same words stand in `CARDS` of `assets/native_cover.js`: an app that takes its bottom bar away under a card reads them. How it
 works: `docs/features/mobile-apps/native-chrome.md` "Glass tab bar". It reaches no `<dialog>`: the browser puts that above
 everything, so a sheet from the bottom is better no `<dialog>`. Where it has to be one (a window over a form or over another
 window: the add form's "My fields"), `<dialog class="modal">` with `.modal-dialog` > `.modal-content` inside is the same window as

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if is_android() %} platform-android{% endif %}{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
+<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if is_android() %} platform-android{% endif %}{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}{% if native_bridge_component('bars') %} native-cover{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
@@ -644,9 +644,10 @@
             {% if native_bridge_component('button') and currentRoute != 'native_search' %}
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}
-            {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js) #}
+            {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js).
+               `bars`: the app darkens its own bars while a window is open, <html> has the class `native-cover` #}
             {% if native_bridge_component('overlay') %}
-                <div hidden data-controller="native-overlay"></div>
+                <div hidden data-controller="native-overlay"{% if native_bridge_component('bars') %} data-native-overlay-cover-value="true"{% endif %}></div>
             {% endif %}
             {# link-menu: a long press on a link opens the shell's menu - Open, Share, Copy link (native-chrome.md "Link menu").
                iOS asks WebKit itself (its context menu, no page script); Android hears the page's contextmenu event #}

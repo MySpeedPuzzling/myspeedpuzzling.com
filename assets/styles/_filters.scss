@@ -641,6 +641,16 @@
         transition: none;
     }
 
+    // The app's bottom bar goes away under it (native_cover.js): the sheet itself keeps clear of the phone's own strip, with
+    // a foot or without
+    html.native-cover:not(.native-keyboard-up) & {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    html.native-cover & .filter-sheet-foot {
+        padding-bottom: 1rem;
+    }
+
     // A picker's list opens under it: with the room there from the start the sheet does not grow under the finger
     // In a form a line can hold a switch and a number instead, with nothing to open under them
     &.is-one-part:not(.filter-sheet--form) .filter-sheet-body:has(.filter-part--line.is-only),

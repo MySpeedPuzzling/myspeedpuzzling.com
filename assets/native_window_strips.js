@@ -9,8 +9,10 @@
  * popover, which lies above every window, <dialog> and list; a new child of <body> in every frame made the browser go through all `:has()` rules of the page (16 times the cost, measured).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
- * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
+ * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top. An app that darkens its bars
+ * itself (`html.native-cover`) needs none of it.
  */
+import { APP_COVERS_BARS } from './native_cover.js';
 import { DIM_AS_BEFORE } from './native_window_dim.js';
 
 export const STRIPS = 'window-strips';
@@ -71,7 +73,7 @@ export function over(under, [red, green, blue, alpha], opacity = 1) {
 export const paintsStrips = (win = window) => win.nativePlatform === 'ios' && win.CSS?.supports?.('anchor-name', '--strip') === true;
 
 export function installNativeWindowStrips(win = window) {
-    if (!paintsStrips(win)) {
+    if (!paintsStrips(win) || win.document.documentElement.classList.contains(APP_COVERS_BARS)) {
         return null;
     }
 

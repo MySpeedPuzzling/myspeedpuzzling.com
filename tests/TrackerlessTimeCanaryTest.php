@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Entity\EventImportedResult;
 use SpeedPuzzling\Web\Value\SearchText;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
+use SpeedPuzzling\Web\Events\PuzzleSolved;
 use SpeedPuzzling\Web\Message\BackfillSolvingTimePredictions;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\Message\RenamePuzzlingTeam;
 use SpeedPuzzling\Web\Message\DetectSuspiciousTimes;
 use SpeedPuzzling\Web\Message\SnapshotPlayerInsights;
+use SpeedPuzzling\Web\MessageHandler\RecalculatePuzzleStatisticsOnSolvingTimeChange;
 use SpeedPuzzling\Web\Message\ReleaseEventResultSlot;
 use SpeedPuzzling\Web\Query\GetFastestGroups;
 use SpeedPuzzling\Web\Query\GetFastestPairs;
@@ -293,6 +295,48 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
 
         $detail = $this->page('/en/result/' . $pals->id->toString());
         self::assertStringContainsString(self::PALS, $detail);
+    }
+
+    /**
+     * The puzzle's card (docs/features/puzzle-card.md): the imported teams count among the solves, their times are nobody's own
+     * and no team is named. Whoever claimed a spot sees the time as their team's best - the unclaimed rest is no name
+     */
+    public function testThePuzzlesCardCountsThemAndGivesTheTimeToItsClaimerOnly(): void
+    {
+        $claimer = PlayerFixture::PLAYER_WITH_FAVORITES;
+        $puzzle = $this->seedPuzzle(1000, 'Card canary', $this->seedManufacturer('Card canary brand'));
+        $round = $this->seedTrackerlessEvent($puzzle);
+        $pals = $this->seedTrackerlessTime($round, $puzzle, self::PALS, 3600);
+        $this->seedTrackerlessTime($round, $puzzle, self::CREW, 3000);
+        self::getContainer()->get(RecalculatePuzzleStatisticsOnSolvingTimeChange::class)(new PuzzleSolved($pals->id, Uuid::fromString($puzzle)));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $solved = function () use ($puzzle): string {
+            $card = $this->browser->request('GET', '/en/puzzle-card/' . $puzzle, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']);
+            self::assertResponseIsSuccessful();
+
+            return trim($card->filter('.puzzle-card-numbers dd')->last()->text());
+        };
+        $box = fn (): Crawler => $this->browser->getCrawler()->filter('.puzzle-card-box');
+
+        TestingLogin::asPlayer($this->browser, $claimer);
+        self::assertSame('2×', $solved(), 'Two imported teams are two solves.');
+        self::assertStringContainsString('Not solved yet', $box()->text(), 'An imported time is nobody\'s own before it is claimed.');
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ClaimEventResultSlot($pals->id->toString(), $claimer));
+
+        $solved();
+        self::assertSame('team_best', $box()->attr('data-lead'));
+        self::assertSame('01:00:00', trim($box()->filter('.puzzle-card-box-time')->text()));
+        self::assertSame('solved 1×', mb_strtolower(trim($box()->filter('.puzzle-card-box-with')->text())), 'Nobody has a name yet: none is made up for them.');
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::PALS, $content);
+        self::assertStringNotContainsString(self::CREW, $content);
+        self::assertStringNotContainsString(TeamComposition::ANONYMOUS_PREFIX, $content);
+
+        // A second one claimed: named, the two others counted
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ClaimEventResultSlot($pals->id->toString(), PlayerFixture::PLAYER_WITH_STRIPE));
+        $solved();
+        self::assertSame('with ' . PlayerFixture::PLAYER_WITH_STRIPE_NAME . ' +2 · solved 1×', preg_replace('/[\s\x{A0}]+/u', ' ', trim($box()->filter('.puzzle-card-box-with')->text())));
     }
 
     /**

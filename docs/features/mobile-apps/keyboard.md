@@ -318,9 +318,15 @@ web modal with a field low enough was affected, not only this one.
 
 iOS reports the new size as the keyboard starts to move, so sheet and keyboard rise together (video, frame by frame).
 
-**Tried and dropped - do not add again:** scrolling the page back when iOS pans it (the chat does that). Here it fights
+**Tried and dropped - do not add again:** scrolling the page back while the keyboard is up (the chat does that). Here it fights
 iOS's own animated scroll: the sheet swung by up to 144 px instead of 17. With real key taps nothing pans at all;
 XCUITest's `typeText` hides and shows the keyboard and so made the pan up.
+
+**The page behind** (2026-12-28). iOS moves the page behind a sheet up when the field sits low, and leaves it there: after
+"Pieces" in the scanner's "Puzzle not found" the page stood 127 to 208 px further down, the camera's picture mostly out of
+view while people go on scanning (simulator, iOS 27.2; only when the page is long enough to scroll). The place is
+remembered with the first cursor in the sheet (`rememberPageBehind()`) and put back when the keyboard is gone, never
+before (the paragraph above). A page somebody else moved meanwhile stays: the scanner scrolls to the row of a new puzzle.
 
 **WebKit paints nothing `position: fixed` below the layout viewport**, which is where the keyboard is after a full pan
 (a field at the end of a long sheet, 313 px): the white strip is therefore placed on the page (`position: absolute`).

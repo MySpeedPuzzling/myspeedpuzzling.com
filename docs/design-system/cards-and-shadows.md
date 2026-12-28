@@ -14,7 +14,7 @@ The rules: "The One Box Rule", "The Lift Rule". Why: [decisions](decisions/icons
   (`.ev-rail`, `.hf-rail`)
 - Thin grey lines only between its own parts (`.card-header`, `.card-footer`, a list inside)
 - A list that stands on its own is one card with lines between its rows: `class="card list-group list-group-flush"`
-- Help inside a card or a form is a grey tile: `class="grey-tile"` (`$gray-200`, 10 px corners, flat)
+- Help inside a card or a form is a grey tile: `class="grey-tile"` (`$fill`, 10 px corners, flat)
 - Things that belong together and an example are grey tiles too, never one inside another. One thing and a plain explanation have no box
   and no indent
 - No coloured frames and no tinted ground on a card; `CardFrameGuardTest` holds the exceptions with their reason

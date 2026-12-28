@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every colour the app paints itself, as names the theme fills in (docs/features/mobile-apps/dark-mode.md). Drawables, layouts
+     and the code (Palette.kt) ask for a name, so a second look is a second list of values here and nothing else. The names are the
+     design's (dark blue, Jan 2026-12-27). Until then: light only.
+     Never as values-night or drawable-night: those follow the phone, not the app's look, and paint dark bars around a light page.
+     Not here: the widgets (widget_colors.xml, they follow the phone), the icon's long-press menu (the launcher draws it) and
+     msp_primary for what the system draws outside the app's theme (notifications). -->
+<resources>
+    <attr name="mspPage" format="color" />
+    <attr name="mspInk" format="color" />
+    <attr name="mspQuiet" format="color" />
+    <attr name="mspLine" format="color" />
+    <attr name="mspCoral" format="color" />
+    <attr name="mspOnCoral" format="color" />
+    <attr name="mspBarTint" format="color" />
+    <attr name="mspBarIcon" format="color" />
+    <attr name="mspBarLift" format="color" />
+    <attr name="mspBadge" format="color" />
+    <attr name="mspTabIdle" format="color" />
+    <attr name="mspTabSelected" format="color" />
+    <attr name="mspTabSelectedName" format="color" />
+    <attr name="mspTabTile" format="color" />
+    <attr name="mspTabRipple" format="color" />
+    <attr name="mspSearchField" format="color" />
+    <attr name="mspSearchHint" format="color" />
+
+    <style name="MspPalette" parent="Theme.Material3.Light.NoActionBar">
+        <!-- The page's ground, and with it the bars' -->
+        <item name="mspPage">#FFFFFF</item>
+        <!-- $gray-900 -->
+        <item name="mspInk">#2B3445</item>
+        <!-- The site's secondary text grey -->
+        <item name="mspQuiet">#7D879C</item>
+        <item name="mspLine">#E3E9EF</item>
+        <!-- Brand red of the site ($primary in assets/styles/_variables.scss) -->
+        <item name="mspCoral">#FE696A</item>
+        <item name="mspOnCoral">#FFFFFF</item>
+        <!-- Words and signs in coral, on the page and in the bars -->
+        <item name="mspBarTint">#FE696A</item>
+        <item name="mspBarIcon">#4B566B</item>
+        <!-- $gray-200: the top bar once the page is scrolled (TopBarLift) -->
+        <item name="mspBarLift">#F3F5F9</item>
+        <!-- The top bar's unread badges (NavBadges.kt): brand coral (Jan 2026-12-03, chosen over the darker #C22B2F) with a bold
+             white number - 2.8:1, below AA for small text; TalkBack reads the count from the label anyway -->
+        <item name="mspBadge">#FE696A</item>
+        <!-- Idle icons and labels: the site's $gray-700, 7.4:1 on white -->
+        <item name="mspTabIdle">#4B566B</item>
+        <!-- The selected glyph: a deeper coral, 3.2:1 on the tile (brand coral is 2.3:1) -->
+        <item name="mspTabSelected">#E5484D</item>
+        <!-- The selected label: ink, 10.2:1 on the tile -->
+        <item name="mspTabSelectedName">#2B3445</item>
+        <item name="mspTabTile">#FFE1E1</item>
+        <item name="mspTabRipple">#1F2B3445</item>
+        <item name="mspSearchField">#F0F2F5</item>
+        <item name="mspSearchHint">#7D879C</item>
+    </style>
+</resources>

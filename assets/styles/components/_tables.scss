@@ -14,10 +14,10 @@
 .table-secondary,
 .table-secondary > th,
 .table-secondary > td {
-  background-color: $gray-200;
+  background-color: $fill;
 }
 .table>:not(:last-child)>:last-child>* {
-  border-bottom-color: darken($border-color, 12%);
+  border-bottom-color: word-darken($border-color, 12%);
 }
 .table.table-dark>:not(:last-child)>:last-child>* {
   border-bottom-color: rgba($white, .5);

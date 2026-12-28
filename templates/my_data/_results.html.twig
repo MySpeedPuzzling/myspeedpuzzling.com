@@ -136,7 +136,7 @@
         {% set precision = row.finishedAt is not null ? row.datePrecision : null %}
         <li class="d-flex align-items-center" data-row-select>
             {{ _self.tick(row) }}
-            <a href="{{ path('my_data_result_row', {timeId: row.timeId, return: here}) }}" rel="nofollow" class="puzzle-row puzzle-row-small text-reset" data-testid="my-data-item" data-row-id="{{ row.timeId }}">
+            <a href="{{ path('my_data_result_row', {timeId: row.timeId, return: here}) }}" data-turbo-frame="modal-frame" rel="nofollow" class="puzzle-row puzzle-row-small text-reset" data-testid="my-data-item" data-row-id="{{ row.timeId }}">
                 {{ include('puzzle/_row_picture.html.twig', {puzzle_id: row.puzzle.puzzleId, name: row.puzzle.name, brand: row.puzzle.brandName, image: row.imagePath, ratio: row.imageRatio, statuses: null, with_difficulty: false, small: true, position: loop.index}, with_context = false) }}
                 <span class="puzzle-row-body">
                     <span class="puzzle-row-name" title="{{ row.puzzle.name }}">{{ row.puzzle.name }}</span>

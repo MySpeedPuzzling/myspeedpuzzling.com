@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -66,6 +67,55 @@ final class RoundResultsControllerTest extends WebTestCase
         $people = $browser->request('GET', self::QUALIFICATION_URL)->filter('.times-people');
         self::assertSameSize($people->filter('a.lb-name'), $people->filter('.rank-icon use[href$="#rank-locked"]'));
         self::assertGreaterThan(0, $people->filter('.rank-icon')->count());
+    }
+
+    /**
+     * The round's day stands above the list: a row repeats it only when its time is of another day. The row itself, on a
+     * page of an online event (which day counts as another: EditionRoundDetailTest)
+     */
+    public function testARowOfAnOnlineRoundSaysOnlyAnotherDay(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE competition SET is_online = true WHERE slug = 'wjpc-2024'");
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2025-03-01 01:00:00', timezone = 'America/Toronto' WHERE id = :id",
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        $times = $connection->fetchFirstColumn(
+            'SELECT pst.id FROM puzzle_solving_time pst JOIN player p ON p.id = pst.player_id
+             WHERE pst.competition_round_id = :id AND p.is_private = false ORDER BY pst.id',
+            ['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION],
+        );
+        self::assertCount(2, $times);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-03-01', finished_at_precision = NULL WHERE id = :id", ['id' => $times[0]]);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-03-04', finished_at_precision = NULL WHERE id = :id", ['id' => $times[1]]);
+
+        $rows = $browser->request('GET', self::QUALIFICATION_URL)->filter('[data-round-result-status="finished"]');
+
+        self::assertCount(2, $rows);
+        self::assertSame(['2025-03-04'], $rows->filter('time.times-fact')->each(static fn ($time): null|string => $time->attr('datetime')));
+    }
+
+    /**
+     * The organizer's only result is the slower one: it is the first row with the place 1, the other time follows under a
+     * line that says why it has none
+     */
+    public function testATimeBesideTheOrganizersResultsStandsUnderItsOwnLine(): void
+    {
+        $browser = self::createClient();
+        $this->startQualificationRound();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :id",
+            ['id' => PuzzleSolvingTimeFixture::TIME_09],
+        );
+
+        $crawler = $browser->request('GET', self::QUALIFICATION_URL);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame(["Added by puzzlers, not in the organiser's results"], $crawler->filter('.times-section')->each(static fn ($row): string => trim($row->text())));
+        self::assertSame(['1', ''], $crawler->filter('[data-round-result-rank]')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertCount(1, $crawler->filter('.times-section + [data-round-result-status="finished"]'));
     }
 
     public function testLocalizedUrl(): void

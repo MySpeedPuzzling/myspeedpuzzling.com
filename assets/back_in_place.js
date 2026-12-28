@@ -18,7 +18,7 @@
 
 const loadsInFull = (body) => body.classList.contains('links-as-before');
 
-function endOfKeptRows(win) {
+export function endOfKeptRows(win) {
     const list = win.document.querySelector('[data-kept-rows]');
     const end = list?.querySelector('.show-more, .lb-show-more') ?? list;
 

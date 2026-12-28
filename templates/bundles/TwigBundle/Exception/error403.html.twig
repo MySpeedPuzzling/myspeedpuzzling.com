@@ -5,7 +5,7 @@
 
 {% block content %}
     {{ include('_one_thing.html.twig', {
-        picture: {src: asset('img/errors/403-piece-does-not-fit.webp'), width: 340, height: 205},
+        picture: {drawing: 'img/errors/403-piece-does-not-fit', width: 340, height: 205},
         title: 'error.403.headline'|trans,
         text: 'error.403.message'|trans,
         button: {url: path('homepage'), label: 'one_thing.to_home'|trans},

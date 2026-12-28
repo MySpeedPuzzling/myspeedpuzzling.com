@@ -32,10 +32,27 @@
   "for_organizers": "主催者向け"
   "feature_requests": "機能リクエスト"
   "community": "コミュニティ"
+"appearance":
+  "title": "外観"
+  "auto": "自動"
+  "light": "ライト"
+  "dark": "ダーク"
+  "follows":
+    "phone": "スマホの設定に合わせます"
+    "device": "端末の設定に合わせます"
+  "only":
+    "browser": "このブラウザだけの設定です。"
+    "phone": "このスマホだけの設定です。"
+    "device": "この端末だけの設定です。"
+  "now_follows":
+    "phone": "スマホに合わせてダーク表示になりました。"
+    "device": "端末に合わせてダーク表示になりました。"
+  "change": "変更"
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
   "actions_menu": "操作"
+  "messages_new": "メッセージ、あなたへの新着:"
   "notifications_about_you": "通知、あなたへの新着: %count%件"
   "notifications_finishes": "通知、新しい完成記録"
 "navigation":
@@ -176,6 +193,7 @@ loading_place:
   "section":
     "unfinished": "制限時間内に完成できなかった"
     "over_limit": "制限時間超過"
+    "added_beside_organizer": "パズラーが追加した結果（主催者の結果には含まれていません）"
   official:
     heading: "公式結果"
     source: "主催者によるこのラウンドの順位です。"
@@ -1671,6 +1689,8 @@ competition_referees:
   "social":
     "connect": "%provider%を接続"
     "disconnect": "接続を解除"
+    "disconnect_question": "%provider%の接続を解除しますか？もう一度接続するまで、サインインに使えなくなります。"
+    "disconnect_question_app": "%provider%の接続を解除しますか？サインインに使えなくなります。もう一度接続できるのはウェブサイトだけです。"
     "disconnected": "%provider%の接続を解除しました。"
     "cannot_unlink_last": "これは現在、アカウントにサインインできる唯一の方法です。先にパスワードを追加してから、接続を解除してください。"
     "set_password_button": "パスワードを追加"
@@ -2101,6 +2121,7 @@ competition_referees:
   "time_deleted": "すべての証拠を削除しました。今起こったことを誰も知ることはありません！"
   "profile_saved": "プロフィール変更が保存されました！"
   "time_edited": "編集された情報が保存されました。"
+  "time_edited_left_out": "保存しました。絞り込みの条件により、この記録は表示されていません。"
   "player_not_found": "探しているプレイヤーは当サイトに登録されていません！"
   "puzzle_not_found": "探しているパズルは当プラットフォームに存在しません！"
   "puzzler_added_to_favorites": "このパズラーをフォローしました。"
@@ -3339,7 +3360,8 @@ badges:
         <li><strong>紹介Cookie：</strong>プレイヤーの紹介コード付きのリンクを開いた場合、そのコードを30日間記憶し、あなたがメンバーになった際にそのプレイヤーの紹介として扱われるようにします。ログインしている場合は、同じ期間アカウントにも保存します。</li>
         <li><strong>オンライン大会のCookie：</strong>アカウントなしでオンライン大会の参加リンクから参加すると、ページであなたの個人リンクを再び表示できるよう、ブラウザがそのリンクを60日間記憶します。</li>
         <li><strong>オンラインイベントの入場用Cookie：</strong>オンラインイベント専用のページでアカウントなしで入場すると、次に来たときにページがあなたを認識できるよう、ブラウザがあなたの個人リンクを60日間記憶します（<code>msp_venue</code>）。主催者が入場を認めるのを待つ間は、入場の申し込みを1日間記憶します（<code>msp_venue_wait</code>）。ラウンドの後に主催者へタイムを送った場合は、回答を確認したりタイムを変更したりできるよう、そのことを60日間記憶します（<code>msp_unofficial</code>）。これらを使うのはその団体の入場ページだけで、「ご本人ではありませんか？」を選ぶと最初の2つが削除されます。</li>
-        <li><strong>結果入力用のCookie：</strong>主催者または審判としてイベントの結果を入力する場合、接続がないときでも端末に保存された結果をページで表示できるよう、この端末でどのプレイヤーが入力しているかをブラウザが30日間記憶します（<code>msp_live_player</code>）。サインアウトすると削除されます。</li>
+        <li><strong>結果入力用のCookie：</strong>主催者または審判としてイベントの結果を入力する場合、接続がないときでも端末に保存された結果をページで表示できるよう、この端末でどのプレイヤーが入力しているかをブラウザが30日間記憶します（<code>msp_live_player</code>）。サインアウトすると削除されます。</li>[[dark_look]]
+        <li><strong>表示設定のCookie</strong>（<code>msp_look</code>）：ページの見た目（自動、ライト、ダーク）を選ぶと、ブラウザがその選択を1年間記憶します。このCookieに含まれるのはその選択だけで、追跡には使用しません。</li>[[/dark_look]]
         <li><strong>オンラインラウンドの大会ページ：</strong>まだ送信されていない写真、タップ、メッセージは送信されるまで、ページの設定と端末の識別子（第22項）はブラウザのデータを消去するまで、ブラウザに保存されます。7日以内に送信できなかった写真は、次にページを開いたときに削除されます。</li>
         <li><strong>GoogleアナリティクスのCookie</strong>（<code>_ga</code>、<code>_ga_*</code>）は訪問数の計測に使用され、最長2年間保存されます。</li>
     </ul>
@@ -5865,6 +5887,9 @@ qr_code:
     "add_me_as": "%name%として追加"
     "change": "変更"
     "leave": "退出"
+    "leave_question": "参加をやめますか？あとでまた参加できます。"
+    "leave_question_listed": "パートナーの募集も締め切られます。"
+    "not_there_question": "参加していませんでしたか？イベントがプロフィールから外れます。「参加しました」でまた追加できます。"
     "im_going": "参加します！"
 guest_registration:
     settings:
@@ -8463,6 +8488,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "保存しました。"
     "deleted": "削除しました。"
+    "put_back": "元に戻しました。"
     "prepared": "保存しました。タイムを追加するときにワンタップで選べます。"
     "nobody_picked": "一緒に解く人を1人以上選んでください。"
     "archived": "アーカイブしました。ショートカットには表示されません。"
@@ -14407,6 +14433,7 @@ partner_finder:
         flash_found: "おめでとうございます！募集を締め切りました。"
         flash_counted_down: "よかったですね。探す人数が1人減りました。募集は引き続き公開されます。"
         flash_removed: "募集を削除しました。"
+        flash_open_again: "募集を再開しました。"
         flash_expired: "ページを開いてから時間が経ちすぎました。もう一度お試しください。"
 
     # Part B: card.*, events_tag.*
@@ -14601,6 +14628,8 @@ borrow_request:
         answered: "ありがとうございます。返事を送りました。"
         answered_chat: "ありがとうございます。返事を送りました。ここで受け渡しを決めましょう。"
         withdrawn: "お願いを取り下げました。"
+        open_again: "お願いを元に戻しました。"
+        answered_meanwhile: "その間に返事が届きました。取り下げる前に内容をご確認ください。"
     status:
         waiting: "返事待ち"
         yes: "OK"
@@ -14629,6 +14658,7 @@ borrow_request:
         owner_hint: "OKすると%name%さんとのチャットが開き、受け渡しを決められます。パズルを渡したら「%name%さんに貸す」で記録してください。"
         withdraw_one: "取り下げる"
         withdraw_all: "お願いを取り下げる"
+        withdraw_question: "お願いを取り下げますか？%name%さんはすでにOKしています。もう一度お願いし直す必要があります。"
         asker_hint: "%name%さんがOKすると、受け渡しを決めるチャットが開きます。パズルを受け取ったら「受け取った」で記録してください。"
     answer:
         yes: "OK、貸せます"
@@ -14719,6 +14749,8 @@ listing_request:
         answered_chat: "ありがとうございます。回答を送信しました。ここで支払いと発送について相談してください。"
         reserved_for_somebody_else: "%count%個のパズルは他の人のために予約されています。OKするには先にその予約を解除してください。"
         withdrawn: "リクエストを取り下げました。"
+        open_again: "リクエストを元に戻しました。"
+        answered_meanwhile: "その間に返事が届きました。取り下げる前に内容をご確認ください。"
     status:
         waiting: "回答待ち"
         yes: "OK・予約済み"
@@ -14752,6 +14784,7 @@ listing_request:
         mark_sold_confirm_button: "売却済みにする"
         withdraw_one: "取り下げ"
         withdraw_all: "リクエストを取り下げ"
+        withdraw_question: "リクエストを取り下げますか？%name%さんはすでにOKしています。あなたのための予約は解除されます。"
         offers_seller: "%name%さんからの交換提案"
         offers_buyer: "あなたが提案した交換品"
         offer_gone: "リストから削除されています"
@@ -19076,6 +19109,7 @@ participant_linking:
         review: "確認する"
         open_event: "イベントを開く"
         not_me: "私ではありません"
+        not_me_question: "「%name%」は別の方ですか？%event%でこの名前はプロフィールから解除され、主催者のリストで再び連携されることはありません。"
         not_me_help: "この名前をプロフィールから解除します。主催者のリストで再び連携されることはありません"
     join:
         organiser_confirms: "このイベントでは、主催者が本人確認を行います。"
@@ -19673,6 +19707,7 @@ native_app:
             this_phone: "このスマートフォン"
             last_registered: "最終登録: %date%"
             remove: "削除"
+            remove_question: "このスマートフォンを削除しますか？もう一度アプリを開くまで、通知は届きません。"
             removed: "スマートフォンを削除しました。今後は通知が届きません。"
         ask:
             allow: "通知を許可"
@@ -26667,6 +26702,21 @@ puzzle_toggles:
     failed: "うまくいきませんでした。接続を確認して、もう一度お試しください。"
     owned_already: "すでにコレクションにあります。"
     borrowed_already: "借りているパズルです。"
+
+# The puzzle's card (docs/features/puzzle-card.md)
+puzzle_card:
+    title: "パズルカード"
+    meta_title: "%name% – パズルカード"
+    unavailable: "このパズルのカードは表示できません。"
+    best: "自己ベスト"
+    best_pair: "ペアでのベスト"
+    best_team: "チームでのベスト"
+    solved: "完成"
+    solved_times: "完成 %count%回"
+    no_time_yet: "完成 %count%回、タイムなし"
+    likely_for_members: "あなたの予測タイム（メンバー向け）"
+    fastest_pair: "最速ペア"
+    fastest_team: "最速チーム"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

@@ -6,12 +6,12 @@
 
 .alert-secondary {
   border-color: $border-color;
-  background-color: $gray-100;
+  background-color: $fill-old;
 }
 .alert-secondary,
 .alert-light {
-  color: $gray-700;
-  .alert-link { color: $gray-900; }
+  color: $text;
+  .alert-link { color: $ink; }
 }
 .alert-dark {
   border-color: $dark;
@@ -61,10 +61,10 @@
   }
 }
 .alert-secondary .alert-icon {
-  background-color: $gray-300;
+  background-color: $track;
 }
 .alert-light .alert-icon {
-  background-color: $gray-200;
+  background-color: $fill;
 }
 
 

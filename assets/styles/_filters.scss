@@ -52,8 +52,8 @@
     padding: 0 .75rem 0 .65rem;
     border: 1px solid $edge;
     border-radius: 50rem;
-    background: $white;
-    color: $gray-900;
+    background: $button;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
     line-height: 1.2;
@@ -63,7 +63,7 @@
 
     // Where the filters are the page's address a pill is a link
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     // 44 px to the finger
@@ -100,7 +100,7 @@
     }
 
     &:hover {
-        border-color: $gray-500;
+        border-color: $pale;
     }
 
     // The sheet gives the focus back here: no ring after a tap (filter_sheet_controller.js)
@@ -126,7 +126,7 @@
     }
 
     &[aria-expanded="true"] {
-        border-color: $gray-900;
+        border-color: $ink;
     }
 }
 
@@ -238,7 +238,7 @@
     padding: 0 .35rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
     text-decoration: none;
@@ -254,7 +254,7 @@
     }
 
     &:disabled {
-        color: $gray-500;
+        color: $pale;
     }
 }
 
@@ -474,7 +474,7 @@
     padding: 0 0 0 .5rem;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 
@@ -536,7 +536,7 @@
     border-color: $edge;
     border-radius: 999px;
     background-position: right .625rem center;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 }
@@ -709,7 +709,7 @@
             height: 1.25rem;
             margin: -.25rem -1rem 0;
             border-radius: 0 0 $window-radius $window-radius; // the panel's own corners
-            background: linear-gradient(rgba($white, 0), $white);
+            background: linear-gradient(rgba($raised, 0), $raised);
             pointer-events: none;
         }
     }
@@ -726,7 +726,7 @@
 
 .filter-sheet {
     flex-direction: column;
-    background: $white;
+    background: $raised;
     outline: 0;
 
     &.offcanvas {
@@ -771,7 +771,7 @@
     width: 36px;
     height: 5px;
     border-radius: 1rem;
-    background: $gray-300;
+    background: $track;
 }
 
 .filter-sheet-form {
@@ -801,7 +801,7 @@
     flex: none;
     gap: .75rem;
     padding: .75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 
     .filter-clear {
         min-height: 44px;
@@ -876,7 +876,7 @@
 }
 
 .filter-part--line {
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 
     &:last-child,
     &.is-only {
@@ -898,7 +898,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     text-align: left;
 
@@ -1003,7 +1003,7 @@
         padding: 0 .8rem;
         border: 1px solid $edge;
         border-radius: 50rem;
-        color: $gray-900;
+        color: $ink;
         font-size: .875rem;
         font-weight: $font-weight-medium;
         line-height: 1.2;

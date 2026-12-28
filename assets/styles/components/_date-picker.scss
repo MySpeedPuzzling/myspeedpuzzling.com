@@ -4,6 +4,9 @@
 // --------------------------------------------------
 
 
+// Under a day or a month the mouse is over, and between two chosen days
+$picker-ground: darken($gray-100, 1%) !default;
+
 .date-picker {
   &[readonly] {
     background-color: $input-bg;
@@ -37,7 +40,7 @@
 }
 .numInputWrapper:hover,
 .flatpickr-current-month .flatpickr-monthDropdown-months:hover {
-  background-color: darken($gray-100, 1%);
+  background-color: $picker-ground;
 }
 .flatpickr-day {
   height: 38px;
@@ -45,8 +48,8 @@
   @include border-radius($border-radius);
   line-height: 37px;
   &:hover:not(.flatpickr-disabled):not(.today):not(.selected) {
-    border-color: darken($gray-100, 1%);
-    background-color: darken($gray-100, 1%);
+    border-color: $picker-ground;
+    background-color: $picker-ground;
   }
   &.today {
     border-color: rgba($primary, .5) !important;
@@ -59,15 +62,15 @@
     background-color: $primary !important;
   }
   &.flatpickr-disabled {
-    color: darken($gray-400, 6%) !important;
+    color: word-darken($pale-old, 6%) !important;
   }
   &.nextMonthDay {
-    color: darken($gray-500, 5%);
+    color: word-darken($pale, 5%);
   }
   &.inRange {
-    border-color: darken($gray-100, 1%) !important;
-    background-color: darken($gray-100, 1%) !important;
-    box-shadow: -5px 0 0 darken($gray-100, 1%), 5px 0 0 darken($gray-100, 1%);
+    border-color: $picker-ground !important;
+    background-color: $picker-ground !important;
+    box-shadow: -5px 0 0 $picker-ground, 5px 0 0 $picker-ground;
   }
   &.startRange,
   &.endRange,
@@ -100,7 +103,7 @@
   .flatpickr-am-pm:hover,
   input:focus,
   .flatpickr-am-pm:focus {
-    background-color: darken($gray-100, 1%);
+    background-color: $picker-ground;
   }
   input.flatpickr-hour {
     font-weight: $font-weight-bold;
@@ -167,7 +170,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-600;
+    color: $quiet;
     font-size: .75rem;
     cursor: pointer;
 
@@ -199,7 +202,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: $gray-600;
+  color: $quiet;
   font-size: .75rem;
   cursor: pointer;
 

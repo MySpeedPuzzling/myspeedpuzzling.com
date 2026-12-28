@@ -87,7 +87,7 @@ final class EventWizardExtrasTest extends WebTestCase
         self::assertSame('80', $crawler->filter('input[name="' . self::FORM . '[capacity]"]')->attr('value'));
         self::assertSame('01.05.2027 10:00', $crawler->filter('input[name="' . self::FORM . '[opensAt]"]')->attr('value'));
         $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
-        self::assertSelectorTextContains('[data-event-wizard-review-extra="registration"]', '80 places');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="registration"]', '80 spots');
 
         // The step is done (the rail ticks it); resuming still goes to the puzzle decided later
         $this->browser->request('GET', '/en/new-event/' . $competitionId);
@@ -309,7 +309,7 @@ final class EventWizardExtrasTest extends WebTestCase
         self::assertResponseRedirects('/en/new-event/' . $competitionId . '/done', 303);
         $this->browser->request('GET', '/en/manage-event/' . $competitionId);
 
-        self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 places taken');
+        self::assertSelectorTextContains('[data-get-ready-row="registration"]', '0 of 80 spots taken');
         self::assertSelectorTextContains('[data-get-ready-row="judges"]', 'Referee added (1)');
         self::assertSelectorTextContains('[data-get-ready-row="name_tags"]', 'Print name tags with QR codes');
         self::assertSelectorExists('[data-get-ready-row="timer_screen"]');

@@ -103,6 +103,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetMyCollectionTotals.php' => self::OWN,
         'Query/GetOwnFieldMatches.php' => self::OWN,
         'Query/GetUserPuzzleStatuses.php' => self::OWN,
+        'Query/GetPuzzleCardTimes.php' => self::OWN . ' PuzzleCardLines::sqlKindOfTime() tells which ones wait: they are said so and never lead before one that counts.',
         'Query/GetUserSolvedPuzzles.php' => self::OWN,
         'Query/IsPuzzleInUse.php' => self::WRITE,
         'Query/SearchPuzzle.php' => self::OWN,

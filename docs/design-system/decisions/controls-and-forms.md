@@ -103,8 +103,32 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
   cost the whole way there again.
 - **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
+- **In the apps also the rows you had opened and your filters** (28 December, being built). **The problem:** after "Show more" Back
+  showed the short list again, on Android without the search and filters.
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
+- **The notifications, too** (28 December, being built): after Back, and when the bell is opened again on another tab of the
+  app, the same lines are marked as new, what was open is open and the place is the same. **Why:** ours: every line leads to a
+  page of its own, and coming back for the next one everything counted as seen. **Opened anew with something new in it, it
+  starts at the top.** **Why:** ours: news stands there, further down nobody would see it. The website's dropdown stays as it is.
+
+### After editing a result you are where you were (`editback`, 27 December, live)
+
+- **What:** you edit a result in the window over a list. The window closes, the list stands at the same height with the rows
+  you had opened, and "Edited information has been saved." floats over it. The same after deleting it in the window, and after
+  a change in My data. Recent activity and My data open the window too.
+- **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
+- **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
+  travel along.
+- **Delete in the "…" menu of a row** keeps the place too. It led to the top of your results, without your filters.
+- **A row of My data opens the window on a phone too**, not only from the wide table. **Why:** a page could only lead back to the
+  top of the list. The page is still there for a new tab.
+- **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
+  Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
+- **When the order moves it**, the page stays where it is and does not go after the row.
+- **When there is something to read** ("The photo could not be uploaded right now"), the page starts at the top as before.
+  **Why:** such a message stands above the list and does not float: at the old place nobody would see it.
+- **Lost:** Home still starts at the top, as on Back. The pages of online events wait until after 28 February 2027.
 
 ## One of several
 
@@ -223,7 +247,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** grey boxes with the words inside (long words cut, grey can look locked); words on the left (long words and
   long answers fight for one line; right for the lists of Settings).
 
-### No empty line in a field (27 December, being built)
+### No empty line in a field (27 December, live)
 
 - **What:** "Who can see it?" of a new collection in the add form offers its answers only, "Only me" is chosen. The line under
   the countries a seller ships to says "Search".
@@ -296,7 +320,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Lost:** a name that just fills the field takes two lines also without the cursor. The pages of online events stay as they
   were until 28 February.
 
-### The day a new result starts with (27 December, being built)
+### "Mark as solved" takes your today, and the calendar marks it (28 December, being built)
+
+- **What:** "Mark as solved" and scanning many boxes take today where the player is. The activity calendar marks the day it is
+  where the viewer is and ends with their month.
+- **The problem:** without a time zone in the profile a morning in New Zealand was "in the future" and refused. The calendar
+  marked the server's day: in the evening in America tomorrow, and on the last evening of a month already the next month.
+- **Why this one:** ours. Without a time zone the country says enough: the latest day it has there. Only without a country any day
+  that has begun somewhere is taken, because a wrong refusal is worse than a day one too late.
+- **Turned down:** the latest day anywhere for everybody without a time zone. On New Year's Eve it would offer next year to most
+  players in Europe and America.
+
+### The day a new result starts with (27 December, live)
 
 - **What:** "Date completed" of a new result starts with today where the player is. The device decides, and the time zone in the
   profile is the first guess. A date somebody typed or picked is never changed.
@@ -308,7 +343,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   date: empty means "I do not remember the date", and today would undo that answer.
 - **Lost:** right after midnight the form offers the new day, also for a puzzle finished ten minutes before.
 
-### The event list while you type (27 December, being built)
+### The event list while you type (27 December, live)
 
 - **What:** the events that match stay in the order of the whole list: live now, just over, coming up. The dates of a series
   come after them.
@@ -316,6 +351,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   of last weekend.
 - **Why this one:** ours, asked for by an organiser. You add a result soon after the event.
 - **Lost:** a name that is exactly what you typed can stand lower than a longer one.
+
+### A brand typed with other punctuation (28 December, being built)
+
+- **What:** in every form "cobble-hill" finds Cobble Hill, "D.Toys" and "dtoys" find D-Toys, like the picker of puzzles does.
+  In the add form and when several puzzles are added at once, "Add as a new brand" with such a name takes the brand that is
+  there, when there is only one.
+- **Why:** ours. A brand that is not found gets added a second time, and then its puzzles are in two places.
+- **With two such brands** none is chosen: nobody can know which one is meant. Both stand in the list.
+- **"Suggest a change" only finds them:** there the new name may be the old one with its punctuation put right, so what is added
+  as new stays new.
+- **The organisers' forms** (a round's puzzles, the wizards) only find them too: nothing is taken there without being asked.
+- **A space is no punctuation:** "Puzzle bug" and "Puzzlebug" stay two names.
 
 ### "1st try" and Unboxed in the add form (24 December, live)
 
@@ -326,6 +373,29 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** a small grey button with an icon, apart from the main choices, always there.
 - **Why this one:** Jan. A white one over the whole width did not read as a button, a red one stood out too much and gets
   tapped by mistake; without it people are stuck.
+
+### The cursor after a brand (28 December)
+
+- **What:** as soon as a brand is chosen the cursor is in Puzzle and its list shows the loading sign. Enter on a typed name waits
+  for the list. After 10 seconds that Enter is forgotten and a new one does nothing; the sign turns until the list has come or
+  failed. So long "Add as a new puzzle" is drawn as a row to tap, not as the row Enter takes. A player who has gone on to another
+  field stays there; the name they typed becomes the brand's puzzle only if exactly one has exactly that name (capitals and
+  spaces aside, and the pieces if they are filled in).
+- **The problem:** the cursor stayed in Brand until the brand's puzzles were here. On a slow connection the puzzle's name was
+  typed into Brand and became a new brand in place of the chosen one; and who was already typing the time was taken back to Puzzle.
+- **Why this one:** ours: people type on without looking. Enter waits, because before the list is here nobody can tell whether the
+  puzzle is in it, and it would be added a second time. The one exact name is chosen for the same reason, as "Did you mean" does.
+- **On a phone** no keyboard opens unasked: after a scan, or when the player closed it before tapping the brand, no field has the
+  cursor afterwards; a tap on Puzzle opens its list. **Why:** a keyboard closed on purpose stays closed, as everywhere on a phone.
+- **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
+- **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
+
+### A puzzle is found with a dot its name lacks (28 December)
+
+- **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
+- **The problem:** the picker found nothing and offered "Add as a new puzzle": the easy way to a second Mr Bean.
+- **Why this one:** ours, one rule for both searches: punctuation never decides whether a puzzle is found.
+- **Turned down:** single letters ("c.", "a-z"): they would list half the brand.
 
 ### Collections in the add form without a membership (`pcol`, 26 December, live)
 
@@ -363,6 +433,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   menus work without JavaScript.
 - **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
+
+### One dim for the whole screen (27 December, being built)
+
+- **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
+  bars dim and clear in the same moment as the page.
+- **The problem:** Jan: the page came apart into pieces when a window opened. A result and a player's card also dimmed in two
+  colours, and a window over a card made the page darker a second time.
+- **Why this one:** Jan: the pieces looked weird, not like a native app. Ours for the colour: it was already the rule, only the
+  apps still had black.
+- **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
+- **Not yet:** the pages of online events, the results desk and the participants sheet, until the online events of
+  February 2027 are over: people who run an event see nothing change before it.
 
 ### Titles (`ttl`, 23 December, live)
 
@@ -413,3 +495,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
   The bar is still always there.
+
+### Light or dark (`appr`, `dsw`, 28 December, behind `DARK_MODE`)
+
+- **What:** a small page "Appearance" for everybody: Automatic, Light, Dark, big marks one under another, saved at once. The way
+  there is at the foot of every page beside the language, in the apps' menu above "Language" and in Settings. Dark comes by
+  itself with the phone, and the first dark page says so once, with "Change".
+- **Why this one:** Jan's picks. The choice belongs to the phone and not to the account, so it needs no sign-in.
+- **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
+  word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
+  that never turns, where the choice would seem broken.

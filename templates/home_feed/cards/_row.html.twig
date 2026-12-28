@@ -5,7 +5,11 @@
 
     Included by finish.html.twig between the <article> and what every finish has (comment, event, link, footer).
     Inputs: card, row, milestone (one is in the facts), head_end (when and ⋯)
+    `times` + `people` (optional, _same_puzzle.html.twig): one puzzle finished again and again - "×3" after its name, every
+    time under each other (best first, each opens its own result), and no facts: they are of one attempt
 #}
+{% set times = times|default([]) %}
+{% set people = people|default(row.members is not empty ? row.members : [row.actor]) %}
 <span class="hf-line-thumb">
     {% if row.puzzleImage is not null %}
         <span class="hf-line-picture">
@@ -23,27 +27,38 @@
         </span>
     {% endif %}
     {#- Solved by several people: a quiet word under the picture, never "Solo" (Jan, 2026-12-09) -#}
-    {%- if row.isGroup %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
+    {%- if row.isGroup and (times is empty or people|length > 1) %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
 </span>
 <div class="hf-line-text">
-    <a class="hf-puzzle-name hf-above" id="{{ card.domId }}-head" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+    <a class="hf-puzzle-name hf-above" id="{{ card.domId }}-head" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}{% if times is not empty %} <span class="hf-line-count">×{{ times|length|plain_number }}</span>{% endif %}</a>
     <div class="hf-line-who">
         <span class="hf-people" id="{{ card.domId }}-people">
-            {%- for member in row.members is not empty ? row.members : [row.actor] -%}
+            {%- for member in people -%}
                 {% if member is not null %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs', says_you: true}) }}{% endif %}
             {% endfor %}
-            {% if row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
+            {% if times is empty and row.facts.firstResult and row.actor is not null and not row.actor.isPrivate %}{{ include('_label.html.twig', {label: 'home_feed.card.new_tag'|trans, class: 'hf-new', attributes: {title: 'home_feed.fact.first_result'|trans}}, with_context = false) }}{% endif -%}
         </span>
         <span class="hf-line-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|plain_number})|raw }}</span>
-        {% if row.finishedOnAnotherDay %}
+        {% if times is empty and row.finishedOnAnotherDay %}
             <span class="hf-meta-item">{{ own_icon('cal', 'line', 'bi') }}{{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}</span>
         {% endif %}
     </div>
     {% if milestone %}{{ include('home_feed/_milestone.html.twig', {row: row}) }}{% endif %}
-    {{ include('home_feed/_facts.html.twig', {row: row, short: true}) }}
+    {% if times is empty %}{{ include('home_feed/_facts.html.twig', {row: row, short: true}) }}{% endif %}
 </div>
 <div class="hf-line-end">
-    {{ include('home_feed/_time.html.twig', {row: row}) }}
+    {% if times is empty %}
+        {{ include('home_feed/_time.html.twig', {row: row}) }}
+    {% else %}
+        <span class="hf-line-times">
+            {% for item in card.timesShown %}
+                <a class="hf-line-time hf-above" href="{{ path('puzzle_result_detail', {timeId: item.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">{{ include('home_feed/_time.html.twig', {row: item}) }}</a>
+            {% endfor %}
+            {% set rest = times|length - card.timesShown|length %}
+            {# The rest is in the result the row opens, with all the player's times on the puzzle #}
+            {% if rest > 0 %}<span class="hf-line-times-rest">+{{ rest|plain_number }}</span>{% endif %}
+        </span>
+    {% endif %}
     {% if card.extra.viewer_seconds|default(null) is not null %}{{ include('home_feed/_own_time.html.twig', {seconds: card.extra.viewer_seconds}) }}{% endif %}
     {{ head_end }}
 </div>

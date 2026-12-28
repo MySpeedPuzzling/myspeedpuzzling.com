@@ -729,7 +729,7 @@ Session-authenticated timer management for the web app's Stimulus controller.
 | `src/Controller/AcceptFairUsePolicyController.php` | Accept FUP action |
 | `src/Controller/CreatePersonalAccessTokenController.php` | PAT generation |
 | `src/Controller/RevokePersonalAccessTokenController.php` | PAT revocation |
-| `src/Controller/OAuth2/RequestApiAccessController.php` | OAuth2 client registration form |
+| `src/Controller/OAuth2/RequestApiAccessController.php` | OAuth2 client registration form. Its typed words stay on the device until they are sent (`kept-words`); no secret is typed here, and a field with one must never be kept |
 | `src/Controller/OAuth2/ClaimOAuth2CredentialsController.php` | One-time credential display |
 | `src/Controller/Admin/OAuth2ClientRequests*.php` | Admin review pages |
 | `src/FormType/RequestApiAccessFormType.php` | OAuth2 request Symfony form type |

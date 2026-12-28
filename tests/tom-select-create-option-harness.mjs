@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { realMatchesFirst, renderCreateOption } from '../assets/tom_select_create_option.js';
 import { showListHelp } from '../assets/tom_select_list_help.js';
+import { installPunctuationSearch } from '../assets/tom_select_punctuation.js';
 
 const require = createRequire(import.meta.url);
 const input = JSON.parse(readFileSync(0, 'utf8'));
@@ -20,6 +21,7 @@ for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'Element',
 }
 
 const TomSelect = require('tom-select');
+installPunctuationSearch(dom.window.document);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const KEYS = { Enter: 13, ArrowDown: 40, ArrowUp: 38 };
@@ -42,7 +44,7 @@ function rows(tom) {
         + (row.classList.contains('create') ? '+' + row.querySelector('.create__name')?.textContent : row.textContent.trim()));
 }
 
-async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null }) {
+async function scenario({ options, create = true, firstMatchFirst = true, typed, wait = true, keys = [], later = null, help = null, searchField = ['name'] }) {
     const element = dom.window.document.getElementById('field');
     element.value = '';
     delete element.dataset.listHelp;
@@ -53,7 +55,8 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         element.setAttribute('aria-describedby', 'field_help');
     }
 
-    const tom = new TomSelect(element, {
+    let tom;
+    const settings = {
         create,
         persist: false,
         maxItems: 1,
@@ -61,14 +64,23 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         createOnBlur: true,
         valueField: 'value',
         labelField: 'name',
-        searchField: ['name'],
+        searchField,
         options,
+        // Symfony UX Autocomplete's own for options with HTML (#createAutocompleteWithHtmlContents() in its controller.js)
+        score: (search) => {
+            const scoringFunction = tom?.getScoreFunction(search);
+
+            return (item) => scoringFunction?.({ ...item, text: item.name });
+        },
         render: {
             option: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
             item: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
             option_create: (data, escape) => renderCreateOption('Add as a new puzzle', data.input, escape),
         },
-    });
+    };
+    // As Symfony UX Autocomplete does right before it builds the picker
+    element.dispatchEvent(new dom.window.CustomEvent('autocomplete:pre-connect', { bubbles: true, detail: { options: settings } }));
+    tom = new TomSelect(element, settings);
 
     if (firstMatchFirst) {
         realMatchesFirst(tom);
@@ -118,7 +130,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
 
 // The real person picker (multiscan_picker_controller.js on its own <select>, with suggestions in groups and a player
 // search that answers after `searchTakes` ms) - the lend window of an organization's collection and the multiscan tray
-async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
+async function personPicker({ groups, found, searchTakes, typed, keys = [], brands = false, leave = false }) {
     const { Application } = await import('@hotwired/stimulus');
     const { default: PickerController } = await import('../assets/controllers/multiscan_picker_controller.js');
     const document = dom.window.document;
@@ -132,6 +144,10 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     const select = document.createElement('select');
     select.innerHTML = '<option value=""></option>' + Object.entries(groups).map(([label, people]) => `<optgroup label="${label}">${people.map((person) => `<option value="${person.value}" data-data='${JSON.stringify({ code: person.code ?? null })}'>${person.text}</option>`).join('')}</optgroup>`).join('');
     Object.assign(select.dataset, { controller: 'multiscan-picker', multiscanPickerModeValue: 'person', multiscanPickerSearchUrlValue: 'https://example.test/players', multiscanPickerCreateLabelValue: 'Somebody without an account', multiscanPickerNoResultsLabelValue: 'Nobody' });
+    if (brands) {
+        Object.assign(select.dataset, { multiscanPickerModeValue: 'brand', multiscanPickerOptionsUrlValue: 'https://example.test/brands' });
+    }
+
     document.body.append(select);
 
     const application = Application.start(document.documentElement);
@@ -150,6 +166,12 @@ async function personPicker({ groups, found, searchTakes, typed, keys = [] }) {
     await pause(searchTakes + 300);
     const rowsShown = people();
     keys.forEach((key) => press(tom, key));
+
+    if (leave) {
+        // What leaving the field does (createOnBlur) - jsdom fires no blur for a focus it never gave
+        tom.createItem(null);
+    }
+
     const value = select.value;
 
     // A re-render that moves the field: the controller goes off and on again, Tom Select is built anew

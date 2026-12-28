@@ -79,8 +79,9 @@ const ICON_FONT_KEY_PREFIXES = [
 // fixed it, so this keeps everyday visitors downloading only `app`), and `analytics_studio` (the commentators' per-round
 // page - docs/features/competitions-management/analytics-studio.md), and `standing_embed` (a standing inside an <iframe> on
 // an organiser's website - real events L3), and `puzzled_story` (the Puzzled 2026 story, opened by its owner a few times a year), and `online_program` (the
-// Broadcast's program page for OBS - one or two devices of an event's organiser).
-const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program'];
+// Broadcast's program page for OBS - one or two devices of an event's organiser), and `dark` (the dark look: only a page that
+// links it needs it, and the browser loads it then).
+const PRECACHE_SKIP_ENTRIES = ['display', 'live_entry', 'live_entry_native', 'compete', 'online_rounds', 'online_watch', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark'];
 
 // Patterns that should never be cached (network-only)
 const NETWORK_ONLY_PATHS = [

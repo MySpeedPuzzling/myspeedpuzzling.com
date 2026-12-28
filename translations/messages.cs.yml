@@ -32,10 +32,27 @@
   "for_organizers": "Pro organizátory"
   "feature_requests": "Návrhy funkcí"
   "community": "Komunita"
+"appearance":
+  "title": "Vzhled"
+  "auto": "Automaticky"
+  "light": "Světlý"
+  "dark": "Tmavý"
+  "follows":
+    "phone": "Podle tvého telefonu"
+    "device": "Podle tvého zařízení"
+  "only":
+    "browser": "Jen v tomto prohlížeči."
+    "phone": "Jen v tomto telefonu."
+    "device": "Jen v tomto zařízení."
+  "now_follows":
+    "phone": "Teď v tmavém, stejně jako tvůj telefon."
+    "device": "Teď v tmavém, stejně jako tvoje zařízení."
+  "change": "Změnit"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"
   "actions_menu": "Akce"
+  "messages_new": "Zprávy, nové pro tebe:"
   "notifications_about_you": "Notifikace, nové pro tebe: %count%"
   "notifications_finishes": "Notifikace, nově složené puzzle"
 "top_bar":
@@ -195,6 +212,7 @@ live_refresh:
   "section":
     "unfinished": "Nedokončili v časovém limitu"
     "over_limit": "Nad časový limit"
+    "added_beside_organizer": "Přidali puzzleři, nejsou ve výsledcích organizátora"
   official:
     heading: "Oficiální výsledky"
     source: "Pořadí kola podle organizátora."
@@ -1347,6 +1365,8 @@ competition_referees:
   "social":
     "connect": "Propojit %provider%"
     "disconnect": "Odpojit"
+    "disconnect_question": "Odpojit %provider%? Dokud ho znovu nepropojíš, nepůjde se přes něj přihlásit."
+    "disconnect_question_app": "Odpojit %provider%? Už se přes něj nepřihlásíš. Znovu ho propojíš jen na webu."
     "disconnected": "%provider% je odpojený."
     "cannot_unlink_last": "Tohle je momentálně jediný způsob, jak se přihlásit k tvému účtu. Nejprve si přidej heslo a teprve poté ho odpoj."
     "set_password_button": "Přidat heslo"
@@ -1779,6 +1799,7 @@ competition_referees:
   "time_deleted": "Smazali jsme veškeré důkazy. Nikdo se nikdy nedozví, co se právě stalo!"
   "profile_saved": "Změna profilu uložena!"
   "time_edited": "Upravené údaje jsme uložili."
+  "time_edited_left_out": "Uloženo. Tvůj filtr teď tento výsledek skrývá."
   "player_not_found": "Hráč, kterého hledáš, u nás není!"
   "puzzle_not_found": "Puzzle, které hledáš, u nás nejsou!"
   "puzzler_added_to_favorites": "Tohoto puzzlera teď sleduješ."
@@ -3424,7 +3445,8 @@ recap_progress:
         <li><strong>Doporučovací cookie:</strong> pokud otevřete odkaz s doporučovacím kódem některého hráče, zapamatujeme si tento kód na 30 dní, aby se mu doporučení započítalo, pokud se stanete členem. Pokud jste přihlášeni, uložíme si ho na stejnou dobu i k vašemu účtu.</li>
         <li><strong>Cookie online soutěže:</strong> když se do online soutěže přihlásíte přes její odkaz bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz, aby vám ho stránka mohla znovu ukázat.</li>
         <li><strong>Cookies stránky pro příchod na online akci:</strong> když na vlastní stránce online akce potvrdíte příchod bez účtu, prohlížeč si na 60 dní zapamatuje váš osobní odkaz (<code>msp_venue</code>), aby vás stránka poznala, až se vrátíte. Zatímco čekáte, až vás organizátor pustí dovnitř, pamatuje si 1 den váš příchod (<code>msp_venue_wait</code>). Když organizátorům pošlete svůj čas po kole, pamatuje si to 60 dní (<code>msp_unofficial</code>), abyste viděli jejich odpověď a mohli čas opravit. Používají je jen stránky pro příchod dané organizace; tlačítko „Nejste to vy?“ tam první dvě smaže.</li>
-        <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>
+        <li><strong>Cookie pro zadávání výsledků:</strong> pokud jako organizátor nebo rozhodčí zadáváte výsledky akce, prohlížeč si na 30 dní zapamatuje, který hráč to na tomto zařízení dělá (<code>msp_live_player</code>), aby stránka mohla ukázat výsledky uložené v zařízení i bez připojení. Při odhlášení se smaže.</li>[[dark_look]]
+        <li><strong>Cookie pro vzhled</strong> (<code>msp_look</code>): když si vyberete, jak mají stránky vypadat (automaticky, světle nebo tmavě), prohlížeč si vaši volbu pamatuje 1 rok. Cookie obsahuje jen tuto volbu a ke sledování ji nepoužíváme.</li>[[/dark_look]]
         <li><strong>Soutěžní stránka online kola:</strong> váš prohlížeč uchovává fotky, klepnutí a zprávy, které se ještě neodeslaly, dokud se neodešlou, a vaše nastavení stránky a identifikátor zařízení (bod 22), dokud nesmažete data prohlížeče. Fotky, které se nepodařilo odeslat do 7 dní, se smažou při dalším otevření stránky.</li>
         <li><strong>Cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) počítají návštěvy; ukládají se až na 2 roky.</li>
     </ul>
@@ -5955,6 +5977,9 @@ qr_code:
     "add_me_as": "Zapsat mě jako %name%"
     "change": "Změnit"
     "leave": "Odhlásit se"
+    "leave_question": "Odhlásit se z události? Přihlásit se můžeš kdykoli znovu."
+    "leave_question_listed": "Uzavře se i tvůj inzerát na parťáka."
+    "not_there_question": "Nebyla to tvoje účast? Událost zmizí z tvého profilu. Zpět ji přidáš tlačítkem „Zapsat moji účast“."
     "im_going": "Jdu na to!"
 guest_registration:
     settings:
@@ -8553,6 +8578,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Uloženo."
     "deleted": "Smazáno."
+    "put_back": "Je to zpátky."
     "prepared": "Uloženo. Při přidávání času ji teď máš na jedno klepnutí."
     "nobody_picked": "Vyber alespoň jednoho člověka, se kterým skládáš."
     "archived": "Archivováno. Mezi tvými zkratkami se už nezobrazuje."
@@ -14415,6 +14441,7 @@ partner_finder:
         flash_found: "Gratulujeme! Inzerát je uzavřený."
         flash_counted_down: "Skvělé - o jednoho méně. Inzerát zůstává otevřený."
         flash_removed: "Inzerát je odstraněný."
+        flash_open_again: "Tvůj inzerát je zase otevřený."
         flash_expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
 
     # Part B: card.*, events_tag.*
@@ -14609,6 +14636,8 @@ borrow_request:
         answered: "Díky - odpovědi jsou odeslané."
         answered_chat: "Díky - odpovědi jsou odeslané. Tady se domluvte na předání."
         withdrawn: "Žádost je stažená."
+        open_again: "Tvoje žádost zase platí."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano"
@@ -14637,6 +14666,7 @@ borrow_request:
         owner_hint: "Po odpovědi ano se otevře chat s %name%, ve kterém se domluvíte na předání. Až puzzle předáš, zapiš to přes „Půjčit: %name%“."
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
+        withdraw_question: "Stáhnout žádost? Od %name% už máš ano. Žádost by pak bylo potřeba poslat znovu."
         asker_hint: "Až %name% odpoví ano, otevře se chat, ve kterém se domluvíte na předání. Až puzzle budeš mít, zapiš to přes „Mám ho“."
     answer:
         yes: "Ano, můžeš si ho půjčit"
@@ -14727,6 +14757,8 @@ listing_request:
         answered_chat: "Díky - odpovědi jsou odeslané. Domluvte se tady na platbě a doručení."
         reserved_for_somebody_else: "{1}1 puzzle je rezervované pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci.|[2,4]%count% puzzle jsou rezervovaná pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace.|[0,Inf[%count% puzzlí je rezervovaných pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace."
         withdrawn: "Žádost stažena."
+        open_again: "Tvoje žádost zase platí."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano - rezervováno"
@@ -14760,6 +14792,7 @@ listing_request:
         mark_sold_confirm_button: "Označit jako prodané"
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
+        withdraw_question: "Stáhnout žádost? Od %name% už máš ano. Co je zarezervované pro tebe, bude zase volné."
         offers_seller: "%name% nabízí výměnou"
         offers_buyer: "Nabídl(a) jsi výměnou"
         offer_gone: "už není na seznamu"
@@ -19083,6 +19116,7 @@ participant_linking:
         review: "Zkontrolovat"
         open_event: "Otevřít akci"
         not_me: "To nejsem já"
+        not_me_question: "Je „%name%“ někdo jiný? Jméno na události %event% se odpojí od tvého profilu a seznam organizátora ho s tebou znovu nepropojí."
         not_me_help: "Odpojit toto jméno od tvého profilu – seznam organizátora tě s ním znovu nepropojí"
     join:
         organiser_confirms: "Organizátor na této akci potvrzuje, kdo je kdo."
@@ -19680,6 +19714,7 @@ native_app:
             this_phone: "Tento telefon"
             last_registered: "Naposledy registrován %date%"
             remove: "Odebrat"
+            remove_question: "Odebrat tento telefon? Upozornění mu nebudou chodit, dokud na něm znovu neotevřeš aplikaci."
             removed: "Telefon je odebraný a upozornění mu už chodit nebudou."
         ask:
             allow: "Povolit upozornění"
@@ -26675,6 +26710,21 @@ puzzle_toggles:
     failed: "Tohle se nepovedlo. Zkontroluj připojení a zkus to znovu."
     owned_already: "Už ho máš ve sbírce."
     borrowed_already: "Máš ho půjčené."
+
+# The puzzle's card (docs/features/puzzle-card.md)
+puzzle_card:
+    title: "Karta puzzle"
+    meta_title: "%name% – karta puzzle"
+    unavailable: "Karta tohoto puzzle není k dispozici."
+    best: "Tvůj nejlepší čas"
+    best_pair: "Tvůj nejlepší čas ve dvou"
+    best_team: "Tvůj nejlepší čas v týmu"
+    solved: "Složeno"
+    solved_times: "složeno %count%×"
+    no_time_yet: "Složeno %count%×, bez času"
+    likely_for_members: "Tvůj pravděpodobný čas, pro členy"
+    fastest_pair: "Nejrychlejší dvojice"
+    fastest_team: "Nejrychlejší tým"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

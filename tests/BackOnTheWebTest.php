@@ -220,6 +220,118 @@ final class BackOnTheWebTest extends TestCase
     }
 
     /**
+     * stay_in_place.js: after a change in a window the page is asked for again with the rows that are shown and stays where it
+     * is. A page that came back much shorter goes to the end of its rows, Home to the top, and so does a page with a message
+     * that does not float: at the old place nobody would see it. Any other refresh, another request
+     * and the pages of online events are left alone. The address a filter wrote is Turbo's before it starts
+     */
+    public function testAPageRefreshedUnderAWindowStaysInItsPlace(): void
+    {
+        self::assertSame([
+            'stays' => ['/here?search=a', 'page', 'preserve', '[{"of":"results"}]', 900],
+            'shorter' => 4024,
+            'home' => 0,
+            'a message to read' => 0,
+            'a frame' => '-',
+            'plain' => ['/here?search=a', 'page', null, '-', 900],
+            'online event' => ['/here?search=a', 'page', null, '-', 900],
+            'overtaken by a page of the cache' => 4400,
+        ], json_decode($this->script(<<<'JS'
+            const { installStayInPlace } = await import('./assets/stay_in_place.js');
+            const base = 'https://example.test';
+            const asked = [];
+            const session = { history, navigator: { currentVisit: null }, refresh: (url, options) => asked.push(options.scroll ?? null) };
+            let list = [{ dataset: { keptRows: '{"of":"results"}' } }];
+            let home = null;
+            let notice = null;
+            doc.querySelectorAll = () => list;
+            doc.querySelector = (selector) => selector === '[data-back-at-top]' ? home : selector === 'main > [data-flash]' ? notice : { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 400 }) }) };
+            history.location = new URL(base + '/here');
+            win.location.href = base + '/here?search=a';
+            doc.scrollingElement = { set scrollTop(y) { win.scrollY = y; } };
+            installStayInPlace(session, win);
+            const run = (options, { left = 900, back = 900, target = doc.documentElement, overtakenBy = null } = {}) => {
+                win.scrollY = left;
+                session.refresh(win.location.href, options);
+                const scroll = asked.at(-1);
+                session.navigator.currentVisit = { action: 'replace', refresh: { scroll } };
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: target });
+                doc.dispatchEvent(request);
+                const said = () => doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action: session.navigator.currentVisit.action } }));
+                said();
+                if (overtakenBy !== null) {
+                    session.navigator.currentVisit = overtakenBy;
+                    said();
+                }
+                win.scrollY = back;
+                doc.dispatchEvent(new Event('turbo:load'));
+                return [history.location.href.replace(base, ''), history.restorationIdentifier, scroll, decodeURIComponent(headers['X-Kept-Rows'] ?? '-'), win.scrollY];
+            };
+            const seen = {
+                stays: run({ scroll: 'preserve' }),
+                shorter: run({ scroll: 'preserve' }, { left: 9000, back: 4400 })[4],
+            };
+            home = {};
+            seen.home = run({ scroll: 'preserve' })[4];
+            home = null;
+            notice = {};
+            seen['a message to read'] = run({ scroll: 'preserve' })[4];
+            notice = null;
+            seen['a frame'] = run({ scroll: 'preserve' }, { target: {} })[3];
+            seen.plain = run({});
+            doc.body = body('links-as-before');
+            seen['online event'] = run({ scroll: 'preserve' });
+            doc.body = body('');
+            seen['overtaken by a page of the cache'] = run({ scroll: 'preserve' }, { left: 9000, back: 4400, overtakenBy: { action: 'restore', refresh: {} } })[4];
+            process.stdout.write(JSON.stringify(seen));
+            JS), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * In the apps "Show 50 more" drops the kept copy, so Back loads the page there as well: it came with its first 50 rows. They
+     * say `turbo:visit` before the request. No press of Back more than before: nothing is added to the history
+     */
+    public function testTheAppsAskForTheRowsTooAndBackNeedsNoMorePresses(): void
+    {
+        self::assertMatchesRegularExpression('~^installKeptRows\(Turbo\.session\);$~m', (string) file_get_contents(__DIR__ . '/../assets/app.js'), 'For everybody, not only on the web');
+
+        self::assertSame('[["-","[{\"of\":\"results\"}]","-"],0]', $this->script(<<<'JS'
+            const { installKeptRows } = await import('./assets/kept_rows.js');
+            const { installStayInPlace } = await import('./assets/stay_in_place.js');
+            const kept = new Map();
+            let entries = 0;
+            const added = () => { entries++; };
+            Object.assign(history, { push: added, update: added, location: new URL('https://msp.test/list') });
+            Object.assign(win, { addEventListener() {}, history: { pushState: added }, sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) } });
+            win.location = { href: 'https://msp.test/list?sort=newest' };
+            const session = { history, navigator: { currentVisit: null }, refresh() {} };
+            installKeptRows(session, win);
+            installStayInPlace(session, win);
+            const show = (rows) => { doc.querySelectorAll = () => rows === null ? [] : [{ dataset: { keptRows: rows } }]; };
+            const visit = (action, entry) => {
+                history.restorationIdentifier = entry;
+                session.navigator.currentVisit = { action, restorationIdentifier: entry };
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: doc.documentElement });
+                doc.dispatchEvent(request);
+                show(null);
+                doc.dispatchEvent(new Event('turbo:load'));
+                return decodeURIComponent(headers['X-Kept-Rows'] ?? '-');
+            };
+            show(null);
+            visit('advance', 'list');
+            show('{"of":"results"}');
+            const asked = [visit('advance', 'other'), visit('restore', 'list'), visit('restore', 'other')];
+            session.refresh('https://msp.test/list?sort=newest', { scroll: 'preserve' });
+            process.stdout.write(JSON.stringify([asked, entries]));
+            JS));
+    }
+
+    /**
      * kept_for_back.js: what a script had opened (the events page's year of past events) belongs to the history entry - the
      * same page visited anew starts as it always does
      */

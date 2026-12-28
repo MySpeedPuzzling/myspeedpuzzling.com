@@ -1,0 +1,61 @@
+package com.myspeedpuzzling.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** The app's own colours live in res/values/palette.xml only, so that a second look needs one list (dark-mode.md). */
+class PaletteTest {
+    /** Today's values, written out a second time on purpose: moving them into one file must not change a shade */
+    @Test
+    fun theLightColoursAreTheOnesThePlayersKnow() {
+        assertEquals(
+            mapOf(
+                "mspPage" to "FFFFFF", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
+                "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
+                "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",
+                "mspSearchField" to "F0F2F5", "mspSearchHint" to "7D879C",
+            ),
+            light(),
+        )
+    }
+
+    @Test
+    fun everyNameHasALightValue() {
+        val names = Regex("""<attr name="(msp\w+)"""").findAll(palette()).map { it.groupValues[1] }.toSet()
+        assertEquals(names, light().keys)
+    }
+
+    /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */
+    @Test
+    fun noPictureOrLayoutOfTheAppTypesItsOwnColour() {
+        val typed = listOf("drawable", "color", "layout")
+            .flatMap { File("src/main/res/$it").listFiles().orEmpty().toList() }
+            .filter { it.extension == "xml" && !it.name.contains("widget") && !it.name.startsWith("ic_shortcut_") && it.name !in SYSTEM_DRAWN }
+            .flatMap { file -> Regex("#[0-9A-Fa-f]{6,8}\\b").findAll(file.readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")).map { file.name to it.value } }
+            .filter { (_, colour) -> colour != "#00000000" && colour != "#FF000000" }
+        assertEquals(emptyList<Pair<String, String>>(), typed)
+    }
+
+    /** A -night value follows the phone, not the app: it would paint dark bars around a light page */
+    @Test
+    fun onlyTheWidgetsHaveNightResources() {
+        val night = File("src/main/res").listFiles().orEmpty().filter { it.name.contains("-night") }.flatMap { it.listFiles().orEmpty().toList() }
+        assertTrue(night.isNotEmpty())
+        assertEquals(emptyList<String>(), night.map { it.name }.filterNot { it.startsWith("widget_") })
+    }
+
+    companion object {
+        /** Drawn by the system outside the app's theme: the status bar's small icon and the launch picture */
+        private val SYSTEM_DRAWN = setOf("ic_notification.xml", "splash_logo.xml")
+
+        private fun palette() = File("src/main/res/values/palette.xml").readText()
+
+        /** Name to value, without the # */
+        fun light(): Map<String, String> = Regex("""<item name="(msp\w+)">#([0-9A-Fa-f]{6,8})</item>""")
+            .findAll(palette())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+    }
+}

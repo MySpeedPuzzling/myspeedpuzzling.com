@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -139,6 +142,87 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame('Final standings', trim($button->text()));
         self::assertSame(self::SEASON_ONE_URL . '/standings/overall', $button->attr('href'));
         self::assertCount(1, $crawler->filter('[data-event-standing-link]'), 'once on the page');
+    }
+
+    /**
+     * The round has three times and the organizer's results two of them: the player's own, the fastest, does not fill the
+     * free row
+     */
+    public function testLatestResultsShowOnlyTheOrganizersResultsWhereTheyExist(): void
+    {
+        $browser = self::createClient();
+        $rows = '[data-results-preview] [data-round-result-status]';
+        self::assertCount(1, $this->get($browser, self::SEASON_ONE_URL)->filter($rows));
+
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, EventsPageFixture::ROUND_SPRINT_1);
+        self::assertNotNull($round);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_500_01, 'Puzzle Pals', 2400);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_500_01, 'Corner Crew', 2100);
+
+        $crawler = $this->get($browser, self::SEASON_ONE_URL);
+        self::assertSame(['1', '2'], $crawler->filter($rows . ' [data-round-result-rank]')->each(static fn (Crawler $place): string => trim($place->text())));
+        self::assertCount(0, $crawler->filter('[data-results-preview] .times-section'));
+        // The round's own page shows everybody
+        self::assertCount(3, $this->get($browser, self::SEASON_ONE_URL . '/results/sprint-1')->filter('[data-round-result-status]'));
+    }
+
+    /**
+     * An online event of one day says it at the top: a row repeats it only when its time is of another day. An event of
+     * several days does not say which of them its round was on: every row keeps its date.
+     */
+    #[DataProvider('lastDays')]
+    public function testOnTheEventPageARowLeavesOutTheOnlyDayOfTheEvent(null|string $lastDay, int $dates): void
+    {
+        $browser = self::createClient();
+        $round = $this->seedTrackerlessEvent(PuzzleFixture::PUZZLE_1000_01);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Puzzle Pals', 3600);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_1000_01, 'Corner Crew', 3000);
+        $connection = self::getContainer()->get(Connection::class);
+        // 28 February at 20:00 in Toronto: already the next day in UTC and in Prague
+        $connection->executeStatement(
+            "UPDATE competition SET is_online = true, date_from = '2025-02-28', date_to = :last WHERE slug = :slug",
+            ['last' => $lastDay, 'slug' => self::TRACKERLESS_EVENT_SLUG],
+        );
+        $id = $round->id->toString();
+        $connection->executeStatement("UPDATE competition_round SET starts_at = '2025-03-01 01:00:00', timezone = 'America/Toronto' WHERE id = :id", ['id' => $id]);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-02-28' WHERE competition_round_id = :id", ['id' => $id]);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_at = '2025-02-24' WHERE competition_round_id = :id AND seconds_to_solve = 3000", ['id' => $id]);
+
+        $inline = $this->get($browser, '/en/events/' . self::TRACKERLESS_EVENT_SLUG)->filter('[data-event-results-inline]');
+
+        self::assertCount(2, $inline->filter('[data-round-result-status]'));
+        $shown = $inline->filter('time.times-fact')->each(static fn (Crawler $time): string => (string) $time->attr('datetime'));
+        self::assertCount($dates, $shown);
+        self::assertContains('2025-02-24', $shown);
+    }
+
+    /**
+     * @return iterable<string, array{null|string, int}>
+     */
+    public static function lastDays(): iterable
+    {
+        yield 'one day' => ['2025-02-28', 1];
+        yield 'one day, no last day given' => [null, 1];
+        yield 'several days' => ['2025-03-02', 2];
+    }
+
+    /**
+     * Nothing above "Latest results" says the round's day, so its rows keep theirs; the round's page says it at the top
+     */
+    public function testLatestResultsKeepTheDayTheRoundsPageLeavesOut(): void
+    {
+        $browser = self::createClient();
+        $day = 'time.times-fact';
+
+        foreach ([self::SEASON_ONE_URL, '/en/series/moonlight-sprint-league'] as $url) {
+            $rows = $this->get($browser, $url)->filter('[data-results-preview] [data-round-result-status]');
+            self::assertGreaterThan(0, $rows->count());
+            self::assertSameSize($rows, $rows->filter($day), $url);
+        }
+
+        $rows = $this->get($browser, self::SEASON_ONE_URL . '/results/sprint-1')->filter('[data-round-result-status]');
+        self::assertGreaterThan(0, $rows->count());
+        self::assertCount(0, $rows->filter($day));
     }
 
     /**

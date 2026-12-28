@@ -18,7 +18,7 @@
 .progress-line__name {
     flex: 1 1 auto;
     min-width: 0;
-    color: $gray-900;
+    color: $ink;
     font-weight: 500;
     overflow-wrap: anywhere;
 }
@@ -29,7 +29,7 @@
 }
 
 .progress-line__number {
-    color: $gray-700;
+    color: $text;
     font-size: .9375em;
     font-variant-numeric: tabular-nums;
 }
@@ -48,7 +48,7 @@
 .progress-line__words {
     flex: 1 1 0;
     min-width: 0;
-    color: $gray-700;
+    color: $text;
     font-size: .9375em;
     overflow-wrap: anywhere;
 }
@@ -92,7 +92,7 @@
     left: 4px;
     padding: 3px;
     border-radius: 99px;
-    background: $white;
+    background: $card;
     pointer-events: none;
 }
 
@@ -179,8 +179,8 @@ $step-inset: ($step-hit - $step-mark) * .5;
     height: $step-mark;
     border: 1.5px solid $field-edge;
     border-radius: 50%;
-    background: $white;
-    color: $gray-900;
+    background: $button;
+    color: $ink;
     font-size: .9375rem;
     font-weight: 500;
     line-height: 1;
@@ -190,8 +190,8 @@ $step-inset: ($step-hit - $step-mark) * .5;
     }
 
     .is-done & {
-        border-color: $gray-200;
-        background: $gray-200;
+        border-color: $line-pale;
+        background: $fill;
     }
 
     .is-open & {
@@ -248,12 +248,12 @@ $step-inset: ($step-hit - $step-mark) * .5;
     margin: .375rem 0 0;
 
     strong {
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 
     span {
-        color: $gray-700;
+        color: $text;
         font-size: .9375rem;
         font-variant-numeric: tabular-nums;
     }
@@ -270,7 +270,7 @@ $step-inset: ($step-hit - $step-mark) * .5;
         display: inline-flex;
         align-items: center;
         min-height: 44px;
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 

@@ -66,8 +66,10 @@ async function freshPage({ moved = true } = {}) {
 
 const opened = () => ['more', 'me'].filter((id) => $(`desk-${id}`).classList.contains('is-open') && $(`word-${id}`).getAttribute('aria-expanded') === 'true').join() || 'none';
 const consistent = () => ['more', 'me'].every((id) => $(`desk-${id}`).classList.contains('is-open') === ($(`word-${id}`).getAttribute('aria-expanded') === 'true'));
-const pointer = (type, id, pointerType = 'mouse', bubbles = false) => {
-    const event = new window.MouseEvent(type, { bubbles });
+// Each event is somewhere else on the screen, unless `at` says where: a mouse at rest
+let place = 0;
+const pointer = (type, id, pointerType = 'mouse', bubbles = false, at = (place += 10)) => {
+    const event = new window.MouseEvent(type, { bubbles, screenX: at, screenY: 20 });
     Object.defineProperty(event, 'pointerType', { value: pointerType });
     $(id).dispatchEvent(event);
 };
@@ -96,6 +98,47 @@ const scenarios = {
         await clock.advance(201);
 
         return { still, moved: opened() };
+    },
+    async somethingOverTheBarCloses() {
+        // The X of a big picture lies over Me: a click on it, and the word is under the mouse
+        pointer('pointermove', 'field', 'mouse', true, 5000);
+        pointer('pointerdown', 'field', 'mouse', true, 5000);
+        pointer('pointerenter', 'word-me', 'mouse', false, 5000);
+        await clock.advance(1000);
+        const still = opened();
+        // What a browser sends by itself after the page has changed
+        pointer('pointermove', 'word-me', 'mouse', true, 5000);
+        await clock.advance(1000);
+        const sameSpot = opened();
+        pointer('pointermove', 'word-me', 'mouse', true, 5002);
+        await clock.advance(201);
+        const moved = opened();
+
+        // The same, and the mouse goes away without having been on the word
+        await freshPage();
+        pointer('pointerdown', 'field', 'mouse', true, 5000);
+        pointer('pointerenter', 'word-me', 'mouse', false, 5000);
+        leave('word-me');
+        pointer('pointermove', 'field', 'mouse', true);
+        await clock.advance(1000);
+        const away = opened();
+
+        // And a mouse that comes back opens as always
+        enter('word-me');
+        await clock.advance(201);
+
+        return { still, sameSpot, moved, away, back: opened() };
+    },
+    async aMenuComesUnderAMouseAtRest() {
+        enter('word-more');
+        await clock.advance(201);
+        leave('word-more');
+        pointer('pointermove', 'field', 'mouse', true, 6000);
+        // Its menu grows under it: it stays open
+        pointer('pointerenter', 'desk-more', 'mouse', false, 6000);
+        await clock.advance(1000);
+
+        return { stays: opened() };
     },
     async aMouseCrosses() {
         enter('word-more');

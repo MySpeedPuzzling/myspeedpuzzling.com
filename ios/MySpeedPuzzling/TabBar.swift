@@ -11,17 +11,17 @@ import WebKit
 /// Symbols may be used on Apple platforms only, so Android and the website draw Lucide's `puzzle` - TabSymbol below).
 enum TabBarStyle {
     /// Idle icons (and labels where the bar honours it - not the Liquid Glass bar): the site's $gray-700, 7.4:1 on white
-    static let idle = UIColor(red: 0x4B / 255, green: 0x56 / 255, blue: 0x6B / 255, alpha: 1)
+    static let idle = Palette.tabIdle
 
     /// The selected icon (and the picture's ring): 3.2:1 on the lozenge - graphics need 3:1 (brand coral is 2.3:1); with
     /// Increase Contrast the label's colour
     static let selectedIcon = UIColor { traits in
-        traits.accessibilityContrast == .high ? selectedLabel : UIColor(red: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255, alpha: 1)
+        traits.accessibilityContrast == .high ? selectedLabel : Palette.tabSelected
     }
 
     /// The selected label: 4.6:1 on the lozenge, AA for its 10 pt text (Jan 2026-12-03: darker than the icon). It is the
     /// bar's tint, so the system draws the label in it; the selected glyphs carry their own colour (TabIcons)
-    static let selectedLabel = UIColor(red: 0xC2 / 255, green: 0x2B / 255, blue: 0x2F / 255, alpha: 1)
+    static let selectedLabel = Palette.tabSelectedName
 
     static func applyAppearance() {
         UITabBar.appearance().tintColor = selectedLabel

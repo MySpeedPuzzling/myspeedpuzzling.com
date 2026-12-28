@@ -31,3 +31,18 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
 - Brand, piece-count and artist pages also have the quiet links "First" and "Last" from six pages on, never the one to where you are:
   in the same line, on a phone under the arrows.
 - Real links with the page's filters. The first page has its plain address, never `?page=1`.
+
+## The place in a list
+
+- **Back** brings the rows that were opened, the filters and the old place, on the web and in the apps (`data-kept-rows`, `Value\KeptRows`, `kept_rows.js`; the rule is in
+  `.claude/rules/frontend.md`). A board that fetches its rows from an address puts `data-kept-rows` into what every answer brings anew
+  (`LadderTable::keptRowsOf()`, the end of a frame). A page that comes back more than a screen shorter starts at the top, Home's feed
+  always (`data-back-at-top`). The filters in the apps: `native_back_address.js` ([native-chrome.md](../features/mobile-apps/native-chrome.md)).
+  On Android a link to the page one just came from brings it back as it was left too. **Why:** it is the same page, and the filled
+  search field or the marked filter at its top says at once why rows are missing - a list must always show that there.
+- **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
+  loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
+  the header Back uses). The page starts at the top when something stands there that must be read, and on Home.
+- **When the list's filters leave the edited result out**, the message says so instead of "Edited information has been saved."
+  (`EditedResultInList`). A new list of own results with filters calls it, as `PlayerSolvedPuzzles` and `MyDataController` do
+  (`EditedResultInListTest`).

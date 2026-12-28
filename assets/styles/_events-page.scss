@@ -34,7 +34,7 @@
     z-index: $zindex-sticky - 10;
     margin: 0 -1rem;
     padding: .5rem 1rem .625rem;
-    background: rgba($white, .94);
+    background: rgba($page, .94);
     backdrop-filter: blur(6px);
     border-bottom: 1px solid transparent;
     transition: transform .2s ease, opacity .2s ease, border-color .2s ease;
@@ -544,7 +544,7 @@
 // Before the page's script runs the "All countries" link opens it through :target
 .ev-sheet:target:not(.is-scripted) {
     display: block;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     opacity: 1;
 
     .modal-dialog {

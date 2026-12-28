@@ -14,7 +14,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     display: flex;
     padding: 3px;
     border-radius: 50rem;
-    background: $gray-200;
+    background: $fill;
 
     @include media-breakpoint-up(md) {
         width: fit-content;
@@ -42,7 +42,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     border: 0;
     border-radius: 50rem;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-weight: $font-weight-medium;
     line-height: 1.2;
@@ -60,7 +60,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible,
@@ -110,8 +110,8 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 }
 
 #{$seg-switch-chosen} {
-    background: $white;
-    color: $gray-900;
+    background: $switch-piece;
+    color: $ink;
     box-shadow: $shadow-chosen;
 
     // The icon follows the choice by itself, also after a tap that no server answers
@@ -228,7 +228,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 
     .seg-switch-option {
         border-radius: 8px;
-        background: $gray-200;
+        background: $fill;
 
         &::after {
             inset: -4px 0;

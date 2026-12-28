@@ -103,6 +103,18 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
 - **Gaps** (`TimeGap`): only between times finished within the limit. None for pieces placed, none in the extra time
   (`extra-time.md`), none from one group to the next. They are counted from the rows the viewer sees: somebody they blocked leaves
   no trace, whoever comes next is "behind nobody" (`BlocklistCanaryTest`). The ranking of one puzzle counts by that puzzle's own time.
+- **The date** stands only in an online event's rows. Where the page says the round's day above the list (`round_day_above`), only a time
+  of another day has it, so that the odd one stands out (`EditionRoundDetail::saysDayOf()`): on the round's page, and on the page of an
+  event that lasts one day with its round on it. A day earlier or later has none: that is the same day in another time zone. Known only to
+  the month or year, or a round whose day is not known: the date stays. On the page of an event of several days and in "Latest
+  results" every row keeps its date, because nothing above the list says which day the round was.
+- **A row of one line** (a winner has no gap; no date, no fact) is 44 px high in a list under 560 px, its line in the middle: a finger
+  has to hit it.
+- **Who is not in the organiser's results** (their own time for the same round, `RoundResult::$addedBesideOrganizer`) stands after all
+  of them, also after "Over the time limit", under "Added by puzzlers, not in the organiser's results": a faster one would stand
+  above the winner without a place. No place and no gaps, among themselves in the usual order (finished by time, unfinished, over the
+  limit) without lines of their own. "Latest results" (the top 3) leaves them out, also when the organiser has fewer than three. A
+  round without the organiser's results has no such line.
 - The order is the query's, never sorted again in a template.
 - **The two signs are explained once** on a phone, above the first list with a gap. On a computer every division has its head, in
   "Latest results" only the first (`follows`).

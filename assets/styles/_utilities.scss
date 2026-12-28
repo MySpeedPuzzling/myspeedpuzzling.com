@@ -36,7 +36,7 @@ $utilities: map-merge(
         values: map-merge(
           map-get(map-get($utilities, 'background-color'), 'values'),
           (
-            'secondary': $gray-100,
+            'secondary': $fill-old,
             'darker':    $gray-900,
             'black':     $black
           )

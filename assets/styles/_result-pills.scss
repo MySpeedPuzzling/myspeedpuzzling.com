@@ -11,8 +11,10 @@
 
 // $info's hue (210°), lightness 70 % → 40 %: 5.81:1 on white, 5.38:1 on its tint, 5.00:1 on the own row
 $result-pill-first-try-ink: $info-ink;
+$result-pill-first-try-edge: $info !default;
 // $warning's hue (24°), lightness 70 % → 36 %: 5.56:1 on white, 5.21:1 on its tint, 4.79:1 on the own row
 $result-pill-unboxed-ink: $warning-ink;
+$result-pill-unboxed-edge: $warning !default;
 
 .result-pill {
     display: inline-flex;
@@ -20,10 +22,10 @@ $result-pill-unboxed-ink: $warning-ink;
     gap: 3px;
     max-width: 100%;
     padding: 1px 6px;
-    border: 1.5px solid $gray-400;
+    border: 1.5px solid $line-old;
     border-radius: 999px;
-    background: $white;
-    color: $gray-700;
+    background: $card;
+    color: $text;
     font-size: .6875rem;
     font-weight: 500;
     line-height: 1.2;
@@ -40,8 +42,8 @@ $result-pill-unboxed-ink: $warning-ink;
 
 a.result-pill:hover,
 a.result-pill:focus-visible {
-    border-color: $gray-600;
-    color: $gray-900;
+    border-color: $quiet;
+    color: $ink;
 }
 
 // A team's name may be long: it wraps inside its pill (a rounded box on two lines), never past the row's edge
@@ -53,20 +55,20 @@ a.result-pill:focus-visible {
 }
 
 .result-pill-first-try {
-    border-color: $info;
-    background: mix($info, $white, 10%);
+    border-color: $result-pill-first-try-edge;
+    background: mix($info, $card, 10%);
     color: $result-pill-first-try-ink;
 }
 
 .result-pill-unboxed {
-    border-color: $warning;
-    background: mix($warning, $white, 10%);
+    border-color: $result-pill-unboxed-edge;
+    background: mix($warning, $card, 10%);
     color: $result-pill-unboxed-ink;
 }
 
 .result-pill-verification {
     border-style: dashed;
-    border-color: $gray-600;
+    border-color: $quiet;
 }
 
 // A fact after the pills: an icon and grey text in regular weight; a win (record, personal best, a top-3 rank) gets a
@@ -77,12 +79,12 @@ a.result-pill:focus-visible {
     gap: 4px;
     min-width: 0;
     max-width: 100%;
-    color: $gray-700;
+    color: $text;
     font-weight: 400;
 
     > .bi {
         flex: none;
-        color: $gray-600;
+        color: $quiet;
     }
 }
 

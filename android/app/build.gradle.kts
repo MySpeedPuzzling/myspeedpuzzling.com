@@ -79,7 +79,7 @@ android {
         // CI passes -Pmsp.versionCode=<run number>; every Play upload needs a higher one
         versionCode = ((findProperty("msp.versionCode") as String?) ?: "1").toInt()
         // The same number as iOS (ios/project.yml) and the newest heading of docs/features/mobile-apps/CHANGELOG.md
-        versionName = (findProperty("msp.versionName") as String?) ?: "1.3.1"
+        versionName = (findProperty("msp.versionName") as String?) ?: "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
@@ -157,6 +157,13 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+}
+
+// Some unit tests read the site's styles and the iPhone app's sources: a change there runs them again. Without this Gradle
+// answers from its cache and a test that no longer fits stays green
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("../assets/styles")).withPropertyName("siteStyles").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("../ios/MySpeedPuzzling")).withPropertyName("iosSources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kotlin {

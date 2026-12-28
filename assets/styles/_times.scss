@@ -26,6 +26,7 @@ $times-picture: 52px;
 
 .times-list {
     @include white-card;
+    @include row-ground;
     @include list-edge-room($list-edge-room);
     container: times times-one-line / inline-size;
     // Not `hidden`: the head could not stand under the menu then
@@ -47,7 +48,7 @@ $times-picture: 52px;
     }
 
     .times-row > .times-time a {
-        color: $gray-700;
+        color: $text;
         font-size: .875rem;
         font-weight: $font-weight-normal;
     }
@@ -146,7 +147,7 @@ $times-picture: 52px;
         position: absolute;
         top: .4375rem;
         left: var(--times-side);
-        color: $gray-900;
+        color: $ink;
         font-size: .9375rem;
         line-height: $times-name;
     }
@@ -168,7 +169,7 @@ $times-picture: 52px;
         white-space: nowrap;
 
         a {
-            color: $gray-900;
+            color: $ink;
             font-size: 1.0625rem;
             font-weight: $font-weight-medium;
             line-height: $times-name;
@@ -201,7 +202,7 @@ $times-picture: 52px;
 
     a.lb-name,
     .lb-name {
-        color: $gray-900;
+        color: $ink;
         font-size: .9375rem;
         font-weight: $font-weight-medium;
         line-height: $times-name;
@@ -240,7 +241,7 @@ $times-picture: 52px;
         padding: 0;
         border: 0;
         background: none;
-        color: $gray-700;
+        color: $text;
         font-size: .75rem;
         font-weight: $font-weight-normal;
         gap: .25rem;
@@ -272,7 +273,7 @@ $times-picture: 52px;
 
     .lb-event-link {
         align-items: center;
-        color: $gray-700;
+        color: $text;
 
         .bi {
             color: inherit;
@@ -286,7 +287,7 @@ $times-picture: 52px;
 
     .social-compact {
         height: $times-facts;
-        color: $gray-700;
+        color: $text;
     }
 }
 
@@ -343,7 +344,7 @@ $times-picture: 52px;
 .times-date {
     display: inline-block;
     margin-right: .5rem;
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
     vertical-align: top;
 
@@ -395,7 +396,7 @@ $times-picture: 52px;
     display: inline-flex;
     align-items: center;
     gap: .2rem;
-    color: $gray-700;
+    color: $text;
     line-height: $times-facts;
     white-space: nowrap;
 
@@ -547,7 +548,7 @@ $times-picture: 52px;
     display: block;
     padding: .4rem var(--times-side);
     border-bottom: 1px solid $border-color;
-    color: $gray-700;
+    color: $text;
 
     > .times-place,
     > .times-people,
@@ -593,7 +594,7 @@ $times-picture: 52px;
         width: 100%;
         min-height: 44px;
         border: 0;
-        background: $gray-200;
+        background: $fill;
         color: $primary-ink;
         font-size: .875rem;
         font-weight: $font-weight-medium;
@@ -641,12 +642,12 @@ $times-picture: 52px;
     }
 
     b {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
     }
 
     .lb-position-rank {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
     }
 
@@ -930,7 +931,7 @@ $times-picture: 52px;
         }
 
         &:hover {
-            background-color: $gray-200;
+            background-color: $fill;
         }
 
         &.is-own:hover {
@@ -1160,7 +1161,7 @@ $times-picture: 52px;
         position: sticky;
         z-index: 3;
         top: calc(var(--header-height, 97px) + var(--compact-bar-height, 0px) + var(--times-tabs, 0px));
-        background: $white;
+        background: $card;
     }
 
     .times-row {
@@ -1209,7 +1210,7 @@ $times-picture: 52px;
 
     .lb-gap-row > td {
         border-block: 1px solid $border-color;
-        background: $gray-200;
+        background: $fill;
         font-size: .875rem;
     }
 
@@ -1293,7 +1294,7 @@ $times-picture: 52px;
         margin: 0 -4px;
         padding: 0 4px;
         overflow: hidden;
-        color: $gray-700;
+        color: $text;
         font-size: .8125rem;
         line-height: $times-facts;
     }
@@ -1333,7 +1334,7 @@ $times-picture: 52px;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
 
     &:hover {
@@ -1702,7 +1703,7 @@ $times-picture: 52px;
 }
 
 .board-place {
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
 
     .lb-rank {
@@ -1770,7 +1771,7 @@ $times-picture: 52px;
         min-height: 0;
         padding: .5rem var(--times-side) !important;
         border-bottom: 1px solid $border-color !important;
-        color: $gray-700;
+        color: $text;
         font-size: .75rem;
         line-height: 1.25;
 
@@ -1858,9 +1859,11 @@ $times-picture: 52px;
             line-height: $times-name;
         }
 
+        // A medal stays a medal: its number and the cup are dark in both looks
         .lb-rank-podium {
             width: $times-name;
             height: $times-name;
+            color: $stays-dark;
         }
 
         // The cup
@@ -1930,7 +1933,7 @@ $times-picture: 52px;
 
     > .times-time {
         grid-area: 1 / value / auto / end;
-        color: $gray-900;
+        color: $ink;
         font-size: 1.0625rem;
         font-weight: $font-weight-medium;
         line-height: $times-name;
@@ -2057,7 +2060,7 @@ $times-picture: 52px;
         border: 0;
         border-radius: 0;
         background: none;
-        color: $gray-700;
+        color: $text;
         line-height: $times-facts;
     }
 
@@ -2091,7 +2094,7 @@ $times-picture: 52px;
 }
 
 .times-fact-round {
-    color: $gray-900;
+    color: $ink;
 }
 
 // "This is me" where a time would stand: beside the name and the rounds
@@ -2156,6 +2159,22 @@ $times-picture: 52px;
     }
 }
 
+// A phone's row of one line in a round is high enough for a finger, the line in the middle. The people of an event keep their rows
+@container times (max-width: #{$times-wide - 0.02}) {
+    .times-list-event:not(.times-list-people) .times-row-event {
+        align-content: center;
+        min-height: 2.75rem;
+
+        &.times-row-gapless:not(.times-row-several) {
+            grid-template-rows: none;
+
+            > .times-people {
+                grid-row: 1;
+            }
+        }
+    }
+}
+
 // A small phone, a zoomed one: a smaller face
 @container times (max-width: 345px) {
     .times-row-event:not(.times-row-several, .times-row-faceless) {
@@ -2172,7 +2191,7 @@ $times-picture: 52px;
 }
 
 .times-fact {
-    color: $gray-700;
+    color: $text;
     line-height: $times-facts;
 
     .bi {

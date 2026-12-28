@@ -11,8 +11,8 @@
       - time (null|string, optional): as the row shows it, for the question before it is deleted (none: "this result")
       - relay (bool, optional): a relay team's result - no Share (no result page, no time of its own)
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
-      - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
-        (EditTimeReturnContext: 'profile' / 'puzzle-detail'); without it the edit page is a normal link
+      - edit_context (string): the edit form opens in the window and this page stays under it; opened in a new tab, the form
+        returns there afterwards (EditTimeReturnContext: 'profile' / 'puzzle-detail')
       - imported (bool, optional): an imported event result - the event's, so no edit and no delete, only "Remove from my
         profile" (docs/features/event-results-import/README.md "Gates")
 #}
@@ -38,21 +38,17 @@
             </li>
         {% else %}
         <li>
-            {% if edit_context|default(null) is not null %}
-                <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id, context: edit_context}) }}" data-turbo-frame="modal-frame">
-                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
-                </a>
-            {% else %}
-                <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id}) }}">
-                    {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
-                </a>
-            {% endif %}
+            <a class="dropdown-item" href="{{ path('edit_time', {timeId: time_id, context: edit_context}) }}" data-turbo-frame="modal-frame">
+                {{ include('action_list/_line.html.twig', {icon: 'edit', label: 'edit'|trans}, with_context = false) }}
+            </a>
         </li>
         {% if can_delete %}
             <li><hr class="dropdown-divider"></li>
             <li>
                 {# A POST that asks first - one stray tap in the menu must never delete a result #}
                 <form action="{{ path('delete_time', {timeId: time_id}) }}" method="post" data-turbo-confirm="{{ delete_result_question(time|default(null), puzzle_name) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'delete'|trans }}">
+                    {# The list stays, in its place. Not through the window's frame: a slow answer would show an empty window #}
+                    <input type="hidden" name="stay" value="1">
                     <button type="submit" class="dropdown-item action-list-danger" data-testid="time-actions-delete">
                         {{ include('action_list/_line.html.twig', {icon: 'bi-trash', label: 'delete'|trans}, with_context = false) }}
                     </button>

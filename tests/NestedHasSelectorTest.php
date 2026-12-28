@@ -27,6 +27,7 @@ final class NestedHasSelectorTest extends TestCase
         '~\b(?:Object|Map)\.groupBy\(~' => 'reduce() or a loop',
         '~\bstructuredClone\(~' => 'a copy by hand',
         '~\bcrypto\??\.randomUUID\(~' => 'crypto.getRandomValues()',
+        '~\b(?:querySelector(?:All)?|matches|closest)\(.*:has\(~' => 'a search in two steps: `:has()` throws there',
     ];
 
     /** The whole file is refused, not only the line: Safari before 16.4 */
@@ -86,7 +87,7 @@ final class NestedHasSelectorTest extends TestCase
 
     public function testTheCheckFindsWhatIsMissing(): void
     {
-        self::assertSame([1, 3, 4], array_keys(self::missingInOlderBrowsers("rows.at(-1);\n// rows.at(-1)\nObject.hasOwn(a, b);\n/(?<!\\d)1/;\n", true)));
+        self::assertSame([1, 3, 4, 5], array_keys(self::missingInOlderBrowsers("rows.at(-1);\n// rows.at(-1)\nObject.hasOwn(a, b);\n/(?<!\\d)1/;\nrow.querySelector('li:has(b)');\n", true)));
         self::assertSame([], self::missingInOlderBrowsers("cues.at(CLICK + 50);\nthis.at(event);\n/(?<year>\\d+)/;\nlist[list.length - 1];\n", true));
     }
 

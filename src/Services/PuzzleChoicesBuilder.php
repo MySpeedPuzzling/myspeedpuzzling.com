@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Value\BrandCodeCheckDigit;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleName;
-use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -154,27 +153,12 @@ HTML;
                     [$eans, $brandCodes, implode(', ', BrandCodeCheckDigit::aliases($puzzle->puzzleEan, $puzzle->puzzleIdentificationNumber))],
                     static fn (string $codes): bool => $codes !== '',
                 )),
-                'loose' => self::loose($puzzle->puzzleName, $puzzle->puzzleAlternativeNames),
+                'loose' => SearchText::withoutPunctuation([$puzzle->puzzleName, ...array_map(static fn (PuzzleName $other): string => $other->name, $puzzle->puzzleAlternativeNames->all())]),
                 'piecesCount' => $puzzle->piecesCount,
             ];
         }
 
         return $options;
-    }
-
-    /**
-     * The names without their punctuation (SearchText::punctuationVariants() on the names as written - Tom Select
-     * folds case and accents itself, and folding thousands of names here would cost a brand's whole list ~100 ms)
-     */
-    private static function loose(string $name, PuzzleNames $names): string
-    {
-        $lines = [];
-
-        foreach ([$name, ...array_map(static fn (PuzzleName $other): string => $other->name, $names->all())] as $text) {
-            $lines = [...$lines, ...SearchText::punctuationVariants($text)];
-        }
-
-        return implode("\n", array_unique($lines));
     }
 
     private static function escape(string $value): string

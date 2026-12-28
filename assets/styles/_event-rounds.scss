@@ -2,6 +2,8 @@
 // "Show N earlier rounds", the facts strip link, Taking part (docs/features/events-page/detail-pages.md "Edition page
 // and one-time event page"). Owner: workstream B. Imported after _event-detail.scss. Phone first; 44 px targets.
 
+$ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under the mouse
+
 // ---- header ----------------------------------------------------------------------------------------------------------
 
 .ev-action-ext {
@@ -248,7 +250,7 @@
     height: 48px;
     border: 1px dashed $ev-line;
     border-radius: 6px;
-    background: $gray-200;
+    background: $fill;
     font-size: 1.125rem;
 }
 
@@ -322,7 +324,7 @@
     position: relative;
 
     &:hover {
-        background: rgba($ev-sunken, .45);
+        background: $ev-round-hover;
     }
 
     // The links inside keep their own targets above the card's
@@ -388,7 +390,7 @@
 
     .lb-rank:not(.lb-rank-podium),
     .lb-time-value {
-        color: $gray-900;
+        color: $ink;
     }
 
     // The time is the strong part of a result, not the pieces missing or the place in that round behind it
@@ -443,7 +445,7 @@
     }
 
     .standing-stage > th {
-        background: $gray-200;
+        background: $fill;
         font-size: .875rem;
         font-weight: 600;
     }
@@ -452,7 +454,7 @@
 // The names of rounds: in the head, between the parallel rounds of a stage and in the line under the table
 .small-table.standing-table th a,
 .standing-legend a {
-    color: $gray-900;
+    color: $ink;
     text-decoration: underline;
     text-underline-offset: .15em;
 }

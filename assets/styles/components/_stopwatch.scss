@@ -56,7 +56,7 @@
 .stopwatch-title-icon {
     flex-shrink: 0;
     font-size: .875rem;
-    color: $gray-600;
+    color: $quiet;
 }
 
 // Exactly as tall as the title line, in the title's size: opening it moves nothing
@@ -78,7 +78,7 @@
     min-width: 0;
     margin-top: .25rem;
     font-size: .875rem;
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
 }
 
@@ -107,7 +107,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: 600;
     line-height: 1.25rem;
@@ -166,7 +166,7 @@
 .stopwatch-separator {
     font-size: calc(clamp(2.5rem, 12vw, 5.5rem) * var(--stopwatch-scale));
     font-weight: 300;
-    color: $gray-600;
+    color: $quiet;
     opacity: 0.6;
 }
 
@@ -257,7 +257,7 @@
         font-size: 0.8em;
         padding: 0.1rem 0.4rem;
         color: var(--#{$prefix}body-color);
-        background-color: $gray-200;
+        background-color: $fill;
         border: 1px solid var(--#{$prefix}border-color);
         border-bottom-width: 2px;
         box-shadow: none;
@@ -289,8 +289,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: $gray-200;
-    color: $gray-600;
+    background: $fill;
+    color: $quiet;
     font-size: 1.25rem;
 }
 
@@ -319,14 +319,14 @@
     display: block;
     font-size: .8125rem;
     line-height: 1.35;
-    color: $gray-700;
+    color: $text;
 
     // Running: the dot carries the green, the word stays readable
     &.is-running {
         display: inline-flex;
         align-items: center;
         gap: .375rem;
-        color: shade-color($success, 55%);
+        color: word-shade($success, 55%);
         font-weight: 600;
 
         &::before {
@@ -338,6 +338,8 @@
         }
     }
 }
+
+$stopwatch-stop: $danger-button !default; // the sign and its ring, on a card
 
 // Thumb-sized row buttons: Continue / Stop and a quiet delete (red only in its question)
 .stopwatch-round-btn {
@@ -352,8 +354,8 @@
     box-shadow: none !important;
 
     &.btn-outline-danger {
-        --#{$prefix}btn-color: #{$danger-button};
-        --#{$prefix}btn-border-color: #{$danger-button};
+        --#{$prefix}btn-color: #{$stopwatch-stop};
+        --#{$prefix}btn-border-color: #{$stopwatch-stop};
         --#{$prefix}btn-hover-bg: #{$danger-button};
         --#{$prefix}btn-hover-border-color: #{$danger-button};
         --#{$prefix}btn-active-bg: #{shade-color($danger-button, 15%)};
@@ -364,12 +366,12 @@
 .stopwatch-shelf-delete {
     margin-left: .25rem;
     border: 0;
-    color: $gray-600;
+    color: $quiet;
     font-size: 1rem;
 
     &:hover {
         color: var(--#{$prefix}danger);
-        background: $gray-200;
+        background: $fill;
     }
 }
 
@@ -379,7 +381,7 @@
     gap: .75rem;
     min-height: 3.5rem;
     padding: .5rem 1rem;
-    color: $gray-900;
+    color: $ink;
     font-weight: 600;
     text-decoration: none;
 }
@@ -515,7 +517,7 @@
     display: block;
     max-width: 22rem;
     margin: .5rem auto 0;
-    color: $gray-700;
+    color: $text;
     text-align: center;
 
     > * + * {
@@ -528,7 +530,7 @@
 
     // The dot carries the green, the word stays readable
     &[data-kind="saved"] {
-        color: shade-color($success, 55%);
+        color: word-shade($success, 55%);
         font-weight: 600;
     }
 }

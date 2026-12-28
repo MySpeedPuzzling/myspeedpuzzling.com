@@ -56,6 +56,8 @@ export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 export const LEAVE_WAIT_MS = 3000;
 // The page shown again: its voice context resumes by itself within this (puzzler_away.js) - not "held back" meanwhile
 export const AUDIO_RESUME_GRACE_MS = 1500;
+// Nobody speaks yet and the voice context stands still for this long: the page asks for the tap now, not at the first word
+export const AUDIO_STOPPED_MS = 1500;
 
 // The lounge's tiles without a picture (watchPictures()): looked at this often, subscribed to again after this long without
 // a frame - 6, 9 and 13.5 s, 20 s after the last try the name stands alone; a picture that lasted starts the count over
@@ -473,6 +475,8 @@ export class ParticipantVideo {
         this.loungeMicHeld = false;
         // Shown again: the voice context resumes by itself a moment later - no "Tap to hear" for that moment
         this.audioGraceUntilMs = 0;
+        // Since when the voice context stands still (audioBlocked()), null = it runs
+        this.audioStoppedAtMs = null;
 
         this.closed = false;
         this.plan = {
@@ -544,7 +548,9 @@ export class ParticipantVideo {
             voices: null,
             loungeMics: new Map(),
             mic: null,
+            // The browser was asked for the microphone and has not answered yet; it is being unpublished and still captures
             micAsking: false,
+            micClosing: false,
             micPublished: false,
             micBusy: false,
             micError: null,
@@ -1535,6 +1541,7 @@ export class ParticipantVideo {
                 const mic = hall.mic;
                 hall.mic = null;
                 hall.micBusy = true;
+                hall.micClosing = mic.readyState !== 'ended';
 
                 try {
                     if (hall.micPublished) {
@@ -1545,6 +1552,7 @@ export class ParticipantVideo {
                 }
 
                 mic.stop?.();
+                hall.micClosing = false;
                 hall.micPublished = false;
                 hall.micBusy = false;
                 this.changed();
@@ -1564,6 +1572,7 @@ export class ParticipantVideo {
             }
 
             hall.micBusy = true;
+            hall.micAsking = true;
 
             try {
                 const stream = await this.getMicrophone();
@@ -1578,6 +1587,7 @@ export class ParticipantVideo {
                 hall.micError = typeof e?.name === 'string' ? e.name : 'Error';
             }
 
+            hall.micAsking = false;
             hall.micBusy = false;
         }
 
@@ -1668,9 +1678,9 @@ export class ParticipantVideo {
         this.syncLoungeMicrophone(this.hall);
     }
 
-    /** A microphone of this page captures now (the audio session's `play-and-record`, puzzler_away.js) */
+    /** A microphone of this page captures now, until its track is stopped, or is being asked for (the audio session, puzzler_away.js) */
     microphoneOpen() {
-        return this.hall.mic !== null || (this.studio?.mic ?? null) !== null;
+        return this.hall.mic !== null || this.hall.micAsking || this.hall.micClosing || (this.studio?.mic ?? null) !== null || this.studio?.asking === true;
     }
 
     /**
@@ -2326,17 +2336,22 @@ export class ParticipantVideo {
     }
 
     /**
-     * Sound to play that the browser holds back (no tap since the page loaded, iOS interrupted the audio)
+     * Sound that the browser holds back (no tap since the page loaded, iOS interrupted the audio) - in the hall also
+     * before anybody speaks: whoever waits for the first word must not miss it. Without a voice yet only once the context
+     * stood still for AUDIO_STOPPED_MS: right after a tap it is still on its way.
      */
     audioBlocked() {
+        const stopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.audioContext.state !== 'closed';
+        this.audioStoppedAtMs = stopped ? (this.audioStoppedAtMs ?? this.now()) : null;
         const sounds = this.hall.audio.size + (this.studio?.room.audio.size ?? 0);
 
+        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
+        const contextStopped = stopped && this.now() >= this.audioGraceUntilMs;
+
         if (sounds === 0) {
-            return false;
+            return contextStopped && this.hall.role !== null && this.now() - this.audioStoppedAtMs >= AUDIO_STOPPED_MS;
         }
 
-        // Shown again a moment ago: the context resumes by itself (puzzler_away.js) - no "Tap to hear" for that moment
-        const contextStopped = this.audioContext !== null && this.audioContext.state !== 'running' && this.now() >= this.audioGraceUntilMs;
         const roomBlocked = [this.hall, this.studio?.room].some((room) => room?.session?.room?.canPlaybackAudio === false);
 
         return contextStopped || roomBlocked;

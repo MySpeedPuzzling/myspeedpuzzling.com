@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\BadgeType;
 use SpeedPuzzling\Web\Value\DigestPeriod;
 use SpeedPuzzling\Web\Value\DigestPeriodLength;
 use SpeedPuzzling\Web\Value\LevelTable;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 
 /**
  * Everything one player did in one digest period - what the activity digest e-mail and the "Your week" page show
@@ -23,7 +24,7 @@ readonly final class PlayerPeriodActivity
      * @param list<PeriodResult> $results newest solve first, the ones awaiting verification included (listed, never counted)
      * @param list<BadgeResult> $achievementsEarned members get them shown, everybody else a count
      * @param list<array{playerId: string, name: string, solves: int}> $favoritesActivity
-     * @param null|array{puzzleId: string, name: string, solvers: int} $mostSolved
+     * @param null|array{puzzleId: string, name: string, solvers: int, pieces: int, brand: null|string, cardLines: null|PuzzleCardLines} $mostSolved
      * @param list<array{type: BadgeType, progress: BadgeProgress}> $nextAchievements members only
      */
     public function __construct(

@@ -40,7 +40,7 @@ final class PuzzlingTeamDetailController extends AbstractController
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
         $team = $this->getPuzzlingTeamDetail->byId($teamId, $viewer?->playerId);
-        $times = $this->getPuzzlingTeamDetail->times($teamId);
+        $times = $this->getPuzzlingTeamDetail->times($teamId, $viewer?->playerId);
 
         // Their own pair/team only, with the membership (the Insights rule)
         $ownForMember = $viewer !== null && $viewer->activeMembership && $team->hasMember($viewer->playerId);

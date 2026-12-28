@@ -1759,6 +1759,10 @@ competition_referees:
     "as_one": "箱でまとめて表示"
     "lent": "貸出中：%count%"
     "select": "箱「%name%」をすべて選択"
+  "search":
+    "found_in": "箱："
+    "boxes": "箱"
+    "show_all": "%count%個の箱をすべて表示"
   "page":
     "native_title": "箱"
     "meta_title": "%name%：箱に入っているパズル"
@@ -11549,12 +11553,20 @@ karma:
         merge_request: "統合された重複%count%件|統合された重複%count%件"
         decision: "判断%count%件|判断%count%件"
         direct_edit: "編集%count%件|編集%count%件"
+        box_suggestion: "提案した箱%count%件|提案した箱%count%件"
+        box_decision: "箱の判断%count%件|箱の判断%count%件"
     item:
         time_decision: "タイムを確認しました"
         puzzle_added: "EAN付きの新しいパズル"
         change_request: "あなたの変更の提案が承認されました"
         merge_request: "あなたの重複の報告が統合されました"
         direct_edit: "パズルを編集しました"
+        box_suggestion: "パズルが同じ箱に入っているというあなたの提案が承認されました"
+        box_decision:
+            box_confirmed: "同じ箱に入っているパズルを確認しました"
+            box_edited: "複数のパズルが入った箱を編集しました"
+            box_split: "箱を2つに分けました"
+            boxes_separate: "パズルが別々の箱に入っていることを確認しました"
         duplicate_puzzle: "先に追加されたパズルに統合"
         decision:
             change_request_approved: "変更の提案を承認しました"
@@ -11604,6 +11616,14 @@ karma:
             edit:
                 what: "モデレーターによる直接編集"
                 when: "提案を経ずにパズルを修正したとき。"
+                value: "+1"
+            box:
+                what: "複数のパズルが入った箱の提案"
+                when: "モデレーターが承認したとき。最初に提案した人にカウントされます。あとで箱の登録が取り消されると、カウントされなくなります。"
+                value: "+1"
+            box_decision:
+                what: "モデレーターによる箱の作業"
+                when: "複数のパズルが入った箱を承認、編集、分割したとき、または別々の箱だと判断したとき。"
                 value: "+1"
             own_proposal:
                 what: "モデレーターが自分の提案を判断した場合"
@@ -13381,12 +13401,18 @@ event_duplicate:
     comes_details: "詳細、ページの内容、チーム、参加登録と名前表示の設定。"
     check_again: "登録リンク、参加費、支払いの案内を確認してください。そのままコピーされます。"
     add_again: "もう一度追加するもの"
-    again_people: "参加者、パズル、結果。"
-    again_rest: "審判、写真、ほかのサイトにある結果へのリンク。"
+    again_people: "参加者、パズルとそれぞれの公開方法、結果。"
+    again_rest: "審判、写真、テーブルの配置、ほかのサイトにある結果へのリンク。"
+    again_league: "リーグ（コピーのラウンドをもう一度リーグに入れてください）。"
+    again_collection: "みんなが持ってくるパズルのコレクション（もう一度オンにしてください）。"
     slides_come: "ステージのスライド（同じ順番、「スタート前は表示しない」の設定もそのまま）。"
     online:
-        comes: "オンライン計時（各ラウンドの今の設定のまま）。"
-        again: "オンライン計時のうち：専用リンク、参加リンク、事前に組んでもよい人、YouTube配信、参照画像、プレゼント抽選、メッセージ。"
+        comes: "オンライン計時（各ラウンドの今の設定のまま）と、ステージのスイッチ。"
+        door: "この大会のために選んだ入口の設定。"
+        lounge_closed: "ラウンジは閉じたままです（スタート前に閉じられていたため）。"
+        lounge: "ラウンジのスイッチ：チャットの使い方と、マイクをオンにできる人。"
+        again: "オンライン計時のうち：専用リンク、参加リンク、事前に組んでもよい人、YouTube配信、配信のリンクと席、参照画像、プレゼント抽選、メッセージ。"
+        lounge_again: "ラウンジは再び開いた状態になります（閉じられたのがスタート後だったため）。不要なら、スタート前にもう一度閉じてください。"
     flash_formats: "その後、解き方をもう一度選んでください。"
     flash_marks: "パズルのラベルと個別の「箱なし」も設定し直してください。"
 puzzle_tags:

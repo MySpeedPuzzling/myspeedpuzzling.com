@@ -28,7 +28,10 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
     <div class="puzzle-row" id="harbour"><img id="somebody" src="/somebody.jpg"><a id="harbour-picture" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two"><img id="harbour-box" src="/box.jpg"></a>
         <a id="harbour-name" class="puzzle-row-name" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two">Harbour</a></div>
     <div class="puzzle-row"><a id="lake-name" class="puzzle-row-name" href="/lake" data-opens-puzzle-card="/card/lake" data-card-name="A lake with a name that needs a smaller size" data-card-facts="1000 pieces" data-card-box="under"><img id="lake-box" src="/img/placeholder-puzzle.jpg">Lake</a></div>
-    <div class="puzzle-row"><a id="moon-name" class="puzzle-row-name" href="/moon" data-opens-puzzle-card="/card/moon" data-card-name="Moon" data-card-facts="99 pieces" data-card-box="none">Moon</a></div>
+    <div class="puzzle-row"><span class="puzzle-row-picture"><img id="moon-box" src="/moon.jpg"></span><a id="moon-name" class="puzzle-row-name" href="/moon" data-opens-puzzle-card="/card/moon" data-card-name="Moon" data-card-facts="99 pieces" data-card-box="none">Moon</a></div>
+    <article class="hf-card" id="busy"><a class="hf-thumb" id="cover" href="/hill" data-opens-puzzle-card="/card/hill" data-card-name="Hill" data-card-facts="500 pieces" data-card-box="one"><img id="cover-picture" src="/hill.jpg"></a>
+        <a class="hf-thumb" id="other-cover" href="/bay" data-opens-puzzle-card="/card/bay" data-card-name="Bay" data-card-facts="500 pieces" data-card-box="one"><img id="other-cover-picture" src="/bay.jpg"></a>
+        <ul><li class="hf-compact" id="hill-row"><a href="/hill" data-opens-puzzle-card="/card/hill" data-card-name="Hill" data-card-facts="500 pieces" data-card-box="one"><img src="/hill.jpg"></a><a class="hf-compact-puzzle" id="hill-name" href="/hill" data-opens-puzzle-card="/card/hill" data-card-name="Hill" data-card-facts="500 pieces" data-card-box="one">Hill</a></li></ul></article>
     <template id="puzzle-card-waiting"><div class="waits"><span data-waiting-picture></span><h2 id="puzzle-card-name"><a href="#" data-puzzle-card-page><span data-waiting-name></span></a></h2><span data-waiting-facts></span><i data-waiting-box></i><i data-waiting-numbers></i><a href="#" data-puzzle-card-add="/add/00000000-0000-0000-0000-000000000000">Add</a></div></template>
     <template id="player-card-waiting"><div>shapes</div></template>${HANDLE}
     ${shell('look', 'data-sheet="look"', `<div class="modal-body">
@@ -322,7 +325,7 @@ const scenarios = {
         native(false);
         // jsdom loads no picture
         for (const [property, value] of Object.entries({ complete: true, naturalWidth: 400, naturalHeight: 300, currentSrc: 'https://msp.test/box.jpg' })) {
-            ['#somebody', '#harbour-box', '#lake-box'].forEach((image) => Object.defineProperty($(image), property, { value: property === 'currentSrc' ? $(image).src : value }));
+            ['#somebody', '#harbour-box', '#lake-box', '#moon-box'].forEach((image) => Object.defineProperty($(image), property, { value: property === 'currentSrc' ? $(image).src : value }));
         }
         const parts = () => [...$('#puzzle-card').querySelectorAll('[data-waiting-box], [data-waiting-numbers]')].map((part) => (part.dataset.waitingBox === undefined ? 'numbers' : `box${part.className && ` ${part.className}`}`));
         await click($('#harbour-picture'));
@@ -363,11 +366,30 @@ const scenarios = {
         await click($('#lake-name'));
         // The one of a puzzle without a picture is none
         facts.under = [parts(), $('#puzzle-card h2').classList.contains('is-long'), $('[data-waiting-picture] img')];
+        // Its picture is no link of its own: the name's lies over the whole row (puzzle/_row_compact.html.twig)
         await click($('#moon-name'));
+        facts.covered = $('[data-waiting-picture] img').getAttribute('src');
         facts.none = [parts(), $('[data-waiting-numbers]').className, $('#puzzle-card h2').classList.contains('is-long'), document.querySelectorAll('#puzzle-card').length];
         // One card at a time, of a person too
         await click($('#anna'));
         facts.person = [cardIsOpen(), $('#puzzle-card'), $('#player-card').getAttribute('src'), $('.players-card-dialog').getAttribute('aria-labelledby')];
+        await click($('.players-card-scrim'));
+
+        return facts;
+    },
+
+    // Several puzzles on one card of Home's feed: the picture and the row are the ones of the tapped puzzle
+    async feed() {
+        native(false);
+        ['#cover-picture', '#other-cover-picture'].forEach((image) => Object.entries({ complete: true, naturalWidth: 400, naturalHeight: 300, currentSrc: $(image).src }).forEach(([property, value]) => Object.defineProperty($(image), property, { value })));
+        const marked = () => [...document.querySelectorAll('.is-on-its-card')].map(({ id }) => id);
+        const facts = {};
+        await click($('#other-cover'));
+        facts.cover = [$('#puzzle-card').getAttribute('src'), $('[data-waiting-picture] img').src, marked()];
+        // The same puzzle in the opened list is another row: it opens there
+        await click($('#cover'));
+        await click($('#hill-name'));
+        facts.row = [cardIsOpen(), $('#puzzle-card').getAttribute('src'), marked()];
         await click($('.players-card-scrim'));
 
         return facts;

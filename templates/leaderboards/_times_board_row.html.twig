@@ -4,7 +4,7 @@
     Inputs: solving_time (SolvedPuzzle), rank (int), gaps ({leader, faster}, LadderTable::gapsOf()), row_id (null on the
     overview), difficulty_tiers (null|array, members only), position (1-based place in the table, for the image's loading),
     board_social (result_social_for() of the rows - one statement each per table or per "Show more" answer),
-    board_return_url (the board's page - a guest's sign-in returns there)
+    board_return_url (the board's page - a guest's sign-in returns there), card_lines (puzzle_card_lines() of the rows)
 -#}
 {%- set people = solving_time.players ?? [solving_time] -%}
 {%- set place -%}
@@ -35,6 +35,7 @@
         href: puzzle_path_from_result(solving_time.puzzleId, people|length),
         difficulty: difficulty,
         position: position,
+        card_lines: card_lines[solving_time.puzzleId] ?? null,
     }, with_context = false),
     pills: include('times/_pills.html.twig', {time: solving_time}, with_context = false),
     facts: include('times/_facts.html.twig', {time: solving_time, attempts: solving_time.solvedTimes}, with_context = false),

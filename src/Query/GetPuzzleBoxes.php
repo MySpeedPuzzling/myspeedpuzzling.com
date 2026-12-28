@@ -10,6 +10,10 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleInBox;
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
+use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * The boxes a puzzle comes in together with others (docs/features/multi-box/README.md) - the strip on its page.
@@ -108,6 +112,56 @@ SQL, $puzzleIds),
     }
 
     /**
+     * The boxes one of whose names holds what was typed: the whole name first, then a name that begins with it, then the others, the
+     * newest first in each - exactly the boxes the puzzle search finds puzzles
+     * by (PuzzleTextSearch::boxTest()), so nothing is asked for one or two letters.
+     *
+     * @param null|list<string> $puzzleIds Only boxes with one of these inside
+     * @return list<PuzzleBoxView>
+     */
+    public function named(string $typed, null|array $puzzleIds = null): array
+    {
+        $query = PuzzleSearchQuery::fromUserInput($typed);
+
+        $patterns = [];
+
+        foreach ($query->boxContains() as $index => $pattern) {
+            $patterns['name' . $index] = $pattern;
+        }
+
+        if ($patterns === [] || $puzzleIds === []) {
+            return [];
+        }
+
+        $isNamed = '(' . implode(' OR ', array_map(static fn (string $parameter): string => 'puzzle_box.name_key LIKE :' . $parameter, array_keys($patterns))) . ')';
+        $boxes = $puzzleIds === null
+            ? $this->views($isNamed, [], $patterns)
+            : $this->views(<<<SQL
+{$isNamed}
+    AND puzzle_box.id IN (SELECT found.puzzle_box_id FROM puzzle_box_item found WHERE found.puzzle_id IN (:puzzleIds))
+SQL, [], [...$patterns, 'puzzleIds' => $puzzleIds]);
+
+        $texts = [$query->folded, ...SearchText::punctuationVariants($query->folded)];
+        $rank = static function (PuzzleBoxView $box) use ($texts): int {
+            $names = explode("\n", trim(PuzzleSearchKeys::boxNames($box->name, $box->alternativeNames), "\n"));
+
+            if (array_intersect($names, $texts) !== []) {
+                return 0;
+            }
+
+            return array_any($names, static fn (string $name): bool => array_any($texts, static fn (string $text): bool => str_starts_with($name, $text))) ? 1 : 2;
+        };
+        // They came in the order they were confirmed
+        $byRank = [[], [], []];
+
+        foreach (array_reverse($boxes) as $box) {
+            $byRank[$rank($box)][] = $box;
+        }
+
+        return array_merge(...$byRank);
+    }
+
+    /**
      * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
      * puzzle of a box carries is that puzzle's own.
      *
@@ -149,6 +203,8 @@ SQL, $puzzleIds, ['digits' => $digits]);
          * @var list<array{
          *     box_id: string,
          *     box_name: string,
+         *     box_name_language: null|string,
+         *     box_alternative_names: null|string,
          *     box_image: null|string,
          *     missing: int,
          *     puzzles_count: int,
@@ -166,6 +222,8 @@ SQL, $puzzleIds, ['digits' => $digits]);
 SELECT
     puzzle_box.id AS box_id,
     puzzle_box.name AS box_name,
+    puzzle_box.name_language AS box_name_language,
+    puzzle_box.alternative_names AS box_alternative_names,
     -- The photo shows every puzzle inside, and a gap would tell that one of them is hidden
     CASE WHEN inside.hides_one THEN NULL ELSE puzzle_box.image END AS box_image,
     CASE WHEN inside.hides_one THEN 0 ELSE GREATEST(puzzle_box.puzzles_count - inside.known, 0) END AS missing,
@@ -201,7 +259,7 @@ SQL, [
                 // Never an empty list
                 'knownIds' => $knownIds === [] ? [Uuid::NIL] : $knownIds,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING])
+            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING, 'puzzleIds' => ArrayParameterType::STRING])
             ->fetchAllAssociative();
 
         $names = [];
@@ -212,7 +270,13 @@ SQL, [
         foreach ($rows as $row) {
             $boxId = $row['box_id'];
             $names[$boxId] = $row['box_name'];
-            $facts[$boxId] = ['image' => $row['box_image'], 'missing' => $row['missing'], 'inside' => $row['puzzles_count']];
+            $facts[$boxId] ??= [
+                'image' => $row['box_image'],
+                'missing' => $row['missing'],
+                'inside' => $row['puzzles_count'],
+                'language' => $row['box_name_language'],
+                'otherNames' => PuzzleNames::fromJson($row['box_alternative_names']),
+            ];
             $puzzle = new PuzzleInBox(
                 puzzleId: $row['puzzle_id'],
                 puzzleName: $row['puzzle_name'],
@@ -234,7 +298,18 @@ SQL, [
         $boxes = [];
 
         foreach ($names as $boxId => $name) {
-            $box = new PuzzleBoxView($boxId, $name, $puzzles[$boxId] ?? [], $wholes[$boxId] ?? [], $facts[$boxId]['image'], $facts[$boxId]['missing'], $facts[$boxId]['inside']);
+            $fact = $facts[$boxId];
+            $box = new PuzzleBoxView(
+                $boxId,
+                $name,
+                $puzzles[$boxId] ?? [],
+                $wholes[$boxId] ?? [],
+                $fact['image'],
+                $fact['missing'],
+                $fact['inside'],
+                $fact['otherNames'],
+                $fact['language'],
+            );
 
             if (count($box->puzzles) + count($box->wholes) > 1) {
                 $boxes[] = $box;

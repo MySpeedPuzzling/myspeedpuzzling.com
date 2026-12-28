@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\BadgeTier;
 use SpeedPuzzling\Web\Value\BadgeType;
 use SpeedPuzzling\Web\Value\DigestPeriod;
 use SpeedPuzzling\Web\Value\LevelTable;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\SkillTier;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -105,7 +106,7 @@ readonly final class PlayerPeriodActivityReader
             rating: $player['ranking_opted_out'] ? null : $this->ratingChange($playerId, $period, $isMember),
             streakDays: $player['streak_opted_out'] ? 0 : $this->currentStreak($playerId),
             favoritesActivity: $withFavorites ? $this->favoritesActivity($playerId, $player['favorite_players'], $period) : [],
-            mostSolved: $this->mostSolved($period),
+            mostSolved: $this->mostSolved($playerId, $period),
             nextAchievements: $isMember && $achievementsVisible ? $this->nextAchievements($playerId) : [],
             karmaGained: $this->karmaGained(),
             previousPuzzlesCount: $previous['puzzles'],
@@ -179,6 +180,8 @@ SQL;
      */
     private function results(string $playerId, DigestPeriod $period): array
     {
+        $cardLines = PuzzleCardLines::sqlListed('pst.puzzle_id');
+
         $sql = <<<SQL
 SELECT
     pst.id AS time_id,
@@ -204,7 +207,8 @@ SELECT
         AND pst.suspicious = false
         AND earlier.best IS NOT NULL
         AND pst.seconds_to_solve < earlier.best
-    ) AS personal_best
+    ) AS personal_best,
+    {$cardLines} AS card_lines
 FROM puzzle_solving_time pst
 INNER JOIN puzzle pz ON pz.id = pst.puzzle_id
 INNER JOIN manufacturer m ON m.id = pz.manufacturer_id
@@ -234,7 +238,7 @@ WHERE (
 ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.id DESC
 SQL;
 
-        /** @var list<array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: string, pieces_count: int|string, puzzle_image: null|string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, time_limit_seconds: null|int|string, seconds_spent: null|int|string, solved_at: string, puzzling_type: string, puzzlers_count: null|int|string, first_attempt: bool, suspicious: bool, xp: int|string, personal_best: null|bool}> $rows */
+        /** @var list<array{time_id: string, puzzle_id: string, puzzle_name: string, brand_name: string, pieces_count: int|string, puzzle_image: null|string, seconds_to_solve: null|int|string, pieces_placed: null|int|string, time_limit_seconds: null|int|string, seconds_spent: null|int|string, solved_at: string, puzzling_type: string, puzzlers_count: null|int|string, first_attempt: bool, suspicious: bool, xp: int|string, personal_best: null|bool, card_lines: null|string}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'playerId' => $playerId,
             'periodStart' => $period->startUtc(),
@@ -260,6 +264,7 @@ SQL;
             piecesPlaced: $row['pieces_placed'] === null ? null : (int) $row['pieces_placed'],
             secondsSpent: $row['seconds_spent'] === null ? null : (int) $row['seconds_spent'],
             timeLimitSeconds: $row['time_limit_seconds'] === null ? null : (int) $row['time_limit_seconds'],
+            cardLines: PuzzleCardLines::ofListed($row['card_lines']),
         ), $rows);
     }
 
@@ -544,36 +549,43 @@ SQL;
     }
 
     /**
-     * The puzzle the most puzzlers solved in the period - the same for every recipient. Hidden (secret) puzzles are
-     * left out.
+     * The puzzle the most puzzlers solved in the period - the same for every recipient, only the lines of its card are the
+     * player's. Hidden (secret) puzzles are left out.
      *
-     * @return null|array{puzzleId: string, name: string, solvers: int}
+     * @return null|array{puzzleId: string, name: string, solvers: int, pieces: int, brand: null|string, cardLines: null|PuzzleCardLines}
      */
-    private function mostSolved(DigestPeriod $period): null|array
+    private function mostSolved(string $playerId, DigestPeriod $period): null|array
     {
         // Solvers - an unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('pst');
 
+        $cardLines = PuzzleCardLines::sqlListed('most_solved.puzzle_id');
+
         $sql = <<<SQL
-SELECT pz.id AS puzzle_id, pz.name, COUNT(DISTINCT pst.player_id) AS solvers
-FROM puzzle_solving_time pst
-JOIN puzzle pz ON pz.id = pst.puzzle_id
-WHERE pst.suspicious = false
-  AND {$countsAsSolve}
-  AND (pz.hide_until IS NULL OR pz.hide_until <= CAST(:now AS TIMESTAMP))
-  AND pst.tracked_at >= CAST(:periodStart AS TIMESTAMP)
-  AND COALESCE(pst.finished_at, pst.tracked_at) >= CAST(:periodStart AS TIMESTAMP)
-  AND COALESCE(pst.finished_at, pst.tracked_at) < CAST(:periodEnd AS TIMESTAMP)
-  -- "Solved this week" needs a real day: a result known to its month or year only is in no week (date-precision.md)
-  AND pst.finished_at_precision IS NULL
-GROUP BY pz.id, pz.name
-HAVING COUNT(DISTINCT pst.player_id) >= 3
-ORDER BY solvers DESC, pz.name ASC
-LIMIT 1
+SELECT most_solved.*, m.name AS brand_name, {$cardLines} AS card_lines
+FROM (
+    SELECT pz.id AS puzzle_id, pz.name, pz.pieces_count, pz.manufacturer_id, COUNT(DISTINCT pst.player_id) AS solvers
+    FROM puzzle_solving_time pst
+    JOIN puzzle pz ON pz.id = pst.puzzle_id
+    WHERE pst.suspicious = false
+      AND {$countsAsSolve}
+      AND (pz.hide_until IS NULL OR pz.hide_until <= CAST(:now AS TIMESTAMP))
+      AND pst.tracked_at >= CAST(:periodStart AS TIMESTAMP)
+      AND COALESCE(pst.finished_at, pst.tracked_at) >= CAST(:periodStart AS TIMESTAMP)
+      AND COALESCE(pst.finished_at, pst.tracked_at) < CAST(:periodEnd AS TIMESTAMP)
+      -- "Solved this week" needs a real day: a result known to its month or year only is in no week (date-precision.md)
+      AND pst.finished_at_precision IS NULL
+    GROUP BY pz.id, pz.name
+    HAVING COUNT(DISTINCT pst.player_id) >= 3
+    ORDER BY solvers DESC, pz.name ASC
+    LIMIT 1
+) most_solved
+LEFT JOIN manufacturer m ON m.id = most_solved.manufacturer_id
 SQL;
 
-        /** @var false|array{puzzle_id: string, name: string, solvers: int|string} $row */
+        /** @var false|array{puzzle_id: string, name: string, solvers: int|string, pieces_count: int|string, brand_name: null|string, card_lines: null|string} $row */
         $row = $this->database->executeQuery($sql, [
+            'playerId' => $playerId,
             'periodStart' => $period->startUtc(),
             'periodEnd' => $period->endUtc(),
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -583,7 +595,14 @@ SQL;
             return null;
         }
 
-        return ['puzzleId' => $row['puzzle_id'], 'name' => $row['name'], 'solvers' => (int) $row['solvers']];
+        return [
+            'puzzleId' => $row['puzzle_id'],
+            'name' => $row['name'],
+            'solvers' => (int) $row['solvers'],
+            'pieces' => (int) $row['pieces_count'],
+            'brand' => $row['brand_name'],
+            'cardLines' => PuzzleCardLines::ofListed($row['card_lines']),
+        ];
     }
 
     /**

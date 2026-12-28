@@ -8,7 +8,7 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The fields of admin/_puzzle_box_fields.html.twig as the moderator sent them.
+ * The fields of admin/_puzzle_box_fields.html.twig as the moderator sent them, without the names (BoxNamesForm).
  */
 readonly final class SubmittedPuzzleBox
 {
@@ -16,7 +16,6 @@ readonly final class SubmittedPuzzleBox
      * @param list<PuzzleBoxPlace> $places The ticked puzzles, in the order of their numbers when each has one
      */
     private function __construct(
-        public string $name,
         public null|int $puzzlesCount,
         public array $places,
     ) {
@@ -34,7 +33,6 @@ readonly final class SubmittedPuzzleBox
         }
 
         return new self(
-            trim($request->request->getString('name')),
             (int) $request->request->getString('puzzles_count') ?: null,
             PuzzleBoxPlace::inNumberOrder($places),
         );

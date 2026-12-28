@@ -43,7 +43,7 @@
                     {% if puzzle is not null %}
                         <tr data-testid="comparison-row">
                             <th scope="row" class="cmp-table__puzzle">
-                                <a class="cmp-table__puzzle-link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
+                                <a class="cmp-table__puzzle-link" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"{{ puzzle_card(puzzle.puzzleId, puzzle.name, puzzle.piecesCount, puzzle.manufacturerName, lines: card_lines[puzzle.puzzleId] ?? null) }}>
                                     <span class="cmp-table__thumb diff-corner-host">
                                         {{- lazy_puzzle_image(puzzle.image, 'puzzle_small', '', loop.index, 40, 'rounded-1 cmp-table__image', 40, puzzle.imageRatio) -}}
                                         {%- if with_difficulty %}

@@ -41,7 +41,7 @@ final class HomeFeedNewItemsController extends AbstractController
         $chip = FeedChip::fromQuery($request->query->get('chip'));
         $page = $this->reader->newerPage($viewer, $chip, $after, $this->settingsProvider->forViewer($viewer));
 
-        $response = $this->render('home_feed/_cards.html.twig', ['cards' => $page->cards, 'feed_chip' => $chip]);
+        $response = $this->render('home_feed/_cards.html.twig', ['cards' => $page->cards, 'feed_chip' => $chip, 'viewer_lines' => $page->cardLines]);
         $response->headers->set('Cache-Control', 'private, no-store');
         // Kept as set: the session listener would otherwise make it "private, must-revalidate"
         $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');

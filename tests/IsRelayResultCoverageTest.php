@@ -24,6 +24,7 @@ final class IsRelayResultCoverageTest extends TestCase
 
     /** Readers of the puzzle family that need nothing */
     private const array NEEDS_NOTHING = [
+        'Query/GetFeedViewerSets.php' => 'timed rows only (`seconds_to_solve IS NOT NULL`) - a relay result has none',
         'Query/GetTimesOnListedPuzzles.php' => 'timed rows only (`seconds_to_solve IS NOT NULL`) - a relay result has none',
         'Query/GetPuzzleCardTimes.php' => 'the viewer\'s own box on the puzzle\'s card: timed rows only (`seconds_to_solve IS NOT NULL`) - a relay result has none; that a claimed relay puzzle is solved is wanted, as in GetPuzzlePickerSuggestions',
         'Query/GetPuzzleSpeedPercentiles.php' => 'timed rows only (`seconds_to_solve`) - a relay result has none',

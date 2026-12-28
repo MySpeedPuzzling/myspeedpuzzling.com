@@ -61,7 +61,7 @@ final class PlayerPhotosController extends AbstractController
             'summary' => $summary,
             'page' => $page,
             'groups' => $summary->hasAny()
-                ? SharedResultPhotoGroup::group($this->getSharedResultPhotos->ofPlayer($player->playerId, SharedResultPhotosPage::PAGE_SIZE, $page->offset()))
+                ? SharedResultPhotoGroup::group($this->getSharedResultPhotos->ofPlayer($player->playerId, SharedResultPhotosPage::PAGE_SIZE, $page->offset(), $viewer?->playerId))
                 : [],
         ]);
     }

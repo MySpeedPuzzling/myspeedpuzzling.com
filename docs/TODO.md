@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
+
+- [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
+  spread over name and brand are looked for in the puzzle's own fields only. The brand filter beside the box's name works.
+
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -
@@ -213,6 +218,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 - [ ] The row in a list and the puzzle page should say the same as the puzzle's card (`docs/features/puzzle-card.md`): an own best as
   fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
+- [ ] "Your questions and tips" (`puzzle_qa/mine`) leads to the question, no puzzle's card there: only if somebody misses it
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.

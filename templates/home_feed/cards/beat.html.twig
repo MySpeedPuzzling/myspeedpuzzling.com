@@ -5,7 +5,7 @@
 {% set beat = card.beat %}
 <article class="hf-card hf-row-card hf-card-beat" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ beat.occurredAt|date('U') }}">
     <span class="hf-row-thumb hf-above diff-corner-host">
-        <a href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+        <a href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: beat}) }} tabindex="-1" aria-hidden="true">
             {{- lazy_puzzle_image(beat.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null, hiDpiFilter: 'puzzle_medium') -}}
         </a>
         {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: beat.puzzleId}) -}}
@@ -17,7 +17,9 @@
             {{ include('home_feed/_menu.html.twig', {list: {title: beat.puzzleName, picture: beat.puzzleImage}, card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: beat.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, beat_event: beat.feedEventId}) }}
         </div>
     </header>
-    <p class="hf-beat-line" id="{{ card.domId }}-head" title="{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
+    {#- The sentence split at the puzzle's name, as in a puzzle's group: every part is escaped -#}
+    {%- set line_parts = 'home_feed.card.beat_your_time'|trans({'%puzzle%': '@@PUZZLE@@'})|split('@@PUZZLE@@', 2) %}
+    <p class="hf-beat-line" id="{{ card.domId }}-head" title="{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}">{{ line_parts[0] }}<a class="name-link hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: beat}) }}>{{ beat.puzzleName }}</a>{{ line_parts[1]|default('') }}</p>
     <p class="hf-meta tabular-nums">
         <span class="hf-meta-item"><span>{{ 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }}</span></span>
         <span class="hf-meta-item hf-beat-delta">{{ own_icon('time', 'line', 'bi') }}<span>{{ 'home_feed.card.beat_your_time_by'|trans({'%delta%': home_feed_delta(beat.viewerSeconds - beat.seconds)}) }}</span></span>

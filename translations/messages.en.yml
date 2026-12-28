@@ -1876,6 +1876,10 @@ puzzle_box:
         as_one: "Show as one box"
         lent: "Lent out: %count%"
         select: "Select the whole box %name%"
+    search:
+        found_in: "In the box"
+        boxes: "Boxes"
+        show_all: "{2}Show both boxes|[0,Inf[Show all %count% boxes"
     page:
         native_title: "Box"
         meta_title: "%name%: puzzles in the box"
@@ -11801,12 +11805,20 @@ karma:
         merge_request: "%count% merged duplicate|%count% merged duplicates"
         decision: "%count% decision|%count% decisions"
         direct_edit: "%count% edit|%count% edits"
+        box_suggestion: "%count% suggested box|%count% suggested boxes"
+        box_decision: "%count% box decision|%count% box decisions"
     item:
         time_decision: "You decided a time verification"
         puzzle_added: "New puzzle with its EAN"
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
         direct_edit: "You edited a puzzle"
+        box_suggestion: "Your suggestion that puzzles come in one box was confirmed"
+        box_decision:
+            box_confirmed: "You confirmed which puzzles come in one box"
+            box_edited: "You edited a box with several puzzles"
+            box_split: "You split a box into two"
+            boxes_separate: "You confirmed that puzzles come in separate boxes"
         duplicate_puzzle: "Merged into a puzzle added earlier"
         decision:
             change_request_approved: "You accepted a suggested change"
@@ -11856,6 +11868,14 @@ karma:
             edit:
                 what: "A moderator's direct edit"
                 when: "Correcting a puzzle without a suggestion."
+                value: "+1"
+            box:
+                what: "A suggested box with several puzzles"
+                when: "Once a moderator confirms it. It counts for whoever suggested it first. If the box is undone later, it stops counting."
+                value: "+1"
+            box_decision:
+                what: "A moderator's work on a box"
+                when: "Confirming, editing or splitting a box with several puzzles, or deciding that they come in separate boxes."
                 value: "+1"
             own_proposal:
                 what: "A moderator deciding their own suggestion"
@@ -13634,12 +13654,18 @@ event_duplicate:
     comes_details: "The details, the page content, the team, and how registration and names are set."
     check_again: "Check the registration link, the fee and the payment text - they are copied as they were."
     add_again: "You add again"
-    again_people: "The people, the puzzles and the results."
-    again_rest: "The referees, the photos and the link to results on another website."
+    again_people: "The people, the puzzles with the way each one is revealed, and the results."
+    again_rest: "The referees, the photos, the plan of the tables and the link to results on another website."
+    again_league: "The league: put the rounds of the copy into it again."
+    again_collection: "The collection of puzzles people bring - turn it on again."
     slides_come: "The slides of the stage, in the same order and with the same \"Not before the start\" marks."
     online:
-        comes: "Online timing, set the way each round has it now."
-        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the reference image, the giveaways and the messages."
+        comes: "Online timing, set the way each round has it now, and the switches of the Stage."
+        door: "The door you chose for this competition in the online venue."
+        lounge_closed: "The lounge stays closed, as you closed it before the start."
+        lounge: "The lounge's switches: how its chat works and who may open a microphone."
+        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the link and the seats of the Broadcast, the reference image, the giveaways and the messages."
+        lounge_again: "The lounge will be open again: it was closed only after the start. If you don't want one, close it again before the start."
     flash_formats: "Then choose again how it is solved."
     flash_marks: "Puzzle labels and puzzles unboxed on their own have to be set again too."
 puzzle_tags:

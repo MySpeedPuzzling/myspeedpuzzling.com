@@ -478,6 +478,7 @@ readonly final class PlayerStatisticsReportBuilder
                 puzzleImage: $result->puzzleImage,
                 solvedAt: self::dateOf($result),
                 datePrecision: $result->finishedAt === null ? DatePrecision::Day : $result->datePrecision,
+                brandName: $result->manufacturerName,
             );
         }
 
@@ -538,7 +539,7 @@ readonly final class PlayerStatisticsReportBuilder
                 $biggest = $result;
             }
 
-            $perPuzzle[$result->puzzleId] ??= ['name' => $result->puzzleName, 'image' => $result->puzzleImage, 'solves' => 0];
+            $perPuzzle[$result->puzzleId] ??= ['name' => $result->puzzleName, 'image' => $result->puzzleImage, 'pieces' => $result->piecesCount, 'brand' => $result->manufacturerName, 'solves' => 0];
             $perPuzzle[$result->puzzleId]['solves']++;
 
             if ($result->finishedAt === null || $result->datePrecision === DatePrecision::Day) {
@@ -563,7 +564,7 @@ readonly final class PlayerStatisticsReportBuilder
         }
 
         $mostSolvedId = null;
-        $mostSolved = ['name' => null, 'image' => null, 'solves' => 0];
+        $mostSolved = ['name' => null, 'image' => null, 'pieces' => 0, 'brand' => null, 'solves' => 0];
 
         foreach ($perPuzzle as $puzzleId => $values) {
             if ($values['solves'] > $mostSolved['solves']) {
@@ -593,6 +594,8 @@ readonly final class PlayerStatisticsReportBuilder
             mostSolvedPuzzleId: $hasMostSolved ? $mostSolvedId : null,
             mostSolvedPuzzleName: $hasMostSolved ? $mostSolved['name'] : null,
             mostSolvedPuzzleImage: $hasMostSolved ? $mostSolved['image'] : null,
+            mostSolvedPieces: $mostSolved['pieces'],
+            mostSolvedBrandName: $mostSolved['brand'],
             mostSolvedCount: $hasMostSolved ? $mostSolved['solves'] : 0,
             distinctPuzzles: count($perPuzzle),
             solvedAgain: count(array_intersect_key($perPuzzle, $solvedBefore)),

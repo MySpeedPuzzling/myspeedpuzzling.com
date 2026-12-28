@@ -428,7 +428,7 @@ A question routed to you, the beat card's shape (`GetBeatYourTime` → `HomeFeed
   Puzzler" with the neutral avatar, no id) followed by muted "asks about" + the puzzle name; "You: 41:12" = the viewer's
   best solo time on it (the feed's `extra.viewer_seconds` shape; pair/team/relax solves: "You solved it"). The
   proposal's "You solved Hello Vinyl. Can you help Kate?" is the **bell and push** text.
-- **Tap**: the whole card opens the question (desktop web modal / phone web page / apps push) - no button on the card
+- **Tap**: the puzzle's picture and name open the puzzle's card (`docs/features/puzzle-card.md` "On Home"), the rest of the card opens the question (desktop web modal / phone web page / apps push) - no button on the card
   (Jan's density rule). The `stretched-link` carries an `aria-label` naming the asker and the puzzle (the beat card
   pattern).
 - **⋯**: "Open the puzzle", "Not now" (hides this card), then inline "Stop asking me?" → switches the kind `questions`

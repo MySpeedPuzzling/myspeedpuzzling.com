@@ -36,6 +36,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** the times are what differs, so they are what is seen; the feed stays calm, and there is nothing to open.
 - **Use something else when:** the session has two puzzles or more: then the covers and "Show all" tell more.
 
+### The place on one's own finish, the brand on a big moment (28 December, decided by the coordinator)
+
+- **What:** one's own row in the feed says its place ("#90 of 2,000 on this puzzle", from three people on), a pair's or team's
+  too, except on a row with several times of one puzzle ("×3"), which has no facts. A big moment names the puzzle's brand behind its facts.
+- **Why:** both were lost when the rows and the big card were made. Jan, 28 December: useful details are not removed. The place
+  is what one looks for on one's own result, and the big card has the room for the brand.
+- **Turned down:** the place on everybody's row and the brand on the rows: the rows stay quiet, a tap says both.
+- **Never twice:** no brand behind the facts when one of them has named it ("Ravensburger #50").
+
 ### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
 
 - **Why this one:** Jan had made it green so that people notice it, and it does that.
@@ -72,7 +81,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, opened by a tap on somebody else's puzzle and in the lists of results: waits for Jan)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle, in the lists of results and on Home: waits for Jan)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -90,6 +99,17 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
 - **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
   the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
+- **Which lists, and what a tap there opens** (28 December, the designer's yes to the table in `docs/features/puzzle-card.md` "Where it
+  opens"): the puzzle opens the card, a time still opens the result and a person their card, so each word opens what it names. In a
+  window the link leads to the page: a card over a card has no clear way back. The pale ground is for the rows of a list, not for
+  Compare, Statistics, photos, XP and karma, where one name of several was tapped. Turned down: the card in "Your questions and tips",
+  whose rows are about the question.
+- **On Home a puzzle's picture and name always open the card** (28 December): the same picture must not lead to two things on two cards. So
+  a busy player's covers open it too. They opened the best result, but a cover shows a puzzle and no time, and with "×3" nobody
+  could know which result comes. The results are in the list under them.
+- **An offer in the feed stays an offer, picture and name too:** the designer's and the coordinator's choice, 28 December, the one
+  exception. The card is about something to buy, everything on it leads there, and a guest would lose the way: their card has no
+  button to the offers. Turned down: the puzzle's card for picture and name, the same everywhere but one tap further from the offer.
 - **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
 - **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
 - **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").
@@ -177,6 +197,26 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the number big on the right (no room for ⋯); picture tiles (modern, but you see fewer puzzles at once); a
   flame for popular (Jan: nobody would know what it means).
 - **Use something else when:** people choose by the picture alone, as in a photo wall.
+
+### A puzzle found by the name of its box (28 December, decided by the coordinator and the designer)
+
+- **What:** a quiet line in the row with the box sign and the box's name, and the box's own card once above the puzzles. In a
+  collection a box stays one card while all of its puzzles pass the filters.
+- **The problem:** a search for a box listed puzzles with other names and no reason. A brand chosen in a collection turned a
+  whole box into single puzzles, although every one of them had the brand.
+- **Why this one:** the line is a fact, so it stays when the puzzle's own name has the word too, and the rows of one box look
+  alike. The card is the one people know from their collection. One card says "all of these", so it stands only while that is true.
+- **Turned down:** the boxes counted in "Total found" (it counts puzzles); every box above the puzzles (they waited below:
+  a phone shows one, a computer one row of three, the others on a tap).
+
+### A box's names in other languages (28 December, ours)
+
+- **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"
+  at the end of the box's page. A row found by another name of the box says which one.
+- **The problem:** the same box is sold under a different name in each country, and the search knew only one of them.
+- **Why this one:** people know it from the puzzle's page, and moderators fill in the same editor.
+- **Turned down:** the other names under the title (a list of up to twenty names above the puzzles); a field of its own for
+  each language (most boxes would have it empty).
 
 ### The hardest and easiest puzzles (28 December, decided by the coordinator)
 
@@ -269,6 +309,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   27 December), and nobody can check an order by a number that is not there.
 - **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
   row: at 360 px most brands were cut.
+
+### The bar of "top 14.7 %" is back (28 December, Jan)
+- **Problem:** the short bar beside the share had been left out as a repeat of the words, and a player missed it.
+- **Now:** it lies under the words in the lists of results, in "Your best" and in the line "My row", on every device. In the Place column
+  every bar is as wide as the column. Coral is the viewer's own place, grey somebody else's.
+- **Why:** a bar is read faster than a number down a list, above all sorted by "Best / Lowest top % first".
+- **Turned down:** the bar beside the words (rows on phones grew by a line, and "schnellste Zeit" with a bar does not fit the column). A
+  bar in the result window too: the line with the dot right under it says the same.
 
 ### The results of one player on a puzzle (`resw`, 24 December, live)
 

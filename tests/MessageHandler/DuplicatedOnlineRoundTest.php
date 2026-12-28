@@ -230,6 +230,65 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame(['spectators_allowed' => true, 'broadcast_enabled' => true, 'stage_screen_share' => false, 'program_token_hash' => null], $copy);
     }
 
+    /**
+     * A lounge closed before the event began was not wanted: closed in the copy too, on the day its rounds moved to. A
+     * second day's lounge, closed once a round had started, was the end of that evening: open in the copy, its chat as set
+     */
+    public function testALoungeClosedBeforeTheEventStaysClosedAndOneClosedDuringItOpensAgain(): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category, timezone, stopwatch_status, stopwatch_started_at, stopwatch_first_started_at)
+             VALUES (:id, :competition, 'Second day', 45, '2026-11-05 18:00:00', 'second-day', 'solo', 'Europe/Prague', 'running', '2026-11-05 18:03:00', '2026-11-05 18:03:00')",
+            ['id' => $secondDay = Uuid::uuid7()->toString(), 'competition' => self::COMPETITION],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             SELECT gen_uuid_v7(), :round, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule FROM online_round WHERE id = :id",
+            ['round' => $secondDay, 'id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO],
+        );
+        // The first day's planned start had passed, but nobody had started it: still closed beforehand
+        $this->lounge('2026-11-04', chat: 'open', closedAt: '2026-11-04 18:20:00');
+        $this->lounge('2026-11-05', chat: 'slow', closedAt: '2026-11-05 20:00:00');
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        $lounges = $this->database->fetchAllAssociativeIndexed('SELECT scope, chat, closed_at IS NOT NULL AS closed, kept_open FROM online_lounge WHERE competition_id = :id ORDER BY scope', ['id' => $copyId]);
+        self::assertSame([
+            'hall:' . $copyId . ':2031-06-05' => ['chat' => 'open', 'closed' => true, 'kept_open' => false],
+            'hall:' . $copyId . ':2031-06-06' => ['chat' => 'slow', 'closed' => false, 'kept_open' => false],
+        ], $lounges);
+        self::assertSame(2, $this->database->fetchOne('SELECT COUNT(*) FROM online_lounge WHERE competition_id = :id AND closed_at IS NOT NULL', ['id' => self::COMPETITION]), 'the first keeps its own');
+    }
+
+    /**
+     * No door of its own = the venue's door, whatever it is later: the copy must not freeze today's
+     */
+    public function testAnEventWithoutItsOwnDoorGivesACopyWithoutOne(): void
+    {
+        self::assertNull($this->database->fetchOne('SELECT online_door FROM competition WHERE id = :id', ['id' => self::COMPETITION]));
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        self::assertSame(['online_door' => null], $this->database->fetchAssociative('SELECT online_door FROM competition WHERE id = :id', ['id' => $copyId]));
+    }
+
+    public function testALoungeNobodyChangedOrOnlyReopenedLeavesNothingInTheCopy(): void
+    {
+        $this->lounge('2026-11-04', chat: 'open', closedAt: null, keptOpen: true);
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_lounge WHERE competition_id = :id', ['id' => $copyId]));
+    }
+
+    private function lounge(string $day, string $chat, null|string $closedAt, bool $keptOpen = false): void
+    {
+        $this->database->executeStatement(
+            'INSERT INTO online_lounge (id, competition_id, scope, chat, hands_forced, closed_at, kept_open) VALUES (gen_uuid_v7(), :c, :scope, :chat, false, :closed, :kept)',
+            ['c' => self::COMPETITION, 'scope' => 'hall:' . self::COMPETITION . ':' . $day, 'chat' => $chat, 'closed' => $closedAt, 'kept' => $keptOpen ? 'true' : 'false'],
+        );
+    }
+
     private function duplicate(DateTimeImmutable $dateFrom): string
     {
         $this->database->executeStatement(

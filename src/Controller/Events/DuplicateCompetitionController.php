@@ -17,13 +17,19 @@ use SpeedPuzzling\Web\Query\GetPreviousEditionDay;
 use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
 use SpeedPuzzling\Web\Results\CompetitionRoundForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\EventCollectionRepository;
+use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\EventDateShift;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\EventCollectionHome;
+use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\NextEditionName;
+use SpeedPuzzling\Web\Value\OnlineLoungeChat;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -66,6 +72,9 @@ final class DuplicateCompetitionController extends AbstractController
         readonly private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
         readonly private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
         readonly private OnlineSlideRepository $onlineSlideRepository,
+        readonly private LoungeDays $loungeDays,
+        readonly private EventCollectionRepository $eventCollectionRepository,
+        readonly private LeagueWeekRoundRepository $leagueWeekRoundRepository,
     ) {
     }
 
@@ -181,6 +190,9 @@ final class DuplicateCompetitionController extends AbstractController
             );
         }
 
+        $onlineRounds = $rounds !== [] ? $this->getRoundsUsingOnlineTiming->ofCompetition($competitionId) : [];
+        $loungeDays = $onlineRounds !== [] ? array_values($this->loungeDays->allOf($competitionId)) : [];
+
         // An invalid submit answers 422 (render() with the form itself)
         return $this->render('duplicate_competition.html.twig', [
             'form' => $form,
@@ -189,7 +201,14 @@ final class DuplicateCompetitionController extends AbstractController
             'pick_rounds' => $pickRounds,
             'has_rounds' => $rounds !== [],
             // Their settings come along, what belongs to the one event does not (venue-parts.md "As built: season")
-            'online_rounds' => $rounds !== [] ? $this->getRoundsUsingOnlineTiming->ofCompetition($competitionId) : [],
+            'online_rounds' => $onlineRounds,
+            // The lounge as the copy gets it (DuplicateCompetitionHandler::copyLounges())
+            'lounge_closed' => array_any($loungeDays, static fn (LoungeDay $day): bool => $day->wasClosedBeforehand()),
+            'lounge_opens_again' => array_any($loungeDays, static fn (LoungeDay $day): bool => $day->lounge?->closedAt !== null && $day->wasClosedBeforehand() === false),
+            'lounge_switched' => array_any($loungeDays, static fn (LoungeDay $day): bool => $day->chat() !== OnlineLoungeChat::Open || $day->handsForced()),
+            'has_collection' => $this->eventCollectionRepository->findByHome(EventCollectionHome::competition($competitionId))?->enabled === true,
+            // A league counts rounds, not events: the copy's are put into it anew (ManageLeagueAddEventController)
+            'in_league' => $rounds !== [] && $this->leagueWeekRoundRepository->holdsRoundOf($competitionId),
             // The stage's slide deck comes along with files of its own (DuplicateCompetitionHandler::copySlides())
             'has_slides' => $this->onlineSlideRepository->countOf($competitionId) > 0,
             'marked_rounds' => array_map(

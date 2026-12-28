@@ -4,8 +4,8 @@ A puzzle in one small card: the name, what the puzzle is to the viewer, everybod
 The brother of the player's card (`players-page/README.md`), built from its parts and from the puzzle page's switches
 (`puzzle-page.md`).
 
-**State:** the card is built, and a tap on a puzzle opens it in other people's libraries and in the lists of results
-(profile, Results, Recent activity). The other lists follow, each with pictures for Jan first.
+**State:** the card is built, and a tap on a puzzle opens it in other people's libraries, in the lists of results (profile, Results,
+Recent activity), on Home and on the pages under "Where it opens". The other lists follow, each with pictures for Jan first.
 
 ## The address
 
@@ -81,6 +81,28 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
   too, for what a stream or a component brings.
 - The same row again, ×, Escape, a tap outside or a pull closes it; the focus goes back to what was tapped.
 
+### Where it opens
+
+| Page | What opens the card | What stays as it was |
+|---|---|---|
+| Libraries of others, profile, Results, Recent activity | picture and name | the rest of the row: the result |
+| Insights, My activity, "What counts" on the profile | the whole row | a puzzle kept secret opens nothing |
+| My activity, the most solved puzzle | its name | |
+| Statistics, best times | the row's one link, picture and name | |
+| Statistics, most solved | the name | the small picture is no link |
+| Calendar | picture and name | the rest: the result |
+| A pair's or team's page, the results with a guest | picture and name; the ways to the page keep the tab Pair or Team | the rest: the result |
+| A pair's or team's fastest times | the name | |
+| Compare: cards, two side by side, table | picture and name, in the table its one link | a time: the result |
+| Times boards, also the rows of "Show more" | picture and name | a person: their card; the rest: the result |
+| XP and karma history | the name | |
+| Home's feed ("On Home" below) | picture and name, a busy player's covers | the rest: the result, the question; an offer stays an offer |
+| "Today in the community" | the whole row | |
+| Photos: a player's, a shared gallery, the photo wall | the name under the photo | the photo opens the photo |
+
+**The page, as before:** one's own library, the MSP Rating's card and every other window (a card never opens a card), "Your questions
+and tips" (a row there is about the question and leads to it).
+
 **The picture opens as large as the screen** (`photo_viewer_controller.js`). Closing it leads back to the card: the tap and the
 Escape that close the viewer never reach the card under it.
 
@@ -94,8 +116,9 @@ player's card has the same shape for its numbers and its four buttons. Everywher
 there, "+2 • solved 1×" stays whole.
 
 **The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
-a pale grey ground. **No ring after a tap or a click** (`focusOn()`): the focus goes back to what opened the card or the picture, but
-the ring is only for the keyboard.
+a pale grey ground. **No ring after a tap or a click** (`giveFocus()`): the focus goes back to what opened the card or the picture, but
+the ring is only for the keyboard. That ground is for rows of a list (`.puzzle-row`, `.result-row`, `.times-row`, `.hf-compact`,
+`.community-today-solve`; one's own row of a Times board keeps its colour), not for a card of the feed, a cell, a photo or a line of text.
 
 ## What a list says
 
@@ -103,7 +126,7 @@ the ring is only for the keyboard.
 both buttons work from the first moment (the row's address, the puzzle's id), and it says where the viewer's box stands (`PuzzleCardShape`, `data-card-box`): `two` or `one` line above the numbers, one line `under`
 them (what is for members), or `none`. `PuzzleCardShape::expected()` is what the list knows, `of()` the card itself;
 `PuzzleCardBoxTest::testTheListSaysTheShapeOfTheCard()` holds them together in every mix,
-`PuzzleCardControllerTest::testEveryPageSaysTheShapeOfTheCards()` on every page that opens the card. Measured at 320, 340 and 390 px in
+`PuzzleCardControllerTest::testEveryPageSaysTheShapeOfTheCards()` and `PuzzleCardOnListsTest` on every page that opens the card. Measured at 320, 340 and 390 px in
 four languages: every part stands within 1 px of its place. With letters of 200 % the words of the box wrap as they come, so there
 the card still grows by a line or two.
 
@@ -116,6 +139,48 @@ What a list cannot know, where something moves when the card arrives:
 
 A list of somebody else's results asks one statement for all its puzzles, "My time" beside theirs and the shape of the box
 (`GetTimesOnListedPuzzles`, about 1 ms for 100 rows): Recent activity, which refreshes itself every minute, pays nothing more for it.
+
+**Where a new list takes the viewer's lines from**, the first that fits:
+
+1. it has the statuses or the viewer's own results loaded: `puzzleCardLines`, `PuzzleCardLines::byPuzzle()`;
+2. the list says it itself: Insights lists puzzles the player has solved alone (`TwoWithPredictions`) or never (`null`);
+3. a page whose statements are counted: a column in the statement that lists the puzzles, `PuzzleCardLines::sqlListed()` and `ofListed()`
+   (My activity, a pair's page, photos). It reads the viewer's times once for the whole statement, under 10 ms for
+   somebody with thousands. Keep it that way: asked per row, every puzzle of the list reads all of a player's pair and team
+   times again, and 200 popular puzzles took over a third of a second;
+4. `{% set card_lines = puzzle_card_lines(rows|map(row => row.puzzleId)) %}` once for the whole list, never in the row: one statement,
+   none for a guest (Statistics, Compare, the calendar, the Times boards, XP, karma, "What counts", the results with a guest).
+
+The waiting card's picture is the one in the tapped link, else the row's (`pictureBeside()`). A name in a line of text has none, and under
+a photo there is none either: the photo is the player's, not the box.
+
+## On Home
+
+`home_feed/_opens_card.html.twig` on the link of a puzzle's picture and name, on every card of the feed:
+
+| On the card | A tap on the puzzle's picture or name | A tap on the rest |
+|---|---|---|
+| A finish (a row, a big moment, with photos), one puzzle finished again and again | the puzzle's card | the result; each time of several its own |
+| A row of an opened group | the puzzle's card | the time: the result |
+| A puzzle's group ("5 finishes of …") | the puzzle's card | "Show all": the rows |
+| A busy player's covers | the puzzle's card; "+N" opens the rows | "Show all": the rows with their times |
+| "Was faster than you on …" | the puzzle's card | the result |
+| A question | the puzzle's card | the question |
+| **An offer** | **the offers of the puzzle** | the offers |
+
+- **The whole offer stays an offer**, the one exception: the card is about something to buy, everything on it leads there, and a guest
+  has no button to the offers on the puzzle's card.
+- A person's name opens their card, ⋯ has "Open the puzzle", the page in one tap.
+- The name in a sentence is a link without a line (`name-link`, `docs/design-system/links.md`).
+- **The viewer's lines** come with the statement that knows "You: 41:12" (`GetFeedViewerSets`, `FeedPage::$cardLines`): not one more on
+  Home. Measured: under 10 ms for the heaviest accounts. The rows of a group of four and more come in a request of their own, which
+  asks once for them (`puzzle_card_lines()`, signed in only).
+- The script takes the nearest row (`ROW`): a card of the feed holds several puzzles. Beside a cover the card stands at the cover.
+- On a computer only the rows of a group get the grey ground, a whole card in grey would be loud.
+
+**"Today in the community"** (the homepage and the apps' Home before signing in): the whole row opens the puzzle's card. Its data, the
+same for everybody, know neither the player nor the result by id. Somebody signed in sees it on the homepage only: one statement
+for the three puzzles.
 
 ## The switches
 
@@ -130,6 +195,7 @@ anew from the statuses, so it costs no statement where no card is open.
 ## Guards
 
 `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `TrackerlessTimeCanaryTest`,
+`HomeFeedPuzzleCardTest` (every card of the feed),
 `PuzzleCardBoxTest`, `PuzzleCardControllerTest` (who sees what, the 404s, the secret picture, the height, the offers, the
 budgets, the big picture, what waits), `PuzzleCardTwigExtensionTest`, `SheetPullScriptTest` (the tap, the viewer, what follows the link),
-`LibraryRowsTest`, `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.
+`PuzzleCardOnListsTest`, `LibraryRowsTest`, `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.

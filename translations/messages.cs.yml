@@ -1434,6 +1434,10 @@ competition_referees:
     "as_one": "Zobrazit jako krabici"
     "lent": "Půjčeno: %count%"
     "select": "Vybrat celou krabici %name%"
+  "search":
+    "found_in": "V krabici"
+    "boxes": "Krabice"
+    "show_all": "{2}Zobrazit obě krabice|{3,4}Zobrazit všechny %count% krabice|[0,Inf[Zobrazit všech %count% krabic"
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
@@ -11557,12 +11561,20 @@ karma:
         merge_request: "%count% sloučený duplikát|%count% sloučené duplikáty|%count% sloučených duplikátů"
         decision: "%count% rozhodnutí|%count% rozhodnutí|%count% rozhodnutí"
         direct_edit: "%count% úprava|%count% úpravy|%count% úprav"
+        box_suggestion: "%count% navržená krabice|%count% navržené krabice|%count% navržených krabic"
+        box_decision: "%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích"
     item:
         time_decision: "Ověření času"
         puzzle_added: "Nové puzzle s EAN kódem"
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
         direct_edit: "Úprava puzzle"
+        box_suggestion: "Tvůj návrh, že puzzle jsou v jedné krabici, byl potvrzen"
+        box_decision:
+            box_confirmed: "Potvrzení, že puzzle jsou v jedné krabici"
+            box_edited: "Úprava krabice s několika puzzle"
+            box_split: "Rozdělení krabice na dvě"
+            boxes_separate: "Potvrzení, že puzzle jsou v samostatných krabicích"
         duplicate_puzzle: "Sloučeno do dříve přidaného puzzle"
         decision:
             change_request_approved: "Přijetí navržené změny"
@@ -11612,6 +11624,14 @@ karma:
             edit:
                 what: "Přímá úprava moderátorem"
                 when: "Oprava puzzle bez návrhu."
+                value: "+1"
+            box:
+                what: "Navržená krabice s několika puzzle"
+                when: "Jakmile ji moderátor potvrdí. Počítá se tomu, kdo ji navrhl první. Když se krabice později zruší, přestane se počítat."
+                value: "+1"
+            box_decision:
+                what: "Práce moderátora na krabici"
+                when: "Potvrzení, úprava nebo rozdělení krabice s několika puzzle, nebo rozhodnutí, že puzzle jsou v samostatných krabicích."
                 value: "+1"
             own_proposal:
                 what: "Moderátor rozhoduje o vlastním návrhu"
@@ -13389,12 +13409,18 @@ event_duplicate:
     comes_details: "Podrobnosti, obsah stránky, tým a nastavení registrace i jmen."
     check_again: "Zkontroluj odkaz na registraci, startovné a text k platbě – zkopírují se tak, jak byly."
     add_again: "Přidáš znovu"
-    again_people: "Lidi, puzzle a výsledky."
-    again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
+    again_people: "Lidi, puzzle i to, jak se každé odhalí, a výsledky."
+    again_rest: "Rozhodčí, fotky, plán stolů a odkaz na výsledky na jiném webu."
+    again_league: "Ligu – zařaď do ní znovu i kola kopie."
+    again_collection: "Sbírku puzzlí, která lidé přinesou – zapni ji znovu."
     slides_come: "Snímky scény, ve stejném pořadí a se stejnými značkami \"Ne před startem\"."
     online:
-        comes: "Online časomíra, nastavená jako teď u každého kola."
-        again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, referenční obrázek, losování o ceny a zprávy."
+        comes: "Online časomíra, nastavená jako teď u každého kola, a přepínače scény."
+        door: "Vstup zvolený pro tuto soutěž v online prostoru."
+        lounge_closed: "Salonek zůstane zavřený, protože byl zavřený už před startem."
+        lounge: "Přepínače salonku: jak funguje chat a kdo si smí zapnout mikrofon."
+        again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, odkaz a místa ve vysílání, referenční obrázek, losování o ceny a zprávy."
+        lounge_again: "Salonek bude zase otevřený: zavřel se až po startu. Jestli ho nechceš, zavři ho před startem znovu."
     flash_formats: "Pak znovu zvol, jak se skládá."
     flash_marks: "Znovu nastav i popisky puzzle a puzzle bez krabice."
 puzzle_tags:

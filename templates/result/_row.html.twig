@@ -79,6 +79,8 @@
     {%- endset -%}
 {%- endif -%}
 {%- set share = rank|default(null) is not null ? rank_share(rank.rank, rank.totalPlayers) : null -%}
+{#- A place is one person's: pairs and teams have none in these lists -#}
+{%- set mine = viewer_id is not null and result.playerId == viewer_id -%}
 {%- set finish_estimate = not feed and result.isUnfinished and result.placedInSeconds is not null and result.finishedLaterSeconds is null -%}
 {#- When: the day it was solved, in a feed when it was saved. A result known to its month or year only: "5 years ago" would
     be counted from a day nobody knows - the month or year itself, and nothing counts it up (date-precision.md) -#}
@@ -149,7 +151,7 @@
             {% set row_facts %}
                 {%- if result.isUnfinished %}{{ include('_unfinished_result_limit.html.twig', {time_limit: result.timeLimitSeconds}, with_context = false) }}{% endif -%}
                 {%- if rank|default(null) is not null -%}
-                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers}) }}</span>
+                    <span class="result-row-phone result-row-rank">{{ include('_rank_chip.html.twig', {rank: rank.rank, total: rank.totalPlayers, you: mine}) }}</span>
                 {%- endif -%}
                 {%- if prediction_percent is not null -%}
                     <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
@@ -167,7 +169,7 @@
                         {{- 'result_row.best'|trans({'%time%': best.seconds|puzzlingTime}) -}}
                         {%- if best.place is not null %}&nbsp;· <span class="text-nowrap">{{ 'puzzle_times.stats.rank'|trans({'%rank%': best.place.rank|plain_number, '%total%': best.place.totalPlayers|plain_number}) }}</span>
                             {%- set best_share = rank_share(best.place.rank, best.place.totalPlayers) -%}
-                            {%- if best_share %}&nbsp;· {{ include('_rank_share.html.twig', {share: best_share, bar: false}, with_context = false) }}{% endif -%}
+                            {%- if best_share %}&nbsp;· {{ include('_rank_share.html.twig', {share: best_share, you: mine}, with_context = false) }}{% endif -%}
                         {%- endif -%}
                     </span>
                 {%- endif -%}
@@ -214,7 +216,7 @@
             {%- if rank|default(null) is not null -%}
                 <div class="result-row-number">
                     <span>{{ 'puzzle_times.stats.rank'|trans({'%rank%': '<b>' ~ rank.rank|plain_number ~ '</b>', '%total%': rank.totalPlayers|plain_number})|replace({'#<b>': '<b>#'})|raw }}</span>
-                    {% if share %}<small>{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}</small>{% endif %}
+                    {% if share %}<small>{{ include('_rank_share.html.twig', {share: share, you: mine}, with_context = false) }}</small>{% endif %}
                 </div>
             {%- else -%}
                 <span aria-hidden="true">–</span>

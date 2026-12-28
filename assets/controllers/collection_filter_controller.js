@@ -145,7 +145,7 @@ export default class extends Controller {
 
         // Apart, a box is hidden and its puzzles stand alone
         const rowOf = new Map();
-        (this.boxesApart() ? [] : boxes).forEach((box) => {
+        [...boxes].filter((box) => !this.isApart(box)).forEach((box) => {
             const row = { cards: [box], puzzles: 0 };
             rowOf.set(box, row);
             this.puzzlesOf(box).forEach((id) => rowOf.set(id, row));
@@ -192,16 +192,20 @@ export default class extends Controller {
         this.boxesQueued = true;
         queueMicrotask(() => {
             this.boxesQueued = false;
-            this.syncBoxes();
+            if (this.syncBoxes() && this.ready) this.arrange();
             this.layRows();
             if (this.ready) this.showChosen();
         });
     }
 
+    // Every box one card or its puzzles, by what the filters left of it. True when one of them changed
     syncBoxes() {
         const boxes = this.boxTargets;
-        if (boxes.length === 0) return;
+        if (boxes.length === 0) return false;
 
+        // A box has no difficulty of its own
+        const allApart = ['easiest', 'hardest'].includes(this.sortBy);
+        let changed = false;
         const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
 
         boxes.forEach((box) => {
@@ -209,15 +213,22 @@ export default class extends Controller {
             const members = ids.map((id) => items.get(id)).filter((item) => item !== undefined);
             const complete = members.length === ids.length;
             const open = box.classList.contains('is-open');
+            // One card says "all of these": with one of them filtered out the others stand alone
+            const together = complete && !allApart && members.every((item) => item.style.display !== 'none');
 
             members.forEach((item) => {
-                item.classList.toggle('collection-in-box', complete);
-                item.classList.toggle('is-open', complete && open);
+                item.classList.toggle('collection-in-box', together);
+                item.classList.toggle('is-open', together && open);
             });
 
             if (!complete) {
                 box.remove();
                 return;
+            }
+
+            if (this.isApart(box) === together) {
+                box.classList.toggle('is-apart', !together);
+                changed = true;
             }
 
             // Lent or returned from a puzzle's own menu: only that card is drawn again
@@ -230,7 +241,11 @@ export default class extends Controller {
             }
         });
 
-        this.element.classList.toggle('collection-boxes-apart', this.boxesApart());
+        return changed;
+    }
+
+    isApart(box) {
+        return box.classList.contains('is-apart');
     }
 
     puzzlesOf(box) {
@@ -256,11 +271,6 @@ export default class extends Controller {
         const items = new Map(this.itemTargets.map((item) => [item.dataset.puzzleId, item]));
         box.after(...this.puzzlesOf(box).map((id) => items.get(id)).filter((item) => item !== undefined));
         this.sort();
-    }
-
-    // A filter answers about single puzzles, and a box has no difficulty of its own
-    boxesApart() {
-        return this.filtersActive === true || ['easiest', 'hardest'].includes(this.sortBy);
     }
 
     // ---- The address ----
@@ -688,7 +698,10 @@ export default class extends Controller {
     }
 
     apply() {
-        const matchesSearch = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
+        const holdsTyped = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
+        // A name of a box finds every puzzle in it
+        const ofNamedBoxes = new Set(this.boxTargets.filter((box) => holdsTyped(box.dataset.search)).flatMap((box) => this.puzzlesOf(box)));
+        const matchesSearch = (item) => ofNamedBoxes.has(item.dataset.puzzleId) || holdsTyped(item.dataset.search);
         const manufacturer = this.hasManufacturerTarget ? this.manufacturerTarget.value : '';
         this.artist = this.hasArtistTarget ? this.artistTarget.value : '';
         const piecesRange = this.getSelectedPiecesRange();
@@ -709,14 +722,10 @@ export default class extends Controller {
             if (item.style.display !== display) item.style.display = display;
         });
 
-        this.filtersActive = [this.hasSearchTarget ? this.searchTarget.value.trim() : '', manufacturer, this.artist, this.solved, this.ownerSolved, this.lent].some((value) => value !== '')
-            || [piecesRange.min, piecesRange.max, priceRange.min, priceRange.max].some((bound) => bound !== null)
-            || difficultyTiers.size > 0 || this.availability.length > 0 || listingType !== '';
-
         this.showChosen();
 
-        // The boxes come apart or together: their puzzles go to their own places or back behind the box
-        if (this.hasBoxTarget && this.element.classList.contains('collection-boxes-apart') !== this.boxesApart()) {
+        // A box comes apart or together: its puzzles go to their own places or back behind it
+        if (this.syncBoxes()) {
             this.arrange();
         }
 
@@ -724,8 +733,8 @@ export default class extends Controller {
     }
 
     itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange) {
-        // Text search - every name of the puzzle, its barcodes and brand codes, folded by the server
-        if (!matchesSearch(item.dataset.search)) {
+        // Text search - every name of the puzzle, its barcodes and brand codes, folded by the server, and its box's name
+        if (!matchesSearch(item)) {
             return false;
         }
 
@@ -875,8 +884,7 @@ export default class extends Controller {
         if (items.length < 2) return;
 
         const boxes = this.boxTargets;
-        const apart = this.boxesApart();
-        this.element.classList.toggle('collection-boxes-apart', apart);
+        this.syncBoxes();
 
         const descending = direction === 'pieces_desc' || direction === 'hardest';
         // Equal values by name - also a difficulty's: within one score, and the puzzles not rated yet at the end, the page's
@@ -932,7 +940,7 @@ export default class extends Controller {
 
         this.cancelReconcile();
 
-        const sorted = boxes.length === 0 ? rows.map(row => row.item) : this.withBoxes(rows, boxes, apart, direction, compare);
+        const sorted = boxes.length === 0 ? rows.map(row => row.item) : this.withBoxes(rows, boxes, direction, compare);
         const container = items[0].parentElement;
         const current = boxes.length === 0 ? items : [...container.children].filter((child) => boxes.includes(child) || child.matches('[data-collection-filter-target~="item"]'));
 
@@ -1010,42 +1018,33 @@ export default class extends Controller {
 
     // The sorted cards with the boxes among them. Together, a box stands where its first puzzle would (by name: where its own
     // name belongs) with its puzzles behind it; apart, every puzzle keeps its own place and the hidden box waits at the first one.
-    withBoxes(rows, boxes, apart, direction, compare) {
+    withBoxes(rows, boxes, direction, compare) {
         const boxOf = new Map(boxes.flatMap((box) => this.puzzlesOf(box).map((id) => [id, box])));
         const heads = new Map();
         const arranged = [];
 
         rows.forEach((row) => {
             const box = boxOf.get(row.item.dataset.puzzleId);
+            const head = heads.get(box);
 
-            if (box === undefined) {
+            if (box === undefined || (head !== undefined && this.isApart(box))) {
                 arranged.push({ ...row, cards: [row.item] });
                 return;
             }
 
-            const head = heads.get(box);
-
             if (head !== undefined) {
-                if (apart) {
-                    arranged.push({ ...row, cards: [row.item] });
-                } else {
-                    head.cards.push(row.item);
-                }
-
+                head.cards.push(row.item);
                 return;
             }
 
             const name = box.dataset.name ?? row.name;
-            const first = { ...row, ...(apart ? {} : { name, primary: direction === 'name' ? name : row.primary }), cards: [box, row.item] };
+            const own = this.isApart(box) ? {} : { name, primary: direction === 'name' ? name : row.primary };
+            const first = { ...row, ...own, cards: [box, row.item] };
             heads.set(box, first);
             arranged.push(first);
         });
 
-        if (apart) {
-            return arranged.flatMap((row) => row.cards);
-        }
-
-        // Behind the box in the order of the box: 1 of 4, 2 of 4
+        // Behind the box in the order of the box: 1 of 4, 2 of 4 (apart there is only the one)
         heads.forEach((head, box) => {
             const place = new Map(this.puzzlesOf(box).map((id, index) => [id, index]));
             head.cards = [box, ...head.cards.slice(1).sort((a, b) => place.get(a.dataset.puzzleId) - place.get(b.dataset.puzzleId))];

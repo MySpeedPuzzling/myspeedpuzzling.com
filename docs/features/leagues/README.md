@@ -528,7 +528,8 @@ repeats the next night only when its own is another one). No statement more.
 
 **My row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
 page (never the shared table part) has a `<style>` that tints the viewer's rows: plain CSS, so it is there with the first
-paint (a second one for the dark look). In the viewer's own division the place line of the lists of times (`times/_my_place.html.twig`: place, value, "My row")
+paint (a second one for the dark look). The word "You" stands in the row itself, only in a viewer's own answer (`own` of
+`league/_team.html.twig`), never in the shared one. In the viewer's own division the place line of the lists of times (`times/_my_place.html.twig`: place, value, "My row")
 stands above the table; `league_table_controller.js` scrolls - the box under the site's header, then the row inside the box.
 
 **The choice of a division** (`league/_divisions.html.twig`, page and its fragment; `docs/design-system/decisions/` `ldiv`).

@@ -46,11 +46,23 @@ final class ResultRowNumbersTest extends WebTestCase
             $places = $crawler->filter('tr.result-row')->reduce(static fn (Crawler $row): bool => $row->filter('.result-row-place small')->count() > 0);
             $places->each(static function (Crawler $row): void {
                 self::assertSame($row->filter('.result-row-place small')->text(), $row->filter('.result-row-phone.result-row-rank .rank-share-text')->text());
+                self::assertCount(2, $row->filter('.rank-share-you .rank-share-bar[aria-hidden="true"]'), 'A bar with the words on every device, in coral on the own list');
             });
         }
 
         $results->call('changeSortBy', ['sort' => 'worst_share']);
         self::assertMatchesRegularExpression('/^(top [\d.]+ ?%|fastest)$/', $this->rowOf($results->render()->crawler(), PuzzleFixture::PUZZLE_500_01, shares: true)->filter('.result-row-place small')->text());
+    }
+
+    public function testTheBarOfSomebodyElsesShareIsGrey(): void
+    {
+        $results = $this->results(viewer: PlayerFixture::PLAYER_ADMIN);
+        $this->addPlayersToTheBoardOf(PuzzleFixture::PUZZLE_500_01, 10);
+        $results->call('changeSortBy', ['sort' => 'worst_share']);
+        $crawler = $results->render()->crawler();
+
+        self::assertGreaterThan(0, $crawler->filter('.rank-share .rank-share-bar')->count());
+        self::assertCount(0, $crawler->filter('.rank-share-you'));
     }
 
     public function testARowOfALaterAttemptSaysTheBestTimeAndItsPlace(): void
@@ -108,10 +120,10 @@ final class ResultRowNumbersTest extends WebTestCase
         self::assertMatchesRegularExpression('/\.result-row-number \{\s+display: grid;\s+grid-template-rows: 1fr auto 1fr;\s+justify-items: end;\s+> :first-child \{\s+grid-row: 2;\s+\}\s+> :not\(:first-child\) \{\s+grid-row: 3;/', $styles);
     }
 
-    private function results(): TestLiveComponent
+    private function results(string $viewer = PlayerFixture::PLAYER_REGULAR): TestLiveComponent
     {
         $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        TestingLogin::asPlayer($browser, $viewer);
         $component = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR], $browser);
         $component->setRouteLocale('en');
 

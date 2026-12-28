@@ -471,12 +471,11 @@ $you-edge-in-row: $primary !default;
             font-size: .8125rem;
         }
 
-        .rank-share-bar,
         .result-row-rank:has(~ .pr-chip-prediction) {
             display: none;
         }
 
-        // A dot in the place of its bar, at the end of a line and never at its start
+        // The dot stands at the end of a line and never at its start
         .result-row-rank:has(.rank-share) .pr-chip-rank-place::after {
             content: ' ·';
         }
@@ -576,6 +575,22 @@ $you-edge-in-row: $primary !default;
             --pills-room: 4.25rem;
         }
 
+        // The narrowest phones: "Überprüfung erforderlich" and PPM have no room on one line, so PPM stays under the time
+        @media (max-width: 359.98px) {
+            &.result-row-paced:has(.result-pill):has(.result-pill-verification) {
+                --pills-room: 0px;
+
+                .result-row-pace {
+                    grid-row: 2;
+                    margin-top: .1rem;
+                }
+
+                .ps-puzzle-meta {
+                    padding-right: 4.25rem;
+                }
+            }
+        }
+
         &.result-row-paced:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine),
         &:has(.result-pill):has(.result-row-best-time),
         &:has(.result-pill):has(.result-row-quiet):has(.social-compact) {
@@ -603,11 +618,6 @@ $you-edge-in-row: $primary !default;
                 content: '';
                 display: inline-block;
                 width: var(--last-room, 0px);
-            }
-
-            // Without the gap of its bar
-            .rank-share {
-                gap: 0;
             }
 
             .result-row-quiet,
@@ -934,6 +944,27 @@ $you-edge-in-row: $primary !default;
                 display: block;
                 color: $text-soft;
                 font-size: .75rem;
+            }
+        }
+
+        // As wide as the column in every row: down the column the bars can be compared. A place longer than it ("#1204 von 1394")
+        // takes the free room on its left
+        .result-row-place .result-row-number {
+            grid-template-columns: 100%;
+        }
+
+        .result-row-place small {
+            justify-self: stretch;
+
+            .rank-share,
+            .rank-share-text {
+                display: block;
+            }
+
+            .rank-share-bar {
+                bottom: -5px;
+                width: 100%;
+                height: 4px;
             }
         }
 

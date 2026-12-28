@@ -335,8 +335,8 @@ the reasoning of 2026-09-30.)*
     row" then, and with a filter on the place in what is shown.
   - Rank: the same tie rule as the table (equal time = rank of the row above); it used to be the position, which could disagree.
   - **Rank share (feature request #281, 2026-10-20):** every rank on a puzzle - the "Your best" cell, the profile's results
-    chip, the result detail's chip, the recap after adding a time - is followed by `_rank_share.html.twig`: a short bar
-    (filled with the share of the others behind; not in the "Your best" cell) + "top 14.7 %". `Value\RankShare` is the one rule: rank ÷ total rounded
+    chip, the result detail's chip, the recap after adding a time - is followed by `_rank_share.html.twig`: "top 14.7 %"
+    over a short bar (filled with the share of the others behind; not in the result window, whose line with the dot says it). `Value\RankShare` is the one rule: rank ÷ total rounded
     **up** (never better than the truth), one decimal, two under 1 % ("top 0.22 %"), #1 = "fastest", nothing below 10 on
     the list, shown in the bottom half too (the rank next to it says the same - Jan). It replaced "faster than N %" (one
     percentage per screen). Chips (`_rank_chip.html.twig`) let the share drop under the rank whole on a narrow row. The other

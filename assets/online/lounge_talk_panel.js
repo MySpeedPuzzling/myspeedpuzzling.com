@@ -11,10 +11,13 @@
  *   closer than 3 s, every 20 s without a live stream (paced_reader.js), POLL_MS after each answer anyway (the
  *   audience forgets a listener after 45 s), again in resumed(). Never `…/venue`: the Lounge is not read. A read that
  *   fails keeps what was playing.
+ * - **Off, with the hosts always heard** (host_sound.js STAGE_HOSTS_ALWAYS_HEARD, not decided yet): it reads as On and
+ *   plays the hosts of the stage only, never a guest.
  * - Leaving the running screen (Done, the round's end) silences it; the stage panel takes over with its own read.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
+import { STAGE_HOSTS_ALWAYS_HEARD } from './host_sound.js';
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { hearTheTalk } from './round_settings.js';
@@ -23,6 +26,9 @@ import { POLL_MS, readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.
 export const SCREENS = Object.freeze(['running']);
 // The read that counts this page as listening (ApiStageController)
 export const HEAR_QUERY = 'hear=1';
+
+// A host's id in the hall (host_voices.js) - a guest's never begins so
+const HOST_IDENTITY = /^h:/;
 
 /** The stage's address with the listening mark */
 export function hearUrl(url) {
@@ -33,13 +39,15 @@ export function hearUrl(url) {
     return `${url}${url.includes('?') ? '&' : '?'}${HEAR_QUERY}`;
 }
 
-export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? null, fetch: request, readerOptions = {} } = {}) {
+export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? null, fetch: request, readerOptions = {}, hostsAlwaysHeard = STAGE_HOSTS_ALWAYS_HEARD } = {}) {
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     let context = null;
     let stageReader = null;
     let poll = null;
     let stageLive = false;
     let voices = null;
+    // "Hear the stage" is off: its hosts only
+    let hostsOnly = false;
 
     const soundHere = () => {
         try {
@@ -53,7 +61,9 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
         const video = context?.video?.() ?? null;
         const live = !leaving && soundHere() && stageLive;
 
-        video?.stage?.(live ? { live: true, voices } : {});
+        const heard = hostsOnly && voices !== null ? voices.filter((identity) => HOST_IDENTITY.test(identity)) : voices;
+
+        video?.stage?.(live ? { live: true, voices: heard } : {});
     };
 
     return {
@@ -65,7 +75,10 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
             stageLive = false;
             voices = null;
 
-            if (!hearTheTalk(storage, { inLounge: false })) {
+            const switchedOn = hearTheTalk(storage, { inLounge: false });
+            hostsOnly = !switchedOn;
+
+            if (!switchedOn && !hostsAlwaysHeard) {
                 return;
             }
 

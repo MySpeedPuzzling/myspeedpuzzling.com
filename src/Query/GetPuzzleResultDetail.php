@@ -590,8 +590,8 @@ SQL;
     }
 
     /**
-     * Marks the best attempt and computes each timed attempt's change against the timed attempt before it. A time
-     * that waits for verification is compared with nothing, and nothing is compared with it. Attempts come newest first.
+     * Marks the best attempt and computes each timed attempt's change against the timed attempt before it, and how far
+     * behind the best it is. A time that waits for verification is compared with nothing, and nothing is compared with it. Attempts come newest first.
      *
      * @param non-empty-list<PuzzleResultAttempt> $attempts
      * @return array{list<PuzzleResultAttempt>, null|PuzzleResultAttempt}
@@ -643,9 +643,13 @@ SQL;
                 }
             }
 
+            $deltaToPrevious = $previousTime !== null ? $attempt->time - $previousTime : null;
+            $behindBest = $best !== null ? $attempt->time - $best->time : 0;
+
             $compared[] = $attempt->withComparison(
                 isBest: $isBest,
-                deltaToPrevious: $previousTime !== null ? $attempt->time - $previousTime : null,
+                deltaToPrevious: $deltaToPrevious,
+                behindBest: $behindBest > 0 && $behindBest !== $deltaToPrevious ? $behindBest : null,
             );
         }
 

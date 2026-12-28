@@ -41,7 +41,7 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('result-time', $crawler->filter('script[data-result-count-up]')->previousAll()->first()->attr('data-testid'), 'the script looks for the time right before it');
         self::assertSame('personal_best', $crawler->filter('h1')->attr('data-say'));
         self::assertSame('3:20 faster than last time', $crawler->filter('[data-testid="result-faster"]')->text());
-        self::assertSame('17.7 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
+        self::assertSame('17.65 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
         self::assertCount(1, $crawler->filter('[data-testid="result-share-entry"] [data-testid="result-picture-open"]'));
         // Editing it, or adding a photo there, leads back here
         $edits = $crawler->filter('.rp-hero a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"][href*="edit"], .rp-next a[href*="' . PuzzleSolvingTimeFixture::TIME_08 . '"]');
@@ -87,7 +87,7 @@ final class ResultPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.lb-people .lb-player-linked'), 'face and name are one place to tap, not for who is hidden');
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $crawler->filter('[data-testid="result-people"]')->text());
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $crawler->filter('[data-testid="result-people"]')->html());
-        self::assertSame('8.3 PPM', $crawler->filter('[data-testid="result-pace"]')->text(), '1000 pieces in an hour, per person');
+        self::assertSame('8.33 PPM', $crawler->filter('[data-testid="result-pace"]')->text(), '1000 pieces in an hour, per person');
         self::assertCount(1, $crawler->filter('#result-board'));
         self::assertCount(1, $crawler->filter('#result-month'));
         $board = $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_12 . '/board');
@@ -122,7 +122,7 @@ final class ResultPageTest extends WebTestCase
         self::assertSame('479 of 500 pieces in 60 minutes', $crawler->filter('[data-testid="result-time"]')->text());
         self::assertCount(0, $crawler->filter('script[data-result-count-up]'), 'pieces do not count');
         self::assertSame('finished_later', $crawler->filter('h1')->attr('data-say'));
-        self::assertSame('8 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
+        self::assertSame('7.98 PPM', $crawler->filter('[data-testid="result-pace"]')->text());
 
         // Known only to its year: no month to count it in
         $database->executeStatement("UPDATE puzzle_solving_time SET finished_at_precision = 'year' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_01]);

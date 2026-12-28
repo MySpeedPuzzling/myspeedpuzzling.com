@@ -11660,6 +11660,7 @@ puzzle_result:
     place: "Platz"
     to_place: "%time% bis Platz %place%"
     to_fastest: "%time% bis zur schnellsten Zeit"
+    behind_best: "%time% langsamer als die Bestzeit"
     sentence:
         faster_than_first: "<b>%time% schneller</b> als beim ersten Mal"
         faster_than_median: "<b>%time% schneller</b> als der Median (%median%)"

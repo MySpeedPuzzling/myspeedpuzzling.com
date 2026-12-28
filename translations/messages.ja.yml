@@ -11430,6 +11430,7 @@ puzzle_result:
     place: "順位"
     to_place: "%place%位まで%time%"
     to_fastest: "最速まで%time%"
+    behind_best: "ベストより%time%遅い"
     sentence:
         faster_than_first: "初回より<b>%time%速い</b>"
         faster_than_median: "中央値（%median%）より<b>%time%速い</b>"

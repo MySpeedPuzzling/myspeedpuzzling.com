@@ -302,6 +302,31 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours. It works the same in both places and there is less to scroll. **Lost:** seeing both at once on a
   computer.
 
+### What all charts have in common (28 December, live)
+
+- **What:** colours as names (#1946), room at the edges and a real minus (#1979), the page's letters (#1970), a word on which way is
+  up (#1980). Jan said yes to all of them on 28 December. How it works: [charts.md](../charts.md).
+- **The problem:** four small things made the charts look like somebody else's: greys that stayed light in the dark look, points cut in half
+  at the edge, a hyphen for a minus beside charts with the real sign, words in Helvetica on a page in Rubik. And repeats that take longer
+  than the first attempt ran out of the chart, under "-7% faster".
+- **Why this one:** ours. Everything is done once in the shared script or class, so the next chart has it without asking.
+- **Turned down:** no cut at all at the edges (the browser then smooths every line a little differently, and all charts change);
+  the name Rubik before the letters are there (Chart.js remembers how wide a word is and keeps the wrong width); a longer axis for
+  everybody (the chart of nearly all players would change for the sake of a few).
+- **Use something else when:** a line begins before the span the chart shows. Then it is cut at the axis (`clip: 0`).
+
+### Faster is a minus, on the left; one coral for "You" (`chdir`, `chyou`, `curve`, 28 December, live)
+
+- **What:** wherever times are compared, faster has a minus and stands on the left of a horizontal axis (#2002, #2026). In a chart
+  over time better still climbs, so there the minus stands above the zero line. "You" is one coral in all
+  charts, the darker one of Insights. Repeats that take longer: "Your first attempts are hard to beat, even for you."
+- **The problem:** Compare had faster on the left with a minus, Insights on the right with a plus. "You" had three reds.
+- **Why this one:** Jan: "it makes sense because as well puzzle charts shows faster on the left (less time), minus for faster everywhere if
+  we are talking about terms of time because less time = faster = minus". The coral: reason not recorded; the darker one can be seen as a
+  thin line on white (3.9 to 1, the brand's coral has 2.8).
+- **Turned down:** leaving each page its own way, and three reds as they were.
+- **Use something else when:** the number is no time: rating, points and places keep plus = better.
+
 ### MSP Rating going down is red (`smc`, 25 December, live)
 
 - **What:** up is green, down is red, with the arrow and the number.

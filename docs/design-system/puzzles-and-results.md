@@ -72,7 +72,7 @@ side. The name links to the profile. The rating page shows the rating and its hi
 - "The Prediction Rule": one Solo / Pair / Team switch drives the prediction and the times. The difficulty is said once.
 - The small info sign in the prediction's corner says that a tap opens what it rests on. It stands only where one does, and is part of that button.
 - **Charts** keep the look they have (`PuzzleTimesChart`): you in red with the word "You", first tries blue, repeats light coral, the
-  median a dashed line.
+  median a dashed line. What all charts have in common: [charts.md](charts.md).
 
 ## Places to go on to
 

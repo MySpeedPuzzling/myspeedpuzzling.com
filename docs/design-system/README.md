@@ -31,7 +31,8 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Icons** | [icons.md](icons.md) | Icon |
 | **Numbers**, **progress** | [numbers.md](numbers.md), [progress.md](progress.md) | |
 | **Tables** | [tables.md](tables.md) | |
-| **Puzzles, results, the people in them**, charts, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
+| **Charts** | [charts.md](charts.md) | |
+| **Puzzles, results, the people in them**, places to go on to | [puzzles-and-results.md](puzzles-and-results.md); [list-of-times.md](../features/list-of-times.md) | Big Moment, Puzzle Line, Offer, Tap To Change, Result Line, List Of Times, People Of A Result, Player Card, Prediction |
 
 A new component gets its page here in the same change: a line in the table, its rule in `DESIGN.md`, its entry in
 [decisions.md](decisions.md#a-new-component).

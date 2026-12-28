@@ -18,7 +18,8 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  *
  * Variants:
  *  - slim: the player header's avatar - the arc, the whole avatar a link (own XP history, or how levels work for anybody
- *    else), the level as "Lv 12" on its lower edge, and in the link's name for a screen reader
+ *    else), the level as "Lv 12" on its lower edge, and in the link's name for a screen reader. With a photo in it
+ *    ($pictureOpens) the photo opens large and "Lv 12" is that link
  *  - nav: the navbar avatar of the signed-in player - the arc only
  *
  * Reads the player's profile row only (xp_total, level, experience_system_opted_out ride on it) - no query. Renders
@@ -35,6 +36,9 @@ final class XpRing
     public null|PlayerProfile $player = null;
 
     public string $variant = self::VARIANT_SLIM;
+
+    /** slim: the content is a picture that opens large, a link of its own - then "Lv 12" alone leads to the level */
+    public bool $pictureOpens = false;
 
     public bool $visible = false;
 

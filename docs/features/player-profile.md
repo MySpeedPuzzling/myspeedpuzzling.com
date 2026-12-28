@@ -17,7 +17,8 @@ Under the tabs, before everything: tier, place and karma (`<twig:PlayerStanding>
    what left the page, "Getting started" folded (below 1200 px it comes after the rows), "Hidden for now".
 3. ▸ **My times** (`_times.html.twig`): two sizes at most, each opens these results.
 4. ▸ **My months** (`docs/features/my-months.md`, a trial): the three newest months, each opens the Calendar.
-5. ▸ **The rows** (`_rows.html.twig`): Achievements with three medals and how many, Pairs & teams, People you follow; Calendar only
+5. ▸ **The rows** (`_rows.html.twig`): Achievements with three medals and "11 of 16 · 640 AP" under the word (on every
+   device; the numbers of the achievements page), Pairs & teams, People you follow; Calendar only
    while there is no month to show. No row for what there is none of.
 6. **MSP Rating over time** (only on the ladder), **Photos**, **Galleries** (only with a gallery).
 7. ▸ **About you** (`_about_you.html.twig`) with "Edit", own organizations and "Private profile".

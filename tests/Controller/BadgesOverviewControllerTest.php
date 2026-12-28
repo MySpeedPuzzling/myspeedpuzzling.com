@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\FoldAssertions;
+use SpeedPuzzling\Web\Value\BadgeType;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
@@ -69,7 +70,7 @@ final class BadgesOverviewControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $row = $crawler->filter('[data-testid="way-to-achievements"]');
         self::assertCount(1, $row->filter('img.badge-art'));
-        self::assertSame('1', trim($row->filter('.ns-row-value')->text()));
+        self::assertSame('1 of ' . count(array_filter(BadgeType::cases(), static fn (BadgeType $type): bool => $type->isTiered())), trim($row->filter('[data-testid="achievements-of-all"]')->text()));
         self::assertSame('/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE, $row->attr('href'));
     }
 

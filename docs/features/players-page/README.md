@@ -202,6 +202,9 @@ profile), `_card_star`, `_card_close`. What the viewer may do is decided in one 
 - **"N puzzles you've both solved"** opens the comparison of the two (`compare?kind=solo&with=p-…,p-…`, free for two people) and is the
   number of puzzles that page lists: solo, with a time, not waiting for verification, no secret puzzle, each puzzle once. Signed in
   only, not on one's own card.
+- **The code** (`#ABC123`) stands small and grey after the name, on the MSP Rating card too: it tells two people of one name apart and is
+  what one types to find them. A player without a name is called by it already, so it stands once. The arrow is behind the code:
+  between the two they read like a path.
 - **"N puzzles for sale or swap"** opens the sell/swap list and counts its rows, reserved ones too; 0 for a seller banned from the
   marketplace.
 - A line with 0 is not printed.

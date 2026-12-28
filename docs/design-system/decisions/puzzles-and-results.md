@@ -386,6 +386,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   can be read. The drawing cut it with "…"; that is left for names longer still.
 - **"Lv 12" stands on the edge of the picture on every page:** ours. The drawing had the ring alone, and nobody had decided to take the
   number away. It takes no room, and shown on the profile alone it would come and go with every tab.
+- **A photo opens large on a tap, "Lv 12" leads to the levels** (28 December): the big picture had gone with "About you" and visitors had
+  nowhere to look at a face. What one taps on a photo is the photo, so the level's link moved to its own sign (ours). It is smaller than
+  our 44 x 44, for the tabs begin right under it. Turned down: a sign for "opens" on the picture, it has the flag and the level already.
 - **The row itself stays on a phone, no second bar:** ours. The bar showed the same picture, name and tabs again, a little smaller,
   a moment after they had gone: that looked like a jump. The row takes 109 px of the screen, the bar took 97. On a computer the bar
   stays, it is one line of 58 px.
@@ -457,7 +460,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The place alone is a line, not a card:** ours. A card with the heading "Personal info" for two words is a box around nothing.
 - **Turned down:** a logbook with months and days (the results start below the first screen, the Calendar is that page); three puzzles
   to remember and a story so far (nice for the few with years of results, empty for the most).
-- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row.
+- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row. "11 of 16" and the points were lost
+  too and nobody had noticed; since 28 December they stand under the word "Achievements". Not at the right edge:
+  beside three medals a phone has no room for them. The points are there on every device: a detail does not depend on the device (Jan),
+  so in a narrow row they take a line of their own and are never cut or left out.
 
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 

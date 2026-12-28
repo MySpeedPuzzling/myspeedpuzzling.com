@@ -9294,6 +9294,7 @@ player_header:
     tier_title: "Nivel de habilidad para %pieces% piezas"
     no_tier_yet: "Habilidad: aún no"
     no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel de habilidad"
+    open_picture: "Abrir la foto de perfil de %name%"
     tier_locked_title: "Los niveles de habilidad son para miembros"
     tier_locked: "Para miembros"
     karma: "Karma"
@@ -11488,6 +11489,7 @@ player_progress:
     msp_chip_title: "Puesto %rank% en la clasificación MSP Rating (%pieces% piezas)"
     how_it_works: "Cómo funciona"
     showcase:
+        earned: "%earned% de %total%"
         teaser: "Has conseguido logros."
         teaser_link: "Hazte miembro para verlos."
         reveal_title: "{1}1 logro nuevo por descubrir|[0,Inf[%count% logros nuevos por descubrir"

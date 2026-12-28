@@ -115,7 +115,9 @@ page with the header.
 **Level ring** around the picture (`<twig:XpRing variant="slim">`): an arc toward the next level and "Lv 12" on its lower edge, on every
 page of the player; it takes no room, and the flag of a photo stands above it. A screen reader hears the level once, as the link's name.
 The thin bar of a computer has the arc alone. The picture links to the owner's XP history (`xp_history`) or, for anybody else, to
-`xp_explainer`. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
+`xp_explainer`. **A photo opens large** in the viewer of the results' photos (`photo_viewer_controller.js`), on every page with the row;
+"Lv 12" is then that link, beside the photo's and never inside it (`XpRing::$pictureOpens`). Its area to tap is 44 x 24 px on a
+phone, 44 x 28 on a computer: below it the tabs begin, and the middle of the picture always opens the photo. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
 hidden private profile.
 
 ### The line under the tabs (`<twig:PlayerStanding>`, profile only)

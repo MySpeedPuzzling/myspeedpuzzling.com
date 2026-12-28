@@ -9371,6 +9371,7 @@ player_header:
     tier_title: "Úroveň dovedností pro %pieces% dílků"
     no_tier_yet: "Dovednost: zatím ne"
     no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně dovedností"
+    open_picture: "Otevřít profilovou fotku hráče %name%"
     tier_locked_title: "Úrovně dovedností jsou pro členy"
     tier_locked: "Pro členy"
     karma: "Karma"
@@ -9384,6 +9385,7 @@ player_progress:
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
+        earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"

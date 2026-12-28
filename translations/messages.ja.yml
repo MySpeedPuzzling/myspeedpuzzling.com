@@ -9282,6 +9282,7 @@ player_header:
     tier_title: "%pieces%ピースのティア"
     no_tier_yet: "ティアはまだありません"
     no_tier_yet_title: "ティアの判定に必要な%pieces%ピースの記録がまだ足りません"
+    open_picture: "%name%さんのプロフィール写真を開く"
     tier_locked_title: "ティアはメンバー限定です"
     tier_locked: "メンバー限定"
     karma: "カルマ"
@@ -11479,6 +11480,7 @@ player_progress:
     msp_chip_title: "MSP Ratingランキング（%pieces%ピース）で%rank%位"
     how_it_works: "仕組み"
     showcase:
+        earned: "%total%個中%earned%個"
         teaser: "実績を獲得しています。"
         teaser_link: "メンバーになると確認できます。"
         reveal_title: "{1}公開待ちの新しい実績が1件あります|[0,Inf[公開待ちの新しい実績が%count%件あります"

@@ -9797,6 +9797,7 @@ player_header:
     tier_title: "Skill tier for %pieces% pieces"
     no_tier_yet: "No tier yet"
     no_tier_yet_title: "Not enough %pieces%-piece results for a skill tier yet"
+    open_picture: "Open the profile picture of %name%"
     tier_locked_title: "Skill tiers are for members"
     tier_locked: "For members"
     karma: "Karma"
@@ -9810,6 +9811,7 @@ player_progress:
     msp_chip_title: "Place %rank% on the MSP Rating leaderboard (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
+        earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"

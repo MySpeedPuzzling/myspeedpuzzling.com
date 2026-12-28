@@ -172,6 +172,8 @@ readonly final class PlayerNotification
         public null|CountryCode $commentNamedPlayerCountry = null,
         // SubscribedPlayerAddedTime: the puzzle is kept secret now (PuzzleSecrecy) - the row says so instead of its name
         public bool $puzzleIsSecret = false,
+        // The row itself: where the reader was in the list (notifications_place_controller.js)
+        public null|string $id = null,
     ) {
     }
 
@@ -352,6 +354,7 @@ readonly final class PlayerNotification
             reactionNamedPlayerCountry: CountryCode::fromCode(is_string($row['reaction_named_player_country'] ?? null) ? $row['reaction_named_player_country'] : null),
             commentNamedPlayerCountry: CountryCode::fromCode(is_string($row['comment_named_player_country'] ?? null) ? $row['comment_named_player_country'] : null),
             puzzleIsSecret: ($row['puzzle_is_secret'] ?? null) === true,
+            id: is_string($row['notification_id'] ?? null) ? $row['notification_id'] : null,
         );
     }
 

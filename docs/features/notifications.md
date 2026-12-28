@@ -123,6 +123,8 @@ counted as seen, and what was open was closed. Looks at the page close together 
   one number in localStorage (each tab of the app is its own web view), for this sitting only. Back leads to the same line,
   or to the next one when it is gone. The page opened anew does so only when nothing came in; else it starts at the top, or
   what is new would be out of sight. News the website's dropdown showed first counts too: its id is greater than any kept.
+  Whether the offer "Get notified on this phone" stood above the list is kept too, so the list has its height from the first
+  picture on (`mobile-apps/push-notifications.md` "The offer").
 - Another device and a private window have a sitting of their own. The dropdown takes no part in it.
 
 ## The dropdown (`notifications_dropdown_controller.js`)

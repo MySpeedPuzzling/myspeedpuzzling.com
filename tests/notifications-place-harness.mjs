@@ -1,6 +1,7 @@
 // The notifications page's place and open lines (assets/controllers/notifications_place_controller.js) with the real
-// Stimulus in jsdom, for tests/NotificationsPlaceScriptTest.php. jsdom has no layout: every row is 80 high, an open fold
-// 200, the list begins at 300. Prints {scenario: "ok" | error}.
+// Stimulus in jsdom, for tests/NotificationsPlaceScriptTest.php, with the offer card above the list (the real
+// native_push_controller.js, a phone that answers when told). jsdom has no layout: every row is 80 high, an open fold
+// 200, the offer 182, the list begins at 300. Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
@@ -13,6 +14,14 @@ registerHooks({
     resolve(specifier, context, nextResolve) {
         if (specifier === '@hotwired/stimulus') {
             return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === '@hotwired/hotwire-native-bridge') {
+            return { url: 'data:text/javascript,export const BridgeComponent = globalThis.ThePhone;', format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === 'bootstrap') {
+            return { url: 'data:text/javascript,export const Modal = {};export const Tooltip = {};export const Popover = {};export const Dropdown = {};export const Offcanvas = {};export const Collapse = {};', format: 'module', shortCircuit: true };
         }
 
         return specifier === '@hotwired/turbo'
@@ -39,12 +48,22 @@ window.scrollBy = ({ top, behavior }) => {
 const height = (row) => (row.matches('.is-open') ? 200 : 80);
 window.HTMLElement.prototype.getBoundingClientRect = function () {
     const rows = [...window.document.querySelectorAll('.ntf-row')];
-    const top = 300 - scrollY + rows.slice(0, rows.indexOf(this)).reduce((sum, row) => sum + height(row), 0);
+    const offer = window.document.querySelector('[data-native-push-mode-value="card"]');
+    const top = 300 + (offer?.hidden === false ? 182 : 0) - scrollY + rows.slice(0, rows.indexOf(this)).reduce((sum, row) => sum + height(row), 0);
 
     return { top, bottom: top + height(this) };
 };
 
-const { Application } = await import(stimulusUrl);
+const { Application, Controller } = await import(stimulusUrl);
+let answer = null;
+globalThis.ThePhone = class extends Controller {
+    enabled = true;
+
+    send(event, data, reply) {
+        answer = (permission) => reply({ data: { permission } });
+    }
+};
+const { default: Push } = await import('../assets/controllers/native_push_controller.js');
 const { default: Place } = await import('../assets/controllers/notifications_place_controller.js');
 const { default: Fold } = await import('../assets/controllers/notification_fold_controller.js');
 const app = Application.start(window.document.documentElement);
@@ -54,6 +73,7 @@ app.handleError = (error) => {
 };
 app.register('notifications-place', Place);
 app.register('notification-fold', Fold);
+app.register('native-push', Push);
 
 const $ = (selector) => window.document.querySelector(selector);
 const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
@@ -64,10 +84,15 @@ const row = (id) => (Array.isArray(id)
 const lines = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `n${from + i}`);
 
 /** What Turbo does: the next page, its scroll, `turbo:load` */
-async function visit(action, rows, { since = 1, list = 'all', arrived = false, turboScroll = 0 } = {}) {
+async function visit(action, rows, { since = 1, list = 'all', arrived = false, turboScroll = 0, offer = '' } = {}) {
     window.document.dispatchEvent(new window.Event('turbo:visit'));
     globalThis.theNavigator.currentVisit = { action, state: 'started' };
-    $('main').innerHTML = `<div data-controller="notifications-place" data-notifications-place-since-value="${since}" data-notifications-place-list-value="${list}"
+    // The shell's answers are kept per page, and a page is its <body>
+    const main = window.document.createElement('main');
+    const body = window.document.createElement('body');
+    body.append(main);
+    window.document.body.replaceWith(body);
+    main.innerHTML = `${offer}<div data-controller="notifications-place" data-notifications-place-since-value="${since}" data-notifications-place-list-value="${list}"
         data-notifications-place-arrived-value="${arrived}">${rows.map(row).join('')}</div>`;
     await settle();
     scrollY = turboScroll;
@@ -81,14 +106,19 @@ const away = async () => {
     scrollY = 0;
 };
 const top = (id) => $(`[data-ntf="${id}"]`).closest('.ntf-row').getBoundingClientRect().top;
-const fresh = () => {
+const offer = (hidden = true) => `<div data-controller="native-push" data-native-push-mode-value="card"${hidden ? ' hidden' : ''}></div>`;
+const offered = () => !$('[data-native-push-mode-value="card"]').hidden;
+const fresh = async () => {
+    // The page of the scenario before is gone first, or it would still keep its place
+    $('main').innerHTML = '';
+    await settle();
     window.localStorage.clear();
     scrollY = 0;
 };
 
 const scenarios = {
     async 'Back: the same line at the same height, although two came in above it'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         scrollY = 1000;
         const was = top('n9');
@@ -97,7 +127,7 @@ const scenarios = {
         assert.equal(top('n9'), was);
     },
     async 'the line is gone: the next one takes its place, never the top'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         scrollY = 1000;
         const was = top('n9');
@@ -106,7 +136,7 @@ const scenarios = {
         assert.equal(top('n10'), was);
     },
     async 'the bell on another tab: the same place when nothing came in'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         scrollY = 1000;
         const was = top('n9');
@@ -115,7 +145,7 @@ const scenarios = {
         assert.equal(top('n9'), was);
     },
     async 'the bell on another tab: the top when something came in'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         scrollY = 1000;
         await away();
@@ -123,7 +153,7 @@ const scenarios = {
         assert.equal(scrollY, 0);
     },
     async 'the website: the dropdown showed the news first, "Show all" starts at the top too'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         scrollY = 1000;
         await away();
@@ -131,14 +161,14 @@ const scenarios = {
         assert.equal(scrollY, 0);
     },
     async 'left at the very top: Back stays there, with what came in in sight'() {
-        fresh();
+        await fresh();
         await visit('advance', lines(1, 40));
         await away();
         await visit('restore', ['a', ...lines(1, 40)], { arrived: true });
         assert.equal(scrollY, 0);
     },
     async 'an open line is open again, also when a new finish joined it'() {
-        fresh();
+        await fresh();
         await visit('advance', ['n1', ['n2', 'n3', 'n4'], ...lines(5, 40)]);
         $('.ntf-fold button').click();
         assert.equal($('.ntf-fold').classList.contains('is-open'), true);
@@ -149,7 +179,7 @@ const scenarios = {
         assert.equal($('.ntf-fold button').getAttribute('aria-expanded'), 'true');
     },
     async 'another sitting begins at the top, folded; the other list has its own place'() {
-        fresh();
+        await fresh();
         await visit('advance', [['n1', 'n2', 'n3'], ...lines(4, 40)]);
         $('.ntf-fold button').click();
         scrollY = 1000;
@@ -161,8 +191,57 @@ const scenarios = {
         assert.equal(scrollY, 0);
         assert.equal($('.ntf-fold').classList.contains('is-open'), false);
     },
-    async 'only ids and one number are kept'() {
-        fresh();
+    async 'the offer above the list stands there from the first picture on, its late answer moves nothing'() {
+        await fresh();
+        await visit('advance', lines(1, 40), { offer: offer() });
+        assert.equal(offered(), false, 'the first time only the phone knows');
+        answer('undetermined');
+        assert.equal(offered(), true);
+        scrollY = 1000;
+        const was = top('n9');
+        await away();
+        await visit('restore', lines(1, 40), { offer: offer(), turboScroll: 1000 });
+        assert.equal(offered(), true);
+        assert.equal(top('n9'), was);
+        answer('undetermined');
+        assert.equal(top('n9'), was);
+    },
+    async 'the copy kept for Back has the offer as it stood'() {
+        await fresh();
+        await visit('advance', lines(1, 40), { offer: offer() });
+        answer('undetermined');
+        window.document.dispatchEvent(new window.Event('turbo:before-cache'));
+        assert.equal(offered(), true);
+    },
+    async 'an answer that comes when the reader is further down waits for the next visit'() {
+        await fresh();
+        await visit('advance', lines(1, 40), { offer: offer() });
+        scrollY = 1000;
+        const was = top('n9');
+        answer('undetermined');
+        assert.deepEqual([offered(), top('n9')], [false, was]);
+        await away();
+        await visit('restore', lines(1, 40), { offer: offer(false), turboScroll: 1000 });
+        const now = top('n9');
+        answer('granted');
+        assert.deepEqual([offered(), top('n9')], [true, now]);
+        await away();
+        await visit('advance', lines(1, 40), { offer: offer(false), since: 2 });
+        answer('granted');
+        assert.equal(offered(), false, 'at the top it goes');
+    },
+    async 'no offer after "Not now" on another tab'() {
+        await fresh();
+        await visit('advance', lines(1, 40), { offer: offer() });
+        answer('undetermined');
+        scrollY = 1000;
+        await away();
+        window.localStorage.setItem('msp-push-offer-dismissed', '1');
+        await visit('restore', lines(1, 40), { offer: offer(), turboScroll: 1000 });
+        assert.equal(offered(), false);
+    },
+    async 'only ids, one number and whether the offer stood there are kept'() {
+        await fresh();
         await visit('advance', [['n1', 'n2', 'n3'], ...lines(4, 40)]);
         $('.ntf-fold button').click();
         scrollY = 1000;
@@ -170,8 +249,9 @@ const scenarios = {
         const { since, lists } = JSON.parse(window.localStorage.getItem('msp-notifications-place'));
         assert.equal(since, 1);
         assert.deepEqual(Object.keys(lists), ['all']);
-        assert.deepEqual(Object.keys(lists.all), ['open', 'at', 'newest']);
+        assert.deepEqual(Object.keys(lists.all), ['open', 'at', 'newest', 'offer']);
         assert.deepEqual(lists.all.open, ['n1']);
+        assert.equal(lists.all.offer, false);
         assert.equal(lists.all.newest, 'n9');
         assert.deepEqual(Object.keys(lists.all.at), ['y', 'lines']);
         assert.equal(lists.all.at.lines.every((id) => /^n\d+$/.test(id)), true);

@@ -76,12 +76,10 @@ export default class extends BridgeComponent {
             document.addEventListener('turbo:before-cache', this.closeNow);
         }
 
-        // The offer is decided again on every visit: a copy kept for Back starts hidden (and without the failed line), and
-        // shows only when the shell's fresh answer still offers it
+        // The copy kept for Back has the card as it stood (without the failed line): the list under it is drawn in its place
+        // at once, the shell's fresh answer comes later
         if (this.modeValue === 'card') {
             this.hideForCache = () => {
-                this.element.hidden = true;
-
                 if (this.hasFailedTarget) {
                     this.failedTarget.hidden = true;
                 }
@@ -219,12 +217,12 @@ export default class extends BridgeComponent {
 
         if (permission === 'granted' && typeof data.token === 'string' && data.token !== '') {
             const registered = await this.register(data);
-            this.show(registered ? 'granted' : (requested ? 'failed' : 'granted'));
+            this.show(registered ? 'granted' : (requested ? 'failed' : 'granted'), requested);
 
             return;
         }
 
-        this.show(permission);
+        this.show(permission, requested);
         this.offerIfUndetermined(data);
     }
 
@@ -368,18 +366,23 @@ export default class extends BridgeComponent {
         }
     }
 
-    show(state) {
+    show(state, requested) {
         if (this.modeValue === 'card') {
-            this.showCard(state);
+            this.showCard(state, requested);
         } else if (this.modeValue === 'settings') {
             this.showSettings(state);
         }
     }
 
     // The offer: only while undetermined and not dismissed here, or right after its own "Turn on" failed. Granted, denied,
-    // or a "Not now" earlier: nothing - the state lives on Notification settings
-    showCard(state) {
+    // or a "Not now" earlier: nothing - the state lives on Notification settings. The shell can answer seconds late: once
+    // the reader is further down, the card neither comes nor goes above the line they read, the next visit decides again
+    showCard(state, requested) {
         const offered = state === 'failed' || (state === 'undetermined' && offerAllowed(this.stored(OFFER_DISMISSED_KEY)));
+
+        if (!requested && window.scrollY > 0) {
+            return;
+        }
 
         if (this.hasFailedTarget) {
             this.failedTarget.hidden = state !== 'failed';

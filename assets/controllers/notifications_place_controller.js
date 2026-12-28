@@ -1,11 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 import { showFold } from '../notification_fold.js';
+import { OFFER_DISMISSED_KEY, offerAllowed } from '../push_soft_ask.js';
 
-// Shared by the tabs of the app, each its own web view: ids of the reader's own notifications and one number, no more
+// Shared by the tabs of the app, each its own web view: ids of the reader's own notifications, one number and
+// whether the offer of this phone's notifications stood above the list, no more
 const KEY = 'msp-notifications-place';
 // The line the reader was at may be gone meanwhile: the next one that is still there takes its place
 const NEXT_LINES = 20;
+// push/_card.html.twig: hidden until the phone says whether it may offer itself, which can take seconds
+const OFFER = '[data-native-push-mode-value="card"]';
 const SCROLLED_MS = 150;
 
 /**
@@ -33,6 +37,13 @@ export default class extends Controller {
                 showFold(fold, true);
             }
         });
+
+        const offer = document.querySelector(OFFER);
+
+        // From the first picture on, as it stood when the page was left: later it would push the list out of its place
+        if (offer !== null && kept.offer === true && this.mayOffer()) {
+            offer.hidden = false;
+        }
 
         const visit = session.navigator.currentVisit;
         const loading = visit !== undefined && visit !== null && ['initialized', 'started'].includes(visit.state);
@@ -96,9 +107,18 @@ export default class extends Controller {
             : { y: Math.round(rows[first].getBoundingClientRect().top), lines: rows.slice(first, first + NEXT_LINES).map((row) => row.dataset.ntf) };
 
         try {
-            window.localStorage.setItem(KEY, JSON.stringify({ since: this.sinceValue, lists: { ...this.kept(), [this.listValue]: { open, at, newest: this.newest() } } }));
+            window.localStorage.setItem(KEY, JSON.stringify({ since: this.sinceValue, lists: { ...this.kept(), [this.listValue]: { open, at, newest: this.newest(), offer: document.querySelector(OFFER)?.hidden === false } } }));
         } catch {
             // Blocked or full storage: the list starts at its top, folded
+        }
+    }
+
+    /** "Not now" may have been said on another tab meanwhile */
+    mayOffer() {
+        try {
+            return offerAllowed(window.localStorage.getItem(OFFER_DISMISSED_KEY));
+        } catch {
+            return false;
         }
     }
 

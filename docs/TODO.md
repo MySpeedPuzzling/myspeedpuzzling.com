@@ -21,6 +21,13 @@ that would otherwise be forgotten. Newest section on top.
   To look at: Hotwire loads the ended page again at the same moment as `MeTab.willOpen` takes it away, and a page that starts
   again has not said yet that nothing is unsaved.
 
+## A long press right after another (`docs/features/mobile-apps/native-chrome.md` "Link menu", 2026-12-28)
+
+- [ ] iPhone: a long press on a puzzle's row opens the menu; after it is closed, the next long press does nothing, the one after it
+  works again. On the simulator (iOS 26.1) every time, whichever part of the row is pressed and also after a pause. So
+  `LinkMenuWalkTests` fails at its second press. Older than 1.4.0. First try it by hand on a real iPhone: it may be only the
+  simulator's own finger.
+
 ## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
 
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.

@@ -236,7 +236,7 @@
     border-radius: 5px;
     // The cross is drawn, not typed: TomSelect's "⨯" glyph sat off-centre in its box, how far depending on the font that
     // drew it (tester report 2026-12-09, Android) - the text is hidden and the icon centred
-    background: $fill url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
+    background: $fill escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#{$ink-old}' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/></svg>")) center / 10px no-repeat !important;
     font-size: 0;
     color: transparent;
     width: 22px;

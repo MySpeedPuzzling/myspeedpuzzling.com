@@ -255,6 +255,8 @@ final class PrivateAddressCanaryTest extends WebTestCase
             $claim,
             '/login?return=' . $claim,
             '/register?return=' . $claim,
+            // An e-mailed link to sign in, opened by a guest
+            '/login-link/check?user=canary&expires=1893456000&hash=canary',
             '/login-link?return=' . $claim,
         ];
 

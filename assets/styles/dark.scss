@@ -16,6 +16,7 @@ $switch-piece:      #3a4563;
 $logo-ground:       #e6eaf2;
 $fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
 $fill-old:          $fill;
+$fill-solid:        $raised;
 $off:               #232b43;
 $track:             #3a4563;
 $track-old:         $track;
@@ -357,7 +358,7 @@ $ins-ref-soft:                 $active-player-ground;
 .bg-white,
 .bg-light,
 .bg-body { background-color: $card !important; }
-.text-dark,
+.text-dark:where(:not(.bg-warning, .bg-info, .bg-success)), // a dark word on orange, light blue and light green stays dark
 .link-dark,
 .link-dark:hover,
 .link-dark:focus { color: $ink !important; }

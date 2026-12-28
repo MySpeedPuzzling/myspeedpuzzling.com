@@ -46,6 +46,10 @@ final class AddFormPickerListsTest extends WebTestCase
         self::assertSame('Keep “%typed%”', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-keep-text'));
         self::assertSame('Use brand %brand%', $crawler->filter(self::BRAND_INPUT)->attr('data-brand-use-text'));
         self::assertSame('/en/add-form-competitions.json', $crawler->filter(self::COMPETITION_INPUT)->attr('data-competition-options-url'));
+        // A search without a hit: brand and puzzle offer "Add as a new …", an event can only not be found
+        self::assertSame('Nothing found for “%query%”', $crawler->filter(self::COMPETITION_INPUT)->attr('data-list-nothing-found'));
+        self::assertNull($crawler->filter(self::BRAND_INPUT)->attr('data-list-nothing-found'));
+        self::assertNull($crawler->filter(self::PUZZLE_INPUT)->attr('data-list-nothing-found'));
     }
 
     /**

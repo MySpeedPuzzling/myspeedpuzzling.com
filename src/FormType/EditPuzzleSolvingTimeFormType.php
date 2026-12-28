@@ -99,6 +99,7 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
             ],
         ]);
 
@@ -117,6 +118,9 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
                 'searchField' => ['text', 'keywords'],
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
+            ],
+            'attr' => [
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
             ],
         ]);
 
@@ -152,6 +156,10 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
             'attr' => [
                 'data-choose-brand-placeholder' => $this->translator->trans('forms.puzzle_choose_brand_placeholder'),
                 'data-choose-puzzle-placeholder' => $this->translator->trans('forms.puzzle_choose_placeholder'),
+                'data-list-failed' => $this->translator->trans('forms.puzzle_list_failed'),
+                'data-list-again' => $this->translator->trans('loading_place.again'),
+                'data-list-loading' => $this->translator->trans('loading_place.loading'),
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
             ],
         ]);
 

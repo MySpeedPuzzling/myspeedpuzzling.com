@@ -21,6 +21,12 @@ In all of them: one button, and at most one quiet underlined way beside it ("The
 the typed words or the order), "Nothing found for “…”" with one hint and the way back. Both at once: "Clear all", and "Clear the search"
 underlined.
 
+## The open list of a picker
+
+One plain line where the rows were (`.no-results`): "Nothing found for “…”", no drawing, no hint, no button. A picker that takes a new name
+has "Add as a new …" there instead. Nothing is said while the list is still coming or after it failed: then it is not known.
+A picker on a text input gets it from the input's `data-list-nothing-found` (`assets/tom_select_nothing_found.js`).
+
 ## A small part of a page
 
 Comments, photos, a day of the calendar, the bell: one quiet line with its icon, no drawing, no box (`_status_line.html.twig`). A link in it only

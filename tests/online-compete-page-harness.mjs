@@ -576,6 +576,26 @@ function finishedButton(page, template) {
 }
 
 const scenarios = {
+    async 'a finger starts the sound where it is lifted: a tap anywhere brings the held back voice back, a scroll does not'() {
+        const page = await openPage();
+        // The browser lets a finger start sound at pointerup only (the HTML standard's activation triggering input events)
+        let activated = false;
+        const context = { state: 'suspended', resume() { this.state = activated ? 'running' : this.state; return Promise.resolve(); } };
+        page.controller.voiceContext = context;
+        const fire = (type) => {
+            activated = type === 'pointerup';
+            page.element.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true }));
+            activated = false;
+        };
+        fire('pointerdown');
+        fire('pointercancel');
+        assert.equal(context.state, 'suspended');
+        fire('pointerdown');
+        fire('pointerup');
+        assert.equal(context.state, 'running');
+        await page.close();
+    },
+
     async 'Finished counts a completed tap, at its touch: a touch alone or a scroll begun on it records nothing; a keyboard counts now; the practice too'() {
         const phone = aPhone({ team: null, welcomed: true });
         const page = await openPage({ phone });

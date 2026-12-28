@@ -281,7 +281,7 @@ a.ev-cal-run-name:hover {
 .ev-cal-selection-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0 .75rem;
     margin-top: .75rem;
@@ -290,6 +290,11 @@ a.ev-cal-run-name:hover {
     background: $fill;
     font-size: .875rem;
     color: $ev-cal-ink;
+
+    // Room over the words once the button goes to a line of its own; beside the button they share its line
+    > span {
+        padding-top: .625rem;
+    }
 }
 
 .ev-cal-whole-month {
@@ -346,6 +351,16 @@ a.ev-cal-run-name:hover {
 
     .ev-cal-dim {
         opacity: $ev-cal-dim-opacity;
+    }
+
+    // Where the viewer goes: a dimmed row leaves the ground and the edge to the chosen day, its "Going" says it
+    .ev-row-going.ev-cal-dim {
+        background: none;
+        box-shadow: none;
+
+        .ev-leaf {
+            background: $ev-sunken;
+        }
     }
 
     .ev-cal-hit {

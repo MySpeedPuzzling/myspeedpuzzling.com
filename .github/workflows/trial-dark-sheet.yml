@@ -43,10 +43,12 @@ jobs:
                     { node assets/build/colours-by-job.js . | tail -1; node assets/build/check-dark.js .; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
                     mkdir -p trial/out && node trial/whole.js
             -   name: Development build
+                shell: bash
                 run: |
                     time npx encore dev > /tmp/dev.log 2>&1 || (tail -40 /tmp/dev.log; exit 1)
                     ls -la public/build/dark* public/build/app*.css; grep -A6 '"dark"' public/build/entrypoints.json
             -   name: Production build
+                shell: bash
                 run: |
                     time npx encore production > /tmp/prod.log 2>&1 || (tail -40 /tmp/prod.log; exit 1)
                     ls -la public/build/dark* public/build/app*.css; grep -A6 '"dark"' public/build/entrypoints.json; grep '/dark' public/build/entrypoints.json

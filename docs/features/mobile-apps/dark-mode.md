@@ -253,6 +253,9 @@ in a recording of the cold start and the first tap on every tab. Not on an older
   in a copy of the theme that stays as it was.
   What Material and Hotwire draw black by themselves is coloured by us in the dark: ← and ✕ (`AppLook.paintWayOut`), a word in the top
   bar such as "Sign in" (`Palette.barWords`).
+- **Android's own windows** - a page's date, date with time and choice list - and our long-press menu do not know Material's or our
+  names; they take Android's (`android:textColorPrimary`, `android:colorBackgroundFloating`, `android:alertDialogTheme`…), so `MspDarkLook`
+  sets those too (`PaletteTest`). The "Inverse" ones stay: they are the words on coral, always white. A new kind of window: look at it in the dark once.
 - **The choice is the phone's, not the page's** (`Look.newest`): a page heard before the newest choice, in another tab or below in a
   stack, goes by the newest. The site keeps it in a cookie, which Android writes to the disk only now and then, so the app asks for it
   at once (`AppLook.remember`): without that, an app closed within seconds of the choice started with the old one.

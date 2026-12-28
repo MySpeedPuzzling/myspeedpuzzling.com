@@ -53,6 +53,19 @@ class PaletteTest {
     @Test
     fun theDarkLookIsInThisBuild() = org.junit.Assert.assertTrue(BuildConfig.DARK_LOOK)
 
+    /** Android draws a page's date, time and choice list and our long-press menu with its own names: one left light is
+     *  black words on dark blue (seen 2026-12-28), one ground left light is a white window */
+    @Test
+    fun theDarkLookAlsoTurnsTheNamesAndroidsOwnWindowsTake() {
+        val themes = File("src/main/res/values/themes.xml").readText()
+        fun items(style: String) = Regex("""<style name="${Regex.escape(style)}".*?</style>""", RegexOption.DOT_MATCHES_ALL).find(themes)!!.value
+            .let { Regex("""<item name="([\w:]+)"""").findAll(it).map { item -> item.groupValues[1] }.toSet() }
+        val words = setOf("android:colorBackgroundFloating", "android:textColorPrimary", "android:textColorSecondary", "android:textColorAlertDialogListItem")
+        assertEquals(emptySet<String>(), words + "android:textColorHint" + "android:alertDialogTheme" - items("MspDarkLook"))
+        assertEquals(emptySet<String>(), words - items("MspDarkLook.AndroidDialog"))
+        assertTrue("words on coral stay white", items("MspDarkLook").none { it.endsWith("Inverse") })
+    }
+
     /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */
     @Test
     fun noPictureOrLayoutOfTheAppTypesItsOwnColour() {

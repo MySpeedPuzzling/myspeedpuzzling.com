@@ -88,7 +88,7 @@ const click = async (element) => {
 };
 
 /** A finger: `path` = [dx, dy, ms] from where it started. Says how far the sheet was at the end and whether the page may scroll */
-function finger(element, sheet, path, { up = true, touches = 1 } = {}) {
+function finger(element, sheet, path, { up = true, touches = 1, rests = 0 } = {}) {
     let time = 1000;
     let kept = false;
     const say = (type, x, y) => {
@@ -103,6 +103,7 @@ function finger(element, sheet, path, { up = true, touches = 1 } = {}) {
     const moved = sheet.style.transform;
 
     if (up) {
+        time += rests;
         say('touchend');
     }
 
@@ -126,6 +127,29 @@ const scenarios = {
         for (const [name, path] of Object.entries({ 97: SLOW(97), 96: SLOW(96), 'flick 25': FLICK(25), 'flick 24': FLICK(24), 'slow 25': SLOW(25), up: [[0, -30, 100]], sideways: [[30, 12, 100], [40, 200, 100]] })) {
             await open('look');
             finger($('#text'), sheetOf('look'), path);
+            closed[name] = !isOpen('look');
+            await shut('look');
+        }
+
+        return closed;
+    },
+
+    // How a finger really comes: [px from its start, ms since the event before]
+    async flicks() {
+        const RECORDED = [[0, 16, 134], [0, 35, 16], [0, 52.7, 17], [0, 60, 17]];
+        const ways = {
+            'a steady 1 px/ms, its last step cut short (iPhone, recorded)': [RECORDED],
+            'the same, then the finger rests for 50 ms': [RECORDED, 50],
+            '80 px slowly': [[[0, 8, 60], ...Array.from({ length: 20 }, (_, i) => [0, 8 + 4 * (i + 1), 16])]],
+            'faster and faster': [[[0, 8, 16], [0, 9, 16], [0, 11, 16], [0, 16, 16], [0, 26, 16], [0, 42, 16]]],
+            'down fast and up again': [[[0, 8, 16], [0, 40, 16], [0, 80, 16], [0, 70, 16]]],
+            'a page that hangs, two events': [[[0, 8, 10], [0, 98, 120]]],
+        };
+        const closed = {};
+
+        for (const [name, [path, rests]] of Object.entries(ways)) {
+            await open('look');
+            finger($('#text'), sheetOf('look'), path, { rests });
             closed[name] = !isOpen('look');
             await shut('look');
         }

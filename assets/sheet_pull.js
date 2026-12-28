@@ -15,6 +15,9 @@ import { horizontalScrollerOf } from './native_horizontal_scroll.js';
 export const CLOSE_DISTANCE = 96;
 export const FLICK_VELOCITY = 0.6;
 export const FLICK_MIN = 24;
+// How far back (ms) before the finger lifts its speed is looked for. The last step alone is often only a part of a frame, too
+// short a way for its time: a steady 1 px/ms measured 0.4 there
+const FLICK_MS = 100;
 export const SLOP = 8;
 // As long as a sheet goes down or springs back ($sheet-leaves, _sheet.scss)
 export const SLIDE_MS = 180;
@@ -28,6 +31,25 @@ const DRAGGED = 'input[type="range"], canvas, [draggable="true"], [data-sheet-st
 const LIES_ABOVE = '.modal, dialog, [popover]';
 
 export const isStill = (win = window) => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Whether the finger flicked the sheet away: fast enough from any of its last places until it lifted, for it gets faster on
+ * the way. One that rests before it lifts is none, nor is one on its way back up.
+ *
+ * @param {Array<[number, number]>} way where the finger was and when: [px, ms] of every move
+ * @param {number} lifted ms
+ */
+export function isFlick(way, lifted) {
+    const last = way.length - 1;
+
+    if (last < 1 || way[last][0] < way[last - 1][0]) {
+        return false;
+    }
+
+    // The last step always: a page that hangs hears of the finger too seldom
+    return way.slice(0, last).some(([y, time], step) => (step === last - 1 || time >= lifted - FLICK_MS)
+        && lifted > time && (way[last][0] - y) / (lifted - time) > FLICK_VELOCITY);
+}
 
 /** Whether the finger that starts here belongs to something inside the sheet */
 export function keepsItsFinger(target, sheet, scroller, win = window) {
@@ -93,7 +115,7 @@ export class SheetPull {
         }
 
         const [{ clientX, clientY }] = event.touches;
-        this.drag = { startX: clientX, startY: clientY, y: 0, lastY: 0, lastTime: 0, velocity: 0, moving: false, grip };
+        this.drag = { startX: clientX, startY: clientY, y: 0, way: [], moving: false, grip };
     };
 
     move = (event) => {
@@ -127,18 +149,15 @@ export class SheetPull {
             drag.startY = y;
             clearTimeout(this.timer);
             this.sheet.style.transition = 'none';
-        } else if (event.timeStamp > drag.lastTime) {
-            drag.velocity = (y - drag.lastY) / (event.timeStamp - drag.lastTime);
         }
 
         event.preventDefault();
         drag.y = Math.max(0, y - drag.startY);
-        drag.lastY = y;
-        drag.lastTime = event.timeStamp;
+        drag.way.push([y, event.timeStamp]);
         this.sheet.style.transform = `translateY(${drag.y}px)`;
     };
 
-    end = () => {
+    end = (event) => {
         const drag = this.drag;
         this.drag = null;
 
@@ -146,7 +165,7 @@ export class SheetPull {
             return;
         }
 
-        const closes = drag.y > CLOSE_DISTANCE || (drag.velocity > FLICK_VELOCITY && drag.y > FLICK_MIN);
+        const closes = drag.y > CLOSE_DISTANCE || (drag.y > FLICK_MIN && isFlick(drag.way, event.timeStamp));
 
         if (closes && this.close() !== false) {
             // It goes down from here by its own style of a closed sheet

@@ -243,7 +243,7 @@ $settings-rare-ground:         #5a678a; // under a white icon
 $rpe-stage:                    $card;
 $rpe-tick-edge:                #5b6478; // the tick's disc stays white
 $stopwatch-stop:               $danger-ink;
-$code-color:                   #ff93c4;
+$code-color:                   $text;
 
 // Levels and achievements: a ground under white words, how rare a medal is, the bands of the tiers (ground, words)
 $xp-ground:                    #4e54c8;
@@ -259,18 +259,42 @@ $shelf-tiers: (
 );
 $shelf-count-ground:           rgba($page, .5);
 
-// Head to head: the more wins the stronger
-$cmp-step-1:                   #262e50;
-$cmp-step-2:                   #333a6e;
-$cmp-step-3:                   #434a90;
-$cmp-step-4:                   #535ab2;
-$cmp-step-5:                   #646bcc;
-
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;
 $active-player-ground-striped: $active-player-ground;
 $active-player-ground-hover:   #3a4070;
 $active-player-line:           $line;
+
+// The button of the sign-in link by e-mail
+$email-signin-word:            $ink;
+$email-signin-edge:            $edge;
+$email-signin-hover:           rgba($veil, .07);
+$email-signin-active:          rgba($veil, .12);
+
+// Charts: words, lines, the gap round a point, five steps of a share, a hint
+$chart-ink:                    $text;
+$chart-ink-soft:               $text-soft;
+$chart-ink-soft-compare:       $text-soft;
+$chart-ink-plain:              $text-soft;
+$chart-grid:                   rgba(#d6e2ff, .1);
+$chart-grid-compare:           $chart-grid;
+$chart-grid-plain:             $chart-grid;
+$chart-zero:                   rgba(#d6e2ff, .34);
+$chart-surface:                $card;
+$chart-rest:                   #6b7797;
+$chart-share-1:                #282d50;
+$chart-share-2:                #343a69;
+$chart-share-3:                #434a88;
+$chart-share-4:                #535aa9;
+$chart-share-5:                #666dcc;
+$chart-fastest:                $ink;
+$chart-coral-running:          #8a4a57;
+$chart-hint:                   #3a4563;
+$chart-hint-plain:             #3a4563;
+$chart-card:                   $raised;
+$chart-card-line:              $line;
+$chart-card-ink:               $ink;
+$ins-ref-soft:                 $active-player-ground;
 
 @import 'app';
 

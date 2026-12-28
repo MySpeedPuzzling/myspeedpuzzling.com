@@ -26,7 +26,7 @@ readonly final class ComparisonChartCard
      * @param null|array{
      *     columns: list<array{abbr: string, name: string}>,
      *     rows: list<array{name: string, role: 'a'|'b'|'other', cells: list<array{diagonal: bool, wins: null|int, step: null|int, title: string}>}>,
-     *     ramp: list<int>,
+     *     ramp: list<string>,
      *     rampLow: string,
      *     rampHigh: string,
      * } $grid the head-to-head table (MATRIX only): `step` 1-5 is the ramp colour of a cell, null = nothing in common

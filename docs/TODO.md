@@ -2783,6 +2783,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
       `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
       adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
+- [ ] German: "Verlassen" at an event (`competition.join.leave` and the question `leave_question`) may read better as "Absagen". The word is
+  shared with the online events, so not before March 2027.
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).

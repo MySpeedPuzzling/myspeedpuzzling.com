@@ -5880,7 +5880,8 @@ fair_use_policy:
     "add_me_as": "Añadirme como %name%"
     "change": "Cambiar"
     "leave": "Abandonar"
-    "leave_question": "¿Ya no vas? Puedes volver a apuntarte más tarde. Si buscas compañero allí, ese anuncio también se cierra."
+    "leave_question": "¿Abandonar el evento? Puedes volver a apuntarte más tarde."
+    "leave_question_listed": "Tu anuncio para buscar compañero también se cierra."
     "not_there_question": "¿No estuviste? El evento desaparece de tu perfil. Puedes añadirlo de nuevo con «Estuve allí»."
     "im_going": "¡Voy!"
 guest_registration:

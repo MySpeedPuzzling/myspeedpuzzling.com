@@ -5869,7 +5869,8 @@ qr_code:
     "add_me_as": "%name%として追加"
     "change": "変更"
     "leave": "退出"
-    "leave_question": "参加をやめますか？あとでまた参加できます。パートナーを募集している場合は、その募集も締め切られます。"
+    "leave_question": "参加をやめますか？あとでまた参加できます。"
+    "leave_question_listed": "パートナーの募集も締め切られます。"
     "not_there_question": "参加していませんでしたか？イベントがプロフィールから外れます。「参加しました」でまた追加できます。"
     "im_going": "参加します！"
 guest_registration:
@@ -14610,7 +14611,7 @@ borrow_request:
         answered_chat: "ありがとうございます。返事を送りました。ここで受け渡しを決めましょう。"
         withdrawn: "お願いを取り下げました。"
         open_again: "お願いを元に戻しました。"
-        answered_meanwhile: "その間に返事が届きました。取り下げる前にもう一度ご確認ください。"
+        answered_meanwhile: "その間に返事が届きました。取り下げる前に内容をご確認ください。"
     status:
         waiting: "返事待ち"
         yes: "OK"
@@ -14731,7 +14732,7 @@ listing_request:
         reserved_for_somebody_else: "%count%個のパズルは他の人のために予約されています。OKするには先にその予約を解除してください。"
         withdrawn: "リクエストを取り下げました。"
         open_again: "リクエストを元に戻しました。"
-        answered_meanwhile: "その間に返事が届きました。取り下げる前にもう一度ご確認ください。"
+        answered_meanwhile: "その間に返事が届きました。取り下げる前に内容をご確認ください。"
     status:
         waiting: "回答待ち"
         yes: "OK・予約済み"

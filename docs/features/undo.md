@@ -109,8 +109,8 @@ Gone at once, and the message after the redirect has Undo. None of these tells a
   yes for the other one again. Without a yes it goes at once, see below.
 - **Disconnecting a sign-in**: in the apps the question says it can be connected again only on the website.
 - **Removing a phone** from the notifications: it comes back only when the app is opened on it.
-- **"Not me" and Leave at an event**: the question says what goes with it (the profile's event, an open partner listing) and that joining
-  again is possible. Online events do not ask (`asks_before_leaving` of `_event_attendance.html.twig`); an event that manages
+- **"Not me" and Leave at an event**: the question carries the button's verb and says what goes with it (the profile's event; an open
+  partner listing only to somebody who has one, `has_partner_listing`) and that joining again is possible. Online events do not ask (`asks_before_leaving` of `_event_attendance.html.twig`); an event that manages
   registration has its own card.
 
 "Mark as sold", a reservation, "Previously owned", photos and comments stay as they were.

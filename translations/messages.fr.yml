@@ -1336,7 +1336,7 @@ competition_referees:
   "social":
     "connect": "Associer %provider%"
     "disconnect": "Dissocier"
-    "disconnect_question": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec, tant que vous ne l'associez pas à nouveau."
+    "disconnect_question": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec tant que vous ne l'aurez pas associé à nouveau."
     "disconnect_question_app": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec. Vous ne pourrez l'associer à nouveau que sur le site web."
     "disconnected": "%provider% dissocié."
     "cannot_unlink_last": "C'est actuellement le seul moyen de vous connecter à votre compte. Ajoutez d'abord un mot de passe, puis dissociez-le."
@@ -5950,7 +5950,8 @@ competition:
     "add_me_as": "M'ajouter en tant que %name%"
     "change": "Changer"
     "leave": "Quitter"
-    "leave_question": "Vous n'y allez plus ? Vous pourrez vous réinscrire plus tard. Si vous y cherchez un partenaire, cette annonce est fermée aussi."
+    "leave_question": "Quitter l'événement ? Vous pourrez vous réinscrire plus tard."
+    "leave_question_listed": "Votre annonce de recherche de partenaire est fermée aussi."
     "not_there_question": "Vous n'y étiez pas ? L'événement disparaît de votre profil. Vous pouvez l'ajouter à nouveau avec « J'y étais »."
     "im_going": "J'y vais !"
 guest_registration:

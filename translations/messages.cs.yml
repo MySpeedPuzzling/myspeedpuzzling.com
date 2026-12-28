@@ -5959,7 +5959,8 @@ qr_code:
     "add_me_as": "Zapsat mě jako %name%"
     "change": "Změnit"
     "leave": "Odhlásit se"
-    "leave_question": "Už se nechystáš? Přihlásit se můžeš kdykoli znovu. Pokud tam hledáš parťáka, uzavře se i tvůj inzerát."
+    "leave_question": "Odhlásit se z události? Přihlásit se můžeš kdykoli znovu."
+    "leave_question_listed": "Uzavře se i tvůj inzerát na parťáka."
     "not_there_question": "Nebyla to tvoje účast? Událost zmizí z tvého profilu. Zpět ji přidáš tlačítkem „Zapsat moji účast“."
     "im_going": "Jdu na to!"
 guest_registration:
@@ -14618,7 +14619,7 @@ borrow_request:
         answered_chat: "Díky - odpovědi jsou odeslané. Tady se domluvte na předání."
         withdrawn: "Žádost je stažená."
         open_again: "Tvoje žádost zase platí."
-        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se prosím znovu."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano"
@@ -14739,7 +14740,7 @@ listing_request:
         reserved_for_somebody_else: "{1}1 puzzle je rezervované pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci.|[2,4]%count% puzzle jsou rezervovaná pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace.|[0,Inf[%count% puzzlí je rezervovaných pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace."
         withdrawn: "Žádost stažena."
         open_again: "Tvoje žádost zase platí."
-        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se prosím znovu."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano - rezervováno"

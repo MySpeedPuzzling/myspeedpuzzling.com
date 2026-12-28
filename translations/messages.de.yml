@@ -1289,7 +1289,7 @@ competition_referees:
   "social":
     "connect": "%provider% verbinden"
     "disconnect": "Trennen"
-    "disconnect_question": "%provider% trennen? Du kannst dich damit nicht mehr anmelden, bis du es wieder verbindest."
+    "disconnect_question": "%provider% trennen? Du kannst dich damit erst wieder anmelden, wenn du es neu verbindest."
     "disconnect_question_app": "%provider% trennen? Du kannst dich damit nicht mehr anmelden. Wieder verbinden geht nur auf der Website."
     "disconnected": "%provider% wurde getrennt."
     "cannot_unlink_last": "Dies ist derzeit die einzige Möglichkeit, dich bei deinem Konto anzumelden. Füge zuerst ein Passwort hinzu und trenne die Verbindung danach."
@@ -5879,7 +5879,8 @@ qr_code:
     "add_me_as": "Mich als %name% eintragen"
     "change": "Ändern"
     "leave": "Verlassen"
-    "leave_question": "Kommst du doch nicht? Du kannst später wieder zusagen. Suchst du dort einen Partner, wird auch dieser Eintrag geschlossen."
+    "leave_question": "Veranstaltung verlassen? Du kannst später wieder zusagen."
+    "leave_question_listed": "Dein Eintrag in der Partnersuche wird auch geschlossen."
     "not_there_question": "Warst du nicht dabei? Die Veranstaltung verschwindet aus deinem Profil. Mit „Ich war dabei“ fügst du sie wieder hinzu."
     "im_going": "Ich bin dabei!"
 guest_registration:
@@ -14619,7 +14620,7 @@ borrow_request:
         answered_chat: "Danke - deine Antworten wurden gesendet. Vereinbart hier die Übergabe."
         withdrawn: "Anfrage zurückgezogen."
         open_again: "Deine Anfrage ist wieder offen."
-        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau bitte noch einmal, bevor du deine Anfrage zurückziehst."
+        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau sie dir bitte an, bevor du deine Anfrage zurückziehst."
     status:
         waiting: "Wartet"
         yes: "Ja"
@@ -14740,7 +14741,7 @@ listing_request:
         reserved_for_somebody_else: "{1}1 Puzzle ist für jemand anderen reserviert - entferne zuerst diese Reservierung, um Ja zu sagen.|[0,Inf[%count% Puzzles sind für jemand anderen reserviert - entferne zuerst diese Reservierungen, um Ja zu sagen."
         withdrawn: "Anfrage zurückgezogen."
         open_again: "Deine Anfrage ist wieder offen."
-        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau bitte noch einmal, bevor du deine Anfrage zurückziehst."
+        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau sie dir bitte an, bevor du deine Anfrage zurückziehst."
     status:
         waiting: "Wartet"
         yes: "Ja - reserviert"

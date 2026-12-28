@@ -48,8 +48,10 @@ final class RequestsUndoTest extends WebTestCase
         $form = $page->selectButton('Withdraw request')->closest('form');
         self::assertNotNull($form);
         self::assertNull($form->attr('data-turbo-confirm'), 'At once');
+        self::assertStringContainsString('a chat opens', $page->filter('main')->text());
 
         $page = $this->submit($form);
+        self::assertStringNotContainsString('a chat opens', $page->filter('main')->text(), 'Nobody is asked any more');
         self::assertSame(['withdrawn', 'withdrawn'], array_column($this->rows('borrow_request_item'), 'status'));
         self::assertSame('Request withdrawn.', $this->said($page));
 
@@ -85,12 +87,13 @@ final class RequestsUndoTest extends WebTestCase
 
         $page = $this->submit($oldPage);
         self::assertSame($answered, $this->rows('borrow_request_item'));
-        self::assertSame('There is an answer meanwhile. Please look again before you withdraw your request.', trim($page->filter('main [data-flash]')->text()));
+        self::assertSame('There is an answer now. Please look at it before you withdraw your request.', trim($page->filter('main [data-flash]')->text()));
 
         $form = $page->selectButton('Withdraw request')->closest('form');
         self::assertNotNull($form);
         self::assertSame('Withdraw your request? Anna has already said yes. You would have to ask again.', $form->attr('data-turbo-confirm'));
         self::assertCount(1, $page->filter('form[data-turbo-confirm] input[name="itemId"]'), 'Only the puzzle with the yes asks');
+        self::assertStringContainsString("I've got it", $page->filter('main')->text(), 'What to do once the puzzle is here');
 
         $page = $this->submit($form);
         self::assertSame(['withdrawn', 'withdrawn'], array_column($this->rows('borrow_request_item'), 'status'));
@@ -118,9 +121,11 @@ final class RequestsUndoTest extends WebTestCase
     public function testASellSwapRequestWithAYesAsksFirst(): void
     {
         [, $seller, $url, $requestId, $listing] = $this->listingRequest();
+        self::assertStringContainsString('a chat opens', $this->browser->request('GET', $url)->filter('main')->text());
         $this->answerRequest($requestId, $seller, [$this->itemIdFor($requestId, $listing) => 'yes']);
 
         $page = $this->browser->request('GET', $url);
+        self::assertStringNotContainsString('a chat opens', $page->filter('main')->text(), 'The answer is here');
         $form = $page->selectButton('Withdraw request')->closest('form');
         self::assertNotNull($form);
         self::assertSame('Withdraw your request? Anna has already said yes. What is reserved for you becomes free again.', $form->attr('data-turbo-confirm'));

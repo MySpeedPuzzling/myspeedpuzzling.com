@@ -1783,7 +1783,7 @@ edit_profile:
     social:
         connect: "Connect %provider%"
         disconnect: "Disconnect"
-        disconnect_question: "Disconnect %provider%? You can't sign in with it any more until you connect it again."
+        disconnect_question: "Disconnect %provider%? You can't sign in with it until you connect it again."
         disconnect_question_app: "Disconnect %provider%? You can't sign in with it any more. You can connect it again only on the website."
         disconnected: "%provider% disconnected."
         cannot_unlink_last: "This is currently the only way to sign in to your account. Add a password first, then disconnect it."
@@ -6434,7 +6434,8 @@ competition:
         add_me_as: "Add me as %name%"
         change: "Change"
         leave: "Leave"
-        leave_question: "Not going any more? You can join again later. If you look for a partner there, that listing is closed too."
+        leave_question: "Leave this event? You can join again later."
+        leave_question_listed: "Your listing for a partner closes too."
         not_there_question: "Were you not there? The event leaves your profile. You can add it again with “I was there”."
         im_going: "I'm going!"
 
@@ -14861,7 +14862,7 @@ borrow_request:
         answered_chat: "Thanks - your answers were sent. Agree on the hand-over here."
         withdrawn: "Request withdrawn."
         open_again: "Your request is open again."
-        answered_meanwhile: "There is an answer meanwhile. Please look again before you withdraw your request."
+        answered_meanwhile: "There is an answer now. Please look at it before you withdraw your request."
     status:
         waiting: "Waiting"
         yes: "Yes"
@@ -14982,7 +14983,7 @@ listing_request:
         reserved_for_somebody_else: "{1}1 puzzle is reserved for somebody else - remove that reservation first to say yes.|[0,Inf[%count% puzzles are reserved for somebody else - remove those reservations first to say yes."
         withdrawn: "Request withdrawn."
         open_again: "Your request is open again."
-        answered_meanwhile: "There is an answer meanwhile. Please look again before you withdraw your request."
+        answered_meanwhile: "There is an answer now. Please look at it before you withdraw your request."
     status:
         waiting: "Waiting"
         yes: "Yes - reserved"

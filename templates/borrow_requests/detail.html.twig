@@ -154,7 +154,7 @@
                         </form>
                     {% endif %}
                 </div>
-                <p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>
+                {% if request_overview.isOpen %}<p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>{% endif %}
             {% endif %}
         </div>
     </div>

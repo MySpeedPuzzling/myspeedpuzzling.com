@@ -167,7 +167,7 @@
                         </form>
                     {% endif %}
                 </div>
-                <p class="fs-xs text-muted mt-2 mb-0">{{ 'listing_request.detail.buyer_hint'|trans({'%name%': name}) }}</p>
+                {% if request_overview.isWaiting %}<p class="fs-xs text-muted mt-2 mb-0">{{ 'listing_request.detail.buyer_hint'|trans({'%name%': name}) }}</p>{% endif %}
             {% endif %}
         </div>
     </div>

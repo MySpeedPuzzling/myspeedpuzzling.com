@@ -11801,12 +11801,20 @@ karma:
         merge_request: "%count% merged duplicate|%count% merged duplicates"
         decision: "%count% decision|%count% decisions"
         direct_edit: "%count% edit|%count% edits"
+        box_suggestion: "%count% suggested box|%count% suggested boxes"
+        box_decision: "%count% box decision|%count% box decisions"
     item:
         time_decision: "You decided a time verification"
         puzzle_added: "New puzzle with its EAN"
         change_request: "Your suggested change was accepted"
         merge_request: "Your duplicate report was merged"
         direct_edit: "You edited a puzzle"
+        box_suggestion: "Your suggestion that puzzles come in one box was confirmed"
+        box_decision:
+            box_confirmed: "You confirmed which puzzles come in one box"
+            box_edited: "You edited a box with several puzzles"
+            box_split: "You split a box into two"
+            boxes_separate: "You confirmed that puzzles come in separate boxes"
         duplicate_puzzle: "Merged into a puzzle added earlier"
         decision:
             change_request_approved: "You accepted a suggested change"
@@ -11856,6 +11864,14 @@ karma:
             edit:
                 what: "A moderator's direct edit"
                 when: "Correcting a puzzle without a suggestion."
+                value: "+1"
+            box:
+                what: "A suggested box with several puzzles"
+                when: "Once a moderator confirms it. It counts for whoever suggested it first. If the box is undone later, it stops counting."
+                value: "+1"
+            box_decision:
+                what: "A moderator's work on a box"
+                when: "Confirming, editing or splitting a box with several puzzles, or deciding that they come in separate boxes."
                 value: "+1"
             own_proposal:
                 what: "A moderator deciding their own suggestion"

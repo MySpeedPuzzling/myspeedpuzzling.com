@@ -30,7 +30,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
 - A box is **confirmed by a moderator, never inferred from a shared barcode**; "separate boxes" is an answer about a group of
   puzzles (`puzzle_box_separation`), not about the code. A box confirmed later wins over it.
 - Change boxes only through the messages (`CreatePuzzleBox`, `EditPuzzleBox`, `SplitPuzzleBox`, `DeletePuzzleBox`,
-  `ConfirmSeparatePuzzleBoxes`) - they lock and log. Rules in `PuzzleBoxContents`.
+  `ConfirmSeparatePuzzleBoxes`) - they lock and log. Rules in `PuzzleBoxContents`. **The log is what karma counts**
+  (`docs/features/karma.md` "Boxes"): a new answer writes its row through `PuzzleBoxDecisionLog`, one row a press.
 - **Anything that shows a box shows only puzzles that are not secret and are approved, and counts only those** - a total that
   includes a hidden one tells that it exists. A puzzle with a hidden picture shows no box and is in no box shown. `GetPuzzleBoxes` is the pattern.
   One exception: an unapproved puzzle is not shown, but counts as known in "We know 3 of the 4" (else people add it again).

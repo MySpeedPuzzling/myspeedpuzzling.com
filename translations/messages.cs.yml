@@ -11557,12 +11557,20 @@ karma:
         merge_request: "%count% sloučený duplikát|%count% sloučené duplikáty|%count% sloučených duplikátů"
         decision: "%count% rozhodnutí|%count% rozhodnutí|%count% rozhodnutí"
         direct_edit: "%count% úprava|%count% úpravy|%count% úprav"
+        box_suggestion: "%count% navržená krabice|%count% navržené krabice|%count% navržených krabic"
+        box_decision: "%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích"
     item:
         time_decision: "Ověření času"
         puzzle_added: "Nové puzzle s EAN kódem"
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
         direct_edit: "Úprava puzzle"
+        box_suggestion: "Tvůj návrh, že puzzle jsou v jedné krabici, byl potvrzen"
+        box_decision:
+            box_confirmed: "Potvrzení, že puzzle jsou v jedné krabici"
+            box_edited: "Úprava krabice s několika puzzle"
+            box_split: "Rozdělení krabice na dvě"
+            boxes_separate: "Potvrzení, že puzzle jsou v samostatných krabicích"
         duplicate_puzzle: "Sloučeno do dříve přidaného puzzle"
         decision:
             change_request_approved: "Přijetí navržené změny"
@@ -11612,6 +11620,14 @@ karma:
             edit:
                 what: "Přímá úprava moderátorem"
                 when: "Oprava puzzle bez návrhu."
+                value: "+1"
+            box:
+                what: "Navržená krabice s několika puzzle"
+                when: "Jakmile ji moderátor potvrdí. Počítá se tomu, kdo ji navrhl první. Když se krabice později zruší, přestane se počítat."
+                value: "+1"
+            box_decision:
+                what: "Práce moderátora na krabici"
+                when: "Potvrzení, úprava nebo rozdělení krabice s několika puzzle, nebo rozhodnutí, že puzzle jsou v samostatných krabicích."
                 value: "+1"
             own_proposal:
                 what: "Moderátor rozhoduje o vlastním návrhu"

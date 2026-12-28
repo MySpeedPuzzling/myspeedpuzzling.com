@@ -8,11 +8,14 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Services\Karma\InfiniteKarma;
 use SpeedPuzzling\Web\Services\Karma\KarmaRecalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
+use SpeedPuzzling\Web\Tests\TestDouble\FixedXpLaunchReadiness;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Karma's pages (docs/features/karma.md): the history (owner only), the explainer (public), the karma list (a tab of
@@ -31,6 +34,7 @@ final class KarmaPagesTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('a[href="/en/my/karma"]');
+        self::assertAnySelectorTextContains('.small-table strong', 'A suggested box with several puzzles');
     }
 
     public function testTheHistoryNeedsASignedInPlayer(): void
@@ -58,12 +62,14 @@ final class KarmaPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        PuzzleBoxSeeding::box($browser->getContainer()->get(MessageBusInterface::class), [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02]);
         $this->startCountingQueries($browser);
 
         $browser->request('GET', '/en/my/karma');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.alert-info', 'No "admins have no karma" note any more (Jan 2026-10-12)');
+        self::assertAnySelectorTextContains('#karma-items li', 'You confirmed which puzzles come in one box');
         self::assertLessThanOrEqual(2, $this->derivationRuns($browser), 'The history page derives karma at most twice (breakdown + one page of items)');
     }
 

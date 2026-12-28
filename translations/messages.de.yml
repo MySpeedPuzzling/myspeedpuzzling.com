@@ -11442,6 +11442,8 @@ karma:
         change_request: "%count% angenommene Änderung|%count% angenommene Änderungen"
         decision: "%count% Entscheidung|%count% Entscheidungen"
         direct_edit: "%count% Bearbeitung|%count% Bearbeitungen"
+        box_suggestion: "%count% vorgeschlagene Schachtel|%count% vorgeschlagene Schachteln"
+        box_decision: "%count% Entscheidung über Schachteln|%count% Entscheidungen über Schachteln"
         merge_request: "%count% zusammengeführtes Duplikat|%count% zusammengeführte Duplikate"
         puzzle_added: "%count% neues Puzzle|%count% neue Puzzles"
     chip_title: "Karma: angenommene Beiträge zur Puzzle-Datenbank"
@@ -11479,6 +11481,14 @@ karma:
                 value: "+1"
                 what: "Ein gemeldetes Duplikat"
                 when: "Sobald die Puzzles zusammengeführt sind."
+            box:
+                what: "Eine vorgeschlagene Schachtel mit mehreren Puzzles"
+                when: "Sobald ein Moderator sie bestätigt. Es zählt für die Person, die sie zuerst vorgeschlagen hat. Wird die Schachtel später aufgelöst, zählt es nicht mehr."
+                value: "+1"
+            box_decision:
+                what: "Die Arbeit eines Moderators an einer Schachtel"
+                when: "Eine Schachtel mit mehreren Puzzles bestätigen, bearbeiten oder aufteilen oder entscheiden, dass die Puzzles in getrennten Schachteln sind."
+                value: "+1"
             own_proposal:
                 value: "+1 insgesamt"
                 what: "Ein Moderator entscheidet über seinen eigenen Vorschlag"
@@ -11512,6 +11522,12 @@ karma:
             merge_request_rejected: "Du hast eine Duplikatmeldung abgelehnt"
             puzzle_approved: "Du hast ein neues Puzzle genehmigt"
         direct_edit: "Du hast ein Puzzle bearbeitet"
+        box_suggestion: "Dein Vorschlag, dass Puzzles in einer Schachtel sind, wurde bestätigt"
+        box_decision:
+            box_confirmed: "Du hast bestätigt, welche Puzzles in einer Schachtel sind"
+            box_edited: "Du hast eine Schachtel mit mehreren Puzzles bearbeitet"
+            box_split: "Du hast eine Schachtel in zwei aufgeteilt"
+            boxes_separate: "Du hast bestätigt, dass Puzzles in getrennten Schachteln sind"
         duplicate_puzzle: "Mit einem früher hinzugefügten Puzzle zusammengeführt"
         merge_request: "Deine Duplikatmeldung wurde zusammengeführt"
         puzzle_added: "Neues Puzzle mit seiner EAN"

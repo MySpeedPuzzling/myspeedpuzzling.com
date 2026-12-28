@@ -73,7 +73,7 @@ JOIN player pl ON {$eligible}
 LEFT JOIN puzzle p ON p.id = i.puzzle_id
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 WHERE i.player_id = :playerId
-ORDER BY i.at DESC NULLS LAST, i.kind, i.puzzle_id
+ORDER BY i.at DESC NULLS LAST, i.kind, i.puzzle_id, i.puzzle_name
 LIMIT :limit OFFSET :offset
 SQL;
 

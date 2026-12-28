@@ -41,7 +41,8 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 
 The brand and brand code are not on the box - they are its puzzles', and a merged brand would leave a copy stale.
 Every change goes into `puzzle_moderation_decision` with the whole box in `details` (`box_confirmed`, `box_edited`,
-`box_split`, `box_deleted`, `boxes_separate`; no karma).
+`box_split`, `box_deleted`, `boxes_separate`). Karma counts it like the same work on a puzzle, for whoever suggested the box
+first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 
 ## As built: part 1, boxes exist (2026-12-22)
 

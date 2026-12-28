@@ -11549,12 +11549,20 @@ karma:
         merge_request: "統合された重複%count%件|統合された重複%count%件"
         decision: "判断%count%件|判断%count%件"
         direct_edit: "編集%count%件|編集%count%件"
+        box_suggestion: "提案した箱%count%件|提案した箱%count%件"
+        box_decision: "箱の判断%count%件|箱の判断%count%件"
     item:
         time_decision: "タイムを確認しました"
         puzzle_added: "EAN付きの新しいパズル"
         change_request: "あなたの変更の提案が承認されました"
         merge_request: "あなたの重複の報告が統合されました"
         direct_edit: "パズルを編集しました"
+        box_suggestion: "パズルが同じ箱に入っているというあなたの提案が承認されました"
+        box_decision:
+            box_confirmed: "同じ箱に入っているパズルを確認しました"
+            box_edited: "複数のパズルが入った箱を編集しました"
+            box_split: "箱を2つに分けました"
+            boxes_separate: "パズルが別々の箱に入っていることを確認しました"
         duplicate_puzzle: "先に追加されたパズルに統合"
         decision:
             change_request_approved: "変更の提案を承認しました"
@@ -11604,6 +11612,14 @@ karma:
             edit:
                 what: "モデレーターによる直接編集"
                 when: "提案を経ずにパズルを修正したとき。"
+                value: "+1"
+            box:
+                what: "複数のパズルが入った箱の提案"
+                when: "モデレーターが承認したとき。最初に提案した人にカウントされます。あとで箱の登録が取り消されると、カウントされなくなります。"
+                value: "+1"
+            box_decision:
+                what: "モデレーターによる箱の作業"
+                when: "複数のパズルが入った箱を承認、編集、分割したとき、または別々の箱だと判断したとき。"
                 value: "+1"
             own_proposal:
                 what: "モデレーターが自分の提案を判断した場合"

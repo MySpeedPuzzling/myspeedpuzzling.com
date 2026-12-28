@@ -11553,12 +11553,20 @@ karma:
         merge_request: "%count% doublon fusionné|%count% doublons fusionnés"
         decision: "%count% décision|%count% décisions"
         direct_edit: "%count% correction|%count% corrections"
+        box_suggestion: "%count% boîte suggérée|%count% boîtes suggérées"
+        box_decision: "%count% décision sur les boîtes|%count% décisions sur les boîtes"
     item:
         time_decision: "Vous avez vérifié un temps"
         puzzle_added: "Nouveau puzzle avec son EAN"
         change_request: "Votre modification suggérée a été acceptée"
         merge_request: "Votre signalement de doublon a abouti à une fusion"
         direct_edit: "Vous avez corrigé un puzzle"
+        box_suggestion: "Votre suggestion de puzzles dans une même boîte a été confirmée"
+        box_decision:
+            box_confirmed: "Vous avez confirmé quels puzzles sont dans la même boîte"
+            box_edited: "Vous avez modifié une boîte de plusieurs puzzles"
+            box_split: "Vous avez séparé une boîte en deux"
+            boxes_separate: "Vous avez confirmé que des puzzles sont dans des boîtes séparées"
         duplicate_puzzle: "Fusionné avec un puzzle ajouté plus tôt"
         decision:
             change_request_approved: "Vous avez accepté une modification suggérée"
@@ -11608,6 +11616,14 @@ karma:
             edit:
                 what: "La correction directe d'un modérateur"
                 when: "Corriger un puzzle sans passer par une suggestion."
+                value: "+1"
+            box:
+                what: "Une boîte de plusieurs puzzles suggérée"
+                when: "Dès qu'un modérateur la confirme. Elle compte pour la première personne qui l'a suggérée. Si la boîte est défaite par la suite, elle ne compte plus."
+                value: "+1"
+            box_decision:
+                what: "Le travail d'un modérateur sur une boîte"
+                when: "Confirmer, modifier ou séparer une boîte de plusieurs puzzles, ou décider que les puzzles sont dans des boîtes séparées."
                 value: "+1"
             own_proposal:
                 what: "Un modérateur qui tranche sa propre suggestion"

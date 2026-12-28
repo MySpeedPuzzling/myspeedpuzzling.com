@@ -90,6 +90,16 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(0, $crawler->filter('meta[name="robots"][content^="noindex"]'), 'a week counts - the page is indexable');
     }
 
+    public function testTheTitleSaysOneNameOnceWhenTheLeagueAndItsHomeShareIt(): void
+    {
+        $browser = self::createClient();
+        $both = LeagueFixture::LEAGUE_PAIRS_NAME . ' - ' . LeagueFixture::SERIES_BROOKFIELD_NAME . ' – MySpeedPuzzling';
+        self::assertSame($both, $browser->request('GET', self::PAGE)->filter('title')->text());
+
+        self::getContainer()->get(Connection::class)->update('competition_series', ['name' => LeagueFixture::LEAGUE_PAIRS_NAME], ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertSame(LeagueFixture::LEAGUE_PAIRS_NAME . ' – MySpeedPuzzling', $browser->request('GET', self::PAGE)->filter('title')->text());
+    }
+
     public function testAnEnglishNameThatSaysPairsGetsNoPillInAnotherLanguage(): void
     {
         $crawler = self::createClient()->request('GET', '/de/ligen/' . LeagueFixture::LEAGUE_PAIRS_SLUG);

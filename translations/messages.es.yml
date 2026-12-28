@@ -5127,7 +5127,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Rango"
         prediction_personal_title: "Predicción personal (1+ resoluciones previas)"
         prediction_personal_desc: "Cuando ya resolviste el puzzle, predecimos tu próximo tiempo usando <strong>ratios de mejora</strong> combinados con <strong>suavizado de tendencia amortiguada de Holt</strong>. Con menos datos previos, domina el ratio de mejora. Con más historial, el modelo de tendencia toma el control."
-        prediction_personal_formula: "ratio_prediction = último_tiempo × ratio_mejora(N→N+1, intervalo)\n\nCombinación con tendencia amortiguada de Holt (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % predicción por ratio\n  N = 2-5: combinación (peso Holt = (N-1)/5)\n  N ≥ 6:   100 % tendencia amortiguada de Holt\n\nMínimo: max(predicción, mejor_tiempo × 0,70)"
+        prediction_personal_formula: "ratio_prediction = último_tiempo × ratio_mejora(N→N+1, intervalo)\n\nCombinación con tendencia amortiguada de Holt (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % predicción por ratio\n  N = 2–5: combinación (peso Holt = (N-1)/5)\n  N ≥ 6:   100 % tendencia amortiguada de Holt\n\nMínimo: max(predicción, mejor_tiempo × 0,70)"
         prediction_personal_dampening: "La combinación asegura transiciones suaves: con pocos datos, los patrones de mejora entre puzzles guían la predicción. A medida que crece el historial específico del puzzle, el modelo de tendencia toma el control. Después vienen ajustes calculados cada noche: tienen en cuenta cuánto hace que lo resolviste por última vez, cómo ha cambiado tu ritmo desde entonces, tus últimos tiempos en él y cuánto se desviaron nuestras predicciones anteriores para ti."
         prediction_statistical_title: "Predicción de primer intento (un puzzle nuevo para ti)"
         prediction_statistical_desc: "Cuando aún no has resuelto este puzzle, partimos de tu ritmo y de la dificultad del puzzle, y lo afinamos con lo que sabemos de ti:"
@@ -13648,8 +13648,8 @@ insights:
             slower: "{1}más lento · 1 resultado|[0,Inf[más lento · %count% resultados"
         form:
             label: "Forma frente a hace un año"
-            faster: "más rápido: los últimos 6 meses frente a hace 12-18 meses"
-            slower: "más lento: los últimos 6 meses frente a hace 12-18 meses"
+            faster: "más rápido: los últimos 6 meses frente a hace 12–18 meses"
+            slower: "más lento: los últimos 6 meses frente a hace 12–18 meses"
             needs_year: "Necesita un año de resultados"
         consistency:
             label: "Regularidad"
@@ -13859,8 +13859,8 @@ insights:
     break:
         "0": "El mismo día"
         "1": "1 día"
-        2-7: "2-7 días"
-        8-14: "8-14 días"
+        2-7: "2–7 días"
+        8-14: "8–14 días"
         15+: "15+ días"
     time_of_day:
         morning: "Mañana"
@@ -16474,7 +16474,7 @@ import_guide:
         people: "La fila 4 nombra a Anna. Se añade como invitada, solo un nombre en tu resultado, salvo que digas que es una jugadora que conoces. Un código de jugador en tu archivo se convierte en ese jugador; los nombres siguen siendo invitados salvo que digas quiénes son."
         puzzles:
             text: "Buscamos cada puzzle de tu archivo en nuestra base de datos. Un resultado va a una clasificación pública, así que nunca elegimos por ti entre dos puzzles."
-            matched: "Filas 1-4: encontrados por nombre, piezas y marca."
+            matched: "Filas 1–4: encontrados por nombre, piezas y marca."
             looks: "La fila 5 no tiene marca en el archivo: un puzzle encaja, y no se empareja nada hasta que tú lo digas."
             not_in_db: "La fila 6 es un puzzle cortado a mano: no lo tenemos. Lo guardas solo para ti o no lo importas."
         add:
@@ -16851,7 +16851,7 @@ my_data:
         partly_saved: "No se pudo guardar todo - abre la fila y revísala, por favor."
         fields_not_saved: "El resultado está guardado. Tus propios campos no se pudieron guardar - inténtalo de nuevo, por favor."
         read_only: "Este resultado viene de los resultados de un evento, por eso no se puede editar aquí."
-        time_invalid: "Escribe el tiempo en horas, minutos (0-59) y segundos (0-59)."
+        time_invalid: "Escribe el tiempo en horas, minutos (0–59) y segundos (0–59)."
         changed_meanwhile: "Esto cambió mientras tanto - no se guardó nada. Este es su valor ahora."
         collection_unknown: "Elige una de tus colecciones."
         collection_holds_it: "Esa colección ya tiene este puzzle."

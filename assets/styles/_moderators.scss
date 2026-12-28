@@ -16,10 +16,10 @@
 
     // Orange asks for attention and stays light: its words are dark
     .btn-warning {
-        --#{$prefix}btn-color: #{$ink};
-        --#{$prefix}btn-hover-color: #{$ink};
-        --#{$prefix}btn-active-color: #{$ink};
-        --#{$prefix}btn-disabled-color: #{$ink};
+        --#{$prefix}btn-color: #{$stays-dark};
+        --#{$prefix}btn-hover-color: #{$stays-dark};
+        --#{$prefix}btn-active-color: #{$stays-dark};
+        --#{$prefix}btn-disabled-color: #{$stays-dark};
     }
 
     @each $color, $ink in ('success': $success-ink, 'warning': $warning-ink) {

@@ -1733,7 +1733,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
         padding: .625rem .75rem;
         border: 1px solid $mng-edge;
         border-radius: $mng-radius;
-        background: $card;
+        background: $raised;
         box-shadow: 0 .25rem 1.5rem rgba($shadow-tone, .2);
     }
 }
@@ -3062,7 +3062,7 @@ html:has(.has-bar) {
         width: 1.125rem;
         height: 1.125rem;
         border-radius: 50%;
-        background: $card;
+        background: $stays-white;
         transition: transform .15s;
         content: '';
     }

@@ -740,7 +740,7 @@ a.wz-step-line {
         inset: 0 calc(-.75rem - 1px);
         border: 1px solid $mng-edge;
         border-radius: $mng-radius;
-        background: $card;
+        background: $raised;
         box-shadow: 0 .25rem 1.5rem rgba($shadow-tone, .16);
         content: '';
     }

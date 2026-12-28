@@ -93,10 +93,10 @@ $people-panel-width: 24rem;
     --#{$prefix}btn-border-color: #{word-shade($success, 35%)};
     --#{$prefix}btn-hover-color: #{$white};
     --#{$prefix}btn-hover-bg: #{shade-color($success, 45%)};
-    --#{$prefix}btn-hover-border-color: #{word-shade($success, 45%)};
+    --#{$prefix}btn-hover-border-color: #{shade-color($success, 45%)};
     --#{$prefix}btn-active-color: #{$white};
     --#{$prefix}btn-active-bg: #{shade-color($success, 55%)};
-    --#{$prefix}btn-active-border-color: #{word-shade($success, 55%)};
+    --#{$prefix}btn-active-border-color: #{shade-color($success, 55%)};
     --#{$prefix}btn-disabled-color: #{word-shade($success, 40%)};
     --#{$prefix}btn-disabled-border-color: #{word-shade($success, 20%)};
     --#{$prefix}btn-bg: #{$button};
@@ -552,7 +552,7 @@ dialog.sheet-cell-menu {
     overflow-y: auto;
     border: 0;
     border-left: 1px solid $sheet-line;
-    background-color: $card;
+    background-color: $raised;
     color: $ink;
     box-shadow: -.5rem 0 1.5rem rgba($black, .08);
     overscroll-behavior: contain;
@@ -596,7 +596,7 @@ dialog.sheet-cell-menu {
     gap: .5rem;
     padding: .5rem .75rem;
     border-bottom: 1px solid $sheet-line;
-    background-color: $card;
+    background-color: $raised;
 
     .btn-close {
         flex: none;

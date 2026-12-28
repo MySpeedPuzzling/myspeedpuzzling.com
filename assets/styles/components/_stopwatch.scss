@@ -215,9 +215,9 @@
         --#{$prefix}btn-bg: #{$danger-button};
         --#{$prefix}btn-border-color: #{$danger-button};
         --#{$prefix}btn-hover-bg: #{shade-color($danger-button, 15%)};
-        --#{$prefix}btn-hover-border-color: #{word-shade($danger-button, 15%)};
+        --#{$prefix}btn-hover-border-color: #{shade-color($danger-button, 15%)};
         --#{$prefix}btn-active-bg: #{shade-color($danger-button, 30%)};
-        --#{$prefix}btn-active-border-color: #{word-shade($danger-button, 30%)};
+        --#{$prefix}btn-active-border-color: #{shade-color($danger-button, 30%)};
     }
 }
 
@@ -357,7 +357,7 @@
         --#{$prefix}btn-hover-bg: #{$danger-button};
         --#{$prefix}btn-hover-border-color: #{$danger-button};
         --#{$prefix}btn-active-bg: #{shade-color($danger-button, 15%)};
-        --#{$prefix}btn-active-border-color: #{word-shade($danger-button, 15%)};
+        --#{$prefix}btn-active-border-color: #{shade-color($danger-button, 15%)};
     }
 }
 

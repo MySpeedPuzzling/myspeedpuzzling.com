@@ -41,7 +41,7 @@ $behind:            $white !default;      // the gap round something, in the col
 
 // The same in every look, on purpose. Words, rings and ticks on coral, on a photo or on a dark plate are simply `$white`
 $stays-white:       $white !default;      // a ground that has to be white: a QR code, the knob of a switch
-$stays-dark:        $gray-900 !default;   // a ground that is dark in the light too: the footer, the stage behind a picture
+$stays-dark:        $gray-900 !default;   // a ground that is dark in the light too: the footer, the stage behind a picture; a dark word on orange
 
 // Always see-through
 $shadow-tone:       $gray-900 !default;   // the colour of a shadow; better a shared one, $shadow-card …

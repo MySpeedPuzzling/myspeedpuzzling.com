@@ -413,7 +413,7 @@ $desk-field: $fill;
             max-height: calc(100vh - 84px);
             padding: 12px calc(12px + var(--u) * .0167);
             border-radius: 16px;
-            background: $card;
+            background: $raised;
             box-shadow: 0 0 0 1px rgba($shadow-tone, .06), 0 14px 44px rgba($shadow-tone, .2);
         }
 

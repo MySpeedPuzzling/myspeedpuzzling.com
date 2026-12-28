@@ -60,14 +60,14 @@ $ev-sticky-top: calc(var(--header-height, 101px) + var(--ev-toolbar-height, 0px)
         --#{$prefix}btn-hover-bg: #{$ev-danger-button};
         --#{$prefix}btn-hover-border-color: #{$ev-danger-button};
         --#{$prefix}btn-active-bg: #{darken($ev-danger-button, 6%)};
-        --#{$prefix}btn-active-border-color: #{word-darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-active-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     .btn-danger {
         --#{$prefix}btn-bg: #{$ev-danger-button};
         --#{$prefix}btn-border-color: #{$ev-danger-button};
         --#{$prefix}btn-hover-bg: #{darken($ev-danger-button, 6%)};
-        --#{$prefix}btn-hover-border-color: #{word-darken($ev-danger-button, 6%)};
+        --#{$prefix}btn-hover-border-color: #{darken($ev-danger-button, 6%)};
     }
 
     // The participants table: its names are links, not the tables' grey

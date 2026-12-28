@@ -214,5 +214,5 @@ $focus-ring-color: var(--focus-ring, $ink) !default;
   --#{$prefix}btn-hover-bg: #{$success-ink};
   --#{$prefix}btn-hover-border-color: #{$success-ink};
   --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-  --#{$prefix}btn-active-border-color: #{word-shade($success-ink, 15%)};
+  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
 }

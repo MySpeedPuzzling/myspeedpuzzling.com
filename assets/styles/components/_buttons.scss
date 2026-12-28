@@ -12,8 +12,8 @@
     --#{$prefix}btn-active-color: #{$btn-color};
     --#{$prefix}btn-hover-bg: #{darken($value, 8%)};
     --#{$prefix}btn-active-bg: #{darken($value, 8%)};
-    --#{$prefix}btn-hover-border-color: #{word-darken($value, 8%)};
-    --#{$prefix}btn-active-border-color: #{word-darken($value, 8%)};
+    --#{$prefix}btn-hover-border-color: #{darken($value, 8%)};
+    --#{$prefix}btn-active-border-color: #{darken($value, 8%)};
     --#{$prefix}btn-disabled-color: #{$btn-color};
   }
 }

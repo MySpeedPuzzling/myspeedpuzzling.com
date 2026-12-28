@@ -550,7 +550,7 @@ main:has(.home-closing) ~ .site-footer {
     gap: .25rem;
     max-width: calc(100% - 2rem);
     padding: .375rem .625rem .375rem 1.25rem;
-    background: $card;
+    background: $raised;
     border: 1px solid rgba($primary, .25);
     border-radius: 50rem;
     box-shadow: $shadow-pill;

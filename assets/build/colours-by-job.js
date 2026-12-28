@@ -24,26 +24,36 @@ const STYLES = 'assets/styles/';
  * Where the place does not say the job: a white ground is a card for the rule, and here a window. Only for the renaming and
  * the branches that catch up with it; what is renamed says its job itself. An entry that finds no place is an error, not silence.
  *
- * File => [the end of the place's selectors, from the outside in; the old name; the new one]
+ * File => [the end of the place's selectors, from the outside in, or the variable it gives its value to; the old name; the new one]
  */
 const EXCEPTIONS = {
     '_action-list.scss': [['.action-list-head', 'white', 'raised']],
     '_catalogue-directory.scss': [['.brand-directory-logo', 'white', 'logo-ground']],
     '_christmas-window.scss': [['.xmas-snow i', 'white', 'stays-white']],
+    '_collection-selection.scss': [['.collection-selection-bar', 'white', 'raised']],
+    '_comparison-entry.scss': [['.comparison-launcher', 'white', 'raised']],
     '_copuzzler-picker.scss': [
         ['.ts-wrapper .ts-control, .ts-wrapper.single .ts-control', 'white', 'field'],
         ['.ts-wrapper.focus .ts-control', 'white', 'field'],
     ],
+    '_desk-bar.scss': [['.desk-panel-box', 'white', 'raised']],
     '_events-organizer.scss': [['.ev-menu-dialog', 'white', 'raised']],
     '_filters.scss': [['.filter-sheet', 'white', 'raised'], ['.filter-sheet-body &::after', 'white', 'raised']],
+    '_gift-voucher.scss': [['.gift-announcement &__snow i', 'white', 'stays-white']],
     '_home-collection.scss': [['.listing-photo-picker-state', 'white', 'stays-white']],
+    '_homepage.scss': [['.homepage-locale-banner', 'white', 'raised']],
+    '_moderators.scss': [['.moderators-page .btn-warning', 'gray-900', 'stays-dark']],
     '_multiscan.scss': [['.multiscan-flash &.is-read', 'white', 'stays-white'], ['.multiscan-brand-logo', 'white', 'logo-ground']],
+    '_my-data.scss': [['.my-data .my-data-cell-note', 'white', 'raised']],
     '_notification-settings.scss': [
         ['.ns-ios .ns-switch .form-check-input &::after', 'white', 'stays-white'],
         ['.ns-android .ns-switch .form-check-input &:checked &::after', 'white', 'stays-white'],
     ],
     '_organization-page.scss': [['.ev-org-dir-logo img', 'white', 'logo-ground']],
+    '_organizer-wizard.scss': [['.wz-bar &::before', 'white', 'raised']],
     '_organizer.scss': [
+        ['.mng-savebar .is-dirty &', 'white', 'raised'],
+        ['.mng-toggle &::after', 'white', 'stays-white'],
         ['.mng-menu-list', 'white', 'raised'],
         ['.mng-menu-list', 'gray-900', 'shadow-tone'],
         ['> li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger)', 'gray-300', 'line'],
@@ -55,10 +65,12 @@ const EXCEPTIONS = {
     '_question.scss': [['.question', 'white', 'raised'], ['.question-text', 'white', 'raised'], ['.question-text', 'gray-300', 'line']],
     '_result-picture.scss': [
         ['.rpe-sheet &__body', 'white', 'raised'],
+        ['.rpe-guide &__corner', 'white', 'stays-white'],
         ['.rpe-rail, .rpe-tools &__line', 'gray-300', 'line'],
         ['.rpe-tones &__line', 'gray-300', 'line'],
     ],
     '_result-social.scss': [['.rx-popover', 'white', 'raised']],
+    '_results-desk.scss': [['td.is-table > .results-desk-editor', 'white', 'raised']],
     '_search-field.scss': [['.form-control.search-field-input', 'white', 'field']],
     '_seg-switch.scss': [['#{$seg-switch-chosen}', 'white', 'switch-piece']],
     '_settings.scss': [['.set-position-stage', 'gray-900', 'stays-dark'], ['.set-position-ring', 'white', 'stays-white']],
@@ -72,12 +84,27 @@ const EXCEPTIONS = {
         ['.ts-create-last .ts-dropdown-content > .create.create--new', 'white', 'raised'],
         ['.ts-create-last .ts-dropdown-content > .create.create--new.active', 'white', 'raised'],
     ],
+    '_variables.scss': [['$offcanvas-bg-color', 'white', 'raised']],
     '_window.scss': [['.modal-dialog-scrollable .modal-body', 'white', 'raised'], ['.modal-dialog-scrollable .modal-body', 'gray-300', 'line']],
     'components/_field.scss': [['.field-choice--android.field-choice--switch > .form-check-input &:checked &::after', 'white', 'stays-white']],
+    'components/_forms.scss': [['.result-photos-edit', 'gray-900', 'stays-dark']],
     'components/_gallery.scss': [['.msp-photo-viewer-menu', 'white', 'raised']],
     'components/_image-editor.scss': [['.image-editor-frame', 'gray-900', 'stays-dark']],
-    'participants_sheet/_core.scss': [['.sheet-listbox', 'white', 'raised'], ['.sheet-listbox-status', 'white', 'raised']],
-    'participants_sheet/_people.scss': [['.sheet-cell-menu', 'white', 'raised'], ['.claim-link-dialog__qr', 'white', 'stays-white']],
+    'participants_sheet/_core.scss': [
+        ['.sheet-listbox', 'white', 'raised'],
+        ['.sheet-listbox-status', 'white', 'raised'],
+        ['.sheet-toast', 'white', 'raised'],
+        ['.sheet-toast &.is-anchored &::before', 'white', 'raised'],
+        ['.sheet-editor', 'white', 'raised'],
+        ['.sheet-editor-error', 'white', 'raised'],
+        ['.sheet-editor-notice', 'white', 'raised'],
+    ],
+    'participants_sheet/_people.scss': [
+        ['.sheet-cell-menu', 'white', 'raised'],
+        ['.sheet-person', 'white', 'raised'],
+        ['.sheet-person-head', 'white', 'raised'],
+        ['.claim-link-dialog__qr', 'white', 'stays-white'],
+    ],
     'players/_card.scss': [['.players-card-dialog', 'white', 'raised']],
 };
 /** Written once by the renaming: file => places the rule cannot decide. Its existence is what wakes the guard. */
@@ -219,6 +246,15 @@ function jobOf(property) {
     return null;
 }
 
+/** `btn-active-bg: shade-color($x, 15%); btn-active-border-color: shade-color($x, 15%)`: the edge of a filled button goes with its ground */
+function isEdgeOfItsGround(source, mask, at) {
+    const sum = /^[\w-]+\([^()]*\)/.exec(source.slice(at))?.[0];
+    const from = Math.max(mask.lastIndexOf('{', at), mask.lastIndexOf('}', at)) + 1;
+    const to = Math.min(...['{', '}'].map((end) => mask.indexOf(end, at)).map((end) => (end === -1 ? source.length : end)));
+
+    return sum !== undefined && source.slice(from, to).split(';').some((line) => /bg\s*:|background[\w-]*\s*:/.test(line) && line.includes(sum));
+}
+
 /** The innermost function around a place, with the text before and after the place inside its brackets. */
 function functionAround(source, from, at, to) {
     let depth = 0;
@@ -246,8 +282,8 @@ function staysWhite(job, property, source) {
 }
 
 function newName(old, job, property, source, at, exceptions) {
-    if (exceptions.length > 0 && job !== null && job !== 'word') {
-        const place = selectorsAt(source, masked(source), at).join(' ');
+    if (exceptions.length > 0 && !(old === 'white' && job === 'word')) {
+        const place = selectorsAt(source, masked(source), at).join(' ') || property.name;
         const exception = exceptions.find(({ selector, from }) => from === old && place.endsWith(selector) && !/[\w-]$/.test(place.slice(0, -selector.length)));
 
         if (exception !== undefined) {
@@ -328,7 +364,7 @@ function rename(source, exceptions = []) {
         const job = property === null ? null : jobOf(property.name);
         const better = name === 'tint-color' ? 'ground-tint' : job === 'word' || job === 'line' ? { 'shade-color': 'word-shade', darken: 'word-darken' }[name] : null;
 
-        if (property === null || better === null) {
+        if (property === null || better === null || (/btn-[\w-]*border-color$/.test(property.name) && isEdgeOfItsGround(source, mask, at))) {
             return match;
         }
 

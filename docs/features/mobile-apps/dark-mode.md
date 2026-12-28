@@ -184,16 +184,20 @@ Open points:
 In a build only with `MSP_DARK_LOOK = YES` (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
 flag, `Automatic` with it). Without it the app does not name `appearance` and stays light everywhere, on a dark phone too. Walked on
 the simulators with iOS 26.1 and 27.2 (`DarkLookWalkTests`): launch, the first tap on every tab, a sheet, the menu, the phone changing under
-the open app. No light frame. Not below iOS 26 or on a real phone yet.
+the open app, a choice on the page Appearance and a new start after it. No light frame. Not below iOS 26 or on a real phone yet.
 
 - **Which look:** `Look.swift` holds the rules above without any UIKit, tested on their own. `Appearance.swift` keeps one
   `PageLook` for each screen with a page and puts the look on that screen (`overrideUserInterfaceStyle`: the page, its web view, the
   ground around it).
+- **A screen hears about a new choice from the moment it exists** (`PageLook.init`), not from `viewDidLoad`: a tab loaded in the
+  background has no view before it is shown, and missed a choice made meanwhile.
 - **The bars, alerts, menus and the keyboard** follow the window, and the window wears the look of the page in front of the tab in front.
   A sheet's stack gets the look of its own page, because it would otherwise take the window's.
 - **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
   our own shell.
 - **The ground a page is awaited on** is the palette's page colour instead of the system's white or black (`paintGround`).
+- **The web view is clear only until its page is there** (`pageCoversGround`), and its scroll view never gets a colour of ours: with one,
+  a grey page such as Settings had white strips above and below, under the glass bars.
 - **Pictures drawn in code** from the palette are drawn once for each look (`LookPicture`), registered with their scale: without it
   they come back three times as big and always light.
 - **The tab bar's icons** are one image for each look, exchanged through the tab's `UITabBarItem` when the bars change

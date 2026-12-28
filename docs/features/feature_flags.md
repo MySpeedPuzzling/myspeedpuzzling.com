@@ -497,8 +497,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   (`SideMenuAudience`); any other word = `nobody`
 - **Default:** `nobody`: today's ☰ and menu. An app without the name `side-menu` in its user agent keeps them whatever the
   switch says. The menu's own addresses answer always, nothing links them
-- **Before `everybody`:** the shortcuts on Puzzles and Community are live - `WAITS_FOR_THE_SHORTCUTS` in
-  `NativeSideMenuTest` is empty. Until then some pages of today's menu have no way in
+- **Before `everybody`:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`) are live: some pages of
+  today's menu are only there (`MOVED` in `NativeSideMenuTest`)
 - **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
 - **Remove when:** no supported version of the apps is older than the first one with the menu
 

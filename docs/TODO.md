@@ -136,6 +136,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] When WebKit has `reading-flow`: put the keyboard's order right on a phone (chips, switch, my card). Until then left on purpose, the doc says what was tried
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
+- [ ] The row in a list and the puzzle page should say the same as the puzzle's card (`docs/features/puzzle-card.md`): an own best as
+  fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.

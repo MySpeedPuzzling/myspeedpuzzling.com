@@ -1840,12 +1840,13 @@ header.sticky-top {
     }
 }
 
-// Letters larger than that: the row of icons stays inside the screen - five of them have what the logo (44 px), the menu (50 px) and
-// the edges leave - and the words above it take a second line. The usual size never comes here: the narrowest phone has 20rem
+// Letters larger than that: the row of icons stays inside the screen - five of them have what the logo (40 px and its gap), the menu
+// (50 px) and the edges leave - and the words above it take a second line. The usual size never comes here: the narrowest phone has
+// 20rem
 @media (max-width: 18.75rem) {
     :where(body:not(.links-as-before)) {
         .navbar-toolbar {
-            --header-tool: min(2.5rem, (100vw - 105px) / 5);
+            --header-tool: min(2.5rem, (100vw - 101px - .25rem) / 5);
 
             .navbar-tool-icon-box {
                 width: var(--header-tool);

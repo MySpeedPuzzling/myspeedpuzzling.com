@@ -133,6 +133,11 @@ $footer-rule-color:    rgba($white, .12);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.75rem 1.25rem;
 
+  // "MySpeedPuzzling" is one word: beside another column it would push the page wider than the screen
+  @include any-large-letters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   @include media-breakpoint-up(md) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

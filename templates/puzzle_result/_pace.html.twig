@@ -1,4 +1,2 @@
-{#- "16.13 PPM", of a pair or team with each one's own: "23.26 PPM (2× 11.63)" - two decimals as in every list of results.
-    Inputs: result (PuzzleResultDetail), time -#}
-<span class="tabular-nums text-nowrap" data-testid="result-pace">{{ ppm(time, result.piecesCount)|plain_number(2) }} PPM</span>
-{%- if result.isGroup %} <span class="tabular-nums text-nowrap">({{ result.membersCount }}× {{ ppm(time, result.piecesCount, result.membersCount)|plain_number(2) }})</span>{% endif -%}
+{#- The pace of one result or attempt (_pace.html.twig). Inputs: result (PuzzleResultDetail), time -#}
+<span data-testid="result-pace">{{ include('_pace.html.twig', {seconds: time, pieces: result.piecesCount, people: result.isGroup ? result.membersCount : null}, with_context = false) }}</span>

@@ -18,7 +18,8 @@ and My data.
 - **One of a few that is always chosen and always in sight** is the same pill, pale coral with `aria-current` or `aria-pressed`, without
   a × because there is nothing to take away, and with the coral line of 2 px because no × or solid icon says it: the countries of the events page, the years of an archive, the piece counts of Records,
   what a page of achievements shows. The row is `_one_of_few.html.twig`: it wraps, or slides on a phone (`slides`). How many there
-  are stands small behind the words (`.filter-pill-n`). A long value of a player's own wraps inside its pill. Never a dark chip.
+  are stands small behind the words (`.filter-pill-n`), and so it does on a yes/no pill of a player's lists while it is off
+  (`FilterPill::$count`): how many puzzles it would leave. A long value of a player's own wraps inside its pill. Never a dark chip.
 - **A setting that opens a list** ("Estimates for: You" on the lists, "Who's solving? You" in "What should I solve next?") is the
   plain pill with an arrow (`_setting.html.twig`), never coral: it always has a value and takes nothing out of the list. In a `.filter-pills` of its own.
   Where the list has a count it stands beside it (`setting` of `_row_end`, the marketplace), so the first row of the list starts higher;

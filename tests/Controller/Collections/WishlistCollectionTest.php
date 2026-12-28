@@ -99,6 +99,7 @@ final class WishlistCollectionTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('[data-testid="wishlist-offers"]'));
         self::assertSame('1', $crawler->filter('.page-head-buttons > [data-testid="ask-to-borrow"]:first-child .page-head-count')->text());
+        self::assertStringStartsWith('People you follow could lend you 1 puzzle from this list.', $crawler->filter('[data-testid="ask-to-borrow-line"]')->text());
         // Free: the only thing to do with the ticked ones is to ask
         self::assertCount(1, $crawler->filter('[data-collection-selection-target="checkbox"]'));
         self::assertSame(['/en/borrow-requests/ask'], $crawler->filter('.collection-selection-bar button[formaction]')->extract(['formaction']));
@@ -128,6 +129,22 @@ final class WishlistCollectionTest extends WebTestCase
             ['wisher' => $this->wisher],
         ));
         self::assertStringContainsString('Asked Anna · waiting', $this->browser->request('GET', '/en/collection/' . $this->wishes)->filter('#library-collection-' . $this->lighthouse)->text());
+    }
+
+    public function testAPillSaysHowManyPuzzlesItWouldLeave(): void
+    {
+        // Pills are there from four puzzles on
+        foreach (['One', 'Two', 'Three'] as $name) {
+            $this->seedOwned($this->wisher, $this->seedPuzzle(1000, 'Nobody Offers ' . $name), $this->wishes);
+        }
+
+        TestingLogin::asPlayer($this->browser, $this->wisher);
+        $crawler = $this->browser->request('GET', '/en/collection/' . $this->wishes);
+        self::assertResponseIsSuccessful();
+
+        foreach (['offers', 'ships', 'favorites'] as $key) {
+            self::assertSame('1', $crawler->filter('.filter-bar > [data-filter-pill="' . $key . '"] .filter-pill-n')->first()->text(), $key);
+        }
     }
 
     public function testAChosenPersonSeesTheOpenWishesAndNothingElse(): void

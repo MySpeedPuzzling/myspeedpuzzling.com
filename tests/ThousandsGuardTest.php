@@ -28,7 +28,6 @@ final class ThousandsGuardTest extends TestCase
         'insights/frames/top.html.twig' => [1, 'a value with decimals'],
         'methodology/index.html.twig' => [3, 'a value with decimals'],
         'my_data/_results.html.twig' => [1, 'a value with decimals'],
-        'puzzle_result/_pace.html.twig' => [2, 'a value with decimals'],
         'puzzled/_macros.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
         'puzzled/slides/_community.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
         'puzzled/slides/_pieces.html.twig' => [2, 'Puzzled 2026: waits for a decision'],

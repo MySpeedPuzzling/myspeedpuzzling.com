@@ -14715,7 +14715,7 @@ wishlist_availability:
         shipped: "{0}あなたの国へ発送されるものはありません。|]0,Inf[そのうち%count%個はあなたの国へ発送されます。"
         see_on_marketplace: "マーケットプレイスで見る"
         borrow: "フォロー中の人が、このリストの<strong>%count%個</strong>を貸してくれるかもしれません。"
-        ask_fewest: "最少の人数で最多のパズルをお願いする"
+        ask_fewest: "最少の人数で最多のパズルをお願いする。"
 listing_request:
     marketplace_hint: "1人または複数の出品者のパズルにチェックを入れて、まとめてリクエストできます。"
     bar:

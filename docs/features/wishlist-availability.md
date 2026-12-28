@@ -86,7 +86,7 @@ blocks left out. It is a notice only; nothing stops the sale.
 **Statuses** (`BorrowRequestItemStatus`): waiting, yes, not_owned, declined, withdrawn, expired, lent. Open = waiting
 or yes.
 
-**Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
+**Pages**: the wishlist and the owner's Wishlist collections (chips, notice, "Ask to borrow" as the first button while a favorite could lend something: it ticks the suggested plan, and a line under the head says for how many puzzles and that the fewest people are asked, `wishlist/_ask_to_borrow_line.html.twig`; "My borrow requests" is behind ⋯ then, and Edit too when the list is public; sheet), `borrow_requests` (`/en/borrow-requests`, Asked by me / Asked of me),
 `borrow_request_detail`. Who asks is named to the owner even when private (asking was consent); a private owner the
 asker can no longer see is shown by code; the viewer's own blocks hide the other side (`GetBorrowRequests`).
 

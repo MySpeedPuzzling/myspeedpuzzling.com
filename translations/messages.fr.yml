@@ -14719,7 +14719,7 @@ wishlist_availability:
         shipped: "{0}Aucun n'est expédié chez vous.|{1}1 d'entre eux est expédié chez vous.|]1,Inf[%count% d'entre eux sont expédiés chez vous."
         see_on_marketplace: "Les voir sur le marché"
         borrow: "{1}Des personnes que vous suivez pourraient vous prêter <strong>1 puzzle</strong> de cette liste.|[0,Inf[Des personnes que vous suivez pourraient vous prêter <strong>%count% puzzles</strong> de cette liste."
-        ask_fewest: "Demander au moins de personnes possible le plus de puzzles"
+        ask_fewest: "Demander au moins de personnes possible le plus de puzzles."
 listing_request:
     marketplace_hint: "Cochez des puzzles d’un ou de plusieurs vendeurs et demandez-les tous en une fois."
     bar:

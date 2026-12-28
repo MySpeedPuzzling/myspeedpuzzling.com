@@ -24,9 +24,13 @@
     {{ include('_page_head.html.twig', {
         title: 'my_data.title'|trans,
         buttons: [{label: 'my_data.to_export'|trans, icon: ['export'], url: path('export_puzzler_data', {playerId: player.playerId})}],
-        menu: include('my_data/_more_menu.html.twig', with_context = false),
     }, with_context = false) }}
-    <p class="text-muted fs-sm mb-3">{{ 'my_data.intro'|trans }}</p>
+    <p class="text-muted fs-sm mb-2">{{ 'my_data.intro'|trans }}</p>
+    {# In sight at every width: a computer's menu "Me" has neither. What unlisted puzzles are says their own page #}
+    <div class="btn-hit-row fs-sm mb-3">
+        <a class="link-button link-button--quiet me-2" href="{{ path('data_imports') }}" data-testid="my-data-import">{{ 'data_import.home.import_button'|trans }}</a>
+        <a class="link-button link-button--quiet" href="{{ path('unlisted_puzzles') }}" data-testid="my-data-unlisted">{{ 'unlisted_puzzles.title'|trans }}</a>
+    </div>
 
     {{ include('my_data/_tabs.html.twig', {active: tab}, with_context = false) }}
 

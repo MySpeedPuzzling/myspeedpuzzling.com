@@ -14723,7 +14723,7 @@ wishlist_availability:
         shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
         see_on_marketplace: "Ukázat na tržišti"
         borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
-        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí"
+        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."
     bar:

@@ -3712,6 +3712,44 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The bell's two lists (docs/features/notifications.md): a time added with the blocker is among the news, a followed
+     * puzzler's in the line - its number and its face - and in the list behind it. Written before the block, none is left.
+     */
+    public function testNeitherTheBellNorTheListOfTimesShowsABlockedPlayersTime(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM notification WHERE player_id = :id', ['id' => self::BLOCKER]);
+        $time = self::insertFeedTime(self::getContainer(), self::BLOCKED, PuzzleFixture::PUZZLE_1500_01, 2500, 30);
+
+        foreach (['TimeAddedWithYou', 'SubscribedPlayerAddedTime'] as $type) {
+            $connection->executeStatement(
+                'INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, :type, ' . TestClock::SQL_NOW . ', :player, :time)',
+                ['id' => Uuid::uuid7()->toString(), 'type' => $type, 'player' => self::BLOCKER, 'time' => $time],
+            );
+        }
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $bell = $browser->request('GET', '/en/notifications');
+        self::assertStringContainsString(self::BLOCKED_NAME, $bell->filter('.ntf-row[data-type="TimeAddedWithYou"]')->text(), 'No row before the block - it is no canary.');
+        self::assertCount(1, $bell->filter('.ntf-times-line .lb-avatar'), 'No face before the block - it is no canary.');
+        self::assertStringContainsString(self::BLOCKED_NAME, $browser->request('GET', '/en/notifications/times')->filter('.ntf-list')->text(), 'No time before the block - it is no canary.');
+
+        $this->block();
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+
+        foreach (['/en/notifications', '/en/notifications/times'] as $url) {
+            $page = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $page->filter('.ntf-row, .ntf-times'), $url);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $page->html(), $url);
+            self::assertStringNotContainsString(self::BLOCKED, $page->html(), $url);
+        }
+    }
+
+    /**
      * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
      * names the finisher: written before the block, it is read with today's blocks - the blocked finisher is nowhere in
      * the blocker's notifications, not the name, the id or the code.

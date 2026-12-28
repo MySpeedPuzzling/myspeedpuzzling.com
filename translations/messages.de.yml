@@ -1958,6 +1958,7 @@ competition_referees:
 "notifications":
   "settings": "Benachrichtigungseinstellungen"
   "title": "Benachrichtigungen"
+  "time_added_with_you": "%name% hat euer gemeinsames Ergebnis eingetragen: %puzzle%"
   "group_time_edited": "hat euer gemeinsames Ergebnis bearbeitet:"
   "group_time_edited_now": "die Zeit ist jetzt"
   "no_notifications": "Hier stehen deine Benachrichtigungen. Folge Puzzlern, dann stehen ihre neuen Zeiten hier."
@@ -1971,11 +1972,13 @@ competition_referees:
     "today": "Heute"
     "this_week": "Diese Woche"
     "earlier": "Früher"
-  "filter":
-    "label": "Welche Benachrichtigungen anzeigen"
-    "all": "Alle"
-    "about_you": "Über dich"
-    "nothing_about_you": "Noch nichts über dich. Hier findest du Applaus, Kommentare und Nachrichten rund um dein Puzzeln."
+  "nothing_about_you": "Noch nichts über dich. Hier findest du Applaus, Kommentare und Nachrichten rund um dein Puzzeln."
+  "times":
+    "title": "Neue Zeiten"
+    "line": "Zeiten von Leuten, denen du folgst"
+    "new": "%number% neue Zeit|%number% neue Zeiten"
+    "from": "Von Leuten, denen du folgst"
+    "empty": "Noch keine Zeiten von Leuten, denen du folgst."
   "fold":
     "puzzles": "%count% Puzzle|%count% Puzzles"
     "show": "%player%: das Puzzle anzeigen|%player%: alle %count% Puzzles anzeigen"

@@ -47,7 +47,12 @@ readonly final class PushFollowedPlayerTimeHandler
         // A private tracker is "a puzzler"; a public one without a name is shown by their code
         $publicTracker = $solvingTime->player?->isPrivate === false ? $solvingTime->player : null;
 
+        $members = $solvingTime->memberPlayerIds();
+
         foreach ($playerIds as $playerId) {
+            // Their own pair/team time stands among the news about them, the others' behind the bell's line
+            $isMember = in_array($playerId, $members, true);
+
             $this->pushFanOut->send(
                 $playerId,
                 $this->getPushTargets->devicesFor($playerId, PushCategory::Followed),
@@ -56,8 +61,9 @@ readonly final class PushFollowedPlayerTimeHandler
                     $publicTracker?->code,
                     $solvingTime->puzzle->name,
                     $this->playerRepository->get($playerId)->locale,
+                    withThem: $isMember,
                 ),
-                NotificationType::SubscribedPlayerAddedTime,
+                $isMember ? NotificationType::TimeAddedWithYou : NotificationType::SubscribedPlayerAddedTime,
             );
         }
     }

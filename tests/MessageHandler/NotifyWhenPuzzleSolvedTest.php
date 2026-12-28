@@ -151,9 +151,10 @@ final class NotifyWhenPuzzleSolvedTest extends KernelTestCase
 
         $timeId = $this->addTime(PlayerFixture::PLAYER_REGULAR_USER_ID, PuzzleFixture::PUZZLE_1500_01, ['#admin']);
 
+        // The partner's is news about them, the follower's one of the followed puzzlers' times
         self::assertEqualsCanonicalizing(
-            [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES],
-            array_column($this->notificationsOf($timeId), 'player_id'),
+            [PlayerFixture::PLAYER_ADMIN => 'TimeAddedWithYou', PlayerFixture::PLAYER_WITH_FAVORITES => 'SubscribedPlayerAddedTime'],
+            array_column($this->notificationsOf($timeId), 'type', 'player_id'),
         );
     }
 

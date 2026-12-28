@@ -11,6 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
 - [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
 
+## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
+- [ ] A pair or team partner who follows nobody in the result is not told that a time was added with them - who is told did
+      not change here.
+- [ ] Later step, not decided: those times only in Home. Needs first how often the line and its page are opened.
+
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before

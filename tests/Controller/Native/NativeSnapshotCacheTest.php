@@ -175,6 +175,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
     public static function freshPages(): iterable
     {
         yield 'notifications' => ['/en/notifications'];
+        yield 'times of followed puzzlers' => ['/en/notifications/times'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
         yield 'more' => ['/native/en/more'];

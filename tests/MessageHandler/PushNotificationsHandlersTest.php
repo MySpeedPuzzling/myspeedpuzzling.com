@@ -278,6 +278,20 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         self::assertSame(PushCategory::Followed, $pushes[0]->message->category);
         self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
         self::assertSame('followed-times', $pushes[0]->message->threadId);
+        self::assertStringStartsWith('/en/notifications/times?pushed=', $pushes[0]->message->path);
+
+        // A time of a pair they are part of: the same words, but its row is in the bell itself
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET team = json_build_object('team_id', NULL, 'puzzlers', json_build_array(json_build_object('player_id', CAST(:one AS TEXT), 'player_name', NULL), json_build_object('player_id', CAST(:other AS TEXT), 'player_name', NULL))) WHERE id = :time",
+            ['one' => PlayerFixture::PLAYER_REGULAR, 'other' => PlayerFixture::PLAYER_ADMIN, 'time' => PuzzleSolvingTimeFixture::TIME_01],
+        );
+        $this->entityManager->clear();
+        $this->async->reset();
+        $handler(new PushFollowedPlayerTime(Uuid::fromString(PuzzleSolvingTimeFixture::TIME_01), $followers));
+        $pushes = $this->queuedPushes();
+        self::assertCount(1, $pushes);
+        self::assertStringStartsWith(PlayerFixture::PLAYER_REGULAR_NAME . ' added a time', $pushes[0]->message->body);
+        self::assertStringStartsWith('/en/notifications?pushed=', $pushes[0]->message->path);
 
         // A private tracker is not named
         $this->async->reset();
@@ -583,7 +597,7 @@ final class PushNotificationsHandlersTest extends KernelTestCase
         foreach (NotificationType::cases() as $type) {
             $category = PushCategory::ofNotificationType($type);
             // Off by default: followed players' times (99.7 % of all) and "someone was faster than you" (D-faster-push)
-            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::FasterThanYou], true);
+            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::TimeAddedWithYou, NotificationType::FasterThanYou], true);
             self::assertSame($offByDefault, $category->enabledByDefault() === false, $type->value);
         }
     }

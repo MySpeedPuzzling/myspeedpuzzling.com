@@ -8,28 +8,52 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   nothing new ("The bell's count"), live over Mercure ("Live badge" below). The count element stays `hidden` when there
   is nothing, so the stream can fill it. Guests get no bell at all (2026-12-12 - a bell with a grey "0" for somebody who
   cannot have notifications).
-- **Dropdown**: a click on the bell opens 8 rows (`NotificationsDropdownController::SIZE`, of the 20 notifications it
-  reads - a folded row is one) with **Show all** under them, see "The dropdown" below. A middle click on the bell still
+- **Two lists** (below): news about the reader is the bell's list; the times of the puzzlers they follow are **one line** in
+  it, which leads to a list of their own.
+- **Dropdown**: a click on the bell opens 8 rows of news (`NotificationsDropdownController::SIZE`) and the line, with
+  **Show all** under them, see "The dropdown" below. A middle click on the bell still
   opens the page.
-- **Page**: 30 at a time (`NotificationsController::PAGE_SIZE`). **Show more** loads the next 30 into
+- **Page**: 30 at a time (`NotificationsPage::PAGE_SIZE`, both pages). **Show more** loads the next 30 into
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
   Back and the bell on another tab find it as it was left ("One sitting at the page" below).
-- **All / About you** over the page's list (`_filter.html.twig`, the shared switch "one of a few"): the second
-  leaves the finishes out (`?filter=you`) and leaves them unread (`MarkNotificationsAsRead::$onlyAboutYou`). Links that replace the page (no history entry - Back from a result in the
-  apps returns to the same filter) and carry the look, so new rows stay marked. "About you" counts what is new in it. Not
-  in the dropdown, and not over an empty page.
 - The page and the dropdown show the same list, `notifications/_sections.html.twig` ("The headings", "The rows").
 - **"A puzzler you follow added a time"** (`NotifyWhenPuzzleSolved`) goes to the followers of every member of the result,
   once each, but never to whoever saved it (2026-12-16, a player who follows their pair partner was told about their
-  own pair result). A partner who follows them is still told: nothing else says that a result was added for them.
+  own pair result). A partner among them gets `TimeAddedWithYou` instead ("X added your shared result for Y", 2026-12-28):
+  news about them, counted in the bell's number, in the bell's list. Rows written before stay times of followed puzzlers.
+  A partner who follows nobody in the result is still told nothing (docs/TODO.md).
 - **The page is for the notifications** (2026-12-12, an Android tester: "a banner saying I denied these … takes up
   screen estate and seems impossible to hide"): the title, ⚙ (→ Notification settings, below) and the list. No status
   banner about the phone ever: granted and denied show nothing here - the state and the way to the phone's settings
   live on Notification settings. The one exception is a **one-time offer** in the apps that can push
   ("Get notified on this phone", Turn on / Not now - push-notifications.md "The offer on the notifications page").
   The empty state is the same calm one on every platform (bell, "No notifications yet", Find puzzlers).
+
+## Two lists (2026-12-28)
+
+Jan chose: comments, applause, loans and answers on top, also a time a pair partner added for both; below them one line,
+"7 new times", which opens the list. Nothing is taken away. Followed puzzlers' times are 99.7 % of the table - an answer to
+the reader sank among them.
+
+- **`Value\NotificationList`**: `AboutYou` = every type but `SubscribedPlayerAddedTime` (the rule of the bell's number and of
+  its index), `FollowedTimes` = that one type. `forPlayer()`, `countUnreadForPlayer()`, `countNewSince()` and
+  `MarkNotificationsAsRead` take one of them or both.
+- **The times' page** (`FollowedTimesController`, `/en/notifications/times`): the same rows, headings, folding, applause,
+  "Show more" and place in one sitting. Both pages are read by `Services\NotificationsPage`. Its "‹ Back" is `web-back`.
+- **What is marked read:** opening the bell (page or dropdown) marks **both** lists, as always - so the bell is clear -, and
+  the times are still new behind the line: the sitting knows it, a link from the dropdown carries `?since=`. The times' page
+  opened on its own marks only the times.
+- **The line** (`_times_line.html.twig`, `FollowedTimesLineReader`): how many finishes are new in this look - each one, not
+  the folded rows, "99+" from `BADGE_CAP` -, up to three faces, the newest first. A Hidden Puzzler is counted and has no face;
+  a blocked player's finish is not counted. It stands under "New for you", without such news above the first heading.
+  Its dot goes once its list was opened in this sitting and comes back with the next finish.
+- **Nothing new:** the line stays in its place, without a number or a dot: "Times from people you follow". No such times at
+  all: no line. Times only: "Nothing about you yet…" above it.
+- **A push** of a followed time opens the times' page, one of a time added with the reader the bell
+  (`mobile-apps/push-notifications.md`).
+- The page's filter "All / About you" went with it; an old link with `?filter=you` opens the page.
 
 ## The rows (2026-12-17)
 
@@ -64,22 +88,18 @@ What is new is said by its place, never by coloured rows. `Value\NotificationLoo
 of `Value\NotificationSection`, in this order:
 
 1. **New for you** - news about the reader (every type but a followed puzzler's finish) that is new **or of today**: it
-   does not sink under finishes once it was seen. Nothing new in it = **For you**; on "About you" = **Today**.
-2. **New finishes**.
+   does not sink once it was seen. Nothing new in it = **For you**. Only in the bell's list.
+2. **New finishes**. Only in the times' list.
 3. **Today**, **This week** (the last 7 days), **Earlier** - the rest. The reader's own days (`HomeFeedReader::zoneOf()`).
 
-- **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules), so news is on the first page
-  however many finishes came after it. The union gives the rows back by time; `forPlayer()` sorts them again.
+- **The page is picked in that order in SQL** (`firstOfTheLook()`, the same two rules). The union gives the rows back by
+  time; `forPlayer()` sorts them again.
 - "Show more" reads one row before its offset: a section that goes on gets no second heading (`is-continued`). It is cut
   from the order of the page before, **however late it is asked** (an app's tab stays open for hours): for a further page
   `NotificationsSeen::since()` takes the look of any age, and "today" is the look's day, not the request's.
-- **The dropdown keeps up to 3 of its 8 rows for new finishes** (`ROWS_FOR_NEW_FINISHES`): news of today that was seen
-  before gives way, news that is new never does - the bell's dot never opens a list without a new finish. When seen news
-  of the day took all 20 rows that were read, the new finishes are read on their own (`newFinishesForPlayer()`). Only when the last row read
-  is still under "For you": a list that ends with older news has them already (2026-12-17, they were there twice).
 - Sticky while its rows scroll: in the dropdown and on the page from `lg` up - not on phones (iOS Safari moves a sticky
-  line every frame). The list closed = "New for you" turns into "For you", "New finishes" into the day of
-  its newest one (`data-new-heading`; the same heading is never there twice).
+  line every frame). The list closed = "New for you" turns into "For you" and the line into the one without anything new
+  (`data-new-heading`, `data-only-new`).
 
 ## Folding (2026-12-17)
 
@@ -111,7 +131,7 @@ Somebody opens the bell, follows a line to a real page and comes Back for the ne
 counted as seen, and what was open was closed. Looks at the page close together are now one sitting:
 
 - **`NotificationsSitting`** in the session (`RememberedNotificationsSitting`): when its first look began, the last look and how
-  many rows each list ("all", "you") was opened to. It is over after 30 minutes without a look and two hours after the first.
+  many rows each list ("you", "times") was opened to. It is over after 30 minutes without a look and two hours after the first.
   Back and the bell on another tab of the app need no `?since=`: the page takes the earlier of the two. Everything is still
   marked read at once, so the bell's number is right; what came in meanwhile is new too and stands on top of its group.
 - **As long as it was opened:** the first answer has the rows "Show more" had brought (at most `KeptRows::UP_TO` = 200) plus as
@@ -142,9 +162,8 @@ counted as seen, and what was open was closed. Looks at the page close together 
   request, which would leave the grey shapes for good - but asks once more afterwards.
 - **A missed push** (a sleeping laptop, a cut stream): a page hidden for 30 s or longer asks `native_unread_counts` for
   the count when it is shown again - on the web only, the apps' top bar asks for its own.
-- **Show all** says how much more is new while the list is open ("Show all, 14 more new") and takes the look to the page
-  (`?since=`), where the same rows are still new. Closed = the plain link again. The number comes from the same capped
-  COUNT that decides whether there is anything to mark; only "Show new" asks `countNewSince()` (the look's read rows too).
+- **Show all** says how much more news about the reader is new while the list is open ("Show all, 14 more new") and takes the look to the page
+  (`?since=`), where the same rows are still new. Closed = the plain link again. The number is the bell's own; only "Show new" asks `countNewSince()` (the look's read rows too).
 - `notifications_dropdown` answers only its frame (anything else is redirected to the page), `private, no-store`.
 
 ## Settings (Notification settings, 2026-12-12)
@@ -276,8 +295,7 @@ only, "99+" from there. The apps' top bar shows the same since 2026-12-19 (app 1
 dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobile-apps/native-chrome.md "Top bar");
 older app builds draw the number alone.
 
-`countUnreadForPlayer()` still counts every kind, up to the cap: whether an opening has anything to mark read, and how
-much more is new than the dropdown shows. Never use the bell for that - with a dot alone its number is 0.
+`countUnreadForPlayer()` counts one list or both, up to the cap: how many new times the line says.
 
 - **Until 2026-12-17** the bell was that count: an index-only scan of `custom_notification_unread`, 0.08 ms however many
   (2026-10-26), as long as the table's visibility map is current. So `notification` is vacuumed and analyzed every ~1 % of
@@ -332,7 +350,7 @@ other player only after a refresh).
   down; guest / own-topic subscription), `NotificationsLiveBadgeScriptTest` (the controller in jsdom: no redraw on
   connect, a pushed count redraws badge + label; every opening loads, marks of one look, "Show new", a push while
   loading, a failed load, signed out, a missed push, headings and "Show all"), `LiveUpdatesSubscriptionTest` (the base
-  topics), `NotificationSectionsTest` (headings, folding, the filter, "more new").
+  topics), `NotificationSectionsTest` (headings, the line, the times' page, folding, "more new").
 
 ## Retention (`myspeedpuzzling:prune-read-notifications`)
 

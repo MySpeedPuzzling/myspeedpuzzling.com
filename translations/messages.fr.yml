@@ -2012,6 +2012,7 @@ competition_referees:
 "notifications":
   "settings": "Réglages des notifications"
   "title": "Notifications"
+  "time_added_with_you": "%name% a ajouté votre résultat commun pour %puzzle%"
   "group_time_edited": "a modifié votre résultat commun pour"
   "group_time_edited_now": "le temps est désormais"
   "no_notifications": "Vos notifications seront ici. Suivez des puzzleurs et leurs nouveaux temps seront ici."
@@ -2025,11 +2026,13 @@ competition_referees:
     "today": "Aujourd'hui"
     "this_week": "Cette semaine"
     "earlier": "Plus tôt"
-  "filter":
-    "label": "Quelles notifications afficher"
-    "all": "Toutes"
-    "about_you": "À propos de vous"
-    "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
+  "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
+  "times":
+    "title": "Nouveaux temps"
+    "line": "Temps des personnes que vous suivez"
+    "new": "%number% nouveau temps|%number% nouveaux temps"
+    "from": "Des personnes que vous suivez"
+    "empty": "Pas encore de temps des personnes que vous suivez."
   "fold":
     "puzzles": "%count% puzzle|%count% puzzles"
     "show": "%player% : afficher le puzzle|%player% : afficher les %count% puzzles"

@@ -8,6 +8,16 @@ $ntf-pad: 16px;
 $ntf-picture: 56px;
 $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
+@mixin ntf-new-dot {
+    content: "";
+    position: absolute;
+    left: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $primary-ground;
+}
+
 .ntf-list {
     margin: 0;
     padding: 0;
@@ -45,14 +55,9 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 
     // New since the last look: a small dot at the row's edge (and "New" for screen readers), never a coloured row
     &.is-new::after {
-        content: "";
-        position: absolute;
+        @include ntf-new-dot;
+
         top: 24px;
-        left: 4px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: $primary-ground;
     }
 
     &.row-link:hover {
@@ -439,6 +444,84 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     }
 }
 
+// --- The line for the followed puzzlers' times ----------------------------------------------------------------------------
+
+.ntf-times-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: $ntf-gap;
+    min-height: 56px;
+    padding: 8px $ntf-pad;
+    color: $ink;
+    font-size: .875rem;
+    line-height: 1.25rem;
+    text-decoration: none;
+
+    &.is-new::after {
+        @include ntf-new-dot;
+
+        top: calc(50% - 4px);
+    }
+
+    &:hover {
+        background: $fill;
+        color: $ink;
+    }
+
+    &:active {
+        background: $track;
+    }
+
+    b {
+        font-weight: $font-weight-semibold;
+    }
+
+    small {
+        display: block;
+        color: $ntf-muted;
+        font-size: .8125rem;
+    }
+}
+
+.ntf-times-who {
+    display: flex;
+    flex: none;
+
+    // Up to three faces, the newest whole and each next one behind the one before
+    .lb-avatar.lb-avatar-ntf {
+        position: relative;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        box-shadow: $ring-white;
+
+        @for $i from 1 through 3 {
+            &:nth-child(#{$i}) {
+                z-index: 4 - $i;
+            }
+        }
+
+        + .lb-avatar-ntf {
+            margin-left: -8px;
+        }
+
+        .lb-avatar-img {
+            font-size: .75rem;
+        }
+    }
+}
+
+.ntf-times-words {
+    flex: 1;
+    min-width: 0;
+}
+
+.ntf-times-go {
+    color: $ntf-muted;
+    font-size: .75rem;
+}
+
 // --- Folding: one puzzler's finishes of one day -------------------------------------------------------------------------
 
 .ntf-fold {
@@ -577,10 +660,6 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     @include media-breakpoint-down(md) {
         margin-inline: calc(var(--#{$prefix}gutter-x, 1.5rem) * -.5);
     }
-}
-
-.ntf-filter {
-    margin-bottom: .5rem;
 }
 
 // --- Android: Material's lists - a full width divider, more air ---------------------------------------------------------

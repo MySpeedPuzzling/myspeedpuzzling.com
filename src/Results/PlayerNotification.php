@@ -372,6 +372,14 @@ readonly final class PlayerNotification
     }
 
     /**
+     * A pair/team time the reader is part of, saved by another member
+     */
+    public function isTimeAddedWithYou(): bool
+    {
+        return $this->notificationType === NotificationType::TimeAddedWithYou;
+    }
+
+    /**
      * Both comment rows (docs/features/home-feed/phase-4-comments.md): ResultComments and ResultCommentReplies
      */
     public function isResultCommentsNotification(): bool

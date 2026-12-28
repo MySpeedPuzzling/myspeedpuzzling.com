@@ -8,6 +8,10 @@ enum NotificationType: string
 {
     case SubscribedPlayerAddedTime = 'SubscribedPlayerAddedTime';
 
+    // The same time for a member of the pair/team who did not save it: news about them, nothing else says it was added
+    // (docs/features/notifications.md "Two lists"). Until 2026-12-28 they got SubscribedPlayerAddedTime
+    case TimeAddedWithYou = 'TimeAddedWithYou';
+
     // A pair/team time the player is part of was edited by another group member
     case GroupSolvingTimeEdited = 'GroupSolvingTimeEdited';
 

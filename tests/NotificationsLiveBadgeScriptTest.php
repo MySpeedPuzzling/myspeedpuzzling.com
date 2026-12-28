@@ -61,8 +61,8 @@ final class NotificationsLiveBadgeScriptTest extends TestCase
 
     public function testTheHeadingsAndShowAllFollowTheLook(): void
     {
-        self::assertSame(['headings' => ['New for you *', 'New finishes *', 'Today'], 'all' => ['Show all, 14 more new', '/en/notifications?since=100']], self::$result['openedAround']);
-        self::assertSame(['headings' => ['For you', 'Today'], 'all' => ['Show all', '/en/notifications']], self::$result['closedAround'], 'Closed = seen: nothing is called new');
+        self::assertSame(['headings' => ['New for you *', 'New times *', 'Today'], 'times' => ['New: 7 new timesFrom people you follow', true], 'all' => ['Show all, 14 more new', '/en/notifications?since=100']], self::$result['openedAround']);
+        self::assertSame(['headings' => ['For you', 'Today'], 'times' => ['Times from people you follow', false], 'all' => ['Show all', '/en/notifications']], self::$result['closedAround'], 'Closed = seen: nothing is called new');
     }
 
     public function testWhatArrivesOverTheOpenListIsOffered(): void

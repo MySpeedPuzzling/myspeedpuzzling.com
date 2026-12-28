@@ -127,7 +127,7 @@ export default class extends Controller {
         return [...this.element.querySelectorAll('[data-ntf]')].reduce((newest, { dataset }) => (dataset.ntf > newest ? dataset.ntf : newest), '');
     }
 
-    /** By list ("all", "you"); nothing of another sitting */
+    /** By list ("you", "times"); nothing of another sitting */
     kept() {
         try {
             const kept = JSON.parse(window.localStorage.getItem(KEY));

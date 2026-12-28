@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\OwnIconFinder;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bridge\Doctrine\DataCollector\DoctrineDataCollector;
+use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -52,8 +53,8 @@ final class NotificationRowsTest extends WebTestCase
         self::assertCount(1, $row->filter('.ntf-who .fi-cz'));
         self::assertCount(0, $row->filter('.ntf-main .fi'));
         // Applause and comments: the one control of every list
-        self::assertCount(1, $row->filter('#sc-bell-' . self::TIME . ' .rx-clap'));
-        self::assertCount(1, $row->filter('#sc-bell-' . self::TIME . ' a[href="/en/result/' . self::TIME . '?focus=comments"]'));
+        self::assertCount(1, $row->filter('#sc-notifications-' . self::TIME . ' .rx-clap'));
+        self::assertCount(1, $row->filter('#sc-notifications-' . self::TIME . ' a[href="/en/result/' . self::TIME . '?focus=comments"]'));
     }
 
     public function testAHiddenPuzzlersFinishOpensAndOffersNothing(): void
@@ -81,6 +82,30 @@ final class NotificationRowsTest extends WebTestCase
         self::assertStringNotContainsString($name, $row->outerHtml());
         self::assertStringNotContainsString('told-too-early', $row->outerHtml());
         self::assertCount(0, $row->filter('a[data-row-link-target], .social-compact'));
+    }
+
+    /** Saved by a partner: news about the reader, never behind the line */
+    public function testATimeAddedWithTheReaderIsAmongTheNewsAboutThem(): void
+    {
+        $this->db()->executeStatement('DELETE FROM private_profile_viewer');
+        $this->notify(NotificationType::TimeAddedWithYou->value, self::TIME);
+        TestingLogin::asPlayer($this->browser, self::READER);
+        $list = $this->open();
+        $row = $list->filter('.ntf-row[data-type="TimeAddedWithYou"]');
+
+        self::assertCount(1, $row);
+        self::assertCount(0, $list->filter('.ntf-times-line'));
+        self::assertStringContainsString('John Doe added your shared result for ' . $this->puzzleNameOf(self::TIME), $row->text());
+        self::assertSame('/en/result/' . self::TIME, $row->filter('a[data-row-link-target="link"]')->attr('href'));
+
+        // Neither who hides themselves nor what is secret is told here either
+        $this->db()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        $this->db()->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)", ['time' => self::TIME]);
+        $row = $this->open()->filter('.ntf-row[data-type="TimeAddedWithYou"]');
+        self::assertStringContainsString('Hidden Puzzler added your shared result for A puzzle kept secret for now', $row->text());
+        self::assertStringNotContainsString('John Doe', $row->outerHtml());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, $row->outerHtml());
+        self::assertStringNotContainsString($this->puzzleNameOf(self::TIME), $row->outerHtml());
     }
 
     public function testAPuzzlePassedToSomebodyWithoutAnAccountKeepsTheNameTyped(): void
@@ -152,9 +177,10 @@ final class NotificationRowsTest extends WebTestCase
     public function testATypeThisReleaseDoesNotKnowIsLeftOut(): void
     {
         $this->notify('SomethingFromTheNextRelease', self::TIME);
-        $row = $this->finishRow(self::TIME);
+        $this->notify(NotificationType::TimeAddedWithYou->value, self::TIME);
+        TestingLogin::asPlayer($this->browser, self::READER);
 
-        self::assertCount(1, $row);
+        self::assertCount(1, $this->open()->filter('.ntf-row'));
     }
 
     public function testMoreRowsCostNoMoreQueries(): void
@@ -167,8 +193,8 @@ final class NotificationRowsTest extends WebTestCase
         $this->notify('SubscribedPlayerAddedTime', $times[0]);
         TestingLogin::asPlayer($this->browser, self::READER);
         // The first request of a process fills the caches
-        $this->open();
-        $this->open();
+        $this->openTimes();
+        $this->openTimes();
         $one = $this->queriesOf();
 
         foreach (array_slice($times, 1) as $time) {
@@ -176,16 +202,17 @@ final class NotificationRowsTest extends WebTestCase
         }
 
         // This one marks them read, the next only lists
-        $this->open();
-        self::assertGreaterThanOrEqual(8, $this->open()->filter('.ntf-row, .ntf-fold-row')->count());
+        $this->openTimes();
+        self::assertGreaterThanOrEqual(8, $this->openTimes()->filter('.ntf-row, .ntf-fold-row')->count());
         self::assertSame($one, $this->queriesOf());
     }
 
+    /** A followed puzzler's time, in the list behind the bell's line */
     private function finishRow(string $timeId): Crawler
     {
         $this->notify('SubscribedPlayerAddedTime', $timeId);
         TestingLogin::asPlayer($this->browser, self::READER);
-        $rows = $this->open()->filter('.ntf-row');
+        $rows = $this->openTimes()->filter('.ntf-row');
         self::assertCount(1, $rows);
         self::assertSame('finish', $rows->attr('data-notification-kind'));
 
@@ -208,6 +235,15 @@ final class NotificationRowsTest extends WebTestCase
             'INSERT INTO notification (id, player_id, type, notified_at, target_transfer_id) VALUES (:id, :player, :type, ' . TestClock::SQL_NOW . " - make_interval(mins => :minutes), :transfer)",
             ['id' => Uuid::uuid7()->toString(), 'player' => self::READER, 'type' => $type, 'minutes' => $minutesAgo, 'transfer' => LentPuzzleTransferFixture::TRANSFER_01],
         );
+    }
+
+    private function openTimes(): Crawler
+    {
+        $this->browser->enableProfiler();
+        $crawler = $this->browser->request('GET', '/en/notifications/times');
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
     }
 
     private function open(): Crawler

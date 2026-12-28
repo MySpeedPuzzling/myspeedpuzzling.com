@@ -36,7 +36,7 @@ Read from the form's own code:
 - `AddPuzzleSolvingTimeHandler` (`src/MessageHandler/AddPuzzleSolvingTimeHandler.php:160`) calls exactly that and
   adds no check of its own. The code format is `PlayerCodeFormData`'s: `[a-zA-Z0-9]{3,8}`.
 - What the partner is told by a typed result: **nothing addressed to them**. `NotifyWhenPuzzleSolved` tells
-  *followers* of the result's people (`SubscribedPlayerAddedTime`); a co-member only hears of it if they follow the
+  *followers* of the result's people (`SubscribedPlayerAddedTime`); a co-member only hears of it (`TimeAddedWithYou`) if they follow the
   tracker. A deleted group result (`DeletePuzzleSolvingTimeHandler`) tells nobody anything; it recalculates the
   members' achievements and compensates XP.
 - The picker's suggestions (`/{_locale}/my-co-puzzlers.json`, `GetCoPuzzlers`) and its search are conveniences; the

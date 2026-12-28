@@ -137,6 +137,7 @@ final readonly class NativeSnapshotPolicy
     public const array NEVER_KEPT_ROUTES = [
         // A GET that changes state: a copy shown on Back would hide that it happened
         'notifications' => 'opening it marks the notifications read; new ones must show',
+        'notifications_followed_times' => 'opening it marks the times read; new ones must show',
         'notifications_dropdown' => 'opening the bell marks the notifications read',
         'conversation_detail' => 'opening the thread marks the messages read; the chat is live',
         'conversations_list_tab' => 'the Messages list\'s tab content fetched by conversation_list_controller.js - a fragment, never a page',

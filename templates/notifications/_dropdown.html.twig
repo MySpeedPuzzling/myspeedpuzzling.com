@@ -1,7 +1,7 @@
 {#
-    The bell's dropdown, loaded at every opening (notifications_dropdown_controller.js): news about the reader first, then
-    as many finishes as fit.
-      - sections (list<NotificationListSection>), look (NotificationLook)
+    The bell's dropdown, loaded at every opening (notifications_dropdown_controller.js): news about the reader, and the line
+    for the times of the puzzlers they follow.
+      - sections (list<NotificationListSection>), look (NotificationLook), times (null|FollowedTimesLine)
       - new_since (null|DateTimeImmutable): when this opening began - `data-looked-at`, sent back as `?since=` by "Show new"
       - more_new (int), more_new_capped (bool): how much more is new than the list shows - "Show all, 14 more new"
 #}
@@ -11,7 +11,9 @@
         <data hidden data-looked-at="{{ new_since.timestamp }}" data-all="{{ more }}" data-all-url="{{ path('notifications', {since: new_since.timestamp}) }}"></data>
     {% endif %}
 
-    {% if sections is empty %}
+    {# The look goes along: the list behind the line marks the same ones as new #}
+    {% set times_url = path('notifications_followed_times', new_since is not null and times is not null and times.new > 0 ? {since: new_since.timestamp} : {}) %}
+    {% if sections is empty and times is null %}
         {{ include('_status_line.html.twig', {
             icon: 'bell',
             text: 'notifications.no_notifications'|trans,
@@ -19,7 +21,10 @@
             class: 'px-3 py-4 mb-0',
             testid: 'bell-empty',
         }, with_context = false) }}
+    {% elseif sections is empty %}
+        {{ include('_status_line.html.twig', {icon: 'bell', text: 'notifications.nothing_about_you'|trans, class: 'px-3 pt-3 mb-2', testid: 'bell-nothing-about-you'}, with_context = false) }}
+        {{ include('notifications/_times_line.html.twig', {times: times, url: times_url}, with_context = false) }}
     {% else %}
-        {{ include('notifications/_sections.html.twig', {position_offset: 0, only_about_you: false, surface: 'bell'}) }}
+        {{ include('notifications/_sections.html.twig', {position_offset: 0}) }}
     {% endif %}
 </turbo-frame>

@@ -10,14 +10,16 @@
 //   (disposeBootstrapInstance()); the sweep catches the rest - instances Bootstrap's data API made on a click (a
 //   dropdown toggle, a collapse) and controllers that never let go.
 //   A Modal's dispose() takes every Modal `resize` handler off window (EventHandler.off(window, '.bs.modal')), the live
-//   page's too - so Modals of the page that goes are disposed at turbo:before-render, before the next page's controllers
-//   make theirs. One still in a show / hide then waits for it like the rest (rare: the live page's dialog would then not
-//   re-centre on a window resize while open).
+//   page's too - so Modals of the page that goes are disposed right before Turbo replaces it (page_replaced.js), before the
+//   next page's controllers make theirs. One still in a show / hide then waits for it like the rest (rare: the live page's
+//   dialog would then not re-centre on a window resize while open).
 // - Chromium (the Android WebView) registers every <img> whose srcset / sizes or <picture> source depends on the
 //   viewport with the document's media query matcher and lets go only when the picture stops depending on it. A picture
 //   that was in the document is let go of when its page goes; one in a copy that was never shown - Turbo's copies of
 //   pages for Back - is not, so each such copy stayed for the document's life. native_page_cache.js calls
 //   releaseResponsivePictures() for every copy it drops (measured in real Chromium, docs/features/mobile-apps/performance.md).
+
+import { whenPageIsReplaced } from './page_replaced.js';
 
 // A transition of Bootstrap 5.2 ends in a callback on the instance (`_queueCallback`): one disposed before it ran meets
 // an emptied instance and throws (the apps' error beacon reported it, filter_sheet_controller.js). The longest
@@ -157,24 +159,19 @@ export function releaseResponsivePictures(root) {
 /**
  * After every Turbo render that replaced <body> (a visit, Back, a restored copy), the Bootstrap instances of the old body
  * are let go of - a little later: a controller's disconnect() and any transition of the page that went have run first.
- * Modals right before the render (see the top). A morph (the same body stays) is left alone.
+ * Modals right before the render (see the top). A morph (the same body stays) is left alone, and so is a visit that only
+ * corrects the address: its page stays too, with windows that have to open.
  */
 export function installLeftPageRelease(doc, components, setTimer = (callback, ms) => window.setTimeout(callback, ms)) {
     let outgoing = null;
     const modals = components.filter((component) => component.NAME === 'modal');
     const others = components.filter((component) => component.NAME !== 'modal');
 
-    doc.addEventListener('turbo:before-render', (event) => {
-        outgoing = doc.body;
+    whenPageIsReplaced(doc, (body, renderMethod) => {
+        outgoing = body;
 
-        if (event.detail?.renderMethod === 'morph' || modals.length === 0) {
-            return;
-        }
-
-        try {
-            releaseBootstrapInstances(outgoing, modals, setTimer);
-        } catch {
-            // Never in the way of a page load
+        if (renderMethod !== 'morph' && modals.length > 0) {
+            releaseBootstrapInstances(body, modals, setTimer);
         }
     });
 

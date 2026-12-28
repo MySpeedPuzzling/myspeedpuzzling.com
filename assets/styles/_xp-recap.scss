@@ -46,7 +46,7 @@
 
   &:is(a, button):hover,
   &:is(a, button):focus-visible {
-    background: $gray-200;
+    background: $fill;
     color: $body-color;
   }
 }
@@ -111,7 +111,7 @@
 
 .recap-row-chevron {
   flex: none;
-  color: $gray-500;
+  color: $pale;
   font-size: .875rem;
 }
 
@@ -350,7 +350,7 @@
 
 .recap-achievement-hint {
   margin: .25rem 0 0;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 
@@ -361,7 +361,7 @@
 .recap-achievements .recap-achievement-result {
   min-height: 0;
   margin: .125rem 0 0;
-  color: $gray-700;
+  color: $text;
 }
 
 .recap-achievement-link {

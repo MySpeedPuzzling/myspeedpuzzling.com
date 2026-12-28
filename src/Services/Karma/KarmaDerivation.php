@@ -25,11 +25,16 @@ namespace SpeedPuzzling\Web\Services\Karma;
  * - a moderator's decision in the time verification queue (since 2026-12-15) → the moderator: needs verification, looks
  *   fine, unmark, keep marked. A puzzle's slow threshold counts once per moderator and puzzle, an import decided
  *   by its card once per moderator. Nothing for one's own time, for what the app or SQL did, and for the internal API
+ * - boxes with several puzzles (since 2026-12-28): the first person who suggested a box a moderator confirmed, and the
+ *   moderator for confirming, editing or splitting one and for "separate boxes". One press is one karma, though it can
+ *   write two rows: the box and its picture, the answer and the duplicate report it closes. A box undone takes the
+ *   suggester's karma back, and all the undoing moderator earned on it themselves; undoing earns nothing. Nothing for
+ *   what the nightly job found
  * - outdated requests, brands, events: nothing. Admins count like everybody (Jan 2026-10-12 - including the proposals
  *   the internal API files in its reviewer's name, INTERNAL_API_REVIEWER_PLAYER_ID); the readers join the player
  *   through ELIGIBLE_PLAYER
  *
- * Columns of `karma_items`: player_id, kind (KarmaKind), at, puzzle_id (null = the puzzle is gone), puzzle_name,
+ * Columns of `karma_items`: player_id, kind (KarmaKind), at, puzzle_id (null = the puzzle is gone, or a box), puzzle_name,
  * action (PuzzleModerationAction of a decision), counted.
  */
 final class KarmaDerivation
@@ -64,6 +69,8 @@ SQL : '';
         $mergeReporterFilter = $playerFilter('q.reporter_id');
         $deciderFilter = $playerFilter('d.decided_by_id');
         $timeDeciderFilter = $playerFilter('s.decided_by_id');
+        $boxDeciderFilter = $playerFilter('l.decided_by_id');
+        $boxSuggesterFilter = $playerFilter('s.player_id');
         $creditFilter = $scoped ? 'AND c.added_by IN (:karmaPlayerIds)' : '';
 
         return <<<SQL
@@ -138,6 +145,73 @@ karma_time_decisions AS (
     WHERE TRUE {$timeDeciderFilter}
     ORDER BY s.decided_by_id, s.press, s.decided_at, s.id
 ),
+-- what a person answered about boxes with several puzzles; the whole box is in the details
+karma_box_log AS (
+    SELECT b.id, b.action, b.decided_by_id, b.decided_at,
+           b.details->>'boxId' AS box_id,
+           b.details->'newBox'->>'boxId' AS new_box_id,
+           -- "separate boxes" is about puzzles, not a box
+           COALESCE(b.details->>'name', array_to_string(ARRAY(SELECT jsonb_array_elements_text(b.details->'puzzleNames')), ', ')) AS name,
+           ARRAY(SELECT jsonb_array_elements_text(b.details->'puzzleIds')) AS puzzle_ids,
+           -- the picture sent with the box is saved right after it, in a decision of its own
+           COALESCE(b.action = 'box_edited'
+               AND b.details - 'before' - 'puzzleIds' - 'image' = (b.details->'before') - 'image'
+               AND LAG(b.decided_at) OVER (PARTITION BY b.decided_by_id, b.details->>'boxId' ORDER BY b.decided_at, b.id) >= b.decided_at - INTERVAL '30 seconds', false)
+               AS same_press
+    FROM (
+        SELECT d.id, d.action, d.decided_by_id, d.decided_at, d.details::jsonb AS details
+        FROM puzzle_moderation_decision d
+        WHERE d.action IN ('box_confirmed', 'box_edited', 'box_split', 'box_deleted', 'boxes_separate')
+          AND d.source = 'admin_ui'
+          AND d.decided_by_id IS NOT NULL
+        -- keeps the cast to one per row, not one per use above
+        OFFSET 0
+    ) b
+),
+karma_undone_boxes AS (
+    SELECT l.box_id, l.decided_by_id FROM karma_box_log l WHERE l.action = 'box_deleted'
+),
+-- the first person who suggested each confirmed box, with the decision that confirmed it (written in the same transaction;
+-- none when the box was there already and nothing about it changed)
+karma_box_suggestions AS (
+    SELECT s.player_id, s.decided_at, s.log_id, s.name
+    FROM (
+        SELECT DISTINCT ON (g.id) v.player_id, g.decided_at, l.id AS log_id, l.box_id, l.name
+        FROM puzzle_box_suggestion g
+        JOIN puzzle_box_suggestion_voice v ON v.suggestion_id = g.id
+            AND v.source IN ('player', 'duplicate_report') AND v.player_id IS NOT NULL
+        CROSS JOIN LATERAL jsonb_array_elements_text(g.puzzle_ids) suggested(puzzle_id)
+        LEFT JOIN (
+            SELECT l.id, l.action, l.decided_by_id, l.decided_at, l.box_id, l.name, unnest(l.puzzle_ids) AS puzzle_id
+            FROM karma_box_log l
+        ) l ON l.puzzle_id = suggested.puzzle_id
+            AND l.action IN ('box_confirmed', 'box_edited')
+            AND l.decided_by_id = g.decided_by_id
+            AND l.decided_at BETWEEN g.decided_at - INTERVAL '10 seconds' AND g.decided_at
+        WHERE g.status = 'one_box'
+        ORDER BY g.id, v.said_at, v.id, l.decided_at DESC NULLS LAST, l.id DESC
+    ) s
+    LEFT JOIN karma_undone_boxes undone ON undone.box_id = s.box_id
+    WHERE undone.box_id IS NULL {$boxSuggesterFilter}
+),
+-- duplicate reports closed by the answer about the box: one press, and the box is what was decided
+karma_reports_closed_by_box AS (
+    SELECT DISTINCT r.id
+    FROM (
+        SELECT d.id, d.decided_by_id, d.decided_at, reported.puzzle_id
+        FROM puzzle_moderation_decision d
+        CROSS JOIN LATERAL jsonb_array_elements_text(
+            CASE WHEN json_typeof(d.details->'reportedDuplicatePuzzleIds') = 'array' THEN (d.details->'reportedDuplicatePuzzleIds')::jsonb END
+        ) reported(puzzle_id)
+        WHERE d.action = 'merge_request_rejected' AND d.source = 'admin_ui' {$deciderFilter}
+    ) r
+    JOIN (
+        SELECT l.decided_by_id, l.decided_at, unnest(l.puzzle_ids) AS puzzle_id
+        FROM karma_box_log l
+        WHERE l.action IN ('box_confirmed', 'box_edited', 'boxes_separate')
+    ) l ON l.puzzle_id = r.puzzle_id AND l.decided_by_id = r.decided_by_id
+        AND r.decided_at BETWEEN l.decided_at AND l.decided_at + INTERVAL '10 seconds'
+),
 karma_items AS (
     SELECT * FROM karma_puzzle_items
     UNION ALL
@@ -176,6 +250,7 @@ karma_items AS (
         AND own_merge.id = d.merge_request_id AND own_merge.reporter_id = d.decided_by_id
     LEFT JOIN karma_puzzle_items own_puzzle ON d.action = 'puzzle_approved'
         AND own_puzzle.counted AND own_puzzle.puzzle_id = d.puzzle_id AND own_puzzle.player_id = d.decided_by_id
+    LEFT JOIN karma_reports_closed_by_box box_answer ON box_answer.id = d.id
     WHERE d.decided_by_id IS NOT NULL
       AND d.source = 'admin_ui'
       AND d.action IN ('change_request_approved', 'change_request_rejected', 'merge_request_approved',
@@ -183,12 +258,28 @@ karma_items AS (
       AND own_change.id IS NULL
       AND own_merge.id IS NULL
       AND own_puzzle.puzzle_id IS NULL
+      AND box_answer.id IS NULL
       {$deciderFilter}
     UNION ALL
     SELECT t.decided_by_id, 'time_decision', t.decided_at, p.id, COALESCE(p.name, t.puzzle_name), NULL, true
     FROM karma_time_decisions t
     LEFT JOIN puzzle_redirect rd ON rd.old_puzzle_id = t.puzzle_id
     LEFT JOIN puzzle p ON p.id = COALESCE(rd.survivor_puzzle_id, t.puzzle_id)
+    UNION ALL
+    -- a box is several puzzles, so its lines name the box and link no puzzle
+    SELECT s.player_id, 'box_suggestion', s.decided_at, NULL, s.name, NULL, true
+    FROM karma_box_suggestions s
+    UNION ALL
+    SELECT l.decided_by_id, 'box_decision', l.decided_at, NULL, l.name, l.action, true
+    FROM karma_box_log l
+    LEFT JOIN karma_undone_boxes undone ON undone.decided_by_id = l.decided_by_id
+        AND undone.box_id IN (l.box_id, l.new_box_id)
+    LEFT JOIN karma_box_suggestions own ON own.log_id = l.id AND own.player_id = l.decided_by_id
+    WHERE l.action <> 'box_deleted'
+      AND NOT l.same_press
+      AND undone.box_id IS NULL
+      AND own.log_id IS NULL
+      {$boxDeciderFilter}
 )
 SQL;
     }

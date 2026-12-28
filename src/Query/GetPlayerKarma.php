@@ -71,7 +71,7 @@ SELECT i.kind, i.at, i.puzzle_id, i.puzzle_name, i.action
 FROM karma_items i
 JOIN player pl ON {$eligible}
 WHERE i.player_id = :playerId
-ORDER BY i.at DESC NULLS LAST, i.kind, i.puzzle_id
+ORDER BY i.at DESC NULLS LAST, i.kind, i.puzzle_id, i.puzzle_name
 LIMIT :limit OFFSET :offset
 SQL;
 

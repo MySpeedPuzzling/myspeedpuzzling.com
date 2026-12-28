@@ -8,17 +8,21 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleBox;
 use SpeedPuzzling\Web\Entity\PuzzleBoxItem;
+use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Services\PuzzleModerationDecisionRecorder;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Writes box decisions into the decision log with the whole box in `details`, so a deleted or changed one can be put
- * together again by hand.
+ * together again by hand. What is logged is what karma counts (docs/features/karma.md), so the moderator's is recalculated
+ * here - the people who suggested the box, by the handlers that confirm and undo it.
  */
 readonly final class PuzzleBoxDecisionLog
 {
     public function __construct(
         private PuzzleModerationDecisionRecorder $recorder,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -33,6 +37,7 @@ readonly final class PuzzleBoxDecisionLog
             decidedBy: $moderator,
             details: ['puzzleIds' => $puzzleIds, ...$details],
         );
+        $this->messageBus->dispatch(RecalculateKarma::forPlayers($moderator));
     }
 
     /**

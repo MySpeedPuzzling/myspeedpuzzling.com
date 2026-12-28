@@ -53,8 +53,8 @@
                         {% if item.at is not null %}{{ result_date(item.at, null, 'compact') }}{% else %}{{ 'karma.history.undated'|trans }}{% endif %}
                     </span>
                     <span class="flex-grow-1">
-                        {% if item.kind.value == 'decision' and item.action is not null %}
-                            {{ ('karma.item.decision.' ~ item.action.value)|trans }}
+                        {% if item.kind.value in ['decision', 'box_decision'] and item.action is not null %}
+                            {{ ('karma.item.' ~ item.kind.value ~ '.' ~ item.action.value)|trans }}
                         {% else %}
                             {{ ('karma.item.' ~ item.kind.value)|trans }}
                         {% endif %}

@@ -38,6 +38,8 @@ everything is shown nothing stands there. In code: `_show_more.html.twig`, howev
   `.claude/rules/frontend.md`). A board that fetches its rows from an address puts `data-kept-rows` into what every answer brings anew
   (`LadderTable::keptRowsOf()`, the end of a frame). A page that comes back more than a screen shorter starts at the top, Home's feed
   always (`data-back-at-top`). The filters in the apps: `native_back_address.js` ([native-chrome.md](../features/mobile-apps/native-chrome.md)).
+  On Android a link to the page one just came from brings it back as it was left too. **Why:** it is the same page, and the filled
+  search field or the marked filter at its top says at once why rows are missing - a list must always show that there.
 - **After a save or a delete in a window over the list** the answer is `_refresh_in_place_stream.html.twig`: it closes the window and
   loads the page again in its place, with the opened rows, on the web and in the apps (`stay_in_place.js`; the rows are asked for with
   the header Back uses). The page starts at the top when something stands there that must be read, and on Home.

@@ -28,6 +28,14 @@ val releaseImagesUrl = (findProperty("msp.releaseImagesUrl") as String?) ?: "htt
 // no component is registered (so the user agent does not advertise it) and nothing creates a BillingClient.
 val storeBilling = ((findProperty("msp.storeBilling") as String?) ?: "true").toBoolean()
 
+// The menu under the card (SideMenu.kt), from 1.4.0; the site's switch SIDE_MENU_ANDROID decides who sees it.
+// -Pmsp.sideMenu=false builds without it: the app then does not name `side-menu` to the site and makes no sixth WebView
+val sideMenu = ((findProperty("msp.sideMenu") as String?) ?: "true").toBoolean()
+
+// The dark look (AppLook.kt, dark-mode.md), from 1.4.0; the site's switch DARK_MODE decides who sees it. -Pmsp.darkLook=false
+// builds without it: the app then does not name `appearance` to the site, so no page turns dark, and it stays light
+val darkLook = ((findProperty("msp.darkLook") as String?) ?: "true").toBoolean()
+
 // Crash reporting (docs/features/mobile-apps/crash-reporting.md). A DSN only lets a build send events (it is inside
 // every binary, not a secret): release builds carry the android project's key, debug builds none - they send nothing.
 // -Pmsp.sentryDsn=<dsn> points any build at a DSN for a test (empty: a release build that sends nothing).
@@ -83,6 +91,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         firebaseResources.forEach { (name, value) -> resValue("string", name, value) }
         buildConfigField("boolean", "STORE_BILLING", "$storeBilling")
+        buildConfigField("boolean", "SIDE_MENU", "$sideMenu")
+        buildConfigField("boolean", "DARK_LOOK", "$darkLook")
         buildConfigField("boolean", "SENTRY_TEST_HOOKS", "$sentryTestHooks")
     }
 
@@ -149,7 +159,11 @@ android {
     }
 
     sourceSets {
-        named("main") { java { srcDirs("src/main/kotlin") } }
+        named("main") {
+            java { srcDirs("src/main/kotlin") }
+            // The dark start picture: chosen by the phone's own look, so only a build with the dark look may carry it
+            if (darkLook) res { srcDirs("src/main/res", "src/darkLook/res") }
+        }
         named("test") { java { srcDirs("src/test/kotlin") } }
         named("androidTest") { java { srcDirs("src/androidTest/kotlin") } }
     }

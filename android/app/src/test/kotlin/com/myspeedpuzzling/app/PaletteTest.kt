@@ -12,8 +12,8 @@ class PaletteTest {
     fun theLightColoursAreTheOnesThePlayersKnow() {
         assertEquals(
             mapOf(
-                "mspPage" to "FFFFFF", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
-                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
+                "mspPage" to "FFFFFF", "mspMenuGround" to "F3F5F9", "mspDimming" to "2B3445", "mspInk" to "2B3445", "mspQuiet" to "7D879C", "mspLine" to "E3E9EF",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "C7393B", "mspBarTint" to "FE696A", "mspBarIcon" to "4B566B",
                 "mspBarLift" to "F3F5F9", "mspBadge" to "FE696A", "mspTabIdle" to "4B566B", "mspTabSelected" to "E5484D",
                 "mspTabSelectedName" to "2B3445", "mspTabTile" to "FFE1E1", "mspTabRipple" to "1F2B3445",
                 "mspSearchField" to "F0F2F5", "mspSearchHint" to "7D879C",
@@ -26,8 +26,8 @@ class PaletteTest {
     fun theDarkColoursAreTheDesigns() {
         assertEquals(
             mapOf(
-                "mspPage" to "0F1526", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
-                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
+                "mspPage" to "0F1526", "mspMenuGround" to "0B1020", "mspDimming" to "000000", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspCoralWords" to "FF8A8B", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
                 "mspBarLift" to "1C243A", "mspBadge" to "FE696A", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "EE5253",
                 "mspTabSelectedName" to "EEF1F8", "mspTabTile" to "472A3B", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",
                 "mspSearchHint" to "ABB5CA",
@@ -43,6 +43,15 @@ class PaletteTest {
         assertEquals(names, light().keys)
         assertEquals(names, dark().keys)
     }
+
+    /** EmptyPage knows the dark ground by its number */
+    @Test
+    fun theEmptyPageCheckKnowsTheDarkGround() =
+        assertEquals(dark().getValue("mspPage"), "%06X".format(EmptyPage.DARK_GROUND and 0xFFFFFF))
+
+    /** The app can turn dark, and says so to the site; whether a page does is the site's switch (LookTest: silent = light) */
+    @Test
+    fun theDarkLookIsInThisBuild() = org.junit.Assert.assertTrue(BuildConfig.DARK_LOOK)
 
     /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */
     @Test

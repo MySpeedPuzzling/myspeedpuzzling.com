@@ -63,6 +63,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("sheet-windows", ::SheetWindowsCapability), // = SheetWindowsCapability.NAME
             // Back asks before typed text is lost (LeaveGuardComponent.kt, native-chrome.md "Back over unsaved text")
             BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
+            // The verb on the button of a question of the page (QuestionButton.kt, native-chrome.md)
+            BridgeComponentFactory("question-button", ::QuestionButtonComponent), // = QuestionButtonComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
             BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME
@@ -88,6 +90,14 @@ class MspApplication : Application() {
         if (BuildConfig.STORE_BILLING) {
             components += BridgeComponentFactory("store-subscription", ::StoreSubscriptionComponent) // = StoreBillingContract.COMPONENT_NAME
         }
+        // The dark look (AppLook.kt), off until the walk is done: its name makes the site dark
+        if (BuildConfig.DARK_LOOK) {
+            components += BridgeComponentFactory(AppearanceComponent.NAME, ::AppearanceComponent)
+        }
+        // The menu under the card (SideMenu.kt), off until Jan has said yes to it on his own phone
+        if (BuildConfig.SIDE_MENU) {
+            components += BridgeComponentFactory(SideMenu.NAME, ::SideMenuCapability)
+        }
         // Push notifications only with a Firebase config in the build (google-services.json) - else no push is offered
         if (PushNotifications.isAvailable(this)) {
             components += BridgeComponentFactory("push", ::PushComponent)
@@ -99,7 +109,9 @@ class MspApplication : Application() {
         // crashing Hotwire (#707)
         Hotwire.registerRouteDecisionHandlers(
             RouteWhenReadyDecisionHandler(
-                listOf(
+                listOfNotNull(
+                    // First: whatever the menu's page wants opens on the tab in front (SideMenu.kt)
+                    if (BuildConfig.SIDE_MENU) SideMenuRouteDecisionHandler() else null,
                     SystemBrowserRouteDecisionHandler(),
                     TabLinksRouteDecisionHandler(),
                     AddFlowRouteDecisionHandler(),

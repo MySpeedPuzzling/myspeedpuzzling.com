@@ -173,10 +173,10 @@ Open points:
 - **A tab bar shared by all tabs** takes the look of the page in front. A light event page over a dark tab changes it for as long
   as it is in front.
 - **Which addresses get `look: "light"`:** the routes of `Services\OnlineEventPages` (#1906), the one place that also sets the body
-  class `links-as-before`, and the small layouts named above. As whole-path patterns (`NativePathConfiguration::exactPatternsFor()`):
-  `patternsFor()` matches by the fixed beginning, so the printed labels of a collection (`/en/collection/{id}/labels`) would keep
-  every page of a collection light, the printed puzzle plan every page of managing a league, and the same with the display
-  editor. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
+  class `links-as-before`, there also the Results desk and the participants sheet (`routesStayingLight()`: light, without that
+  class), and the small layouts named above. As whole-path patterns (`NativePathConfiguration::exactPatternsFor()`):
+  `patternsFor()` matches by the fixed beginning, and `series_online_timing` begins with `/en/series`, so every series page
+  would stay light. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
   studio, start and stop of the organisers' round stopwatch, `competitor_pages_live_results`
 
 ## What the trial showed

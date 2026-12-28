@@ -72,7 +72,7 @@
     <div class="footer-brand">
         <a class="footer-logo" href="{{ path('homepage') }}">
             {# The e-mail logo: its white halo keeps the outline visible on the dark background #}
-            <img src="{{ asset('img/email-logo.png') }}" alt="" width="40" height="36" loading="lazy">
+            {% set site_logo %}<img src="{{ asset('img/email-logo.png') }}" alt="" width="40" height="36" loading="lazy">{% endset %}{{ include('_logo_by_look.html.twig', {img: site_logo}, with_context = false) }}
             MySpeedPuzzling
         </a>
         <p class="footer-tagline">{{ 'footer.tagline'|trans }}</p>
@@ -183,6 +183,11 @@
                 {{ current_language }}
             </button>
             {{ include('_language_menu.html.twig') }}
+            {%- if appearance_link_at_foot() %}
+
+            <a class="footer-language-toggle footer-appearance" href="{{ path('settings_appearance') }}" rel="nofollow"><i class="bi bi-circle-half" aria-hidden="true"></i>{{ 'appearance.title'|trans }}</a>
+            {%- endif %}
+
         </div>
 
         {% if logged_user.profile is not null and not logged_user.profile.newsletterEnabled %}

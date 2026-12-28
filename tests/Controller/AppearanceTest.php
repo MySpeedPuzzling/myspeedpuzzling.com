@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
@@ -21,6 +26,8 @@ use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
  */
 final class AppearanceTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string APP = 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [appearance button search top-bar]';
 
     private const string FOLLOWS_THE_DEVICE = '(prefers-color-scheme: dark)';
@@ -34,6 +41,7 @@ final class AppearanceTest extends WebTestCase
 
     protected function tearDown(): void
     {
+        $this->restoreFeatureFlagEnv();
         parent::tearDown();
 
         if ($this->previousEnv === null) {
@@ -58,6 +66,22 @@ final class AppearanceTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    #[TestWith(['nobody', false])]
+    #[TestWith(['admins', false])]
+    #[TestWith(['everybody', true])]
+    public function testThePrivacyPolicyNamesTheCookieOnceEverybodyCanChoose(string $darkMode, bool $isNamed): void
+    {
+        $this->overrideFeatureFlagEnv('LEGAL_TEXTS_V2', true);
+        $browser = $this->browser($darkMode);
+        $browser->request('GET', '/en/privacy-policy');
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('msp_live_player', $html);
+        self::assertSame($isNamed, str_contains($html, 'msp_look'));
+        self::assertStringNotContainsString('[[', $html);
+    }
+
     public function testOpenAPageFollowsTheChoice(): void
     {
         $browser = $this->browser('everybody');
@@ -76,14 +100,77 @@ final class AppearanceTest extends WebTestCase
         self::assertSelectorExists('link[href="/build/dark.test.css"]');
     }
 
+    /**
+     * Pages with a head of their own (DarkLookLayoutsTest): a guest gets the look too, and the colours before the sheet
+     */
+    #[TestWith(['/native/auth/callback', true])]
+    #[TestWith(['/-/reset', false])]
+    #[TestWith(['/native/browser/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', false])]
+    public function testAPageWithItsOwnHeadTurnsToo(string $page, bool $hasSheet): void
+    {
+        $browser = $this->browser('everybody');
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+            $crawler = $browser->request('GET', $page);
+            $expected = $media === null ? [] : [$media];
+
+            self::assertCount(1, $crawler->filter('h1'), $page);
+            self::assertSame($expected, $crawler->filter('head style[media]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('link[href="/build/dark.test.css"]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']), $look);
+        }
+    }
+
+    /**
+     * Our drawings have a white ground: a page that turns gets the file without it (docs/design-system/dark-drawings)
+     */
+    public function testTheDrawingsTurnWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        $public = dirname(__DIR__, 2) . '/public';
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+
+            foreach (['/' => 5, '/_error/403' => 1, '/_error/404' => 1, '/_error/500' => 1] as $page => $drawings) {
+                $sources = $browser->request('GET', $page)->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+                self::assertSame($media === null ? [] : array_fill(0, $drawings, $media), $sources->extract(['media']), "$page, $look");
+
+                foreach ($sources->each(static fn (Crawler $source): string => (string) $source->attr('srcset')) as $file) {
+                    self::assertFileExists($public . $file);
+                }
+            }
+        }
+
+        // The apps' pages for a guest: Add and Me
+        foreach (['/native/en/sign-in/add', '/native/en/sign-in/profile', '/native/en/sign-in-required'] as $page) {
+            $sources = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::APP])->filter('main picture > source[srcset$="-dark.webp"]:first-child');
+
+            self::assertSame([self::FOLLOWS_THE_DEVICE], $sources->extract(['media']), $page);
+        }
+    }
+
     public function testThePagesOfOnlineEventsAndTheAdminStayLight(): void
     {
         $browser = $this->browser('everybody');
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
 
-        foreach (['/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, '/admin/imports'] as $page) {
+        // The Results desk and the participants sheet are light too, but with the site's own links
+        $areAsBefore = [
+            '/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO => true,
+            '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A => false,
+            '/en/participants-sheet/' . CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024 => false,
+            '/admin/imports' => false,
+        ];
+
+        foreach ($areAsBefore as $page => $isAsBefore) {
             $this->assertCarries($browser, $page, '', null);
+            // The link would seem to do nothing here
+            self::assertCount(0, $browser->getCrawler()->filter('.footer-appearance, [data-controller="dark-notice"]'), $page);
+            self::assertCount($isAsBefore ? 1 : 0, $browser->getCrawler()->filter('body.links-as-before'), $page);
             // ... and the app keeps the choice for the next page
             $this->assertCarries($browser, $page, self::APP, null);
             self::assertSame('light', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
@@ -125,6 +212,26 @@ final class AppearanceTest extends WebTestCase
         $this->assertCarries($browser, '/en/faq', '', $media);
     }
 
+    /**
+     * A league's page colours the viewer's row in a <style> of its own, so its dark colour is typed there once more
+     */
+    public function testTheViewersRowInALeagueTurnsWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+
+        $crawler = $browser->request('GET', $page);
+        $styles = $crawler->filter('[data-league-mine], [data-league-mine] + style');
+        self::assertSame(['', self::FOLLOWS_THE_DEVICE], $styles->extract(['media']));
+
+        preg_match('~^\$primary-tint:\s+(#[0-9a-f]{6});~m', (string) file_get_contents(__DIR__ . '/../../assets/styles/dark.scss'), $tint);
+        self::assertStringContainsString('{background-color:' . ($tint[1] ?? '?') . '!important}', $styles->last()->text());
+
+        $browser->getCookieJar()->set(new Cookie('msp_look', 'light'));
+        self::assertCount(0, $browser->request('GET', $page)->filter('[data-league-mine] + style'));
+    }
+
     public function testTheChoiceIsOneWordForAYearAndGoesNowhereElse(): void
     {
         $browser = $this->browser('everybody');
@@ -142,6 +249,105 @@ final class AppearanceTest extends WebTestCase
         $browser->request('POST', '/choose-appearance', ['look' => 'pink']);
         self::assertResponseRedirects('/', Response::HTTP_SEE_OTHER);
         self::assertSame([], $browser->getResponse()->headers->getCookies());
+    }
+
+    /**
+     * Whoever may not have it finds no trace of the page Appearance
+     */
+    #[TestWith(['nobody', PlayerFixture::PLAYER_ADMIN, false])]
+    #[TestWith(['admins', null, false])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, false])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, true])]
+    #[TestWith(['everybody', PlayerFixture::PLAYER_REGULAR, true])]
+    #[TestWith(['everybody', null, true])]
+    public function testThePageAppearanceAndTheWaysToItAreForWhoeverMayChoose(string $darkMode, null|string $playerId, bool $isOffered): void
+    {
+        $browser = $this->browser($darkMode);
+
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($browser, $playerId);
+        }
+
+        $ways = [
+            ['/en/faq', '', '.footer-appearance'],
+            ['/en/faq', '', '[data-controller="dark-notice"]'],
+            ['/en/faq', self::APP, '[data-controller="dark-notice"]'],
+            ['/native/en/side-menu', self::APP, '[data-testid="side-menu-appearance"] a[href="/en/appearance"]'],
+            ['/native/en/menu', self::APP, '[data-testid="native-more-appearance"] a[href="/en/appearance"]'],
+        ];
+
+        if ($playerId !== null) {
+            $ways[] = ['/en/settings', '', '[data-testid="settings-open-appearance"]'];
+            $ways[] = ['/en/settings/privacy', '', '[data-testid="settings-nav"] a[href="/en/appearance"]'];
+        }
+
+        foreach ($ways as [$page, $userAgent, $way]) {
+            $crawler = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful($page);
+            self::assertCount($isOffered ? 1 : 0, $crawler->filter($way), $page . ' ' . $way);
+        }
+
+        $browser->request('GET', '/en/appearance', server: ['HTTP_USER_AGENT' => '']);
+        self::assertResponseStatusCodeSame($isOffered ? 200 : 404);
+    }
+
+    public function testAGuestChoosesOnThePageAppearance(): void
+    {
+        $browser = $this->browser('everybody');
+        $crawler = $browser->request('GET', '/en/appearance');
+
+        // No list of settings beside it and no way back to it: a guest has none. And nothing to tell on this page
+        self::assertCount(0, $crawler->filter('.settings-nav, .settings-back, [data-controller="dark-notice"]'));
+        self::assertSelectorTextContains('.ns-footer', 'Only in this browser.');
+        self::assertSelectorExists('meta[name="robots"][content*="noindex"]');
+        self::assertSame('replace', $crawler->filter('[data-testid="look-choice"]')->attr('data-turbo-action'));
+
+        foreach (['auto', 'dark', 'light', 'auto'] as $look) {
+            self::assertSame([$look], $crawler->filter('[aria-pressed="true"]')->extract(['value']));
+            $next = ['auto' => 'dark', 'dark' => 'light', 'light' => 'auto'][$look];
+            $browser->submit($crawler->filter('button[value="' . $next . '"]')->form());
+            self::assertResponseRedirects('/en/appearance', Response::HTTP_SEE_OTHER);
+            $crawler = $browser->followRedirect();
+        }
+
+        self::assertFalse($browser->getRequest()->hasSession() && $browser->getRequest()->getSession()->isStarted(), 'a guest gets no session for a colour');
+    }
+
+    public function testTheMessageOfTheFirstDarkPageIsForWhoeverHasNotChosen(): void
+    {
+        $browser = $this->browser('everybody');
+        $crawler = $browser->request('GET', '/en/faq');
+        $message = $crawler->filter('[data-controller="dark-notice"]')->html();
+
+        foreach (['Dark now follows your phone.', 'Dark now follows your device.', 'href="/en/appearance"', 'Change'] as $part) {
+            self::assertStringContainsString($part, $message);
+        }
+
+        // Sign-in is a sheet in the apps: the message belongs to the page in front
+        self::assertCount(0, $browser->request('GET', '/en/login', server: ['HTTP_USER_AGENT' => self::APP])->filter('[data-controller="dark-notice"]'));
+
+        foreach (['auto', 'light', 'dark'] as $look) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+
+            foreach (['', self::APP] as $userAgent) {
+                self::assertCount(0, $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent])->filter('[data-controller="dark-notice"]'), $look);
+            }
+        }
+    }
+
+    public function testThePageAppearanceSpeaksEveryLanguage(): void
+    {
+        $browser = $this->browser('everybody');
+        $router = self::getContainer()->get(RouterInterface::class);
+
+        foreach (['cs', 'en', 'es', 'ja', 'fr', 'de'] as $locale) {
+            foreach (['', self::APP] as $userAgent) {
+                $crawler = $browser->request('GET', $router->generate('settings_appearance', ['_locale' => $locale]), server: ['HTTP_USER_AGENT' => $userAgent]);
+                self::assertResponseIsSuccessful($locale);
+                self::assertCount(3, $crawler->filter('.look-choice'));
+                self::assertStringNotContainsString('appearance.', $crawler->filter('.ns')->text(), $locale);
+            }
+        }
     }
 
     private function browser(string $darkMode): KernelBrowser
@@ -185,6 +391,10 @@ final class AppearanceTest extends WebTestCase
             'all' => ['dark'],
             default => ['light dark'],
         }, $crawler->filter('meta[name="color-scheme"]')->extract(['content']), $says);
+
+        // The logo with its pale edge turns with the sheet: twice in the header, once in the footer - an app has neither
+        $logos = $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']);
+        self::assertSame($media === null || $userAgent === self::APP ? [] : [$media, $media, $media], $logos, $says);
 
         if ($media === null) {
             self::assertFalse($dark, $says);

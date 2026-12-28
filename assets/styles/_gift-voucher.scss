@@ -61,7 +61,6 @@ $gift-coral-ink: $primary-ink;
 
   &:has(input:checked) {
     @include line-chosen;
-    background: lighten($primary, 30%);
   }
 
   &:has(input:focus-visible) {

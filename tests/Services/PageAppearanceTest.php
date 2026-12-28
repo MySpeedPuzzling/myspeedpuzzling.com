@@ -42,6 +42,9 @@ final class PageAppearanceTest extends KernelTestCase
     #[TestWith([self::APP, 'online_control_room', null, PageLook::Light])]
     // In the apps the shell turns the page, whatever was chosen - in an app that can
     #[TestWith([self::APP, 'homepage', 'light', PageLook::Automatic])]
+    // Light with the site's own links, until the events of February 2027 are over
+    #[TestWith([self::BROWSER, 'results_desk', 'dark', PageLook::Light])]
+    #[TestWith([self::BROWSER, 'participants_sheet', 'dark', PageLook::Light])]
     #[TestWith([self::APP, 'homepage', 'dark', PageLook::Automatic])]
     #[TestWith([self::APP_BEFORE, 'homepage', 'dark', PageLook::Light])]
     public function testTheLook(string $userAgent, null|string $route, null|string $cookie, PageLook $look): void

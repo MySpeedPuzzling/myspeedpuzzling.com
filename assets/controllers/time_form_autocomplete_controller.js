@@ -6,6 +6,7 @@ import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut } from '../first_wrong_field.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
+import { onlySameName } from '../tom_select_punctuation.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -383,7 +384,8 @@ export default class extends Controller {
         // A typed name that is an existing brand selects it instead of creating a new one. Compared with
         // the plain brand `name` - never `text`, which is the option's HTML incl. the logo and "(123)",
         // where "Pussel" was found inside "Sverigepussel". An exact name wins; otherwise the only
-        // brand whose name starts with the text ("ravensbur" → Ravensburger); otherwise a new brand.
+        // brand of that name but for its punctuation ("D.Toys" → D-Toys, the add form only), then the only one whose name starts with the text
+        // ("ravensbur" → Ravensburger); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
             // The list is still on its way: the typed brand is created at once, as a new brand always was. Once the
@@ -441,6 +443,7 @@ export default class extends Controller {
 
         let exactMatch = null;
         const prefixMatches = [];
+        const names = [];
 
         for (const [value, optionData] of Object.entries(tom.options)) {
             // Options created from typed text carry no `name`
@@ -449,6 +452,7 @@ export default class extends Controller {
             }
 
             const name = this.normalizeBrandName(optionData.name);
+            names.push([value, name]);
 
             if (name === typed) {
                 exactMatch = value;
@@ -458,6 +462,10 @@ export default class extends Controller {
             if (name.startsWith(typed)) {
                 prefixMatches.push(value);
             }
+        }
+
+        if (exactMatch === null && this.brandTarget.dataset.takesSameBrand === 'true') {
+            exactMatch = onlySameName(typed, names);
         }
 
         return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);

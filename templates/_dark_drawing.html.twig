@@ -1,0 +1,5 @@
+{#- The dark file of one of our drawings, as the first <source> of its <picture>: chosen by the same `media` as the dark sheet
+    (dark_sheet_media()), so they turn together. A page that is always light gets nothing.
+    Variable: drawing, the file without its ending ('img/homepage/community'). docs/design-system/dark-drawings/cut.py makes the file. -#}
+{%- set media = dark_sheet_media() -%}
+{%- if media is not null -%}<source srcset="{{ asset(drawing ~ '-dark.webp') }}" type="image/webp" media="{{ media }}">{%- endif -%}

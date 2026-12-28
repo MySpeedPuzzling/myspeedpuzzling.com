@@ -5,7 +5,7 @@
         <title>Authorize {{ client.name }} | MySpeedPuzzling</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
-        {{ encore_entry_link_tags('app') }}
+        {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint'}) }}{{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
         {{ encore_entry_script_tags('app') }}
     </head>
     <body class="d-flex align-items-center min-vh-100">
@@ -13,7 +13,7 @@
             <div class="row justify-content-center">
                 <div class="col-md-7 col-lg-5">
                     <div class="text-center mb-4">
-                        <img width="64" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">
+                        {% set site_logo %}<img width="64" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling">{% endset %}{{ include('_logo_by_look.html.twig', {img: site_logo}, with_context = false) }}
                     </div>
 
                     <div class="card">

@@ -6,9 +6,10 @@
 // Family colours (the progression drafts): progress = indigo, achievements = amber, competition = coral,
 // community = teal. The skill tier keeps the rank colours (--rank-*).
 $progress-indigo: $accent;
-$progress-amber-soft: #fbf1df;
-$progress-amber-text: #8a5a12;
 $progress-gold: #ffd700;
+$progress-role: #3d3fa8 !default;
+$progress-role-bg: #eceefe !default;
+$progress-chevron: $text !default;
 
 // The ring: an arc toward the next level on the band's own lighter track, drawn on a masked pseudo-element OUTSIDE the
 // avatar, so the avatar keeps its size and the page its layout. The colours are the level band's (components/_xp.scss
@@ -102,8 +103,8 @@ a.xp-avatar-ring:focus-visible {
             margin: 0 !important;
             border: 0;
             border-radius: 50%;
-            background: $card url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234b566b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
-            box-shadow: 0 0 0 1px rgba(43, 52, 69, .12), 0 1px 3px rgba(43, 52, 69, .25);
+            background: $card escape-svg(url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='#{$progress-chevron}' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/></svg>")) center / 11px 11px no-repeat;
+            box-shadow: 0 0 0 1px rgba($veil, .12), 0 1px 3px rgba($shadow-tone, .25);
             content: '';
         }
     }
@@ -128,15 +129,15 @@ a.xp-avatar-ring:focus-visible {
 
 // The badge of honour (docs/features/community-moderators.md): a moderator or a member of the MySpeedPuzzling team.
 // On the small line under the profile's tabs, in a soft pill so it reads as something given, not something bought.
-// #3d3fa8 on #eceefe = 7.6:1
+// 7.6:1, in the dark 6:1
 .player-head-role {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
     padding: .0625rem .5rem;
     border-radius: 999px;
-    background: #eceefe;
-    color: #3d3fa8;
+    background: $progress-role-bg;
+    color: $progress-role;
     font-weight: 600;
     white-space: nowrap;
 
@@ -185,8 +186,8 @@ a.xp-avatar-ring:focus-visible {
         height: 44px;
         margin-left: -12px;
         border-radius: 8px;
-        background: $card url('../img/last-piece-reveal-tray.svg') center / 100% 100% no-repeat;
-        box-shadow: 0 1px 3px rgba(43, 52, 69, .14);
+        background: $card url('../img/#{$reveal-tray}') center / 100% 100% no-repeat;
+        box-shadow: 0 1px 3px rgba($shadow-tone, .14);
         transform: rotate(-6deg);
 
         &:nth-child(2) {

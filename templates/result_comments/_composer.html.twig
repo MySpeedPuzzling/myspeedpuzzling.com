@@ -2,7 +2,8 @@
     Writing a comment, in place on every platform (docs/features/home-feed/phase-4-comments.md D-one-surface): in-flow -
     the last element of the thread, never position: fixed. Return is a new line; Ctrl/Cmd+Enter posts on desktop. Reply
     sets the "Replying to …" chip (UI only - never part of the text, D-at-name). Turbo submits it with the stream Accept:
-    the answer re-renders the thread (the comment appears, the field is cleared); without JS a 303 back.
+    the answer re-renders the thread (the comment appears, the field is cleared); without JS a 303 back. Words not sent yet
+    stay on the device (kept_words_controller.js), with the comment they answer.
     Inputs: time_id, error (null|string), text (string), parent_id (null|string), parent_name (null|string: the chip's
     name after a refused reply - the reply's top-level comment's author)
 #}
@@ -33,7 +34,8 @@
               placeholder="{{ 'result_comments.placeholder'|trans }}"
               aria-describedby="rc-counter-{{ tid }}{{ error is not null ? ' rc-error-' ~ tid }}"
               data-result-comments-target="field"
-              data-action="input->result-comments#input keydown->result-comments#keydown">{{ text|default('') }}</textarea>
+              data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="result-{{ tid }}" data-kept-words-also-value="[&quot;parent&quot;]"
+              data-action="input->result-comments#input keydown->result-comments#keydown kept-words:back->result-comments#wordsBack">{{ text|default('') }}</textarea>
         <button type="submit" class="btn btn-primary rc-post" data-result-comments-target="submit" aria-label="{{ 'result_comments.post'|trans }}" title="{{ 'result_comments.post'|trans }}"{% if text|default('')|trim == '' %} disabled{% endif %}><i class="bi bi-send" aria-hidden="true"></i></button>
     </div>
     {% if is_notice %}

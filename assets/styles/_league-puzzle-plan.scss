@@ -23,7 +23,8 @@ $lpp-tints: (
     10: (#dfe3f8, #3b479d),
     11: (#e7e2dc, #5d4c3b),
     12: (#d9eef9, #14607f),
-);
+) !default;
+$lpp-gap: #9a6200 !default;
 
 @each $number, $pair in $lpp-tints {
     .lpp-tint-#{$number} {
@@ -106,7 +107,7 @@ $lpp-tints: (
 }
 
 .lpp-status--gap .lpp-status-icon {
-    color: #9a6200;
+    color: $lpp-gap;
 }
 
 .lpp-status--conflict .lpp-status-icon {
@@ -564,7 +565,7 @@ button.lpp-chip {
     &.is-over {
         padding: .0625rem .375rem;
         border-radius: 1rem;
-        background: $lpp-danger;
+        background: $danger-ground;
         color: $white;
         font-weight: 600;
     }

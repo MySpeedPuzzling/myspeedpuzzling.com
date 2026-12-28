@@ -1,4 +1,5 @@
-{% extends 'base.html.twig' %}
+{# In the apps a sign-up opens it in a window (_registration_terms.html.twig) #}
+{% extends app.request.headers.get('Turbo-Frame') == 'modal-frame' ? '_legal_window.html.twig' : 'base.html.twig' %}
 
 {% block title %}{{ 'data_deletion.meta.title'|trans }}{% endblock %}
 {# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}

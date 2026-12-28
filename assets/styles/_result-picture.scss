@@ -1,8 +1,11 @@
 // The picture editor (templates/result_picture/editor.html.twig, docs/features/result-picture.md): over the whole screen,
 // under the toasts. The picture takes whatever height the controls leave, so nothing on the page scrolls
 
+$rpe-stage: $gray-300 !default; // round the picture
+$rpe-tick-edge: $text-soft !default; // on its white disc, so dark in every look
+
 .rpe {
-    background: $card;
+    background: $page;
     color: $ink;
     display: flex;
     flex-direction: column;
@@ -107,7 +110,7 @@
 }
 
 .rpe-stage {
-    background: $track;
+    background: $rpe-stage;
     display: grid;
     flex: 1;
     min-height: 0;
@@ -441,8 +444,8 @@
     }
 
     &__mark {
-        background: rgba($white, .92);
-        border: 2px solid $text-soft;
+        background: rgba($stays-white, .92);
+        border: 2px solid $rpe-tick-edge;
         border-radius: 50%;
         box-shadow: 0 0 0 1.5px $behind;
         display: grid;
@@ -461,8 +464,8 @@
     }
 
     &[aria-pressed="true"] &__mark {
-        background: $primary-ink;
-        border-color: $primary-ink;
+        background: $primary-ground;
+        border-color: $primary-ground;
 
         &::after {
             content: "";
@@ -480,7 +483,7 @@
         width: 1.125rem;
 
         &::after {
-            border-color: $success-ink;
+            border-color: $success-ground;
             content: "";
             height: .5rem;
             width: .25rem;
@@ -515,7 +518,7 @@
 .rpe-tone {
     border: 0;
     border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba($shadow-tone, .22) inset;
+    box-shadow: 0 0 0 1px rgba($veil, .22) inset;
     flex: none;
     height: 2rem;
     padding: 0;
@@ -647,8 +650,8 @@
         width: 16px;
 
         [aria-pressed="true"] > & {
-            background: $primary-ink;
-            border-color: $primary-ink;
+            background: $primary-ground;
+            border-color: $primary-ground;
 
             &::after {
                 border: solid $white;
@@ -998,7 +1001,7 @@ body:has(.rpe) .toast-container {
     }
 
     .rpe-tones {
-        background: $card;
+        background: $page;
         // Always at hand under the many styles
         bottom: -1rem;
         box-shadow: 0 -1px 0 $line;

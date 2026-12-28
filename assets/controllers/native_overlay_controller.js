@@ -8,7 +8,7 @@ import { SHOWN_VIEWER, releaseStaleViewerLock } from '../viewer_lock.js';
 // What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh); the
 // global search is a class on <body>. Dropdowns count only when Bootstrap opened them (shown.bs.dropdown) - a menu a
 // template renders with `show` is part of the page, not something Back closes.
-const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open], .players-card-layer:not([hidden])';
+const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open], .players-card-layer:not([hidden], .is-leaving)';
 // The photo viewer (lightGallery, photo_viewer_controller.js) is open while <html> carries `lg-on` (set on open, taken
 // off the moment it starts closing)
 const VIEWER_OPEN_CLASS = 'lg-on';
@@ -143,7 +143,7 @@ export default class extends BridgeComponent {
         }
 
         // The player card, under a modal it opened itself
-        const card = document.querySelector('.players-card-layer:not([hidden])');
+        const card = document.querySelector('.players-card-layer:not([hidden], .is-leaving)');
         if (card) {
             card.querySelector('[data-players-card-close]').click();
             return true;

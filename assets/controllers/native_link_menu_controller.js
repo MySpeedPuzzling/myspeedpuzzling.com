@@ -64,9 +64,9 @@ export default class extends BridgeComponent {
         });
     }
 
-    // The visit a tap makes - but a tap on a player opens their card (players_card_controller.js), and Open means the page
+    // The visit a tap makes - but a tap on a player or a puzzle opens a card (players_card_controller.js), and Open means the page
     _open(link) {
-        if (link.closest('[data-player-card]') !== null) {
+        if (link.closest('[data-player-card], [data-opens-puzzle-card]') !== null) {
             visit(link.href);
         } else {
             link.click();

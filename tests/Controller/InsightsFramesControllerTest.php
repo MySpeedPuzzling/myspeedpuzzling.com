@@ -180,8 +180,8 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertCount(0, $pairs->filter('[data-testid="insights-together-teams"]'), 'pairs and teams are never mixed');
         self::assertStringContainsString(self::PAIR_NAME, $together->text());
         self::assertStringContainsString('8 results together', $together->text());
-        // The estimate cards' format ("≈ 35min for you two"), never a stopwatch time
-        self::assertMatchesRegularExpression('/≈ (\d+h ?)?(\d+min)? for \d+ pieces/', $together->filter('[data-testid="insights-together-paces"]')->text());
+        // The estimate cards' format ("≈ 35 min for you two"), never a stopwatch time
+        self::assertMatchesRegularExpression('/≈ (\d+\x{A0}h\x{A0}?)?(\d+\x{A0}min)? for \d+ pieces/u', $together->filter('[data-testid="insights-together-paces"]')->text());
         self::assertDoesNotMatchRegularExpression('/\d+:\d{2}/', $together->filter('[data-testid="insights-together-paces"]')->text());
         self::assertNotSame('', trim($together->filter('[data-testid="insights-together-verdict"]')->text()));
         self::assertStringContainsString('pairs +', $pairs->filter('[data-testid="insights-together-note"]')->text(), 'the coordination factor of the sizes listed');

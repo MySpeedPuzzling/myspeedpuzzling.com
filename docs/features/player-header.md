@@ -51,6 +51,7 @@ One row and the tabs right under it, the same on every page of a player and at e
 | The row | 52 px high: picture 44 (52 with its ring), 14 px, name over the code, ⋯ 44 (Android 48). Name 18 px, code 13 px; from 992 px 22 and 14 |
 | The tabs | 4 px under the row, from 992 px 8 px. They stand at the same height for everybody and on every page, so nothing moves when one goes from tab to tab |
 | A long name | on a phone two smaller lines, as high as the one (`PlayerHeader::$nameLength` counts the letters: from 768 px there is always room). It breaks at the same place on every page: where the round button is missing, its room stays free. What is longer still ends with "…" and is whole in the `title` |
+| Large letters | the name keeps its size and takes up to three lines, the code its whole height. Below 360 px the code grows to 21 px at most: six wide letters (`#MWXKWM`) are whole beside two buttons |
 | Member | below 380 px the gem alone, the word for a screen reader |
 | Stays | the level ring (a link to the level, its number for a screen reader: `XpRing` `variant="slim"`), the flag, Member, the H1 where the page has none |
 | Only on the profile | the owner's Share, Follow on a phone, the line under the tabs. Own organizations and "Private profile" are in "About you" (`player_profile/_about_you.html.twig`) |

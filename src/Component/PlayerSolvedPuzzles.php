@@ -8,13 +8,14 @@ use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetCollectionPuzzleIds;
-use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
+use SpeedPuzzling\Web\Query\GetTimesOnListedPuzzles;
 use SpeedPuzzling\Web\Results\CollectionPuzzleIds;
 use SpeedPuzzling\Web\Results\PlayerRanking;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyRating;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
+use SpeedPuzzling\Web\Results\TimesOnListedPuzzle;
 use SpeedPuzzling\Web\Value\CollectionLook;
 use SpeedPuzzling\Web\Value\DifficultyFilter;
 use SpeedPuzzling\Web\Value\DifficultyTier;
@@ -24,6 +25,7 @@ use SpeedPuzzling\Web\Value\PlacingFilter;
 use SpeedPuzzling\Web\Value\PlacingSummary;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
+use SpeedPuzzling\Web\Value\PuzzleCardLines;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Value\Puzzler;
@@ -298,6 +300,9 @@ final class PlayerSolvedPuzzles
     /** @var null|list<FilterPill> built once per render */
     private null|array $filterPills = null;
 
+    /** @var null|array{list<string>, array<string, TimesOnListedPuzzle>} the shown puzzles and the viewer's times on them */
+    private null|array $viewersTimes = null;
+
     public function __construct(
         readonly private PuzzlesSorter $puzzlesSorter,
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
@@ -312,7 +317,7 @@ final class PlayerSolvedPuzzles
         readonly private EventsPageDates $dates,
         readonly private RequestedKeptRows $requestedKeptRows,
         readonly private EditedResultInList $editedResultInList,
-        readonly private GetPlayerBestSoloTimes $getPlayerBestSoloTimes,
+        readonly private GetTimesOnListedPuzzles $getTimesOnListedPuzzles,
     ) {
         $this->personalBests = new PersonalBests();
     }
@@ -1465,9 +1470,21 @@ final class PlayerSolvedPuzzles
      */
     public function getMyBestTimes(): array
     {
+        return $this->category === 'solo'
+            ? array_filter(array_map(static fn (TimesOnListedPuzzle $times): null|int => $times->bestSolo, $this->viewersTimes()), static fn (null|int $seconds): bool => $seconds !== null)
+            : [];
+    }
+
+    /**
+     * The viewer's own times on the shown puzzles of somebody else, asked for once
+     *
+     * @return array<string, TimesOnListedPuzzle> by puzzle id
+     */
+    private function viewersTimes(): array
+    {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->isOwner() || $this->category !== 'solo') {
+        if ($viewer === null || $this->isOwner()) {
             return [];
         }
 
@@ -1480,7 +1497,25 @@ final class PlayerSolvedPuzzles
             }
         }
 
-        return $this->getPlayerBestSoloTimes->forPuzzles($viewer->playerId, $puzzleIds);
+        // An action before the render may change what is shown
+        if ($this->viewersTimes === null || $this->viewersTimes[0] !== $puzzleIds) {
+            $this->viewersTimes = [$puzzleIds, $this->getTimesOnListedPuzzles->ofPlayer($viewer->playerId, $puzzleIds)];
+        }
+
+        return $this->viewersTimes[1];
+    }
+
+    /**
+     * How high the viewer's box on a puzzle's card is (docs/features/puzzle-card.md "What a list says"): the owner's results are
+     * all here
+     *
+     * @return array<string, PuzzleCardLines> by puzzle id
+     */
+    public function getCardLines(): array
+    {
+        return $this->isOwner()
+            ? PuzzleCardLines::byPuzzle([...$this->allSoloPuzzles, ...$this->allDuoPuzzles, ...$this->allTeamPuzzles])
+            : array_map(static fn (TimesOnListedPuzzle $times): PuzzleCardLines => $times->cardLines, $this->viewersTimes());
     }
 
     public function getActiveFiltersCount(): int

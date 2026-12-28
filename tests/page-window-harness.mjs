@@ -84,14 +84,14 @@ await settle();
 
 const frame = $('modal-frame');
 const facts = () => ({
-    window: $('dynamic-modal-container').classList.contains('show') ? ($('shapes').hidden ? ($('error').hidden ? frame.textContent : 'failed') : 'shapes') : null,
+    window: $('dynamic-modal-container').classList.contains('show') ? ($('shapes').matches('[hidden], .d-none') ? ($('error').hidden ? frame.textContent : 'failed') : 'shapes') : null,
     pressed: [...document.querySelectorAll('[data-window-coming]')].map((element) => element.id),
     busy: [...document.querySelectorAll('a[aria-busy="true"]')].map((element) => element.id),
 });
-const start = (id) => {
+const start = (id, url = 'https://example.test/card') => {
     $(id).addEventListener('click', (event) => event.preventDefault(), { once: true });
     $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    frame.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: new URL('https://example.test/card') } }));
+    frame.dispatchEvent(new CustomEvent('turbo:before-fetch-request', { bubbles: true, detail: { url: new URL(url) } }));
 };
 const tap = async (id) => {
     start(id);
@@ -102,10 +102,21 @@ const wait300 = async () => {
     if (shapes !== undefined) await runTimer(shapes);
     await settle();
 };
-const answer = async (content = 'Content') => {
-    frame.innerHTML = content;
+// Like Turbo: it asks who wants to put the content in another way, puts it in, and says two frames later that it is loaded
+const render = (content) => {
+    const newFrame = document.createElement('turbo-frame');
+    newFrame.innerHTML = content;
+    const detail = { newFrame, render: (current, next) => current.replaceChildren(...next.childNodes) };
+    frame.dispatchEvent(new CustomEvent('turbo:before-frame-render', { bubbles: true, cancelable: true, detail }));
+    detail.render(frame, newFrame);
+};
+const loaded = async () => {
     frame.dispatchEvent(new CustomEvent('turbo:frame-load', { bubbles: true }));
     await settle();
+};
+const answer = async (content = 'Content') => {
+    render(content);
+    await loaded();
 };
 const fail = async () => {
     frame.dispatchEvent(new CustomEvent('turbo:fetch-request-error', { bubbles: true, cancelable: true, detail: {} }));
@@ -254,6 +265,87 @@ out.slowResult = entry();
 history.back();
 await settle();
 out.slowResultBack = entry();
+
+// The content takes the place of the shapes, with its size, in the frame in which Turbo puts it in - not when it says so
+const size = () => $('dynamic-modal-container').querySelector('.modal-dialog').classList.contains('modal-lg');
+const LARGE = '<div data-modal-size="modal-lg">Large</div>';
+await tap('link');
+await wait300();
+render(LARGE);
+await microtasks();
+out.contentIsIn = { ...facts(), large: size() };
+await loaded();
+out.contentLoaded = { ...facts(), large: size() };
+await close();
+// The next slow window has its shapes again
+await tap('link');
+await wait300();
+out.shapesAgain = facts();
+await close();
+// The 300 ms are over between the two: no shapes over the content
+await tap('link');
+render(LARGE);
+await wait300();
+out.shapesTooLate = facts();
+await loaded();
+out.shapesTooLateLoaded = facts();
+await close();
+// Closed between the two: it stays closed. A frame inside the content is none of the window's
+await tap('link');
+await wait300();
+render(LARGE);
+escape();
+await loaded();
+out.closedBeforeLoaded = facts();
+await tap('link');
+await answer('<turbo-frame id="inner">Inner</turbo-frame>');
+const innerDetail = { newFrame: document.createElement('turbo-frame'), render: 'its own' };
+$('inner').dispatchEvent(new CustomEvent('turbo:before-frame-render', { bubbles: true, detail: innerDetail }));
+out.innerFrame = innerDetail.render;
+await close();
+
+// In the apps: whether the shapes, the failure and the content are a sheet. Only a result says so before it is there
+document.body.insertAdjacentHTML('beforeend', '<template id="sheet-handle" data-result="/ja/%E7%B5%90%E6%9E%9C/00000000-0000-0000-0000-000000000000"><button></button></template>');
+const sheet = () => $('dynamic-modal-container').getAttribute('data-sheet');
+const loads = async (url) => {
+    start('link', url);
+    await settle();
+    await wait300();
+    const seen = [sheet()];
+    await fail();
+    seen.push(sheet());
+    await close();
+    start('link', url);
+    await settle();
+    await wait300();
+    await answer(url.includes('/card') ? 'Form' : '<div data-modal-size="" data-sheet="look">Result</div>');
+    seen.push(sheet());
+    await close();
+
+    return [...seen, sheet()];
+};
+const RESULT_URL = 'https://example.test/ja/結果/018d0000-0000-0000-0000-000000000001?focus=comments';
+out.sheetResult = await loads(RESULT_URL);
+out.sheetForm = await loads('https://example.test/card');
+document.body.classList.add('links-as-before');
+out.sheetOnlineEvent = await loads(RESULT_URL);
+// The content waits for turbo:frame-load there, also when the shapes come between the two
+await tap('link');
+await wait300();
+render(LARGE);
+await microtasks();
+out.onlineEventIsIn = { ...facts(), large: size() };
+await loaded();
+out.onlineEventLoaded = { ...facts(), large: size() };
+await close();
+await tap('link');
+render(LARGE);
+await wait300();
+out.onlineEventShapesLate = facts();
+await loaded();
+out.onlineEventShapesLateLoaded = facts();
+await close();
+document.body.classList.remove('links-as-before');
 
 process.stdout.write(JSON.stringify(out));
 process.exit(0);

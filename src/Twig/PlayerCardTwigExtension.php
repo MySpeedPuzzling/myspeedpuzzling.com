@@ -42,6 +42,7 @@ final class PlayerCardTwigExtension extends AbstractExtension
 
         $url = $this->urlGenerator->generate($rating ? 'msp_rating_card' : 'player_card', ['playerId' => $playerId]);
 
-        return ' data-player-card="' . htmlspecialchars($url, ENT_QUOTES) . '"';
+        // The rating card is higher: its grey shapes too (players_card_controller.js)
+        return ' data-player-card="' . htmlspecialchars($url, ENT_QUOTES) . '"' . ($rating ? ' data-rating-card' : '');
     }
 }

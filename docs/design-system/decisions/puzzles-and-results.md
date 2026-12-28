@@ -72,7 +72,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, built, nothing opens it yet)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle and in the lists of results: waits for Jan)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -82,7 +82,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The time that counts leads:** a pair's verified time stands before a faster one of mine that waits for verification, and the
   waiting one stands under it with its words, never hidden.
 - **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
+- **The range of the row stands on the card too, under every time:** the designer's rule, 28 December. The first pictures had "Your best
+  00:55:40" from an unboxed solve and no next try, while the row behind it said 46-53 min: two places that disagree about one person
+  look like a mistake. So a best as a pair or a team has "Likely for you solo" under it and a time that waits "Likely for you". Turned
+  down: nothing under a time the prediction does not rest on, our first version. It was right in itself, but nobody can know that rule.
+- **Both buttons are real while the card loads:** the row knows both addresses, so nobody has to wait for a card to go on.
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
+- **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
+  the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
+- **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
+- **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
+- **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").
+- **Large letters, the round buttons are a list** (the player's card too): the designer's choice, 28 December. In the apps "Collecti-on"
+  broke and on the player's card the four words ran into each other. A line each has room for the longest word of every language and
+  looks like the lines the player's card already has. Turned down: two by two, which breaks the long words again a size later.
+- **Large letters, a puzzle in a list stands on two storeys:** the designer's rule. Picture, heart and ⋯ on top, all words under them over
+  the full width. Beside the picture they had two thirds of it: "500 Teil-e", "Harbo-ur". It changes by the width that is left in
+  letters, so a narrow phone changes at a smaller size than a wide one, never at normal letters.
 - **A lock only where a member really gets something:** while the picture is secret nobody has a prediction, so there is no lock
   and the box is the low one for everybody.
 - **"Not solved yet" is left out where nobody has solved the puzzle:** the sentence "Nobody has a time yet. Be the first." under it

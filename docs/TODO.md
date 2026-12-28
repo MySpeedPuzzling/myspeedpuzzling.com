@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
+
+- [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
+  letters themselves: they should read `data-letters` / `--letters` of `<html>`
+- [ ] After 28 February 2027: `body:not(.links-as-before)` in the mixin `large-letters` goes, the pages of online events get the same
+- [ ] In a phone's browser at 200 % the header is wider than the screen, so the whole page scrolls sideways
+
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before
@@ -122,8 +129,12 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
   `links-as-before` in `assets/tom_select_cursor_room.js` and its case in `TomSelectCursorRoomScriptTest` go
+- [ ] After 28 February: a tap on a puzzle opens its card on those pages too: the condition in `PuzzleCardTwigExtension`, `links-as-before` in
+  `players_card_controller.js` and their cases in `PuzzleCardTwigExtensionTest` and `SheetPullScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
+- [ ] After 28 February: the pages of online events get the new coming and going of windows and of the player card: `isPageAsBefore()` in
+  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses go
 - [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
   `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
 - [ ] After 28 February: the tabs of the organiser pages (`.mng-tabs`) and of the public standings (`data-standing-tabs`) get the smaller, closer
@@ -164,6 +175,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] When WebKit has `reading-flow`: put the keyboard's order right on a phone (chips, switch, my card). Until then left on purpose, the doc says what was tried
 - [ ] Without a membership a puzzle where only pairs have a time opens on Pair, also when one has a relax or unfinished solo result of one's own: then it should open on
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
+- [ ] The row in a list and the puzzle page should say the same as the puzzle's card (`docs/features/puzzle-card.md`): an own best as
+  fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.

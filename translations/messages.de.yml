@@ -26723,8 +26723,11 @@ puzzle_card:
     solved_times: "%count%× gelegt"
     no_time_yet: "%count%× gelegt, noch ohne Zeit"
     likely_for_members: "Deine Vorhersage, für Mitglieder"
+    likely_solo: "Deine Vorhersage solo"
+    too_little_data: "Noch zu wenig Daten"
     fastest_pair: "Schnellstes Paar"
     fastest_team: "Schnellstes Team"
+    open_picture: "Bild von %name% in voller Größe öffnen"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

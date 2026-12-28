@@ -169,12 +169,12 @@
 }
 
 // About four fifths of a phone's width at its longest (2:28:50), never more than 82 px there (Jan 2026-12-16); on a wide
-// screen it fills its column
+// screen it fills its column. With large letters in the apps it stays as wide: `--letters` (_letter_size.html.twig)
 .rp-time {
   position: relative;
   margin: 0 0 .25rem;
   color: $ink;
-  font-size: min(5.1rem, 80cqi / var(--em));
+  font-size: min(5.1rem, 80cqi / var(--em) / var(--letters, 1));
   font-weight: 700;
   line-height: .95;
   letter-spacing: -.045em;
@@ -197,18 +197,18 @@
   }
 
   &.rp-time--words {
-    font-size: min(3.75rem, 96cqi / var(--em));
+    font-size: min(3.75rem, 96cqi / var(--em) / var(--letters, 1));
     line-height: 1.05;
     letter-spacing: -.03em;
   }
 
   @media (min-width: 992px) {
     margin-bottom: 1rem;
-    font-size: min(11.5rem, 96cqi / var(--em));
+    font-size: min(11.5rem, 96cqi / var(--em) / var(--letters, 1));
     line-height: .86;
 
-    &.is-pieces { font-size: min(8.5rem, 60cqi / var(--em)); }
-    &.rp-time--words { font-size: min(7rem, 96cqi / var(--em)); }
+    &.is-pieces { font-size: min(8.5rem, 60cqi / var(--em) / var(--letters, 1)); }
+    &.rp-time--words { font-size: min(7rem, 96cqi / var(--em) / var(--letters, 1)); }
   }
 }
 
@@ -301,6 +301,15 @@
     gap: .5rem;
     min-height: 3rem;
     font-weight: 600;
+
+    @include any-large-letters {
+      @include button-of-two-lines;
+
+      flex-basis: 100%;
+      padding-inline: 1rem;
+
+      > i { margin-right: .5rem; }
+    }
   }
 
   .btn-outline-secondary:not(:hover) {
@@ -579,11 +588,21 @@
   // The line starts under the time and goes through the dots to the time axis
   position: relative;
 
+  // Large letters: everything here as much higher as the words are, and "3 later" in a line above the time
+  --rp-letters: 1;
+  --rp-above: 0rem;
+
+  @include any-large-letters {
+    --rp-letters: var(--letters, 1);
+
+    &:not(:has(.rp-field__later:empty)) { --rp-above: 1.5rem; }
+  }
+
   p { margin: 0; }
 
   &::after {
     position: absolute;
-    top: 1.625rem;
+    top: calc((1.625rem + var(--rp-above)) * var(--rp-letters));
     bottom: var(--rp-below);
     left: var(--own);
     width: 2.5px;
@@ -593,23 +612,31 @@
     content: "";
   }
 
-  --rp-below: 1.375rem;
+  --rp-below: calc(1.375rem * var(--rp-letters));
 
-  &:has(.rp-field__dot) { --rp-below: 2.875rem; }
+  &:has(.rp-field__dot) { --rp-below: calc(2.875rem * var(--rp-letters)); }
 }
 
 .rp-field__head {
   position: relative;
   display: flex;
   justify-content: space-between;
-  height: 2.25rem;
+  height: calc((2.25rem + var(--rp-above)) * var(--rp-letters));
   font-size: .8125rem;
   line-height: 1.5rem;
 
+  // How many they are stands in the heading or in the link below
+  @include any-large-letters {
+    justify-content: flex-end;
+
+    > span:first-child { display: none; }
+  }
+
   b {
+    --half: calc(2.25rem * var(--rp-letters));
     position: absolute;
-    top: 0;
-    left: clamp(2.25rem, var(--own), 100% - 2.25rem);
+    top: calc(var(--rp-above) * var(--rp-letters));
+    left: clamp(var(--half), var(--own), 100% - var(--half));
     color: $ink;
     font-size: 1rem;
     font-weight: 600;
@@ -655,7 +682,7 @@
 
 .rp-field__ticks {
   position: relative;
-  height: 1.375rem;
+  height: calc(1.375rem * var(--rp-letters));
   font-size: .75rem;
 
   span {
@@ -664,6 +691,11 @@
     white-space: nowrap;
     transform: translateX(-50%);
   }
+
+  // Every second one, the outermost left out first
+  @include any-large-letters {
+    span:nth-child(odd):not(:only-child) { display: none; }
+  }
 }
 
 .rp-field__dot {
@@ -671,7 +703,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: .375rem;
-  height: 1.5rem;
+  height: calc(1.5rem * var(--rp-letters));
   padding-top: .375rem;
   font-size: .75rem;
 
@@ -898,6 +930,9 @@
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
+
+  // "hinzufügen" is wider than half a phone
+  @include any-large-letters { grid-template-columns: minmax(0, 1fr); }
 }
 
 .rp-next__item {
@@ -917,6 +952,21 @@
   i { color: $primary; }
 
   &:hover { background: ground-tint($primary, 92%); }
+
+  // Under each other: the icons in a column as wide as our drawings (_own-icons.scss), all words from one edge
+  @include any-large-letters {
+    display: grid;
+    grid-template-columns: 2.404ex minmax(0, 1fr);
+
+    > i { justify-self: center; }
+  }
+}
+
+// "Add to my collection" has a little more room behind its wide icon, but not in a column with the others
+.rp-next > span .own-icon {
+  margin-right: calc(.25rem + .125em);
+
+  @include any-large-letters { margin-right: 0; }
 }
 
 // An odd button never stands beside an empty place
@@ -1097,6 +1147,8 @@
   color: $body-color;
 
   &:hover { color: $body-color; }
+
+  @include any-large-letters { grid-auto-flow: row; }
 }
 
 .rp-stand__one {

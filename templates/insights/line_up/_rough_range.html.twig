@@ -4,8 +4,10 @@
     Inputs: range (string), testid (string)
 #}
 <div class="range-bar range-bar--plain range-bar--rough" data-testid="{{ testid }}">
-    <span class="range-bar__box">
-        <span class="range-bar__label">{{ 'insights.line_up.rough_label'|trans }}</span>
-        <span class="range-bar__range">{{ range }}</span>
-    </span>
+    <div class="range-bar__inside">
+        <span class="range-bar__box">
+            <span class="range-bar__label">{{ 'insights.line_up.rough_label'|trans }}</span>
+            <span class="range-bar__range">{{ range }}</span>
+        </span>
+    </div>
 </div>

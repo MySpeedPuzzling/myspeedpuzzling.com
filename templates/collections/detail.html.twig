@@ -232,4 +232,6 @@
         <twig:Collections:DoneSection :collectionId="collection.collectionId" :openCount="items|length" />
     {% endif %}
 </div>
+    {# A tap on somebody else's puzzle opens its card (docs/features/puzzle-card.md "The tap") #}
+    {% if not own_collection_page %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

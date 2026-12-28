@@ -4,8 +4,8 @@ A puzzle in one small card: the name, what the puzzle is to the viewer, everybod
 The brother of the player's card (`players-page/README.md`), built from its parts and from the puzzle page's switches
 (`puzzle-page.md`).
 
-**State:** the card and its address are built. Nothing on the site opens it yet; the tap on a puzzle in a list, the big
-picture and the other people's libraries come later, each with pictures for Jan first.
+**State:** the card is built, and a tap on a puzzle opens it in other people's libraries and in the lists of results
+(profile, Results, Recent activity). The other lists follow, each with pictures for Jan first.
 
 ## The address
 
@@ -41,14 +41,17 @@ the fastest team; without any time the number of solves; nobody at all: a senten
 
 | The viewer has | First line | Second line |
 |---|---|---|
-| a solo time | their best, place, how many times solved | the next try: its range, "the bar is high", or that it is for members |
-| a solo time only without the picture | the same | - |
-| no solo time, one as a pair or a team | that best, with whom | a solo time that waits for verification |
-| only times that wait | the time and that it waits | - |
+| a solo time, also one that is only unboxed | their best, place, how many times solved | "Your next try" and the range; "You set the bar high!" where their best is as fast as the prediction or faster |
+| no solo time, one as a pair or a team | that best, with whom (of a team the first one and how many more) | "Likely for you solo" and the range |
+| the same and a solo time that waits for verification | the same | the solo time that waits: two lines are the most |
+| only times that wait | the time and that it waits | "Likely for you" and the range ("solo" where the time is one together) |
 | no time | the likely time; the usual one of everybody, called so; or that it is for members | - |
 
+- **The range is the one the row shows** (`ResolvePersonalEstimates`), whatever stands above it. The predictions leave unboxed times
+  out, so after an unboxed solve alone it is the one for a puzzle not solved yet.
+- Without a membership the lock stands in the place of the range. Without any pace of their own it is "Typically ≈ 50 min", never
+  called theirs; where nobody can say anything yet, "Not enough data yet", so the box keeps the height the list said.
 - The pair comes before the team, also when the team was faster.
-- The next try needs a time an estimate can rest on: alone, with the picture.
 - Predictions switched off: no estimate, no lock, one line.
 - The puzzle's picture still secret: the same, for everybody. Nobody has a prediction until it is shown, and a lock may only stand
   where a member really gets something.
@@ -60,9 +63,59 @@ the fastest team; without any time the number of solves; nobody at all: a senten
 
 **Two lines or one.** The box is 3.875 or 5.875 rem high (62 and 94 px on a phone) whatever stands in it; only with large
 letters do its words wrap, and it grows. `PuzzleCardLines` is the one rule, for the card and for the list:
-`UserPuzzleStatuses::puzzleCardHasTwoLines()` answers from the statuses a list has loaded anyway (the same statement knows the few
-secret pictures). It does not know that a box is left out. A list that opens the card
-hands it over, and nothing moves when the content comes.
+`UserPuzzleStatuses::$puzzleCardLines` comes with the statuses a list has loaded anyway (the same statement knows the few
+secret pictures), `PuzzleCardLines::byPuzzle()` takes results the page has loaded.
+
+## The tap
+
+`<a href="…"{{ puzzle_card(id, name, pieces, brand, …) }}>` on a row's picture and name: a tap opens the card, a sheet from below on
+a phone and a popover beside the name from 576 px. It is the player's card's script, layer, pull and handle
+(`players_card_controller.js`, `assets/sheet_pull.js`), one card at a time, of a person or a puzzle.
+
+- The link stays the link to the puzzle's page: Ctrl, Cmd, Shift and the middle button open that, so does a page without
+  JavaScript. The ways to the page on the card take the row's address, which may name a tab of it (Pair, Team).
+- **One's own library opens the pages as before**: there the puzzle is known, and the row has its own menu.
+- The page includes `puzzle/_card_waiting_template.html.twig` once, what stands in the card until it is there. Without it the
+  tap follows the link.
+- **Not on the pages of online events** until March 2027: `puzzle_card()` prints nothing there, the script asks `links-as-before`
+  too, for what a stream or a component brings.
+- The same row again, ×, Escape, a tap outside or a pull closes it; the focus goes back to what was tapped.
+
+**The picture opens as large as the screen** (`photo_viewer_controller.js`). Closing it leads back to the card: the tap and the
+Escape that close the viewer never reach the card under it.
+
+**With large letters** the card is asked for its own width (the mixin `large-letters`, in the apps too). The picture and × stand above
+the name, the three numbers are three lines (word left, number right), the names of the people have lines of their own, and the time
+goes under the words it does not fit beside. The round buttons are a list, icon left and word right, a line each of at least 56 px, an
+arrow only where another page opens; that comes earlier than the rest, where "Wunschliste" no longer fits under its circle. The
+player's card has the same shape for its numbers and its four buttons. Everywhere else × is level with the first line of the name.
+
+**On a computer the card is 360 px wide**, the player's card too (one window, `.players-card-dialog`). A longer name of a partner is cut
+there, "+2 • solved 1×" stays whole.
+
+**The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
+a pale grey ground. **No ring after a tap or a click** (`focusOn()`): the focus goes back to what opened the card or the picture, but
+the ring is only for the keyboard.
+
+## What a list says
+
+`puzzle/_card_waiting.html.twig` has the card's parts at their heights. The tapped row gives it the name, the facts and the picture,
+both buttons work from the first moment (the row's address, the puzzle's id), and it says where the viewer's box stands (`PuzzleCardShape`, `data-card-box`): `two` or `one` line above the numbers, one line `under`
+them (what is for members), or `none`. `PuzzleCardShape::expected()` is what the list knows, `of()` the card itself;
+`PuzzleCardBoxTest::testTheListSaysTheShapeOfTheCard()` holds them together in every mix,
+`PuzzleCardControllerTest::testEveryPageSaysTheShapeOfTheCards()` on every page that opens the card. Measured at 320, 340 and 390 px in
+four languages: every part stands within 1 px of its place. With letters of 200 % the words of the box wrap as they come, so there
+the card still grows by a line or two.
+
+What a list cannot know, where something moves when the card arrives:
+
+| Case | The list says | The card has |
+|---|---|---|
+| no own time, the picture still secret, a free player | under | above the numbers |
+| nobody has solved it, a member's estimate from the picture, a list without estimates | none | one line |
+
+A list of somebody else's results asks one statement for all its puzzles, "My time" beside theirs and the shape of the box
+(`GetTimesOnListedPuzzles`, about 1 ms for 100 rows): Recent activity, which refreshes itself every minute, pays nothing more for it.
 
 ## The switches
 
@@ -78,4 +131,5 @@ anew from the statuses, so it costs no statement where no card is open.
 
 `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `TrackerlessTimeCanaryTest`,
 `PuzzleCardBoxTest`, `PuzzleCardControllerTest` (who sees what, the 404s, the secret picture, the height, the offers, the
-budgets), `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.
+budgets, the big picture, what waits), `PuzzleCardTwigExtensionTest`, `SheetPullScriptTest` (the tap, the viewer, what follows the link),
+`LibraryRowsTest`, `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.

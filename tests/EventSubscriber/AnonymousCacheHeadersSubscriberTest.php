@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\EventSubscriber;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 
 final class AnonymousCacheHeadersSubscriberTest extends WebTestCase
 {
@@ -141,6 +142,24 @@ final class AnonymousCacheHeadersSubscriberTest extends WebTestCase
             self::assertStringNotContainsString('s-maxage', $cacheControl, $userAgent);
             self::assertStringNotContainsString('public', $cacheControl, $userAgent);
         }
+    }
+
+    /**
+     * A guest who chose a look gets another page at the same address than everybody else (docs/features/dark-mode.md)
+     */
+    public function testAChosenLookIsNotSharedCacheable(): void
+    {
+        $browser = self::createClient();
+        $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
+
+        $browser->request('GET', '/en/puzzle');
+
+        $this->assertResponseIsSuccessful();
+
+        $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
+
+        self::assertStringNotContainsString('s-maxage', $cacheControl);
+        self::assertStringNotContainsString('public', $cacheControl);
     }
 
     public function testNotFoundResponseIsNotSharedCacheable(): void

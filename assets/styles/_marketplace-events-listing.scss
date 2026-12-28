@@ -4,7 +4,7 @@
 .mpe-context {
   @include white-card;
   padding: .75rem 1rem .25rem;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 
@@ -17,7 +17,7 @@
 
 .mpe-context-title {
   min-width: 0;
-  color: $gray-900;
+  color: $ink;
   font-size: $font-size-base;
   font-weight: $font-weight-medium;
   overflow-wrap: anywhere;

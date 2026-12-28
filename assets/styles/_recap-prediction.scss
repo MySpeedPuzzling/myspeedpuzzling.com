@@ -2,14 +2,14 @@
 // §3, prediction-feel.md): mint for on/ahead of pace, calm slate past it - never red; its card is .rp-box (_result-page.scss). The
 // bar is _range-bar.scss.
 
-$rp-text: $gray-700;
-$rp-heading: $gray-900;
+$rp-text: $text;
+$rp-heading: $ink;
 $rp-muted: $text-soft;
 $rp-coral: $primary;
 $rp-coral-link: $primary-ink;
 $rp-mint: $success;
 $rp-slate: $progress-fill;
-$rp-soft: $gray-200;
+$rp-soft: $fill;
 $rp-track: $shape-bar;
 
 .recap-prediction {
@@ -63,7 +63,7 @@ $rp-track: $shape-bar;
         cursor: pointer;
 
         &:hover {
-            color: darken($rp-coral-link, 8%);
+            color: word-darken($rp-coral-link, 8%);
             text-decoration: underline;
         }
     }
@@ -81,7 +81,7 @@ $rp-track: $shape-bar;
 
     &__why > .fold-line > .fold-title {
         flex: none;
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 

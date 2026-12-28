@@ -112,7 +112,7 @@ final class EventResultClaimControllersTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $content = (string) $this->browser->getResponse()->getContent();
-        self::assertStringContainsString('<turbo-stream action="refresh">', $content);
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $content);
         self::assertSame(PlayerFixture::PLAYER_REGULAR, $this->trackerOf($pals));
 
         // Theirs already: nothing to send, so no foot
@@ -282,7 +282,7 @@ final class EventResultClaimControllersTest extends WebTestCase
 
         $this->browser->request('POST', '/en/event-result/' . $timeId . '/remove-from-profile', ['_token' => 'csrf-token'], server: self::MODAL);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $this->browser->getResponse()->getContent());
         self::assertNull($this->trackerOf($pals));
 
         // Not theirs any more - nothing to release
@@ -315,7 +315,7 @@ final class EventResultClaimControllersTest extends WebTestCase
 
         $this->browser->request('POST', (string) $link->attr('href'), ['_token' => 'csrf-token', 'reason' => 'Not at the event'], server: self::MODAL);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $this->browser->getResponse()->getContent());
         self::assertSame(
             'removed',
             $this->database()->fetchOne("SELECT action FROM result_claim_log WHERE solving_time_id = :id AND player_id = :player AND action = 'removed'", ['id' => $timeId, 'player' => PlayerFixture::PLAYER_WITH_FAVORITES]),

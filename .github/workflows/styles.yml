@@ -1,0 +1,70 @@
+# What a change of the styles really changes (docs/design-system/colours-by-job.md "The proof"). Only when styles or their
+# build changed. The table stands in the run's summary; it fails when
+#   - the names by job would change a sheet (assets/build/colours-by-job.js), or
+#   - a sheet is not the same to the byte in the pull request that renames everything (it brings the list of what is left for
+#     a person). Any other change of the styles is only told, never red.
+name: Styles
+
+on:
+    pull_request:
+        paths:
+            - 'assets/**/*.scss'
+            - 'assets/**/*.css'
+            - 'assets/build/**'
+            - 'package-lock.json'
+            - 'webpack.config.js'
+            - '.github/workflows/styles.yml'
+
+permissions:
+    contents: read
+
+concurrency:
+    group: styles-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    compare:
+        name: styles compared
+        runs-on: ubuntu-latest
+        container: ghcr.io/myspeedpuzzling/web-base-php85:main
+        timeout-minutes: 10
+        steps:
+            # The pull request merged into main; its first parent is main
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+            -   id: npm-cache
+                uses: actions/cache/restore@v6
+                with:
+                    path: node_modules
+                    key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+            # Some packages come from vendor/, so both
+            -   if: steps.npm-cache.outputs.cache-hit != 'true'
+                run: composer install --no-scripts --no-progress && npm install
+                env:
+                    COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+            -   name: The names by job change no sheet
+                shell: bash
+                run: |
+                    node assets/build/colours-by-job.js . > /tmp/places.txt
+                    tail -1 /tmp/places.txt
+                    if [ "$(wc -l < /tmp/places.txt)" -gt 1 ]; then
+                        mkdir -p /tmp/renamed && cp -R assets /tmp/renamed/
+                        node assets/build/colours-by-job.js --write /tmp/renamed > /tmp/written.txt
+                        { echo "### With the names by job"; tail -1 /tmp/written.txt; echo; node assets/build/compare-styles.js . /tmp/renamed --same; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+                    fi
+            -   name: The dark look over app.css is the whole site in the dark
+                if: always()
+                shell: bash
+                run: |
+                    { echo "### The dark look"; node assets/build/check-dark.js .; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+            -   name: Against main
+                if: always()
+                shell: bash
+                run: |
+                    git config --global --add safe.directory "$PWD"
+                    git worktree add --quiet /tmp/main HEAD^1
+                    left=tests/colours-left-for-a-person.json
+                    SAME=
+                    if [ -f "$left" ] && [ ! -f "/tmp/main/$left" ]; then SAME=--same; fi
+                    { echo "### Against main"; node assets/build/compare-styles.js /tmp/main . $SAME; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

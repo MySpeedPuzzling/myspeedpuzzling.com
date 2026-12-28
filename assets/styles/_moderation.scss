@@ -62,11 +62,11 @@
         padding: .3rem .625rem;
         border-radius: .5rem;
         font-size: .875rem;
-        color: $gray-700;
+        color: $text;
         text-decoration: none;
 
         &:hover {
-            background: $gray-200;
+            background: $fill;
             color: $primary-ink;
         }
 
@@ -76,7 +76,7 @@
 
         i {
             width: 1rem;
-            color: $gray-500;
+            color: $pale;
         }
     }
 
@@ -118,7 +118,7 @@
         margin: 0;
         font-size: 1.125rem;
         font-weight: 600;
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -134,7 +134,7 @@
 
     .mg-finder-groups > .fold {
         // The line stands above: the search hides groups, also the last one
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
         border-bottom: 0;
 
         @include details-open-from(sm) {
@@ -193,7 +193,7 @@
         padding: .375rem 0;
         font-size: .875rem;
         line-height: 1.4;
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         @media (hover: hover) and (pointer: fine) {

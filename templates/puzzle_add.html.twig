@@ -42,7 +42,7 @@
             </div>
         {% endif %}
 
-        <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}" data-puzzle-add-form-system-id-value="{{ system_collection_id }}"{% if is_native_app() %} data-native-add-form{% endif %}>
+        <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}" data-puzzle-add-form-system-id-value="{{ system_collection_id }}"{% if is_native_app() %} data-native-add-form{% endif %}{% if form_mark is not null %} data-form-set-aside="{{ form_mark }}"{% if app.request.isMethod('POST') %} data-form-refused{% endif %}{% endif %}>
             <div class="mb-4">
                 {{ include('_result_mode_switch.html.twig', {modes: ['speed_puzzling', 'relax', 'collection'], mode: initial_mode|default('speed_puzzling')}) }}
             </div>

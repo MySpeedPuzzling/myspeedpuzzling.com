@@ -236,7 +236,7 @@
 
             {# ---- The columns ---- #}
             <h2 class="part-title mt-4 mb-2">{{ 'data_import.columns.sheet.columns_title'|trans }}</h2>
-            {% if layout is not null %}
+            {% if layout is not null and open_columns is empty %}
                 <p class="fs-sm text-muted" data-testid="import-sheet-known-export"><i class="bi bi-patch-check me-1"></i>{{ ('data_import.columns.sheet.known_export.' ~ layout)|trans }}</p>
             {% endif %}
             {% if sheet.lookupSheetTitle is not null %}

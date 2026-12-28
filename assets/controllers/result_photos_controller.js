@@ -5,6 +5,7 @@ import { readPhotoMetadata, rememberPhotoMetadata, photoMetadataOf } from '../ph
 import { isEmptyPhoto } from '../photo_readability.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { progressLine } from '../progress_line.js';
+import { onlySetAside } from '../form_set_aside.js';
 
 // PhotoUploadLimits::MIME_TYPES - what the form's own field takes
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
@@ -47,14 +48,21 @@ export default class extends Controller {
 
     connect() {
         this.form = this.element.closest('form');
-        this.tiles = [];
-        this.committedFile = null;
         this.dragged = null;
-        this.queue = Promise.resolve();
         // Crop / turn, where the form's single photo had it: the page's image editor, never in the modal (no modal on a modal)
         this.editable = this.element.closest('[data-controller~="image-editor"]') !== null && this.element.closest('#modal-frame') === null;
 
-        for (const element of this.tileTargets) {
+        // A form that was only set aside (form_set_aside.js) goes on with the photos it has
+        const setAside = this.setAside === true;
+        this.setAside = false;
+
+        if (!setAside) {
+            this.tiles = [];
+            this.committedFile = null;
+            this.queue = Promise.resolve();
+        }
+
+        for (const element of setAside ? [] : this.tileTargets) {
             this.tiles.push({
                 element,
                 kind: element.dataset.path ? 'stored' : 'kept',
@@ -124,7 +132,15 @@ export default class extends Controller {
             this.form.removeEventListener('submit', this.onSubmit);
         }
 
-        // The form is gone (saved, or replaced by the refused one - whose photos the server kept)
+        this.setAside = onlySetAside(this.element, () => this.forgetTiles());
+
+        if (!this.setAside) {
+            this.forgetTiles();
+        }
+    }
+
+    /** The form is gone (saved, or replaced by the refused one - whose photos the server kept) */
+    forgetTiles() {
         for (const tile of this.tiles) {
             tile.upload?.abort();
 

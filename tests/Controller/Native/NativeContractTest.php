@@ -110,6 +110,9 @@ final class NativeContractTest extends WebTestCase
         // The language chosen in the menu (native-chrome.md "Choosing the language"): `connect` {language}, null = never
         // chosen, no reply - native_app_language_controller.js
         'app-language',
+        // The page's name in the bar once its heading is out of sight (native-chrome.md "The page's name in the bar"):
+        // `state` {name, gone}, no reply - native_page_name_controller.js
+        'page-name',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */
@@ -235,6 +238,29 @@ final class NativeContractTest extends WebTestCase
         foreach (self::ANDROID_BRIDGE_COMPONENTS as $name) {
             self::assertContains($name, $webNames, "Nothing on the web asks for the bridge component {$name}");
             self::assertStringContainsString('BridgeComponentFactory("' . $name . '"', $android, "Android lost the bridge component {$name}");
+        }
+    }
+
+    /**
+     * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
+     * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md), and on the iPhone alone the number on the
+     * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)
+     */
+    public function testBothAppsNameTheMenuAndTheLook(): void
+    {
+        $android = self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/';
+        $application = (string) file_get_contents($android . 'MspApplication.kt');
+
+        foreach (['side-menu' => 'SideMenu', 'appearance' => 'AppearanceComponent'] as $name => $class) {
+            $sources = implode('', array_map(file_get_contents(...), glob($android . '*.kt') ?: []));
+            self::assertStringContainsString('const val NAME = "' . $name . '"', $sources, "Android renamed {$name}");
+            self::assertStringContainsString("BridgeComponentFactory({$class}.NAME", $application, "Android lost {$name}");
+        }
+
+        $ios = implode('', array_map(file_get_contents(...), glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []));
+
+        foreach (['side-menu', 'appearance', 'icon-number'] as $name) {
+            self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost {$name}");
         }
     }
 

@@ -358,9 +358,12 @@ readonly final class InsightsChartsFactory
                 $data[$index] = round((1 - $point->factor) * 100, 1);
                 $tooltips[$index] = [
                     'title' => $labels[$index],
-                    'lines' => [$point->attempt === 1
-                        ? $this->trans('chart.learning.first')
-                        : $this->trans('chart.learning.faster', ['%percent%' => round((1 - $point->factor) * 100)])],
+                    'lines' => [match (true) {
+                        $point->attempt === 1 => $this->trans('chart.learning.first'),
+                        $point->fasterPercent() > 0 => $this->trans('chart.learning.faster', ['%percent%' => $point->fasterPercent()]),
+                        $point->fasterPercent() < 0 => $this->trans('chart.learning.longer', ['%percent%' => -$point->fasterPercent()]),
+                        default => $this->trans('chart.learning.same'),
+                    }],
                 ];
             }
 
@@ -372,10 +375,13 @@ readonly final class InsightsChartsFactory
 
         $values = array_filter([...$you, ...$community, 0.0], static fn (null|float $value): bool => $value !== null);
         $top = max(10, (int) (ceil(max($values) / 5) * 5));
+        $step = $top > 20 ? 10 : 5;
+        // Repeats that took longer than the first attempt lie above it: only then the axis goes on there
+        $aboveFirst = (int) floor(min($values) / $step) * $step;
         $ticks = [];
 
-        for ($value = 0; $value <= $top; $value += $top > 20 ? 10 : 5) {
-            $ticks[] = [$value, $value === 0 ? $this->trans('chart.learning.first_short') : $this->trans('percent', ['%value%' => '−' . $value])];
+        for ($value = $aboveFirst; $value <= $top; $value += $step) {
+            $ticks[] = [$value, $value === 0 ? $this->trans('chart.learning.first_short') : $this->trans('percent', ['%value%' => SignedNumber::format(-$value)])];
         }
 
         $chart = $this->chartBuilder->createChart(Chart::TYPE_LINE);
@@ -388,15 +394,18 @@ readonly final class InsightsChartsFactory
         ]);
         $chart->setOptions($this->options([
             'scales' => [
-                'x' => $this->categoryAxis(),
+                // Above "1st" a plus means longer, elsewhere on the page it means faster: say which way is which
+                'x' => $this->categoryAxis() + ($aboveFirst < 0
+                    ? ['title' => ['display' => true, 'text' => $this->trans('chart.learning.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]]]
+                    : []),
                 // Down = faster: the first attempt on top, like the prototype
                 // and its points stand on the axis itself: more room to the words
-                'y' => array_replace_recursive($this->linearAxis(0, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
+                'y' => array_replace_recursive($this->linearAxis($aboveFirst, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
             ],
         ], [
             'tooltips' => [$youTooltips, $communityTooltips],
             'ticks' => ['y' => $ticks],
-        ]));
+        ] + ($aboveFirst < 0 ? ['zeroLine' => ['axis' => 'y', 'color' => self::ZERO_LINE]] : [])));
 
         return $chart;
     }

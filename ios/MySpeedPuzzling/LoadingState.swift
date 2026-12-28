@@ -293,26 +293,38 @@ final class LoadingState {
 /// A-sweep on screen: animated only while it is shown and in a window (no CPU spent off screen), the still logo under
 /// Reduce Motion. The frames are decoded once for the whole app.
 final class LoadingSweepView: UIImageView {
-    /// The APNG's frames and one lap's length; nil when the file is missing or unreadable (then the still logo shows)
-    static let animation: (frames: [UIImage], duration: TimeInterval)? = {
-        guard let url = Bundle.main.url(forResource: "LoadingSweep", withExtension: "apng"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        var frames: [UIImage] = []
-        var duration: TimeInterval = 0
-        for index in 0..<CGImageSourceGetCount(source) {
-            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { return nil }
-            frames.append(UIImage(cgImage: image, scale: 3, orientation: .up))
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
-            let png = properties?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
-            let delay = (png?[kCGImagePropertyAPNGUnclampedDelayTime] ?? png?[kCGImagePropertyAPNGDelayTime]) as? Double
-            duration += delay.flatMap { $0 > 0 ? $0 : nil } ?? 1.0 / 24
-        }
-        return frames.count > 1 ? (frames, duration) : nil
-    }()
+    /// One picture for each look: the dark one has a pale edge (tools/store-assets/icon/build_dark_logo.py)
+    struct Picture {
+        /// The APNG's frames and one lap's length; nil when the file is missing or unreadable (then the still logo shows)
+        let animation: (frames: [UIImage], duration: TimeInterval)?
+        let still: UIImage?
 
-    static let still: UIImage? = Bundle.main.path(forResource: "LoadingSweepStatic", ofType: "png").flatMap { path in
-        UIImage(contentsOfFile: path).flatMap { $0.cgImage.map { UIImage(cgImage: $0, scale: 3, orientation: .up) } }
+        init(moving: String, still: String) {
+            animation = Self.read(moving)
+            self.still = Bundle.main.path(forResource: still, ofType: "png").flatMap { path in
+                UIImage(contentsOfFile: path).flatMap { $0.cgImage.map { UIImage(cgImage: $0, scale: 3, orientation: .up) } }
+            }
+        }
+
+        private static func read(_ name: String) -> (frames: [UIImage], duration: TimeInterval)? {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "apng"),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            var frames: [UIImage] = []
+            var duration: TimeInterval = 0
+            for index in 0..<CGImageSourceGetCount(source) {
+                guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { return nil }
+                frames.append(UIImage(cgImage: image, scale: 3, orientation: .up))
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+                let png = properties?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
+                let delay = (png?[kCGImagePropertyAPNGUnclampedDelayTime] ?? png?[kCGImagePropertyAPNGDelayTime]) as? Double
+                duration += delay.flatMap { $0 > 0 ? $0 : nil } ?? 1.0 / 24
+            }
+            return frames.count > 1 ? (frames, duration) : nil
+        }
     }
+
+    static let light = Picture(moving: "LoadingSweep", still: "LoadingSweepStatic")
+    static let dark = Picture(moving: "LoadingSweepDark", still: "LoadingSweepStaticDark")
 
     private var shown = false
 
@@ -322,6 +334,11 @@ final class LoadingSweepView: UIImageView {
         contentMode = .scaleAspectFit
         isHidden = true
         isAccessibilityElement = false
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (logo: LoadingSweepView, _) in
+            guard logo.shown else { return }
+            logo.stopAnimating()
+            logo.play()
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -350,7 +367,8 @@ final class LoadingSweepView: UIImageView {
     }
 
     private func play() {
-        if !UIAccessibility.isReduceMotionEnabled, let animation = Self.animation {
+        let picture = traitCollection.userInterfaceStyle == .dark ? Self.dark : Self.light
+        if !UIAccessibility.isReduceMotionEnabled, let animation = picture.animation {
             image = animation.frames.first
             animationImages = animation.frames
             animationDuration = animation.duration
@@ -361,7 +379,7 @@ final class LoadingSweepView: UIImageView {
         } else {
             stopAnimating()
             animationImages = nil
-            image = Self.still
+            image = picture.still
         }
     }
 }

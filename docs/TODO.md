@@ -2531,9 +2531,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
   `convert-to-series` with `keepAsEdition: false` + an edition backfill (survey production first).
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
-- [ ] The player's day outside the add form (the form itself: 2026-12-27, `docs/features/player-timezone.md` "The day a new
-  result starts with"): API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already
-  gets the player's) - a change of a public contract, Jan decides.
 - [ ] API v1 `PUT /me/solving-times/{timeId}` without `finished_at` removes the stored day, also one the player chose (the API
   docs say so since 2026-12-28). Should it keep the day? Then leaving the field out can no longer remove one.
 
@@ -4237,15 +4234,15 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).
 
 ## Words not sent yet (`assets/kept_words.js`, `docs/features/feedback-screenshots.md` "Words not sent yet", 2026-12-28)
-- [ ] Keep the words here as well, in one change, each per thing it is about (`kept-words` on the field):
-  - [ ] a new feature request (title and description)
-  - [ ] Report, per reported thing. Strict: gone after sending and after signing out, never shown to another player or for another thing
-  - [ ] the artist page: a claim and a request
-  - [ ] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
-  - [ ] the text of a transaction's rating, without the stars
-  - [ ] "The time is correct": the message, per result
+- [x] Keep the words here as well, in one change, each per thing it is about (`kept-words` on the field):
+  - [x] a new feature request (title and description)
+  - [x] Report, per reported thing. Strict: gone after sending and after signing out, never shown to another player or for another thing
+  - [x] the artist page: a claim and a request
+  - [x] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
+  - [x] the text of a transaction's rating, without the stars
+  - [x] "The time is correct": the message, per result
 - [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
-- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. Questions and tips keep a draft of their own, the add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
+- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 

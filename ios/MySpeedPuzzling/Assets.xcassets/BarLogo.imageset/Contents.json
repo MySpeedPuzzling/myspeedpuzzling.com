@@ -6,14 +6,47 @@
       "scale": "1x"
     },
     {
+      "filename": "BarLogo-dark@1x.png",
+      "idiom": "universal",
+      "scale": "1x",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    },
+    {
       "filename": "BarLogo@2x.png",
       "idiom": "universal",
       "scale": "2x"
     },
     {
+      "filename": "BarLogo-dark@2x.png",
+      "idiom": "universal",
+      "scale": "2x",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    },
+    {
       "filename": "BarLogo@3x.png",
       "idiom": "universal",
       "scale": "3x"
+    },
+    {
+      "filename": "BarLogo-dark@3x.png",
+      "idiom": "universal",
+      "scale": "3x",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

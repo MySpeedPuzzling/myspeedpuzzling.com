@@ -121,10 +121,9 @@ final class SideMenuMotionTests: XCTestCase {
         XCTAssertTrue(SideMenu.belongsToSomethingElse(bar, in: root))
     }
 
-    /// Off until Jan's yes: the app then neither names the menu to the site nor makes it
-    func testTheMenuIsOffInThisBuild() {
-        XCTAssertFalse(Environment.sideMenuEnabled)
-        XCTAssertFalse(Hotwire.config.userAgent.contains("side-menu"))
-        XCTAssertNil(SideMenu.shared)
+    /// The app names the menu to the site, whose switch decides who gets the ☰ that opens it
+    func testTheMenuIsInThisBuild() {
+        XCTAssertTrue(Environment.sideMenuEnabled)
+        XCTAssertTrue(Hotwire.config.userAgent.contains("side-menu"))
     }
 }

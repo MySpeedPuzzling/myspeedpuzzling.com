@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\RemovePushDevice;
 use SpeedPuzzling\Web\Repository\PushDeviceRepository;
 use SpeedPuzzling\Web\Services\Push\ApnsClient;
 use SpeedPuzzling\Web\Services\Push\FcmClient;
+use SpeedPuzzling\Web\Services\Push\IconNumber;
 use SpeedPuzzling\Web\Services\Push\PushDeliveryResult;
 use SpeedPuzzling\Web\Value\PushPlatform;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +32,7 @@ readonly final class DeliverPushHandler
         private PushDeviceRepository $pushDeviceRepository,
         private ApnsClient $apnsClient,
         private FcmClient $fcmClient,
+        private IconNumber $iconNumber,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -57,7 +59,7 @@ readonly final class DeliverPushHandler
         $token = $device->token;
 
         $result = match ($device->platform) {
-            PushPlatform::Ios => $this->apnsClient->send($token, $device->environment, $message->message, $expiresAt, $message->deviceId),
+            PushPlatform::Ios => $this->apnsClient->send($token, $device->environment, $message->message, $expiresAt, $message->deviceId, $this->iconNumber->for($device)),
             PushPlatform::Android => $this->fcmClient->send($token, $message->message, $expiresAt, $message->deviceId),
         };
 

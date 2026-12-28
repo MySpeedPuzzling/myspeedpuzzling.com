@@ -52,4 +52,34 @@ final class LookTests: XCTestCase {
         XCTAssertNil(Look.said(setting: "sepia", page: ""))
         XCTAssertNil(Look.said(setting: nil, page: nil))
     }
+
+    /// The tab bar's icons: as big as drawn (they came back three times as big), and each look its own drawing
+    func testAPictureWithTwoLooksKeepsItsSizeAndBothDrawings() throws {
+        let size = CGSize(width: 4, height: 6)
+        let picture = LookPicture.bothLooks {
+            let dark = UITraitCollection.current.userInterfaceStyle == .dark
+            return UIGraphicsImageRenderer(size: size).image { context in
+                (dark ? UIColor.white : .black).setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            }.withRenderingMode(.alwaysOriginal)
+        }
+        XCTAssertEqual(picture.size, size)
+        XCTAssertEqual(picture.renderingMode, .alwaysOriginal)
+
+        for (style, expected) in [(UIUserInterfaceStyle.light, UInt8(0)), (.dark, 255)] {
+            let traits = UITraitCollection { traits in
+                traits.userInterfaceStyle = style
+                traits.displayScale = picture.scale
+            }
+            let shown = try XCTUnwrap(picture.imageAsset?.image(with: traits))
+            XCTAssertEqual(shown.size, size)
+            var pixel = [UInt8](repeating: 7, count: 4)
+            let context = try XCTUnwrap(CGContext(
+                data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            context.draw(try XCTUnwrap(shown.cgImage), in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            XCTAssertEqual(pixel[0], expected)
+        }
+    }
 }

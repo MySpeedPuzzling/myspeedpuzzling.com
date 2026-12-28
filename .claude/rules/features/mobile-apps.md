@@ -209,9 +209,8 @@ progress: `STATUS.md` there.
   profile / Hub-Puzzles-Players items; no header on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no footer.
   Web output must stay unchanged - every change behind `is_native_app()` / `is_web()`, server-side (never the JS
   `html.native-app` class, it flashes).
-- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
-  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
-  decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
+- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title; scrolled away: `page-name`),
+  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen, Search, Messages, Notifications / Sign in, ☰ = the menu sheet
   `native_menu` (native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`; Android `nav-drawer`: ☰ left, drawer - "Navigation drawer") - **about the site only** since 2026-12-05: the
   player's own things are on the Me tab's **"You" page** (`native_you`, "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,
@@ -270,7 +269,7 @@ progress: `STATUS.md` there.
   `NotificationType` needs a text/path and a category in `PushCategory::ofNotificationType()`); a chat push =
   sender name (else `#CODE`, as the chat shows) + text; a push never names a player blocked either way. Device lookup first, then category (`PushSettings`, page
   `push_notification_settings`), then the burst limit `push_per_player` (`PushFanOut`), one async `DeliverPush` per
-  device (`HandledOutsideTransaction`, APNs ES256 JWT / FCM v1 service-account token, HttpClient, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
+  device (`HandledOutsideTransaction`, APNs / FCM v1, no SDK; retried by the transport, dropped after an hour; dead token → `RemovePushDevice`). **Never a
   token in a log or Sentry**: the clients use `push.http_client` (no framework logger - the APNs URL ends in the
   token), scrub exception messages, `GenericObjectSerializer` redacts the messages' `token`,
   `PushTokenSentryScrubber` (`before_send` + `before_breadcrumb`) - guarded by `PushTokensNeverLoggedTest`. A new
@@ -279,7 +278,7 @@ progress: `STATUS.md` there.
   (`PushDeviceSignOutSubscriber`), account deletion by FK. Secrets `APNS_PRIVATE_KEY`, `FCM_SERVICE_ACCOUNT_JSON`
   (empty = no push). Only an error naming the token removes a device. The page re-registers unless the server knows this installation
   (`push_device_registered()`). Tests: `PushNotificationsTest`, `PushNotificationsHandlersTest` (`PushHttpMock`),
-  `PushComposerTest` (every type × 6 locales). **Soft ask** (push-notifications.md "Asking for permission"):
+  `PushComposerTest`. **Icon number**: `aps.badge`, iPhone app 1.4.0+ only (`IconNumber`). **Soft ask** (push-notifications.md "Asking for permission"):
   `push/_soft_ask.html.twig` (`native-push` mode `ask`) after a sent chat message, in a conversation with replies, on a
   fresh `added_time_recap` of a player with favorites (never in the add form) - only while `status` is `undetermined`,
   30 days after it was shown (localStorage, `assets/push_soft_ask.js`); its Allow after a saved time also switches on (never over a stored off)

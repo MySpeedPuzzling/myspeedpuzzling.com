@@ -110,6 +110,11 @@ final class PushNotificationsTest extends WebTestCase
         $this->register($browser, self::iosDevice($newToken));
         self::assertResponseIsSuccessful();
         self::assertSame([$newToken], array_column($this->devices(), 'token'));
+
+        // The app was updated: the number on the icon starts with the version stored here (IconNumber)
+        $this->register($browser, ['appVersion' => '1.4.0'] + self::iosDevice($newToken));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['1.4.0'], array_column($this->devices(), 'app_version'));
     }
 
     public function testAnotherPlayerSigningInOnThePhoneTakesItOver(): void

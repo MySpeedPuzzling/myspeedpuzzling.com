@@ -392,7 +392,7 @@ a.field-label-aside {
   width: 52px;
   height: 32px;
   margin-top: -4px;
-  background-color: $white;
+  background-color: $card;
   background-image: none !important;
   box-shadow: inset 0 0 0 2px $field-edge;
 
@@ -413,7 +413,7 @@ a.field-label-aside {
     box-shadow: none;
 
     &::after {
-      background-color: $white;
+      background-color: $stays-white;
       transform: translateX(20px) scale(1.5);
     }
   }
@@ -514,8 +514,8 @@ a.field-label-aside {
   --#{$prefix}btn-hover-color: #{$field-ink};
   --#{$prefix}btn-active-color: #{$field-ink};
   --#{$prefix}btn-border-color: transparent;
-  --#{$prefix}btn-hover-bg: #{$gray-200};
-  --#{$prefix}btn-active-bg: #{$gray-200};
+  --#{$prefix}btn-hover-bg: #{$fill};
+  --#{$prefix}btn-active-bg: #{$fill};
 }
 
 .form-end-delete {
@@ -538,7 +538,7 @@ a.field-label-aside {
 // White with red words: it never looks like the main button. It asks first (data-turbo-confirm on its form)
 .form-end-delete .btn:where(:not(.btn-outline-secondary)) {
   --#{$prefix}btn-color: #{$primary-ink};
-  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-bg: #{$button};
   --#{$prefix}btn-border-color: #{$edge};
   --#{$prefix}btn-hover-color: #{$primary-ink};
   --#{$prefix}btn-hover-bg: rgba(#{red($primary)}, #{green($primary)}, #{blue($primary)}, .08);
@@ -564,7 +564,7 @@ a.field-label-aside {
 
   .form-end-cancel.btn {
     --#{$prefix}btn-border-color: #{$edge};
-    --#{$prefix}btn-bg: #{$white};
+    --#{$prefix}btn-bg: #{$button};
     --#{$prefix}btn-hover-border-color: #{$edge};
   }
 

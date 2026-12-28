@@ -12,7 +12,7 @@
 .mng-tools-title {
     margin: 0;
     padding: .875rem 1rem .25rem;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     font-weight: 600;
 
@@ -123,7 +123,7 @@
 
 .mng-tool-text {
     display: block;
-    color: $gray-700;
+    color: $text;
     font-size: .9375rem;
     line-height: 1.4;
 }
@@ -223,7 +223,7 @@
 }
 
 .mng-tool-sub {
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -447,7 +447,7 @@
             .is-name {
                 position: sticky;
                 z-index: 1;
-                background: $white;
+                background: $card;
             }
 
             .is-rank {
@@ -462,7 +462,7 @@
             }
 
             .is-total {
-                box-shadow: -.75rem 0 .75rem -.75rem rgba($gray-900, .35);
+                box-shadow: -.75rem 0 .75rem -.75rem rgba($shadow-tone, .35);
             }
 
             // The sticky cells have a background of their own
@@ -637,7 +637,7 @@
 }
 
 .mng-option:has(> .mng-option-label > input:disabled) {
-    background: $gray-200;
+    background: $fill;
 
     .mng-option-label {
         cursor: default;
@@ -799,7 +799,7 @@
     padding: .625rem .875rem;
     border: 1px solid $mng-edge;
     border-radius: .5rem;
-    background: $white;
+    background: $card;
     color: $mng-ink;
     text-decoration: none;
 
@@ -809,7 +809,7 @@
     }
 
     &:hover {
-        border-color: $gray-500;
+        border-color: $pale;
         color: $mng-ink;
     }
 }

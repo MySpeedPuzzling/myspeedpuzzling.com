@@ -47,13 +47,13 @@ $players-countries-muted: $text-soft;
     min-width: 0;
     padding: .75rem .875rem;
     @include white-card;
-    color: $gray-700;
+    color: $text;
     text-decoration: none;
     @include transition(box-shadow .15s ease-out);
 
     &:hover {
         box-shadow: $shadow-card-big;
-        color: $gray-700;
+        color: $text;
     }
 
     &:focus-visible {
@@ -70,7 +70,7 @@ $players-countries-muted: $text-soft;
     align-items: flex-start;
     gap: .5rem;
     min-width: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: 500;
 
@@ -94,7 +94,7 @@ $players-countries-muted: $text-soft;
 }
 
 .players-tile-value {
-    color: $gray-900;
+    color: $ink;
     font-size: 1.375rem;
     font-weight: $font-weight-semibold;
     line-height: 1.2;
@@ -103,12 +103,12 @@ $players-countries-muted: $text-soft;
 
 .players-tile-label {
     // The tiles are grey: the muted grey would fall under 4.5:1 there
-    color: $gray-700;
+    color: $text;
     font-size: .75rem;
 }
 
 .players-tile-trend {
-    color: $gray-700;
+    color: $text;
     font-size: .75rem;
 }
 
@@ -132,7 +132,7 @@ $players-countries-muted: $text-soft;
         display: inline-flex;
         align-items: center;
         gap: .5rem;
-        color: $gray-900;
+        color: $ink;
     }
 
     .fi {

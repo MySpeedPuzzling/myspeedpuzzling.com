@@ -216,7 +216,7 @@ $profile-two-columns: 1200px;
 .profile-overview {
     > .facts-line {
         margin-bottom: .75rem;
-        color: $gray-900;
+        color: $ink;
         font-size: .9375rem;
     }
 
@@ -239,7 +239,7 @@ $profile-two-columns: 1200px;
 
 .profile-times-table {
     width: 100%;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     font-variant-numeric: tabular-nums;
 
@@ -274,11 +274,11 @@ $profile-two-columns: 1200px;
         cursor: pointer;
 
         + tr > * {
-            border-top: 1px solid $gray-200;
+            border-top: 1px solid $line-pale;
         }
 
         &:hover {
-            background: $gray-200;
+            background: $fill;
         }
     }
 
@@ -295,7 +295,7 @@ $profile-two-columns: 1200px;
 
         .bi {
             margin-left: .375rem;
-            color: $gray-500;
+            color: $pale;
             font-size: .75rem;
         }
     }
@@ -328,7 +328,7 @@ $profile-two-columns: 1200px;
 .profile-about-card {
     @include white-card;
     padding: 1rem;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     line-height: 1.5;
     overflow-wrap: anywhere;

@@ -12,7 +12,7 @@ $rc-indent: 36px;
 .rc-thread {
     margin-top: 1rem;
     padding-top: .75rem;
-    border-top: 1px solid $gray-200;
+    border-top: 1px solid $line-pale;
     scroll-margin-top: 1rem;
 }
 
@@ -26,13 +26,13 @@ $rc-indent: 36px;
 }
 
 .rc-heading-count {
-    color: $gray-700;
+    color: $text;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
 }
 
 .rc-muted {
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
 }
 
@@ -103,13 +103,13 @@ $rc-indent: 36px;
     align-items: center;
     gap: .25rem;
     min-width: 0;
-    color: $gray-900;
+    color: $ink;
     font-weight: 600;
     text-decoration: none;
     overflow-wrap: anywhere;
 
     > .bi {
-        color: $gray-600;
+        color: $quiet;
         font-size: .625rem;
     }
 
@@ -120,7 +120,7 @@ $rc-indent: 36px;
 
 .rc-author {
     min-width: 0;
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
 
     &:hover .rc-name {
@@ -130,13 +130,13 @@ $rc-indent: 36px;
 
 .rc-name {
     font-weight: 600;
-    color: $gray-900;
+    color: $ink;
     overflow-wrap: anywhere;
 }
 
 .rc-time,
 .rc-edited {
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
 }
 
@@ -157,12 +157,12 @@ $rc-indent: 36px;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: $gray-700;
+    color: $text;
 
     &:hover,
     &:focus-visible {
-        background: $gray-200;
-        color: $gray-900;
+        background: $fill;
+        color: $ink;
     }
 }
 
@@ -171,7 +171,7 @@ $rc-indent: 36px;
     line-height: 1.4;
     padding-left: $rc-indent;
     font-size: .875rem;
-    color: $gray-900;
+    color: $ink;
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -185,7 +185,7 @@ $rc-indent: 36px;
     padding: 0 .5rem;
     border: 0;
     background: transparent;
-    color: $gray-700;
+    color: $text;
     font-size: .75rem;
     font-weight: 600;
 
@@ -277,7 +277,7 @@ $rc-indent: 36px;
 
 .rc-counter {
     margin-right: auto;
-    color: $gray-700;
+    color: $text;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
 }
@@ -300,9 +300,9 @@ $rc-indent: 36px;
     }
 
     &:disabled {
-        border-color: $gray-200;
-        background: $gray-200;
-        color: $gray-600;
+        border-color: $line-pale;
+        background: $fill;
+        color: $quiet;
         opacity: 1;
     }
 
@@ -353,7 +353,7 @@ $rc-indent: 36px;
     gap: .25rem;
     margin-bottom: .375rem;
     font-size: .8125rem;
-    color: $gray-700;
+    color: $text;
 }
 
 .rc-replying-cancel {
@@ -365,7 +365,7 @@ $rc-indent: 36px;
     margin: -11px 0;
     border: 0;
     background: transparent;
-    color: $gray-700;
+    color: $text;
 }
 
 .rc-private-note {

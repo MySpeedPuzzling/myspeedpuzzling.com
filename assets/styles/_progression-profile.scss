@@ -37,7 +37,7 @@ $progress-gold: #ffd700;
         background: conic-gradient(
             var(--xp-level-ring, #{$xp-sky}),
             var(--xp-level-ring-to, #{$xp-sky}) calc(var(--xp-progress) * 360deg),
-            var(--xp-level-track, rgba($gray-900, .14)) calc(var(--xp-progress) * 360deg)
+            var(--xp-level-track, rgba($veil, .14)) calc(var(--xp-progress) * 360deg)
         );
         -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--xp-ring-width)), #000 calc(100% - var(--xp-ring-width)));
         mask: radial-gradient(farthest-side, transparent calc(100% - var(--xp-ring-width)), #000 calc(100% - var(--xp-ring-width)));
@@ -102,7 +102,7 @@ a.xp-avatar-ring:focus-visible {
             margin: 0 !important;
             border: 0;
             border-radius: 50%;
-            background: $white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234b566b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
+            background: $card url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%234b566b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
             box-shadow: 0 0 0 1px rgba(43, 52, 69, .12), 0 1px 3px rgba(43, 52, 69, .25);
             content: '';
         }
@@ -118,7 +118,7 @@ a.xp-avatar-ring:focus-visible {
     text-decoration: none;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     .bi {
@@ -185,7 +185,7 @@ a.xp-avatar-ring:focus-visible {
         height: 44px;
         margin-left: -12px;
         border-radius: 8px;
-        background: $white url('../img/last-piece-reveal-tray.svg') center / 100% 100% no-repeat;
+        background: $card url('../img/last-piece-reveal-tray.svg') center / 100% 100% no-repeat;
         box-shadow: 0 1px 3px rgba(43, 52, 69, .14);
         transform: rotate(-6deg);
 
@@ -215,7 +215,7 @@ a.xp-avatar-ring:focus-visible {
     }
 
     span {
-        color: $gray-700;
+        color: $text;
     }
 }
 
@@ -312,13 +312,13 @@ a.xp-avatar-ring:focus-visible {
     height: 44px;
     margin: -10px -12px -10px 0;
     border-radius: 50%;
-    color: $gray-600;
+    color: $quiet;
     font-size: 1rem;
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-        background: $gray-200;
-        color: $gray-900;
+        background: $fill;
+        color: $ink;
     }
 }

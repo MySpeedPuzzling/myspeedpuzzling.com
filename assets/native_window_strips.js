@@ -263,7 +263,8 @@ export class WindowStrips {
         this.all(WINDOW).filter((window) => window.style.display === 'block').forEach(cover);
         this.all(QUESTION_INSIDE).forEach((question) => {
             const shadow = styleOf(question.querySelector('.modal-content')).boxShadow;
-            dim(colourOf(/rgba?\([^)]+\)(?= 0px 0px 0px [1-9])/.exec(shadow)?.[0]), Number(styleOf(question).opacity));
+            // The one as wide as the screen: in the dark look a window has a line of 1px round it, a shadow too
+            dim(colourOf(/rgba?\([^)]+\)(?= 0px 0px 0px [1-9]\d{2})/.exec(shadow)?.[0]), Number(styleOf(question).opacity));
         });
         this.all(DIALOG).forEach((dialog) => {
             dim(colourOf(styleOf(dialog, '::backdrop').backgroundColor));

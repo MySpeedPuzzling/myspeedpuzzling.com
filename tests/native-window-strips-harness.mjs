@@ -169,7 +169,7 @@ const scenarios = {
 
             return it.colours();
         };
-        const question = `<div class="modal show" style="display: block; opacity: 1"><div class="modal-dialog modal-question"><div class="modal-content" style="${HIGHER}; box-shadow: ${DIM} 0px 0px 0px 900px"></div></div></div>`;
+        const question = `<div class="modal show" style="display: block; opacity: 1"><div class="modal-dialog modal-question"><div class="modal-content" style="${HIGHER}; box-shadow: rgba(214, 226, 255, 0.1) 0px 0px 0px 1px, ${DIM} 0px 0px 0px 874px"></div></div></div>`;
         const facts = {
             nothing: dark().colours(),
             bar: dark('', { bar: 'rgb(28, 36, 58)' }).colours(),

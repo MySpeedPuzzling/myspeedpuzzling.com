@@ -138,6 +138,7 @@
 @import 'player-line';
 @import 'people';
 @import 'favorite-puzzlers';
+@import 'chart-colours';
 @import 'comparison-charts';
 @import 'dynamic-modal';
 @import 'question';
@@ -358,6 +359,7 @@
 @import "desk-bar";
 @import "native-app";
 @import "side-menu";
+@import "look-choice";
 
 // The native apps only: key flows (keyboard, search, stopwatch, edit profile, puzzle list) - docs/features/mobile-apps/polish.md
 @import "native-flows";

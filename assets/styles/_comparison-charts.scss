@@ -84,8 +84,13 @@ $cmp-divider: $line;
 .cmp-swatch {
     display: inline-block;
     flex-shrink: 0;
-    background: var(--swatch);
+    background: currentColor;
 }
+
+.cmp-swatch-a { color: $cmp-a; }
+.cmp-swatch-b { color: $cmp-b; }
+.cmp-swatch-other { color: $chart-rest; }
+.cmp-swatch-tie { color: $chart-tie; }
 
 .cmp-swatch-bar {
     width: 10px;
@@ -108,7 +113,7 @@ $cmp-divider: $line;
 .cmp-swatch-dash {
     width: 16px;
     height: 0;
-    border-top: 2px dashed var(--swatch);
+    border-top: 2px dashed currentColor;
     background: none;
 }
 
@@ -261,13 +266,14 @@ $cmp-divider: $line;
     background: $fill-old;
 }
 
-// ComparisonChartsFactory::RAMP; white text only on the two darkest steps
-.cmp-matrix td {
-    &.cmp-matrix-r1 { background: #e9eafb; }
-    &.cmp-matrix-r2 { background: #c9ccf3; }
-    &.cmp-matrix-r3 { background: #a4a8ea; }
-    &.cmp-matrix-r4 { background: #7c81dc; color: $white; }
-    &.cmp-matrix-r5 { background: $accent; color: $white; }
+// Five steps, the more wins the stronger; in the light white words only on the last two
+.cmp-matrix td,
+.cmp-matrix-ramp i {
+    &.cmp-matrix-r1 { background: $chart-share-1; }
+    &.cmp-matrix-r2 { background: $chart-share-2; }
+    &.cmp-matrix-r3 { background: $chart-share-3; }
+    &.cmp-matrix-r4 { background: $chart-share-4; color: $white; }
+    &.cmp-matrix-r5 { background: $chart-share-5; color: $white; }
 }
 
 .cmp-matrix-ramp {

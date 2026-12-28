@@ -1859,9 +1859,11 @@ $times-picture: 52px;
             line-height: $times-name;
         }
 
+        // A medal stays a medal: its number and the cup are dark in both looks
         .lb-rank-podium {
             width: $times-name;
             height: $times-name;
+            color: $stays-dark;
         }
 
         // The cup

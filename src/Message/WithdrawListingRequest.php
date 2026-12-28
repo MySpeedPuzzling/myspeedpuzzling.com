@@ -17,6 +17,8 @@ readonly final class WithdrawListingRequest implements SerializedByLock
         public string $buyerId,
         // null = every open listing of the request
         public null|string $itemId = null,
+        // false = the page showed no answer yet and did not ask: a yes given meanwhile is not thrown away (RequestAnsweredMeanwhile)
+        public bool $evenAfterYes = true,
     ) {
     }
 

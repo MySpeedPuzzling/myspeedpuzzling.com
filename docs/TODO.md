@@ -4,11 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-## Terms over the sign-up in the Android app (`docs/features/mobile-apps/polish.md` "A pull on a window over the app's own sheet", 2026-12-28)
-
-- [ ] Open them in the window on Android too (`_registration_terms.html.twig`), only for an app whose user agent says that its
-      sheet lets a window scroll and close by Back (planned for 1.4.0). Older apps keep the text as a screen of its own.
-
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before
@@ -29,6 +24,12 @@ that would otherwise be forgotten. Newest section on top.
 ## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
 
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
+
+## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandbox with `admins`):
+- [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
+- [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar
+- [ ] "Change" in the message, tapped while a sheet had been open
 
 ## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
 - [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
@@ -100,6 +101,8 @@ that would otherwise be forgotten. Newest section on top.
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
   `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
+- [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
+  configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
@@ -2798,6 +2801,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
       `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
       adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
+- [ ] German: "Verlassen" at an event (`competition.join.leave` and the question `leave_question`) may read better as "Absagen". The word is
+  shared with the online events, so not before March 2027.
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).

@@ -66,11 +66,14 @@ class MainActivity : HotwireActivity() {
             view = findViewById<BottomNavigationView>(R.id.bottom_nav),
             lazyLoadTabs = true
         )
+        savedInstanceState?.let { holdHiddenTabs(front = it.getInt(SELECTED_TAB)) }
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         var shownTab = bottomNavigationController.currentTab
         // Back is held only for the page of the tab in front (HeldBack)
         bottomNavigationController.setOnTabSelectedListener { _, tab ->
             ShellTrail.tabSelected(tab.configuration.name)
+            // First: until then a tab held back has no navigator for anything below
+            letGo(tab)
             backToTheMenuOnceLeft(left = shownTab, shown = tab)
             shownTab = tab
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
@@ -599,6 +602,10 @@ class MainActivity : HotwireActivity() {
         // A chain already runs for this tab: wait for it
         startingOver[name]?.let { it.add(then); return }
 
+        // Held back after a restore: its old pages must not come back later, so it starts now, to be started over
+        if (name in heldTabs) {
+            if (hostOf(tab)?.childFragmentManager?.fragments.isNullOrEmpty()) letGo(tab) else preloadTab(name)
+        }
         val host = delegate.findNavigatorHost(tab.configuration.navigatorHostId) ?: return then()
         val navigator = host.navigator
         val step = TabStartOver.step(
@@ -661,10 +668,44 @@ class MainActivity : HotwireActivity() {
     }
 
     // TabPreload: the plan of this activity, its timer (dies with the activity) and the tabs it started
-    private val preloadPlan = TabPreload.Plan()
+    private var preloadPlan = TabPreload.Plan()
     private val preloadHandler = Handler(Looper.getMainLooper())
     private val preloadedTabs = mutableSetOf<String>()
     private val preloadSelected = mutableSetOf<String>()
+
+    // Restored tabs that wait for the page in front (holdHiddenTabs). Until it is let go the delegate does not know a
+    // tab's host: findNavigatorHost() answers null
+    private val heldTabs = mutableSetOf<String>()
+
+    private fun hostOf(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) =
+        supportFragmentManager.findFragmentById(tab.configuration.navigatorHostId) as? dev.hotwire.navigation.navigator.NavigatorHost
+
+    /**
+     * After an activity recreation (Android ended the app behind another one, a new font size) every tab comes back with its
+     * pages and would load them at once, the page in front among them. The hidden ones stay below "started" - no view, no
+     * visit - until the page in front has rendered (TabPreload lets them go one by one) or the player opens them.
+     * The limit is saved with the host, so the tab in front gets its own back: it may have been held the last time.
+     */
+    private fun holdHiddenTabs(front: Int) {
+        val transaction = supportFragmentManager.beginTransaction()
+        tabs.forEachIndexed { index, tab ->
+            val host = hostOf(tab) ?: return@forEachIndexed
+            transaction.setMaxLifecycle(host, if (index == front) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
+            if (index != front) heldTabs += tab.configuration.name
+        }
+        transaction.commitNow()
+
+        val home = tabs.first { it.configuration.name == TabPreload.HOME }
+        preloadPlan = TabPreload.Plan(TabPreload.afterRestore(homeHasPages = hostOf(home)?.childFragmentManager?.fragments?.isNotEmpty() == true))
+    }
+
+    /** A held tab starts now: its host registers with the delegate, which builds its graph when it is the current one */
+    private fun letGo(tab: dev.hotwire.navigation.tabs.HotwireBottomTab) {
+        if (!heldTabs.remove(tab.configuration.name)) return
+        val host = hostOf(tab) ?: return
+        // State loss is no loss here: every restore sets the limits anew
+        supportFragmentManager.beginTransaction().setMaxLifecycle(host, Lifecycle.State.RESUMED).commitNowAllowingStateLoss()
+    }
 
     /** Whether [navigator] belongs to the tab in front (selected), whatever its readiness */
     fun isFrontNavigator(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean =
@@ -731,13 +772,13 @@ class MainActivity : HotwireActivity() {
     private fun runPreload() {
         val tick = preloadPlan.tick { name ->
             val tab = tabs.firstOrNull { it.configuration.name == name }
-            val host = tab?.let { delegate.findNavigatorHost(it.configuration.navigatorHostId) }
+            val host = tab?.let { hostOf(it) }
             if (tab == null || host == null) {
                 TabPreload.Step.SKIP
             } else {
                 TabPreload.step(
                     inFront = tab == bottomNavigationController.currentTab,
-                    started = host.navigator.isReady() || host.childFragmentManager.fragments.isNotEmpty(),
+                    started = name !in heldTabs && (host.navigator.isReady() || host.childFragmentManager.fragments.isNotEmpty()),
                     canNavigate = canNavigate(),
                     frontShowsError = (delegate.currentNavigator?.currentDestination as? ShowsErrorScreen)?.showsErrorScreen == true
                 )
@@ -796,6 +837,7 @@ class MainActivity : HotwireActivity() {
         preloadedTabs += name
         loadedHidden += name
         delegate.setCurrentNavigator(tab.configuration)
+        letGo(tab)
         delegate.setCurrentNavigator(front.configuration)
         HeldBack.refreshAll()
     }

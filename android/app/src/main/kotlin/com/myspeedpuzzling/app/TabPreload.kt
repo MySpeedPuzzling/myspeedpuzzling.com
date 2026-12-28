@@ -11,8 +11,9 @@ package com.myspeedpuzzling.app
  * JVM-tested (TabPreloadTest):
  * - starts on the first page **rendered** in the tab in front (not on an error screen), [FIRST_DELAY_MS] later - the
  *   page in front gets the network and the CPU first - then [SPACING_MS] between tabs;
- * - a tab the player (or a link, push, widget) opened meanwhile, or one restored with its pages after an activity
- *   recreation, is skipped - never loaded twice;
+ * - a tab the player (or a link, push, widget) opened meanwhile is skipped - never loaded twice;
+ * - after an activity recreation the hidden tabs wait here too, with the pages they had ([afterRestore],
+ *   MainActivity.holdHiddenTabs): the page in front loads alone first;
  * - waits while the app is not in the foreground or the page in front shows an error screen, and goes on from the next
  *   page rendered in front / the next return to the foreground. Each tab loads at most once per activity.
  *
@@ -22,6 +23,14 @@ package com.myspeedpuzzling.app
 object TabPreload {
     val TABS = listOf("puzzles", "community", "profile")
 
+    const val HOME = "home"
+
+    /**
+     * After an activity recreation: Home goes first when it had pages. Add is not in the list: its form comes back when the
+     * player opens the tab
+     */
+    fun afterRestore(homeHasPages: Boolean): List<String> = if (homeHasPages) listOf(HOME) + TABS else TABS
+
     const val FIRST_DELAY_MS = 1_000L
     const val SPACING_MS = 600L
 
@@ -29,7 +38,7 @@ object TabPreload {
 
     /**
      * @param inFront the tab is the one shown (selected: it loads by itself)
-     * @param started the tab has its pages or its navigator is ready (opened, or restored after a recreation)
+     * @param started the tab has its pages or its navigator is ready (opened), and is not held back after a recreation
      * @param canNavigate the activity is started and its state not saved (not in the background)
      * @param frontShowsError the page in front is an error screen
      */

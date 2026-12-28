@@ -52,6 +52,8 @@ They have nothing of `base.html.twig`, so each includes the parts of `_dark_look
 the app's choice), a third-party app's consent (`oauth2/consent`), the apps' side menu (`native/side_menu`). Two small pages have no
 sheet of the site and take only the bars and the colours before the sheets: a one-time link used twice (`native/browser_ticket_used`)
 and `asset-recovery`, which has to work without any of our files.
+The three `native/…` pages of the system browser have no script, in the dark look too: they ask for the colours with
+`with_script: false`, so "A page from before the choice" is not for them (`PrivateAddressCanaryTest`).
 
 **Pages that stay light** on purpose - `DarkLookLayoutsTest` holds the same list with a reason for each, and a new layout is in it or
 carries the look:

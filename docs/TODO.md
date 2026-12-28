@@ -4019,6 +4019,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`) -
       E3's admin Remove photo and the uploader's delete deleted the object only ("As built (E3)")
 - [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
+- [ ] "Add to gallery" when none of the chosen results can go in: say first what is the case, then what helps, e.g. "None of these can go into a
+      gallery" and "Only your own finishes with a photo can." (`gallery/_add_to_gallery_body.html.twig`, 6 languages; today only the rule stands there)
 - [ ] The bar's Share (top-bar) on the gallery and `photo_wall` pages waits for the next app binary (Q 2) - G1 has the in-page Share only
 - [x] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
       returns, so `photo_wall` would flash "Your photos are shared by link." while the link 404s - decide what sharing a

@@ -10,8 +10,8 @@
  */
 import { horizontalScrollerOf } from './native_horizontal_scroll.js';
 
-// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it. The finger moves SLOP px down
-// before it takes the sheet with it
+// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it, counted as the sheet is seen to
+// move. The finger moves SLOP px down before it takes the sheet with it
 export const CLOSE_DISTANCE = 96;
 export const FLICK_VELOCITY = 0.6;
 export const FLICK_MIN = 24;
@@ -115,7 +115,7 @@ export class SheetPull {
         }
 
         const [{ clientX, clientY }] = event.touches;
-        this.drag = { startX: clientX, startY: clientY, y: 0, way: [], moving: false, grip };
+        this.drag = { startX: clientX, startY: clientY, y: 0, way: [[clientY, event.timeStamp]], moving: false, grip };
     };
 
     move = (event) => {
@@ -137,6 +137,8 @@ export class SheetPull {
             }
 
             if (pull < SLOP) {
+                drag.way.push([y, event.timeStamp]);
+
                 // The content under it is not at its top: it would start to scroll and not let go any more
                 if (drag.grip && event.cancelable) {
                     event.preventDefault();
@@ -146,7 +148,15 @@ export class SheetPull {
             }
 
             drag.moving = true;
-            drag.startY = y;
+
+            if (isPageAsBefore(this.win.document)) {
+                drag.startY = y;
+                drag.way = [];
+            } else {
+                // The sheet goes to the finger at once: a page that hung hears of a whole flick in a single move
+                drag.startY += SLOP;
+            }
+
             clearTimeout(this.timer);
             this.sheet.style.transition = 'none';
         }

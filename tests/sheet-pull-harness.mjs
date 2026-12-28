@@ -157,6 +157,37 @@ const scenarios = {
         return closed;
     },
 
+    // A page that hung hears of the way in one move: [how far the sheet was at the end, closed]
+    async oneMove() {
+        const rests = Array.from({ length: 5 }, (_, i) => [0, i % 2, 100]);
+        const ways = {
+            'a flick': [[0, 60, 60]],
+            'its smallest, 33 px': [[0, 33, 40]],
+            '32 px': [[0, 32, 40]],
+            'far enough, slowly': [[0, 105, 600]],
+            '90 px slowly': [[0, 98, 600]],
+            'one small move': [[0, 10, 100]],
+            'a rest on the handle, then slowly': [...rests, ...Array.from({ length: 12 }, (_, i) => [0, 5 * (i + 1), 16])],
+            'a rest on the handle, then a flick': [...rests, [0, 50, 50]],
+            'down and up again in the next': [[0, 120, 60], [0, 0, 60]],
+        };
+        const facts = {};
+
+        for (const [name, path] of Object.entries(ways)) {
+            await open('look');
+            facts[name] = [finger($('#look .sheet-handle'), sheetOf('look'), path).moved, !isOpen('look')];
+            await shut('look');
+        }
+
+        await open('look');
+        $('#look .modal-body').scrollTop = 200;
+        facts['the content, not at its top'] = [finger($('#text'), sheetOf('look'), [[0, 60, 60]]).moved, !isOpen('look')];
+        $('#look .modal-body').scrollTop = 0;
+        await shut('look');
+
+        return facts;
+    },
+
     async spring() {
         await open('look');
         const sheet = sheetOf('look');
@@ -458,6 +489,11 @@ const scenarios = {
         }
 
         facts.pulled = card().hidden;
+        await click($('#anna'));
+        const { moved } = finger($('#player-card'), $('.players-card-dialog'), [[0, 60, 60]]);
+        facts.oneMove = [moved, cardIsOpen()];
+        await click($('.players-card-scrim'));
+        await clock.advance(400);
         document.body.classList.remove('links-as-before');
 
         return facts;

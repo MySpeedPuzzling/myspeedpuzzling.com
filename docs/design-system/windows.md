@@ -42,6 +42,8 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
 - **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
   96px or a flick closes, less springs back. A flick is measured over its last 100ms until the finger lifts, so one that rests
   first is none; the filters' and the achievement's own pull ask the same `isFlick()` (`sheet_pull.js`). The limits are those the player card has always had: do not change them.
+  The sheet goes to the finger with its first move, 8px behind the place where it came down, and the 96px and the flick's 24px count from
+  there: what is seen is what counts. On the pages of online events it waits for the second move, as before.
 - **At most 85 %** of what is to be seen (a card), or all but 3.5rem (a window): `--native-viewport-height` or per cent, never
   `vh`. In the iPhone app that counts the part behind the glass bars too, and the handle of a tall sheet stood up there. A sheet
   that is no `.modal` says `@include app-sheet-height(.85)` (`_window.scss`; `BottomSheetEdgeTest`).

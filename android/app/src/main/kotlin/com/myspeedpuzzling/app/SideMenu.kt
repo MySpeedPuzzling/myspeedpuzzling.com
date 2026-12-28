@@ -83,11 +83,12 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
         layer.addView(FragmentContainerView(root.context).apply { id = R.id.side_menu_navigator_host }, match())
         layer.visibility = View.INVISIBLE
         layer.drag = drag
-        // The menu keeps clear of the status and navigation bars, as today's drawer
+        // The app keeps the menu clear of the status and navigation bars, and its page hears of none: newer web views would
+        // answer env(safe-area-inset-*) with them, and the room would be left twice (on the iPhone the page leaves it)
         ViewCompat.setOnApplyWindowInsetsListener(layer) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.updatePadding(left = bars.left, top = bars.top, bottom = bars.bottom)
-            insets
+            insets.inset(bars.left, bars.top, 0, bars.bottom)
         }
         root.addView(layer, 0, match())
 

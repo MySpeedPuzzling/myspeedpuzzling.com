@@ -4971,7 +4971,7 @@ puzzle_intelligence:
         progress_total_solves: "総完成数"
         first_attempts_count: "初回挑戦 %first% / %first_needed%"
         total_solves_count: "総完成数 %total% / %total_needed%"
-        qualification_title: "MSP Ratingランキング"
+        qualification_title: "MSP Rating"
         qualification_desc: "解答速度に基づいて他のプレイヤーと競います。500ピースパズルの十分な完成数が必要です。"
         heading_500: "MSP Rating · 500ピース"
         subtitle_portfolio: "過去24か月の500ピースの結果から算出：初挑戦はベストタイムの3倍の重みでカウントされ、難しいパズルほど重みが大きくなります。"

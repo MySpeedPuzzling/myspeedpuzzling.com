@@ -5054,7 +5054,7 @@ puzzle_intelligence:
         progress_total_solves: "Résolutions totales"
         first_attempts_count: "%first% / %first_needed% premiers essais"
         total_solves_count: "%total% / %total_needed% résolutions au total"
-        qualification_title: "Classement MSP Rating"
+        qualification_title: "MSP Rating"
         qualification_desc: "Affrontez d'autres joueurs en fonction de votre vitesse de résolution. Nécessite suffisamment de résolutions de puzzles de 500 pièces."
     human:
         about_average: "Difficulté moyenne"

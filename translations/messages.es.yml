@@ -4982,7 +4982,7 @@ puzzle_intelligence:
         progress_total_solves: "Total de resoluciones"
         first_attempts_count: "%first% / %first_needed% primeros intentos"
         total_solves_count: "%total% / %total_needed% resoluciones en total"
-        qualification_title: "Clasificación MSP Rating"
+        qualification_title: "MSP Rating"
         qualification_desc: "Compite contra otros jugadores basándote en tu velocidad de resolución. Requiere suficientes resoluciones de puzzles de 500 piezas."
         heading_500: "MSP Rating · 500 piezas"
         subtitle_portfolio: "Se calcula con tus resultados de 500 piezas de los últimos 24 meses: los primeros intentos cuentan el triple que los mejores tiempos, y los puzzles más difíciles cuentan más."

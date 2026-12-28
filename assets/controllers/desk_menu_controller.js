@@ -13,7 +13,8 @@ const COMPUTER = '(min-width: 992px)';
  *
  * - A mouse opens by resting on the word and closes a moment after it left the word and the menu; a click opens and
  *   keeps it open, a second one closes it, and then the word stays quiet until the mouse has left it.
- * - A page that comes under a mouse at rest (Back from the keyboard) opens nothing: the mouse has to move first.
+ * - What comes under a mouse at rest opens nothing: a new page (Back from the keyboard), or the bar once something over it
+ *   has closed (the X of a big picture lies over Me). The mouse has to move first.
  * - A finger or a pen only taps. A keyboard: Enter or Space, the arrows inside, Tab through and out, Escape.
  * - One thing is open at a time: also the bell's list and the search close a menu, and a menu closes the bell's list.
  *
@@ -27,12 +28,16 @@ export default class extends Controller {
         this.open = null;
         this.held = false;
         this.quiet = null;
-        this.moved = false;
+        // Where the mouse was last seen, and whether a word came under it while it lay still
+        this.at = null;
+        this.waits = true;
         this.events = new AbortController();
         const { signal } = this.events;
 
         document.addEventListener('pointerdown', (event) => this.isInside(event.target) || this.close(), { signal });
-        document.addEventListener('pointermove', (event) => this.firstMove(event), { signal, once: true, passive: true });
+        // Before anything on the page can stop them
+        document.addEventListener('pointerdown', (event) => this.seen(event), { signal, capture: true, passive: true });
+        document.addEventListener('pointermove', (event) => this.moved(event), { signal, capture: true, passive: true });
         // The search field, a window, the page: wherever the keyboard goes
         document.addEventListener('focusin', (event) => this.isInside(event.target) || this.close(), { signal });
         document.addEventListener('keydown', (event) => this.pressed(event), { signal });
@@ -49,22 +54,55 @@ export default class extends Controller {
         this.events.abort();
     }
 
-    /** `pointerenter` comes before it, so the word under the first move is entered here */
-    firstMove(event) {
-        this.moved = true;
-        const under = [...this.wordTargets, ...this.panelTargets].find((element) => element.contains(event.target));
-
-        if (under !== undefined) {
-            this.enter({ pointerType: event.pointerType, currentTarget: under });
-        }
-    }
-
-    enter(event) {
-        if (event.pointerType !== 'mouse' || !this.moved) {
+    /** `pointerenter` comes before it, so the word that waited for this move is entered here */
+    moved(event) {
+        if (event.pointerType !== 'mouse' || this.isAtRest(event)) {
             return;
         }
 
-        const word = this.wordOf(event.currentTarget);
+        this.seen(event);
+
+        if (!this.waits) {
+            return;
+        }
+
+        this.waits = false;
+        const under = [...this.wordTargets, ...this.panelTargets].find((element) => element.contains(event.target));
+
+        if (under !== undefined) {
+            this.rest(this.wordOf(under));
+        }
+    }
+
+    seen(event) {
+        if (event.pointerType === 'mouse') {
+            this.at = { x: event.screenX, y: event.screenY };
+        }
+    }
+
+    /** Less than a pixel is no move */
+    isAtRest(event) {
+        return this.at !== null && Math.abs(event.screenX - this.at.x) < 1 && Math.abs(event.screenY - this.at.y) < 1;
+    }
+
+    enter(event) {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
+        window.clearTimeout(this.timer);
+
+        if (this.at === null || this.isAtRest(event)) {
+            this.waits = true;
+
+            return;
+        }
+
+        this.rest(this.wordOf(event.currentTarget));
+    }
+
+    /** The mouse is on the word or in its menu */
+    rest(word) {
         window.clearTimeout(this.timer);
 
         // Something was opened on purpose: only a click takes its place

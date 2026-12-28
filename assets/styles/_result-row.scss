@@ -485,6 +485,10 @@ $you-edge-in-row: $primary !default;
             column-gap: .25rem;
         }
 
+        .rank-share {
+            font-size: .75rem;
+        }
+
         .lb-event {
             order: 3;
             flex: 0 1 auto;
@@ -518,7 +522,7 @@ $you-edge-in-row: $primary !default;
             min-width: 0;
             color: $text-soft;
 
-            .text-nowrap {
+            .unfinished-result-estimate {
                 white-space: normal !important;
             }
         }
@@ -549,8 +553,7 @@ $you-edge-in-row: $primary !default;
                 padding-right: 4.25rem;
             }
 
-            // Pills and a place, a best time or an estimate: two lines or more, PPM at the end of the first and applause at the end of the last. The details have
-            // their whole line
+            // Pills and a line of facts: PPM at the end of the pills' line, the details have their whole line
             &:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine) {
                 .result-row-pace {
                     grid-row: 6;
@@ -562,36 +565,58 @@ $you-edge-in-row: $primary !default;
                 }
 
                 .ps-tags {
-                    --pace-room: 4.25rem;
-                    --social-room: 0px;
-
                     min-height: 2.75rem;
-                    align-content: flex-start;
                 }
+            }
+        }
 
-                // Applause and the ⋯ need more than PPM has: only the last words leave it to them, the lines above are wider
-                .result-row-best-time > :last-child::after,
-                .result-row-rank .rank-share::after {
-                    content: '';
-                    display: inline-block;
-                    width: var(--last-room, 0px);
-                }
+        // The facts under the pills have lines of their own over the whole width. PPM takes its room from the pills alone, applause
+        // and the ⋯ theirs from the last words alone
+        &.result-row-paced:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine) {
+            --pills-room: 4.25rem;
+        }
 
-                .lb-event {
-                    margin-right: var(--last-room, 0px);
-                }
+        &.result-row-paced:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine),
+        &:has(.result-pill):has(.result-row-best-time),
+        &:has(.result-pill):has(.result-row-quiet):has(.social-compact) {
+            .ps-tags {
+                --pace-room: var(--pills-room, 0px);
+                --social-room: 0px;
+                --menu-room: 0px;
 
-                .result-row-quiet,
-                .result-row-mine {
-                    padding-right: var(--last-room, 0px);
-                }
+                align-content: flex-start;
+            }
 
-                .result-row-rank,
-                .result-row-best-time,
-                .result-row-quiet,
-                .result-row-mine {
-                    flex-basis: 100%;
-                }
+            .result-row-rank,
+            .result-row-best-time,
+            .result-row-quiet,
+            .result-row-mine {
+                flex: none;
+                width: calc(100% + var(--pills-room, 0px));
+                margin-right: calc(-1 * var(--pills-room, 0px));
+            }
+
+            // One piece with the last words, so they go to the next line together
+            .result-row-best-time > :last-child::after,
+            .result-row-best-time:not(:has(> *))::after,
+            .result-row-rank .rank-share::after {
+                content: '';
+                display: inline-block;
+                width: var(--last-room, 0px);
+            }
+
+            // Without the gap of its bar
+            .rank-share {
+                gap: 0;
+            }
+
+            .result-row-quiet,
+            .result-row-mine {
+                padding-right: var(--last-room, 0px);
+            }
+
+            .lb-event {
+                margin-right: max(0px, var(--last-room, 0px) - var(--pills-room, 0px));
             }
         }
 
@@ -601,6 +626,8 @@ $you-edge-in-row: $primary !default;
         }
 
         &.result-row-own {
+            --last-room: 2rem;
+
             .ps-tags {
                 --menu-room: 2rem;
             }
@@ -618,7 +645,7 @@ $you-edge-in-row: $primary !default;
         }
 
         &:has(.social-compact) {
-            --last-room: calc(1rem + var(--result-menu, 0px));
+            --last-room: calc(5rem + var(--result-menu, 0px));
 
             .ps-tags {
                 --social-room: calc(5.25rem + var(--result-menu, 0px));
@@ -632,7 +659,17 @@ $you-edge-in-row: $primary !default;
 
             &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 grid-row: 6;
-                padding-right: calc(5.25rem + var(--result-menu, 0px));
+
+                &:not(:has(.result-row-date)) {
+                    padding-right: var(--last-room);
+                }
+
+                // The day is the last word: only it leaves the room
+                .result-row-date::after {
+                    content: '';
+                    display: inline-block;
+                    width: var(--last-room);
+                }
             }
         }
     }
@@ -1122,6 +1159,9 @@ $you-edge-in-row: $primary !default;
 @media (max-width: $result-row-phone) {
     .result-rows .result-table .result-row.result-row {
         @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+            --pills-room: 0px;
+            --last-room: 0px;
+
             grid-template-columns: auto minmax(0, 1fr);
 
             .ps-puzzle-name,
@@ -1227,7 +1267,6 @@ $you-edge-in-row: $primary !default;
             .ps-tags {
                 --pace-room: 0px;
                 --social-room: 0px;
-                --last-room: 0px;
 
                 min-height: 0;
             }

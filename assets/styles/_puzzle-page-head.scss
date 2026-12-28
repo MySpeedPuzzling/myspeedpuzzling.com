@@ -273,9 +273,13 @@ $puzzle-head-gap: .75rem;
 
     @include large-letters-container(puzzle-switches);
 
+    // "Wunschliste" needs their room at 130 % on a phone of 390 px, the words are narrower than their places anyway
+    @include any-large-letters { column-gap: 0; }
+
     // It asks for its own width, so its places take the whole line, not it another shape
     > .puzzle-status-toggle-cell {
-        @include large-letters($card-large-letters-buttons, puzzle-switches) {
+        // As soon as "Wunschliste" would break: at 165 % on a phone of 390 px, at 130 % on one of 360, at 115 % on one of 320
+        @include large-letters(16.5rem, puzzle-switches) {
             @include switches-as-lines;
 
             grid-column: 1 / -1;

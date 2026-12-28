@@ -40,6 +40,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 #[AsLiveComponent]
@@ -130,20 +131,22 @@ final class PuzzleTimes
     #[LiveProp]
     public string $pagedList = '';
 
-    #[LiveProp(writable: true)]
+    // The filters are in the address, so Back brings them again (docs/design-system/filters.md). An address can be typed or
+    // sent: the members' ones are dropped for everybody else, and "favorites" are always the ones of whoever looks
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'first_try'))]
     public bool $onlyFirstTries = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'unboxed'))]
     public bool $onlyUnboxed = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'favorites'))]
     public bool $onlyFavoritePlayers = false;
 
     // Pair / team tabs only: the results the viewer took part in
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: new UrlMapping(as: 'mine'))]
     public bool $onlyMyTeams = false;
 
-    #[LiveProp(writable: true)]
+    #[LiveProp(writable: true, url: true)]
     public null|string $country = null;
 
     /**
@@ -574,6 +577,7 @@ final class PuzzleTimes
 
         $this->isMember = $loggedProfile !== null && $loggedProfile->activeMembership;
         $this->dropMembersOnlyFilters($this->isMember);
+        $this->onlyMyTeams = $this->onlyMyTeams && $loggedPlayerId !== null;
 
         assert($this->puzzleId !== null);
 
@@ -639,9 +643,7 @@ final class PuzzleTimes
 
         $activeCountry = CountryCode::fromCode($this->country);
 
-        if ($this->country !== null && $activeCountry === null) {
-            $this->country = null;
-        }
+        $this->country = $activeCountry?->name;
 
         if ($activeCountry !== null) {
             $soloPuzzleSolversGrouped = $this->puzzlesSorter->filterByCountry($soloPuzzleSolversGrouped, $activeCountry);

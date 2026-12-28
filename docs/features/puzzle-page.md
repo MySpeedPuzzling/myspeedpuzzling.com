@@ -109,7 +109,9 @@ median, average, filters or chart. A filter that leaves so few does the same (`h
 always a way out.
 
 **Everybody's times** start with "126 times", one "Filters" that opens them all, the ones that are on, and "2× relax mode". A
-guest gets no filters. Without a membership the chart is a low locked card.
+guest gets no filters. Without a membership the chart is a low locked card. The filters are in the address (`first_try`, `unboxed`,
+`favorites`, `mine`, `country`; docs/design-system/filters.md), so Back brings them again. "Favorites" there names nobody: somebody
+who gets the address sees their own favorites, and without a membership everybody.
 
 ## The four switches
 

@@ -792,12 +792,12 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     }
 
     /**
-     * How far the next goal is - the first line of the viewer's open times
+     * How far the next goal is - on the closed line of the viewer's times
      *
      * @return list<string>
      */
     private function standing(Crawler $crawler): array
     {
-        return $crawler->filter('[data-testid="my-next-goal"]')->each(static fn (Crawler $goal): string => trim($goal->text()));
+        return $crawler->filter('.my-attempts-fold > summary [data-testid="my-next-goal"]')->each(static fn (Crawler $goal): string => trim($goal->text()));
     }
 }

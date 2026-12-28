@@ -105,6 +105,17 @@ final class PuzzleTimesUnfinishedTest extends WebTestCase
         self::assertSame(2, substr_count($html, 'data-testid="unfinished-row"'), 'No bottom row of his own.');
     }
 
+    public function testTheirUnfinishedAttemptSaysItsPpmOnEveryScreen(): void
+    {
+        $this->seedUnfinishedResult(PlayerFixture::PLAYER_REGULAR, self::PUZZLE, 900, daysAgo: 1, timeLimitSeconds: 7200);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $attempt = new Crawler($this->render('solo'))->filter('[data-testid="my-unfinished-attempt"]');
+
+        self::assertStringContainsString('7.50 PPM', $attempt->text());
+        self::assertCount(0, $attempt->filter('.d-none'), 'phones too');
+    }
+
     public function testAPlayerWithOnlyAnUnfinishedResultSeesItAsTheirResult(): void
     {
         $this->seedSoloResults();

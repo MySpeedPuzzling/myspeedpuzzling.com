@@ -2073,6 +2073,7 @@ xp:
     estimate:
         line_first: "Ein Solo-Ergebnis bringt %xp% XP"
         line_repeat: "Ein weiteres Solo-Ergebnis bringt %xp% XP (eine Wiederholung bringt %percent% % des ersten Mals)"
+        repeat: "%xp% XP, Wiederholung"
     leaderboard:
         favorites_only: "Folge ich"
         player: "Puzzler"
@@ -8356,6 +8357,8 @@ difficulty_ranking:
     methodology_link: "So messen wir die Schwierigkeit"
     breadcrumb_pieces: "%pieces%-teilige Puzzles"
     solo_solves: "%count% Solo-Ergebnis|%count% Solo-Ergebnisse"
+    usual_time: "übliche Solozeit"
+    solved_solo: "Solo-Ergebnisse"
     members_scope: "Top %count% von %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     members_scope_all: "Alle %total% bewerteten Puzzles, jeweils mit ihrer Schwierigkeit."
     all_pieces: "Alle %pieces%-teiligen Puzzles"

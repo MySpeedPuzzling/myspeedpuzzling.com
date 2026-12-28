@@ -108,6 +108,11 @@
 
     <div class="row">
         <div class="col-lg-8">
+            {# What the two numbers of every row are, said once, with the icons of the rows #}
+            <p class="puzzle-row-facts mb-2" data-testid="difficulty-ranking-numbers">
+                <span class="puzzle-row-fact">{{ own_icon('time') }}{{ 'difficulty_ranking.usual_time'|trans }}</span>
+                <span class="puzzle-row-fact">{{ own_icon('times') }}{{ 'difficulty_ranking.solved_solo'|trans }}</span>
+            </p>
             {# The shared row of a puzzle in a list with its place (puzzle/_row_picture, _row_facts), as the popular ones #}
             <ol class="row puzzle-rows list-unstyled mb-3" id="difficulty-ranking">
                 {% for entry in ranking.entries %}
@@ -137,6 +142,7 @@
                                     {{- include('puzzle/_row_facts.html.twig', {
                                         my_time: null,
                                         usual_time: entry.medianTimeSolo,
+                                        exact: true,
                                         solved_times: entry.soloSolvesCount,
                                         solved_words: 'difficulty_ranking.solo_solves'|trans({'%count%': entry.soloSolvesCount}),
                                     }, with_context = false) -}}

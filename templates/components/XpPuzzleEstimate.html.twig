@@ -1,8 +1,8 @@
-{# "50 XP" in the head's line of facts, no icon (XP has none): the base XP of a solve (members: with the difficulty bonus), less
+{# "50 XP" ("3 XP, repeat" when they have it done) in the head's line of facts, no icon (XP has none): the base XP of a solve (members: with the difficulty bonus), less
    for a repeat. The link's title says the whole sentence, its page how the bonuses work. Never the difficulty tier
    itself, never a bonus number (XpPuzzleEstimate). #}
 {% if visible %}
     <a class="puzzle-head-fact" id="xp-puzzle-estimate" href="{{ path('xp_explainer') }}" title="{{ repeatPercent is not null
         ? 'xp.estimate.line_repeat'|trans({'%xp%': baseXp, '%percent%': repeatPercent})
-        : 'xp.estimate.line_first'|trans({'%xp%': baseXp}) }}">{{ baseXp }} XP</a>
+        : 'xp.estimate.line_first'|trans({'%xp%': baseXp}) }}">{{ repeatPercent is not null ? 'xp.estimate.repeat'|trans({'%xp%': baseXp}) : baseXp ~ ' XP' }}</a>
 {% endif %}

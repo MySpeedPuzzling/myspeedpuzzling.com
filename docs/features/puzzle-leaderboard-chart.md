@@ -330,7 +330,7 @@ the reasoning of 2026-09-30.)*
 - No separate "load rows around me" control: ±2 rows answer "who is right around me"; the gap row, "Show more" and "Show all"
   reveal everything else.
 - **Position line** in the viewer's own card, for every signed-in player (it only restates the public table):
-  *"#600 of 1718 · top 35.0 %"* in the "Your best" cell, *"00:02:36 from the top 500"* as the first line of their open times.
+  *"#600 of 1718 · top 35.0 %"* in the "Your best" cell, *"2:36 from the top 500"* on the closed line of their times (the fold's block `under`).
   - **Counted before the filters** (2026-12-26): the card's place and gap never move with one. The line above the list has only "My
     row" then, and with a filter on the place in what is shown.
   - Rank: the same tie rule as the table (equal time = rank of the row above); it used to be the position, which could disagree.

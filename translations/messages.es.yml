@@ -2083,6 +2083,7 @@ xp:
     estimate:
         line_first: "Resolverlo en solitario te da %xp% XP"
         line_repeat: "Resolverlo de nuevo en solitario te da %xp% XP (una repetición da el %percent% % de la primera vez)"
+        repeat: "%xp% XP, repetición"
     leaderboard:
         favorites_only: "Siguiendo"
         player: "Puzzlero"
@@ -8357,6 +8358,8 @@ difficulty_ranking:
     methodology_link: "Cómo medimos la dificultad"
     breadcrumb_pieces: "Puzzles de %pieces% piezas"
     solo_solves: "%count% resolución en solo|%count% resoluciones en solo"
+    usual_time: "tiempo habitual en solitario"
+    solved_solo: "resoluciones en solo"
     members_scope: "Top %count% de %total% puzzles valorados, cada uno con su dificultad."
     members_scope_all: "Los %total% puzzles valorados, cada uno con su dificultad."
     all_pieces: "Todos los puzzles de %pieces% piezas"

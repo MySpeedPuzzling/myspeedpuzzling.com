@@ -2595,6 +2595,7 @@ xp:
     estimate:
         line_first: "A solo solve earns %xp% XP"
         line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve)"
+        repeat: "%xp% XP, repeat"
     leaderboard:
         board:
             xp:
@@ -8863,6 +8864,8 @@ difficulty_ranking:
     methodology_link: "How we measure puzzle difficulty"
     breadcrumb_pieces: "%pieces%-Piece Puzzles"
     solo_solves: "%count% solo solve|%count% solo solves"
+    usual_time: "usual solo time"
+    solved_solo: "times solved solo"
     members_scope: "Top %count% of %total% rated puzzles, each with its difficulty rating."
     members_scope_all: "All %total% rated puzzles, each with its difficulty rating."
     all_pieces: "All %pieces%-piece puzzles"

@@ -9296,7 +9296,6 @@ player_header:
     no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel de habilidad"
     tier_locked_title: "Los niveles de habilidad son para miembros"
     tier_locked: "Para miembros"
-    tier_among: "Entre el %percent% mejor"
     karma: "Karma"
     more_actions: "Más acciones"
     compare: "Añadir a la comparación"

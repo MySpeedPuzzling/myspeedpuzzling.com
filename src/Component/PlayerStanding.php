@@ -31,10 +31,13 @@ final class PlayerStanding
     public null|string $tier = null;
 
     /**
-     * Expert = 15: who is in the tier is among the top 15 % - what the tier stands for, not the player's own share (that one is on Statistics).
-     * Null under the middle, where the words would be no praise
+     * The player's own share under the tier: "Top 12.4%" for 87.6, the same number and the same words as the card on Statistics
+     * (macro `own_share`), in every tier
      */
-    public null|int $tierTopPercent = null;
+    public null|float $skillPercentile = null;
+
+    /** The statistics page has its part "How fast" only for a player with results: the tier leads there, else to what a tier is */
+    public bool $hasResults = false;
 
     /** The player's place on the MSP Rating ladder (null = not on it) */
     public null|int $mspRatingRank = null;
@@ -87,8 +90,8 @@ final class PlayerStanding
 
         $this->tier = $this->tier($viewer);
 
-        if ($this->tier === 'tier' && $player->skillTier !== null && $player->skillTier->minimumPercentile() >= 50.0) {
-            $this->tierTopPercent = (int) round(100 - $player->skillTier->minimumPercentile());
+        if ($this->tier === 'tier' && $player->isPrivateProfile === false) {
+            $this->skillPercentile = $player->skillPercentile;
         }
     }
 

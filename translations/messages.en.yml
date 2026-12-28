@@ -9799,7 +9799,6 @@ player_header:
     no_tier_yet_title: "Not enough %pieces%-piece results for a skill tier yet"
     tier_locked_title: "Skill tiers are for members"
     tier_locked: "For members"
-    tier_among: "Among the top %percent%"
     karma: "Karma"
     more_actions: "More actions"
     compare: "Add to comparison"

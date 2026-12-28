@@ -9293,7 +9293,6 @@ player_header:
     no_tier_yet_title: "Noch nicht genug Ergebnisse mit %pieces% Teilen für eine Stufe"
     tier_locked_title: "Stufen sind für Mitglieder"
     tier_locked: "Für Mitglieder"
-    tier_among: "Unter den besten %percent%"
     karma: "Karma"
     more_actions: "Weitere Aktionen"
     compare: "Zum Vergleich hinzufügen"

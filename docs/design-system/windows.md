@@ -31,8 +31,9 @@ On a phone in the apps, never on the website or a wide screen (Jan, 2026-12-27; 
 it, the other windows follow). `data-sheet="look"` beside `data-modal-size`, or on a `.modal` written into its page; the player
 card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_sheet.scss`.
 
-- **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `gray-600`): a real button named "Close", the first
-  stop of VoiceOver and TalkBack. It stays while the content scrolls.
+- **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `$quiet`): a real button named "Close", the first
+  stop of VoiceOver and TalkBack. It stays while the content scrolls - alone: a result's head has three lines and would take
+  about 100px of a small phone.
 - **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Android's Back close it. The × is still in the
   page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
 - **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.
@@ -42,6 +43,9 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
 - **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
   finger pulls the dim stays. With reduced motion nothing slides.
+- **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
+  a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
+  result that is lower goes down to its height in one movement (`settleHeight()`).
 
 ## A sheet from the bottom
 

@@ -72,6 +72,7 @@ Object.defineProperty($('#photos'), 'clientWidth', { value: 300 });
 const { Application } = await import('@hotwired/stimulus');
 const { Modal } = await import('bootstrap');
 const { installNativeSheets } = await import('../assets/native_sheets.js');
+const { settleHeight } = await import('../assets/sheet_pull.js');
 const { default: PlayersCard } = await import('../assets/controllers/players_card_controller.js');
 const application = new Application(document.documentElement);
 await application.start();
@@ -376,6 +377,28 @@ const scenarios = {
         await click($('.players-card-scrim'));
         await clock.advance(200);
         facts.cardClosed = card().hidden;
+
+        return facts;
+    },
+
+    // The content that took the place of the shapes: [px before, px now]; jsdom lays nothing out and moves nothing
+    async settles() {
+        const step = (before, now) => {
+            let moved = null;
+            const sheet = document.createElement('div');
+            Object.defineProperty(sheet, 'offsetHeight', { value: now });
+            sheet.animate = ([from, to], { duration }) => { moved = [from.height, to.height, duration]; };
+            settleHeight(sheet, before, window);
+
+            return moved;
+        };
+        const facts = { lower: step(704, 425), same: step(704, 704), higher: step(200, 704) };
+        phone = false;
+        facts.wide = step(704, 425);
+        phone = true;
+        still = true;
+        facts.still = step(704, 425);
+        still = false;
 
         return facts;
     },

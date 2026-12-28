@@ -18,6 +18,8 @@ export const FLICK_MIN = 24;
 export const SLOP = 8;
 // As long as a sheet goes down or springs back ($sheet-leaves, _sheet.scss)
 export const SLIDE_MS = 180;
+// Wider than this a window is no sheet (_sheet.scss)
+export const PHONE = '(max-width: 575.98px)';
 
 const GRIP = '.sheet-handle, [data-sheet-grip]';
 // Moved by a finger itself; `data-sheet-still` for whatever this cannot see
@@ -166,6 +168,18 @@ export class SheetPull {
 /** The strip with the handle, a button named "Close" - only in the apps (base.html.twig); null on the website */
 export function sheetHandle(doc = document) {
     return doc.getElementById('sheet-handle')?.content.firstElementChild.cloneNode(true) ?? null;
+}
+
+/**
+ * The content that took the place of the grey shapes is lower than they were: the sheet goes down to its height in one
+ * movement. Never up, the shapes of a sheet are as high as it can be (_sheet.scss)
+ */
+export function settleHeight(sheet, before, win = window) {
+    const after = sheet.offsetHeight;
+
+    if (after < before && win.matchMedia(PHONE).matches && !isStill(win)) {
+        sheet.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: SLIDE_MS, easing: 'ease-out' });
+    }
 }
 
 /**

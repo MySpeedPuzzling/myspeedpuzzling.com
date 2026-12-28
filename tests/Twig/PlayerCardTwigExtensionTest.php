@@ -21,7 +21,7 @@ final class PlayerCardTwigExtensionTest extends KernelTestCase
         $id = PlayerFixture::PLAYER_REGULAR;
 
         self::assertSame(' data-player-card="/en/puzzler-card/' . $id . '"', $this->render('{{ player_card(id, hidden: false) }}', $id));
-        self::assertSame(' data-player-card="/en/msp-rating/card/' . $id . '"', $this->render('{{ player_card(id, hidden: false, rating: true) }}', $id));
+        self::assertSame(' data-player-card="/en/msp-rating/card/' . $id . '" data-rating-card', $this->render('{{ player_card(id, hidden: false, rating: true) }}', $id));
         self::assertSame('', $this->render('{{ player_card(id, hidden: true) }}{{ player_card(id, hidden: true, rating: true) }}', $id));
         self::assertSame('', $this->render('{{ player_card(id, hidden: false) }}', null), 'A guest of a team has no account');
     }

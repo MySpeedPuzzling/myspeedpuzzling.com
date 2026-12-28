@@ -162,6 +162,7 @@ export default class extends Controller {
         const frame = document.createElement('turbo-frame');
         frame.id = kind.frame;
         frame.className = 'players-card-frame ls-now';
+        frame.classList.toggle('is-rating', anchor.hasAttribute('data-rating-card'));
         // A load that takes long or fails says so with "Try again" (loading_place_controller.js)
         frame.setAttribute('data-controller', 'loading-place');
         frame.append(document.getElementById(kind.waiting).content.cloneNode(true));

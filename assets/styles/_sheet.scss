@@ -50,6 +50,11 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    // Even, so the iPhone's strips stay close behind it (native_window_strips.js)
+    .native-app .is-sheet .players-card-scrim {
+        animation-timing-function: linear;
+    }
+
     .players-card-layer.is-leaving {
         .players-card-dialog {
             transform: translateY(100%);
@@ -89,6 +94,27 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
     // Where it stands, also without motion: no step down before it goes (_window.scss)
     html.native-app .modal[data-sheet].fade > .modal-dialog {
         transform: none;
+    }
+
+    // Grey shapes as high as a sheet can be, as nearly every result is: what comes takes their place and nothing jumps up.
+    // An older Android without :has() has them as low as an ordinary window's
+    html.native-app .modal[data-sheet] > .modal-dialog > .modal-content:has(> .dynamic-modal-loading:not([hidden], .d-none)) {
+        align-self: stretch;
+
+        > .dynamic-modal-loading,
+        .ls,
+        .ls-shapes {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .ls-block {
+            flex: 1;
+            width: 100%;
+            margin-left: 0;
+            border-radius: 8px;
+        }
     }
 
     // The puzzle's name right under the handle, as far as a button of 44px (Android 48) on its first line needs
@@ -156,7 +182,7 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
         // Bootstrap waits for a transition of the dim before the window comes: an animation lets them start together
         html.native-app body.sheet-coming > .modal-backdrop {
             transition: none;
-            animation: sheet-dim .2s ease-out;
+            animation: sheet-dim .2s linear; // like the card's
         }
 
         html.native-app body > .modal-backdrop.is-leaving {

@@ -6,9 +6,8 @@
  * `look` - nothing to send in it, so no × either. Without the word a window is as before, the exceptions too. How it looks and
  * moves: _sheet.scss.
  */
-import { SheetPull, sheetHandle } from './sheet_pull.js';
+import { PHONE, SheetPull, sheetHandle } from './sheet_pull.js';
 
-const PHONE = '(max-width: 575.98px)';
 // The one window whose content comes from the server: what it holds next may be a sheet
 const SHARED = '#dynamic-modal-container';
 const prepared = new WeakSet();

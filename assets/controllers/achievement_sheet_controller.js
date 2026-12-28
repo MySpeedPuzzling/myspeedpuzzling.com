@@ -1,11 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
+import { CLOSE_DISTANCE, FLICK_MIN, isFlick } from '../sheet_pull.js';
 
 const PHONE = '(max-width: 575.98px)';
 const SHEET_CLASS = 'achievement-sheet-open';
-// A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes the sheet
-const CLOSE_DISTANCE = 96;
-const FLICK_VELOCITY = 0.6;
-const FLICK_MIN = 24;
 // A finger on the content must move this far down (at the top of the scroll) before it drags the sheet
 const BODY_SLOP = 8;
 
@@ -152,7 +149,7 @@ export default class extends Controller {
 
     onUp = (event) => {
         if (this.drag !== null && event.pointerId === this.drag.id) {
-            this.finishDrag();
+            this.finishDrag(event.timeStamp);
         }
     };
 
@@ -202,12 +199,12 @@ export default class extends Controller {
         this.moveDrag(y, event.timeStamp);
     };
 
-    onTouchEnd = () => {
+    onTouchEnd = (event) => {
         const dragging = this.touch?.dragging === true;
         this.touch = null;
 
         if (dragging) {
-            this.finishDrag();
+            this.finishDrag(event.timeStamp);
         }
     };
 
@@ -224,27 +221,20 @@ export default class extends Controller {
     // ---- The drag itself ----
 
     startDrag(y, time, id) {
-        this.drag = { id, startY: y, y: 0, lastY: y, lastTime: time, velocity: 0 };
+        this.drag = { id, startY: y, y: 0, way: [[y, time]] };
         this.dialog.style.transition = 'none';
     }
 
     moveDrag(clientY, time) {
         const drag = this.drag;
         drag.y = Math.max(0, clientY - drag.startY);
-        const dt = time - drag.lastTime;
-
-        if (dt > 0) {
-            drag.velocity = (clientY - drag.lastY) / dt;
-        }
-
-        drag.lastY = clientY;
-        drag.lastTime = time;
+        drag.way.push([clientY, time]);
         this.dialog.style.transform = `translateY(${drag.y}px)`;
     }
 
-    finishDrag() {
+    finishDrag(time) {
         const drag = this.drag;
-        const close = drag !== null && (drag.y > CLOSE_DISTANCE || (drag.velocity > FLICK_VELOCITY && drag.y > FLICK_MIN));
+        const close = drag !== null && (drag.y > CLOSE_DISTANCE || (drag.y > FLICK_MIN && isFlick(drag.way, time)));
         this.endDrag();
 
         if (close) {

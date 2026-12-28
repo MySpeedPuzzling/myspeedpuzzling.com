@@ -76,13 +76,11 @@ final class TabBarContrast: NSObject {
     @objc private func lookChanged() {
         wear(.current)
         guard let tabBar = plate.superview as? UITabBar else { return }
-        for button in Self.buttons(in: tabBar) { button.overrideUserInterfaceStyle = Self.style(in: tabBar) }
-        border.superview?.overrideUserInterfaceStyle = Self.style(in: tabBar)
+        for button in Self.buttons(in: tabBar) { button.overrideUserInterfaceStyle = Self.style }
+        border.superview?.overrideUserInterfaceStyle = Self.style
     }
 
-    private static func style(in view: UIView) -> UIUserInterfaceStyle {
-        Environment.darkLookEnabled && view.window?.overrideUserInterfaceStyle == .dark ? .dark : .light
-    }
+    private static var style: UIUserInterfaceStyle { Appearance.shared.bars.style }
 
     func wear(_ look: TabBarLook) {
         plate.backgroundColor = UIColor { traits in
@@ -90,7 +88,7 @@ final class TabBarContrast: NSObject {
         }
         fill.backgroundColor = look.markerFill
         border.layer.borderWidth = look.lineWidth
-        let traits = UITraitCollection(userInterfaceStyle: (plate.superview as? UITabBar).map(Self.style) ?? .light)
+        let traits = UITraitCollection(userInterfaceStyle: Self.style)
         border.layer.borderColor = look.lineColor.resolvedColor(with: traits).cgColor
     }
 
@@ -111,7 +109,7 @@ final class TabBarContrast: NSObject {
         plate.frame = platter
         // iOS 26 turns the bar's inside dark over dark content, whatever lies between: white labels on the white plate
         // (seen on 26.1, not on 27.2). So the buttons - and the marker below - are held in the look of the page in front
-        let style = Self.style(in: tabBar)
+        let style = Self.style
         for button in buttons { button.overrideUserInterfaceStyle = style }
 
         // Already on the marker: they move with it

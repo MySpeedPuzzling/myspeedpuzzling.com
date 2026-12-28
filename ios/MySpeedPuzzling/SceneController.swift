@@ -25,6 +25,7 @@ final class SceneController: UIResponder {
     private let connectionWatch = ConnectionWatch()
     private let failedPages = FailedPages()
     private var renderedObserver: NSObjectProtocol?
+    private var lookObserver: NSObjectProtocol?
     /// The menu under the card; nil in a build without it
     private var sideMenu: SideMenu?
 }
@@ -39,13 +40,20 @@ extension SceneController: UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
         if let window {
             // First: the cover already wears the look
-            Appearance.shared.start(in: window) { [weak self] in self?.tabBarController.activeNavigator.rootViewController.topViewController }
+            // Asked before the tabs exist too: Hotwire's `activeNavigator` ends the app then
+            Appearance.shared.start(in: window) { [weak self] in
+                (self?.tabBarController.selectedViewController as? UINavigationController)?.topViewController
+            }
             launchCover.show(in: window)
         }
         // The first page drawn (whichever tab - a link or a push may have chosen it): the cover goes, the other tabs
         // load in the background (TabPreload)
         renderObserver = NotificationCenter.default.addObserver(forName: MspWebViewController.didRender, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.firstPageDidRender() }
+        }
+
+        lookObserver = NotificationCenter.default.addObserver(forName: Appearance.barsDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tabBarController.refreshImages() }
         }
 
         tabBarController.load(HotwireTab.all)

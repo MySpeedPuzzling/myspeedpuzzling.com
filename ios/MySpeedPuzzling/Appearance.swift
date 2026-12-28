@@ -110,6 +110,9 @@ final class Appearance {
     private var pageInFront: () -> UIViewController? = { nil }
     private(set) var setting = UserDefaults.standard.string(forKey: Appearance.key).flatMap(Look.Setting.init(rawValue:))
 
+    /// What the bars wear now; light in a build without the dark look
+    private(set) var bars = Look.light
+
     /// The phone's own look: the scene's, which no override of ours reaches
     var phoneIsDark: Bool { window?.windowScene?.traitCollection.userInterfaceStyle == .dark }
 
@@ -152,6 +155,7 @@ final class Appearance {
     func barsFollow() {
         guard Environment.darkLookEnabled, let window else { return }
         let front = (pageInFront() as? HasPageLook)?.pageLook.look ?? expected
+        bars = front
         if window.overrideUserInterfaceStyle != front.style {
             window.overrideUserInterfaceStyle = front.style
             NotificationCenter.default.post(name: Self.barsDidChange, object: nil)
@@ -167,7 +171,9 @@ extension HotwireWebViewController {
     /// The ground a page is awaited on, instead of the system's white or black. Without the dark look all of it is white anyway
     func paintGround(of webView: WKWebView? = nil) {
         guard Environment.darkLookEnabled else { return }
-        view.backgroundColor = Palette.page
+        // Never loads the view: a sheet's page gets its web view before it is presented, and viewDidLoad asks whether it is
+        // a sheet (its ✕). viewDidLoad paints it then
+        viewIfLoaded?.backgroundColor = Palette.page
         visitableView.backgroundColor = Palette.page
         webView?.isOpaque = false
         webView?.backgroundColor = Palette.page
@@ -187,11 +193,34 @@ enum LookPicture {
             UITraitCollection(userInterfaceStyle: .light).performAsCurrent { light = picture() }
             return light
         }
+        return bothLooks(picture)
+    }
+
+    /// Registered with its scale: without it the image comes back three times as big, and always in the light look
+    static func bothLooks(_ picture: () -> UIImage) -> UIImage {
         let asset = UIImageAsset()
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            traits.performAsCurrent { asset.register(picture(), with: traits) }
+        var light = UITraitCollection(userInterfaceStyle: .light)
+        for style in [UIUserInterfaceStyle.dark, .light] {
+            let look = UITraitCollection(userInterfaceStyle: style)
+            var drawn = UIImage()
+            look.performAsCurrent { drawn = picture() }
+            let traits = UITraitCollection { mutable in
+                mutable.userInterfaceStyle = style
+                mutable.displayScale = drawn.scale
+            }
+            asset.register(drawn, with: traits)
+            light = traits
         }
-        return asset.image(with: UITraitCollection(userInterfaceStyle: .light))
+        return asset.image(with: light)
+    }
+
+    /// One look of such a picture, alone: for a view that does not choose by itself (the glass tab bar)
+    static func of(_ picture: UIImage, look: Look) -> UIImage {
+        let traits = UITraitCollection { mutable in
+            mutable.userInterfaceStyle = look.style
+            mutable.displayScale = picture.scale
+        }
+        guard Environment.darkLookEnabled, let drawn = picture.imageAsset?.image(with: traits).cgImage else { return picture }
+        return UIImage(cgImage: drawn, scale: picture.scale, orientation: .up).withRenderingMode(picture.renderingMode)
     }
 }

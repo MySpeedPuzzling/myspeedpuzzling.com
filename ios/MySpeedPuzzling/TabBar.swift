@@ -98,11 +98,11 @@ enum TabIcons {
         }
     }
 
-    /// One instance per asset and rendering, so a refresh sees what did not change
-    nonisolated(unsafe) private static var cache: [Choice: UIImage] = [:]
+    /// One instance per asset, rendering and look, so a refresh sees what did not change
+    nonisolated(unsafe) private static var cache: [Look: [Choice: UIImage]] = [:]
 
-    static func image(_ choice: Choice) -> UIImage? {
-        if let image = cache[choice] { return image }
+    static func image(_ choice: Choice, look: Look = .light) -> UIImage? {
+        if let image = cache[look]?[choice] { return image }
         let base = switch choice.source {
         case .asset: UIImage(named: choice.asset)
         case .symbol: TabSymbol.image(named: choice.asset)
@@ -110,22 +110,21 @@ enum TabIcons {
         guard let asset = base else { return nil }
         let image = switch choice.rendering {
         case .template: asset.withRenderingMode(.alwaysTemplate)
-        case .idleGrey: tinted(asset, TabBarStyle.idle)
-        case .selectedCoral: tinted(asset, TabBarStyle.selectedIcon)
+        case .idleGrey: tinted(asset, TabBarStyle.idle, look)
+        case .selectedCoral: tinted(asset, TabBarStyle.selectedIcon, look)
         case .original: asset.withRenderingMode(.alwaysOriginal)
         }
-        cache[choice] = image
+        cache[look, default: [:]][choice] = image
         return image
     }
 
-    /// Both looks in one image: a tab's image must not be exchanged once it is in the glass bar (`prepare`)
-    private static func tinted(_ asset: UIImage, _ colour: UIColor) -> UIImage {
-        LookPicture.draw { asset.withTintColor(colour.resolvedColor(with: .current), renderingMode: .alwaysOriginal) }
+    private static func tinted(_ asset: UIImage, _ colour: UIColor, _ look: Look) -> UIImage {
+        asset.withTintColor(colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: look.style)), renderingMode: .alwaysOriginal)
     }
 
-    static func images(tab: String, strategy: Strategy = .current) -> (idle: UIImage?, selected: UIImage?) {
+    static func images(tab: String, strategy: Strategy = .current, look: Look = .light) -> (idle: UIImage?, selected: UIImage?) {
         let choice = choice(tab: tab, strategy: strategy)
-        return (image(choice.idle), choice.selected.flatMap(image))
+        return (image(choice.idle, look: look), choice.selected.flatMap { image($0, look: look) })
     }
 }
 
@@ -220,6 +219,15 @@ extension MspTabBarController {
     /// `UITab.image` as before this change; iOS 17 has only the item.
     func refreshProfileImage() {
         guard let index = HotwireTab.all.firstIndex(where: { $0.url.lastPathComponent == "profile" }) else { return }
+        refreshImage(at: index)
+    }
+
+    /// The bars turned light or dark: the same way. The glass bar shows an image that holds both looks always in its light one
+    func refreshImages() {
+        for index in HotwireTab.all.indices { refreshImage(at: index) }
+    }
+
+    private func refreshImage(at index: Int) {
         let strategy = TabIcons.Strategy.current
         let (idle, selected) = images(at: index, strategy: strategy)
 
@@ -240,9 +248,9 @@ extension MspTabBarController {
     private func images(at index: Int, strategy: TabIcons.Strategy) -> (idle: UIImage?, selected: UIImage?) {
         let name = HotwireTab.all[index].url.lastPathComponent
         if name == "profile", let profileImages {
-            return (profileImages.idle, strategy == .tintOnly ? nil : profileImages.selected)
+            return (profileImages.idle, strategy == .tintOnly ? nil : LookPicture.of(profileImages.selected, look: Appearance.shared.bars))
         }
-        return TabIcons.images(tab: name, strategy: strategy)
+        return TabIcons.images(tab: name, strategy: strategy, look: Appearance.shared.bars)
     }
 }
 

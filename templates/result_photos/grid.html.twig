@@ -56,6 +56,7 @@
                 profile_owner_id: kind == 'player' ? player.playerId : null,
             }) }}
         </div>
+        {% if kind == 'player' %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
         {% if kind == 'player' %}{{ include('result_photos/_profile_hide_note.html.twig', {photos: groups|map(group => group.result), profile_owner_id: player.playerId}) }}{% endif %}
     {% endif %}
 

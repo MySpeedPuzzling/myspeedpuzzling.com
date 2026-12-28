@@ -167,6 +167,7 @@ final class SheetPullScriptTest extends TestCase
             'focusAfterAKey' => ['Big', false],
             'sameRow' => [false, 'harbour-picture', false],
             'under' => [['numbers', 'box'], true, null],
+            'covered' => 'https://msp.test/moon.jpg',
             'none' => [['numbers'], 'is-empty', false, 1],
             'person' => [true, null, '/card/anna', 'players-card-name'],
         ], $puzzle);

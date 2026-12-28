@@ -135,9 +135,10 @@
                         {{ include('_status_line.html.twig', {icon: 'cal', text: 'activity_calendar.no_solvings_on_day'|trans, testid: 'calendar-day-empty', class: 'mb-0'}, with_context = false) }}
                     </div>
                 {% else %}
+                    {% set card_lines = puzzle_card_lines(this.selectedDaySolvings|map(solve => solve.puzzleId)) %}
                     <ul class="result-rows result-rows-small list-unstyled mb-0" data-testid="calendar-day-results">
                         {% for solve in this.selectedDaySolvings %}
-                            {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, colours: categoryColors, viewer: logged_user.profile.playerId ?? null}, with_context = false) }}
+                            {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, colours: categoryColors, viewer: logged_user.profile.playerId ?? null}, with_context = false) }}
                         {% endfor %}
                     </ul>
                 {% endif %}
@@ -145,9 +146,10 @@
             {% elseif this.monthSolves is not empty %}
                 {# The number "My months" says for this month (GetPlayerMonths) #}
                 {{ include('_part_head.html.twig', {title: 'activity_calendar.month_solves'|trans({'%month%': currentMonthLabel|capitalize, '%count%': this.monthSolves|length}), level: 3, class: 'mt-4', attr: {'data-testid': 'calendar-month-count'}}, with_context = false) }}
+                {% set card_lines = puzzle_card_lines(this.shownMonthSolves|map(solve => solve.puzzleId)) %}
                 <ul class="result-rows result-rows-small list-unstyled mb-0" id="calendar-month-solves" data-testid="calendar-month-solves">
                     {% for solve in this.shownMonthSolves %}
-                        {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, colours: categoryColors, viewer: logged_user.profile.playerId ?? null, with_date: true}, with_context = false) }}
+                        {{ include('activity_calendar/_solve.html.twig', {solve: solve, tiers: this.difficultyTiers, position: loop.index, card_lines: card_lines[solve.puzzleId] ?? null, colours: categoryColors, viewer: logged_user.profile.playerId ?? null, with_date: true}, with_context = false) }}
                     {% endfor %}
                 </ul>
                 {% if this.showMoreCount > 0 %}

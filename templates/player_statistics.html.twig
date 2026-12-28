@@ -27,6 +27,7 @@
         :month="month"
         :showAll="show_all ? true : null"
     />
+    {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 
     {# Outside the component: another period neither changes nor loads it. Nobody without a membership sees it - their rating
        card stands in the component, before the lock #}

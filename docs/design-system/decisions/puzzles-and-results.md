@@ -90,6 +90,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
 - **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
   the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
+- **Which lists, and what a tap there opens** (28 December, the designer's yes to the table in `docs/features/puzzle-card.md` "Where it
+  opens"): the puzzle opens the card, a time still opens the result and a person their card, so each word opens what it names. In a
+  window the link leads to the page: a card over a card has no clear way back. The pale ground is for the rows of a list, not for
+  Compare, Statistics, photos, XP and karma, where one name of several was tapped. Turned down: the card in "Your questions and tips",
+  whose rows are about the question.
 - **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
 - **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
 - **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").

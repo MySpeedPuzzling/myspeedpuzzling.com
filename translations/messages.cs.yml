@@ -13920,7 +13920,7 @@ insights:
         form:
             median_solver: "medián"
         histogram:
-            axis: "← pomaleji · rychleji než medián →"
+            axis: "← rychleji než medián · pomaleji →"
             faster: "o %from%-%to% % rychleji"
             slower: "o %from%-%to% % pomaleji"
         expected:

@@ -6,14 +6,14 @@ namespace SpeedPuzzling\Web\Results\Insights;
 
 /**
  * "Where am I way off the median?" - the histogram (free) and the outliers more than 30 % off your usual (members).
- * usualPercent = your median, in percent faster than the median solver.
+ * usualPercent = your median, in percent off the median solver (negative = less time = faster).
  */
 readonly final class InsightsHistogramSection
 {
     public const int LIST_LIMIT = 4;
 
     /**
-     * @param list<InsightsHistogramBin> $bins
+     * @param list<InsightsHistogramBin> $bins fastest first
      * @param list<InsightsResultItem> $slowOutliers slowest against your usual first
      * @param list<InsightsResultItem> $fastOutliers fastest against your usual first
      */

@@ -13912,7 +13912,7 @@ insights:
         form:
             median_solver: "中央値"
         histogram:
-            axis: "← 遅い · 中央値より速い →"
+            axis: "← 中央値より速い · 遅い →"
             faster: "%from%〜%to%%速い"
             slower: "%from%〜%to%%遅い"
         expected:

@@ -199,7 +199,8 @@ readonly final class InsightsChartsFactory
     }
 
     /**
-     * Your results by how much faster (right) or slower (left) than each puzzle's median solver they were
+     * Your results by how much faster (left, minus: less time) or slower (right) than each puzzle's median solver they
+     * were. The labels stand at the edges between the bars, so "0" = the median solver has the faster ones on its left
      */
     private function histogram(InsightsReport $report): null|Chart
     {
@@ -209,29 +210,32 @@ readonly final class InsightsChartsFactory
             return null;
         }
 
-        $labels = [];
-        $counts = [];
+        $bars = [];
         $colors = [];
         $tooltips = [];
 
         foreach ($histogram->bins as $bin) {
-            $faster = $bin->fromPercent >= 0;
-            $labels[] = $bin->fromPercent % 20 === 0 ? ($bin->fromPercent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($bin->fromPercent)])) : '';
-            $counts[] = $bin->count;
+            $faster = $bin->fromPercent < 0;
+            $bars[] = ['x' => ($bin->fromPercent + $bin->toPercent) / 2, 'y' => $bin->count];
             $colors[] = $faster ? self::COLOR_YOU : ChartColour::YouSoft->value;
             $tooltips[] = $bin->count === 0 ? null : [
                 'title' => $faster
-                    ? $this->trans('chart.histogram.faster', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent])
-                    : $this->trans('chart.histogram.slower', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent]),
+                    ? $this->trans('chart.histogram.faster', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent])
+                    : $this->trans('chart.histogram.slower', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent]),
                 'lines' => [$this->trans('chart.results', ['%count%' => $bin->count])],
             ];
         }
 
+        $ticks = [];
+
+        foreach (range(-HistogramBuilder::RANGE_PERCENT, HistogramBuilder::RANGE_PERCENT, 20) as $percent) {
+            $ticks[] = [$percent, $percent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($percent)])];
+        }
+
         $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
         $chart->setData([
-            'labels' => $labels,
             'datasets' => [[
-                'data' => $counts,
+                'data' => $bars,
                 'backgroundColor' => $colors,
                 'borderRadius' => 3,
                 'barPercentage' => 0.92,
@@ -240,10 +244,16 @@ readonly final class InsightsChartsFactory
         ]);
         $chart->setOptions($this->options([
             'scales' => [
-                'x' => $this->categoryAxis() + ['title' => ['display' => true, 'text' => $this->trans('chart.histogram.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]]],
+                'x' => $this->categoryAxis() + [
+                    'type' => 'linear',
+                    'offset' => false,
+                    'min' => -HistogramBuilder::RANGE_PERCENT,
+                    'max' => HistogramBuilder::RANGE_PERCENT,
+                    'title' => ['display' => true, 'text' => $this->trans('chart.histogram.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]],
+                ],
                 'y' => ['beginAtZero' => true, 'grid' => ['color' => self::GRID], 'border' => ['display' => false], 'ticks' => ['color' => self::INK_MUTED, 'font' => ['size' => 11], 'precision' => 0]],
             ],
-        ], ['tooltips' => [$tooltips]]));
+        ], ['tooltips' => [$tooltips], 'ticks' => ['x' => $ticks]]));
 
         return $chart;
     }

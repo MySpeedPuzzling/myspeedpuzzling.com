@@ -25,9 +25,10 @@ final class HistogramBuilderTest extends TestCase
         self::assertSame(-60, $histogram->bins[0]->fromPercent);
         self::assertSame(60, $histogram->bins[23]->toPercent);
         self::assertSame(24, array_sum(array_map(static fn ($bin) => $bin->count, $histogram->bins)));
-        self::assertSame(1, $histogram->bins[0]->count, '-200 % lands in the slowest bar');
-        self::assertSame(1, $histogram->bins[2]->count, '-50 % is the -50 … -45 % bar');
-        self::assertSame(20, $histogram->bins[12]->count, 'level with the median: the 0-5 % bar');
+        self::assertSame(1, $histogram->bins[3]->count, '40 % less time is the -45 … -40 % bar: faster stands first');
+        self::assertSame(20, $histogram->bins[11]->count, 'level with the median: the last of the faster bars');
+        self::assertSame(1, $histogram->bins[21]->count, '50 % more time is the 45 … 50 % bar');
+        self::assertSame(1, $histogram->bins[23]->count, '200 % more time lands in the slowest bar');
         self::assertSame(3, $histogram->slowerThanMedianCount);
         self::assertSame(2, $histogram->slowOutlierCount);
         self::assertSame(1, $histogram->fastOutlierCount);

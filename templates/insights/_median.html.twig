@@ -13,7 +13,7 @@
         {% set outliers = histogram.slowOutlierCount + histogram.fastOutlierCount %}
         <p class="ins-take">
             {{- 'insights.median.takeaway'|trans({
-                '%versus%': '<b>' ~ ins.versus(1 - (histogram.usualPercent ?? 0) / 100, 'median') ~ '</b>',
+                '%versus%': '<b>' ~ ins.versus(1 + (histogram.usualPercent ?? 0) / 100, 'median') ~ '</b>',
                 '%slower%': histogram.slowerThanMedianCount,
                 '%count%': histogram.sampleSize,
             })|raw }}
@@ -34,10 +34,10 @@
                             {% for bin in histogram.bins|filter(bin => bin.count > 0) %}
                                 <tr>
                                     <th scope="row">
-                                        {%- if bin.fromPercent >= 0 -%}
-                                            {{ 'insights.chart.histogram.faster'|trans({'%from%': bin.fromPercent, '%to%': bin.toPercent}) }}
+                                        {%- if bin.fromPercent < 0 -%}
+                                            {{ 'insights.chart.histogram.faster'|trans({'%from%': -bin.toPercent, '%to%': -bin.fromPercent}) }}
                                         {%- else -%}
-                                            {{ 'insights.chart.histogram.slower'|trans({'%from%': -bin.toPercent, '%to%': -bin.fromPercent}) }}
+                                            {{ 'insights.chart.histogram.slower'|trans({'%from%': bin.fromPercent, '%to%': bin.toPercent}) }}
                                         {%- endif -%}
                                     </th>
                                     <td>{{ bin.count }}</td>

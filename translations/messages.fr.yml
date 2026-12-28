@@ -13916,7 +13916,7 @@ insights:
         form:
             median_solver: "médiane"
         histogram:
-            axis: "← plus lent · plus rapide que la médiane →"
+            axis: "← plus rapide que la médiane · plus lent →"
             faster: "%from%-%to% % plus rapide"
             slower: "%from%-%to% % plus lent"
         expected:

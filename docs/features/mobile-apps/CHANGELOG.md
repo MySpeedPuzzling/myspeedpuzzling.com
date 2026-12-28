@@ -68,6 +68,8 @@ installed version.
   *(both)* - [crash-reporting.md](crash-reporting.md) "Alerts", "Noise"
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
+- Opened again after Android had ended it in the background, the app loads the page in front first and the other tabs one by one after
+  it, not all five at once *(Android)* - [native-chrome.md](native-chrome.md) "Tab preload"
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
   desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -

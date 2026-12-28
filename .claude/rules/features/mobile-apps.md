@@ -193,9 +193,9 @@ progress: `STATUS.md` there.
   (`native_you`, no Back copy) by this morph (+ launcher), any other page only
   `#msp-account-notices` from `native_account_notices` (no page GET, no Turbo reload); the Android shell sends `msp:shown-again` (`ShownAgain.kt`, never pauses WebViews).
 - **Native feel on the server** (polish.md "Night 2026-12-04"): pull-to-refresh off for clocks, the chat and every
-  form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole-path patterns - a new
-  typed-form page goes there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
-  `<body>` by `native_feel_controller.js` once a POST form is touched and on drag handles, `native_horizontal_scroll.js` on a touched sideways scroller; the same controller does the
+  form page the apps visit = `NativePathConfiguration::NO_PULL_TO_REFRESH_EXACT_ROUTES` (whole paths; new
+  typed-form pages go there; iOS 1.3.1 reads only this list) + Android's `data-native-prevent-pull-to-refresh`, set on
+  `<body>` by `native_feel_controller.js` once a POST form is touched, on drag handles, `native_horizontal_scroll.js` on a touched strip, `native_refresh_hold.js` under a sheet; the controller does the
   opt-in haptics (`data-native-haptic` on a link/button/form, switches, 422, chat send) - rendered at the end of
   `base.html.twig`, never on `TIME_FORM_ROUTES` (add-result form pages), and it ignores events inside `#modal-frame` and the time form. Long press / press states / hidden web "← Back" links live in
   `_native-app.scss`; its custom properties are the theme's `--cz-*` - prefer SCSS

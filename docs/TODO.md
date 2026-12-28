@@ -1014,6 +1014,8 @@ every modal and sheet on the site and in the apps and unify:
   Android signal `DeadScroll` added (needs a new build)
 - [ ] After the web fix deploys: ask the two testers whether the page still freezes; after the next Android build, look
   for `Page does not scroll` in Sentry `android` (a report means another lock: its tags say page-made or shell-made)
+- [ ] With the next Android change: `DeadScroll.kt` still asks for the class `ev-sheet-open`, which no page has any more
+  (that window is an ordinary `.modal`): the line can go
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -1376,6 +1378,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
 - [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
+- [ ] The people you follow under the empty search field end with "See all" (`site_search.favorites.see_all`); every other
+      list says "Show all" - the same word here, in all six languages
 
 ## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
 - [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know
@@ -2531,9 +2535,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
   `convert-to-series` with `keepAsEdition: false` + an edition backfill (survey production first).
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
-- [ ] The player's day outside the add form (the form itself: 2026-12-27, `docs/features/player-timezone.md` "The day a new
-  result starts with"): API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already
-  gets the player's) - a change of a public contract, Jan decides.
 - [ ] API v1 `PUT /me/solving-times/{timeId}` without `finished_at` removes the stored day, also one the player chose (the API
   docs say so since 2026-12-28). Should it keep the day? Then leaving the field out can no longer remove one.
 
@@ -4237,15 +4238,15 @@ After 28 February 2027 (a live online event uses these pages until then), with `
 - [ ] "Rate transaction" is missing on a "sold" line that arrives live, until the page is loaded again: `MercureNotifier::notifySystemMessage()` does not know the sale (`rating_info`). The same for older messages loaded on scrolling (`ConversationOlderMessagesController`).
 
 ## Words not sent yet (`assets/kept_words.js`, `docs/features/feedback-screenshots.md` "Words not sent yet", 2026-12-28)
-- [ ] Keep the words here as well, in one change, each per thing it is about (`kept-words` on the field):
-  - [ ] a new feature request (title and description)
-  - [ ] Report, per reported thing. Strict: gone after sending and after signing out, never shown to another player or for another thing
-  - [ ] the artist page: a claim and a request
-  - [ ] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
-  - [ ] the text of a transaction's rating, without the stars
-  - [ ] "The time is correct": the message, per result
+- [x] Keep the words here as well, in one change, each per thing it is about (`kept-words` on the field):
+  - [x] a new feature request (title and description)
+  - [x] Report, per reported thing. Strict: gone after sending and after signing out, never shown to another player or for another thing
+  - [x] the artist page: a claim and a request
+  - [x] the note to a seller, per seller (`listing_requests/ask_sheet_modal.html.twig`)
+  - [x] the text of a transaction's rating, without the stars
+  - [x] "The time is correct": the message, per result
 - [ ] Forms of many fields or over a saved text ask before leaving instead (`assets/back_question.js`, `assets/organizer_leave_guard.js`), a change of its own: a listing and the list's settings, editing a result and a hidden result (its handlers stay as they are), the artist page's editing, the request for API access
-- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. Questions and tips keep a draft of their own, the add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
+- As they are, on purpose: the short notes (asking to borrow, the partner finder), a collection, a gallery, lending, the moderators' notes. The add form has its own way, organiser pages and the profile ask already. The online events' own pages: not before 28 February 2027
 
 ## Ask only when something is lost (`docs/features/undo.md`, 2026-12-26)
 

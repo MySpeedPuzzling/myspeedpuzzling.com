@@ -35,6 +35,35 @@
         padding: 0;
         background: none;
     }
+
+    // Nothing chosen: the words are a hint as in every other country field, not a value. The cursor stands before them
+    .item[data-value=""] {
+        // With large letters the words are cut, they never make the page wider
+        flex: 1 1 auto;
+        width: 0;
+        color: $input-placeholder-color;
+        pointer-events: none;
+
+        ~ input {
+            width: 0;
+            min-width: 0;
+            margin: 0 !important;
+        }
+    }
+
+    > input::placeholder {
+        color: $input-placeholder-color;
+        opacity: 1;
+    }
+}
+
+.ts-wrapper.profile-country.input-active .ts-control .item[data-value=""] {
+    position: absolute;
+    width: calc(100% - 3rem);
+}
+
+.ts-wrapper.profile-country--searching .ts-control .item[data-value=""] {
+    display: none;
 }
 
 // A country of "The most common" is listed again under "All countries" - while searching, once is enough

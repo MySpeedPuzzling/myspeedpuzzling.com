@@ -199,7 +199,8 @@ readonly final class InsightsChartsFactory
     }
 
     /**
-     * Your results by how much faster (right) or slower (left) than each puzzle's median solver they were
+     * Your results by how much faster (left, minus: less time) or slower (right) than each puzzle's median solver they
+     * were. The labels stand at the edges between the bars, so "0" = the median solver has the faster ones on its left
      */
     private function histogram(InsightsReport $report): null|Chart
     {
@@ -209,29 +210,36 @@ readonly final class InsightsChartsFactory
             return null;
         }
 
-        $labels = [];
-        $counts = [];
+        $bars = [];
         $colors = [];
         $tooltips = [];
 
         foreach ($histogram->bins as $bin) {
-            $faster = $bin->fromPercent >= 0;
-            $labels[] = $bin->fromPercent % 20 === 0 ? ($bin->fromPercent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($bin->fromPercent)])) : '';
-            $counts[] = $bin->count;
+            $faster = $bin->fromPercent < 0;
+            $bars[] = ['x' => ($bin->fromPercent + $bin->toPercent) / 2, 'y' => $bin->count];
             $colors[] = $faster ? self::COLOR_YOU : ChartColour::YouSoft->value;
             $tooltips[] = $bin->count === 0 ? null : [
-                'title' => $faster
-                    ? $this->trans('chart.histogram.faster', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent])
-                    : $this->trans('chart.histogram.slower', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent]),
+                'title' => match (true) {
+                    $faster && $bin->isEnd() => $this->trans('chart.histogram.faster_end', ['%percent%' => -$bin->toPercent]),
+                    $faster => $this->trans('chart.histogram.faster', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent]),
+                    $bin->isEnd() => $this->trans('chart.histogram.slower_end', ['%percent%' => $bin->fromPercent]),
+                    default => $this->trans('chart.histogram.slower', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent]),
+                },
                 'lines' => [$this->trans('chart.results', ['%count%' => $bin->count])],
             ];
         }
 
+        $ticks = [];
+
+        // No number at the ends: the end bars hold everything beyond them
+        foreach ([-40, -20, 0, 20, 40] as $percent) {
+            $ticks[] = [$percent, $percent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($percent)])];
+        }
+
         $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
         $chart->setData([
-            'labels' => $labels,
             'datasets' => [[
-                'data' => $counts,
+                'data' => $bars,
                 'backgroundColor' => $colors,
                 'borderRadius' => 3,
                 'barPercentage' => 0.92,
@@ -240,10 +248,16 @@ readonly final class InsightsChartsFactory
         ]);
         $chart->setOptions($this->options([
             'scales' => [
-                'x' => $this->categoryAxis() + ['title' => ['display' => true, 'text' => $this->trans('chart.histogram.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]]],
+                'x' => $this->categoryAxis() + [
+                    'type' => 'linear',
+                    'offset' => false,
+                    'min' => -HistogramBuilder::RANGE_PERCENT,
+                    'max' => HistogramBuilder::RANGE_PERCENT,
+                    'title' => ['display' => true, 'text' => $this->trans('chart.histogram.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]],
+                ],
                 'y' => ['beginAtZero' => true, 'grid' => ['color' => self::GRID], 'border' => ['display' => false], 'ticks' => ['color' => self::INK_MUTED, 'font' => ['size' => 11], 'precision' => 0]],
             ],
-        ], ['tooltips' => [$tooltips]]));
+        ], ['tooltips' => [$tooltips], 'ticks' => ['x' => $ticks]]));
 
         return $chart;
     }
@@ -358,9 +372,12 @@ readonly final class InsightsChartsFactory
                 $data[$index] = round((1 - $point->factor) * 100, 1);
                 $tooltips[$index] = [
                     'title' => $labels[$index],
-                    'lines' => [$point->attempt === 1
-                        ? $this->trans('chart.learning.first')
-                        : $this->trans('chart.learning.faster', ['%percent%' => round((1 - $point->factor) * 100)])],
+                    'lines' => [match (true) {
+                        $point->attempt === 1 => $this->trans('chart.learning.first'),
+                        $point->fasterPercent() > 0 => $this->trans('chart.learning.faster', ['%percent%' => $point->fasterPercent()]),
+                        $point->fasterPercent() < 0 => $this->trans('chart.learning.longer', ['%percent%' => -$point->fasterPercent()]),
+                        default => $this->trans('chart.learning.same'),
+                    }],
                 ];
             }
 
@@ -372,10 +389,13 @@ readonly final class InsightsChartsFactory
 
         $values = array_filter([...$you, ...$community, 0.0], static fn (null|float $value): bool => $value !== null);
         $top = max(10, (int) (ceil(max($values) / 5) * 5));
+        $step = $top > 20 ? 10 : 5;
+        // Repeats that took longer than the first attempt lie above it: only then the axis goes on there
+        $aboveFirst = (int) floor(min($values) / $step) * $step;
         $ticks = [];
 
-        for ($value = 0; $value <= $top; $value += $top > 20 ? 10 : 5) {
-            $ticks[] = [$value, $value === 0 ? $this->trans('chart.learning.first_short') : $this->trans('percent', ['%value%' => '−' . $value])];
+        for ($value = $aboveFirst; $value <= $top; $value += $step) {
+            $ticks[] = [$value, $value === 0 ? $this->trans('chart.learning.first_short') : $this->trans('percent', ['%value%' => SignedNumber::format(-$value)])];
         }
 
         $chart = $this->chartBuilder->createChart(Chart::TYPE_LINE);
@@ -388,15 +408,18 @@ readonly final class InsightsChartsFactory
         ]);
         $chart->setOptions($this->options([
             'scales' => [
-                'x' => $this->categoryAxis(),
+                // Above "1st" a plus means longer, elsewhere on the page it means faster: say which way is which
+                'x' => $this->categoryAxis() + ($aboveFirst < 0
+                    ? ['title' => ['display' => true, 'text' => $this->trans('chart.learning.axis'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]]]
+                    : []),
                 // Down = faster: the first attempt on top, like the prototype
                 // and its points stand on the axis itself: more room to the words
-                'y' => array_replace_recursive($this->linearAxis(0, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
+                'y' => array_replace_recursive($this->linearAxis($aboveFirst, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
             ],
         ], [
             'tooltips' => [$youTooltips, $communityTooltips],
             'ticks' => ['y' => $ticks],
-        ]));
+        ] + ($aboveFirst < 0 ? ['zeroLine' => ['axis' => 'y', 'color' => self::ZERO_LINE]] : [])));
 
         return $chart;
     }

@@ -8,9 +8,9 @@ use SpeedPuzzling\Web\Results\Insights\InsightsHistogramBin;
 use SpeedPuzzling\Web\Results\Insights\InsightsHistogramSection;
 
 /**
- * "Where am I way off the median?" - your results binned by percent faster than the puzzle's median solver (5-point
- * bars from −60 to +60 %, the end bars holding the rest), and the outliers more than 30 % off your usual (residual
- * > 1.3 or < 1 ÷ 1.3), each with its "why" situations. The prototype's renderMedian().
+ * "Where am I way off the median?" - your results binned by percent off the puzzle's median solver (5-point bars
+ * from −60 % = faster to +60 % = slower, the end bars holding the rest), and the outliers more than 30 % off your
+ * usual (residual > 1.3 or < 1 ÷ 1.3), each with its "why" situations. The prototype's renderMedian().
  */
 readonly final class HistogramBuilder
 {
@@ -40,10 +40,11 @@ readonly final class HistogramBuilder
                 continue;
             }
 
-            $percent = (1 - $row->ratio) * 100;
+            $percent = ($row->ratio - 1) * 100;
             $percents[] = $percent;
             $clamped = max(-self::RANGE_PERCENT + 0.1, min(self::RANGE_PERCENT - 0.1, $percent));
-            $counts[(int) floor(($clamped + self::RANGE_PERCENT) / self::BIN_PERCENT)]++;
+            // Level with the median counts as faster: a bar holds its right edge, not its left one
+            $counts[(int) ceil(($clamped + self::RANGE_PERCENT) / self::BIN_PERCENT) - 1]++;
 
             if ($row->ratio > 1) {
                 $slowerThanMedian++;

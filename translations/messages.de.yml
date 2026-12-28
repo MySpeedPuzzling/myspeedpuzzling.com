@@ -2760,7 +2760,7 @@ badges:
     "title": "Drei Dinge, die Mitglieder am meisten lieben"
     "difficulty":
       "title": "Wisse, wie schwer ein Puzzle ist"
-      "text": "Die Schwierigkeit jedes Puzzles, deine Leistungsstufe und wie lange ein Puzzle bei dir dauern sollte, noch bevor du die Schachtel öffnest."
+      "text": "Die Schwierigkeit jedes Puzzles, deine Skill-Stufe und wie lange ein Puzzle bei dir dauern sollte, noch bevor du die Schachtel öffnest."
       "predicted": "Deine voraussichtliche Zeit: %time%"
     "progress":
       "title": "Sieh, wie du schneller wirst"
@@ -2789,7 +2789,7 @@ badges:
         "title": "Puzzle-Schwierigkeit überall"
         "text": "Ein Schwierigkeitssymbol bei jedem Puzzle, ein Schwierigkeitsfilter und Sortierung nach leichtesten oder schwersten zuerst."
       "predictions":
-        "title": "Deine Leistungsstufe und voraussichtliche Zeiten"
+        "title": "Deine Skill-Stufe und voraussichtliche Zeiten"
         "text": "Wie lange ein Puzzle bei dir dauern sollte, allein oder mit deinem Paar oder Team, und ob du es geschlagen hast, sobald du deine Zeit einträgst."
       "statistics":
         "title": "Statistiken mit Diagrammen und Filtern"
@@ -3361,7 +3361,9 @@ badges:
         <li><strong>Cookies zum Einchecken bei Online-Veranstaltungen:</strong> Wenn Sie ohne Konto auf der eigenen Seite einer Online-Veranstaltung einchecken, merkt sich Ihr Browser Ihren persönlichen Link 60 Tage lang (<code>msp_venue</code>), damit die Seite Sie wiedererkennt, wenn Sie zurückkommen. Während Sie darauf warten, dass ein Veranstalter Sie hereinlässt, merkt er sich Ihr Einchecken 1 Tag lang (<code>msp_venue_wait</code>). Wenn Sie den Veranstaltern nach einer Runde Ihre Zeit schicken, merkt er sich das 60 Tage lang (<code>msp_unofficial</code>), damit Sie ihre Antwort sehen und die Zeit ändern können. Nur die Eincheck-Seiten dieser Organisation verwenden diese Cookies; „Nicht Sie?“ löscht dort die ersten beiden.</li>
         <li><strong>Cookie für die Ergebniseingabe:</strong> Wenn Sie als Veranstalter oder Schiedsrichter die Ergebnisse einer Veranstaltung eingeben, merkt sich Ihr Browser 30 Tage lang, welcher Spieler das auf diesem Gerät tut (<code>msp_live_player</code>), damit die Seite die dort gespeicherten Ergebnisse auch ohne Verbindung zeigen kann. Beim Abmelden wird es gelöscht.</li>[[dark_look]]
         <li><strong>Cookie für die Darstellung</strong> (<code>msp_look</code>): Wenn Sie wählen, wie die Seiten aussehen (automatisch, hell oder dunkel), merkt sich Ihr Browser Ihre Wahl 1 Jahr lang. Das Cookie enthält nur diese Wahl, und wir verwenden es nicht zum Tracking.</li>[[/dark_look]]
+        <li><strong>Cookies für Ihre Auswahl</strong> (<code>msp_share_format</code>, <code>msp_compare_aside</code>) merken sich 1 Jahr lang, welches Format des Ergebnisbilds Sie gewählt haben und dass Sie die Vergleichen-Schaltfläche an den Rand geschoben haben.</li>
         <li><strong>Wettbewerbsseite einer Online-Runde:</strong> Ihr Browser bewahrt Fotos, Tipps auf den Bildschirm und Nachrichten, die noch nicht gesendet sind, auf, bis sie gesendet sind, und Ihre Einstellungen für die Seite und die Kennung Ihres Geräts (Abschnitt 22), bis Sie die Browserdaten löschen. Fotos, die sich innerhalb von 7 Tagen nicht senden ließen, werden beim nächsten Öffnen der Seite gelöscht.</li>
+        <li><strong>Was sich Ihr Browser für Sie merkt:</strong> Texte, die Sie noch nicht gesendet haben, zum Beispiel einen angefangenen Kommentar, Ihre letzten Suchen, Puzzles und Angebote, die Sie gerade auswählen, Ihre Stelle auf einer Seite und kleine Einstellungen, zum Beispiel die Sortierung einer Liste. Manches davon verschwindet nach kurzer Zeit von selbst, der Rest bleibt, bis Sie die Browserdaten löschen. Wir erhalten nur, was Sie senden oder wieder verwenden, zum Beispiel wenn Sie den Kommentar abschicken oder die Suche wiederholen. Eingaben an der Stoppuhr und Ergebnisse, die Sie ohne Verbindung eingeben, werden an uns gesendet, sobald die Verbindung wieder da ist.</li>
         <li><strong>Google-Analytics-Cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) zählen Besuche; sie werden bis zu 2 Jahre gespeichert.</li>
     </ul>
     <p>Sie können Cookies jederzeit in den Einstellungen Ihres Browsers löschen oder blockieren; wenn Sie die notwendigen blockieren, funktioniert die Anmeldung nicht mehr.</p>
@@ -3513,7 +3515,7 @@ badges:
         <li>Wer ein Ergebnis sehen kann – auch Personen ohne Konto –, sieht, wie oft ihm applaudiert wurde und wer applaudiert hat: Ihr Name erscheint dort und in der Benachrichtigung an den Besitzer des Ergebnisses nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst werden Sie nur mitgezählt – und nie einem Spieler, der Sie blockiert hat.</li>
         <li>Der Besitzer des Ergebnisses erfährt von Applaus in seinen Benachrichtigungen und, wenn er Push-Benachrichtigungen nutzt, auf seinem Telefon; beides lässt sich in den Einstellungen abschalten.</li>
         <li>Sie können Ihren Applaus jederzeit zurücknehmen. Er ist Teil Ihres Datendownloads und wird mit Ihrem Konto oder mit dem Ergebnis gelöscht.</li>
-        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen, die Ihnen folgen, eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
+        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen, die Ihnen folgen, eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Die Empfänger können diese Benachrichtigungen abschalten.</li>
         <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
     </ul>
     <h3 class="h5">Kommentare zu Ergebnissen</h3>
@@ -3541,7 +3543,7 @@ badges:
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
         <li>Eine automatische Prüfung vergleicht jede Zeit mit den anderen Zeiten desselben Spielers und mit der Schwierigkeit des Puzzles. Wirkt eine Zeit falsch, prüfen sie die Moderatoren von MySpeedPuzzling – erfahrene Spieler, die wir ernannt haben –, auch bei einem privaten Profil. Entscheiden sie, dass die Zeit eine Überprüfung braucht, wird sie in Ranglisten und Statistiken nicht gezählt. Die Entscheidung trifft immer ein Mensch.</li>
-        <li>Aus Ihren Ergebnissen berechnen wir Statistiken, eine Leistungsstufe, die MSP-Wertung und vorhergesagte Zeiten. Wertung und Stufe sind öffentlich, sofern Sie sie nicht in Ihren Einstellungen ausschalten. Vorhergesagte Zeiten sehen Sie selbst, und – sofern Sie sie nicht ausschalten – erscheinen sie in der Analyse von Wettbewerben, an denen Sie teilnehmen (Abschnitt 21). Bei Ihrem Solo-Ergebnis können auch andere Mitglieder sehen, welche Zeit dafür vorhergesagt war, außer wenn Sie die vorhergesagten Zeiten ausgeschaltet haben, nicht an den Ranglisten teilnehmen oder ein privates Profil haben. Die vorhergesagte Zeit eines Paars oder Teams sehen seine Mitglieder, auch wenn eines von ihnen die vorhergesagten Zeiten ausgeschaltet hat; andere Mitglieder sehen sie beim Ergebnis nur, wenn niemand im Paar oder Team ein privates Profil hat oder nicht an den Ranglisten teilnimmt.</li>
+        <li>Aus Ihren Ergebnissen berechnen wir Statistiken, eine Skill-Stufe, die MSP-Wertung und vorhergesagte Zeiten. Wertung und Stufe sind öffentlich, sofern Sie sie nicht in Ihren Einstellungen ausschalten. Vorhergesagte Zeiten sehen Sie selbst, und – sofern Sie sie nicht ausschalten – erscheinen sie in der Analyse von Wettbewerben, an denen Sie teilnehmen (Abschnitt 21). Bei Ihrem Solo-Ergebnis können auch andere Mitglieder sehen, welche Zeit dafür vorhergesagt war, außer wenn Sie die vorhergesagten Zeiten ausgeschaltet haben, nicht an den Ranglisten teilnehmen oder ein privates Profil haben. Die vorhergesagte Zeit eines Paars oder Teams sehen seine Mitglieder, auch wenn eines von ihnen die vorhergesagten Zeiten ausgeschaltet hat; andere Mitglieder sehen sie beim Ergebnis nur, wenn niemand im Paar oder Team ein privates Profil hat oder nicht an den Ranglisten teilnimmt.</li>
         <li>Puzzled, Ihren Jahresrückblick, sehen nur Sie, bis Sie seine öffentliche Seite einschalten. Dann kann jeder, der den Link hat – auch ohne Konto –, Ihren Namen, Ihre Puzzles und Ihre Zahlen dieses Jahres sehen, bis Sie sie ausschalten. Mit einem privaten Profil bestätigen Sie vorher einen Hinweis.</li>
         <li>Wir entwickeln eigene Modelle für vorhergesagte Zeiten, die Suche und Puzzle-Empfehlungen. Dafür kopieren wir Ergebnisse, Sammlungen und andere Puzzlelisten, Verleih, Marktplatzangebote, Vorhersagen, Benachrichtigungen (ihre Art und Zeit) und Suchanfragen in ein anderes System auf unserem eigenen Server – mit internen Nummern statt Spielernamen, ohne E-Mail-Adressen, Fotos und Nachrichten; Suchanfragen so, wie sie eingegeben wurden; auch die Daten privater Profile. Die Modelle entstehen und laufen auf unserem eigenen Server, und die Kopien werden dafür an keinen fremden Dienst für künstliche Intelligenz gesendet. Die Kopien werden nach höchstens 12 Monaten gelöscht.</li>
         <li>Gelöschte Ergebnisse bewahren wir 24 Monate als Sicherheitskopie auf, damit wir sie nach einer technischen Störung wiederherstellen können; sie werden nie angezeigt und mit Ihrem Konto sofort gelöscht.</li>
@@ -4961,7 +4963,7 @@ puzzle_intelligence:
         period_all_time: "Alle Zeit"
         period_monthly: "Dieser Monat"
         no_entries: "Noch keine Spieler auf der Rangliste für diese Kategorie."
-        view_full_ladder: "Vollständige Rangliste anzeigen"
+        view_full_ladder: "Zur Bestenliste"
         progress_not_counted_yet: "{1}+1 erster Versuch an einem Puzzle, das noch nicht zählt|[0,Inf[+%count% erste Versuche an Puzzles, die noch nicht zählen"
         progress_not_counted_yet_help: "Ein Puzzle zählt, sobald mindestens 20 Puzzler darauf eine Zeit vom ersten Versuch haben - deine ersten Versuche dort zählen dann mit."
         recalculation_countdown: "Wird alle 15 Minuten neu berechnet. Nächste in"
@@ -4979,7 +4981,7 @@ puzzle_intelligence:
         progress_total_solves: "Gesamtlösungen"
         first_attempts_count: "%first% / %first_needed% Erstversuche"
         total_solves_count: "%total% / %total_needed% Gesamtlösungen"
-        qualification_title: "MSP Rating Ranking"
+        qualification_title: "MSP Rating"
         qualification_desc: "Tritt gegen andere Spieler basierend auf deiner Lösungsgeschwindigkeit an. Erfordert genügend 500-Teile-Puzzle-Lösungen."
         heading_500: "MSP Rating · 500 Teile"
         subtitle_portfolio: "Berechnet aus deinen 500-Teile-Ergebnissen der letzten 24 Monate: Erstversuche zählen dreimal so viel wie Bestzeiten, und schwerere Puzzles zählen mehr."
@@ -13821,6 +13823,10 @@ insights:
         takeaway:
             second: "Dein zweiter Versuch ist <b>%percent% % schneller</b> als der erste (alle Puzzler: %community% %)."
             fourth: "Beim vierten bist du <b>%percent% % schneller</b>."
+            first_hard_to_beat: "Deine ersten Versuche sind schwer zu schlagen, sogar für dich."
+            but_fourth: "Aber beim vierten bist du <b>%percent% % schneller</b>."
+            as_fast: "Dein zweiter Versuch ist genauso schnell wie der erste."
+            joy: "Und eine Wiederholung macht auch einfach Freude."
             selection: "{1}1 Puzzle in dieser Auswahl mehr als einmal gelegt.|[0,Inf[%count% Puzzles in dieser Auswahl mehr als einmal gelegt."
         chart_label: "Deine Zeit bei jedem Versuch gegenüber dem ersten, du und alle Puzzler"
         legend:
@@ -13917,9 +13923,11 @@ insights:
         form:
             median_solver: "Median"
         histogram:
-            axis: "← langsamer · schneller als der Median →"
+            axis: "← schneller als der Median · langsamer →"
             faster: "%from%-%to% % schneller"
             slower: "%from%-%to% % langsamer"
+            faster_end: "Mehr als %percent% % schneller"
+            slower_end: "Mehr als %percent% % langsamer"
         expected:
             axis_x: "erwartet"
             axis_y: "deine Zeit"
@@ -13933,6 +13941,9 @@ insights:
             first: "Erster Versuch"
             first_short: "1."
             faster: "%percent% % schneller als der erste Versuch"
+            same: "Genauso schnell wie der erste Versuch"
+            longer: "%percent% % länger als der erste Versuch"
+            axis: "↑ länger · ↓ schneller"
     rating:
         ask: "Wo kann ich Rating-Punkte holen?"
         question: "Wo kann ich MSP-Rating-Punkte holen?"

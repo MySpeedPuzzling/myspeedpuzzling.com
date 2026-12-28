@@ -23,7 +23,7 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
  */
 final class PuzzleTimesChartTest extends KernelTestCase
 {
-    private const string VIEWER_COLOR = 'rgba(254, 64, 66, 1)';
+    private const string VIEWER_COLOR = 'var(--chart-you)';
     private const string VIEWER_OUTLINE_COLOR = 'rgba(254, 110, 112, 1)';
 
     public function testRankingIsABarPerRowWhateverTheSize(): void

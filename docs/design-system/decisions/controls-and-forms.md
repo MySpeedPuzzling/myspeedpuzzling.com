@@ -263,6 +263,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** the empty answer saved "Only me" without saying so, and the empty line looked like a mistake.
 - **Why this one:** ours. What is chosen is what is saved. A field for one country needs no such word: since 26 December the
   cursor stands beside the chosen country.
+- **Nationality follows it too** (28 December, being built): "Choose your country" stood there in dark letters like a chosen
+  country, and what you typed came after it. Now it is grey and goes away while you type, as in the other country fields.
 - **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.
 
 ### Own fields keep "optional" at each one (`sms`, 26 December, live)
@@ -491,6 +493,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   on a phone. **Cost:** one more line on every page with buttons.
 - **Turned down:** round buttons beside the name (you must guess what they are); one ⋯ (calm, but many would never find what
   is in it).
+
+### The page's name in the apps' bar (`barname`, 28 December, being built)
+
+- **What:** in both apps an inner page's name stands in the top bar once its heading has gone under it, on one line; it goes
+  again when the heading is back. A tab's first page keeps the logo and the menu.
+- **Not on** a page whose own strip already shows the name under the bar (the puzzle page): twice the same name, one above the
+  other, helps nobody.
+- **Why this one:** Jan picked it, so people know where they are after a long scroll; apps on both phones do it. It replaces his "no title in the bar" of 2 December: then the logo
+  and ☰ stood there, with the new menu they do not.
+- **Cost:** an iPhone has room for about 15 letters between Back and the three buttons. A longer name ends in "…", on a small
+  iPhone nearly every name.
+- **Turned down:** no name at all, as before.
 
 ### Lists from edge to edge on a phone (23 December, live)
 

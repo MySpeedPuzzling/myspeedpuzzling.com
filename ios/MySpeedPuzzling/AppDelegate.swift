@@ -152,6 +152,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if Environment.darkLookEnabled {
             components.append(AppearanceComponent.self)
         }
+        // One dark over page and bars, where the page runs under both (CoveredBars.swift)
+        if #available(iOS 26.0, *) {
+            components += [CoveredBarsComponent.self, CoverComponent.self]
+        }
         if Environment.sideMenuEnabled {
             components.append(SideMenuCapability.self)
         }

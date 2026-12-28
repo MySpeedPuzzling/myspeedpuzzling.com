@@ -11,6 +11,8 @@ import WebKit
 final class MspWebViewController: HotwireWebViewController, HasPageLook {
     private(set) lazy var pageLook = PageLook(self)
     private let loading = LoadingState()
+    /// The bars make way while a window of the page is open (CoveredBars.swift)
+    private(set) lazy var coveredBars = CoveredBars(self)
     /// The top bar's buttons put in before the page connected (NavBarPrefill), until NavButtonComponent adopts them
     private var navBarPrefill: NavBarItems?
     private var didPrefillNavBar = false
@@ -127,6 +129,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        coveredBars.end()
         // Only while it goes is the sheet "being dismissed"; once gone it has no presenter to tell
         sheetClosing = announcedSheet && (navigationController?.isBeingDismissed == true || isBeingDismissed)
         // Still the top of its stack: the tab goes, not the page
@@ -170,6 +173,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     }
 
     override func visitableWillDeactivateWebView() {
+        coveredBars.end()
         loading.webViewWillLeave()
         super.visitableWillDeactivateWebView()
         lostPage.check()
@@ -221,6 +225,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
     static var showError: ((MspWebViewController, HotwireNativeError, @escaping () -> Void) -> Void)?
 
     private func insetUnderGlassBars() {
+        guard !coveredBars.isOpen else { return }
         insetUnderGlassTopBar()
         insetUnderGlassTabBar()
     }
@@ -286,6 +291,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     override func visitableDidRender() {
         super.visitableDidRender()
+        coveredBars.end()
         loading.pageRendered(in: visitableView.webView)
         PageName.rendered(visitableView.webView?.url, on: navigationItem)
         pageLook.rendered()
@@ -318,6 +324,7 @@ final class MspWebViewController: HotwireWebViewController, HasPageLook {
 
     /// The error screen is shown: it has its own beacon, the watchdog has nothing to add (StuckScreen.swift)
     func visitFailed() {
+        coveredBars.end()
         stuckWatch.finish()
     }
 

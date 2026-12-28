@@ -371,6 +371,7 @@ final class MspWebView: WKWebView {
 
         let page = RevealedPage.session(of: self)?.activeVisitable as? MspWebViewController
         let inFront = page?.isInFront == true
+        page?.coveredBars.end()
         let endsAgainAndAgain = inFront && appState != .background && endedPageLoop.ended(path: url?.path ?? "-", now: Date())
         switch EndedPage.recovery(inBackground: appState == .background, inWindow: window != nil, inFront: inFront, endsAgainAndAgain: endsAgainAndAgain) {
         case .hotwire:
@@ -390,10 +391,15 @@ final class MspWebView: WKWebView {
     override var safeAreaInsets: UIEdgeInsets {
         var insets = super.safeAreaInsets
         if #available(iOS 26.0, *) {
-            insets.bottom = GlassTabBar.safeAreaBottom(reported: insets.bottom, obscured: obscuredContentInsets.bottom)
+            // The page got the room under the bars for a window (CoveredBars): it still counts as covered, nothing moves
+            let covered = roomUnderBars ?? obscuredContentInsets
+            insets.bottom = GlassTabBar.safeAreaBottom(reported: insets.bottom, obscured: covered.bottom)
             // The same for the glass top bar (GlassTopBar): 26.1 counts it in `env(safe-area-inset-top)` too
-            insets.top = GlassTopBar.safeAreaTop(reported: insets.top, obscured: obscuredContentInsets.top)
+            insets.top = GlassTopBar.safeAreaTop(reported: insets.top, obscured: covered.top)
         }
         return insets
     }
+
+    /// The covered edges the page got back while one of its windows is open (CoveredBars), nil otherwise
+    var roomUnderBars: UIEdgeInsets?
 }

@@ -18,7 +18,7 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
 
 .lb-gap-row > td {
     border-top: 1px dashed $edge;
-    background: $white;
+    background: $card;
 }
 
 .lb-gap-inner {
@@ -63,7 +63,7 @@ $lb-window-link: $primary-ink; // coral ink: 5.2:1 on white
 
     &:hover,
     &:focus-visible {
-        color: darken($primary-ink, 10%);
+        color: word-darken($primary-ink, 10%);
         text-decoration: underline;
     }
 }

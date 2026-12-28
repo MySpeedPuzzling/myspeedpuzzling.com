@@ -67,12 +67,12 @@ body.conversation-page {
     gap: .25rem;
     align-items: center;
     margin-top: .125rem;
-    color: $gray-900;
+    color: $ink;
     font-size: .8125rem;
 }
 
 .conversation-header {
-    background-color: $gray-200;
+    background-color: $fill;
 
     .min-width-0 {
         min-width: 0;
@@ -85,7 +85,7 @@ body.conversation-page {
     font-size: 1rem;
     font-weight: $font-weight-bold;
     line-height: $line-height-base;
-    color: $gray-900;
+    color: $ink;
 }
 
 .conversation-back-label {
@@ -100,7 +100,7 @@ body.conversation-page {
 }
 
 .conversation-composer {
-    background-color: $gray-200;
+    background-color: $fill;
 }
 
 // "Jump to the newest message": bottom right of the messages, above the composer
@@ -163,8 +163,8 @@ body.conversation-page {
 
     .conversation-header {
         padding: .375rem .5rem;
-        background-color: $white;
-        border-bottom: 1px solid $gray-200;
+        background-color: $card;
+        border-bottom: 1px solid $line-pale;
         border-radius: 0 !important;
     }
 
@@ -207,8 +207,8 @@ body.conversation-page {
 
     .conversation-composer {
         padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom));
-        background-color: $white;
-        border-top: 1px solid $gray-200;
+        background-color: $card;
+        border-top: 1px solid $line-pale;
         border-radius: 0 !important;
     }
 

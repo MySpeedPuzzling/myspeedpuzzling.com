@@ -36,7 +36,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: .875rem;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-window;
     pointer-events: auto;
 
@@ -104,7 +104,7 @@
 .players-card {
     position: relative;
     padding: 1rem 1rem 1.25rem;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     line-height: 1.45;
 
@@ -203,7 +203,7 @@
     overflow-wrap: anywhere;
 
     a {
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         &:hover {
@@ -212,7 +212,7 @@
 
         .bi {
             margin-left: .3rem;
-            color: $gray-600;
+            color: $quiet;
             font-size: 13px;
             line-height: 1;
         }
@@ -238,7 +238,7 @@
 
 // The colour of the tier on its icon, a darker one on the word - the light tiers would not be readable
 .players-card-tier {
-    color: color-mix(in srgb, var(--tier-color) 70%, $gray-900);
+    color: color-mix(in srgb, var(--tier-color) 70%, $ink);
     font-weight: 500;
 
     .rank-icon {
@@ -258,7 +258,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -272,7 +272,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-size: 20px;
     line-height: 1;
 
@@ -281,7 +281,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -348,7 +348,7 @@
     padding: .3rem .75rem;
     border: 0;
     border-radius: 99px;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-pill;
     color: $text-soft;
     font-size: .8125rem;
@@ -362,7 +362,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     .own-icon {
@@ -376,7 +376,7 @@
 .players-card-lines {
     margin-bottom: .75rem;
     font-size: .9375rem;
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 }
 
 .players-card-line {
@@ -386,13 +386,13 @@
     gap: .625rem;
     min-height: 44px;
     padding: .25rem 0;
-    border-top: 1px solid $gray-300;
-    color: $gray-700;
+    border-top: 1px solid $line;
+    color: $text;
     line-height: 1.35;
     text-decoration: none;
 
     strong {
-        color: $gray-900;
+        color: $ink;
         font-weight: 500;
     }
 
@@ -402,13 +402,13 @@
     }
 
     > .bi {
-        color: $gray-600;
+        color: $quiet;
         font-size: 14px;
         line-height: 1;
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -429,7 +429,7 @@
         align-content: start;
         gap: .25rem;
         min-width: 60px;
-        color: $gray-900;
+        color: $ink;
         font-size: .75rem;
         line-height: 1.35;
         text-align: center;
@@ -448,8 +448,8 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: $gray-200;
-    color: $gray-900;
+    background: $fill;
+    color: $ink;
     font-size: 19px;
     line-height: 1;
 }
@@ -492,16 +492,16 @@
     padding: .125rem .5rem;
     border: 0;
     border-radius: 999px;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-family: inherit;
     font-size: .75rem;
     line-height: 1.5;
 }
 
 .players-card-chip-tier {
-    background: color-mix(in srgb, var(--chip-color) 14%, $white);
-    color: $gray-900;
+    background: color-mix(in srgb, var(--chip-color) 14%, $card);
+    color: $ink;
 
     .rank-icon {
         color: var(--chip-color);
@@ -510,11 +510,11 @@
 
 .players-card-chip-locked {
     border: 1px dashed $edge;
-    background: $white;
+    background: $card;
     color: $text-soft;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 

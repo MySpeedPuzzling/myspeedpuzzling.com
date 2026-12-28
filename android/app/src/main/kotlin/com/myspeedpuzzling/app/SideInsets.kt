@@ -21,22 +21,23 @@ import androidx.fragment.app.FragmentContainerView
  * the phone: it gets the inset. Bottom sheets (Material's dialog) handle their own insets.
  */
 object SideInsets {
-    fun applyToNavigatorHosts(root: ViewGroup, tabBar: View) {
+    /** [card] holds the hosts themselves: only its direct children are looked at (activity_main.xml, SideInsetsTest) */
+    fun applyToNavigatorHosts(card: ViewGroup, tabBar: View) {
         // Whether the hosts reach the bottom of the phone. Set after a layout, never inside the insets' own pass: the hosts get
         // the insets before the tab bar, so on a closing keyboard the bar is still hidden then - the page's bottom bar
         // would jump for a frame
         var toTheBottom = false
-        for (index in 0 until root.childCount) {
-            val child = root.getChildAt(index)
+        for (index in 0 until card.childCount) {
+            val child = card.getChildAt(index)
             if (child is FragmentContainerView) apply(child) { toTheBottom }
         }
-        root.viewTreeObserver.addOnGlobalLayoutListener {
-            val keyboardShown = ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        card.viewTreeObserver.addOnGlobalLayoutListener {
+            val keyboardShown = ViewCompat.getRootWindowInsets(card)?.isVisible(WindowInsetsCompat.Type.ime()) == true
             val now = reachesTheBottom(tabBarShown = tabBar.isVisible, keyboardShown = keyboardShown)
             if (now != toTheBottom) {
                 toTheBottom = now
                 // Hiding or showing the tab bar alone sends no new insets
-                ViewCompat.requestApplyInsets(root)
+                ViewCompat.requestApplyInsets(card)
             }
         }
     }

@@ -436,6 +436,7 @@ puzzle_result:
     place: "Místo"
     to_place: "%time% na %place%. místo"
     to_fastest: "%time% na nejrychlejší čas"
+    behind_best: "o %time% pomaleji než nejlepší"
     sentence:
         faster_than_first: "<b>O %time% rychleji</b> než poprvé"
         faster_than_median: "<b>O %time% rychleji</b> než medián (%median%)"

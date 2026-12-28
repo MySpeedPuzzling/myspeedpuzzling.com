@@ -61,11 +61,11 @@ final class RecapHeroBuilderTest extends TestCase
 
     public function testThePaceIsPerPerson(): void
     {
-        self::assertSame(8.3, $this->build([], [80, 100, 3600], [], true)->ppm);
-        self::assertSame(4.2, $this->build(['players' => [self::puzzler()]], null, [], true)->ppm);
+        self::assertSame(8.33, $this->build([], [80, 100, 3600], [], true)->ppm);
+        self::assertSame(4.17, $this->build(['players' => [self::puzzler()]], null, [], true)->ppm);
 
         // Placed within the hour - the later total does not slow it down
-        self::assertSame(8.0, $this->build(['time' => null, 'piecesPlaced' => 479, 'timeLimitSeconds' => 3600, 'secondsSpent' => 4500, 'finishedLaterSeconds' => 4500], null, [], true)->ppm);
+        self::assertSame(7.98, $this->build(['time' => null, 'piecesPlaced' => 479, 'timeLimitSeconds' => 3600, 'secondsSpent' => 4500, 'finishedLaterSeconds' => 4500], null, [], true)->ppm);
         self::assertNull($this->build(['time' => null, 'piecesPlaced' => 450], null, [], true)->ppm, 'no limit known');
         self::assertNull($this->build(['time' => null], null, [], true)->ppm);
     }

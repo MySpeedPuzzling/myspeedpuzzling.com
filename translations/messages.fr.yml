@@ -433,6 +433,7 @@ loading_place:
   "place": "Place"
   "to_place": "%time% jusqu’à la place %place%"
   "to_fastest": "%time% jusqu’au plus rapide"
+  "behind_best": "%time% de plus que le meilleur"
   "sentence":
     "faster_than_first": "<b>%time% de moins</b> que la première fois"
     "faster_than_median": "<b>%time% de moins</b> que la médiane (%median%)"

@@ -445,6 +445,8 @@ puzzle_result:
     place: "Place"
     to_place: "%time% to place %place%"
     to_fastest: "%time% to the fastest"
+    # In the list of attempts, beside or under the pace
+    behind_best: "%time% slower than the best one"
     sentence:
         faster_than_first: "<b>%time% faster</b> than the first time"
         faster_than_median: "<b>%time% faster</b> than the median (%median%)"

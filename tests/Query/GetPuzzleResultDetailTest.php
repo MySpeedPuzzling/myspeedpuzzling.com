@@ -49,6 +49,22 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         self::assertSame(-200, $newest->deltaToPrevious);
         self::assertSame(-300, $middle->deltaToPrevious);
         self::assertNull($oldest->deltaToPrevious);
+        self::assertSame([null, 200, 500], [$newest->behindBest, $middle->behindBest, $oldest->behindBest]);
+    }
+
+    public function testBehindTheBestIsNotSaidWhereTheOneBeforeIsTheBest(): void
+    {
+        // PLAYER_REGULAR on PUZZLE_500_02, newest first: now 1950, 1700, 2200
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle_solving_time SET seconds_to_solve = CASE id WHEN :newest THEN 1950 ELSE 1700 END WHERE id IN (:newest, :middle)',
+            ['newest' => PuzzleSolvingTimeFixture::TIME_08, 'middle' => PuzzleSolvingTimeFixture::TIME_07],
+        );
+
+        [$newest, $middle, $oldest] = $this->query->byTimeId(PuzzleSolvingTimeFixture::TIME_08, null)->attempts;
+
+        self::assertSame([250, null], [$newest->deltaToPrevious, $newest->behindBest]);
+        self::assertTrue($middle->isBest);
+        self::assertSame([null, 500], [$oldest->deltaToPrevious, $oldest->behindBest]);
     }
 
     public function testSoloStandingForAGuest(): void
@@ -134,6 +150,7 @@ final class GetPuzzleResultDetailTest extends KernelTestCase
         self::assertTrue($waiting->suspicious);
         self::assertFalse($waiting->isBest);
         self::assertNull($waiting->deltaToPrevious);
+        self::assertNull($waiting->behindBest);
         self::assertNull($oldest->deltaToPrevious);
     }
 

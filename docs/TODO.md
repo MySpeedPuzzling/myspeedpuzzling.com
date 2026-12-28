@@ -130,6 +130,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
+- [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`
+  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
@@ -150,7 +152,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: the pages of online events get the new coming and going of windows and of the player card: `isPageAsBefore()` in
-  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses go
+  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses,
+  and the last lines of 'a phone that draws late…' in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
   `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
 - [ ] After 28 February: the photos of an organiser's gallery section open in the viewer on online events' pages too: `in_viewer` of

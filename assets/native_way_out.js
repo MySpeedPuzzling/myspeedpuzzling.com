@@ -12,6 +12,9 @@ export const PATIENCE_MS = 1000;
 
 let asking = null;
 
+/** A visit that has not begun yet: the page is on its way out */
+export const isVisitWaiting = () => asking?.hasVisit() === true;
+
 /** Called by the leave guard once it has said that Back is free */
 export function visitsWaitUntilBackIsFree() {
     const adapter = window.Turbo?.session?.adapter;
@@ -23,6 +26,7 @@ export function visitsWaitUntilBackIsFree() {
     asking?.goOn();
     let visit = null;
     const mine = {
+        hasVisit: () => visit !== null,
         goOn() {
             if (asking !== mine) {
                 return;

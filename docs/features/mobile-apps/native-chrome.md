@@ -58,7 +58,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
-| `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
+| `leave-guard` | `native_leave_guard_controller.js` (one in `base.html.twig` for what is open; one on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something is open over the page or typed and not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page closes what is on top ("Back closes what is open" below) or asks ("Back over unsaved text") |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
@@ -633,6 +633,34 @@ asks too, with the page's own window - one question everywhere, no texts in the 
   "Go back on air".
 - Tests: `LeaveGuardTests` / `LeaveGuardTest` (one table), `HeldBackTest`, `SettingsPagesScriptTest` (the page's side),
   `LeaveGuardWalkTests` (a walk with real touches, skipped on CI).
+
+## Back closes what is open (2026-12-28, web only, works from 1.2.1)
+
+With a window, a card, a filter, a list or a photo open, the iPhone's Back and its swipe left the whole page, and so did the
+arrow in Android's bar; only Android's own Back closed it first (`overlay`, rc-fixes.md). Now all of them close what lies on
+top, the next Back leaves.
+
+- `base.html.twig` renders one more `native-leave-guard` with `windows` for a shell that advertises `leave-guard`. It holds
+  Back while something is open and closes the topmost on Back. `assets/open_overlays.js` knows what can be open and in which
+  order it closes; the Android `overlay` uses the same list. **A new kind of window goes in there**, not into a controller.
+  New in it: the organisers' ⋯ menu and the scan tray's sheets (the server closes those: a second Back waits for it).
+- **One voice**: the shell keeps one `held` per screen and answers the last `change`. So the page's guards tell together:
+  what is open first, then the page's own unsaved text. A window closed over typed text leaves Back held for the text.
+- It closes a window the way its × does, so a window that asks before typed words are lost asks here too.
+- **Never a dead Back**: `asked` goes out first; nothing to close, or an error while closing → `leave`.
+- **Leaving with a window open** (2026-12-28): a name tapped in a player's card or a result led to a page where the iPhone's
+  swipe back was dead (6 of 8 tries on the simulator, iOS 27.2; the arrow in the bar worked). `LeaveGuardComponent.swift`
+  gives the swipe back in `onViewWillDisappear`, with the next screen already coming in, and that does not always hold. So
+  the page says `change {held: false}` before the visit (`turbo:before-visit`, only when nobody stopped it; for a visit the
+  app begins itself, the bell, at `turbo:visit`), and the visit waits for the app ("Leaving a page that held Back" above). From then on **nothing of the page holds Back until it is surely in front
+  again, however slow the answer is**: the shell takes what the page says for the screen that is coming, and the swipe was
+  dead there (3 of 3 with a page that held again after a second). In front again = a finished touch, a click, a moved focus
+  or the app coming back, and half a second later no visit has begun (a link that opens elsewhere) or the last one led back
+  to its own address (Back before the next page came). Without such a sign the next Back leaves, the window still open.
+  Typed words wait for no sign: held again as soon as no visit has begun.
+- **Not on the pages of online events until March 2027** (`links_as_before`): their panels hold Back themselves, each for
+  itself as before.
+- Tests: `NativeBackScriptTest`, `ViewerLockScriptTest` (`overlay`).
 
 ## Choosing the language
 

@@ -41,6 +41,28 @@ final class DeleteTimeControllerTest extends WebTestCase
         self::assertFalse($this->timeExists());
     }
 
+    /**
+     * The menu's own form, as Turbo sends it: the list under it stays (assets/stay_in_place.js) with the message. Without
+     * Turbo, or from a page opened before the menu said so, the answer leads to the results as ever
+     */
+    public function testDeletedFromTheMenuTheListStays(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $list = '/en/player-results/' . PlayerFixture::PLAYER_REGULAR . '?sort=newest';
+
+        $form = $browser->request('GET', $list)->filter('form[action*="/en/delete-time/"]')->first()->form();
+        $timeId = basename($form->getUri());
+        self::assertTrue($this->timeExists($timeId));
+        $browser->request('POST', $form->getUri(), $form->getPhpValues(), [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $browser->getResponse()->headers->get('Content-Type'));
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $browser->getResponse()->getContent());
+        self::assertFalse($this->timeExists($timeId));
+        self::assertStringContainsString("We've deleted all evidence", $browser->request('GET', $list)->filter('#toast-container [data-floating-message-text]')->text());
+    }
+
     public function testTheResultMenuOnTheOwnProfileAsksBeforeDeleting(): void
     {
         $browser = self::createClient();
@@ -69,10 +91,10 @@ final class DeleteTimeControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('a[href*="/delete-time/"]'), 'No Delete is a plain link');
     }
 
-    private function timeExists(): bool
+    private function timeExists(string $timeId = self::TIME_ID): bool
     {
         $connection = self::getContainer()->get(Connection::class);
 
-        return $connection->fetchOne('SELECT 1 FROM puzzle_solving_time WHERE id = :id', ['id' => self::TIME_ID]) !== false;
+        return $connection->fetchOne('SELECT 1 FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]) !== false;
     }
 }

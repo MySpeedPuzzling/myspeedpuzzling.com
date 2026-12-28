@@ -470,6 +470,10 @@ deploy.
 - **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
   Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
   edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
+- **A sent form does not come back** (2026-12-28): the same on a new feature request, a new organization, "Edit" and "Change
+  time" of a hidden result and "Bring your file" of the import (both forms, and the script's upload with
+  `Turbo.visit(…, {action: 'replace'})`); `SentFormStaysAwayTest`, `ImportUploadScriptTest`. A new form that leads to
+  another page does the same - never one that can be a tab's first page (Android goes blank there); Add has its own way.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).

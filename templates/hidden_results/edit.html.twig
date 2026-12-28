@@ -37,7 +37,7 @@
     }, with_context = false) }}
 
     {% form_theme form 'form/fields.html.twig' %}
-    {{ form_start(form, {action: path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}), attr: {style: 'max-width: 40rem;', 'data-testid': 'hidden-result-edit'}}) }}
+    {{ form_start(form, {action: path('hidden_result_edit', {hiddenResultId: row.id, return: return_url}), attr: {style: 'max-width: 40rem;', 'data-testid': 'hidden-result-edit'}|merge(is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
         {{ form_errors(form) }}
         {{ include('form/_fill_in.html.twig') }}
 

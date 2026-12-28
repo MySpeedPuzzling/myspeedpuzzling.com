@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\BadgeType;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -30,7 +31,9 @@ final class BadgeArtSurfacesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $row = $crawler->filter('[data-testid="way-to-achievements"]');
         // Two tiered achievements + the held Early Adopter, which counts for its holders
-        self::assertSame('3', trim($row->filter('.ns-row-value')->text()));
+        $tiered = count(array_filter(BadgeType::cases(), static fn (BadgeType $type): bool => $type->isTiered()));
+        self::assertSame('3 of ' . ($tiered + 1), trim($row->filter('[data-testid="achievements-of-all"]')->text()));
+        self::assertCount(0, $row->filter('.ns-row-value'), 'The number stands once, under the word');
         // The row holds what is revealed: the one-off Early Adopter first, then the highest tier (Jan 2026-10-12)
         $medals = $row->filter('img.badge-art');
         self::assertCount(2, $medals);

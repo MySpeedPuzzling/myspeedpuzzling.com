@@ -433,6 +433,7 @@ loading_place:
   "place": "Place"
   "to_place": "%time% jusqu’à la place %place%"
   "to_fastest": "%time% jusqu’au plus rapide"
+  "behind_best": "%time% de plus que le meilleur"
   "sentence":
     "faster_than_first": "<b>%time% de moins</b> que la première fois"
     "faster_than_median": "<b>%time% de moins</b> que la médiane (%median%)"
@@ -9363,9 +9364,9 @@ player_header:
     tier_title: "Niveau de compétence pour %pieces% pièces"
     no_tier_yet: "Compétence : pas encore"
     no_tier_yet_title: "Pas encore assez de résultats en %pieces% pièces pour un niveau de compétence"
+    open_picture: "Ouvrir la photo de profil de %name%"
     tier_locked_title: "Les niveaux de compétence sont réservés aux membres"
     tier_locked: "Pour les membres"
-    tier_among: "Dans le top %percent%"
     karma: "Karma"
     more_actions: "Plus d’actions"
     compare: "Ajouter à la comparaison"
@@ -9377,6 +9378,7 @@ player_progress:
     msp_chip_title: "Rang %rank% au classement MSP Rating (%pieces% pièces)"
     how_it_works: "Comment ça marche"
     showcase:
+        earned: "%earned% sur %total%"
         teaser: "Vous avez obtenu des succès."
         teaser_link: "Devenez membre pour les voir."
         reveal_title: "{1}1 nouveau succès à révéler|[0,Inf[%count% nouveaux succès à révéler"
@@ -13540,6 +13542,11 @@ insights:
     pill:
         faster: "%percent% % plus rapide · %verdict%"
         slower: "%percent% % plus lent · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % plus rapide"
+        slower: "%percent% % plus lent"
+        level: "0 %"
     none_in_selection: "Aucun dans cette sélection"
     empty:
         title: "Les analyses commencent à %count% résultats"
@@ -13703,6 +13710,7 @@ insights:
             usual: "Votre rythme habituel"
         note: "Mesuré par votre temps face au temps solo médian de chaque puzzle, pour qu'un mois de puzzles difficiles ne ressemble pas à un mauvais mois."
     skills:
+        row_results: "[0,1]%count% résultat|]1,Inf[%count% résultats"
         question: "Quels sont mes points forts ? Où puis-je progresser ?"
         title: "Points forts et points faibles"
         not_sure_yet: "Les points forts et faibles s'affichent dès que vous avez 10 résultats avec une médiane du puzzle dans cette sélection."
@@ -26862,6 +26870,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Vous"
+    best: "meilleur %time%"
     column:
         picture: "Image"
         who: "Qui"

@@ -12,11 +12,12 @@
 {% set inside %}
     {% if achievements is not null %}
         {% set medals %}{% for medal in achievements.medals %}{{ badge_art(medal.type, medal.tier, 34) }}{% endfor %}{% endset %}
+        {# Under the word, not at the right edge: beside three medals it has no room on a phone. The points on every device; in a narrow row they are a line of their own #}
+        {% set of_all %}{% if achievements.earned > 0 %}<span class="facts-line facts-line--auto"><span class="text-nowrap" data-testid="achievements-of-all">{{ 'player_progress.showcase.earned'|trans({'%earned%': achievements.earned, '%total%': achievements.total}) }}</span> <span class="text-nowrap" data-testid="achievement-points">{{ 'badges.ap_total'|trans({'%points%': player.achievementPoints|plain_number}) }}</span></span>{% endif %}{% endset %}
         {{ rows.open(path('player_achievements', {playerId: player.playerId}), 'player_header.tabs.achievements'|trans, {
             icon: 'medal',
-            help: achievements.forMembers ? 'player_progress.showcase.teaser'|trans ~ (sells_membership() ? ' ' ~ 'player_progress.showcase.teaser_link'|trans) : null,
+            help: achievements.forMembers ? 'player_progress.showcase.teaser'|trans ~ (sells_membership() ? ' ' ~ 'player_progress.showcase.teaser_link'|trans) : of_all,
             pictures: medals,
-            value: achievements.earned > 0 ? achievements.earned : null,
             testid: 'way-to-achievements',
         }) }}
     {% endif %}

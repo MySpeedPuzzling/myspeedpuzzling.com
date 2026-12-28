@@ -135,12 +135,12 @@ the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
 
 `PuzzleResultHeadline` decides what stands there, `PuzzleResultHeadlineTest` holds every case:
 
-- **The time**, big: "Time" for one attempt, else "Best time · 16.1 PPM". Right of it the place, "#98 of 1,891" - or, when
+- **The time**, big: "Time" for one attempt, else "Best time · 16.13 PPM". Right of it the place, "#98 of 1,891" - or, when
   every time waits for verification, the badge "Verification needed" (`.pr-best-waits`).
-- **The share** ("top 5.2 %") above the place and the line with the dot: only in the faster half and from 10 places on
-  (`RankShare::MIN_TOTAL`), else the word "Place". The first one reads "fastest".
-- **Two gaps**: to the place above, and to the fastest - that one only in the faster half and when the one above is not
-  the fastest. The signs are those of the list of times (`times/_gap_sign.html.twig`).
+- **The share** ("top 5.2 %", "top 86.6 %") above the place and the line with the dot: for every place from 10 places on
+  (`RankShare::MIN_TOTAL`), below that the word "Place". The first one reads "fastest". From 24 to 28 December 2026 only the
+  faster half had it; that went against Jan's decision of 20 October (feature request #281: "shown in the bottom half too").
+- **Two gaps**: to the place above, and to the fastest - that one when the one above is not the fastest. The signs are those of the list of times (`times/_gap_sign.html.twig`).
 - **One sentence**: with several times how much faster than the first one, with one how much faster than the median
   (from 10 places on), else "The first time is in." - with "Next time there is one to beat!" only on the viewer's own.
   It only encourages: nothing reads "slower" there, then there is no sentence.
@@ -151,8 +151,14 @@ the attempts, the opened attempt's comments. Styles: `_puzzle-result.scss`.
 - **One** has no list: its day, pills and pace on one line, photo and words, "Applaud" as a button with who applauded.
 - **Several**: "7 attempts", "compared with the one before" (only when something is compared), a line each: day, pills,
   number of comments (a link that opens that attempt), time, "8:20 faster" / "1:56 slower", the hands. The opened one has
-  "Applauded by …" under it, on the others a tap on the number says who. The pace has room
-  on a computer only; a line that waits for verification gives its place to the label there.
+  "Applauded by …" under it, on the others a tap on the number says who. Every attempt
+  says its pace and how far it is behind the best one, "1:23 slower than the best one", in the words of "1:56 slower" beside it
+  (`PuzzleResultAttempt::$behindBest`; not where the difference to the one before is the same number). On a computer the pace
+  stands before the time and the difference on a line of its own under "faster" or "slower"; a phone has no such column, one grey
+  line under the attempt says both: "15.79 PPM · 3:20 slower than the best one" (`.pr-attempt-facts`). On a computer a time that
+  waits for verification has its label in the place of the pace, the grey line then says both there too.
+- **PPM has two decimals** everywhere, as in the lists of results and on the page after a saved result: `|plain_number(2)`, so "16.10" and a comma where the
+  language writes one. A round's results still have one (`decimals: 1`, docs/TODO.md "Result window").
 - **Your own**: under the opened attempt Share, Edit and Photo as buttons (Photo adds it right there,
   `result_photo_controller.js`), on every other one ⋯. Its applause and comments stand under the line.
 - **⋯ in the corner** (`_menu.html.twig`): somebody else's Share link and Report, your own Add to gallery. No ⋯ when it

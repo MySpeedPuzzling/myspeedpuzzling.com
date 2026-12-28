@@ -436,6 +436,7 @@ puzzle_result:
     place: "Místo"
     to_place: "%time% na %place%. místo"
     to_fastest: "%time% na nejrychlejší čas"
+    behind_best: "o %time% pomaleji než nejlepší"
     sentence:
         faster_than_first: "<b>O %time% rychleji</b> než poprvé"
         faster_than_median: "<b>O %time% rychleji</b> než medián (%median%)"
@@ -9371,9 +9372,9 @@ player_header:
     tier_title: "Úroveň dovedností pro %pieces% dílků"
     no_tier_yet: "Dovednost: zatím ne"
     no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně dovedností"
+    open_picture: "Otevřít profilovou fotku hráče %name%"
     tier_locked_title: "Úrovně dovedností jsou pro členy"
     tier_locked: "Pro členy"
-    tier_among: "Mezi %percent% nejlepších"
     karma: "Karma"
     more_actions: "Další akce"
     compare: "Přidat do porovnání"
@@ -9385,6 +9386,7 @@ player_progress:
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
+        earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"
@@ -13544,6 +13546,11 @@ insights:
     pill:
         faster: "o %percent% % rychleji · %verdict%"
         slower: "o %percent% % pomaleji · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "o %percent% % rychleji"
+        slower: "o %percent% % pomaleji"
+        level: "0 %"
     none_in_selection: "V tomto výběru nic"
     empty:
         title: "Postřehy začínají od %count% výsledků"
@@ -13707,6 +13714,7 @@ insights:
             usual: "Tvoje obvyklé tempo"
         note: "Měří se tvůj čas proti mediánu sólo času každého puzzle, takže měsíc těžkých puzzle nevypadá jako špatný měsíc."
     skills:
+        row_results: "{1}1 výsledek|[2,4]%count% výsledky|[0,Inf[%count% výsledků"
         question: "Kde jsou mé silné stránky? Kde se můžu zlepšit?"
         title: "Silné a slabší stránky"
         not_sure_yet: "Silné a slabší stránky se ukážou, jakmile budeš mít v tomto výběru 10 výsledků s mediánem puzzle."
@@ -26866,6 +26874,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Ty"
+    best: "nejlepší %time%"
     column:
         picture: "Obrázek"
         who: "Kdo"

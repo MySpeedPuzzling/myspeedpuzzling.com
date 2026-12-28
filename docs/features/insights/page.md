@@ -202,9 +202,10 @@ and a cache hit = the key only). Measured 2026-10-19 in the test env (one-off co
   `GetPersonalEstimates` since 6c). The controller resolves them for the picks with `ResolvePersonalEstimates`
   (members only, null for a guest); the line is a button above the row's link, never inside it.
 - **Every list of puzzles is the shared compact row** (`insights/_result_row.html.twig` hands over to
-  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first where a list shows them
-  (Close calls and Re-solve from 576 px only); the rating moves and the jumps of the improvement curve do not show them, both
-  cards are about one size already. `.ins-row` is left for rows without a puzzle (people, piece counts, an empty list).
+  `puzzle/_row_compact.html.twig`, `docs/features/puzzle-search-filters.md` "A puzzle in a list"). Pieces and brand come first
+  where a list shows them, and like the date of a result they stand on every screen (a phone's line wraps); the rating moves and
+  the jumps of the improvement curve do not show them, both cards are about one size already. `.ins-row` is left for rows without
+  a puzzle (people, piece counts, an empty list).
 - `InsightsFrameRequest::context()` applies the page's rules: signed in (404 otherwise), the
   signed-in player's own id only (the URL carries no player), membership with trials counted
   (`PlayerProfile::$activeMembership`), `time_predictions_opted_out`, the time zone for the criteria, and the page's
@@ -262,8 +263,11 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 - Faster is less time: a minus, and on the left of every strip and bar (Jan, 2026-12-28). The strips' axis (`.ins-saxis`,
   skill map) has its words at both ends from md up; on a phone, and above both pace lists, the short line "← faster ·
-  slower →" (`.ins-dir`) is centred on the zero line. The pill of a row says it without a sign ("6 % faster · Strength"),
-  on a phone only the verdict. In the form chart getting better still climbs, so the minus stands above the zero line.
+  slower →" (`.ins-dir`) is centred on the zero line. The pill of a row says it without a sign ("6 % faster · Strength",
+  "2 % faster · About usual"; "0 % · About usual" where it rounds to nothing; no percent only while nothing is sure yet). A phone
+  has no column for it nor for the number of results: a grey line under the name says both, "4 % faster · 18 results", and the
+  pill keeps the verdict. No fact of the page depends on the width of the screen (`InsightsComponentTest`). In the form chart
+  getting better still climbs, so the minus stands above the zero line.
   The pairs section has no strips since step 6 of the
   pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
 - The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;

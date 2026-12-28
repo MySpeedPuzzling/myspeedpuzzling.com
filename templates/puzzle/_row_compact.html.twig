@@ -14,8 +14,8 @@
       - statuses, with_difficulty, tier (optional): the small discs on the picture, see puzzle/_row_picture.html.twig
       - number (null|string: a row that is only the puzzle), note (null|string): a few words under the number. A longer note is the first of `facts`
       - bar (null|int): percent of a bar before the number where the list is wide, a picture of the same number
-      - meta, facts (lists): two lines of facts; a fact is its words (a link among them stays above the row's), or {text, wide: true}
-        for one that a phone leaves out
+      - meta, facts (lists): two lines of facts; a fact is its words (a link among them stays above the row's). The line wraps:
+        no fact depends on the width of the screen
       - lead (markup, optional): before the name, in its line
       - under_name, under_facts (markup, optional): an estimate, a progress bar
       - position (int): the first 4 pictures of a page load at once
@@ -47,11 +47,11 @@
         {% endif %}
         {{ under_name|default('') }}
         {% for line in [meta|default([]), facts|default([])] %}
-            {% set line = line|filter(fact => (fact is iterable ? fact.text : fact) is not empty) %}
+            {% set line = line|filter(fact => fact is not empty) %}
             {% if line is not empty %}
                 <div class="{{ loop.first ? 'puzzle-row-meta' : 'puzzle-row-more-facts' }} facts-line facts-line--auto"{% if loop.first and meta_testid|default(null) %} data-testid="{{ meta_testid }}"{% endif %}>
                     {%- for fact in line -%}
-                        <span{% if fact is iterable and fact.wide|default(false) %} class="d-none d-sm-block"{% endif %}>{{ fact is iterable ? fact.text : fact }}</span>{{ ' ' }}
+                        <span>{{ fact }}</span>{{ ' ' }}
                     {%- endfor -%}
                 </div>
             {% endif %}

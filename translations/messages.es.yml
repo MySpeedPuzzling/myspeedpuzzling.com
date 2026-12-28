@@ -9294,9 +9294,9 @@ player_header:
     tier_title: "Nivel de habilidad para %pieces% piezas"
     no_tier_yet: "Habilidad: aún no"
     no_tier_yet_title: "Aún no hay suficientes resultados de %pieces% piezas para un nivel de habilidad"
+    open_picture: "Abrir la foto de perfil de %name%"
     tier_locked_title: "Los niveles de habilidad son para miembros"
     tier_locked: "Para miembros"
-    tier_among: "Entre el %percent% mejor"
     karma: "Karma"
     more_actions: "Más acciones"
     compare: "Añadir a la comparación"
@@ -11439,6 +11439,7 @@ puzzle_result:
     place: "Puesto"
     to_place: "%time% hasta el puesto %place%"
     to_fastest: "%time% hasta el más rápido"
+    behind_best: "%time% más lento que el mejor"
     sentence:
         faster_than_first: "<b>%time% más rápido</b> que la primera vez"
         faster_than_median: "<b>%time% más rápido</b> que la mediana (%median%)"
@@ -11489,6 +11490,7 @@ player_progress:
     msp_chip_title: "Puesto %rank% en la clasificación MSP Rating (%pieces% piezas)"
     how_it_works: "Cómo funciona"
     showcase:
+        earned: "%earned% de %total%"
         teaser: "Has conseguido logros."
         teaser_link: "Hazte miembro para verlos."
         reveal_title: "{1}1 logro nuevo por descubrir|[0,Inf[%count% logros nuevos por descubrir"
@@ -13545,6 +13547,11 @@ insights:
     pill:
         faster: "%percent% % más rápido · %verdict%"
         slower: "%percent% % más lento · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % más rápido"
+        slower: "%percent% % más lento"
+        level: "0 %"
     none_in_selection: "Ninguno en esta selección"
     empty:
         title: "El análisis empieza con %count% resultados"
@@ -13708,6 +13715,7 @@ insights:
             usual: "Tu ritmo habitual"
         note: "Se mide tu tiempo frente al tiempo individual mediano de cada puzzle, para que un mes de puzzles difíciles no parezca un mal mes."
     skills:
+        row_results: "{1}1 resultado|[0,Inf[%count% resultados"
         question: "¿Cuáles son mis puntos fuertes? ¿Dónde puedo mejorar?"
         title: "Puntos fuertes y débiles"
         not_sure_yet: "Los puntos fuertes y débiles aparecen cuando tienes 10 resultados con mediana del puzzle en esta selección."
@@ -26869,6 +26877,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Tú"
+    best: "mejor %time%"
     column:
         picture: "Imagen"
         who: "Quién"

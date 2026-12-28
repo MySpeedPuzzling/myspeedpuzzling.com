@@ -42,7 +42,7 @@ final class PlayerHeaderTest extends WebTestCase
 
         // Membership is a word on the #CODE line; a member is told when there is no tier yet, under the tabs
         self::assertCount(1, $crawler->filter('.player-head-meta a.player-head-member[href="/en/membership"]'));
-        self::assertCount(1, $crawler->filter('a[data-testid="standing-tier"][href*="#skill-tier"]'));
+        self::assertCount(1, $crawler->filter('a[data-testid="standing-tier"][href$="#how-fast"]'));
         self::assertCount(0, $crawler->filter('.player-header [data-testid^="standing-"]'));
 
         // The name is the page's one H1
@@ -236,23 +236,86 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="standing-tier"]'));
     }
 
-    public function testMemberViewerSeesTheTier(): void
+    public function testTheTierCarriesThePlayersOwnShareAndLeadsToTheCardWithTheSameNumber(): void
     {
         $browser = self::createClient();
-        $browser->getContainer()->get(Connection::class)->executeStatement(
-            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
-             VALUES (gen_random_uuid(), :player, 500, 0.8, 5, 87.6, 'high', 12, " . TestClock::SQL_NOW . ")",
-            ['player' => PlayerFixture::PLAYER_WITH_STRIPE],
-        );
+        $this->skill($browser, PlayerFixture::PLAYER_WITH_STRIPE, 5, 87.64);
 
         $crawler = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
 
-        $chip = $crawler->filter('a[data-testid="standing-tier"]');
-        self::assertCount(1, $chip);
-        self::assertSame('Expert', trim($chip->filter('.player-standing-value')->text()));
-        // The tier's limit in words that are true for everybody in it - her own share (12.4 %) is not here
-        self::assertSame('Among the top 15%', trim($chip->filter('.player-standing-under')->text()));
-        self::assertCount(1, $crawler->filter('.player-standing-part--big[data-testid="standing-tier"]'));
+        $tier = $crawler->filter('a.player-standing-part--big[data-testid="standing-tier"]');
+        self::assertCount(1, $tier);
+        self::assertSame('Expert', trim($tier->filter('.player-standing-value')->text()));
+        self::assertSame('Top 12.4%', trim($tier->filter('.player-standing-under')->text()));
+        self::assertSame('/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE . '#how-fast', $tier->attr('href'));
+
+        // The place it leads to says the same, digit by digit
+        $card = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
+        self::assertSame('Top 12.4%', trim($card->filter('#how-fast .standing-tier .numbers__value')->text()));
+    }
+
+    /**
+     * Every tier has the share in the same words, also below the middle, and both ends read like a share
+     * (the very first: "Top 0.1%" beside "Faster than 99.9%" - rounded, it would be "Top 0.0%" and faster than everybody)
+     */
+    public function testTheShareIsTheSameOnTheLineAndTheCardFromTheFirstToTheLast(): void
+    {
+        $browser = self::createClient();
+        $player = PlayerFixture::PLAYER_WITH_STRIPE;
+        $this->skill($browser, $player, 2, 49.1);
+
+        foreach ([[2, 49.1, 'Apprentice', 'Top 50.9%', '49.1%'], [7, 99.98, 'Legend', 'Top 0.1%', '99.9%'], [7, 100.0, 'Legend', 'Top 0.1%', '99.9%'], [1, 0.0, 'Enthusiast', 'Top 100.0%', '0.0%']] as [$tier, $percentile, $name, $share, $faster]) {
+            $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE player_skill SET skill_tier = :tier, skill_percentile = :percentile WHERE player_id = :player', ['tier' => $tier, 'percentile' => $percentile, 'player' => $player]);
+
+            $line = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . $player, $browser)->filter('[data-testid="standing-tier"]');
+            self::assertSame($name, trim($line->filter('.player-standing-value')->text()));
+            self::assertSame($share, trim($line->filter('.player-standing-under')->text()));
+
+            $card = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . $player, $browser)->filter('#how-fast .standing-tier');
+            self::assertSame($share, trim($card->filter('.numbers__value')->text()));
+            self::assertStringContainsString($faster, $card->filter('dt')->text());
+        }
+    }
+
+    public function testTheOwnShareIsForMembersAndNeverOfAPrivateOrOptedOutPlayer(): void
+    {
+        $browser = self::createClient();
+        $profile = '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE;
+        $this->skill($browser, PlayerFixture::PLAYER_WITH_STRIPE, 5, 87.6);
+        $this->skill($browser, PlayerFixture::PLAYER_PRIVATE, 5, 87.6);
+        $this->skill($browser, PlayerFixture::PLAYER_ADMIN, 5, 87.6);
+
+        self::assertStringContainsString('Top 12.4%', $this->page(PlayerFixture::PLAYER_ADMIN, $profile, $browser)->text());
+
+        // A guest, somebody without a membership
+        self::assertStringNotContainsString('12.4', $this->page(null, $profile, $browser)->filter('main')->html());
+        self::assertStringNotContainsString('12.4', $this->page(PlayerFixture::PLAYER_REGULAR, $profile, $browser)->filter('main')->html());
+
+        // Private: hidden from this member, and no share to its owner (a member) either while the tier of before is still stored
+        self::assertStringNotContainsString('12.4', $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE, $browser)->filter('main')->html());
+        $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+        self::assertStringNotContainsString('12.4', $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . PlayerFixture::PLAYER_ADMIN, $browser)->filter('main')->html());
+
+        $browser->getContainer()->get(Connection::class)->executeStatement('UPDATE player SET ranking_opted_out = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        self::assertStringNotContainsString('12.4', $this->page(PlayerFixture::PLAYER_ADMIN, $profile, $browser)->filter('main')->html());
+    }
+
+    public function testNoTierYetLeadsToTheProgressOnlyWhereThereIsOne(): void
+    {
+        $browser = self::createClient();
+        $player = PlayerFixture::PLAYER_WITH_STRIPE;
+
+        $tier = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . $player, $browser)->filter('a[data-testid="standing-tier"]');
+        self::assertSame('No tier yet', trim($tier->text()));
+        self::assertSame('/en/player-statistics/' . $player . '#how-fast', $tier->attr('href'));
+        self::assertCount(1, $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . $player, $browser)->filter('#how-fast .progress-line'));
+
+        // Without a result the statistics page has no such part: to what a tier is, as before
+        $browser->getContainer()->get(Connection::class)->executeStatement("DELETE FROM puzzle_solving_time WHERE player_id = :id OR team::jsonb -> 'puzzlers' @> jsonb_build_array(jsonb_build_object('player_id', CAST(:id AS UUID)))", ['id' => $player]);
+        $tier = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-profile/' . $player, $browser)->filter('a[data-testid="standing-tier"]');
+        self::assertStringStartsWith('/en/methodology?return=', (string) $tier->attr('href'));
+        self::assertStringEndsWith('#skill-tier', (string) $tier->attr('href'));
+        self::assertCount(0, $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . $player, $browser)->filter('#how-fast'));
     }
 
     public function testMessageNeedsOpenDirectMessagesOrAnAcceptedConversation(): void
@@ -382,6 +445,15 @@ final class PlayerHeaderTest extends WebTestCase
             self::assertCount(1, $crawler->filter('h1'), $page);
             self::assertCount(0, $crawler->filter('h1.player-head-name'), $page);
         }
+    }
+
+    private function skill(KernelBrowser $browser, string $player, int $tier, float $percentile): void
+    {
+        $browser->getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :player, 500, 0.8, :tier, :percentile, 'high', 12, " . TestClock::SQL_NOW . ")",
+            ['player' => $player, 'tier' => $tier, 'percentile' => $percentile],
+        );
     }
 
     private function page(null|string $viewer, string $url, null|KernelBrowser $browser = null): Crawler

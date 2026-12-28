@@ -358,7 +358,7 @@ a.pr-team-link {
     white-space: nowrap;
 }
 
-// Where in the field: everybody on one line, the fastest left (only in the faster half - PuzzleResultHeadline)
+// Where in the field: everybody on one line, the fastest left (from ten places on - PuzzleResultHeadline)
 .pr-scale {
     position: relative;
     height: 4px;
@@ -572,6 +572,26 @@ a.pr-team-link {
     color: $text-soft;
     font-size: .8125rem;
     text-align: right;
+}
+
+// How far behind the best attempt: a line of its own under the time, only on a computer (pr-columns). Never inside a column
+// there, which would take the width of its words from all the others
+.pr-behind-best {
+    display: none;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+// A phone has no column for the pace: a line under each attempt says it, and how far the attempt is behind the best one
+.pr-attempt-facts {
+    grid-column: 1 / -1;
+    margin-top: .125rem;
+    color: $text-soft;
+    font-size: .8125rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
 }
 
 .pr-attempt-result {
@@ -1046,20 +1066,57 @@ a.pr-team-link {
 
     .pr-attempt-pace {
         display: block;
+
+        // Each one's share of a pair or team under it: the pills keep their room
+        .text-nowrap + .text-nowrap {
+            display: block;
+        }
     }
 
-    .pr-attempt-result small {
+    .pr-attempt-facts {
+        display: none;
+    }
+
+    .pr-delta {
         white-space: nowrap;
     }
 
-    // A time that waits for verification says that instead of its pace
+    // An estimate wraps: it ends where the times end
+    .unfinished-result-estimate {
+        white-space: normal !important; // over .text-nowrap
+    }
+
+    // Ends where the times end
+    .pr-behind-best {
+        display: block;
+        grid-column: 1 / -2;
+        grid-row: 2;
+        text-align: right;
+    }
+
+    // Nothing to compare the first attempt with: the line comes as close to its time as it does to "faster" elsewhere
+    // - unless a pair's share stands under the pace there
+    .pr-attempt-line:not(:has(.pr-delta, .pr-attempt-pace .text-nowrap + .text-nowrap)) > .pr-behind-best,
+    .pr-attempt-line:not(:has(.pr-delta)) > .pr-attempt-facts {
+        margin-top: -.5rem;
+    }
+
+    // A time that waits for verification says that in the place of its pace, which moves to the line below
     .pr-attempt-line:has(.result-pill-verification) {
         .pr-attempt-pills {
             grid-column: 2 / 4;
         }
 
-        .pr-attempt-pace {
+        .pr-attempt-pace,
+        .pr-behind-best {
             display: none;
+        }
+
+        .pr-attempt-facts {
+            display: flex;
+            grid-column: 1 / -2;
+            grid-row: 2;
+            justify-content: flex-end;
         }
     }
 }
@@ -1174,6 +1231,10 @@ $pr-large-letters: 15.5rem;
             grid-column: 2;
             width: auto;
             min-width: 3.25rem;
+        }
+
+        .pr-attempt-facts {
+            grid-row: 3;
         }
     }
 }

@@ -21,16 +21,18 @@ final class PuzzleResultHeadlineTest extends TestCase
      */
     public static function provideShares(): iterable
     {
-        yield 'better half' => [98, 1891, true, 5.2];
+        yield 'faster half' => [98, 1891, true, 5.2];
         yield 'the fastest' => [1, 35, true, 2.9];
         yield 'exactly the middle' => [5, 10, true, 50.0];
-        yield 'just behind the middle' => [6, 10, false, 60.0];
+        yield 'just behind the middle' => [6, 10, true, 60.0];
+        yield 'slower half' => [1204, 1391, true, 86.6];
+        yield 'the last' => [38, 38, true, 100.0];
         yield 'too few for a share' => [1, 9, false, 11.1];
         yield 'alone' => [1, 1, false, 100.0];
     }
 
     #[DataProvider('provideShares')]
-    public function testTheShareAndItsLineOnlyInTheBetterHalfAndFromTenPlaces(int $rank, int $total, bool $shown, float $dot): void
+    public function testTheShareAndItsLineForEveryPlaceFromTenPlacesOn(int $rank, int $total, bool $shown, float $dot): void
     {
         $headline = $this->headline([2400], new PuzzleResultStanding($rank, $total, 2400, $rank === 1 ? 2400 : 1800, $rank === 1 ? null : 2300, 3000, $rank === 1 ? null : $rank - 1));
 
@@ -38,7 +40,7 @@ final class PuzzleResultHeadlineTest extends TestCase
         self::assertSame($dot, $headline->dotPosition);
     }
 
-    public function testBothGapsInTheBetterHalf(): void
+    public function testBothGaps(): void
     {
         // Two players share place 3: the place above is theirs, not one less
         $headline = $this->headline([2400], new PuzzleResultStanding(5, 38, 2400, 1800, 2336, 3000, 3));
@@ -48,7 +50,7 @@ final class PuzzleResultHeadlineTest extends TestCase
         self::assertSame(600, $headline->gapToFastest);
     }
 
-    public function testTheFastestIsNotSaidTwiceNorInTheSlowerHalf(): void
+    public function testTheFastestIsNotSaidTwiceAndTheSlowerHalfReadsItToo(): void
     {
         $second = $this->headline([2400], new PuzzleResultStanding(2, 38, 2400, 1800, 1800, 3000, 1));
         self::assertSame(600, $second->gapToAbove);
@@ -56,7 +58,7 @@ final class PuzzleResultHeadlineTest extends TestCase
 
         $slower = $this->headline([2400], new PuzzleResultStanding(34, 38, 2400, 1800, 2355, 2000, 33));
         self::assertSame(45, $slower->gapToAbove);
-        self::assertNull($slower->gapToFastest);
+        self::assertSame(600, $slower->gapToFastest);
 
         $first = $this->headline([2400], new PuzzleResultStanding(1, 38, 2400, 2400, null, 3000, null));
         self::assertNull($first->gapToAbove);

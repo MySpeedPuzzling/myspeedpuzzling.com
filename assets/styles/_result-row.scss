@@ -4,8 +4,57 @@
 
 $result-row-phone: 991.98px;
 $result-row-wide: 992px;
+
+// From 992 px on the table asks its own width, never the window's: beside a side column it is narrow on the widest screen. The
+// puzzle's name has 240 px or more in all of them (ResultTableWidthTest adds the columns up).
+// Under these the labels stand under the puzzle: in a table, one with Place or Who, one with Who and ⋯
+$result-table-narrow: 940px;
+$result-table-narrow-more: 1030px;
+$result-table-narrow-most: 1090px;
 // From here there is room for PPM, the first column to go
-$result-row-ppm: 1200px;
+$result-table-ppm: 1140px;
+// From these the columns are wide: in a table, one with Place or Who
+$result-table-wide: 1140px;
+$result-table-wide-more: 1220px;
+
+// Safari 15 cannot ask: always the narrow form
+@mixin result-table-narrow {
+    @container result-table (max-width: #{$result-table-narrow - .02px}) {
+        @content;
+    }
+
+    @container result-table (max-width: #{$result-table-narrow-more - .02px}) {
+        &:has(.result-col-place),
+        &.result-table-people {
+            @content;
+        }
+    }
+
+    @container result-table (max-width: #{$result-table-narrow-most - .02px}) {
+        &.result-table-people:has(.result-col-menu) {
+            @content;
+        }
+    }
+
+    @supports not (container-type: inline-size) {
+        @content;
+    }
+}
+
+@mixin result-table-wide {
+    @container result-table (min-width: #{$result-table-wide}) {
+        &:not(:has(.result-col-place)):not(.result-table-people) {
+            @content;
+        }
+    }
+
+    @container result-table (min-width: #{$result-table-wide-more}) {
+        &:has(.result-col-place),
+        &.result-table-people {
+            @content;
+        }
+    }
+}
 
 .result-row-phone {
     @media (min-width: $result-row-wide) {
@@ -26,6 +75,12 @@ $you-edge-in-row: $primary !default;
     @include row-ground;
     // Asked by the two storeys at the end of this file
     @include large-letters-container(puzzle-list);
+
+    @media (min-width: $result-row-wide) {
+        &:not(.result-rows-small) {
+            @include container-with-menus(result-table puzzle-list);
+        }
+    }
 }
 
 .result-table {
@@ -166,8 +221,15 @@ $you-edge-in-row: $primary !default;
 
     .result-row-rank,
     .pr-chip-prediction,
+    .result-row-best-time,
     .result-row-best {
         order: 2;
+    }
+
+    // Quiet: the row is about another attempt
+    .result-row-best-time {
+        color: $text-soft;
+        font-variant-numeric: tabular-nums;
     }
 
     .result-row-rank {
@@ -255,7 +317,8 @@ $you-edge-in-row: $primary !default;
             box-shadow: $bar-coral;
         }
 
-        > td {
+        > td,
+        .result-row-number {
             display: contents;
         }
 
@@ -289,25 +352,35 @@ $you-edge-in-row: $primary !default;
             display: none;
         }
 
-        // --- "500 pieces · Brand · 2 Sep": one line, only the brand is ever cut
+        // --- "500 pieces · Brand · 2 Sep": nothing is cut, without room the day goes to the next line. Its dot stands in a strip
+        // before the first word that is not drawn, so no line starts with one
         .ps-puzzle-meta {
+            --dot: .6875rem;
+
             grid-column: 2 / -1;
             display: flex;
-            margin-top: .1rem;
+            flex-wrap: wrap;
+            margin: .1rem 0 0 calc(-1 * var(--dot));
+            clip-path: inset(0 0 0 var(--dot));
             font-size: .8125rem;
             line-height: 1.5;
-            white-space: nowrap;
         }
 
         .result-row-maker {
             min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            padding-left: var(--dot);
+            overflow-wrap: anywhere;
         }
 
         .result-row-date {
             flex: none;
-            white-space: pre;
+            white-space: nowrap;
+
+            > [aria-hidden] {
+                display: inline-block;
+                width: var(--dot);
+                text-align: center;
+            }
 
             .ps-date {
                 display: inline;
@@ -376,8 +449,11 @@ $you-edge-in-row: $primary !default;
         .ps-tags {
             grid-row: 6;
             grid-column: 2 / -1;
+            display: flex;
             gap: .25rem .375rem;
             margin-top: .3rem;
+            // The most of what stands at the end of its lines: PPM, applause and comments before the ⋯, the ⋯ alone
+            padding-right: max(var(--pace-room, 0px), var(--social-room, 0px), var(--menu-room, 0px));
             font-size: .8125rem;
 
             // Nothing in it: no line
@@ -395,10 +471,18 @@ $you-edge-in-row: $primary !default;
             font-size: .8125rem;
         }
 
-        // The share of the field is in the result itself
-        .rank-share,
+        .rank-share-bar,
         .result-row-rank:has(~ .pr-chip-prediction) {
             display: none;
+        }
+
+        // A dot in the place of its bar, at the end of a line and never at its start
+        .result-row-rank:has(.rank-share) .pr-chip-rank-place::after {
+            content: ' ·';
+        }
+
+        .result-row-rank .pr-rank-fact {
+            column-gap: .25rem;
         }
 
         .lb-event {
@@ -408,8 +492,7 @@ $you-edge-in-row: $primary !default;
             contain: none;
         }
 
-        // Applause and comments at the end of the last line, in every row at the same place; without room beside the facts they
-        // have a line of their own
+        // Applause and comments at the end of the last line, in every row at the same place: the facts leave them the room
         .social-fixed {
             grid-row: 6;
             grid-column: 2 / -1;
@@ -418,17 +501,6 @@ $you-edge-in-row: $primary !default;
 
             &:empty {
                 display: none;
-            }
-        }
-
-        &:has(.social-compact) .ps-tags {
-            display: flex;
-
-            &::after {
-                content: '';
-                order: 6;
-                width: calc(4.875rem + var(--result-menu, 0px));
-                height: 16px;
             }
         }
 
@@ -441,30 +513,86 @@ $you-edge-in-row: $primary !default;
             color: $text-soft;
         }
 
-        // One line high, what does not fit wraps below it and is not shown
-        .result-row-spare {
+        .result-row-quiet {
             order: 4;
-            flex: 1 1 0;
-            display: flex;
-            flex-wrap: wrap;
-            column-gap: .5rem;
-            height: calc(1.25rem * var(--letters, 1));
-            overflow: hidden;
+            min-width: 0;
             color: $text-soft;
-            line-height: 1.25rem;
-            white-space: nowrap;
 
-            // Holds the line, so even the first of them can wrap out of it
-            &::before {
-                content: '';
-                height: calc(1.25rem * var(--letters, 1));
-                margin-right: -.5rem;
+            .text-nowrap {
+                white-space: normal !important;
             }
         }
 
-        // Applause and comments follow it: as wide as its text, so it goes to the next line with them
-        &:has(.social-compact) .result-row-spare {
-            flex: 0 1 auto;
+        // --- One person's PPM, under the time: at the end of the line of details
+        .result-row-under {
+            display: contents;
+
+            > small {
+                display: none;
+            }
+        }
+
+        &.result-row-paced {
+            .result-row-pace {
+                grid-row: 2;
+                grid-column: 2 / -1;
+                display: block;
+                place-self: start end;
+                margin-top: .1rem;
+                color: $text-soft;
+                font-size: .75rem;
+                line-height: 1.625;
+            }
+
+            .ps-puzzle-meta {
+                grid-row: 2;
+                padding-right: 4.25rem;
+            }
+
+            // Pills and a place, a best time or an estimate: two lines or more, PPM at the end of the first and applause at the end of the last. The details have
+            // their whole line
+            &:has(.result-pill):has(.result-row-rank, .result-row-best-time, .result-row-quiet, .result-row-mine) {
+                .result-row-pace {
+                    grid-row: 6;
+                    margin-top: .375rem;
+                }
+
+                .ps-puzzle-meta {
+                    padding-right: 0;
+                }
+
+                .ps-tags {
+                    --pace-room: 4.25rem;
+                    --social-room: 0px;
+
+                    min-height: 2.75rem;
+                    align-content: flex-start;
+                }
+
+                // Applause and the ⋯ need more than PPM has: only the last words leave it to them, the lines above are wider
+                .result-row-best-time > :last-child::after,
+                .result-row-rank .rank-share::after {
+                    content: '';
+                    display: inline-block;
+                    width: var(--last-room, 0px);
+                }
+
+                .lb-event {
+                    margin-right: var(--last-room, 0px);
+                }
+
+                .result-row-quiet,
+                .result-row-mine {
+                    padding-right: var(--last-room, 0px);
+                }
+
+                .result-row-rank,
+                .result-row-best-time,
+                .result-row-quiet,
+                .result-row-mine {
+                    flex-basis: 100%;
+                }
+            }
         }
 
         // The ⋯ of own results at the end of the row
@@ -473,11 +601,10 @@ $you-edge-in-row: $primary !default;
         }
 
         &.result-row-own {
-            .ps-tags::after {
-                width: 4.875rem;
+            .ps-tags {
+                --menu-room: 2rem;
             }
 
-            .ps-tags,
             .ps-members,
             .result-row-fact,
             .result-row-later {
@@ -485,8 +612,27 @@ $you-edge-in-row: $primary !default;
             }
 
             // The day is on the last line: it ends before the ⋯ under it
-            &:not(:has(.ps-tags > *)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+            &:not(.result-row-paced, :has(.ps-tags > *)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
                 padding-right: 2rem;
+            }
+        }
+
+        &:has(.social-compact) {
+            --last-room: calc(1rem + var(--result-menu, 0px));
+
+            .ps-tags {
+                --social-room: calc(5.25rem + var(--result-menu, 0px));
+            }
+
+            // No pill and no fact: they stand beside the details, under PPM where the day may have gone to the second line
+            &.result-row-paced:not(.result-row-own, :has(.ps-tags > *, .result-row-fact, .result-row-later)) .ps-puzzle-meta {
+                grid-row: 2 / span 5;
+                padding-right: 5.25rem;
+            }
+
+            &:not(.result-row-paced, :has(.ps-tags > *, .result-row-fact, .result-row-later)):is(.result-row-people, :not(:has(.ps-members))) .ps-puzzle-meta {
+                grid-row: 6;
+                padding-right: calc(5.25rem + var(--result-menu, 0px));
             }
         }
     }
@@ -591,14 +737,28 @@ $you-edge-in-row: $primary !default;
             }
         }
 
-        @media (max-width: ($result-row-ppm - .02px)) {
+        @container result-table (max-width: #{$result-table-ppm - .02px}) {
             .result-col-ppm,
             .result-row-ppm {
                 display: none;
             }
         }
 
-        @media (min-width: $result-row-ppm) {
+        // PPM has its column: not under the time too
+        @container result-table (min-width: #{$result-table-ppm}) {
+            &:has(.result-col-ppm) .result-row-pace {
+                display: none;
+            }
+        }
+
+        // Two pills beside each other as soon as the name can spare the room
+        @container result-table (min-width: #{$result-table-ppm}) {
+            &:has(.result-col-place):has(.social-compact) .result-col-labels {
+                width: 190px;
+            }
+        }
+
+        @include result-table-wide {
             .result-col-labels {
                 width: 250px;
             }
@@ -687,6 +847,10 @@ $you-edge-in-row: $primary !default;
         .ps-puzzle-meta {
             font-size: .875rem;
             line-height: 1.45;
+
+            .lb-pcs-long {
+                white-space: nowrap;
+            }
         }
 
         .ps-tags {
@@ -750,6 +914,21 @@ $you-edge-in-row: $primary !default;
             white-space: normal !important;
         }
 
+        // The number of a cell stands in the middle of the row, with something under it or without
+        .result-row-number {
+            display: grid;
+            grid-template-rows: 1fr auto 1fr;
+            justify-items: end;
+
+            > :first-child {
+                grid-row: 2;
+            }
+
+            > :not(:first-child) {
+                grid-row: 3;
+            }
+        }
+
         .result-row-time small,
         .unfinished-result-later {
             display: block;
@@ -767,6 +946,163 @@ $you-edge-in-row: $primary !default;
             position: relative !important;
             inset: auto;
             display: inline-block;
+        }
+    }
+
+    // --- A narrow table: the labels stand under the puzzle, every row is a grid with the same columns
+    .result-table {
+        --result-picture: 84px;
+        --result-who: 0px;
+        --result-social: 0px;
+        --result-place: 0px;
+        --result-when: 114px;
+        --result-time: 156px;
+        --result-menu-column: 0px;
+
+        &.result-table-people {
+            --result-who: 164px;
+        }
+
+        &:has(.social-compact) {
+            --result-social: 88px;
+        }
+
+        &:has(.result-col-place) {
+            --result-place: 124px;
+        }
+
+        // "59 minutes ago" on one line in every language; a list in another place says it itself (_profile-page.scss)
+        &:where(:has(.result-col-when)) {
+            --result-when: 146px;
+        }
+
+        &:has(.result-col-menu) {
+            --result-menu-column: 56px;
+        }
+
+        @include result-table-narrow {
+            &,
+            > thead,
+            > tbody {
+                display: block;
+            }
+
+            > thead > tr,
+            .result-row {
+                display: grid;
+                grid-template-columns: var(--result-picture) var(--result-who) minmax(0, 1fr) var(--result-social) var(--result-place) var(--result-when) var(--result-time) var(--result-menu-column);
+                align-items: center;
+            }
+
+            .result-col-labels,
+            .result-col-ppm,
+            .result-row-ppm {
+                display: none;
+            }
+
+            // Over the columns' widths in a real table, which are for each kind of list
+            th {
+                width: auto !important;
+            }
+
+            .result-row {
+                padding-block: .75rem;
+                border-top: 1px solid $border-color;
+
+                > td {
+                    grid-row: 1 / span 2;
+                    padding-block: 0;
+                    border: 0;
+                }
+
+                &:hover {
+                    background: $fill;
+
+                    > td {
+                        background: none;
+                    }
+                }
+
+                &.result-row-you {
+                    background: $primary-tint;
+                    box-shadow: $bar-coral;
+
+                    > td {
+                        background: none;
+                        box-shadow: none;
+                    }
+                }
+            }
+
+            .result-row:last-child,
+            .ra-list:not(.is-expanded) & .result-row:not(.ra-extra):has(+ .ra-extra) {
+                border-bottom-right-radius: $card-border-radius;
+                border-bottom-left-radius: $card-border-radius;
+            }
+
+            .result-col-picture,
+            .result-row-picture {
+                grid-column: 1;
+            }
+
+            .result-col-who,
+            .result-row-who {
+                grid-column: 2;
+            }
+
+            .result-col-puzzle,
+            .result-row > .result-row-puzzle {
+                grid-row: 1;
+                grid-column: 3;
+            }
+
+            .result-row > .result-row-puzzle {
+                align-self: end;
+            }
+
+            .result-row > .result-row-labels {
+                grid-row: 2;
+                grid-column: 3;
+                align-self: start;
+            }
+
+            // Nothing in them: no line
+            .ps-tags:has(> *) {
+                margin-top: .25rem;
+            }
+
+            // In the middle of every row, whatever it says under the puzzle
+            .result-col-social,
+            .result-row-social {
+                grid-column: 4;
+            }
+
+            // With the room beside the pills
+            .lb-event {
+                flex: 0 1 auto;
+                max-width: 100%;
+            }
+
+            .result-col-place,
+            .result-row-place {
+                grid-column: 5;
+            }
+
+            .result-col-day,
+            .result-col-when,
+            .result-row-day {
+                grid-column: 6;
+            }
+
+            .result-col-time,
+            .result-row-time {
+                grid-column: 7;
+            }
+
+            .result-col-menu,
+            .result-row-menu {
+                grid-column: 8;
+            }
         }
     }
 }
@@ -828,8 +1164,26 @@ $you-edge-in-row: $primary !default;
             }
 
             .ps-puzzle-meta {
-                flex-wrap: wrap;
-                white-space: normal;
+                --dot: 0px;
+
+                padding-right: 0;
+            }
+
+            // PPM under the time, both beside the picture
+            &.result-row-paced {
+                .diff-corner-host {
+                    grid-row: 1 / span 2;
+                }
+
+                .ps-time-value {
+                    align-self: end;
+                }
+
+                .result-row-pace {
+                    grid-row: 2;
+                    grid-column: 2;
+                    margin-top: 0;
+                }
             }
 
             // The day has a line of its own, no dot at its start
@@ -870,8 +1224,12 @@ $you-edge-in-row: $primary !default;
             }
 
             // Applause and comments always have their own line here: no room kept for them beside the facts
-            .ps-tags::after {
-                content: none;
+            .ps-tags {
+                --pace-room: 0px;
+                --social-room: 0px;
+                --last-room: 0px;
+
+                min-height: 0;
             }
         }
     }

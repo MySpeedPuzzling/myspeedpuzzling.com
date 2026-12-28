@@ -46,7 +46,7 @@ final class RecentActivityTest extends WebTestCase
         $html = $component->render()->toString();
 
         // On a computer it stands under the time, on a phone among the facts: one of the two is shown
-        preg_match_all('~<small class="result-row-wide">My time: <span class="tabular-nums">(.+?)</span>~', $html, $matches);
+        preg_match_all('~<small>My time: <span class="tabular-nums">(.+?)</span>~', $html, $matches);
         self::assertSame(count($matches[1]), substr_count($html, 'result-row-phone result-row-mine'));
         self::assertNotEmpty($matches[1], 'Fixtures must show at least one "My time" line');
         self::assertSame($this->expectedMyTimes($browser->getContainer()), $matches[1]);

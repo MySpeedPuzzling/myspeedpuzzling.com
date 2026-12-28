@@ -249,6 +249,14 @@ $card-large-letters-buttons: 17.9rem;
     }
 }
 
+// Telling two people of one name apart, and what one types to find them
+.players-card-code {
+    color: $text-soft;
+    font-size: .8125rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
 .players-card-facts {
     display: flex;
     flex-wrap: wrap;

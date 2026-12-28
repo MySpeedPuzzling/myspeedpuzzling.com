@@ -1,8 +1,10 @@
 {#
     The line under the profile's tabs (src/Component/PlayerStanding.php, docs/features/player-header.md): the skill tier is the big one,
     the place on the MSP Rating ladder and karma stand quiet beside it. Without a tier to show, the first of what is there takes its place.
-    Every part leads to the page that explains it, with the way back here.
+    The tier leads to the player's exact number and the way to the next tier on Statistics, the others to the page that explains
+    them, with the way back here.
 #}
+{% from 'puzzle_intelligence/_macros.html.twig' import own_share %}
 {% macro number(part) %}
     {%- if part.medal|default(null) -%}
         <span class="lb-rank-podium lb-rank-podium-{{ part.medal }}"><span class="visually-hidden">#</span>{{ part.medal }}</span>
@@ -18,17 +20,17 @@
 {%- if not this.isHidden -%}
     {% set back = {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)} %}
     {% set pieces = constant('SpeedPuzzling\\Web\\Component\\PlayerHeader::TIER_PIECES_COUNT') %}
+    {% set to_tier = this.hasResults ? path('player_statistics', {playerId: player.playerId}) ~ '#how-fast' : path('methodology', back) ~ '#skill-tier' %}
     {% set parts = [] %}
 
     {% if this.tier == 'tier' %}
         {% set tier_name = player.skillTier.name|lower %}
-        {# "Among the top 15%": what the tier stands for, true for everybody in it - never the player's own share #}
         {% set parts = parts|merge([{
             key: 'tier',
             rank: tier_name,
             value: ('puzzle_intelligence.skill.tiers.' ~ tier_name)|trans,
-            under: this.tierTopPercent is null ? null : 'player_header.tier_among'|trans({'%percent%': (this.tierTopPercent / 100)|format_percent_number}),
-            url: path('methodology', back) ~ '#skill-tier',
+            under: this.skillPercentile is null ? null : own_share(this.skillPercentile),
+            url: to_tier,
             title: 'player_header.tier_title'|trans({'%pieces%': pieces}),
         }]) %}
     {% elseif this.tier == 'no_tier_yet' %}
@@ -38,7 +40,7 @@
             value: 'player_header.no_tier_yet'|trans,
             under: null,
             quiet: true,
-            url: path('methodology', back) ~ '#skill-tier',
+            url: to_tier,
             title: 'player_header.no_tier_yet_title'|trans({'%pieces%': pieces}),
         }]) %}
     {% elseif this.tier == 'locked' %}

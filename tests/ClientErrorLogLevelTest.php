@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\FirstTryConflict;
 use SpeedPuzzling\Web\Exceptions\DivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Exceptions\InternalApiRoundTeamsNotAdded;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionDivisions;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleDifficultyEstimate;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleImageAnalysis;
@@ -112,6 +113,7 @@ final class ClientErrorLogLevelTest extends KernelTestCase
         yield '404 purchase page in a native app' => [new NotAvailableInNativeApp(), LogLevel::INFO];
         yield '409 internal API round puzzles not attachable' => [new RoundPuzzlesNotAttachable('Hidden puzzles cannot be attached.'), LogLevel::INFO];
         yield '409 personal record before the reveal' => [new PuzzleNotRevealedYet('x', null, 'Europe/Prague'), LogLevel::INFO];
+        yield '422 internal API team refused' => [InternalApiRoundTeamsNotAdded::inAnotherTeam(['Robin Example is in "A", not in "B"']), LogLevel::INFO];
         yield '400 invalid internal API input' => [new InternalApiInvalidInput(['name' => 'is required.']), LogLevel::INFO];
         yield '422 invalid image analysis' => [new InvalidPuzzleImageAnalysis(['result' => 'is required.']), LogLevel::INFO];
         yield '422 invalid difficulty estimate' => [new InvalidPuzzleDifficultyEstimate(['items' => 'must be a list of 1 to 500 estimates.']), LogLevel::INFO];

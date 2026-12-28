@@ -1801,6 +1801,29 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The photo in the head opens large: for the friend and herself, for anybody else it is not in the page at all
+     */
+    public function testHerPhotoOpensLargeForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg' WHERE id = :owner", ['owner' => self::OWNER]);
+
+        foreach (['a guest' => null, ...self::STRANGERS, 'friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-profile/' . self::OWNER);
+            self::assertResponseIsSuccessful();
+            $sees = in_array($who, ['friend', 'herself'], true);
+            self::assertCount($sees ? 1 : 0, $crawler->filter('.player-head-avatar a[data-action="photo-viewer#open"]'), $who);
+            self::assertSame($sees, str_contains((string) $browser->getResponse()->getContent(), 'portrait-of-jane-canary'), $who);
+        }
+    }
+
+    /**
      * The friend reads the name on the page; the head of that page follows the player's own
      * setting, so nothing the friend's browser shares, unfurls or "reads later" carries an identity.
      */

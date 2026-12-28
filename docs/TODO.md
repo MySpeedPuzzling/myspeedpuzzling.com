@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
+
+- [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -
+  `decimals: 1` goes from `round_results/_official_row.html.twig` and `round_results/_player_times.html.twig`, then the
+  parameter from `_unfinished_result_ppm.html.twig`
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
@@ -99,6 +105,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 
 - [ ] After an import of old results the own profile's five are the latest saved, Results (and what others see) starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
 - [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
+- [ ] Phones, own list at 360 px: "Bestzeit … · #32 von 34 · Top 94,2 %" (German) and the best time of a relaxed solve take three lines, two would do: PPM should take room only from the first line of labels, applause and the ⋯ only from the last (`_result-row.scss`)
 - [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
 - [ ] The line under the latest results of the profile ends by itself (search and filters after 10 January 2027, the average time after 15 January): then take out `results_have_just_moved()`, `average_time_has_just_moved()` and their words

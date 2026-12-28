@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Exceptions\FirstTryConflict;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleDifficultyEstimate;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleImageAnalysis;
 use SpeedPuzzling\Web\Exceptions\InternalApiParticipantsNotAdded;
+use SpeedPuzzling\Web\Exceptions\InternalApiRoundTeamsNotAdded;
 use SpeedPuzzling\Web\Exceptions\InvalidCompetitionDivisions;
 use SpeedPuzzling\Web\Exceptions\DivisionsInUse;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
@@ -151,6 +152,8 @@ return App::config([
             OnlineVideoNotConfigured::class => ['log_level' => 'info'],
             OnlineTimingNotUsed::class => ['log_level' => 'info'],
             InternalApiParticipantsNotAdded::class => ['log_level' => 'info'],
+            // Pairs/teams of a round refused (docs/features/internal-api.md, Pairs and teams of a round) - 409 / 422, nothing applied
+            InternalApiRoundTeamsNotAdded::class => ['log_level' => 'info'],
             // An event's divisions or entries' divisions refused - answered 422 / 409 with the reason, nothing applied
             // (docs/features/internal-api.md, Divisions; the divisions page catches these itself)
             InvalidCompetitionDivisions::class => ['log_level' => 'info'],

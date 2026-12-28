@@ -46,6 +46,42 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.xp-progressbar'));
     }
 
+    /**
+     * On every page with the row: the photo opens large and "Lv 12" leads to the levels, side by side
+     */
+    public function testAPhotoOpensLargeAndTheLevelIsALinkOfItsOwn(): void
+    {
+        $browser = self::createClient();
+        $player = PlayerFixture::PLAYER_WITH_STRIPE;
+        $this->setXp($player, LevelTable::xpForLevel(12) + 1);
+        $this->database()->executeStatement("UPDATE player SET avatar = 'avatars/face.jpg' WHERE id = :id", ['id' => $player]);
+
+        foreach ([PlayerFixture::PLAYER_ADMIN => '/en/how-xp-works?', $player => '/en/my/xp-history?'] as $viewer => $levels) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['/en/player-profile/', '/en/player-results/'] as $url) {
+                $head = $browser->request('GET', $url . $player)->filter('.player-head-avatar');
+                self::assertResponseIsSuccessful();
+                $photo = $head->filter('.xp-avatar-ring > .player-head-picture[data-controller="photo-viewer"] > a[data-action="photo-viewer#open"]');
+                self::assertSame('Open the profile picture of Sarah Williams', $photo->attr('aria-label'));
+                self::assertStringContainsString('avatars/face.jpg', rawurldecode((string) $photo->attr('href')));
+                self::assertCount(1, $photo->filter('.lb-avatar-xl img'));
+
+                $level = $head->filter('.xp-avatar-ring > a.xp-level-tab');
+                self::assertSame('Lv 12', trim($level->text()));
+                self::assertStringStartsWith('Level 12, ', (string) $level->attr('aria-label'));
+                self::assertStringStartsWith($levels, (string) $level->attr('href'));
+                self::assertCount(0, $head->filter('a a, a.xp-avatar-ring'));
+            }
+        }
+
+        // Without a level the photo opens all the same
+        $this->database()->executeStatement('UPDATE player SET experience_system_opted_out = true WHERE id = :id', ['id' => $player]);
+        $head = $browser->request('GET', '/en/player-profile/' . $player)->filter('.player-head-avatar');
+        self::assertCount(1, $head->filter('a[data-action="photo-viewer#open"] .lb-avatar-xl'));
+        self::assertCount(1, $head->filter('a'));
+    }
+
     public function testTheOwnerRingLeadsToTheirXpHistoryAndLevelFiftyIsGold(): void
     {
         $browser = self::createClient();

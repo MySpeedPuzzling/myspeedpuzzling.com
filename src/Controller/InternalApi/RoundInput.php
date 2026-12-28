@@ -50,9 +50,12 @@ final class RoundInput
     ];
 
     /**
+     * @param bool $noTimeLimitAllowed `minutesLimit: null` = a round without a time limit - create only: an edit takes a
+     *                                  limit (EditCompetitionRound::$minutesLimit is an int), so a PATCH refuses null
+     *
      * @return null|DateTimeImmutable the start (UTC) when the body sends `startsAt`, null when it keeps the stored one
      */
-    public static function applyTo(InternalApiInput $input, CompetitionRoundFormData $data): null|DateTimeImmutable
+    public static function applyTo(InternalApiInput $input, CompetitionRoundFormData $data, bool $noTimeLimitAllowed = false): null|DateTimeImmutable
     {
         assert($data->timezone !== null);
 
@@ -98,7 +101,11 @@ final class RoundInput
             }
         }
 
-        if ($input->has('minutesLimit')) {
+        if ($input->has('minutesLimit') && $noTimeLimitAllowed && $input->int('minutesLimit') === null && $input->hasError('minutesLimit') === false) {
+            // An explicit null on create: a round without a time limit (a past event backfilled, like the wizard's)
+            $data->minutesLimit = null;
+            $data->minutesLimitUnknown = true;
+        } elseif ($input->has('minutesLimit')) {
             $data->minutesLimit = $input->int('minutesLimit', required: true, minimum: 1);
         }
 

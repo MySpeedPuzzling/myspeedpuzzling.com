@@ -9291,9 +9291,9 @@ player_header:
     tier_title: "Stufe für %pieces% Teile"
     no_tier_yet: "Noch keine Stufe"
     no_tier_yet_title: "Noch nicht genug Ergebnisse mit %pieces% Teilen für eine Stufe"
+    open_picture: "Profilbild von %name% öffnen"
     tier_locked_title: "Stufen sind für Mitglieder"
     tier_locked: "Für Mitglieder"
-    tier_among: "Unter den besten %percent%"
     karma: "Karma"
     more_actions: "Weitere Aktionen"
     compare: "Zum Vergleich hinzufügen"
@@ -11608,6 +11608,7 @@ player_progress:
     ring_label: "Level %level%, %xp% XP. So funktionieren Level"
     ring_label_own: "Level %level%, %xp% XP. Woher deine XP kamen"
     showcase:
+        earned: "%earned% von %total%"
         teaser: "Du hast Erfolge verdient."
         teaser_link: "Werde Mitglied, um sie zu sehen."
         reveal_title: "{1}1 neuer Erfolg zum Aufdecken|[0,Inf[%count% neue Erfolge zum Aufdecken"
@@ -11659,6 +11660,7 @@ puzzle_result:
     place: "Platz"
     to_place: "%time% bis Platz %place%"
     to_fastest: "%time% bis zur schnellsten Zeit"
+    behind_best: "%time% langsamer als die Bestzeit"
     sentence:
         faster_than_first: "<b>%time% schneller</b> als beim ersten Mal"
         faster_than_median: "<b>%time% schneller</b> als der Median (%median%)"
@@ -13545,6 +13547,11 @@ insights:
     pill:
         faster: "%percent% % schneller · %verdict%"
         slower: "%percent% % langsamer · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % schneller"
+        slower: "%percent% % langsamer"
+        level: "0 %"
     none_in_selection: "Keine in dieser Auswahl"
     empty:
         title: "Einblicke beginnen ab %count% Ergebnissen"
@@ -13708,6 +13715,7 @@ insights:
             usual: "Dein übliches Tempo"
         note: "Gemessen als deine Zeit gegenüber der mittleren Solozeit jedes Puzzles, damit ein Monat mit schweren Puzzles nicht wie ein schlechter Monat aussieht."
     skills:
+        row_results: "{1}1 Ergebnis|[0,Inf[%count% Ergebnisse"
         question: "Was sind meine Stärken? Wo kann ich mich verbessern?"
         title: "Stärken und Schwachstellen"
         not_sure_yet: "Stärken und Schwachstellen werden angezeigt, sobald du in dieser Auswahl 10 Ergebnisse mit Puzzle-Median hast."
@@ -26866,6 +26874,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Du"
+    best: "Bestzeit %time%"
     column:
         picture: "Bild"
         who: "Wer"

@@ -8,24 +8,32 @@
  * colour, `opacity` or a clip would hide it from WebKit too (iOS 27.2). The boxes stand in a small shadow tree of a
  * popover, which lies above every window, <dialog> and list; a new child of <body> in every frame made the browser go through all `:has()` rules of the page (16 times the cost, measured).
  *
+ * The colours are those the page has: in the dark look the ground of the page and of what stands at the lower edge is read, so
+ * no dark colour is written here. In the light look both count as white, also on a grey page.
+ *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
  */
 import { DIM_AS_BEFORE } from './native_window_dim.js';
+import { whenPageIsReplaced } from './page_replaced.js';
 
 export const STRIPS = 'window-strips';
 
-// What dims the page, each with its colour as `background-color`: that of a window, that of a sheet from the bottom (its white
+// What dims the page, each with its colour as `background-color`: that of a window, that of a sheet from the bottom (its ground
 // is behind the menu at once), and that of the list behind ⋯, which lies above both
 const WINDOW_DIM = '.modal-backdrop';
+const BOOTSTRAPS_DIM = '.offcanvas-backdrop';
 const SHEET_DIMS = [
-    '.offcanvas-backdrop',
+    BOOTSTRAPS_DIM,
     '.multiscan-sheet-backdrop:not(.d-none)',
     '.players-card-layer.is-sheet:not([hidden]) > .players-card-scrim',
     '.ev-menu-layer.is-sheet:not([hidden]) > .ev-menu-scrim',
 ].join(', ');
 const LIST_DIM = '.action-list-shade';
 const DIMS = `${WINDOW_DIM}, ${SHEET_DIMS}, ${LIST_DIM}`;
+// The sheet itself stands beside its dim, only Bootstrap's dim is a child of <body>
+const SHEETS = ['.players-card-dialog', '.ev-menu-dialog', '.multiscan-sheet:not(.d-none)', '.action-list'].map((sheet) => `:scope > ${sheet}`).join(', ');
+const BOOTSTRAPS_SHEET = ':is(.offcanvas, .offcanvas-lg):is(.showing, .show, .hiding)';
 // In the browser's top layer, where nothing on <body> lies above it
 const DIALOG = 'dialog.modal[open]';
 // Above every window and with a `.bottom-edge` of its own colour: the photo viewer, a photo full size, the stage's question.
@@ -33,7 +41,7 @@ const DIALOG = 'dialog.modal[open]';
 const OWN_COLOUR = 'html.lg-on, dialog[open]:not(.modal)';
 // A question inside a window brings its dim as a shadow, over that window too (_question.scss)
 const QUESTION_INSIDE = '.modal .modal.show';
-// From the bottom on a phone: the strip behind the menu goes on in the window's white
+// From the bottom on a phone: the strip behind the menu goes on in the window's ground
 const WINDOW = '.modal';
 const NOT_FROM_THE_BOTTOM = '.modal-question';
 const PHONE = '(max-width: 575.98px)';
@@ -52,6 +60,7 @@ const QUIET_FRAMES = 4;
 const LEAVING_MS = 500;
 const leavesAtOnce = (win) => win.CSS.supports('overflow-anchor', 'auto'); // 27.2 has it, 26.1 not
 const WHITE = [255, 255, 255];
+const isDark = ([red, green, blue]) => red * .299 + green * .587 + blue * .114 < 128;
 
 /** `rgb()` / `rgba()` as [red, green, blue, alpha]; null for anything else */
 export function colourOf(value) {
@@ -80,10 +89,13 @@ export function installNativeWindowStrips(win = window) {
     EVENTS.forEach((type) => doc.addEventListener(type, strips.wake, true));
     MOTION.forEach((type) => doc.addEventListener(type, strips.moved, true));
     // A copy of the page is made, another page comes, this one goes: never a box left behind
-    ['turbo:before-cache', 'turbo:before-render'].forEach((type) => doc.addEventListener(type, strips.drop));
+    doc.addEventListener('turbo:before-cache', strips.drop);
+    whenPageIsReplaced(doc, strips.drop);
     win.addEventListener('pagehide', strips.drop);
     // The app was away in the middle of it: as the page is now
     doc.addEventListener('visibilitychange', () => (doc.visibilityState === 'visible' ? strips.wake() : strips.pause()));
+    // The phone turns dark in the evening, with a window open
+    win.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', strips.turned);
 
     return strips;
 }
@@ -116,6 +128,11 @@ export class WindowStrips {
         if (event.target instanceof this.win.Element && event.target.matches(`${DIMS}, ${WINDOW}`)) {
             this.wake();
         }
+    };
+
+    turned = () => {
+        this.page = null;
+        this.wake();
     };
 
     step = () => {
@@ -214,7 +231,8 @@ export class WindowStrips {
     /** The page's colour with everything that lies over it at the two edges, from the lowest to the highest */
     colours() {
         let top = this.page;
-        let bottom = WHITE;
+        const ground = this.pageGround();
+        let bottom = ground;
         const styleOf = (element, pseudo) => this.win.getComputedStyle(element, pseudo);
         const dim = (colour, opacity = 1) => {
             if (colour !== null) {
@@ -227,15 +245,19 @@ export class WindowStrips {
             dim(colourOf(style.backgroundColor), Number(style.opacity));
         };
         const phone = this.win.matchMedia(PHONE).matches;
+        // Of what stands at the lower edge. Nothing opaque: what lies under it stays to be seen
+        const groundOf = (surface) => (isDark(ground) ? this.opaque(surface) : WHITE);
         // Bootstrap's fades in, a <dialog> is there at once
         const cover = (window) => {
             if (phone && window.querySelector(':scope > .modal-dialog')?.matches(NOT_FROM_THE_BOTTOM) === false) {
-                bottom = over(bottom, [...WHITE, 1], Number(styleOf(window).opacity));
+                // The first one: a question inside the window brings a second
+                const colour = groundOf(window.querySelector('.modal-content'));
+                bottom = colour === null ? bottom : over(bottom, [...colour, 1], Number(styleOf(window).opacity));
             }
         };
         const sheet = (element) => {
             dimWith(element);
-            bottom = WHITE;
+            bottom = groundOf(this.sheetOf(element)) ?? bottom;
         };
 
         this.all(SHEET_DIMS).forEach(sheet);
@@ -243,7 +265,8 @@ export class WindowStrips {
         this.all(WINDOW).filter((window) => window.style.display === 'block').forEach(cover);
         this.all(QUESTION_INSIDE).forEach((question) => {
             const shadow = styleOf(question.querySelector('.modal-content')).boxShadow;
-            dim(colourOf(/rgba?\([^)]+\)(?= 0px 0px 0px [1-9])/.exec(shadow)?.[0]), Number(styleOf(question).opacity));
+            // The one as wide as the screen: in the dark look a window has a line of 1px round it, a shadow too
+            dim(colourOf(/rgba?\([^)]+\)(?= 0px 0px 0px [1-9]\d{2})/.exec(shadow)?.[0]), Number(styleOf(question).opacity));
         });
         this.all(DIALOG).forEach((dialog) => {
             dim(colourOf(styleOf(dialog, '::backdrop').backgroundColor));
@@ -254,7 +277,27 @@ export class WindowStrips {
         return { top, bottom };
     }
 
-    /** The page's own colour at its upper edge: of a bar that stands there (WebKit goes on in it), else white */
+    sheetOf(dim) {
+        const beside = [...dim.parentElement.querySelectorAll(SHEETS)].filter((sheet) => sheet.checkVisibility());
+
+        return beside.pop() ?? (dim.matches(BOOTSTRAPS_DIM) ? this.all(BOOTSTRAPS_SHEET).pop() : null) ?? null;
+    }
+
+    /** The ground of `element` as [red, green, blue]; null when something shows through it */
+    opaque(element) {
+        const colour = element === null ? null : colourOf(this.win.getComputedStyle(element).backgroundColor);
+
+        return colour?.[3] === 1 ? colour.slice(0, 3) : null;
+    }
+
+    /** Where nothing stands on the page: its own ground in the dark look, else white (a grey page's strips stay as they were) */
+    pageGround() {
+        const colour = this.opaque(this.doc.body) ?? this.opaque(this.doc.documentElement);
+
+        return colour !== null && isDark(colour) ? colour : WHITE;
+    }
+
+    /** The page's own colour at its upper edge: of a bar that stands there (WebKit goes on in it), else the page's ground */
     colourAtTheTop() {
         const width = this.win.innerWidth;
 
@@ -264,16 +307,15 @@ export class WindowStrips {
             }
 
             for (let box = element; box !== null && box !== this.doc.body; box = box.parentElement) {
-                const style = this.win.getComputedStyle(box);
-                const colour = colourOf(style.backgroundColor);
+                const colour = this.opaque(box);
 
-                if (['fixed', 'sticky'].includes(style.position) && box.offsetWidth >= width * .9 && colour?.[3] === 1) {
-                    return colour.slice(0, 3);
+                if (colour !== null && ['fixed', 'sticky'].includes(this.win.getComputedStyle(box).position) && box.offsetWidth >= width * .9) {
+                    return colour;
                 }
             }
         }
 
-        return WHITE;
+        return this.pageGround();
     }
 
     /** New boxes where the colour is another one: WebKit looks when a box comes. True when it did */

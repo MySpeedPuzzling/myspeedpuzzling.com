@@ -4,27 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\InternalApi;
 
-use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\EventSubscriber\InternalApiAuditSubscriber;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Exceptions\InternalApiParticipantsNotAdded;
-use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
-use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipantsForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
-use SpeedPuzzling\Web\Results\AppliedParticipantSheetChanges;
 use SpeedPuzzling\Web\Results\ManageableCompetitionParticipant;
-use SpeedPuzzling\Web\Results\SheetChangeOutcome;
-use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
+use SpeedPuzzling\Web\Services\InternalApi\InternalApiSheetChanges;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
-use SpeedPuzzling\Web\Services\ParticipantsSheetLiveUpdates;
 use SpeedPuzzling\Web\Value\SheetChange;
-use SpeedPuzzling\Web\Value\SheetChangeGroup;
-use SpeedPuzzling\Web\Value\SheetChangeStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,16 +24,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Messenger\Exception\HandlerFailedException;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Adds people to a competition and enters them into rounds - `{"participants": [{"name", "country"}], "roundIds": [...]}`
- * - through the participants sheet's one write message (ApplyParticipantSheetChanges, under CompetitionParticipantsLock,
- * credited to INTERNAL_API_REVIEWER_PLAYER_ID in its receipt): a `newParticipant` change per new person and a `place`
+ * - through the participants sheet's one write message (InternalApiSheetChanges: ApplyParticipantSheetChanges, under
+ * CompetitionParticipantsLock, credited to INTERNAL_API_REVIEWER_PLAYER_ID in its receipt): a `newParticipant` change per new person and a `place`
  * change (`out` → `in`) per round somebody is not in yet, all in ONE group - the sheet's rules decide, all or nothing.
  *
  * Idempotent for a script: a name is matched to the event's participants who are not removed by the import's name key
@@ -61,10 +49,7 @@ final class AddCompetitionParticipantsController extends AbstractController
         private readonly CompetitionRepository $competitionRepository,
         private readonly CompetitionRoundRepository $competitionRoundRepository,
         private readonly GetCompetitionParticipantsForManagement $getParticipants,
-        private readonly MessageBusInterface $messageBus,
-        private readonly ParticipantsSheetLiveUpdates $sheetLiveUpdates,
-        private readonly CompetitionDisplayLiveUpdates $displayLiveUpdates,
-        private readonly TranslatorInterface $translator,
+        private readonly InternalApiSheetChanges $sheetChanges,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -148,7 +133,7 @@ final class AddCompetitionParticipantsController extends AbstractController
         $created = count(array_filter($resolved, static fn (array $one): bool => $one['created']));
 
         if ($changes !== []) {
-            $this->apply($competitionId, $changes);
+            $this->sheetChanges->apply($competitionId, $this->reviewerPlayerId, $changes);
         }
 
         $request->attributes->set(InternalApiAuditSubscriber::SUMMARY_ATTRIBUTE, [
@@ -181,73 +166,6 @@ final class AddCompetitionParticipantsController extends AbstractController
         }
 
         return new JsonResponse($answer, Response::HTTP_CREATED);
-    }
-
-    /**
-     * @param non-empty-list<SheetChange> $changes
-     */
-    private function apply(string $competitionId, array $changes): void
-    {
-        try {
-            $envelope = $this->messageBus->dispatch(new ApplyParticipantSheetChanges(
-                competitionId: $competitionId,
-                actingPlayerId: $this->reviewerPlayerId,
-                changesetId: Uuid::uuid7()->toString(),
-                groups: [new SheetChangeGroup(Uuid::uuid7()->toString(), $changes)],
-            ));
-        } catch (ParticipantImportPreviewStale) {
-            throw InternalApiParticipantsNotAdded::changedMeanwhile();
-        } catch (HandlerFailedException $exception) {
-            // A player deleted between the plan and the write - rolled back, like the sheet's own controller says it
-            if ($exception->getPrevious() instanceof ForeignKeyConstraintViolationException) {
-                throw InternalApiParticipantsNotAdded::changedMeanwhile();
-            }
-
-            throw $exception;
-        }
-
-        $applied = $envelope->last(HandledStamp::class)?->getResult();
-        assert($applied instanceof AppliedParticipantSheetChanges);
-        $group = $applied->groups[0] ?? null;
-        assert($group !== null);
-
-        if ($group->status === SheetChangeStatus::Conflict) {
-            throw InternalApiParticipantsNotAdded::changedMeanwhile();
-        }
-
-        if ($group->status === SheetChangeStatus::Refused) {
-            $reasons = [];
-
-            foreach ($group->changes as $outcome) {
-                if ($outcome->status === SheetChangeStatus::Refused) {
-                    $reasons[] = $this->describe($changes[$outcome->index] ?? null, $outcome);
-                }
-            }
-
-            throw InternalApiParticipantsNotAdded::refused($reasons !== [] ? $reasons : ['refused']);
-        }
-
-        // Committed by now - like the sheet's own controller: the open sheets and the event's displays read again
-        if ($applied->changedTheSheet()) {
-            $this->sheetLiveUpdates->changed($competitionId, $applied->versionAfter);
-            $this->displayLiveUpdates->resultsChangedInCompetition($competitionId);
-        }
-    }
-
-    private function describe(null|SheetChange $change, SheetChangeOutcome $outcome): string
-    {
-        $parameters = [];
-
-        foreach ($outcome->parameters as $name => $value) {
-            $parameters['%' . $name . '%'] = $value ?? '-';
-        }
-
-        $key = $outcome->messageKey();
-        $text = $key !== null ? $this->translator->trans($key, $parameters, null, 'en') : '';
-        $who = $change->name ?? $change->participantId ?? '?';
-        $where = $change?->roundId !== null ? ' (round ' . $change->roundId . ')' : '';
-
-        return sprintf('%s%s: %s%s', $who, $where, (string) $outcome->reason, $text !== '' ? ' - ' . $text : '');
     }
 
     /**

@@ -445,6 +445,8 @@ puzzle_result:
     place: "Place"
     to_place: "%time% to place %place%"
     to_fastest: "%time% to the fastest"
+    # In the list of attempts, beside or under the pace
+    behind_best: "%time% slower than the best one"
     sentence:
         faster_than_first: "<b>%time% faster</b> than the first time"
         faster_than_median: "<b>%time% faster</b> than the median (%median%)"
@@ -9797,9 +9799,9 @@ player_header:
     tier_title: "Skill tier for %pieces% pieces"
     no_tier_yet: "No tier yet"
     no_tier_yet_title: "Not enough %pieces%-piece results for a skill tier yet"
+    open_picture: "Open the profile picture of %name%"
     tier_locked_title: "Skill tiers are for members"
     tier_locked: "For members"
-    tier_among: "Among the top %percent%"
     karma: "Karma"
     more_actions: "More actions"
     compare: "Add to comparison"
@@ -9811,6 +9813,7 @@ player_progress:
     msp_chip_title: "Place %rank% on the MSP Rating leaderboard (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
+        earned: "%earned% of %total%"
         teaser: "You have earned achievements."
         teaser_link: "Become a member to see them."
         reveal_title: "{1}1 new achievement to reveal|[0,Inf[%count% new achievements to reveal"
@@ -13788,6 +13791,11 @@ insights:
     pill:
         faster: "%percent%% faster · %verdict%"
         slower: "%percent%% slower · %verdict%"
+        level: "0% · %verdict%"
+    size:
+        faster: "%percent%% faster"
+        slower: "%percent%% slower"
+        level: "0%"
     none_in_selection: "None in this selection"
     empty:
         title: "Insights start at %count% results"
@@ -13951,6 +13959,7 @@ insights:
             usual: "Your usual"
         note: "Measured as your time against each puzzle's median solo time, so a month of hard puzzles does not look like a bad month."
     skills:
+        row_results: "{1}1 result|[0,Inf[%count% results"
         question: "What are my strengths? Where can I improve?"
         title: "Strengths and weak spots"
         not_sure_yet: "Strengths and weak spots show once you have 10 results with a puzzle median in this selection."
@@ -27127,6 +27136,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "You"
+    best: "best %time%"
     column:
         picture: "Picture"
         who: "Who"

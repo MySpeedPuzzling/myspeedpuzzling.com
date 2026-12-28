@@ -241,6 +241,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the time first (great on a profile, but in Recent activity you first want to know who and which puzzle); a
   short row (place, event and applause are gone); two columns of cards on a computer (the times jump from left to right).
 
+### Share, PPM and the best time in every row (28 December, decided by the coordinator and the designer)
+- **Problem:** the share, PPM and a repeated puzzle's place had gone from the rows step by step, while the list could still be sorted by
+  them. On phones applause and comments stood beside the facts in some rows and on a line of their own in others.
+- **Now:** every row that has these numbers shows them on every device. On phones PPM ends the first line of labels, applause and comments
+  stand at the bottom right in every row.
+- **Why:** a detail does not depend on the device (Jan, 28 December), applause and comments have one place and do not jump (Jan,
+  27 December), and nobody can check an order by a number that is not there.
+- **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
+  row: at 360 px most brands were cut.
+
 ### The results of one player on a puzzle (`resw`, 24 December, live)
 
 - **What:** the time and the place large, then the progress, then the attempts with one difference each.
@@ -386,6 +396,9 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   can be read. The drawing cut it with "…"; that is left for names longer still.
 - **"Lv 12" stands on the edge of the picture on every page:** ours. The drawing had the ring alone, and nobody had decided to take the
   number away. It takes no room, and shown on the profile alone it would come and go with every tab.
+- **A photo opens large on a tap, "Lv 12" leads to the levels** (28 December): the big picture had gone with "About you" and visitors had
+  nowhere to look at a face. What one taps on a photo is the photo, so the level's link moved to its own sign (ours). It is smaller than
+  our 44 x 44, for the tabs begin right under it. Turned down: a sign for "opens" on the picture, it has the flag and the level already.
 - **The row itself stays on a phone, no second bar:** ours. The bar showed the same picture, name and tabs again, a little smaller,
   a moment after they had gone: that looked like a jump. The row takes 109 px of the screen, the bar took 97. On a computer the bar
   stays, it is one line of 58 px.
@@ -398,12 +411,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 ### Under the profile's tabs the tier is big (`pline`, 27 December, live)
 
 - **What:** the skill tier with its sign on a pale square, the biggest thing under the tabs; place on the MSP Rating ladder and karma stand
-  small beside it. No boxes. Under the tier what it stands for: "Among the top 15%".
+  small beside it. No boxes. Under the tier the player's own share: "Top 12.4%".
 - **The problem:** three coloured pills side by side, all equally loud, in a row that needed two lines in German and without a membership.
 - **Why this one:** Jan's pick, he gave no reason. Ours for it: the tier is what people recognise themselves by, a place and a number only
   say something once you know the ladder.
-- **"Among the top 15%", not "Top 15%":** ours. It is the limit of the tier. The player's own share is on Statistics as "Top 12.4%", and the
-  same words would make two different numbers of it. Under the middle no share is said, it would be no praise.
+- **The own share, "Top 12.4%", not the tier's limit** (Jan, 28 December): for a day the line said "Among the top 15%", what the tier
+  stands for, and the own number stood only at the bottom of Statistics. Players missed it: one looks for one's own number, and a limit
+  that is true for everybody in the tier does not answer that. It is the number of the card on Statistics, digit by digit, so the two
+  never disagree.
+- **In every tier, below the middle too, always in the same words** (Jan, 28 December): turned down was ours, to say no share there because
+  it is no praise. Players there look for their number as well, and near the middle the line would come and go from day to day.
+- **A tap on the tier goes to that card**, not to the page that explains tiers: whoever taps their own number wants the exact number and
+  the way to the next tier. The card's "?" still leads to the explanation.
 - **Without a tier or a membership** "No tier yet" or the lock is the big one: Jan saw it drawn. The lock never stands alone, and a guest
   has none: a page does not open with nothing but what one cannot see (ours).
 - **The first three of the ladder wear its medal** (ours): the sign was there already.
@@ -451,7 +470,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The place alone is a line, not a card:** ours. A card with the heading "Personal info" for two words is a box around nothing.
 - **Turned down:** a logbook with months and days (the results start below the first screen, the Calendar is that page); three puzzles
   to remember and a story so far (nice for the few with years of results, empty for the most).
-- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row.
+- **Lost:** nothing but the place: the average time, the tier and the rating card are on Statistics; the medals beyond three are behind their row. "11 of 16" and the points were lost
+  too and nobody had noticed; since 28 December they stand under the word "Achievements". Not at the right edge:
+  beside three medals a phone has no room for them. The points are there on every device: a detail does not depend on the device (Jan),
+  so in a narrow row they take a line of their own and are never cut or left out.
 
 ### Your profile: hidden results and empty fields (`hidr`, 25 December, live)
 

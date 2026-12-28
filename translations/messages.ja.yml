@@ -9282,9 +9282,9 @@ player_header:
     tier_title: "%pieces%ピースのティア"
     no_tier_yet: "ティアはまだありません"
     no_tier_yet_title: "ティアの判定に必要な%pieces%ピースの記録がまだ足りません"
+    open_picture: "%name%さんのプロフィール写真を開く"
     tier_locked_title: "ティアはメンバー限定です"
     tier_locked: "メンバー限定"
-    tier_among: "上位%percent%以内"
     karma: "カルマ"
     more_actions: "その他の操作"
     compare: "比較に追加"
@@ -11430,6 +11430,7 @@ puzzle_result:
     place: "順位"
     to_place: "%place%位まで%time%"
     to_fastest: "最速まで%time%"
+    behind_best: "ベストより%time%遅い"
     sentence:
         faster_than_first: "初回より<b>%time%速い</b>"
         faster_than_median: "中央値（%median%）より<b>%time%速い</b>"
@@ -11480,6 +11481,7 @@ player_progress:
     msp_chip_title: "MSP Ratingランキング（%pieces%ピース）で%rank%位"
     how_it_works: "仕組み"
     showcase:
+        earned: "%total%個中%earned%個"
         teaser: "実績を獲得しています。"
         teaser_link: "メンバーになると確認できます。"
         reveal_title: "{1}公開待ちの新しい実績が1件あります|[0,Inf[公開待ちの新しい実績が%count%件あります"
@@ -13536,6 +13538,11 @@ insights:
     pill:
         faster: "%percent%%速い · %verdict%"
         slower: "%percent%%遅い · %verdict%"
+        level: "0% · %verdict%"
+    size:
+        faster: "%percent%%速い"
+        slower: "%percent%%遅い"
+        level: "0%"
     none_in_selection: "この条件では該当なし"
     empty:
         title: "インサイトは%count%件の結果から始まります"
@@ -13699,6 +13706,7 @@ insights:
             usual: "いつものペース"
         note: "各パズルのソロ中央値タイムと比べて測るので、難しいパズルが続いた月が不調な月に見えることはありません。"
     skills:
+        row_results: "%count%件の結果"
         question: "得意なところは？どこを伸ばせる？"
         title: "得意と苦手"
         not_sure_yet: "この条件でパズル中央値のある結果が10件そろうと表示されます。"
@@ -26858,6 +26866,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "あなた"
+    best: "ベスト %time%"
     column:
         picture: "画像"
         who: "パズラー"

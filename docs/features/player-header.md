@@ -115,7 +115,9 @@ page with the header.
 **Level ring** around the picture (`<twig:XpRing variant="slim">`): an arc toward the next level and "Lv 12" on its lower edge, on every
 page of the player; it takes no room, and the flag of a photo stands above it. A screen reader hears the level once, as the link's name.
 The thin bar of a computer has the arc alone. The picture links to the owner's XP history (`xp_history`) or, for anybody else, to
-`xp_explainer`. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
+`xp_explainer`. **A photo opens large** in the viewer of the results' photos (`photo_viewer_controller.js`), on every page with the row;
+"Lv 12" is then that link, beside the photo's and never inside it (`XpRing::$pictureOpens`). Its area to tap is 44 x 24 px on a
+phone, 44 x 28 on a computer: below it the tabs begin, and the middle of the picture always opens the photo. Not shown while `XpFeatureGate` hides XP from the viewer, for a player who opted out of the experience system, or on a
 hidden private profile.
 
 ### The line under the tabs (`<twig:PlayerStanding>`, profile only)
@@ -125,18 +127,19 @@ What there is nothing of is not shown, and with nothing at all there is no line.
 
 ```
 [◆]  Expert                    #13 ▲1       86
-     Among the top 15%         MSP Rating   Karma
+     Top 12.4%                 MSP Rating   Karma
 ```
 
 The first part is the big one, with its sign on a pale square of its colour: the tier, "No tier yet" or the lock; where there is none of
 them, the place or karma. The others stand at the right edge on a phone, right after it from 768 px. 44 px high (Android 48), one row at
-every width in all six languages. "Among the top 15%" is the tier's limit (`SkillTier::minimumPercentile()`), from Proficient up; the
-player's own share is on Statistics (`PlayerSkillProfile`).
+every width in all six languages. "Top 12.4%" is the player's own share, in every tier: the same
+number in the same words as on the card on Statistics (one macro, `own_share`; `player_skill.skill_percentile` rides on the profile row).
+It runs from "Top 0.1%", never 0.0, to "Top 100.0%".
 Why it looks like this: `docs/design-system/decisions/puzzles-and-results.md` (`phead`, `pline`).
 
 | Part | Shown | Leads to |
 |---|---|---|
-| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile, which has no tiers | `methodology#skill-tier` |
+| Skill tier (500 pieces) | to a member; "not yet" without one, except for a private profile, which has no tiers | `player_statistics#how-fast`: the exact number and the way to the next tier, or how far one is from the first. Without any result there is no such part: `methodology#skill-tier` |
 | The lock in its place | to a signed-in viewer without a membership, **only beside a place or karma**: a page never opens with nothing but what one cannot see. Never to a guest | `#membersExclusiveModal` |
 | Place, with ▲ ▼ since a week ago | while on the ladder; 1 to 3 wear the ladder's medal (`.lb-rank-podium`) | `msp_rating_ladder` |
 | Karma | above 0, not hidden by its player, after the launch switch (`XpFeatureGate`); "∞" in gold for a player with kudos | own: `karma_history`, somebody else's: `karma_leaderboard` |

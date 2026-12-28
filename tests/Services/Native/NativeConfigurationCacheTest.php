@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Native;
 use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
 use SpeedPuzzling\Web\Services\Native\NativeConfigurationCache;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
+use SpeedPuzzling\Web\Services\OnlineEventPages;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -41,7 +42,7 @@ final class NativeConfigurationCacheTest extends KernelTestCase
     {
         $router = self::getContainer()->get(RouterInterface::class);
         $appLinks = new NativeAppLinks($router);
-        $pathConfiguration = new NativePathConfiguration($router, $appLinks);
+        $pathConfiguration = new NativePathConfiguration($router, $appLinks, new OnlineEventPages($router));
 
         // Warmed up into the directory it is given, not its own (`cache:clear` builds in a temporary one)
         $this->cache($router, 'old')->warmUp($this->directory . '/unused', $this->directory . '/new');
@@ -109,7 +110,7 @@ final class NativeConfigurationCacheTest extends KernelTestCase
     {
         $appLinks = new NativeAppLinks($router);
 
-        return new NativeConfigurationCache(new NativePathConfiguration($router, $appLinks), $appLinks, $this->directory . '/' . $release, $debug);
+        return new NativeConfigurationCache(new NativePathConfiguration($router, $appLinks, new OnlineEventPages($router)), $appLinks, $this->directory . '/' . $release, $debug);
     }
 
     private function file(string $release): string

@@ -120,6 +120,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_puzzled-entry.scss' => 3, // its own: the story's own card
         'assets/styles/_range-bar.scss' => 2, // its own: the zones of a prediction
         'assets/styles/_recap-prediction.scss' => 1, // its own: the zones of a prediction
+        'assets/styles/_result-form.scss' => 4, // its own: the stars of an own field
         'assets/styles/_result-picture.scss' => 1, // its own: the hint over the picture
         'assets/styles/_records.scss' => 1,
         'assets/styles/_registration-rounds.scss' => 1,
@@ -143,7 +144,6 @@ final class HandTypedColourGuardTest extends TestCase
         'templates/collections/_form_fields.html.twig' => 1,
         'templates/messaging/_system_message_bubble.html.twig' => 2,
         'templates/my_fields/_add_form_area.html.twig' => 5,
-        'templates/my_fields/_inputs.html.twig' => 13,
         // Live screens, the stage, the results desk, displays and embeds
         'assets/displays/editor_panel.js' => 1,
         'assets/displays/editor_state.js' => 1,

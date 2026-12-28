@@ -455,6 +455,15 @@
     display: none;
 }
 
+// "… could not be loaded. Try again" (`assets/tom_select_list_failed.js`): at the top of the open list, else under the field.
+// The one under the field keeps its room while the list is open, so nothing below moves
+.ts-dropdown > .ts-list-failed {
+    padding: 0.25rem 0.75rem;
+}
+.ts-wrapper.dropdown-active ~ .ts-list-failed {
+    visibility: hidden;
+}
+
 // "Add as a new puzzle / brand" (`assets/tom_select_create_option.js`): an action card, never a grey line - players read
 // the old one as a hint and searched past it. The brand and puzzle pickers list it below the real matches (since
 // 2026-12-04). #c53037 = 5.1:1 on the tinted background.

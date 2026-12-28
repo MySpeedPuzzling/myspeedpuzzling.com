@@ -386,6 +386,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
 - **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
 
+### A brand's puzzles that did not load (28 December, being built)
+
+- **What:** "This brand's puzzles could not be loaded. Try again" stands at the top of the open list, above "Add as a new puzzle",
+  and under the field while the list is shut. Coming back to Puzzle asks again by itself, as Brand does. What was typed stays.
+  On a phone "Try again" opens no keyboard.
+- **The problem:** a list that failed looked like a brand without the puzzle, so the puzzle was added a second time.
+- **Why in two places:** the open list hides what is under the field, and somebody who has gone on to the time has no list open.
+- **Only the add and the edit form** have the words; the organisers' forms stay as they are for now.
+
 ### A puzzle is found with a dot its name lacks (28 December)
 
 - **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.

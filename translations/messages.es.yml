@@ -656,6 +656,7 @@ loading_place:
   "puzzle": "Puzzle"
   "puzzle_help": "Elige un puzzle existente (busca por nombre, código de marca, piezas) o añade el nombre del nuevo puzzle cuando no se encuentre."
   "puzzle_list_help": "Busca por nombre, código de marca o piezas. ¿No está en la lista? Escribe el nombre y añádelo como nuevo puzzle."
+  "puzzle_list_failed": "No se pudieron cargar los puzzles de esta marca."
   "brand": "Marca"
   "brand_help": "Elige una marca existente o ingresa el nombre de la nueva marca cuando no se encuentre."
   "brand_list_help": "¿No está en la lista? Escribe el nombre y añádela como nueva marca."

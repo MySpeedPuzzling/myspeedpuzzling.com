@@ -944,6 +944,77 @@ final class AddFormListsScriptTest extends TestCase
         yield 'no connection' => [['puzzleAnswer' => 'network', 'puzzleDelayMs' => 3000]];
     }
 
+    public function testAFailedListSaysSoAndIsAskedForAgainFromTheList(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 400], ['wait' => 1500], ['again' => 'list', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame([null, 0], [$steps[1]['failed'], $steps[1]['failedLines']], 'still loading');
+        self::assertSame(['Not loaded.Again', ['+flower'], 2], [$steps[2]['failedInList'], $steps[2]['rows'], $steps[2]['failedLines']]);
+        self::assertSame(['puzzle', 'flower', true, null], [$steps[3]['cursor'], $steps[3]['puzzleText'], $steps[3]['loading'], $steps[3]['failedInList']], 'the list has its own loading sign');
+        self::assertSame(['puzzle', 'flower', ['Flower Shop', '+flower'], 0, 2], [$steps[4]['cursor'], $steps[4]['puzzleText'], $steps[4]['rows'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+    }
+
+    /**
+     * The name typed and left stands as a new puzzle; the list that comes after all shows that it exists
+     */
+    #[DataProvider('provideAgainUnderTheField')]
+    public function testAFailedListIsAskedForAgainFromUnderTheField(bool $touch, string $cursor): void
+    {
+        $steps = $this->typed([['viewport' => 700], ['choose' => 'Rav'], ['keys' => 'flower shop'], ['tap' => 'time', 'wait' => 1500], ['again' => 'field', 'wait' => 400], ['wait' => 1500]], ['touch' => $touch, 'puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['time', 'flower shop', 'Not loaded.Again'], [$steps[3]['cursor'], $steps[3]['puzzleValue'], $steps[3]['failed']]);
+        self::assertSame([$cursor, 'Not loaded.Loading', 1, 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+        // A chosen puzzle takes the cursor out of the picker, as after any choice
+        self::assertSame([$touch ? 'time' : 'BODY', self::PUZZLE, 0, 2], [$steps[5]['cursor'], $steps[5]['puzzleValue'], $steps[5]['failedLines'], $steps[5]['puzzleFetches']]);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function provideAgainUnderTheField(): iterable
+    {
+        yield 'a phone: no keyboard opens for it' => [true, 'time'];
+        yield 'a computer: on to Puzzle' => [false, 'puzzle'];
+    }
+
+    public function testComingBackToPuzzleAsksForAFailedListAgain(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 1], [$steps[0]['failed'], $steps[0]['puzzleFetches']]);
+        self::assertSame([true, 2], [$steps[2]['loading'], $steps[2]['puzzleFetches']]);
+        self::assertSame(['Not loaded.Again', 2], [$steps[3]['failed'], $steps[3]['puzzleFetches']], 'failed again: never by itself');
+        self::assertSame([['Flower Shop'], 0, 3], [$steps[6]['rows'], $steps[6]['failedLines'], $steps[6]['puzzleFetches']]);
+    }
+
+    public function testAnotherBrandTakesTheFailedLineAway(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['choose' => 'Tre', 'wait' => 100], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 0, 0], [$steps[0]['failed'], $steps[1]['failedLines'], $steps[2]['failedLines']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideNoFailedLine')]
+    public function testNoFailedLine(array $scenario): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500]], $scenario);
+
+        self::assertSame([1, 0], [$steps[0]['puzzleFetches'], $steps[0]['failedLines']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideNoFailedLine(): iterable
+    {
+        yield 'a brand without puzzles' => [['puzzleAnswers' => [['results' => []]]]];
+        yield 'a brand that is gone' => [['puzzleAnswers' => [['status' => 404]]]];
+        yield 'a form without the words (organisers)' => [['puzzleAnswers' => [['status' => 500]], 'page' => ['noFailedWords' => true]]];
+    }
+
     /**
      * After ten seconds Enter does nothing, whether pressed before or after: it neither adds, nor chooses, nor sends the
      * form. The loading sign turns as long as that is so. Once the list is here Enter works again

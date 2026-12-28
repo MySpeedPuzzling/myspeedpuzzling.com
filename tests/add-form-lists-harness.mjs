@@ -276,7 +276,7 @@ function scannerParts(shared, typed) {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false }) {
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false, noFailedWords = false }) {
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
         <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
@@ -291,6 +291,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, searchField: ['name'] })}"
+                ${noFailedWords ? '' : 'data-list-failed="Not loaded." data-list-again="Again" data-list-loading="Loading"'}
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
@@ -537,7 +538,7 @@ async function sharedCodeScenario(item, form, application) {
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
 // (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
-// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height}
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height} | {again: 'list'|'field'}
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -595,6 +596,7 @@ async function keysScenario(item, form, application) {
         if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
         if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
         if (step.press) { press(step.press); }
+        if (step.again) { form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button').click(); }
         if (step.leave) { window.document.activeElement.blur(); }
         if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
         await wait(step.wait ?? 20);
@@ -618,6 +620,9 @@ async function keysScenario(item, form, application) {
             enterWaits: tom('puzzle').wrapper.classList.contains('ts-enter-waits'),
             time: form.querySelector('#time').value,
             suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
+            failed: form.querySelector('[data-testid="list-failed"]')?.textContent ?? null,
+            failedInList: tom('puzzle').isOpen ? (tom('puzzle').dropdown.querySelector('.ts-list-failed')?.textContent ?? null) : null,
+            failedLines: form.querySelectorAll('.ts-list-failed').length,
         });
     }
 

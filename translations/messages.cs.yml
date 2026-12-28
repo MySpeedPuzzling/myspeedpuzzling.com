@@ -678,6 +678,7 @@ puzzle_result:
   "puzzle": "Puzzle"
   "puzzle_help": "Vyber existující puzzle (hledej podle jména, kódu značky, počtu dílků) nebo zadej název nových puzzlí, pokud je nenajdeš."
   "puzzle_list_help": "Hledej podle názvu, kódu značky nebo počtu dílků. Není v seznamu? Napiš název a přidej je jako nové puzzle."
+  "puzzle_list_failed": "Puzzle této značky se nepodařilo načíst."
   "brand": "Značka"
   "brand_help": "Vyber existující značku nebo zadej název nové značky, pokud ji nenajdeš."
   "brand_list_help": "Není v seznamu? Napiš název a přidej ji jako novou značku."

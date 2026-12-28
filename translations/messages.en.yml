@@ -708,6 +708,7 @@ forms:
     puzzle: "Puzzle"
     puzzle_help: "Choose existing puzzle (search by name, brand code, pieces) or add the new puzzle name when not found."
     puzzle_list_help: "Search by name, brand code or pieces. Not in the list? Type the name and add it as a new puzzle."
+    puzzle_list_failed: "This brand's puzzles could not be loaded."
     brand: "Brand"
     brand_help: "Choose existing brand or enter the new brand name when not found."
     brand_list_help: "Not in the list? Type the name and add it as a new brand."

@@ -50,6 +50,11 @@ async function run(input) {
     clock.reset();
     previousWindow?.close();
 
+    const clockJumps = (ms) => {
+        const now = Date.now;
+        Date.now = () => now() + ms;
+        return 0;
+    };
     const page = (text, { extraHead = '', body = '', viewer = 'p1' } = {}) => `<!DOCTYPE html><html><head>`
         + `<meta name="turbo-cache-control" content="${input.cacheControl}">`
         + `<meta name="msp-native-auth" content="in" data-msp-viewer="${viewer}">${extraHead}</head>`
@@ -66,8 +71,8 @@ async function run(input) {
             // read-only in node
         }
     }
-    // Node has its own events: Turbo's must be jsdom's, or jsdom refuses to dispatch them
-    for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException']) {
+    // Node has its own events: Turbo's must be jsdom's, or jsdom refuses to dispatch them (FormData: node's knows no form)
+    for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException', 'FormData']) {
         globalThis[key] = w[key];
     }
     for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo']) {
@@ -86,7 +91,26 @@ async function run(input) {
     const fetchStub = async (url) => {
         const target = new URL(String(url.url ?? url));
         requests.push(target.pathname);
-        return new Response(page(`${target.pathname} fetched`), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        // A form that saves: its redirect was followed, the answer is the page it leads to, with the message
+        if (target.pathname === '/en/save') {
+            const answer = new Response(page('answer', { body: input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            // `slowBody`: the head is here, the page itself this much later
+            const clone = answer.clone.bind(answer);
+            const slow = (response) => {
+                const text = response.text.bind(response);
+                response.text = async () => {
+                    const html = await text();
+                    if (input.slowBody) {
+                        input.slowBody = clockJumps(input.slowBody);
+                    }
+                    return html;
+                };
+                return response;
+            };
+            answer.clone = () => slow(clone());
+            return Object.defineProperties(answer, { redirected: { value: true }, url: { value: `https://msp.test${input.leadsTo}` } });
+        }
+        return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     };
     globalThis.fetch = fetchStub;
     w.fetch = fetchStub;
@@ -99,8 +123,23 @@ async function run(input) {
     const adapter = {
         visitProposedToLocation(location, options) {
             log.push({ event: 'proposed', path: location.pathname, withResponse: Boolean(options && options.response), action: options && options.action });
-            // The shell routes the proposal back into this web view (a push or a replace)
-            setTimeout(() => Turbo.navigator.startVisit(location, `r${++restoration}`, options), 0);
+            // The shell routes the proposal back into this web view (a push or a replace). Android goes back to the screen
+            // before when it has that address: the answer is thrown away, the page loaded again
+            const goesBack = input.goesBackTo === location.pathname;
+            // `wanders`: a tap elsewhere was quicker
+            // `late`: the visit back begins only after this long
+            if (input.late) {
+                clockJumps(input.late);
+            }
+            const target = input.wanders ? new URL('/en/hub', location) : location;
+            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, visitOptions), after);
+            // iOS begins with the answer, for a screen that never appears, and `iosPopsAfter` ms later goes back without it
+            if (goesBack && input.iosPopsAfter !== undefined) {
+                start(options, 0);
+                start({ action: 'restore' }, input.iosPopsAfter);
+            } else {
+                start(goesBack ? { action: 'restore' } : options, 0);
+            }
         },
         visitStarted(visit) {
             this.currentVisit = visit;
@@ -138,6 +177,9 @@ async function run(input) {
         module = await import('../assets/native_page_cache.js');
         module.installNativePageCache(Turbo, w);
     }
+    if (input.handedMessage) {
+        (await import('../assets/native_handed_message.js')).installNativeHandedMessage(Turbo, w);
+    }
 
     const settle = (ms = 120) => clock.advance(ms);
     // Waits for the visit's end (a loaded machine may be slow) - up to a cap: a visit hit by #276 never completes. A timer
@@ -172,6 +214,23 @@ async function run(input) {
             out.cachedBefore = cachedPaths();
             log.length = 0;
             await visit('/en/faq', { response: response(page('faq v2')) });
+            break;
+        }
+        // A form saves and leads to `leadsTo`; the message is in the answer only (native_handed_message.js)
+        case 'saved': {
+            if (input.picture) {
+                await visit(input.leadsTo, { response: response(page('the picture', { body: '<div id="toast-container"></div>' })) });
+            }
+            await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
+            log.length = 0;
+            w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
+            await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'));
+            const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
+            out.text = text();
+            out.messages = messages();
+            await visit('/en/other', { response: response(page('other', { body: '<div id="toast-container"></div>' })) });
+            await back(input.leadsTo);
+            out.messagesLater = messages();
             break;
         }
         // The same through a redirect Turbo follows: the first visit's answer was redirected to the FAQ, the page just left

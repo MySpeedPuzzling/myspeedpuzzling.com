@@ -23,8 +23,8 @@ Jan does not type design commands: pick the step by the size of the change and j
   Rule"; sizes `$title-size`, `$title-size-wide`, `$heading-size` in `_variables.scss`). Never an own `<h1>` with buttons beside it. The
   buttons fold in CSS alone (`_page-head.scss`). Headings go down one level at a time. A line of facts with dots
   between them = `.facts-line` with a `.facts-dot` at the start of every fact but the first: no dot is left alone where it wraps.
-- **A colour is typed once, in `_variables.scss`**, and used by its name (`$primary`, `$text-soft`, …): `HandTypedColourGuardTest`,
-  `docs/design-system/colour-unification.md`.
+- **A colour is typed once, in `_variables.scss`**, used by its job, never a grey: `$card`, `$ink`, `$line`; `$white` = words on coral
+  (`HandTypedColourGuardTest`, `docs/design-system/colours-by-job.md`).
 - **Tabs to sister pages = `_tabs.html.twig`** (`DESIGN.md` "The Tabs Rule"), never Bootstrap's `nav-tabs`; in the apps a tab replaces the page.
   An own `<h1>` look or own tabs need a reason in `PageTitleGuardTest`.
 - **A visible change to a screen**: read `DESIGN.md` and the pages of the components in it, reuse the shared partial, then cut: what can go, fold away or be said in
@@ -35,7 +35,7 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Online events' pages stay as they are until March 2027** (`links-as-before`): ask `OnlineEventPages` / Twig `online_event_page()`.
 - **One coral**: buttons (white label) and links are `$primary`. Never dark text on coral, never a new hand-typed red or grey;
   contrast findings about coral are settled (`docs/design-system/colour-unification.md`). Grey words are `$text-soft`,
-  `$gray-600` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).
+  `$quiet` is for icons, lines and what is switched off (`PaleGreyWordsGuardTest`).
 - A real finding in lines you touched is fixed; a false alarm gets `hooks ignore-value ... --file ... --reason`; old findings
   never widen the PR, also when the hook names them in a file you only touched. Mention findings to Jan only when he has to decide.
 
@@ -43,7 +43,9 @@ Jan does not type design commands: pick the step by the size of the change and j
 - **Turbo Drive is globally enabled** for SPA-like forward navigation
 - **Snapshot cache is disabled** via `<meta name="turbo-cache-control" content="no-cache">` — no stale content flashes. Exception: the native apps keep class A and B pages for Back and refresh B in place (`NativeSnapshotPolicy`, `native_page_cache.js`, `native_page_refresh.js` - `.claude/rules/features/mobile-apps.md` "Page cache"); the web is unchanged. A controller that builds DOM or toggles state on a B page must survive a restored copy and a morph of `<main>` (native-chrome.md "Page cache, stage B")
 - **Link prefetch is disabled** via `<meta name="turbo-prefetch" content="false">`
-- **Back/forward is Turbo's restoration visit, also on the web** (only the pages of online events still load in full, from them and to them, until after 28 February 2027: `back_in_place.js`): no copy is kept, so the page is fetched fresh, the page being left stays until the answer is there, and Turbo scrolls to the old place at once (`back_in_place.js`: no slide) **in the same document** (never answer it with `window.location.href`: every Back then starts at the top). So a script may not count on a new document after Back (page views, listeners, timers: tidy up in `disconnect()`). Rows fetched by "Show more" are gone unless the list remembers them per history entry (`rows_in_steps.js`, `puzzle_load_more_controller.js`: Turbo's `restorationIdentifier`; what a script opened itself: `kept_for_back.js`; the open one of Bootstrap's tabs: `kept_tab_controller.js` on the tablist, `KeptTabScriptTest`); a page that comes back more than a screen shorter starts at the top, Home's feed always (`data-back-at-top`). **A Live Component with "Show more"** puts `data-kept-rows` (`Value\KeptRows`: its list's key and sizes, null while nothing was opened) on its root and reads `RequestedKeptRows::of()` in a `PostMount` before its rows are loaded: Back's own request carries it in a header (`kept_rows.js`), so the first answer has the old place in it. A board that fetches its rows from an address puts it into what every answer brings anew (`LadderTable::keptRowsOf()`, the end of a frame). Only sizes, at most 200 rows, only for the same list; never in an address, never in the shared cache (`KeptRowsTest`: every such list goes in there). Guard: `BackOnTheWebTest`
+- **Back/forward is Turbo's restoration visit, also on the web** (only the pages of online events still load in full, from them and to them, until after 28 February 2027: `back_in_place.js`): no copy is kept, so the page is fetched fresh, the page being left stays until the answer is there, and Turbo scrolls to the old place at once (`back_in_place.js`: no slide) **in the same document** (never answer it with `window.location.href`: every Back then starts at the top). So a script may not count on a new document after Back (page views, listeners, timers: tidy up in `disconnect()`). Rows fetched by "Show more" are gone unless the list remembers them per history entry (`rows_in_steps.js`, `puzzle_load_more_controller.js`: Turbo's `restorationIdentifier`; what a script opened itself: `kept_for_back.js`; the open one of Bootstrap's tabs: `kept_tab_controller.js` on the tablist, `KeptTabScriptTest`). **A Live Component with "Show more"** puts `data-kept-rows` (`Value\KeptRows`: its list's key and sizes, null while nothing was opened) on its root and reads `RequestedKeptRows::of()` in a `PostMount` before its rows are loaded: Back's own request carries it in a header (`kept_rows.js`), so the first answer has the old place in it. A board that fetches its rows from an address: `docs/design-system/long-lists.md`. Only sizes, at most 200 rows, only for the same list; never in an address, never in the shared cache (`KeptRowsTest`: every such list goes in there). Guard: `BackOnTheWebTest`
+- **A save in a window over a list** answers `_refresh_in_place_stream.html.twig`; a new list of own results with filters
+  calls `EditedResultInList` (`docs/design-system/long-lists.md`)
 - To disable Turbo on specific links or forms, use `data-turbo="false"`
 - Turbo Frames still work as before: `<a href="..." data-turbo-frame="modal-frame">`
 - **Forms inside the `modal-frame` MUST set an explicit `action:` on `form_start`.** Without it the browser posts to the hosting page URL (not the route that rendered the modal), and the hosting page's response usually includes an empty `<turbo-frame id="modal-frame">` from `base.html.twig` → Turbo swaps the empty frame in → modal silently closes, nothing saved, no error logged. See `.claude/symfony-ux-hotwire-architecture-guide.md` §Gotchas.
@@ -123,12 +125,8 @@ Jan does not type design commands: pick the step by the size of the change and j
 - In a window a refusal or an error is the first thing in `.modal-body`; a hint about one field stays at the field. With something
   under it, it stands in a `<div class="mb-3">`, an answer to a sent form also with `role="alert"`.
 
-## The computer's top bar (`templates/desk_bar/`, DESIGN.md "The Top Bar Rule", `docs/design-system/top-bar.md`)
-- From 992 px on the web only (`is_web()`): words, More, Me. Phones and apps keep the header around it byte for byte; `html.desk-off`
-  (very large letters) shows that header on a computer too, so its old parts stay in `base.html.twig`.
-- **A new menu line goes into two lists**: `_account_menu_items.html.twig` (phones, apps) and `desk_bar/_me.html.twig` - or a reason in
-  `DeskBarTest`. Which word is lit: `DeskBarWord`.
-- One bell and one message badge per page, only restyled there. An offset from the top is `--header-height`, never a number.
+## The computer's top bar
+From 992 px on the web only; **a new menu line goes into two lists**, or `DeskBarTest` fails: `docs/design-system/top-bar.md`.
 
 ## Private addresses
 A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\MyData\MyDataOwnFields;
 use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleRow;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
+use SpeedPuzzling\Web\Services\EditedResultInList;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
 use SpeedPuzzling\Web\Services\MyData\MyDataFilterPills;
@@ -48,6 +49,7 @@ final class MyDataController extends AbstractController
         readonly private OwnFieldFilterOptions $ownFieldFilterOptions,
         readonly private MyDataFilterPills $filterPills,
         readonly private ClockInterface $clock,
+        readonly private EditedResultInList $editedResultInList,
     ) {
     }
 
@@ -85,6 +87,12 @@ final class MyDataController extends AbstractController
         if ($tab === MyDataTab::Results) {
             $facts = $this->getMyDataResults->facts($player->playerId);
             $page = $this->getMyDataResults->page($player->playerId, $criteria, $ownSql);
+            $edited = $this->editedResultInList->timeId();
+
+            if ($edited !== null && $this->getMyDataResults->isLeftOut($player->playerId, $edited, $criteria, $ownSql)) {
+                $this->editedResultInList->leftOutByFilter();
+            }
+
             $ownFields = $this->ownFieldsInMyData->onResultsOfSignedInViewer(
                 array_map(static fn (MyDataResultRow $row): string => $row->timeId, $page->rows),
                 $filters->fields,

@@ -26,6 +26,7 @@ and what was turned down: [decisions.md](decisions.md). The product facts: [`PRO
 | **Nothing here**, one thing to say, for members only | [nothing-here.md](nothing-here.md) | Nothing Here, One Thing Page, Glass |
 | **Notices and messages** | [notices-and-messages.md](notices-and-messages.md) | One Notice, Message |
 | **Labels** | [labels.md](labels.md); a result's own: [result-badges.md](../features/result-badges.md) | |
+| **A colour in a stylesheet**: `$card`, `$ink`, `$line` | [colours-by-job.md](colours-by-job.md) | |
 | **Icons** | [icons.md](icons.md) | Icon |
 | **Numbers**, **progress** | [numbers.md](numbers.md), [progress.md](progress.md) | |
 | **Tables** | [tables.md](tables.md) | |
@@ -55,6 +56,9 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 
 ### Neutrals
 
+The greys themselves. A rule never uses them by these names but by their job: `$card`, `$ink`, `$line`
+([colours-by-job.md](colours-by-job.md)).
+
 | Name | Hex | Sass | Usage |
 |------|-----|-------------|-------|
 | White | `#ffffff` | `$white` | Page background, card backgrounds |
@@ -72,14 +76,14 @@ The user-facing brand color used in marketing and social is `#EC726F`, which is 
 
 | `DESIGN.md` | Sass | `DESIGN.md` | Sass |
 |---|---|---|---|
-| `coral` | `$primary` | `line` | `$gray-300`, `$border-color` |
+| `coral` | `$primary` | `line` | `$line`, `$border-color` |
 | `coral-ink` | `$primary-ink`, `$link-color` | `edge` | `$edge` |
 | `coral-tint` | `$primary-tint` | `field-edge` | `$field-edge` |
-| `icon-on` | `$icon-on` | `pale` | `$gray-500` |
-| `ink` | `$gray-900` | `progress-fill` | `$progress-fill` |
-| `text` | `$gray-700`, `$body-color` | `ground` | `$gray-200` |
+| `icon-on` | `$icon-on` | `pale` | `$pale` |
+| `ink` | `$ink` | `progress-fill` | `$progress-fill` |
+| `text` | `$text`, `$body-color` | `ground` | `$fill` |
 | `soft` | `$text-soft` | `on-dark`, `on-dark-success` | `$primary-on-dark`, `$success-on-dark` |
-| `quiet` | `$gray-600` | `less` | `$numbers-down` (`_numbers.scss`) |
+| `quiet` | `$quiet` | `less` | `$numbers-down` (`_numbers.scss`) |
 
 `success`, `info`, `warning`, `danger` with their `-ink`, `-tint` and `-button` have the same names. Bootstrap makes the two `-hover` shades.
 

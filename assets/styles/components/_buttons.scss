@@ -20,10 +20,10 @@
 
 .btn-secondary,
 .btn-light {
-  --#{$prefix}btn-color: #{$gray-800}  !important;
-  --#{$prefix}btn-hover-color: #{$gray-900} !important;
-  --#{$prefix}btn-active-color: #{$gray-900} !important;
-  --#{$prefix}btn-disabled-color: #{$gray-600};
+  --#{$prefix}btn-color: #{$ink-old}  !important;
+  --#{$prefix}btn-hover-color: #{$ink} !important;
+  --#{$prefix}btn-active-color: #{$ink} !important;
+  --#{$prefix}btn-disabled-color: #{$quiet};
 }
 .btn-light {
   --#{$prefix}btn-border-color: #{$light} !important;
@@ -77,25 +77,25 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 }
 
 .btn-outline-secondary {
-  --#{$prefix}btn-color: #{$gray-800};
-  --#{$prefix}btn-hover-color: #{$gray-900};
-  --#{$prefix}btn-active-color: #{$gray-900};
-  --#{$prefix}btn-hover-bg: #{$gray-200};
-  --#{$prefix}btn-active-bg: #{$gray-200};
-  --#{$prefix}btn-border-color: #{$gray-400};
-  --#{$prefix}btn-hover-border-color: #{$gray-400};
-  --#{$prefix}btn-active-border-color: #{$gray-400};
-  --#{$prefix}btn-disabled-color: #{$gray-700};
-  --#{$prefix}btn-disabled-border-color: #{$gray-300};
+  --#{$prefix}btn-color: #{$ink-old};
+  --#{$prefix}btn-hover-color: #{$ink};
+  --#{$prefix}btn-active-color: #{$ink};
+  --#{$prefix}btn-hover-bg: #{$fill};
+  --#{$prefix}btn-active-bg: #{$fill};
+  --#{$prefix}btn-border-color: #{$line-old};
+  --#{$prefix}btn-hover-border-color: #{$line-old};
+  --#{$prefix}btn-active-border-color: #{$line-old};
+  --#{$prefix}btn-disabled-color: #{$text};
+  --#{$prefix}btn-disabled-border-color: #{$line};
 }
 
 .btn-outline-primary {
-  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-bg: #{$button};
 }
 
 .btn-outline-light {
-  --#{$prefix}btn-hover-color: #{$gray-800};
-  --#{$prefix}btn-active-color: #{$gray-800};
+  --#{$prefix}btn-hover-color: #{$ink-old};
+  --#{$prefix}btn-active-color: #{$ink-old};
   --#{$prefix}btn-hover-bg: #{$light};
   --#{$prefix}btn-active-bg: #{$light};
 }
@@ -107,11 +107,11 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 
 .btn-outline-primary:not(#{$btn-kept}),
 .btn-outline-secondary:not(#{$btn-kept}) {
-  --#{$prefix}btn-color: #{$gray-900};
-  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-color: #{$ink};
+  --#{$prefix}btn-bg: #{$button};
   --#{$prefix}btn-border-color: #{$edge};
-  --#{$prefix}btn-disabled-color: #{$gray-700};
-  --#{$prefix}btn-disabled-border-color: #{$gray-300};
+  --#{$prefix}btn-disabled-color: #{$text};
+  --#{$prefix}btn-disabled-border-color: #{$line};
 }
 
 .btn-outline-secondary:not(#{$btn-kept}) {
@@ -121,8 +121,8 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 
 // Open it stays white: its list says that it is open
 .btn-outline-primary.show:not(#{$btn-kept}) {
-  --#{$prefix}btn-active-color: #{$gray-900};
-  --#{$prefix}btn-active-bg: #{$white};
+  --#{$prefix}btn-active-color: #{$ink};
+  --#{$prefix}btn-active-bg: #{$button};
   --#{$prefix}btn-active-border-color: #{$edge};
 }
 
@@ -157,7 +157,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 // nothing invites a press
 .btn-delete {
   --#{$prefix}btn-color: #{$primary-ink};
-  --#{$prefix}btn-bg: #{$white};
+  --#{$prefix}btn-bg: #{$button};
   --#{$prefix}btn-border-color: #{$edge};
   --#{$prefix}btn-hover-color: #{$primary-ink};
   --#{$prefix}btn-hover-bg: #{$primary-tint};
@@ -166,7 +166,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   --#{$prefix}btn-active-bg: #{$primary-tint};
   --#{$prefix}btn-active-border-color: #{$primary-ink};
   --#{$prefix}btn-disabled-color: #{$primary-ink};
-  --#{$prefix}btn-disabled-bg: #{$white};
+  --#{$prefix}btn-disabled-bg: #{$button};
   --#{$prefix}btn-disabled-border-color: #{$edge};
 }
 
@@ -204,12 +204,12 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
 // The quietest button: plain words. Only for a way out that changes nothing ("Not now", "Keep") beside or under another
 // button, for "Select all", and for "Back to top" under a long list; Cancel beside another button is white (`btn-outline-secondary`), what leads to another page is a link. In a form it is the `cancel` of form/_end.html.twig
 .btn-quiet {
-  --#{$prefix}btn-color: #{$gray-900};
-  --#{$prefix}btn-hover-color: #{$gray-900};
-  --#{$prefix}btn-hover-bg: #{$gray-200};
-  --#{$prefix}btn-active-color: #{$gray-900};
-  --#{$prefix}btn-active-bg: #{$gray-200};
-  --#{$prefix}btn-disabled-color: #{$gray-700};
+  --#{$prefix}btn-color: #{$ink};
+  --#{$prefix}btn-hover-color: #{$ink};
+  --#{$prefix}btn-hover-bg: #{$fill};
+  --#{$prefix}btn-active-color: #{$ink};
+  --#{$prefix}btn-active-bg: #{$fill};
+  --#{$prefix}btn-disabled-color: #{$text};
   @include button-hit-area;
 }
 
@@ -240,7 +240,7 @@ $btn-one-line: '.btn-group > *, .btn-group-vertical > *, .input-group > *, .page
   }
 
   &--quiet {
-    color: $gray-900;
+    color: $ink;
     text-decoration: underline;
     text-underline-offset: 3px;
 
@@ -270,7 +270,7 @@ $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
   .btn-check:focus-visible + & {
     --#{$prefix}btn-box-shadow: 0 0 transparent;
     --#{$prefix}btn-active-shadow: 0 0 transparent;
-    --#{$prefix}btn-focus-box-shadow: 0 0 0 2px #{$white};
+    --#{$prefix}btn-focus-box-shadow: 0 0 0 2px #{$behind};
     @include focus-ring-white;
   }
 }
@@ -287,8 +287,8 @@ $focus-kept: ':where(:is(#{$focus-kept-pages}) *)';
 
 // A white button: a white line outside as well, seen on the camera's dark picture
 .btn-light:not(#{$focus-kept}):focus-visible {
-  --#{$prefix}btn-focus-box-shadow: 0 0 0 6px #{$white};
-  box-shadow: 0 0 0 6px $white;
+  --#{$prefix}btn-focus-box-shadow: 0 0 0 6px #{$behind};
+  box-shadow: 0 0 0 6px $behind;
 }
 
 // A <button> with a look of its own: the ring as well, unless it draws another one
@@ -358,7 +358,7 @@ button:where(:focus-visible:not(#{$focus-kept})) {
 }
 
 .btn-light#{$focus-kept}:not(#{$btn-kept}):focus-visible {
-  box-shadow: 0 0 0 .125rem $gray-900, 0 0 0 .25rem $white;
+  box-shadow: 0 0 0 .125rem $ink, 0 0 0 .25rem $behind;
 }
 
 
@@ -586,7 +586,7 @@ button:where(:focus-visible:not(#{$focus-kept})) {
   transition: $nav-link-transition;
   border: 0;
   background: 0;
-  color: $gray-600;
+  color: $quiet;
   font-size: $font-size-sm;
   text-decoration: none !important;
   white-space: nowrap;
@@ -606,10 +606,10 @@ button:where(:focus-visible:not(#{$focus-kept})) {
       right: .625rem;
       left: 0;
     }
-    border-right: $border-width solid darken($border-color, 3%);
+    border-right: $border-width solid word-darken($border-color, 3%);
   }
   &:focus { outline: none; }
-  &:hover { color: $gray-700; }
+  &:hover { color: $text; }
   &.active::before {
     content: '\e9d7';
   }

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Value\DataImport\ImportMapping;
 use SpeedPuzzling\Web\Value\DataImport\ImportSheetOptions;
 use SpeedPuzzling\Web\Value\DataImport\ImportSheetProposal;
+use SpeedPuzzling\Web\Value\DataImport\MappedColumn;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -95,6 +96,19 @@ readonly final class RecordImportMappingsHandler
                 $this->logger->warning('An export of Puzzle Tracker was not recognised', [
                     'import_id' => $message->importId,
                     'sheet_id' => $sheet->id->toString(),
+                ]);
+            }
+
+            // ... or added / renamed one column of it: the player is asked what it is, and it goes into
+            // KnownExportLayout. Never its header here - it can be the player's own words, and it is in the sheet
+            $unknown = $proposal->mapping->columnsNewInKnownExport();
+
+            if ($unknown !== []) {
+                $this->logger->warning('An export we know has a column we do not know', [
+                    'import_id' => $message->importId,
+                    'sheet_id' => $sheet->id->toString(),
+                    'layout' => $proposal->mapping->layout,
+                    'columns' => array_map(static fn (MappedColumn $column): int => $column->column, $unknown),
                 ]);
             }
 

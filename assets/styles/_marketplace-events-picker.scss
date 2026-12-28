@@ -1,6 +1,6 @@
 // Marketplace at events: the "What will you bring?" picker and the listing form field. See docs/features/marketplace/11-events.md
 
-$event-offers-line: $gray-300;
+$event-offers-line: $line;
 // "Bringing" in the listing form
 $event-offers-success: $success-ink;
 
@@ -59,11 +59,11 @@ $event-offers-success: $success-ink;
     align-items: center;
     margin: 0;
     padding: .5625rem .75rem;
-    background: $white;
+    background: $card;
     cursor: pointer;
 
     &:has(.event-offers-picker-check:checked) {
-        background: mix($primary, $white, 3%);
+        background: mix($primary, $card, 3%);
     }
 
     @include media-breakpoint-up(sm) {

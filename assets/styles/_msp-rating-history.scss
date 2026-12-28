@@ -102,14 +102,14 @@ $msp-move-new: #6a5bd6;
     min-width: 0;
     padding: .625rem .75rem;
     border-radius: .625rem;
-    background: $gray-200;
+    background: $fill;
     font-size: .8125rem;
 }
 
 .msp-this-week-kind {
     font-size: .75rem;
     font-weight: 600;
-    color: $gray-700;
+    color: $text;
 }
 
 .msp-this-week-what .lb-move-up {
@@ -121,7 +121,7 @@ $msp-move-new: #6a5bd6;
     align-items: center;
     gap: .5rem;
     min-width: 0;
-    color: $gray-900;
+    color: $ink;
     font-weight: 500;
     text-decoration: none;
 
@@ -135,7 +135,7 @@ $msp-move-new: #6a5bd6;
 }
 
 .msp-this-week-what {
-    color: $gray-700;
+    color: $text;
 }
 
 .msp-story-note {
@@ -147,7 +147,7 @@ $msp-move-new: #6a5bd6;
 // "What counts" under the rating's story: folded to one line, a short list when open
 .msp-what-counts {
     margin-top: .75rem;
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 
     .fold-count {
         margin-left: .25rem;
@@ -160,7 +160,7 @@ $msp-move-new: #6a5bd6;
 }
 
 .msp-what-counts-time {
-    color: $gray-900;
+    color: $ink;
     font-weight: 500;
 }
 

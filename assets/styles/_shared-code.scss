@@ -6,7 +6,7 @@
     min-height: 48px;
     padding: .5rem 0;
     border: 0;
-    color: var(--cz-heading-color, $gray-900);
+    color: var(--cz-heading-color, $ink);
     font-size: .875rem;
     font-weight: 500;
     text-align: start;
@@ -25,8 +25,8 @@
     padding: .375rem .75rem;
     border: 1px solid $edge;
     border-radius: .5rem;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-size: .8125rem;
     font-weight: 500;
     white-space: normal;
@@ -39,9 +39,9 @@
 
     &:hover,
     &:focus-visible {
-      border-color: $gray-600;
-      background: $gray-300;
-      color: $gray-900;
+      border-color: $quiet;
+      background: $track;
+      color: $ink;
     }
 
     &:active {
@@ -57,10 +57,10 @@
     min-height: 52px;
     padding: .5rem 0;
     border: 0;
-    border-bottom: 1px solid rgba($gray-900, .14);
+    border-bottom: 1px solid rgba($veil, .14);
     background: none;
     // Its own color: a list inside the yellow "not found" message must not take that text's
-    color: var(--cz-heading-color, $gray-900);
+    color: var(--cz-heading-color, $ink);
     text-align: start;
 
     &:hover,
@@ -89,7 +89,7 @@
   &__list {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid rgba($gray-900, .14);
+    border-top: 1px solid rgba($veil, .14);
   }
 
   &__puzzle {

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultEdit;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultEditOutcome;
 use SpeedPuzzling\Web\Services\CustomFields\SubmittedCustomValues;
+use SpeedPuzzling\Web\Services\EditedResultInList;
 use SpeedPuzzling\Web\Services\MyData\CustomFieldsOfMyDataRow;
 use SpeedPuzzling\Web\Services\MyData\MyDataResultEditor;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -124,6 +125,7 @@ final class MyDataResultRowController extends AbstractController
                     // submission
                     if ($isModal && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                         $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+                        $this->addFlash(EditedResultInList::FLASH, $timeId);
 
                         return $this->render('my_data/_row_saved_stream.html.twig');
                     }

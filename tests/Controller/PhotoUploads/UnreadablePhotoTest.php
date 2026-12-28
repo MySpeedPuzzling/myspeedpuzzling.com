@@ -239,7 +239,7 @@ final class UnreadablePhotoTest extends WebTestCase
             server: ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'],
         );
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', (string) $browser->getResponse()->getContent());
 
         $browser->request('GET', '/en/puzzle-add');
         $this->assertSelectorTextContains('body', self::LEFT_OUT);

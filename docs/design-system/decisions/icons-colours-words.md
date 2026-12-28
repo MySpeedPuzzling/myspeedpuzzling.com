@@ -95,6 +95,17 @@ something:
 - **Not touched:** the apps' menu and the site's top bar (not decided yet), the result pills, leagues, tables embedded on other sites,
   e-mails, the organisers' own parts and the pages of online events (after 28 February).
 
+### Colours are named by what they are for (28 December, how it is built, no pick)
+
+- **What:** in our styles a ground, a word and a line have names of their own: `$card`, `$ink`, `$line`. In the light nothing
+  changes: every sheet is the same to the byte. Which name is for what: [colours-by-job.md](../colours-by-job.md).
+- **Why:** one grey had three jobs. The grey of a line is also an empty bar and the edge of a tile; white is a card, a window
+  and a word on coral. A dark look has to change a card and leave the word, and nobody can do that while both are called white.
+- **Turned down:** turning the finished colours round by a rule (photos, coral and shadows come out wrong); a second value typed
+  beside every colour (some 1900 places, forgotten in the next new rule); switching while the page runs, with a custom property
+  for each colour (Sass cannot do its sums with them, and the pages of online events use the same file: not before March).
+- **Cost:** a builder has to think what a colour is for. A guard says it, with the name to write.
+
 ### The iPhone's tab bar: coral instead of grey (`iosbar`, 27 December, from app 1.4.0)
 
 - **What:** the selected tab lies on our pale coral with a thin soft line around it, and more of the page shines through the
@@ -156,6 +167,18 @@ something:
 - **Why this one** (ours): the same pages stay as they are for every change of the look, so one list, never a second copy that
   disagrees one day.
 - **Turned down:** the pattern once more in the path configuration; a mark on each controller: about two hundred, and a new one forgets it.
+
+### Dark: who chooses, and how a page turns (27 December, closed, being built)
+
+- **What:** dark blue. It follows the device by itself; Automatic, Light and Dark are kept on each phone or browser. The
+  server decides per page and links the dark sheet, or does not ([dark-mode.md](../../features/dark-mode.md)).
+- **Why this one:** Jan chose the blue ("i love the dark blue"), that it follows the phone from the first day, and one choice
+  per phone: a guest has it too, and it is known before anybody signs in. The sheet that is there or not is ours: of eight
+  ways tried it was the only one where nothing dark stayed on an online event page, nothing blinked and no typed text was lost.
+- **Turned down:** warm near-black and black with greys; the choice on the account; a sign on the page's root that
+  the styles ask for; a script that turns the page.
+- **Cost:** a full load on the way between a dark page and a light one; with Automatic everybody loads the dark sheet once per
+  release, also who never sees it.
 
 ## Words and numbers
 

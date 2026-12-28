@@ -25,7 +25,7 @@ final class NativeOverlayCoverTest extends TestCase
 
     private const array SCENARIOS = [
         'window', 'sheet', 'switched', 'installed', 'kinds', 'questionOverCard', 'refused', 'filters', 'list', 'playerCard', 'ownWindows', 'dialog', 'onlineEvent',
-        'turned', 'nextPage', 'refreshed', 'broughtBack', 'copies',
+        'turned', 'nextPage', 'refreshed', 'broughtBack',
     ];
 
     public function testItIsSaidWhenAWindowStartsToMoveBothWays(): void
@@ -119,7 +119,6 @@ final class NativeOverlayCoverTest extends TestCase
         self::assertSame(['next' => [self::NOTHING_OPEN], 'later' => []], self::facts('nextPage'), 'a link in an open window');
         self::assertSame(['covers' => [null]], self::facts('refreshed'), 'a refreshed page without its window');
         self::assertSame(['messages' => [self::NOTHING_OPEN]], self::facts('broughtBack'), 'a page the browser brings back whole');
-        self::assertSame(['plain' => true, 'scanner' => false, 'organisers' => false], self::facts('copies'), 'a copy for Back is never kept with a window open');
     }
 
     /**

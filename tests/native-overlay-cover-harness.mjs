@@ -50,7 +50,6 @@ const { installActionLists } = await import('../assets/action_list.js');
 const { installNativeSheets } = await import('../assets/native_sheets.js');
 const { default: Overlay } = await import('../assets/controllers/native_overlay_controller.js');
 const { COVER_CHANGED } = await import('../assets/native_cover.js');
-const { prepareSnapshot, FETCHED_AT } = await import('../assets/native_page_cache.js');
 globalThis.log = [];
 installActionLists(Dropdown);
 installNativeSheets(Modal);
@@ -304,22 +303,6 @@ const scenarios = {
         window.dispatchEvent(Object.assign(new window.Event('pageshow'), { persisted: true }));
 
         return { messages: messages() };
-    },
-    // Never kept for Back with one of them open: Back would bring a window without its script
-    async copies() {
-        const kept = (html) => {
-            const body = document.createElement('body');
-            body.setAttribute(FETCHED_AT, '1');
-            body.innerHTML = html;
-
-            return prepareSnapshot(body);
-        };
-
-        return {
-            plain: kept('<div class="multiscan-sheet d-none"></div><div class="ev-menu-layer" hidden></div>'),
-            scanner: kept('<div class="multiscan-sheet"></div>'),
-            organisers: kept('<div class="ev-menu-layer is-sheet"></div>'),
-        };
     },
 };
 

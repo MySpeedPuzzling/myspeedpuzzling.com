@@ -12,7 +12,7 @@
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top. An app that darkens its bars
  * itself (`html.native-cover`) needs none of it.
  */
-import { APP_COVERS_BARS } from './native_cover.js';
+import { APP_COVERS_BARS, BARS_STAY } from './native_cover.js';
 import { DIM_AS_BEFORE } from './native_window_dim.js';
 
 export const STRIPS = 'window-strips';
@@ -161,7 +161,9 @@ export class WindowStrips {
     }
 
     isDimmed() {
-        return !this.doc.documentElement.classList.contains(APP_COVERS_BARS)
+        const { classList } = this.doc.documentElement;
+
+        return (!classList.contains(APP_COVERS_BARS) || classList.contains(BARS_STAY))
             && this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
     }
 

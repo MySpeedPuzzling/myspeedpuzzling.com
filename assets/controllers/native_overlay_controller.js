@@ -3,6 +3,7 @@
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import * as bootstrap from 'bootstrap';
+import { nativeBarsIfAny } from '../native_bars.js';
 import { APP_COVERS_BARS, COVER_CHANGED, coverOf } from '../native_cover.js';
 import { SHOWN_VIEWER, releaseStaleViewerLock } from '../viewer_lock.js';
 
@@ -128,7 +129,10 @@ export default class extends BridgeComponent {
             this.coming = null;
         }
 
-        return coverOf(document, this.coming?.target);
+        const cover = coverOf(document, this.coming?.target);
+
+        // `null` gives the bars back whatever `bars` said: never while it holds them, only after its `done`
+        return cover === null && nativeBarsIfAny()?.holds ? this.cover ?? null : cover;
     }
 
     // Only this field: the others have moments of their own

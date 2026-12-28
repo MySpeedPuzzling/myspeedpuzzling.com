@@ -31,8 +31,10 @@ final class NativeCoveredBarsTest extends WebTestCase
     public function testItNeedsTheNameAndTheSwitchOfThisPhone(string $phone): void
     {
         $switch = 'COVERED_BARS_' . strtoupper($phone);
-        $today = $this->page($phone, 'overlay');
+        // An iPhone has no `overlay` today, Android's Back lives on it
+        $today = $this->page($phone, $phone === 'iOS' ? '' : 'overlay');
         self::assertFalse($this->isCovered($today));
+        self::assertSame($phone === 'Android', str_contains($today, 'data-controller="native-overlay"'));
 
         // Nobody has it until it is switched on
         self::assertSame($today, $this->page($phone, 'overlay bars'));

@@ -53,7 +53,7 @@ final class NativeWindowStripsScriptTest extends TestCase
     {
         self::assertSame([['strips' => 0, 'moving' => false]], $this->scenarios(['appCovers']));
         self::assertStringContainsString(
-            "html.native-cover:not(.dim-as-before, .lg-on) :is(body, dialog.modal) > .bottom-edge {\n    display: none;",
+            "html.native-cover:not(.dim-as-before, .lg-on, .bars-stay) :is(body, dialog.modal) > .bottom-edge {\n    display: none;",
             (string) file_get_contents(__DIR__ . '/../assets/styles/_window.scss'),
             'But the pages of online events and a photo at its full size keep theirs',
         );

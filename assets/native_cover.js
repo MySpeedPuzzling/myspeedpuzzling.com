@@ -14,6 +14,9 @@ import { DIM_AS_BEFORE } from './native_window_dim.js';
 
 // <html> of an app that darkens its bars itself (NativeCoveredBars: the name `bars` in its user agent, and the switch)
 export const APP_COVERS_BARS = 'native-cover';
+// <html> while the app's bars are away with a sheet, and while a sheet opened without an answer of the app (native_bars.js)
+export const BARS_AWAY = 'bars-away';
+export const BARS_STAY = 'bars-stay';
 // A window that is no Bootstrap one opened or closed (the scanner's sheets, the organisers' ⋯)
 export const COVER_CHANGED = 'msp:cover-changed';
 
@@ -35,8 +38,10 @@ const QUESTIONS = '.modal.show, dialog.modal[open], dialog.question[open], .mult
 
 /** @param {Element} [coming] a Bootstrap window that begins to open: its dim comes first, the class `show` only after it */
 export function coverOf(doc = document, coming = undefined) {
+    const { classList } = doc.documentElement;
+
     // The pages of online events keep their bars and strips until March 2027 (native_window_dim.js)
-    if (doc.documentElement.classList.contains(DIM_AS_BEFORE)) {
+    if (classList.contains(DIM_AS_BEFORE) || classList.contains(BARS_STAY)) {
         return null;
     }
 

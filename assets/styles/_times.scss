@@ -2381,6 +2381,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             flex: 0 0 100%;
         }
 
+        // `!important` twice: over this sheet's own rows of pairs, teams and puzzles, which say it too. No utility class
         > .times-people {
             display: block !important;
             height: auto;
@@ -2390,7 +2391,7 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
         .times-under,
         .times-pills,
         .times-rest {
-            display: contents !important;
+            display: contents;
 
             &::before {
                 content: none;
@@ -2404,7 +2405,6 @@ $times-two-storeys: 17.9rem; // from 130 % on a phone of 360 px, 165 % on one of
             flex-flow: row wrap;
             align-items: center;
             gap: .125rem .75rem;
-            padding: 0 !important;
         }
 
         .times-facts {

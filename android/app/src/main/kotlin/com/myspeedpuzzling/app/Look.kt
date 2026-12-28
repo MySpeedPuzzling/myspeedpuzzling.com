@@ -43,6 +43,13 @@ enum class Look {
             is Page.Said -> page.setting
         }
 
+        /**
+         * The choice is the phone's, not the page's: one heard before the newest choice, in another tab or below in a stack,
+         * goes by the newest
+         */
+        fun newest(page: Page, remembered: Setting?): Page =
+            if (page is Page.Said && remembered != null) page.copy(setting = remembered) else page
+
         /** The `connect` of a page; null when it is not one of ours to read (a word a later site may add) */
         fun said(setting: String?, page: String?): Page.Said? =
             Setting.of(setting)?.let { Page.Said(it, staysLight = page == "light") }

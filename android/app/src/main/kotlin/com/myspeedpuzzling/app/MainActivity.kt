@@ -45,10 +45,6 @@ class MainActivity : HotwireActivity() {
     var appLook: AppLook? = null
         private set
 
-    /** Every navigator that has a page: the tabs' and the menu's */
-    fun navigators(): List<dev.hotwire.navigation.navigator.Navigator> =
-        navigatorConfigurations().mapNotNull { delegate.findNavigatorHost(it.navigatorHostId)?.takeIf { host -> host.isReady() }?.navigator }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
         // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change

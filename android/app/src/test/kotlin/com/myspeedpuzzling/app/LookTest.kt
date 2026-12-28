@@ -52,6 +52,14 @@ class LookTest {
     }
 
     @Test
+    fun aPageHeardBeforeTheNewestChoiceGoesByTheNewest() {
+        assertEquals(Page.Said(Setting.LIGHT, false), Look.newest(Page.Said(Setting.AUTO, false), Setting.LIGHT))
+        assertEquals("a page that stays light says so itself", Page.Said(Setting.DARK, true), Look.newest(Page.Said(Setting.AUTO, true), Setting.DARK))
+        assertEquals(Page.Said(Setting.AUTO, false), Look.newest(Page.Said(Setting.AUTO, false), null))
+        assertEquals(Page.Silent, Look.newest(Page.Silent, Setting.DARK))
+    }
+
+    @Test
     fun whatAPageSays() {
         assertEquals(Page.Said(Setting.AUTO, false), Look.said("auto", ""))
         assertEquals(Page.Said(Setting.DARK, true), Look.said("dark", "light"))

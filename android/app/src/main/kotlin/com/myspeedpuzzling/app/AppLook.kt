@@ -70,7 +70,7 @@ class PageLook(private val activity: () -> MainActivity?, private val location: 
     private val addressIsLight: Boolean
         get() = Hotwire.config.pathConfiguration.properties(location())["look"] == "light"
 
-    fun look(app: AppLook): Look = Look.of(page, addressIsLight, app.setting, app.phoneIsDark)
+    fun look(app: AppLook): Look = Look.of(Look.newest(page, app.setting), addressIsLight, app.setting, app.phoneIsDark)
 
     /** A load began: what was said before stands until the page says it again or stays silent */
     fun loadStarted() {
@@ -89,12 +89,6 @@ class PageLook(private val activity: () -> MainActivity?, private val location: 
         said ?: return
         heard = true
         become(said)
-    }
-
-    /** The choice changed on another page: the site turns this one as well */
-    fun follow(setting: Look.Setting?) {
-        val said = page as? Look.Page.Said ?: return
-        if (setting != null) page = said.copy(setting = setting)
     }
 
     fun gone() = handler.removeCallbacksAndMessages(null)
@@ -149,7 +143,6 @@ class AppLook(private val activity: MainActivity) {
         this.setting = setting
         store.edit().putString(KEY, setting?.word).apply()
         tellTheNextLaunch()
-        activity.navigators().forEach { (it.currentDestinationOrNull() as? HasPageLook)?.pageLook?.follow(setting) }
     }
 
     /**

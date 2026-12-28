@@ -60,8 +60,6 @@ const EXCEPTIONS = {
     ],
     '_partner-finder-gate.scss': [['.pfg-logo', 'white', 'logo-ground']],
     '_player-statistics.scss': [['.pstats-picker__month &.is-active &::after', 'white', 'stays-white']],
-    '_popular-puzzles.scss': [['.popular-event-logo', 'white', 'logo-ground']],
-    '_puzzle-page-head.scss': [['.puzzle-status-toggle-disc .is-on > &', 'white', 'switch-piece']],
     '_question.scss': [['.question', 'white', 'raised'], ['.question-text', 'white', 'raised'], ['.question-text', 'gray-300', 'line']],
     '_result-picture.scss': [
         ['.rpe-sheet &__body', 'white', 'raised'],

@@ -21,6 +21,7 @@ $result-row-ppm: 1200px;
 
 .result-rows {
     @include white-card;
+    @include row-ground;
 }
 
 .result-table {

@@ -203,10 +203,10 @@
     &[aria-pressed="true"] {
         border-color: var(--ss-ink);
         background: var(--ss-ink);
-        color: $white;
+        color: $card;
 
         .ss-filter-count {
-            color: rgba($white, .72);
+            color: rgba($card, .72);
         }
     }
 }

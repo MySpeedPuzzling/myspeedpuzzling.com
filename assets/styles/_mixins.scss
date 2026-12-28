@@ -71,6 +71,18 @@ $list-edge-gap: .5rem;
   }
 }
 
+// The ground of such rows, or of the list they lie in: on a phone the page itself, wider a card. In the light both are white.
+// Only what has round corners and room at its sides is a card - so not for cards with a `$gap`
+$row-ground-on-a-phone: $page !default;
+
+@mixin row-ground {
+  background: $card;
+
+  @media (max-width: 575.98px) {
+    background: $row-ground-on-a-phone;
+  }
+}
+
 
 // A <details> that folds on a phone to save room and stands open from `$from` up, without a script. A browser without
 // ::details-content keeps the fold, still usable - so what a computer shows instead of the line goes into the block:

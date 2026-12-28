@@ -23,6 +23,7 @@ Ask what the place is.
 | the chosen piece of a switch | `$switch-piece` | white |
 | under somebody's logo | `$logo-ground` | white |
 | a badge on a photo; the top bar on a computer, Android's bottom bar | `$card` | white |
+| rows from edge to edge on a phone, a card on a computer | `@include row-ground` | white |
 | a bar that sticks while you scroll | the ground it lies on, mostly `$page` | white |
 | a grey tile, a chip, a row under the mouse | `$fill` | `$gray-200` |
 | locked, switched off | `$off` | `$gray-200` |

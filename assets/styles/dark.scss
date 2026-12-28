@@ -95,6 +95,8 @@ $nav-tabs-link-active-color:   $text;
 $light:                        $card;
 $secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
 $progress-bg:                  $track;
+$form-select-indicator-color:  $text;
+$form-range-track-bg:          $track;
 $form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
 $pagination-focus-bg:          $fill;
 $pagination-disabled-bg:       $card;
@@ -112,6 +114,37 @@ $lb-tints: (
     (#9d3780, #f8dff0),
     (#6a5843, #ece7df),
 );
+
+// Less than before; the words on your own number
+$numbers-down:                 #ffb3b3;
+$numbers-own:                  $primary-ink;
+
+// The prediction: its zones, the dots of a row of them
+$rb-wow:                       #1f7d5c;
+$rb-great:                     #1d4a4a;
+$rb-within:                    #3e4a69;
+$rb-long:                      #2f3955;
+$rb-word:                      #a9efd1;
+$rb-wow-word:                  #fff;
+$prediction-dot:               $rb-wow;
+$est-faces: (
+    (#30355f, #b3b8ff),
+    ($primary-tint, $numbers-down),
+    ($success-tint, $success-ink),
+    ($warning-tint, $warning-ink),
+);
+
+// Coral and green words on their own tint
+$hf-tint:                      $primary-tint;
+$popular-coral-word:           $primary-ink;
+$popular-green-word:           $success-ink;
+$popular-initials-word:        $primary-ink;
+$community-check:              $primary-ink;
+
+// Fields
+$picker-ground:                #3a4563;
+$photos-switch-off:            $off;
+$multiscan-stripe:             rgba($veil, .14);
 
 // The settings pages in the iPhone app: groups on the page
 $ns-ios-grouped:               $page;
@@ -136,3 +169,11 @@ $active-player-line:           $line;
 .bg-body { background-color: $card !important; }
 .text-dark { color: $ink !important; }
 .text-light { color: #fff !important; } // words on coral
+
+// A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list
+.live-refresh-status:not(#dark) {
+    color: $text-soft;
+
+    &:focus-visible { outline-color: #fff; }
+}
+.live-refresh-status[data-state]:not(#dark) .live-refresh-ring { color: $text-soft; }

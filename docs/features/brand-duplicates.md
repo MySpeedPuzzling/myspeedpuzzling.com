@@ -148,13 +148,14 @@ a puzzle merge → approve the remaining genuine new brands.
 4. **Save once** (`docs/features/duplicate-results.md`): a resent add form carries the same new-puzzle id, waits on its
    lock, finds the puzzle and its brand through the resolver - covered (`ResultSavedOnceTest`, `AddPuzzleBrandTest`).
 
-5. **Other punctuation (2026-12-28):** the pickers of the add and edit form, the multiscan quick-add, "Suggest a change" and the
-   catalogue form find a brand whatever punctuation is typed (`BrandChoicesBuilder::SEARCH_FIELDS`, the options' `loose`,
-   `assets/tom_select_punctuation.js` - the puzzle pickers' own folding). In the add and edit form and the quick-add
-   "Add as a new brand" then takes the only brand whose name differs just in punctuation (`onlySameName()`, after the exact
-   name and before the single prefix); with two it adds what was typed. The forms with `RoundPuzzleFormType` (a round's
-   puzzles, the wizards) search as before, and `ManufacturerResolver` still compares case and spacing only: a name that comes
-   without a picker (import, API) or before the brand list arrived with something resting on it goes as typed.
+5. **Other punctuation (2026-12-28):** every brand picker finds a brand whatever punctuation is typed
+   (`BrandChoicesBuilder::SEARCH_FIELDS`, the options' `loose`, `assets/tom_select_punctuation.js` - the puzzle pickers' own
+   folding). In the add form (`data-takes-same-brand`) and the multiscan quick-add "Add as a new brand" then takes the only brand
+   whose name differs just in punctuation (`onlySameName()`, after the exact name and before the single prefix); with two it adds
+   what was typed. "Suggest a change", the catalogue form and the forms with `RoundPuzzleFormType` (a round's puzzles, the
+   wizards) only find more: what is added as new there stays new. `ManufacturerResolver` still compares case and spacing only,
+   on purpose - "D Toys" → "D-Toys" must stay a rename: a name that comes without a picker (import, API), or before the
+   brand list arrived with something resting on it, goes as typed.
 
 ### Renaming a misspelled brand through "Suggest a change" (2026-10-06)
 

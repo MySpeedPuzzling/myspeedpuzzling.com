@@ -113,7 +113,7 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
-     * "dtoys" is D-Toys, not a second one - and never a guess between two
+     * "dtoys" typed and left is D-Toys, not a second one - and never a guess between two
      *
      * @param list<string> $names
      */
@@ -121,8 +121,8 @@ final class AddFormListsScriptTest extends TestCase
     public function testABrandTypedWithOtherPunctuationIsTheOneThatIsThere(string $typed, array $names, string $expected, bool $organiser = false): void
     {
         $options = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'name' => $name, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], $names);
-        $facts = $this->scenario(['name' => 'punctuation', 'typeBrand' => $typed, 'enter' => true, 'waitForListsMs' => 900, 'brandDelayMs' => 700,
-            'page' => ['brandSearch' => $organiser ? ['name', 'eanPrefix'] : BrandChoicesBuilder::SEARCH_FIELDS], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
+        $facts = $this->scenario(['name' => 'punctuation', 'typeBrand' => $typed, 'blur' => true, 'waitForListsMs' => 900,
+            'page' => ['brandSearch' => BrandChoicesBuilder::SEARCH_FIELDS, 'takesSameBrand' => !$organiser], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
 
         self::assertSame($expected, $facts['brandValue']);
     }
@@ -139,7 +139,7 @@ final class AddFormListsScriptTest extends TestCase
         yield 'the exact name before all others' => ['dtoys', ['D-Toys', 'DToys'], 'id of DToys'];
         yield 'two of them' => ['D.Toys', ['D-Toys', 'DToys'], 'D.Toys'];
         yield 'a space is no punctuation' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'cobblehill'];
-        yield 'the organiser forms as before' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
+        yield 'the organiser forms only find it' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
     }
 
     /**

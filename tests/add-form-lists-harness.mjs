@@ -269,7 +269,7 @@ function scannerParts(shared, typed) {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'] }) {
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false }) {
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
         <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
@@ -278,7 +278,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: brandSearch })}"
-                data-fetch-url="/en/puzzle-by-brand-autocomplete/"
+                data-fetch-url="/en/puzzle-by-brand-autocomplete/"${takesSameBrand ? ' data-takes-same-brand="true"' : ''}
                 ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”" data-brand-use-text="Use brand %brand%"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required

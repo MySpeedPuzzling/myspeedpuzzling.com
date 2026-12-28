@@ -348,14 +348,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 ### A brand typed with other punctuation (28 December, being built)
 
-- **What:** "cobble-hill" finds Cobble Hill, "D.Toys" and "dtoys" find D-Toys, like the picker of puzzles does. "Add as a new
-  brand" with such a name takes the brand that is there, when there is only one.
+- **What:** in every form "cobble-hill" finds Cobble Hill, "D.Toys" and "dtoys" find D-Toys, like the picker of puzzles does.
+  In the add form and when several puzzles are added at once, "Add as a new brand" with such a name takes the brand that is
+  there, when there is only one.
 - **Why:** ours. A brand that is not found gets added a second time, and then its puzzles are in two places.
 - **With two such brands** none is chosen: nobody can know which one is meant. Both stand in the list.
 - **"Suggest a change" only finds them:** there the new name may be the old one with its punctuation put right, so what is added
   as new stays new.
-- **Not in the organisers' forms** (a round's puzzles, the wizards) for now, and a space is no punctuation: "Puzzle bug" and
-  "Puzzlebug" stay two names.
+- **The organisers' forms** (a round's puzzles, the wizards) only find them too: nothing is taken there without being asked.
+- **A space is no punctuation:** "Puzzle bug" and "Puzzlebug" stay two names.
 
 ### "1st try" and Unboxed in the add form (24 December, live)
 

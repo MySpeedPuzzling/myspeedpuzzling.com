@@ -116,6 +116,8 @@ final class PuzzleAddFormType extends AbstractType
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),
                 'data-list-help' => $this->translator->trans('forms.brand_list_help'),
+                // A new brand equal to exactly one there but for its punctuation is that one. The organisers' forms only find it
+                'data-takes-same-brand' => 'true',
             ] + ($this->listsAfterPage ? [
                 'data-brand-options-url' => $this->urlGenerator->generate('add_form_brands'),
                 // A brand the browser restored into the field is shown with this while the list cannot be had

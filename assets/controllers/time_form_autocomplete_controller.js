@@ -6,7 +6,7 @@ import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut } from '../first_wrong_field.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
-import { onlySameName, searchesWithoutPunctuation } from '../tom_select_punctuation.js';
+import { onlySameName } from '../tom_select_punctuation.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -384,7 +384,7 @@ export default class extends Controller {
         // A typed name that is an existing brand selects it instead of creating a new one. Compared with
         // the plain brand `name` - never `text`, which is the option's HTML incl. the logo and "(123)",
         // where "Pussel" was found inside "Sverigepussel". An exact name wins; otherwise the only
-        // brand of that name but for its punctuation ("D.Toys" → D-Toys), then the only one whose name starts with the text
+        // brand of that name but for its punctuation ("D.Toys" → D-Toys, the add form only), then the only one whose name starts with the text
         // ("ravensbur" → Ravensburger); otherwise a new brand.
         // The server matches a typed name against every brand again (ManufacturerResolver).
         event.detail.options.create = (input) => {
@@ -464,7 +464,7 @@ export default class extends Controller {
             }
         }
 
-        if (exactMatch === null && searchesWithoutPunctuation(tom.settings.searchField)) {
+        if (exactMatch === null && this.brandTarget.dataset.takesSameBrand === 'true') {
             exactMatch = onlySameName(typed, names);
         }
 

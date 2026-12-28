@@ -30,9 +30,6 @@ export function scoreWithoutPunctuation(typed, scoreOf = (text) => this.getScore
     };
 }
 
-// Whether a picker's `searchField` has the field - a brand picker without it (the organiser forms) works as before
-export const searchesWithoutPunctuation = (searchField) => Array.isArray(searchField) && searchField.some((searched) => searched?.field === 'loose');
-
 const writings = (name) => [name, ...punctuationVariants(name)].filter((writing) => writing !== '');
 
 /**
@@ -55,7 +52,7 @@ export const installPunctuationSearch = (root = document) => {
     root.addEventListener('autocomplete:pre-connect', ({ detail }) => {
         const options = detail?.options;
 
-        if (searchesWithoutPunctuation(options?.searchField)) {
+        if (Array.isArray(options?.searchField) && options.searchField.some((searched) => searched?.field === 'loose')) {
             // Symfony UX Autocomplete brings one of its own (it takes the HTML out of an option's text): asked for each
             // text, not replaced
             const own = options.score;

@@ -50,6 +50,9 @@ Encore
     // The join link's page and the co-puzzler invite page (docs/features/online-competitions/join-link.md §3.4)
     .addStyleEntry('online_join', './assets/styles/online_join.scss')
 
+    // The dark look, a sheet that lies over app.css (docs/design-system/dark.md)
+    .addStyleEntry('dark', './assets/styles/dark.scss')
+
     // enables the Symfony UX Stimulus bridge (used in assets/bootstrap.js)
     .enableStimulusBridge('./assets/controllers.json')
 
@@ -59,7 +62,7 @@ Encore
     // sharing no split chunk with `app` - the site's pages keep exactly the script tags they had, and each of these is
     // complete in itself
     .configureSplitChunks((splitChunks) => {
-        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program'].includes(chunk.name);
+        splitChunks.chunks = (chunk) => !['live_entry', 'live_entry_native', 'display', 'analytics_studio', 'standing_embed', 'puzzled_story', 'online_program', 'dark'].includes(chunk.name);
     })
 
     // will require an extra script tag for runtime.js
@@ -88,7 +91,9 @@ Encore
     .enableIntegrityHashes(Encore.isProduction())
 
     .enablePostCssLoader((options) => {
-        options.postcssOptions = { plugins: require('./assets/build/postcss-plugins.js')() };
+        options.postcssOptions = ({ resourcePath }) => ({
+            plugins: require('./assets/build/postcss-plugins.js')({ file: resourcePath, whole: !Encore.isProduction() }),
+        });
     })
 
     // The video SDK gets a `navigator` of its own that knows no device names (assets/build/realtimekit-navigator-loader.js)

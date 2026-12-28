@@ -23,12 +23,14 @@ Ask what the place is.
 | the chosen piece of a switch | `$switch-piece` | white |
 | under somebody's logo | `$logo-ground` | white |
 | a badge on a photo; the top bar on a computer, Android's bottom bar | `$card` | white |
+| rows from edge to edge on a phone, a card on a computer | `@include row-ground` | white |
 | a bar that sticks while you scroll | the ground it lies on, mostly `$page` | white |
 | a grey tile, a chip, a row under the mouse | `$fill` | `$gray-200` |
 | locked, switched off | `$off` | `$gray-200` |
 | the empty part of a bar | `$track` | `$gray-300` |
 | a shape while loading | `$shape-bar` | `$gray-300` |
 | the short message, a small hint: stands out from the page in both looks | `$toast` | `$gray-900` |
+| under a small white word or tick: a count, a round sign | `$primary-ground`, `$success-ground` …, never an `…-ink`: that one turns light | their own |
 | the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
@@ -70,7 +72,8 @@ A part of a window has no ground or `$fill`; only what covers something that scr
 ## The guard
 
 `ColoursByJobGuardTest` reads the site's own sheet (`app.scss` and what it imports). It says the line and the name to write.
-The simple ones all at once:
+It also says no to an `…-ink` as a ground and to `rgba($line, …)` or `rgba($fill, …)`: both are see-through in the dark, and Sass
+would put the new share in the place of theirs. The simple ones all at once:
 
     node assets/build/colours-by-job.js --write
 

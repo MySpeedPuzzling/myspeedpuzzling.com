@@ -65,8 +65,8 @@ script of its own (`showRing(button)`, `hideRing(button)`; `atMost` where nobody
   typed. When the connection drops on the way nobody knows: "The connection dropped. Check if it worked."
 - A screen reader hears "Loading" once, or what `data-working-words` on the button says ("Signing in…"). With less motion the ring stands still.
 - In the apps also a button that opens a file or a page in the phone's browser, and Share, for 3 s: the app does not say when it is done.
-- **Without it:** saving a result (it says "Saving…" and how far the photos are, `submit_prevention_controller.js`), an action of a Live
-  Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
+- **Without it:** what shows by itself that it works (saving a result says "Saving…" and how far the photos are, the round switches of a
+  puzzle turn at once), an action of a Live Component, online events' pages until after 28 February, and for good the results desk, the participants sheet and the round stopwatch.
 
 ## How many
 

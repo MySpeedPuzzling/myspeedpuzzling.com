@@ -23,6 +23,8 @@ const page = (title) => `<!DOCTYPE html><html><head><title>${title}</title><styl
     <form id="code" action="/code" method="post"><input name="code"><button class="btn" data-working-words="Verifying…" data-box="0,0,358,44" data-words="150,12,58,20">Verify</button></form>
     <form id="search" action="/search" method="get"><input name="q"><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Search</button></form>
     <form id="add" action="/add" method="post" data-controller="submit-prevention"><button class="btn">Save time</button></form>
+    <form id="wish" action="/wish" method="post" data-puzzle-toggle="wish"><button class="btn">Wish</button></form>
+    <div data-controller="results-import-check"><form id="check" action="/check" method="post"><button class="btn">Check</button></form></div>
     <form id="browser" action="/browser" method="post" data-turbo="false"><button class="btn" data-box="0,0,358,44" data-words="150,12,58,20">Pay</button></form>
     <a id="file" class="btn" data-turbo="false" href="/export.csv" data-box="0,0,358,44" data-words="150,12,58,20">CSV</a>
     <a id="page" class="btn" href="/page" data-box="0,0,358,44" data-words="150,12,58,20">Page</a>
@@ -234,7 +236,7 @@ const scenarios = {
         await clock.advance(2000);
         assert.deepEqual(said(), []);
     },
-    async 'left alone: the add form, the pages of online events, a form the question waits for'() {
+    async 'left alone: the add form, what shows by itself that it works, the pages of online events, a form the question waits for'() {
         const untouched = async (id) => {
             press($(`#${id} button`));
             await clock.advance(1000);
@@ -242,6 +244,10 @@ const scenarios = {
         };
         await open({ takes: 5000 });
         await untouched('add');
+        await open({ takes: 5000 });
+        await untouched('wish');
+        await open({ takes: 5000 });
+        await untouched('check');
         await open({ takes: 5000 });
         document.body.classList.add('links-as-before');
         await untouched('comment');

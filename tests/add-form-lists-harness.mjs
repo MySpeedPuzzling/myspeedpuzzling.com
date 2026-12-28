@@ -535,7 +535,8 @@ async function sharedCodeScenario(item, form, application) {
 }
 
 // A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
-// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field)
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list)
 async function keysScenario(item, form, application) {
     const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
     const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
@@ -556,6 +557,7 @@ async function keysScenario(item, form, application) {
             }
         }
     };
+    const rowsOf = (name) => [...tom(name).dropdown_content.querySelectorAll('[data-selectable]:not(.create)')];
     const cursor = () => {
         const active = window.document.activeElement;
         return ['brand', 'puzzle'].find((name) => active === tom(name).control_input || active === tom(name).control) ?? (active.id || active.tagName);
@@ -571,10 +573,16 @@ async function keysScenario(item, form, application) {
             keys(step.choose);
             await wait(350);
             if (step.by === 'enter') { press('Enter'); } else {
-                const option = [...tom('brand').dropdown_content.querySelectorAll('[data-selectable]:not(.create)')][0];
-                option.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+                rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
             }
         }
+        if (step.scanBrands) {
+            // A scan that found several brands (`touch`: on a phone)
+            globalThis.matchMedia = () => ({ matches: item.touch === true, addEventListener() {}, removeEventListener() {} });
+            application.getControllerForElementAndIdentifier(form.querySelector('[data-controller="time-form-autocomplete"]'), 'time-form-autocomplete')
+                ._handleMultipleBrandsFound(step.scanBrands, '4005556000000');
+        }
+        if (step.tapRow) { rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
         if (step.into) { tom(step.into).focus(); await wait(20); }
         if (step.keys) { keys(step.keys); }
         if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
@@ -605,6 +613,7 @@ async function keysScenario(item, form, application) {
         });
     }
 
+    delete globalThis.matchMedia;
     application.stop();
     if (clock.errors.length > 0) { throw clock.errors[0]; }
     return facts;

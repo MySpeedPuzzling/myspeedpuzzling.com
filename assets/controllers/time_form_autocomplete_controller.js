@@ -5,6 +5,7 @@ import { showListHelp } from '../tom_select_list_help.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
 import { scrollBehavior } from '../reduced_motion.js';
 import { focusWithListShut } from '../first_wrong_field.js';
+import { isTouchFirst } from '../datepicker_locale.js';
 import { checkTypedBarcode, typedDigits } from '../typed_barcode.js';
 
 // Brand and puzzle show an option's `text` as HTML (`options_as_html`): whatever a player typed is escaped first
@@ -90,6 +91,8 @@ export default class extends Controller {
     _puzzleWait = null;
     // The brand being set right now was typed by the player (Enter, Tab or leaving the field), not set by a script
     _brandTyped = false;
+    // A scan that found several brands put the cursor into Brand, the player has not typed or tapped there since
+    _cursorPutInBrand = false;
 
     // The add form fetches its brand list after the page has drawn (`data-brand-options-url` on the brand input,
     // AddFormBrandsController) - the page itself carries only the brand it opens with. Every other form embeds the
@@ -210,7 +213,11 @@ export default class extends Controller {
 
         // On the wrapper, before Tom Select's own listener on the input inside it
         if (event.target === this.brandTarget) {
+            const own = () => { this._cursorPutInBrand = false; };
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._takeTypedBrandOnTab(key), true);
+            event.detail?.tomSelect?.wrapper.addEventListener('keydown', own, true);
+            event.detail?.tomSelect?.control.addEventListener('pointerdown', own, true);
+            event.detail?.tomSelect?.on('blur', own);
         } else if (event.target === this.puzzleTarget) {
             event.detail?.tomSelect?.wrapper.addEventListener('keydown', (key) => this._holdEnter(key), true);
         }
@@ -757,13 +764,14 @@ export default class extends Controller {
     /**
      * A brand was chosen with the cursor in Brand: it goes on to Puzzle at once, or the puzzle's name typed next would
      * land in Brand and become a new brand. Once Tom Select is done with the brand, but in the same tap - a phone keeps
-     * its keyboard. Not for a brand set by a scan or by leaving the field: the cursor is somewhere else then.
+     * its keyboard. Not for a brand set by a scan or by leaving the field: the cursor is somewhere else then. On a phone
+     * also not for one of the several brands a scan found: no keyboard is open there, and none may open unasked.
      */
     _moveOnToPuzzle() {
         queueMicrotask(() => {
             const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
 
-            if (!puzzleTom || !this._cursorIn(this.brandTarget)) {
+            if (!puzzleTom || !this._cursorIn(this.brandTarget) || (this._cursorPutInBrand && isTouchFirst())) {
                 return;
             }
 
@@ -1823,6 +1831,7 @@ export default class extends Controller {
         });
 
         // Open dropdown with only matching options
+        this._cursorPutInBrand = tomSelect === this.brandTarget.tomselect;
         tomSelect.focus();
         tomSelect.refreshOptions(true);
 

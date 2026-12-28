@@ -929,6 +929,40 @@ final class AddFormListsScriptTest extends TestCase
         self::assertSame(self::PUZZLE, $steps[5]['puzzleValue']);
     }
 
+    /**
+     * A request that never ends: Enter stays without effect, the name is added by leaving the field or by the row
+     */
+    public function testWithoutAnyAnswerTheNameIsStillAddedByLeavingTheField(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 11000], ['press' => 'Enter', 'wait' => 400], ['tap' => 'time', 'wait' => 400]], ['puzzleAnswers' => [['hang' => true]]]);
+
+        self::assertSame(['flower', ''], [$steps[2]['puzzleText'], $steps[2]['puzzleValue']]);
+        self::assertSame(['time', 'Ravensburger', 'flower', true], [$steps[3]['cursor'], $steps[3]['brand'], $steps[3]['puzzleValue'], $steps[3]['newPuzzleShown']]);
+    }
+
+    /**
+     * A scan that found several brands opens Brand's list itself. On a phone no keyboard is open then, so the cursor stays;
+     * with a mouse it goes on to Puzzle as after any other brand
+     */
+    #[DataProvider('provideDevices')]
+    public function testOneOfSeveralScannedBrands(bool $touch, string $cursor, bool $open): void
+    {
+        $steps = $this->typed([['scanBrands' => [['id' => self::RAVENSBURGER, 'name' => 'Ravensburger'], ['id' => '018d0001-0000-0000-0000-000000000008', 'name' => 'Scanned Two']], 'wait' => 400], ['tapRow' => true, 'wait' => 400], ['wait' => 3500]], ['touch' => $touch, 'puzzleDelayMs' => 3000]);
+
+        self::assertSame(['brand', true], [$steps[0]['cursor'], $steps[0]['brandOpen']]);
+        self::assertSame([$cursor, 'Ravensburger'], [$steps[1]['cursor'], $steps[1]['brand']]);
+        self::assertSame([$cursor, $open], [$steps[2]['cursor'], $steps[2]['puzzleOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string, bool}>
+     */
+    public static function provideDevices(): iterable
+    {
+        yield 'a phone' => [true, 'brand', false];
+        yield 'a computer' => [false, 'puzzle', true];
+    }
+
     public function testEnterInTheEmptyPuzzleSendsNothingWhileTheListIsOnItsWay(): void
     {
         $steps = $this->typed([['choose' => 'Rav'], ['press' => 'Escape'], ['press' => 'Enter']], ['puzzleDelayMs' => 3000]);

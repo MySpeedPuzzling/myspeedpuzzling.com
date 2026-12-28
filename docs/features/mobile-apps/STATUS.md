@@ -1202,7 +1202,7 @@ autofill with the Play-signed app, the full-screen scanner reading a real barcod
 first catch - `ChunkLoadError` (WEB-HJ/HK/HM) was Google Play's pre-launch robot leaving pages mid-load, not a deploy: the
 beacon is quiet while a page is left or hidden and logs chunk loads at info (native-chrome.md "JS error beacon");
 R2-9 system photo picker (touches the add form), R2-7 page transitions, R3-5 end-to-end shell tests, R3-7 TestFlight
-job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection,
+job's silent Xcode fallback, R3-10 path configuration refresh on foreground, R4-2 brand focus on a slow connection (done 2026-12-28),
 R4-18/R4-23, R1-10 stopwatch wake lock on iOS, R1-11 app-icon badge.
 
 ## Stream: native-you-page (2026-12-05, branch `native-you-page`)

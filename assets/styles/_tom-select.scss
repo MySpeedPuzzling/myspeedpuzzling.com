@@ -456,16 +456,22 @@
 }
 
 // "… could not be loaded. Try again" (`assets/tom_select_list_failed.js`): at the top of the open list, else under the field.
-// The one under the field keeps its room while the list is open or asked for again, so nothing below moves; only see-through,
-// never hidden: Tab out of the open list goes to its button
+// Asked for again, both keep their height: nothing below moves, neither a field nor "Add as a new …" in the list. The one
+// under the field keeps its room while the list is open too; only see-through, never hidden: Tab out of the open list goes
+// to its button
 .ts-list-failed {
     min-height: 44px;
 }
 .ts-dropdown > .ts-list-failed {
     padding: 0.25rem 0.75rem;
+
+    // It says "Loading" itself
+    ~ .ts-dropdown-content > .spinner {
+        display: none;
+    }
 }
-// The same space over the words on one line and on two
-.ts-wrapper ~ .ts-list-failed {
+// The same space over the words on one line and on two, and "Loading" stands where the sentence stood
+.field-question.ts-list-failed {
     align-items: baseline;
 
     > span {

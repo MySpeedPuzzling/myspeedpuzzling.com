@@ -86,6 +86,13 @@ function freshWindow() {
     window.visualViewport = Object.assign(new window.EventTarget(), { width: 390, height: 700, scale: 1 });
     installVirtualClock(clock, [window]);
 
+    // jsdom measures nothing. The failed list's line: its words over "Try again" are two lines, "Loading" is one
+    Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', { configurable: true, get() {
+        const shut = this.closest('.ts-dropdown') && !this.closest('.dropdown-active');
+
+        return this.classList.contains('ts-list-failed') && !shut ? Math.max(this.querySelector('button') ? 84 : 44, parseFloat(this.style.minHeight) || 0) : 0;
+    } });
+
     for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
         Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
     }
@@ -630,6 +637,7 @@ async function keysScenario(item, form, application) {
             suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
             failed: form.querySelector('[data-testid="list-failed"]')?.textContent ?? null,
             failedInList: tom('puzzle').isOpen ? (tom('puzzle').dropdown.querySelector('.ts-list-failed')?.textContent ?? null) : null,
+            failedHeights: [form.querySelector('[data-testid="list-failed"]'), tom('puzzle').dropdown.querySelector('.ts-list-failed')].map((box) => box?.offsetHeight ?? 0),
             failedLines: form.querySelectorAll('.ts-list-failed').length,
         });
     }

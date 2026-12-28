@@ -950,7 +950,8 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertSame([null, 0], [$steps[1]['failed'], $steps[1]['failedLines']], 'still loading');
         self::assertSame(['Not loaded.Again', ['+flower'], 2], [$steps[2]['failedInList'], $steps[2]['rows'], $steps[2]['failedLines']]);
-        self::assertSame(['puzzle', 'flower', true, null], [$steps[3]['cursor'], $steps[3]['puzzleText'], $steps[3]['loading'], $steps[3]['failedInList']], 'the list has its own loading sign');
+        self::assertSame(['puzzle', 'flower', true, 'Loading', ['+flower']], [$steps[3]['cursor'], $steps[3]['puzzleText'], $steps[3]['loading'], $steps[3]['failedInList'], $steps[3]['rows']]);
+        self::assertSame([[84, 84], [84, 84]], [$steps[2]['failedHeights'], $steps[3]['failedHeights']], '"Add as new" does not move up under the finger');
         self::assertSame(['puzzle', 'flower', ['Flower Shop', '+flower'], 0, 2], [$steps[4]['cursor'], $steps[4]['puzzleText'], $steps[4]['rows'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
     }
 
@@ -963,7 +964,7 @@ final class AddFormListsScriptTest extends TestCase
         $steps = $this->typed([['viewport' => 700], ['choose' => 'Rav'], ['keys' => 'flower shop'], ['tap' => 'time', 'wait' => 1500], ['again' => 'field', 'wait' => 400], ['wait' => 1500]], ['touch' => $touch, 'puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
 
         self::assertSame(['time', 'flower shop', 'Not loaded.Again'], [$steps[3]['cursor'], $steps[3]['puzzleValue'], $steps[3]['failed']]);
-        self::assertSame([$cursor, 'Loading', 1, 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+        self::assertSame([$cursor, 'Loading', [84, $touch ? 0 : 84], 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedHeights'], $steps[4]['puzzleFetches']]);
         // A chosen puzzle takes the cursor out of the picker, as after any choice
         self::assertSame([$touch ? 'time' : 'BODY', self::PUZZLE, 0, 2], [$steps[5]['cursor'], $steps[5]['puzzleValue'], $steps[5]['failedLines'], $steps[5]['puzzleFetches']]);
     }

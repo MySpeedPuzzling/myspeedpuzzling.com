@@ -33,6 +33,7 @@ const line = (words, again, busy) => {
     return box;
 };
 
+const inTheList = (tomSelect) => tomSelect.dropdown.querySelector('.ts-list-failed');
 const underTheField = (tomSelect) => Array.from(tomSelect.wrapper.parentElement?.children ?? [])
     .find((element) => element.classList.contains('ts-list-failed'));
 
@@ -41,13 +42,13 @@ export const hideListFailed = (tomSelect) => {
         return;
     }
 
-    tomSelect.dropdown.querySelector('.ts-list-failed')?.remove();
+    inTheList(tomSelect)?.remove();
     underTheField(tomSelect)?.remove();
 };
 
 /**
- * `busy`: asked for again, no answer yet - the line under the field says "Loading" and keeps its height, the list has its
- * own sign
+ * `busy`: asked for again, no answer yet - both lines say "Loading" and keep their height: in the list "Add as a new …" would
+ * else move up under the finger that has just tapped "Try again"
  */
 export const showListFailed = (tomSelect, again, busy = false) => {
     const words = tomSelect?.input.dataset;
@@ -61,24 +62,22 @@ export const showListFailed = (tomSelect, again, busy = false) => {
         return;
     }
 
-    const height = busy ? underTheField(tomSelect)?.offsetHeight ?? 0 : 0;
+    const before = [underTheField(tomSelect), inTheList(tomSelect)].map((box) => box?.offsetHeight ?? 0);
     hideListFailed(tomSelect);
 
     const underField = line(words, again, busy);
+    const inList = line(words, again, busy);
 
-    if (height > 0) {
-        underField.style.minHeight = `${height}px`;
+    if (busy) {
+        // 0 = was not in sight (the list was shut)
+        [underField, inList].forEach((box, i) => { box.style.minHeight = before[i] > 0 ? `${before[i]}px` : ''; });
     }
 
     underField.dataset.testid = 'list-failed';
     underField.setAttribute('role', busy ? 'status' : 'alert');
 
-    if (!busy) {
-        const inList = line(words, again, false);
-        inList.setAttribute('aria-hidden', 'true');
-        inList.querySelector('button').tabIndex = -1;
-        tomSelect.dropdown.prepend(inList);
-    }
-
+    inList.setAttribute('aria-hidden', 'true');
+    inList.querySelector('button')?.setAttribute('tabindex', '-1');
+    tomSelect.dropdown.prepend(inList);
     tomSelect.wrapper.after(underField);
 };

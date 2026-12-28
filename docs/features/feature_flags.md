@@ -765,6 +765,18 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `ONLINE_TIMELAPSE=1` on lily. Without the consumer the videos wait in the queue and the panel says "being made".
 - **Remove when:** the time-lapse has run at a real event without trouble - then drop the switch, keep the code.
 
+## The measuring page of the puzzlers' call (`ONLINE_CALL_MEASUREMENT`)
+
+- **Owner:** Jan (online venue, the call while puzzling).
+- **Feature:** `/admin/call` (the filming phone) and `/admin/call/pictures` (a computer of ours that sends made-up moving
+  pictures): how many pictures of others a phone can receive while it films, takes its regular pictures, records the
+  time-lapse and looks for raised hands. Our own tool, linked from nowhere, English only.
+- **Flag:** env var `ONLINE_CALL_MEASUREMENT` (`.env` `0`), read in one place: `CallMeasurementSettings::isOn()` = the
+  switch **and** live video configured.
+- **Default:** **OFF** everywhere. Meant for the sandbox during a walk; a run connects 11 people, billed by the minute.
+- **Off means:** every address of it answers 404, for admins too. Nothing else changes.
+- **Remove when:** the limits of the call are settled and measured - then the switch, the pages and `CallMeasurement*` go.
+
 ## The apps are public (`APP_PUBLIC_SINCE_IOS`, `APP_PUBLIC_SINCE_ANDROID`)
 
 **Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).

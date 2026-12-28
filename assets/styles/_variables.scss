@@ -29,6 +29,9 @@ $gray-800:              #373f50 !default;
 $gray-900:              #2b3445 !default;
 $black:                 #000 !default;
 
+// The names to use in a rule, by what a colour is for: $card, $ink, $line …
+@import 'colours';
+
 // Brand colors
 $primary:               #fe696a !default;
 // Our own icons (_own-icons.scss): the red of an icon that is on - the coral is too light for thin white lines - and the

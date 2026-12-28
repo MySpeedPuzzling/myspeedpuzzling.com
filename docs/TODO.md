@@ -602,6 +602,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Dark theme (tester idea, Jan 2026-12-12; in the apps from 1.4.0, Jan 2026-12-27)
 
 - [ ] A dark theme on purpose, web + both apps, following the system setting (`prefers-color-scheme`; Android "Dark theme", iOS Appearance). Some iPhone players already get an accidental one through Smart Invert / high contrast. Plan per platform: the shells' bars and the Android drawer, the site's `--cz-*` colours and white cards with shadows, charts, puzzle pictures and the e-mail PNGs. Design first, then decide whether it needs a manual switch
+- [ ] After the colours got their names by job (`docs/design-system/colours-by-job.md`): the places in `tests/colours-left-for-a-person.json`,
+  and what reads a grey while the page runs (`var(--cz-gray-…)`, `var(--cz-white)` in styles and templates)
 
 ## Apps - memory, idle cost and the live stream (`docs/features/mobile-apps/performance.md`, 2026-12-12)
 

@@ -29,8 +29,8 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-puzzle-row")
         dismissMenu()
 
-        let picture = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
-        picture.press(forDuration: 1.2)
+        let picture = app.webViews.images.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
+        middle(of: picture).press(forDuration: 1.2)
         XCTAssertTrue(menuShown(), "menu on the puzzle's picture")
         shot("ios-puzzle-picture")
         dismissMenu()
@@ -42,8 +42,8 @@ final class LinkMenuWalkTests: XCTestCase {
         sleep(1)
 
         // A scroll that starts on a link: no menu, the page scrolls
-        let twins = link("Twins Puzzle")
-        twins.press(forDuration: 0.1, thenDragTo: app.tabBars.firstMatch)
+        let another = link("Puzzle 2")
+        another.press(forDuration: 0.1, thenDragTo: app.tabBars.firstMatch)
         XCTAssertFalse(menuShown(), "no menu on a scroll")
         app.swipeDown()
         sleep(1)
@@ -87,9 +87,9 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-open-player")
     }
 
-    /// A popular row of the puzzle list adds its own actions (`data-native-link-menu-actions`): Add solving and Start
-    /// solving between Open and Copy Link - on its name and on the rest of the row (the name's link is stretched over
-    /// it); Start solving opens the stopwatch. `MSP_WALK_PUZZLE`: a row's name on another server than the fixtures'
+    /// A popular row of the puzzle list adds its own actions (`data-native-link-menu-actions`): Add a time and
+    /// Stopwatch between Open and Copy Link - on its name and on the rest of the row (the name's link is stretched over
+    /// it); Stopwatch opens it. `MSP_WALK_PUZZLE`: a row's name on another server than the fixtures'
     func testAPopularRowOffersItsActions() throws {
         app.tabBars.buttons["Puzzles"].tap()
         let title = link(environment["MSP_WALK_PUZZLE"] ?? "Puzzle 1")
@@ -101,7 +101,7 @@ final class LinkMenuWalkTests: XCTestCase {
 
         title.press(forDuration: 1.2)
         XCTAssertTrue(menuShown(), "menu on the row's name")
-        for item in ["Open", "Add solving", "Start solving", "Copy Link", "Share…"] {
+        for item in ["Open", "Add a time", "Stopwatch", "Copy Link", "Share…"] {
             XCTAssertTrue(app.buttons[item].exists, item)
         }
         shot("ios-popular-row-actions")
@@ -110,12 +110,12 @@ final class LinkMenuWalkTests: XCTestCase {
         // The row's figures under the name: the stretched link, the same menu
         title.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 3.2)).press(forDuration: 1.2)
         XCTAssertTrue(menuShown(), "menu on the row's figures")
-        XCTAssertTrue(app.buttons["Start solving"].exists)
+        XCTAssertTrue(app.buttons["Stopwatch"].exists)
         shot("ios-popular-row-figures")
-        app.buttons["Start solving"].tap()
-        // A member gets the stopwatch, a guest the sign-in sheet - where the ⋯ menu's Start solving goes
+        app.buttons["Stopwatch"].tap()
+        // A member gets the stopwatch, a guest the sign-in sheet - where the ⋯ menu's Stopwatch goes
         let next = app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Start", "Sign in"])).firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 30), "Start solving opened its page")
+        XCTAssertTrue(next.waitForExistence(timeout: 30), "Stopwatch opened its page")
         sleep(1)
         shot("ios-popular-row-stopwatch")
     }
@@ -136,13 +136,13 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-button-no-menu")
     }
 
-    /// A picture inside a link takes no touch of its own (`_native-app.scss`): a tap on it still opens the link
+    /// A row's picture takes no touch of its own: the name's link is stretched over it, a tap there opens the puzzle
     func testATapOnAPictureInsideALinkOpensIt() throws {
         app.tabBars.buttons["Puzzles"].tap()
-        let picture = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
+        let picture = app.webViews.images.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 30))
         sleep(2)
-        picture.tap()
+        middle(of: picture).tap()
         XCTAssertTrue(link("Admin User").waitForExistence(timeout: 30), "the puzzle page opened")
     }
 
@@ -160,7 +160,8 @@ final class LinkMenuWalkTests: XCTestCase {
             XCTAssertTrue(app.navigationBars.buttons["Sign in"].firstMatch.waitForExistence(timeout: 30), "signed out")
         }
         app.tabBars.buttons["Community"].tap()
-        let events = app.webViews.links.containing(NSPredicate(format: "label BEGINSWITH %@", "See events")).firstMatch
+        // Shown once the nightly job has counted a coming event (myspeedpuzzling:recalculate-community-stats)
+        let events = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'upcoming event'")).firstMatch
         XCTAssertTrue(events.waitForExistence(timeout: 30))
         sleep(1)
         events.tap()
@@ -231,6 +232,11 @@ final class LinkMenuWalkTests: XCTestCase {
 
     private func link(_ label: String) -> XCUIElement {
         app.webViews.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Where a finger lands: what lies over the element gets the touch
+    private func middle(of element: XCUIElement) -> XCUICoordinate {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
 
     private func menuShown() -> Bool {

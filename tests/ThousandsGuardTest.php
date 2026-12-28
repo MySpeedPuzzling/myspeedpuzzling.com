@@ -35,6 +35,7 @@ final class ThousandsGuardTest extends TestCase
         'puzzled/slides/_speed.html.twig' => [2, 'Puzzled 2026: waits for a decision'],
         'result_page/month.html.twig' => [1, 'a place in words ("3rd")'],
         'round_results/_official_row.html.twig' => [1, 'a place in words ("3rd")'],
+        'skill_tier/_card_frame.html.twig' => [1, 'a value with decimals'],
     ];
 
     /** @var array<string, int> template => how many at most: the search, not moved yet */

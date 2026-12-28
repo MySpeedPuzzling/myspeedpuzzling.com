@@ -250,10 +250,10 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertSame('/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE . '#how-fast', $tier->attr('href'));
         self::assertSame('/en/skill-tier/card/' . PlayerFixture::PLAYER_WITH_STRIPE, $tier->attr('data-standing-card'));
         self::assertCount(1, $crawler->filter('template#standing-card-waiting'));
-        self::assertCount(0, $tier->filter('[data-testid="standing-way"]'), 'The way to the next tier is one\'s own');
+        self::assertCount(0, $tier->filter('[data-testid="tier-way"]'), 'The way to the next tier is one\'s own');
 
         // One's own: how far the next one is
-        $way = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser)->filter('[data-testid="standing-tier"] [data-testid="standing-way"]');
+        $way = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser)->filter('[data-testid="standing-tier"] [data-testid="tier-way"]');
         self::assertSame('26% of the way to Master', trim($way->filter('.visually-hidden')->last()->text()));
         self::assertCount(1, $way->filter('.progress-line'));
 
@@ -323,7 +323,7 @@ final class PlayerHeaderTest extends WebTestCase
             $own = $this->page($player, $profile . $player, $browser)->filter('a[data-testid="standing-tier"][data-standing-card]');
             self::assertSame($counting, trim($own->filter('.player-standing-under')->text()));
             self::assertCount(1, $own->filter('.player-standing-words .player-standing-arrow'));
-            self::assertCount(1, $own->filter('[data-testid="standing-way"] .progress-line'));
+            self::assertCount(1, $own->filter('[data-testid="tier-way"] .progress-line'));
         }
 
         // Without a result the statistics page has no such part: to what a tier is, as before

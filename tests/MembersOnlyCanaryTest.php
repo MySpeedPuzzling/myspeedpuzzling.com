@@ -391,7 +391,7 @@ final class MembersOnlyCanaryTest extends WebTestCase
         $browser = self::createClient();
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
-             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, NOW())",
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, " . TestClock::SQL_NOW . ')',
             ['id' => PlayerFixture::PLAYER_REGULAR],
         );
         $read = static function (null|string $viewer) use ($browser): string {

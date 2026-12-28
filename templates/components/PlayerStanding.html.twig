@@ -33,7 +33,7 @@
 {# How far the next tier is: the bar ends at its sign, so nobody takes it for the share beside it #}
 {% macro way(way) %}
     {%- from 'puzzle_intelligence/_macros.html.twig' import skill_icon -%}
-    <span class="player-standing-way" data-testid="standing-way">
+    <span class="player-standing-way" data-testid="tier-way">
         {{ include('_progress.html.twig', {percent: way.percent, you: true, small: true}, with_context = false) }}
         {%- if way.next|default(null) -%}
             {{ skill_icon(way.next, 14) }}

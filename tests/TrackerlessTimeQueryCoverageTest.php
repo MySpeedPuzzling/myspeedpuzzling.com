@@ -140,6 +140,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPiecesHub.php' => self::COUNTS,
         'Query/GetPlayerActivityCalendar.php' => self::OWN,
         'Query/GetPlayerBaselineProgress.php' => self::SOLO_NEEDS_UNFLAGGED,
+        'Query/GetSkillTierProgress.php' => self::SOLO_NEEDS_UNFLAGGED . ' "6 of 10 puzzles": the player\'s own solo results (`player_id = :playerId`), and per puzzle its first tries - counted without a player condition on purpose, exactly like the batch (PlayerSkillCalculator::preloadPuzzleData(), computeEntriesFromDb()) and GetPlayerBaselineProgress::solveProgress(), so the number never says something else than the tier.',
         'Query/GetPlayerBestSoloTimes.php' => self::SOLO,
         'Query/GetPlayerChartData.php' => self::OWN,
         'Query/GetPlayerDuplicateCases.php' => self::OWN,

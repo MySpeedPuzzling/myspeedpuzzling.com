@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use FilesystemIterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RegexIterator;
+use SplFileInfo;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -59,6 +64,30 @@ final class ColoursByJobGuardTest extends TestCase
 
         self::assertSame([], $problems, "\n" . implode("\n", $problems) . "\n\n"
             . 'Which name is for what: docs/design-system/colours-by-job.md. All the simple ones at once: node assets/build/colours-by-job.js --write');
+    }
+
+    public function testNoTrapsOfTheDarkLook(): void
+    {
+        $traps = [
+            '/(?:background(?:-color)?|bg|ground)\s*:\s*(?:#\{)?\$(?:primary|success|info|warning|danger)-ink\b/' => 'an ink turns light in the dark: a ground under white words is $primary-ground, $success-ground …',
+            '/rgba\(\s*\$(?:line|line-pale|fill|fill-old|button)\s*,/' => 'this colour is see-through in the dark, Sass would replace its share',
+        ];
+        $problems = [];
+        $files = new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(self::ROOT . '/assets/styles', FilesystemIterator::SKIP_DOTS)), '/\.scss$/');
+
+        foreach ($files as $file) {
+            self::assertInstanceOf(SplFileInfo::class, $file);
+
+            foreach (explode("\n", (string) file_get_contents($file->getPathname())) as $index => $line) {
+                foreach ($traps as $pattern => $why) {
+                    if (preg_match($pattern, $line) === 1) {
+                        $problems[] = $file->getFilename() . ':' . ($index + 1) . ' ' . trim($line) . ' - ' . $why;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], $problems, implode("\n", $problems));
     }
 
     #[DataProvider('places')]

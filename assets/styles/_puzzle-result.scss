@@ -224,7 +224,7 @@ a.pr-team-link {
     margin: 0 calc(-1 * var(--pr-side));
     padding: var(--pr-top) var(--pr-side) .75rem;
     border-radius: inherit;
-    background: $white;
+    background: $raised;
 }
 
 .pr-name-line {
@@ -238,7 +238,7 @@ a.pr-team-link {
     margin: -48px calc(-1 * var(--pr-side)) 0;
     padding: 0 calc(var(--pr-corner) + var(--pr-side) + .5rem) 0 var(--pr-side);
     border-bottom: 1px solid $gray-300;
-    background: $white;
+    background: $raised;
 
     span {
         overflow: hidden;
@@ -835,7 +835,7 @@ a.pr-team-link {
         margin: 0;
         padding: 0 1.125rem 0 1rem;
         border: 1px solid $edge;
-        background: $white;
+        background: $button;
         color: $gray-900;
         font-size: .9375rem;
         font-weight: $font-weight-medium;

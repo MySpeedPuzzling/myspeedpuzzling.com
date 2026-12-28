@@ -26,7 +26,7 @@
         content: "";
         position: absolute;
         inset: 4.375rem 0 0;
-        background: linear-gradient(to bottom, rgba($white, 0) 0%, rgba($white, .72) 34%, rgba($white, .84) 62%, $white 100%);
+        background: linear-gradient(to bottom, rgba($page, 0) 0%, rgba($page, .72) 34%, rgba($page, .84) 62%, $page 100%);
     }
 
     .cover-wall-tilt {
@@ -233,7 +233,7 @@
     margin: 0 auto .375rem;
     padding: .5rem .9375rem .5rem .625rem;
     border-radius: 999px;
-    background: $white;
+    background: $raised;
     box-shadow: $shadow-pill;
     font-size: .8125rem;
     line-height: 1.3;
@@ -319,8 +319,8 @@
         inset: 0;
         // The covers run on behind the message, faintly (Jan 2026-12-07: "go further behind the text"); the text column
         // ends about 60 px left of the middle at every desktop width, the covers come up to full strength past it
-        background: linear-gradient(90deg, rgba($white, .96) 0%, rgba($white, .88) calc(50% - 46rem), rgba($white, .82) calc(50% - 4rem), rgba($white, 0) calc(50% + 10rem)),
-            linear-gradient(180deg, rgba($white, 0) 62%, $white 100%);
+        background: linear-gradient(90deg, rgba($page, .96) 0%, rgba($page, .88) calc(50% - 46rem), rgba($page, .82) calc(50% - 4rem), rgba($page, 0) calc(50% + 10rem)),
+            linear-gradient(180deg, rgba($page, 0) 62%, $page 100%);
     }
 
     // Five rows (the first one again at the bottom, homepage.html.twig) turned around the hero's middle: the rows

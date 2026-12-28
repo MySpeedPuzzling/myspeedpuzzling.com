@@ -229,7 +229,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
         z-index: $zindex-sticky - 10;
         margin-bottom: 1rem;
         padding-top: $slim-air + $slim-tuck;
-        background: $white;
+        background: $page;
 
         // A hidden private profile has no tabs, whose line would end the row
         &:not(:has(.player-head-tabs)) {
@@ -302,7 +302,7 @@ $slim-tuck: 1px;  // the row reaches this far under the site's header, so a roun
             right: 0;
             left: 0;
             border-bottom: 1px solid $gray-300;
-            background: $white;
+            background: $page;
             box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
         }
 

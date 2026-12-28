@@ -26,6 +26,7 @@ $times-picture: 52px;
 
 .times-list {
     @include white-card;
+    @include row-ground;
     @include list-edge-room($list-edge-room);
     container: times times-one-line / inline-size;
     // Not `hidden`: the head could not stand under the menu then

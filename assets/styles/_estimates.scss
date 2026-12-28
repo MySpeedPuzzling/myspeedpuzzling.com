@@ -11,6 +11,8 @@ $est-ref: $accent;
 $est-grid: $gray-300;
 $est-mint: $success;
 $est-mint-text: $success-ink;
+// Somebody without a picture: ground and word
+$est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (#fff1d6, #8a5a00)) !default;
 
 // --- Tier chip ----------------------------------------------------------------------------------------------------------
 
@@ -403,10 +405,10 @@ $est-mint-text: $success-ink;
     object-fit: cover;
     line-height: 1;
 
-    &--c0 { background: #e4e6fb; color: #3a3f9e; }
-    &--c1 { background: #fde6ea; color: #a12a45; }
-    &--c2 { background: $success-tint; color: #1d6b4f; }
-    &--c3 { background: #fff1d6; color: #8a5a00; }
+    @each $ground, $word in $est-faces {
+        &--c#{index($est-faces, ($ground, $word)) - 1} { background: $ground; color: $word; }
+    }
+
     &--guest { background: $gray-200; color: $est-muted; border-style: dashed; border-color: $edge; }
     &--masked { background: $gray-200; color: $est-muted; }
     &--self { background: rgba($primary, .1); color: $primary; }
@@ -634,7 +636,7 @@ $est-mint-text: $success-ink;
 
 .lu-people {
     // What stays behind the button at the bottom: the sheet's white on the web, the page's own in the apps
-    --lu-surface: #{$white};
+    --lu-surface: #{$raised};
 
     &__back {
         display: inline-flex;
@@ -711,7 +713,7 @@ $est-mint-text: $success-ink;
 }
 
 .lu-chooser--page .lu-people {
-    --lu-surface: var(--#{$prefix}body-bg, #{$white});
+    --lu-surface: var(--#{$prefix}body-bg, #{$page});
 }
 
 // The web's line-up sheet: Bootstrap's bottom sheet below 576 px (.est-sheet), a popover anchored to its trigger above
@@ -762,7 +764,7 @@ $est-mint-text: $success-ink;
         height: 13px;
         border-radius: 50%;
         background: $est-ink;
-        color: $white;
+        color: $card;
         font-size: 9px;
         font-weight: 700;
         line-height: 13px;

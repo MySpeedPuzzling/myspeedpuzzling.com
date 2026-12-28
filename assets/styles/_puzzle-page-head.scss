@@ -311,7 +311,7 @@ $puzzle-head-gap: .75rem;
     transition: transform .1s;
 
     .is-on > & {
-        background: $white;
+        background: $page;
         box-shadow: $shadow-chosen;
     }
 }

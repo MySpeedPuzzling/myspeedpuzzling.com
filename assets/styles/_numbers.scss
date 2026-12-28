@@ -10,9 +10,9 @@ $numbers-down:  #a8393b;
     container-type: inline-size;
     overflow: hidden;
     border-radius: $card-border-radius;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-card;
-    color: $gray-900;
+    color: $ink;
 }
 
 // The lines are the gaps, so any number of cells has them
@@ -20,7 +20,7 @@ $numbers-down:  #a8393b;
     display: grid;
     gap: 1px;
     margin: 0;
-    background: $gray-300;
+    background: $track;
 
     > div {
         // For a link that lies over the whole number
@@ -30,7 +30,7 @@ $numbers-down:  #a8393b;
         gap: 1px;
         min-width: 0;
         padding: .5rem .4rem .5rem .75rem;
-        background: $white;
+        background: $card;
     }
 
     // Side by side the numbers stand on one line, also when one label needs two: label, number, note and change share rows

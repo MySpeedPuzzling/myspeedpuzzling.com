@@ -544,7 +544,7 @@
 // Before the page's script runs the "All countries" link opens it through :target
 .ev-sheet:target:not(.is-scripted) {
     display: block;
-    background: rgba($gray-900, $window-dim);
+    background: rgba($dim, $window-dim);
     opacity: 1;
 
     .modal-dialog {

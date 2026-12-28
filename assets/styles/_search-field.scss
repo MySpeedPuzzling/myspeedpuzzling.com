@@ -28,7 +28,7 @@
     padding-right: 44px;
     padding-left: 2.375rem;
     border-radius: 12px;
-    background-color: $white;
+    background-color: $field;
     font-size: 1rem;
 
     // An empty field has no ×: its words may use that room
@@ -60,7 +60,7 @@
     border: 0;
     border-radius: $border-radius;
     background: none;
-    color: $gray-600;
+    color: $quiet;
     font-size: .875rem;
 
     // It needs the script
@@ -69,7 +69,7 @@
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -103,7 +103,7 @@
     border: 0;
     border-radius: 12px;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.25rem;
     line-height: 1;
 

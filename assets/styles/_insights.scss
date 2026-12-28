@@ -10,12 +10,12 @@ $ins-ref-soft: #eceefb;
 $ins-faster: #13a07a;
 $ins-slower: #d4602a;
 $ins-neutral: $gray-500;
-$ins-ink: $gray-900;
-$ins-ink-2: $gray-700;
+$ins-ink: $ink;
+$ins-ink-2: $text;
 $ins-muted: $text-soft;
-$ins-line: $gray-300;
-$ins-grid: $gray-300;
-$ins-surface-2: $gray-200;
+$ins-line: $line;
+$ins-grid: $line;
+$ins-surface-2: $fill;
 $ins-primary-soft: $primary-tint;
 $ins-primary-ink: $primary-ink;
 
@@ -661,7 +661,7 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
         width: 12px;
         height: 12px;
         margin-left: -6px;
-        border: 2px solid $white;
+        border: 2px solid $behind;
         border-radius: 50%;
         background: currentColor;
     }
@@ -694,12 +694,12 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 130px;
 
     &--strength {
         background: rgba($ins-faster, .16);
-        color: darken($ins-faster, 6%);
+        color: word-darken($ins-faster, 6%);
     }
 
     &--weak_spot {
         background: rgba($ins-slower, .16);
-        color: darken($ins-slower, 8%);
+        color: word-darken($ins-slower, 8%);
     }
 
     &--about_usual,

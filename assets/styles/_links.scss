@@ -16,7 +16,7 @@ $links-now: 'body:not(.links-as-before)';
 // Names stay dark and without a line, in a list and in a sentence: everybody with a card (Twig player_card()), and with
 // `name-link` a person without one or a puzzle in a row
 :where(#{$links-now}) a:where([data-player-card], .name-link) {
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
 
     &:hover {
@@ -32,5 +32,5 @@ $links-now: 'body:not(.links-as-before)';
 
 .links-as-before {
     --#{$prefix}link-color: #{$primary};
-    --#{$prefix}link-hover-color: #{darken($primary, 10%)};
+    --#{$prefix}link-hover-color: #{word-darken($primary, 10%)};
 }

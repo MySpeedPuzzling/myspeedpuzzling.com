@@ -60,7 +60,7 @@ $result-row-ppm: 1200px;
 .result-row {
     a.ps-puzzle-name,
     a.ps-time-value {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         text-decoration: none;
 
@@ -173,7 +173,7 @@ $result-row-ppm: 1200px;
         padding: 0 7px;
         border: 1px solid $primary;
         border-radius: 999px;
-        background: $white;
+        background: $card;
         color: $primary-ink;
         font-size: .6875rem;
         font-weight: $font-weight-medium;
@@ -192,14 +192,14 @@ $result-row-ppm: 1200px;
         border-radius: 50%;
         background: transparent;
         box-shadow: none;
-        color: $gray-600;
+        color: $quiet;
         // Not the coral icon of a second button (components/_buttons.scss)
-        --btn-icon: #{$gray-600};
+        --btn-icon: #{$quiet};
         font-size: 1rem;
 
         &:hover,
         &[aria-expanded="true"] {
-            color: $gray-900;
+            color: $ink;
         }
 
         &:focus-visible {
@@ -241,7 +241,7 @@ $result-row-ppm: 1200px;
         padding: .75rem 1rem;
 
         + .result-row {
-            border-top: 1px solid $gray-300;
+            border-top: 1px solid $line;
         }
 
         &.result-row-you {
@@ -635,7 +635,7 @@ $result-row-ppm: 1200px;
         }
 
         &:hover > td {
-            background: $gray-200;
+            background: $fill;
         }
 
         &.result-row-you > td {
@@ -691,7 +691,7 @@ $result-row-ppm: 1200px;
         }
 
         .result-row-best {
-            color: $gray-900;
+            color: $ink;
             font-size: .875rem;
             font-weight: $font-weight-medium;
         }
@@ -709,7 +709,7 @@ $result-row-ppm: 1200px;
         .result-row-place,
         .result-row-ppm,
         .result-row-day {
-            color: $gray-700;
+            color: $text;
             font-size: .875rem;
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
@@ -720,7 +720,7 @@ $result-row-ppm: 1200px;
             }
 
             b {
-                color: $gray-900;
+                color: $ink;
                 font-weight: $font-weight-medium;
             }
 
@@ -770,7 +770,7 @@ $result-row-ppm: 1200px;
     @include list-edge-to-edge('.result-row');
 
     @media (max-width: 575.98px) {
-        border-block: 1px solid $gray-300;
+        border-block: 1px solid $line;
         border-radius: 0;
         box-shadow: none;
     }

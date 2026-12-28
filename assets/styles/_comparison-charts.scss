@@ -5,10 +5,10 @@
 
 $cmp-a: $primary;
 $cmp-b: $accent;
-$cmp-ink: $gray-900;
-$cmp-ink-body: $gray-700;
+$cmp-ink: $ink;
+$cmp-ink-body: $text;
 $cmp-ink-muted: $text-soft;
-$cmp-divider: $gray-300;
+$cmp-divider: $line;
 
 // Charts
 
@@ -254,11 +254,11 @@ $cmp-divider: $gray-300;
 }
 
 .cmp-matrix-self {
-    background: $gray-200;
+    background: $fill;
 }
 
 .cmp-matrix-none {
-    background: $gray-100;
+    background: $fill-old;
 }
 
 // ComparisonChartsFactory::RAMP; white text only on the two darkest steps
@@ -421,7 +421,7 @@ $cmp-divider: $gray-300;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: $gray-200;
+    background: $fill;
     color: $cmp-ink-body;
 }
 

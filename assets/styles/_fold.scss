@@ -5,13 +5,13 @@ $fold-side: 1rem; // on a phone as far in as the page's own text above
 $fold-column: 720px;
 
 .fold-list {
-  border-top: 1px solid $gray-300;
+  border-top: 1px solid $line;
 
   @include list-edge-to-edge('> .fold', $room: $fold-side);
 }
 
 .fold {
-  border-bottom: 1px solid $gray-300;
+  border-bottom: 1px solid $line;
   scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
 }
 
@@ -21,7 +21,7 @@ $fold-column: 720px;
   align-items: flex-start;
   min-height: 48px;
   padding: .75rem 0;
-  color: $gray-900;
+  color: $ink;
   font-weight: $font-weight-medium;
   line-height: 1.5;
   list-style: none;
@@ -65,7 +65,7 @@ details:not([open]) > .fold-line .fold-when-open {
   flex: none;
   box-sizing: content-box;
   padding: 3px;
-  color: $gray-700;
+  color: $text;
   transition: transform .2s ease;
 
   details[open] > .fold-line > & {
@@ -79,7 +79,7 @@ details:not([open]) > .fold-line .fold-when-open {
 
 .fold-count {
   flex: none;
-  color: $gray-700;
+  color: $text;
   font-size: .875rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -89,7 +89,7 @@ details:not([open]) > .fold-line .fold-when-open {
 // Quiet words under the title, on a computer beside it (`fold.note`)
 .fold-note {
   display: block;
-  color: $gray-700;
+  color: $text;
   font-size: .875rem;
   font-weight: 400;
 }
@@ -97,7 +97,7 @@ details:not([open]) > .fold-line .fold-when-open {
 // The answer ends where the title does, before the arrow
 .fold-body {
   padding: 0 2.25rem 1rem 0;
-  color: $gray-700;
+  color: $text;
   overflow-wrap: break-word;
 
   > :last-child {
@@ -171,7 +171,7 @@ details:not([open]) > .fold-line .fold-when-open {
 
 // The last thing in a card (`fold.class`): a line above it, the card's edge ends it
 .fold--ends-card {
-  border-top: 1px solid $gray-300;
+  border-top: 1px solid $line;
   border-bottom: 0;
 }
 

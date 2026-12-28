@@ -34,7 +34,9 @@
                             {% for bin in histogram.bins|filter(bin => bin.count > 0) %}
                                 <tr>
                                     <th scope="row">
-                                        {%- if bin.fromPercent < 0 -%}
+                                        {%- if bin.isEnd -%}
+                                            {{ ('insights.chart.histogram.' ~ (bin.fromPercent < 0 ? 'faster_end' : 'slower_end'))|trans({'%percent%': bin.fromPercent < 0 ? -bin.toPercent : bin.fromPercent}) }}
+                                        {%- elseif bin.fromPercent < 0 -%}
                                             {{ 'insights.chart.histogram.faster'|trans({'%from%': -bin.toPercent, '%to%': -bin.fromPercent}) }}
                                         {%- else -%}
                                             {{ 'insights.chart.histogram.slower'|trans({'%from%': bin.fromPercent, '%to%': bin.toPercent}) }}

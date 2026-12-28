@@ -13919,6 +13919,8 @@ insights:
             axis: "← plus rapide que la médiane · plus lent →"
             faster: "%from%-%to% % plus rapide"
             slower: "%from%-%to% % plus lent"
+            faster_end: "Plus rapide de plus de %percent% %"
+            slower_end: "Plus lent de plus de %percent% %"
         expected:
             axis_x: "prévu"
             axis_y: "votre temps"

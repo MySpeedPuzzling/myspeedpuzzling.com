@@ -219,16 +219,20 @@ readonly final class InsightsChartsFactory
             $bars[] = ['x' => ($bin->fromPercent + $bin->toPercent) / 2, 'y' => $bin->count];
             $colors[] = $faster ? self::COLOR_YOU : ChartColour::YouSoft->value;
             $tooltips[] = $bin->count === 0 ? null : [
-                'title' => $faster
-                    ? $this->trans('chart.histogram.faster', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent])
-                    : $this->trans('chart.histogram.slower', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent]),
+                'title' => match (true) {
+                    $faster && $bin->isEnd() => $this->trans('chart.histogram.faster_end', ['%percent%' => -$bin->toPercent]),
+                    $faster => $this->trans('chart.histogram.faster', ['%from%' => -$bin->toPercent, '%to%' => -$bin->fromPercent]),
+                    $bin->isEnd() => $this->trans('chart.histogram.slower_end', ['%percent%' => $bin->fromPercent]),
+                    default => $this->trans('chart.histogram.slower', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent]),
+                },
                 'lines' => [$this->trans('chart.results', ['%count%' => $bin->count])],
             ];
         }
 
         $ticks = [];
 
-        foreach (range(-HistogramBuilder::RANGE_PERCENT, HistogramBuilder::RANGE_PERCENT, 20) as $percent) {
+        // No number at the ends: the end bars hold everything beyond them
+        foreach ([-40, -20, 0, 20, 40] as $percent) {
             $ticks[] = [$percent, $percent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($percent)])];
         }
 

@@ -301,7 +301,7 @@ final class InsightsComponentTest extends WebTestCase
         $chart = json_decode((string) $section->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('← faster than the median solver · slower →', $chart['options']['scales']['x']['title']['text']);
         $settings = $chart['options']['plugins']['comparisonChart'];
-        self::assertSame([[-60, '−60%'], [-40, '−40%'], [-20, '−20%'], [0, '0'], [20, '+20%'], [40, '+40%'], [60, '+60%']], $settings['ticks']['x']);
+        self::assertSame([[-40, '−40%'], [-20, '−20%'], [0, '0'], [20, '+20%'], [40, '+40%']], $settings['ticks']['x']);
 
         $dataset = $chart['data']['datasets'][0];
         self::assertSame(-57.5, $dataset['data'][0]['x']);
@@ -312,13 +312,13 @@ final class InsightsComponentTest extends WebTestCase
             self::assertSame($faster ? 'var(--chart-you)' : 'var(--chart-you-soft)', $dataset['backgroundColor'][$index]);
 
             if ($bar['y'] > 0) {
-                self::assertMatchesRegularExpression($faster ? '/^\d+-\d+% faster$/' : '/^\d+-\d+% slower$/', $settings['tooltips'][0][$index]['title'] ?? '');
+                self::assertMatchesRegularExpression('/^(\d+-\d+|More than 55)% ' . ($faster ? 'faster' : 'slower') . '$/', $settings['tooltips'][0][$index]['title'] ?? '');
                 $sides[] = $settings['tooltips'][0][$index]['title'] ?? '';
             }
         }
 
         self::assertStringEndsWith('faster', $sides[0]);
-        self::assertStringEndsWith('slower', $sides[count($sides) - 1]);
+        self::assertSame('More than 55% slower', $sides[count($sides) - 1], 'the end bar holds everything beyond it');
         self::assertSame($sides, $section->filter('[data-testid="insights-histogram-table"] tbody th')->each(static fn (Crawler $cell): string => trim($cell->text())));
     }
 

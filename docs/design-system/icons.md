@@ -29,6 +29,8 @@ share, delete, settings, report, warning, the plain tick and arrows).
   that sets its own size leaves `bi` out.
 - Large letters: the drawing grows with the words, also in the Android app (`ex`, not `em`); in a round button it takes at most 60 % of
   the circle (`_own-icons.scss`). A box of fixed width around it needs `min-width: max-content` then, or the drawing shrinks in it.
+  One exception on purpose: the Bootstrap glyphs in the apps' menu under the page keep their size, the room there belongs to the
+  words (`_side-menu.scss`).
 - Beside a word in a text or a button it has `me-1` and no blank behind it: `{{ own_icon('edit', 'line', 'bi me-1') }}{{ … }}`, or
   `-}}` at the end of a line. The gap is the same everywhere (`_own-icons.scss`); a flex part with its own `gap` needs no `me-1`.
 - It is decoration (`aria-hidden`). An icon without a word needs its name on the button around it (`aria-label`) or as

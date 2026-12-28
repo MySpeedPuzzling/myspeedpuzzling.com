@@ -38,6 +38,13 @@ $menu-ground: $back !default;
     -webkit-user-select: none;
     user-select: none;
 
+    // No arrow at its end then, every pixel is the words'
+    .has-large-letters & {
+        flex-wrap: wrap;
+        gap: .25rem;
+        padding-right: .5rem;
+    }
+
     &:active {
         background: $fill;
         color: $ink;
@@ -58,8 +65,9 @@ $menu-ground: $back !default;
         text-align: center;
     }
 
+    // A glyph is a letter and would grow with them, unlike ours beside it: the room is the words'
     > .bi:first-child:not(.own-icon) {
-        font-size: 1.25rem;
+        font-size: calc(1.25rem / var(--letters, 1));
     }
 
     // The width in rem: a phone's larger letters leave the room to the words
@@ -75,6 +83,13 @@ $menu-ground: $back !default;
         flex: none;
         height: auto;
         min-height: 1.25rem;
+        margin-left: auto;
+
+        .has-large-letters & {
+            // As wide as it is high: one figure stays in a circle
+            min-width: calc(.75rem * var(--letters, 1) + .5rem);
+            padding-block: .25rem;
+        }
     }
 
     > .bi-chevron-right,
@@ -137,6 +152,16 @@ $menu-ground: $back !default;
     overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 12 4 3;
+
+    // The narrowest phone with the largest letters: "commentaire" is wider than its line there
+    .has-icons-above & {
+        hyphenate-limit-chars: 11 4 3;
+    }
+
+    // "moderator" whole: the number beside it goes under it first
+    .has-large-letters & {
+        flex: 1 1 calc(4.9rem * var(--letters, 1));
+    }
 }
 
 .menu-lines-page {
@@ -186,6 +211,12 @@ $menu-ground: $back !default;
         font-size: 1rem;
         font-weight: $font-weight-semibold;
         line-height: 1.35;
+    }
+
+    // The Japanese "Create account" is longer than the menu is wide then
+    [data-letters] & > .btn {
+        min-width: 0;
+        white-space: normal;
     }
 }
 
@@ -272,8 +303,8 @@ $menu-ground: $back !default;
 
 .side-menu-languages {
     display: grid;
-    // Three beside each other, fewer once the letters are large
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5em, calc((100% - .5rem) / 3))), 1fr));
+    // Three beside each other, fewer once the letters are large (_letter_size.html.twig): Android's `em` does not grow with them
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(4.375rem * var(--letters, 1)), calc((100% - .5rem) / 3))), 1fr));
     gap: .375rem .25rem;
     font-size: .875rem;
 
@@ -317,6 +348,17 @@ $menu-ground: $back !default;
         color: $text-soft;
         font-size: .8125rem;
         text-decoration: none;
+
+        // "Datenschutzerklärung" is wider than the menu then, and two links of two lines each stay two. Not `any-large-letters`:
+        // the menu is narrower than 320 px, where that mixin sees large letters in a browser
+        [data-letters] & {
+            display: block;
+            align-content: center;
+            max-width: 100%;
+            padding-block: .25rem;
+            overflow-wrap: anywhere;
+            hyphens: auto;
+        }
 
         &:active {
             color: $ink;

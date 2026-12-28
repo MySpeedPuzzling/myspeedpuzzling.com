@@ -345,12 +345,16 @@ const scenarios = {
         window.dispatchEvent(new window.MouseEvent('pointerdown'));
         await click($('#viewer'));
         facts.underTheViewer = cardIsOpen();
+        const rings = [];
+        const { focus } = window.HTMLElement.prototype;
+        window.HTMLElement.prototype.focus = function (options) { rings.push(options.focusVisible); focus.call(this, options); };
         $('#big').dispatchEvent(new window.CustomEvent('lgAfterClose'));
-        facts.focusAfterTheViewer = [document.activeElement.textContent, document.activeElement.classList.contains('is-tapped')];
+        facts.focusAfterTheViewer = [document.activeElement.textContent, rings.pop() === false];
         document.activeElement.blur();
         window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
         $('#big').dispatchEvent(new window.CustomEvent('lgAfterClose'));
-        facts.focusAfterAKey = [document.activeElement.textContent, document.activeElement.classList.contains('is-tapped')];
+        facts.focusAfterAKey = [document.activeElement.textContent, rings.pop() === false];
+        window.HTMLElement.prototype.focus = focus;
         window.dispatchEvent(new window.MouseEvent('pointerdown'));
         $('.lg-container').remove();
         // The name of the same row closes it

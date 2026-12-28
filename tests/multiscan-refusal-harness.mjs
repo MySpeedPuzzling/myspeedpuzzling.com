@@ -1,5 +1,5 @@
 // The scanner's "Puzzle not found" sheet with the real controller in jsdom, for tests/MultiscanRefusalScriptTest.php: what went
-// wrong is brought into sight. The live component is stood in for; jsdom has no layout, so the boxes are said here.
+// wrong is brought into sight, and it opens at its top. The live component is stood in for; jsdom has no layout, so the boxes are said here.
 // Prints {scenario: "ok" | error}.
 
 import assert from 'node:assert/strict';
@@ -42,7 +42,8 @@ for (const name of Object.getOwnPropertyNames(window)) {
 for (const name of ['Event', 'CustomEvent', 'EventTarget', 'Node', 'Element', 'HTMLElement', 'MutationObserver']) {
     globalThis[name] = window[name];
 }
-window.matchMedia = () => ({ matches: false });
+let mouse = false;
+window.matchMedia = () => ({ matches: mouse });
 // After a refusal the next try sends the photo itself, from a throw-away file input
 globalThis.DataTransfer = class {
     items = { add() {} };
@@ -73,7 +74,8 @@ await settle();
 const $ = (selector) => window.document.querySelector(selector);
 const controller = app.getControllerForElementAndIdentifier($('[data-controller]'), 'multiscan');
 
-// The sheet's part that scrolls is seen from 170 to 600; the error line stands on top of it, the photo at the end
+// The sheet's part that scrolls is seen from 170 to 600; the error line stands on top of it, the photo at the end. The hidden
+// list of actions, always drawn before it, has a part of the same class: nothing of it moves
 let scrolled = 0;
 const asked = [];
 const box = (top, height) => ({ top, bottom: top + height });
@@ -88,6 +90,14 @@ window.HTMLElement.prototype.scrollBy = function ({ top }) {
     asked.push(this.className);
     scrolled += top;
 };
+Object.defineProperty(window.HTMLElement.prototype, 'scrollTop', {
+    get() { return this.closest('.d-none') ? 0 : scrolled; },
+    set(top) {
+        if (!this.closest('.d-none')) {
+            scrolled = top;
+        }
+    },
+});
 window.HTMLInputElement.prototype.click = function () {
     actions.push(`click ${this.id}`);
 };
@@ -170,6 +180,45 @@ const scenarios = {
         assert.equal(seen('[data-multiscan-photo-unreadable]'), true);
     },
 };
+
+const ACTIONS = '<div class="multiscan-sheet multiscan-action-sheet card d-none"><div class="multiscan-sheet-body"></div></div>';
+
+/** The sheet as the server draws it: closed, the search of a barcode or its form */
+const show = (ean, form = false) => {
+    const tray = $('[data-multiscan-target=tray]');
+    Object.assign(tray.dataset, { multiscanSheetOpen: ean ? '1' : '0', multiscanSheetEan: ean, multiscanQuickAddOpen: form ? '1' : '0' });
+    tray.innerHTML = ACTIONS + (ean ? `<div class="multiscan-sheet card"><div class="multiscan-sheet-body" data-multiscan-resolve><input id="${form ? 'multiscan-new-name' : 'multiscan-resolve-query'}"></div></div>` : '');
+    heard['render:finished']();
+};
+Object.assign(scenarios, {
+    async 'the sheet opens at its top, its form too, and the next barcode; typing in it moves nothing'() {
+        for (const step of [['4005556555550'], ['4005556555550', true], ['4005556555567'], ['4005556555567', true]]) {
+            scrolled = 226;
+            show(...step);
+            assert.equal(scrolled, 0, step.join(' '));
+            assert.equal(window.document.activeElement, window.document.body, 'no cursor on a phone');
+            scrolled = 90;
+            show(...step);
+            assert.equal(scrolled, 90, 'the same content drawn again');
+        }
+
+        show('');
+    },
+    async 'with a mouse the search has the cursor, without a scroll'() {
+        const how = [];
+        const { focus } = window.HTMLElement.prototype;
+        window.HTMLElement.prototype.focus = function (options) {
+            how.push([this.id, options]);
+        };
+        mouse = true;
+        show('4005556555550');
+        show('4005556555550');
+        show('4005556555550', true);
+        window.HTMLElement.prototype.focus = focus;
+        mouse = false;
+        assert.deepEqual(how, [['multiscan-resolve-query', { preventScroll: true }]]);
+    },
+});
 
 const results = {};
 

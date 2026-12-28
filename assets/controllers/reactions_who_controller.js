@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { giveFocus } from '../give_focus.js';
 
 /**
  * "Who applauded" from a feed post's count on the web (docs/features/home-feed/phase-3-reactions-share.md "Who
@@ -72,7 +73,7 @@ export default class extends Controller {
             // Our own server's markup (the who list template) - never anything a player typed unescaped
             panel.innerHTML = await response.text();
             place(panel, link);
-            panel.querySelector('a, button')?.focus({ preventScroll: true });
+            giveFocus(panel.querySelector('a, button'));
         } catch (error) {
             // The popover cannot load: the site modal instead, as on a phone
             closePopover(false);
@@ -102,7 +103,7 @@ function closePopover(returnFocus) {
     owner.removeAttribute('aria-controls');
 
     if (returnFocus) {
-        owner.focus({ preventScroll: true });
+        giveFocus(owner);
     }
 }
 

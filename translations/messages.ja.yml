@@ -2342,7 +2342,7 @@ xp:
         label: "レベルアップ！"
         max_label: "頂上です！"
         message: "あなたのパズルの旅は登り続けています。お見事です！"
-        enter_ap_ladder: "APラダーへ進む"
+        enter_ap_ladder: "APランキングへ進む"
     estimate:
         line_first: "ソロで完成させると%xp% XP"
         line_repeat: "もう一度ソロで完成させると%xp% XP（リピートは初回の%percent%%）"
@@ -2509,7 +2509,7 @@ xp:
         principle_repeats: "同じパズルのリピート完成は、回数を重ねるごとに獲得XPが減ります — 同じパズルを何度も記録しても近道にはなりません。"
         principle_speed: "スピードボーナスは、信頼できるコミュニティの基準がある場合にのみ適用され、現実的とは思えないほど速いタイムには単純に付きません。非難もドラマもなし — ボーナスが適用されないだけです。"
         principle_deleting: "記録を削除すると、その記録で獲得したXPも自動的かつ透明に取り除かれます（XP履歴ページですべてのエントリを確認できます）。"
-        principle_caps: "極端に大きい、または通常と異なるエントリには上限が設けられ、1件の記録がラダーを歪めることはありません。"
+        principle_caps: "極端に大きい、または通常と異なるエントリには上限が設けられ、1件の記録がランキングを歪めることはありません。"
         closing_thresholds: "正確なしきい値はあえて公開していません — 公平さを守るためのものであって、攻略されるためのものではないからです。リーダーボードで何かおかしいと感じたら、ぜひご連絡ください。すべての報告に人間が目を通します。"
         closing_celebrate: "正直にパズルを、盛大にお祝いを。🧩"
         explainer_link: "1ポイントごとの獲得方法が気になりますか？<a href=\"%explainer_link%\">XPとレベルの仕組み</a>をご覧ください。"
@@ -4940,7 +4940,7 @@ puzzle_intelligence:
     elo:
         meta:
             title: "MSP Rating – スピードパズルのリーダーボード"
-            description: "MSP Ratingラダーは完成タイムとパズルの難易度を組み合わせ、スピードパズラーの実力をランク付け。世界トップのパズラーをチェックしましょう。"
+            description: "MSP Ratingランキングは完成タイムとパズルの難易度を組み合わせ、スピードパズラーの実力をランク付け。世界トップのパズラーをチェックしましょう。"
         title: "MSP Ratingのリーダーボード"
         beta_badge: "BETA"
         how_it_works: "計算方法は？"
@@ -4952,8 +4952,8 @@ puzzle_intelligence:
         all_countries: "すべての国"
         period_all_time: "全期間"
         period_monthly: "今月"
-        no_entries: "このカテゴリーのラダーにはまだプレイヤーがいません。"
-        view_full_ladder: "ラダー全体を見る"
+        no_entries: "このカテゴリーのランキングにはまだプレイヤーがいません。"
+        view_full_ladder: "ランキングを見る"
         progress_not_counted_yet: "まだ対象外のパズルでの初回挑戦 +%count%"
         progress_not_counted_yet_help: "初回挑戦のタイムを持つパズラーが20人以上になるとパズルが対象になり、そのパズルでのあなたの初回挑戦も反映されます。"
         recalculation_countdown: "15分ごとに再計算。次回まで"
@@ -4965,13 +4965,13 @@ puzzle_intelligence:
         not_ranked_yet: "まだランク付けされていません"
         not_eligible: "参加するには初回挑戦%first_attempts%/%min_first_attempts%件、総完成数%total%/%min_total%件が必要です"
         ranking_opted_out: "ランキングからオプトアウトしています。"
-        private_profile_explanation: "MSP Ratingランキングはプライベートプロフィールでは利用できません。公開プロフィールに切り替えて、ラダーで競い合い、自分の順位を確認しましょう。"
+        private_profile_explanation: "MSP Ratingランキングはプライベートプロフィールでは利用できません。公開プロフィールに切り替えて、ランキングで競い合い、自分の順位を確認しましょう。"
         profile_title: "MSP Ratingレーティング"
         progress_first_attempts: "初回挑戦"
         progress_total_solves: "総完成数"
         first_attempts_count: "初回挑戦 %first% / %first_needed%"
         total_solves_count: "総完成数 %total% / %total_needed%"
-        qualification_title: "MSP Ratingランキング"
+        qualification_title: "MSP Rating"
         qualification_desc: "解答速度に基づいて他のプレイヤーと競います。500ピースパズルの十分な完成数が必要です。"
         heading_500: "MSP Rating · 500ピース"
         subtitle_portfolio: "過去24か月の500ピースの結果から算出：初挑戦はベストタイムの3倍の重みでカウントされ、難しいパズルほど重みが大きくなります。"
@@ -5082,7 +5082,7 @@ puzzle_intelligence:
         skill_example_weighted: "重み付きパーセンタイル：0.78 × 1.09 = <strong>0.85</strong>"
         skill_example_age: "完成は3ヶ月前（プラトー内） — 時間重み = <strong>1.00</strong>"
         skill_example_result: "スキルスコアは、最近の完成がより大きな影響を持つ、すべてのエントリーの加重中央値です。"
-        section_elo_title: "MSP Ratingラダー"
+        section_elo_title: "MSP Ratingランキング"
         section_elo_desc: "競技的な<strong>ポートフォリオベース</strong>のレーティング。過去24ヶ月の最高パズル成績を評価し、初回挑戦パフォーマンス（75%）とベストタイムパフォーマンス（25%）を組み合わせます。難しいパズルほど価値が高い。緩やかな時間減衰により最近の結果がより重要。"
         section_elo_formula: "K = 最初の10マッチ（配置期間）では60、以降は30。初期レーティング：1000。"
         section_elo_minimum: "<strong>最低条件：</strong>24ヶ月のローリングウィンドウ内で20回の初回挑戦 + 50個の対象パズル。各パズルに20人以上の完成者が必要。"
@@ -5143,7 +5143,7 @@ puzzle_intelligence:
         section_data_quality_outlier: "<strong>外れ値フィルター：</strong>5.0を超える難易度指数は除外されます（タイマーエラーの可能性）"
         section_data_quality_recency: "<strong>新しさの重み付け：</strong>最近の完成がより重視されます — ベースライン、スキルティア、Ratingすべてが時間減衰を使用して現在の能力を反映します"
         section_opt_out_title: "オプトアウト"
-        section_opt_out_desc: "プレイヤーは<a href=\"%url%\">設定</a>でランキングとスキル追跡をオプトアウトできます。オプトアウトしたプレイヤーはすべてのバックグラウンド計算に含まれ、パズル難易度スコアや他のプレイヤーのランキングに貢献します。公開MSP Ratingラダーに表示されず、自分のスキルティアやRatingレーティングも表示されないだけです。オプトインに戻すと、すぐに完全な表示が復元されます。"
+        section_opt_out_desc: "プレイヤーは<a href=\"%url%\">設定</a>でランキングとスキル追跡をオプトアウトできます。オプトアウトしたプレイヤーはすべてのバックグラウンド計算に含まれ、パズル難易度スコアや他のプレイヤーのランキングに貢献します。公開MSP Ratingランキングに表示されず、自分のスキルティアやRatingレーティングも表示されないだけです。オプトインに戻すと、すぐに完全な表示が復元されます。"
         section_personality_title: "パズルパーソナリティ指標"
         personality_box_dependence_detail: "箱なし難易度と箱あり難易度の比率。1.0 = 差なし、2.0 = 箱なしで2倍難しい。最低：箱なし10人 + 箱あり5人の完成者。"
         personality_improvement_ceiling_detail: "初回挑戦の中央値と全挑戦の10パーセンタイルの比率。高いほど練習でタイムが劇的に改善されます。最低：20人の完成者。"
@@ -13914,9 +13914,11 @@ insights:
         form:
             median_solver: "中央値"
         histogram:
-            axis: "← 遅い · 中央値より速い →"
+            axis: "← 中央値より速い · 遅い →"
             faster: "%from%〜%to%%速い"
             slower: "%from%〜%to%%遅い"
+            faster_end: "%percent%%以上速い"
+            slower_end: "%percent%%以上遅い"
         expected:
             axis_x: "予想"
             axis_y: "あなたのタイム"
@@ -13937,7 +13939,7 @@ insights:
         ask: "どこでレーティングを上げられる？"
         question: "どこでMSP Ratingのポイントを稼げる？"
         title: "レーティングを上げるチャンス"
-        private: "非公開プロフィールはMSP Ratingラダーに載らないため、ここにレーティングはありません。このページの他の部分にはあなたの結果がすべて反映されます。"
+        private: "非公開プロフィールはMSP Ratingランキングに載らないため、ここにレーティングはありません。このページの他の部分にはあなたの結果がすべて反映されます。"
         no_entries: "まだレーティングのエントリーがありません。MSP Ratingは、過去24か月に20人以上が解いた500ピースのパズルでの初回と自己ベストを数えます。"
         picker: "まだ解いていないレーティング対象の500ピースパズルを探す"
         lock:
@@ -13945,12 +13947,12 @@ insights:
             entries: "{0}エントリーごとのあなたのレーティング|[1,Inf[あなたの%count%件のレーティングエントリーと、それを上げる方法"
             text: "どのパズルを解き直すか、棚のどれを先に試すか、そしてもうすぐレーティングから外れるもの。"
         takeaway:
-            on_ladder: "あなたのレーティングは<b>%rating%</b>、今日のラダーで%count%人中<b>#%place%</b>位です。"
-            opted_out: "あなたのエントリーは<b>%rating%</b>レーティングポイントです。ランキングに表示しない設定のため、ラダーの順位はありません。レーティングを上げる方法だけを表示します。"
-            near_ladder: "あなたのエントリーは<b>%rating%</b>レーティングポイントで、ラダー入りまで新しい結果があと<b>%count%</b>件です。今日のエントリーなら今日のラダーで#%place%位です。"
-            off_ladder: "あなたのエントリーは<b>%rating%</b>レーティングポイントです。ラダーに載るには、24か月以内に500ピースで初回%first_needed%件と結果%results_needed%件が必要です。"
+            on_ladder: "あなたのレーティングは<b>%rating%</b>、今日のランキングで%count%人中<b>#%place%</b>位です。"
+            opted_out: "あなたのエントリーは<b>%rating%</b>レーティングポイントです。ランキングに表示しない設定のため、順位はありません。レーティングを上げる方法だけを表示します。"
+            near_ladder: "あなたのエントリーは<b>%rating%</b>レーティングポイントで、ランキング入りまで新しい結果があと<b>%count%</b>件です。今日のエントリーなら今日のランキングで#%place%位です。"
+            off_ladder: "あなたのエントリーは<b>%rating%</b>レーティングポイントです。ランキングに載るには、24か月以内に500ピースで初回%first_needed%件と結果%results_needed%件が必要です。"
             moves: "下の上位5手で約<b>+%five%</b>、上位10手で約<b>+%ten%</b>上がります。"
-            moves_place: "下の上位5手で約<b>+%five%</b>、上位10手で約<b>+%ten%</b>上がります。今日のラダーなら#%place%位です。"
+            moves_place: "下の上位5手で約<b>+%five%</b>、上位10手で約<b>+%ten%</b>上がります。今日のランキングなら#%place%位です。"
             first_tries: "初回は自己ベストの3倍の重みがあるので、たいていは解き直しより棚の新しいパズルのほうが効果的です。"
         totals:
             first_tries: "初回のエントリー"
@@ -13958,10 +13960,10 @@ insights:
             leaving: "2か月以内に外れる"
             averages: "初回／自己ベストの平均"
         path:
-            title: "ラダーへの道のり"
+            title: "ランキングへの道のり"
             first_tries: "初回：%needed%件中%have%件"
             results: "結果：%needed%件中%have%件"
-            note: "あと%count%件の新しい結果で届きます。初回は両方に数えられます。今日のエントリーなら今日のラダーで#%place%位です。"
+            note: "あと%count%件の新しい結果で届きます。初回は両方に数えられます。今日のエントリーなら今日のランキングで#%place%位です。"
         predictions_off: "設定でタイム予想をオフにしているため、ここに一手は表示されません。一手の価値は予想タイムで決まるためです。"
         moves:
             title: "次のおすすめの一手"
@@ -13996,7 +13998,7 @@ insights:
             when: "対象になったとき"
             none: "待っているものはありません"
             note: "解いたけれどまだ対象外のパズルです。解いた人が20人に達すると自動でレーティングに入ります。新しい人が解くたびに変わるので、ページを開いたときに計算します。"
-        note: "MSP Ratingは、20人以上が解いた500ピースのパズルを数えます。順位は今日のラダーでのもので、他の人が解くたびに動きます。"
+        note: "MSP Ratingは、20人以上が解いた500ピースのパズルを数えます。順位は今日のランキングでのもので、他の人が解くたびに動きます。"
     forecast:
         ask: "レーティングはどこへ向かう？"
         question: "これからどうなる？"
@@ -14018,8 +14020,8 @@ insights:
         milestones:
             title: "今の傾向での節目"
             ladder:
-                name: "今日のラダーでトップ%place%"
-                first: "今日のラダーで1位"
+                name: "今日のランキングでトップ%place%"
+                first: "今日のランキングで1位"
                 meta: "今は#%place%位です。今日は%needed%ポイント必要で、あと%gap%です。"
                 reached:
                     keep_pace: "今のペースで6か月以内"
@@ -14045,7 +14047,7 @@ insights:
                 name: "もうすぐ外れるレーティングエントリー"
                 meta: "上の「守る」一手で残せます。"
                 value: "{0}2か月以内はなし|[1,Inf[2か月以内に%count%件"
-        note: "ここは何も保存されません。ページを開いたときに、あなたの結果、今日のラダー、経過による減衰のルールから計算します。他の人が解くたびにラダーが動くので、線も動きます。"
+        note: "ここは何も保存されません。ページを開いたときに、あなたの結果、今日のランキング、経過による減衰のルールから計算します。他の人が解くたびにランキングが動くので、線も動きます。"
     resolve:
         ask: "何を解き直す？"
         question: "何を解き直すべき？"
@@ -14208,11 +14210,11 @@ insights:
             locked: "{0}レーティングを上げる一手。|[1,Inf[レーティングを上げる一手が%count%個見つかりました。どれかはメンバーが見られます。"
     rating_tile:
         label: "MSP Rating（500ピース）"
-        place: "今日のラダーで#%place%位"
+        place: "今日のランキングで#%place%位"
         opted_out: "ランキングに表示しない設定です"
-        no_place: "今日のラダー外"
+        no_place: "今日のランキング外"
         private: "非公開プロフィールにはMSP Ratingがありません"
-        none: "まだラダー外"
+        none: "まだランキング外"
 
 event_type:
     competition: "大会"

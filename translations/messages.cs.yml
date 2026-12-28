@@ -4972,7 +4972,7 @@ puzzle_intelligence:
         period_all_time: "Za celou dobu"
         period_monthly: "Tento měsíc"
         no_entries: "V této kategorii zatím nejsou žádní hráči na žebříčku."
-        view_full_ladder: "Zobrazit celý žebříček"
+        view_full_ladder: "Otevřít žebříček"
         progress_not_counted_yet: "{1}+1 první pokus na puzzle, které se zatím nepočítá|[2,4]+%count% první pokusy na puzzle, která se zatím nepočítají|[0,Inf[+%count% prvních pokusů na puzzle, která se zatím nepočítají"
         progress_not_counted_yet_help: "Puzzle se začne počítat, až na něm bude mít čas z prvního pokusu alespoň 20 puzzlerů - tvé první pokusy na něm se pak započítají."
         recalculation_countdown: "Přepočítává se každých 15 minut. Další za"
@@ -4990,7 +4990,7 @@ puzzle_intelligence:
         progress_total_solves: "Celkem složení"
         first_attempts_count: "%first% / %first_needed% prvních pokusů"
         total_solves_count: "%total% / %total_needed% složení celkem"
-        qualification_title: "MSP Rating hodnocení"
+        qualification_title: "MSP Rating"
         qualification_desc: "Soutěž s ostatními hráči v rychlosti skládání. Vyžaduje dostatek složení 500-dílkových puzzlí."
         heading_500: "MSP Rating · 500 dílků"
         subtitle_portfolio: "Počítá se z výsledků na puzzlích s 500 dílky za posledních 24 měsíců: první pokusy mají trojnásobnou váhu oproti nejlepším časům a těžší puzzle se počítají víc."
@@ -13922,9 +13922,11 @@ insights:
         form:
             median_solver: "medián"
         histogram:
-            axis: "← pomaleji · rychleji než medián →"
+            axis: "← rychleji než medián · pomaleji →"
             faster: "o %from%-%to% % rychleji"
             slower: "o %from%-%to% % pomaleji"
+            faster_end: "O více než %percent% % rychleji"
+            slower_end: "O více než %percent% % pomaleji"
         expected:
             axis_x: "očekávaný"
             axis_y: "tvůj čas"

@@ -2589,7 +2589,7 @@ xp:
         label: "Level up!"
         max_label: "The summit!"
         message: "Your puzzling journey keeps climbing. Beautifully done!"
-        enter_ap_ladder: "Enter the AP ladder"
+        enter_ap_ladder: "Enter the AP leaderboard"
     estimate:
         line_first: "A solo solve earns %xp% XP"
         line_repeat: "Solving it solo again earns %xp% XP (a repeat earns %percent%% of a first solve)"
@@ -2767,7 +2767,7 @@ xp:
         principle_repeats: "Repeat solves of the same puzzle earn less each time — logging one puzzle over and over isn't a shortcut."
         principle_speed: "The speed bonus only applies where a reliable community reference exists, and implausibly fast times simply don't receive it. No accusation, no drama — the bonus just doesn't apply."
         principle_deleting: "Deleting a solve removes the XP it earned, automatically and transparently (your XP history page shows every entry)."
-        principle_caps: "Extremely large or unusual entries are capped so no single solve can distort the ladder."
+        principle_caps: "Extremely large or unusual entries are capped so no single solve can distort the leaderboard."
         closing_thresholds: "We deliberately don't publish the exact thresholds — they exist to keep things fair, not to be gamed. If something looks off on a leaderboard, write to us; a human looks at every report."
         closing_celebrate: "Puzzle honestly, celebrate loudly. 🧩"
         explainer_link: "Curious how every point is earned? See <a href=\"%explainer_link%\">How XP &amp; Levels work</a>."
@@ -5636,7 +5636,7 @@ puzzle_intelligence:
     elo:
         meta:
             title: "MSP Rating – Speed Puzzling Leaderboard"
-            description: "The MSP Rating ladder ranks speed puzzlers by skill, combining solve times and puzzle difficulty. See the top-rated jigsaw puzzlers worldwide."
+            description: "The MSP Rating leaderboard ranks speed puzzlers by skill, combining solve times and puzzle difficulty. See the top-rated jigsaw puzzlers worldwide."
         title: "MSP Rating leaderboard"
         heading_500: "MSP Rating · 500 pieces"
         subtitle_portfolio: "Built from your 500-piece results of the last 24 months: first tries count three times as much as best times, and harder puzzles count more."
@@ -5650,14 +5650,14 @@ puzzle_intelligence:
         your_ranking: "Your ranking"
         your_ranking_among: "Your ranking (among %total% players)"
         ranked_out_of: "Ranked among %total% players"
-        qualification_title: "MSP Rating Ranking"
+        qualification_title: "MSP Rating"
         qualification_desc: "Compete against other players based on your solving speed. Requires enough 500 piece puzzle solves."
-        private_profile_explanation: "MSP Rating ranking is not available for private profiles. Switch to a public profile to compete on the ladder and see your ranking."
+        private_profile_explanation: "MSP Rating ranking is not available for private profiles. Switch to a public profile to compete on the leaderboard and see your ranking."
         ranking_opted_out: "You have opted out of rankings."
         not_eligible: "You need %first_attempts%/%min_first_attempts% first attempts and %total%/%min_total% total solves to join"
         period_monthly: "This month"
         period_all_time: "All time"
-        no_entries: "No players on the ladder yet for this category."
+        no_entries: "No players on the leaderboard yet for this category."
         profile_title: "MSP Rating"
         rank_of_total: "#%rank% of %total%"
         not_ranked_yet: "Not ranked yet"
@@ -5665,7 +5665,7 @@ puzzle_intelligence:
         progress_total_solves: "Total solves"
         first_attempts_count: "%first% / %first_needed% first attempts"
         total_solves_count: "%total% / %total_needed% total solves"
-        view_full_ladder: "View full ladder"
+        view_full_ladder: "Open the leaderboard"
         progress_not_counted_yet: "{1}+1 first attempt on a puzzle that doesn't count yet|[0,Inf[+%count% first attempts on puzzles that don't count yet"
         progress_not_counted_yet_help: "A puzzle counts once at least 20 puzzlers have a first-try time on it - your first attempts there will count then."
         search_placeholder: "Search by name..."
@@ -5734,7 +5734,7 @@ puzzle_intelligence:
         section_skill_formula: "Score > 1.0 = faster than expected. Score < 1.0 = slower than expected."
         section_skill_minimum: "<strong>Minimum:</strong> 10 qualifying puzzles, each with at least 20 first-attempt solvers."
         section_skill_tiers_title: "Skill tiers"
-        section_elo_title: "MSP Rating Ladder"
+        section_elo_title: "MSP Rating Leaderboard"
         section_elo_desc: "A competitive <strong>portfolio-based</strong> rating. Your best puzzle results from the last 24 months are evaluated, combining first-attempt performance (75%) with best-time performance (25%). Harder puzzles are worth more. Recent results carry more weight through gentle time decay."
         section_elo_formula: "K = 60 for first 10 matches (placement), K = 30 after. Starting rating: 1000."
         section_elo_minimum: "<strong>Minimum:</strong> 20 first attempts + 50 qualifying puzzles within a 24-month rolling window. Each puzzle must have 20+ solvers."
@@ -5751,7 +5751,7 @@ puzzle_intelligence:
         section_recalculation_note: "All insights metrics are recalculated every 15 minutes."
         section_recalculation_countdown: "Next recalculation in"
         section_opt_out_title: "Opting Out"
-        section_opt_out_desc: "Players can opt out of ranking and skill tracking in their <a href=\"%url%\">settings</a>. Opted-out players are still included in all background calculations — their results contribute to puzzle difficulty scores and other players' rankings. They simply don't appear on the public MSP Rating ladder and don't see their own skill tier or Rating. Opting back in restores full visibility immediately."
+        section_opt_out_desc: "Players can opt out of ranking and skill tracking in their <a href=\"%url%\">settings</a>. Opted-out players are still included in all background calculations — their results contribute to puzzle difficulty scores and other players' rankings. They simply don't appear on the public MSP Rating leaderboard and don't see their own skill tier or Rating. Opting back in restores full visibility immediately."
         overview_difficulty_desc: "How hard is each puzzle? We compare your time to your personal average to find out."
         overview_skill_desc: "How skilled are you? We rank you against other solvers on each puzzle, weighted by difficulty and recency."
         overview_elo_desc: "Portfolio-based competitive rating. Your best results from the last 24 months, difficulty-weighted with time decay."
@@ -8895,7 +8895,7 @@ average_time_chart:
 
 private_profile_viewers:
     title: "Who can see my profile"
-    intro: "Your profile is private, so your results show “Hidden Puzzler” instead of your name. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. At events you take part in, the official results and the live video show the name the organiser entered. Global rankings and the MSP Rating ladder stay closed to private profiles for everybody."
+    intro: "Your profile is private, so your results show “Hidden Puzzler” instead of your name. The players you add here see you as if your profile were public: your name, your profile and your results on puzzles, in recent activity and in their notifications. Nobody else does, and you can remove anyone at any time. At events you take part in, the official results and the live video show the name the organiser entered. Global rankings and the MSP Rating leaderboard stay closed to private profiles for everybody."
     profile_is_public: "Your profile is public right now, so this list has no effect. It is kept for when you switch back to a private profile."
     membership_ended: "Your membership has ended. You can still remove people from the list, but adding somebody needs a membership."
     back_to_settings: "Privacy"
@@ -9808,7 +9808,7 @@ player_header:
 player_progress:
     ring_label: "Level %level%, %xp% XP. How levels work"
     ring_label_own: "Level %level%, %xp% XP. Where your XP came from"
-    msp_chip_title: "Place %rank% on the MSP Rating ladder (%pieces% pieces)"
+    msp_chip_title: "Place %rank% on the MSP Rating leaderboard (%pieces% pieces)"
     how_it_works: "How it works"
     showcase:
         teaser: "You have earned achievements."
@@ -14166,9 +14166,11 @@ insights:
         form:
             median_solver: "median"
         histogram:
-            axis: "← slower · faster than the median solver →"
+            axis: "← faster than the median solver · slower →"
             faster: "%from%-%to%% faster"
             slower: "%from%-%to%% slower"
+            faster_end: "More than %percent%% faster"
+            slower_end: "More than %percent%% slower"
         expected:
             axis_x: "expected"
             axis_y: "your time"
@@ -14189,7 +14191,7 @@ insights:
         ask: "Where can I gain rating points?"
         question: "Where can I gain MSP rating points?"
         title: "Rating opportunities"
-        private: "Private profiles are not on the MSP Rating ladder, so there is no rating here. Your results count everywhere else on this page."
+        private: "Private profiles are not on the MSP Rating leaderboard, so there is no rating here. Your results count everywhere else on this page."
         no_entries: "No rating entries yet. The MSP rating counts your first tries and best times on 500-piece puzzles with 20 or more solvers, from the last 24 months."
         picker: "Find rated 500-piece puzzles you have not solved yet"
         lock:
@@ -14197,12 +14199,12 @@ insights:
             entries: "{0}Your rating, entry by entry|{1}Your rating entry, and what raises it|]1,Inf[Your %count% rating entries, and what raises them"
             text: "Which puzzles to re-solve, which ones from your shelf to try first, and what leaves your rating soon."
         takeaway:
-            on_ladder: "Your rating is <b>%rating%</b>: place <b>#%place%</b> of %count% on today's ladder."
-            opted_out: "Your entries are worth <b>%rating%</b> rating points. You chose not to appear in rankings, so there is no ladder place - only what raises the rating."
-            near_ladder: "[0,1]Your entries are worth <b>%rating%</b> rating points, and you are <b>1</b> new result away from the ladder - place #%place% on today's ladder with today's entries.|]1,Inf[Your entries are worth <b>%rating%</b> rating points, and you are <b>%count%</b> new results away from the ladder - place #%place% on today's ladder with today's entries."
-            off_ladder: "Your entries are worth <b>%rating%</b> rating points. The ladder needs %first_needed% first tries and %results_needed% results at 500 pieces within 24 months."
+            on_ladder: "Your rating is <b>%rating%</b>: place <b>#%place%</b> of %count% on today's leaderboard."
+            opted_out: "Your entries are worth <b>%rating%</b> rating points. You chose not to appear in rankings, so there is no place on the leaderboard - only what raises the rating."
+            near_ladder: "[0,1]Your entries are worth <b>%rating%</b> rating points, and you are <b>1</b> new result away from the leaderboard - place #%place% on today's leaderboard with today's entries.|]1,Inf[Your entries are worth <b>%rating%</b> rating points, and you are <b>%count%</b> new results away from the leaderboard - place #%place% on today's leaderboard with today's entries."
+            off_ladder: "Your entries are worth <b>%rating%</b> rating points. The leaderboard needs %first_needed% first tries and %results_needed% results at 500 pieces within 24 months."
             moves: "The best 5 moves below would add about <b>+%five%</b>, the best 10 about <b>+%ten%</b>."
-            moves_place: "The best 5 moves below would add about <b>+%five%</b>, the best 10 about <b>+%ten%</b> - place #%place% on today's ladder."
+            moves_place: "The best 5 moves below would add about <b>+%five%</b>, the best 10 about <b>+%ten%</b> - place #%place% on today's leaderboard."
             first_tries: "First tries weigh three times as much as best times, so a new puzzle from your shelf usually beats a re-solve."
         totals:
             first_tries: "First-try entries"
@@ -14210,10 +14212,10 @@ insights:
             leaving: "Leave within 2 months"
             averages: "First-try / best-time average"
         path:
-            title: "On the way to the ladder"
+            title: "On the way to the leaderboard"
             first_tries: "First tries: %have% of %needed%"
             results: "Results: %have% of %needed%"
-            note: "[0,1]1 new result gets you there - a first try counts for both. With today's entries that is place #%place% on today's ladder.|]1,Inf[%count% new results get you there - a first try counts for both. With today's entries that is place #%place% on today's ladder."
+            note: "[0,1]1 new result gets you there - a first try counts for both. With today's entries that is place #%place% on today's leaderboard.|]1,Inf[%count% new results get you there - a first try counts for both. With today's entries that is place #%place% on today's leaderboard."
         predictions_off: "Time predictions are switched off in your settings, so there are no moves here: a move is worth what its expected time gives."
         moves:
             title: "Best next moves"
@@ -14248,7 +14250,7 @@ insights:
             when: "when it counts"
             none: "Nothing waiting"
             note: "Puzzles you solved that do not count yet: they join your rating by themselves once they reach 20 solvers. Worked out when the page opens, since every new solver changes it."
-        note: "The MSP rating counts 500-piece puzzles with 20 or more solvers. Places are on today's ladder, which keeps moving as other people solve."
+        note: "The MSP rating counts 500-piece puzzles with 20 or more solvers. Places are on today's leaderboard, which keeps moving as other people solve."
     forecast:
         ask: "Where is my rating heading?"
         question: "Where am I heading?"
@@ -14270,8 +14272,8 @@ insights:
         milestones:
             title: "Milestones at your current trend"
             ladder:
-                name: "Top %place% on today's ladder"
-                first: "First place on today's ladder"
+                name: "Top %place% on today's leaderboard"
+                first: "First place on today's leaderboard"
                 meta: "You are #%place%. It takes %needed% points today - %gap% more than you have."
                 reached:
                     keep_pace: "within 6 months at your pace"
@@ -14297,7 +14299,7 @@ insights:
                 name: "Rating entries leaving soon"
                 meta: "The defend moves above keep them."
                 value: "{0}none within 2 months|{1}1 within 2 months|]1,Inf[%count% within 2 months"
-        note: "Nothing here is stored: it is worked out when the page opens from your results, today's ladder and the decay rules. The ladder moves as other people solve, so the lines move too."
+        note: "Nothing here is stored: it is worked out when the page opens from your results, today's leaderboard and the decay rules. The leaderboard moves as other people solve, so the lines move too."
     resolve:
         ask: "What should I re-solve?"
         question: "What should I re-solve?"
@@ -14460,11 +14462,11 @@ insights:
             locked: "{0}Moves that raise your rating.|{1}1 rating move found for you. Members see which.|]1,Inf[%count% rating moves found for you. Members see which."
     rating_tile:
         label: "MSP rating (500 pieces)"
-        place: "#%place% on today's ladder"
+        place: "#%place% on today's leaderboard"
         opted_out: "you chose not to appear in rankings"
-        no_place: "not on today's ladder"
+        no_place: "not on today's leaderboard"
         private: "private profiles have no MSP rating"
-        none: "not on the ladder yet"
+        none: "not on the leaderboard yet"
 
 event_type:
     competition: "Competition"
@@ -14476,7 +14478,7 @@ event_type:
 msp_rating:
     move:
         new: "New"
-        new_title: "New on the ladder since %since%"
+        new_title: "New on the leaderboard since %since%"
         up_title: "Up 1 place since %since%|Up %count% places since %since%"
         down_title: "Down 1 place since %since%|Down %count% places since %since%"
         same_title: "Same place as on %since%"
@@ -14484,7 +14486,7 @@ msp_rating:
         line_up: "▲ 1 place since %since%|▲ %count% places since %since%"
         line_down: "▼ 1 place since %since%|▼ %count% places since %since%"
         line_same: "Same place as on %since%"
-        line_new: "New on the ladder since %since%"
+        line_new: "New on the leaderboard since %since%"
     card:
         title: "MSP Rating card"
         meta_title: "%name% · MSP Rating"
@@ -14499,19 +14501,19 @@ msp_rating:
         counting: "<strong>1 puzzle</strong> counts in this rating|<strong>%count% puzzles</strong> count in this rating"
         rating_heading: "Rating day by day"
         rating_chart_label: "Rating day by day, 1 day|Rating day by day, %count% days"
-        place_chart_label: "Place on the ladder day by day, 1 day|Place on the ladder day by day, %count% days"
-        on_ladder_for: "On the ladder for 1 day|On the ladder for %count% days"
+        place_chart_label: "Place on the leaderboard day by day, 1 day|Place on the leaderboard day by day, %count% days"
+        on_ladder_for: "On the leaderboard for 1 day|On the leaderboard for %count% days"
         formula_note: "Dashed line: the rating formula was updated - everybody's rating moved that day."
-        no_history: "The chart appears after a second day on the ladder."
+        no_history: "The chart appears after a second day on the leaderboard."
     chart:
         rating_tooltip: "Rating %rating%"
         place_tooltip: "#%place%"
-        not_on_ladder: "Not on the ladder"
+        not_on_ladder: "Not on the leaderboard"
         formula_marker: "Formula update"
     this_week:
-        heading: "This week on the ladder"
+        heading: "This week on the leaderboard"
         climber: "Climber"
-        new_entry: "New on the ladder"
+        new_entry: "New on the leaderboard"
         new_entry_what: "Joined at #%rank%"
         climber_places: "▲ 1 place|▲ %count% places"
         now_at: "now #%rank%"
@@ -24722,8 +24724,8 @@ settings:
             'on': "Your results show “Hidden Puzzler”"
             'off': "Off: everyone sees your name and results"
             members: "Shows “Hidden Puzzler” instead of your name"
-            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
-            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating ladder and the XP leaderboard. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
+            more: "Your results show “Hidden Puzzler”. You leave the MSP Rating and XP leaderboards. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
+            more_qa: "Your results, comments, questions and tips show “Hidden Puzzler”. You leave the MSP Rating and XP leaderboards. Your name still appears where you act in person: marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered. You can choose players who still see you."
             failed: "Couldn't save. Your profile is still public, please try again."
             ended: "Your membership has ended"
             ended_help: "Your profile stays private. You can make it public any time, but going private again needs a membership."
@@ -24751,7 +24753,7 @@ settings:
         wrote: "What you wrote"
         ask_private:
             title: "Make your profile private?"
-            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating ladder and the XP leaderboard. Your name still shows in marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered."
+            text: "Your results show “Hidden Puzzler” instead of your name, and you leave the MSP Rating and XP leaderboards. Your name still shows in marketplace listings, ratings, messages, lending and feature requests. At events you take part in, the official results and the live video show the name the organiser entered."
             links: "1 gallery link you share stops working until you confirm it.|%count% gallery links you share stop working until you confirm them."
             yes: "Make private"
         ask_public:
@@ -24769,8 +24771,8 @@ settings:
             help: "On your statistics page"
         ranking:
             label: "Rating and skill"
-            help: "Your tier and your place on the MSP Rating ladder"
-            more: "Switched off, your skill tier and rating are hidden and you leave the MSP Rating ladder. Your times still help to work out puzzle difficulty and other players' rankings."
+            help: "Your tier and your place on the MSP Rating leaderboard"
+            more: "Switched off, your skill tier and rating are hidden and you leave the MSP Rating leaderboard. Your times still help to work out puzzle difficulty and other players' rankings."
         experience_system:
             label: "XP and levels"
             help: "Your level, and the XP leaderboard"

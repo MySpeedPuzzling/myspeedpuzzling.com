@@ -58,6 +58,8 @@ What keeps it short:
 - A row gets a fifth line when it has a two-line name, when a pair or team has more pills than one line holds, and at 320 px with
   many pills. Everything left there can be tapped or is a pill, so none of it is hidden.
 - Under a prediction sort "4 % faster" takes the place of the rank.
+- Large letters (`native-chrome.md`): two storeys as in the lists of puzzles. On top the picture and the time - in a feed under
+  who it was -, then the name, the facts, the day, people and pills over the full width, whole.
 
 ⋯ is there for whoever may change the result, in a 44 px target (48 in the Android app) at the end of the row.
 

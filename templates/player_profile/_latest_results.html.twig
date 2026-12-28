@@ -31,6 +31,7 @@
             link: count is null or count > 1 ? {url: path('player_results', {playerId: player.playerId}), label: all, attr: {'data-testid': 'all-results'}} : null,
         }, with_context = false) }}
         <twig:RecentActivity :items="results" :playerId="player.playerId" :limit="on_profile" :isOnProfile="true" :byDaySolved="not own" :fact="fact" />
+        {{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}
 
         {% if to_reveal > 0 %}{{ include('player_profile/_reveal.html.twig', {count: to_reveal}, with_context = false) }}{% endif %}
 

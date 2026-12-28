@@ -287,6 +287,13 @@ const scenarios = {
         await clock.advance(500);
         assert.equal(document.querySelectorAll('.btn-ring').length, 0, 'an ordinary link');
     },
+    async 'the question on an online event\'s page keeps its ring in the middle'() {
+        await open();
+        showRing($('#comment button'), { after: 0, inMiddle: true });
+        assert.deepEqual([place('#comment'), $('#comment button').classList.contains('is-only-ring')], [[169, 12, 20], true]);
+        hideRing($('#comment button'));
+        assert.deepEqual([ring('#comment'), $('#comment button').classList.contains('is-only-ring')], [null, false]);
+    },
     async 'shown at once, and gone by itself'() {
         await open();
         showRing($('#page'), { after: 0, atMost: 3000 });

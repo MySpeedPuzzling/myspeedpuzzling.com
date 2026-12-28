@@ -46,6 +46,31 @@ final class KeptWordsTest extends WebTestCase
         }
     }
 
+    public function testFeedbackKeepsItsWordsInTheWindowAndOnThePage(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['the page' => [], 'the window' => ['HTTP_TURBO_FRAME' => 'modal-frame']] as $where => $server) {
+            $form = $browser->request('GET', '/en/feedback?url=/en/puzzle', server: $server)->filter('form[name="feedback_form"]');
+            $field = $form->filter('textarea[data-controller="kept-words"]');
+
+            self::assertCount(1, $field, $where);
+            self::assertSame('feedback', $field->attr('data-kept-words-place-value'));
+            self::assertSame(PlayerFixture::PLAYER_REGULAR, $field->attr('data-kept-words-player-value'));
+
+            // What belongs to the words are fields of this form
+            $also = json_decode((string) $field->attr('data-kept-words-also-value'), true);
+            self::assertSame(['feedback_form[url]', 'had_screenshots'], $also);
+
+            foreach ($also as $name) {
+                self::assertCount(1, $form->filter('input[type="hidden"][name="' . $name . '"]'), $where . ': ' . $name);
+            }
+
+            self::assertNotNull($form->filter('[data-feedback-screenshots-target="again"]')->attr('hidden'), 'Only once pictures were lost');
+        }
+    }
+
     /**
      * Forms with a few lines to write: every field under its own name, with the thing it is about. A photo's report keeps
      * nothing - a photo is named by its place, where another one may stand tomorrow.

@@ -85,4 +85,6 @@
         ]}) }}
     {% endif %}
 </div>
+    {# A tap on somebody else's puzzle opens its card (docs/features/puzzle-card.md "The tap") #}
+    {% if not isOwnProfile %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

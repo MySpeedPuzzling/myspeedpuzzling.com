@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { sayNothingFoundInList } from '../tom_select_nothing_found.js';
 
 /**
  * Tunes the TomSelect instance of the "Competition / event" picker (add-time, edit-time, stopwatch finish).
@@ -45,6 +46,8 @@ export default class extends Controller {
         // The running request (disconnect() ends it) and its number - an answer to an older one is ignored
         this._listRequest = null;
         this._listGeneration = 0;
+        // The words the editions were last found for, null = not asked, no answer, or they left the list again
+        this._editionsAnswered = null;
     }
 
     connect() {
@@ -245,6 +248,10 @@ export default class extends Controller {
             }
         };
 
+        // One letter asks for no editions, so nothing is said about it
+        sayNothingFoundInList(options, event.target, (query) => (this._listUrl === '' || this._list !== null)
+            && (this.editionsUrlValue === '' || this._editionsAnswered === query));
+
         if (this.editionsUrlValue === '') {
             return;
         }
@@ -263,7 +270,7 @@ export default class extends Controller {
                 headers: { Accept: 'application/json' },
                 credentials: 'same-origin',
             })
-                .then((response) => (response.ok ? response.json() : { options: [], optgroups: [] }))
+                .then((response) => (response.ok ? response.json() : null))
                 .then((json) => {
                     const tomSelect = event.target.tomselect;
 
@@ -274,7 +281,7 @@ export default class extends Controller {
                         return;
                     }
 
-                    const fetched = (json.options || []).map((option) => ({ ...option, fetchedFor: typed }));
+                    const fetched = (json?.options || []).map((option) => ({ ...option, fetchedFor: typed }));
 
                     if (tomSelect) {
                         // The previous answer's editions go, so this one's are added - and ordered - as answered
@@ -290,9 +297,13 @@ export default class extends Controller {
                         });
                     }
 
-                    callback(fetched, json.optgroups || []);
+                    this._editionsAnswered = json ? typed : null;
+                    callback(fetched, json?.optgroups || []);
                 })
-                .catch(() => callback([], []));
+                .catch(() => {
+                    this._editionsAnswered = null;
+                    callback([], []);
+                });
         };
 
         // Fetched editions keep the server's choice and order: one score for the current answer, nothing for an older one.
@@ -364,6 +375,10 @@ export default class extends Controller {
 
         // Typing the same words again must fetch again
         tomSelect.loadedSearches = {};
+
+        if (removed) {
+            this._editionsAnswered = null;
+        }
 
         return removed;
     }

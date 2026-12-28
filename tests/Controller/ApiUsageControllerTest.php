@@ -34,6 +34,17 @@ final class ApiUsageControllerTest extends WebTestCase
         self::assertSame('42', trim($crawler->filter('[data-testid="api-usage-numbers"] .numbers__value')->first()->text()));
     }
 
+    public function testNothingToShowSaysWhereATokenIsMade(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $empty = $browser->request('GET', '/en/account/api-usage')->filter('.nothing-here');
+
+        self::assertSame('You have no personal access token, connected app or registered app yet.', $empty->filter('.nothing-here-title')->text());
+        self::assertSame('/en/settings/developers', $empty->filter('a.nothing-here-button')->attr('href'));
+    }
+
     public function testSomebodyElsesTokenIsNotSelectable(): void
     {
         $browser = self::createClient();

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
 // tapped keeps its pressed look meanwhile (press())
@@ -25,8 +26,10 @@ const TITLE_ID = 'dynamic-modal-title';
  *   When the modal is not open yet and the response takes longer than LOADING_DELAY_MS, the modal
  *   opens with grey shapes (DESIGN.md "The Loading Rule"); after ten seconds words offer "Try again". Form submissions
  *   inside an open modal never show it.
- * - turbo:frame-load opens the modal (or swaps the shapes for the content) and applies the size
- *   from the first [data-modal-size] element in the content.
+ * - turbo:frame-load opens the modal and applies the size from the first [data-modal-size] element in the content.
+ *   Where the shapes stand the content takes their place, with its size, already in the frame in which Turbo puts it in:
+ *   turbo:frame-load comes two frames later, and until then both would stand below each other. Not yet on the pages of
+ *   online events (isPageAsBefore()).
  * - The modal closes when the frame becomes empty (Turbo Stream `update` with an empty template,
  *   see _modal_close_stream.html.twig), on a `modal:close` document event, Escape or a backdrop click.
  *   The frame is cleared only after the hide animation finished.
@@ -51,6 +54,7 @@ const TITLE_ID = 'dynamic-modal-title';
  *   scrollable too - the sheet has a fixed height, so a body that doesn't scroll would be clipped. Not for a new window:
  *   a window is as high as what is in it
  * The element must carry data-modal-size (even empty), or these attributes are never read.
+ * - data-sheet: in the apps on a phone a sheet with a handle that a finger pulls down (native_sheets.js)
  * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *
  * A window over this one ("Please verify your time" inside the frame, the photo editor at the end of <body>): its Bootstrap
@@ -71,6 +75,9 @@ export default class extends Controller {
     observer = null;
     pendingOpen = false;
     loadingTimer = null;
+
+    // The content is in the frame, turbo:frame-load is still to come
+    contentIsIn = false;
 
     // The URL the frame is loading - Try again requests it once more
     requestedUrl = null;
@@ -116,6 +123,7 @@ export default class extends Controller {
         document.addEventListener('turbo:fetch-request-error', this.handleExternalFormError);
 
         // Open modal when content arrives
+        this.frameTarget.addEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.addEventListener('turbo:frame-load', this.handleFrameLoad);
 
         // Response without <turbo-frame id="modal-frame"> (e.g. a bare 500 page)
@@ -157,6 +165,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-fetch-request', this.handleExternalFormFetch);
         document.removeEventListener('turbo:before-fetch-response', this.handleExternalFormResponse);
         document.removeEventListener('turbo:fetch-request-error', this.handleExternalFormError);
+        this.frameTarget.removeEventListener('turbo:before-frame-render', this.handleBeforeRender);
         this.frameTarget.removeEventListener('turbo:frame-load', this.handleFrameLoad);
         this.frameTarget.removeEventListener('turbo:frame-missing', this.handleFrameMissing);
         this.observer?.disconnect();
@@ -191,6 +200,7 @@ export default class extends Controller {
     handleBeforeFetch = (event) => {
         // Mark that we want to open the modal when content arrives
         this.pendingOpen = true;
+        this.contentIsIn = false;
         this.hideError();
 
         const url = event?.detail?.url;
@@ -277,7 +287,7 @@ export default class extends Controller {
 
     showError() {
         this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setLayout(null, this.expectedSheet());
         this.element.removeAttribute('aria-labelledby');
         this.errorTarget.hidden = false;
 
@@ -329,6 +339,37 @@ export default class extends Controller {
     dismiss() {
         this.close();
     }
+
+    handleBeforeRender = (event) => {
+        // A frame inside the window's content; the pages of online events wait for turbo:frame-load
+        if (event.target !== this.frameTarget || isPageAsBefore()) {
+            return;
+        }
+
+        const render = event.detail.render;
+        event.detail.render = (current, next) => {
+            const content = this.element.querySelector('.modal-content');
+            const height = content.offsetHeight;
+            render(current, next);
+
+            // Nothing in it: a full page, handleFrameLoad() goes there. Not wanted any more: it is dropped there
+            if (!this.pendingOpen || this.frameTarget.innerHTML.trim() === '') {
+                return;
+            }
+
+            this.contentIsIn = true;
+
+            if (this.isLoading()) {
+                const wasSheet = this.element.hasAttribute('data-sheet');
+                this.loadingTarget.classList.add('d-none');
+                this.fitContent();
+
+                if (wasSheet) {
+                    settleHeight(content, height);
+                }
+            }
+        };
+    };
 
     handleFrameLoad = () => {
         const wasLoading = this.isLoading();
@@ -530,7 +571,7 @@ export default class extends Controller {
         this.loadingTimer = null;
 
         // Content already arrived, or the request was abandoned
-        if (!this.pendingOpen || (this.isOpen() && !this.isClosingNext())) {
+        if (!this.pendingOpen || this.contentIsIn || (this.isOpen() && !this.isClosingNext())) {
             return;
         }
 
@@ -544,7 +585,7 @@ export default class extends Controller {
         }
 
         this.setSize(this.expectedSize());
-        this.setLayout(null);
+        this.setLayout(null, this.expectedSheet());
         this.element.removeAttribute('aria-labelledby');
         this.element.setAttribute('aria-busy', 'true');
         // Only a link can be asked for again
@@ -566,9 +607,11 @@ export default class extends Controller {
         this.loadingTimer = null;
         this.release();
         this.element.removeAttribute('aria-busy');
+        this.contentIsIn = false;
 
         if (this.hasLoadingTarget) {
             this.loadingTarget.hidden = true;
+            this.loadingTarget.classList.remove('d-none');
         }
     }
 
@@ -586,10 +629,7 @@ export default class extends Controller {
             return;
         }
 
-        // Dynamic modal size and layout: check first child for data-modal-size
-        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
-        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
-        this.setLayout(sizeEl);
+        this.fitContent();
 
         // Name the dialog after the content's title
         const title = this.frameTarget.querySelector('.modal-title');
@@ -697,6 +737,18 @@ export default class extends Controller {
         return this.trigger?.dataset?.modalSize ?? null;
     }
 
+    /** The shapes come up like what follows them, or the window would change while the player looks at it */
+    expectedSheet() {
+        return bringsASheet(this.requestedUrl) ? 'look' : null;
+    }
+
+    /** The size and layout the content asks for: its first element with data-modal-size */
+    fitContent() {
+        const sizeEl = this.frameTarget.querySelector('[data-modal-size]');
+        this.setSize(sizeEl ? sizeEl.dataset.modalSize : null);
+        this.setLayout(sizeEl);
+    }
+
     setSize(size) {
         const dialog = this.element.querySelector('.modal-dialog');
         dialog.classList.remove('modal-sm', 'modal-lg', 'modal-xl', 'modal-question');
@@ -705,12 +757,18 @@ export default class extends Controller {
         }
     }
 
-    setLayout(contentRoot) {
+    setLayout(contentRoot, sheetKind = contentRoot?.getAttribute('data-sheet') ?? null) {
         const dialog = this.element.querySelector('.modal-dialog');
         const sheet = contentRoot !== null && contentRoot.hasAttribute('data-modal-sheet');
         dialog.classList.toggle('modal-dialog-scrollable', sheet || (contentRoot !== null && contentRoot.hasAttribute('data-modal-scrollable')));
         dialog.classList.toggle('modal-sheet-sm-down', sheet);
         dialog.classList.toggle('modal-fullscreen', contentRoot !== null && contentRoot.hasAttribute('data-modal-fullscreen'));
+
+        if (sheetKind === null) {
+            this.element.removeAttribute('data-sheet');
+        } else {
+            this.element.setAttribute('data-sheet', sheetKind);
+        }
     }
 
     handlePopState = () => {

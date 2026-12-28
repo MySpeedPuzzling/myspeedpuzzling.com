@@ -148,6 +148,9 @@ final class PuzzleAddFormType extends AbstractType
             'attr' => [
                 'data-choose-brand-placeholder' => $this->translator->trans('forms.puzzle_choose_brand_placeholder'),
                 'data-choose-puzzle-placeholder' => $this->translator->trans('forms.puzzle_choose_placeholder'),
+                'data-list-failed' => $this->translator->trans('forms.puzzle_list_failed'),
+                'data-list-again' => $this->translator->trans('loading_place.again'),
+                'data-list-loading' => $this->translator->trans('loading_place.loading'),
                 'data-list-help' => $this->translator->trans('forms.puzzle_list_help'),
             ],
         ]);
@@ -262,7 +265,10 @@ final class PuzzleAddFormType extends AbstractType
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
             ],
-            'attr' => $this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : [],
+            'attr' => [
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
+                ...($this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : []),
+            ],
         ]);
 
         UnfinishedResultFields::add($builder);

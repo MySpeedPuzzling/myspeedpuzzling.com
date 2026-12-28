@@ -62,6 +62,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** a short white card (ours); in the middle with a big icon (the most room, and the button can end up under
   the keyboard).
 
+### A picker's search without a hit (28 December, being built)
+
+- **What:** the open list says "Nothing found for “…”" in one plain line: brand, puzzle and event when editing a result, event when adding one.
+- **The problem:** the list shut without a word, and Enter on a puzzle that was not found saved the result with its old puzzle. After two
+  letters the event picker said the library's own "No results found", also when the search itself had failed. With the line there the list
+  is open, and Enter stays in it.
+- **Why this one:** the words the other searches have, in the line the other pickers have. Only when it is true: not while the list is on its
+  way, not after it failed.
+- **Not on the add form's brand and puzzle:** "Add as a new …" is the answer there.
+
 ### A page that says one thing (`one`, `done`, 23 December, live)
 
 - **What:** no card, a big thin icon, one sentence, one button, in the middle. "The One Thing Page Rule".

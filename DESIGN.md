@@ -320,6 +320,9 @@ another way is the switch, right over what it changes; the two never look alike.
 open on hover and on a click, never as a panel from the side, and the open page has its word lit.
 → [top-bar.md](docs/design-system/top-bar.md)
 
+**The Shortcuts Rule.** The places that belong to a tab are one row on its first screen, icon above the word, the most used first; it slides
+sideways. Not where the computer's top bar has them. → [shortcuts.md](docs/design-system/shortcuts.md)
+
 **The Filter Rule.** The same everywhere: search on top, under it one row of pills, "Filters" first, the order at the right of the count.
 A pill with a value is tinted and says it. Kept on Back, empty on a fresh visit. → [filters.md](docs/design-system/filters.md)
 

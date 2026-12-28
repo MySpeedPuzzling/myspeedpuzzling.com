@@ -47,6 +47,9 @@ final class EditTimePuzzleChangeTest extends WebTestCase
         self::assertSame(PuzzleFixture::PUZZLE_500_02, $picker->filter('#edit_puzzle_solving_time_form_puzzle')->attr('value'));
         self::assertNull($picker->filter('#edit_puzzle_solving_time_form_puzzle')->attr('disabled'));
         self::assertCount(0, $crawler->filter('[data-time-form-autocomplete-target="newPuzzle"]'));
+        foreach (['brand', 'puzzle', 'competition'] as $field) {
+            self::assertSame('Nothing found for “%query%”', $crawler->filter('#edit_puzzle_solving_time_form_' . $field)->attr('data-list-nothing-found'), $field);
+        }
         self::assertSame('false', $crawler->filter('[data-controller="time-form-autocomplete"]')->attr('data-time-form-autocomplete-allow-new-value'));
         // The live check reads the picked puzzle, not a fixed one
         self::assertSame('', $crawler->filter('form[name="edit_puzzle_solving_time_form"]')->attr('data-first-try-check-puzzle-value'));

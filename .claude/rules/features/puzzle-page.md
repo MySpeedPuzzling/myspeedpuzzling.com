@@ -66,12 +66,16 @@ Design of record: `docs/features/puzzle-page.md` - read it first, update both.
 # The puzzle's card
 
 `puzzle_card` (`docs/features/puzzle-card.md`, read it first): the puzzle in one frame, `puzzle-card`, the brother of the player's
-card. Nothing opens it yet - the tap in the lists comes with its own change.
+card. A tap in other people's libraries and in the lists of results opens it (`puzzle_card()`, `players_card_controller.js`).
 
 - **`PuzzleCardBox` decides what "Your box" says**, the template only writes it down; every new case gets a row in
   `PuzzleCardBoxTest`. A time that counts leads before one that waits; an average is never called theirs; no slower next try.
-- **The box has two heights and the list knows which** (`UserPuzzleStatuses::puzzleCardHasTwoLines()`, no statement of its own).
-  `PuzzleCardLines` is the one rule for both: what changes the box changes it there.
+  The range the row shows stands on the card too, under every time (a second line of the viewer's that waits goes before it).
+- **The list says where the box stands and how high it is** (`PuzzleCardShape`, no statement of its own); `PuzzleCardLines` is the
+  one rule for the height. A change of the box changes both, and a part's height also in `_card_waiting.html.twig`.
+- **A new list that opens it**: `puzzle_card(…)` on the picture and the name with the VIEWER's lines, never the owner's, and
+  `puzzle/_card_waiting_template.html.twig` once on the page. Never write `data-opens-puzzle-card` by hand (`data-puzzle-card` is
+  something else, on the pages of online competitions).
 - **The two switches have their own class** `.puzzle-card-switches-<id>`, drawn anew by `_status_toggles_stream` from the statuses
   alone. Never `.puzzle-toggles-<id>` in the card: that stream puts the page's four switches there.
 - A picture kept secret: grey place without an address, and no prediction, so no lock and one line. A puzzle kept secret: the whole

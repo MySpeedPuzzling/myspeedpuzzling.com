@@ -102,6 +102,122 @@ $row-ground-on-a-phone: $page !default;
 }
 
 
+// Large letters, known by how much room is left for them: `$limit` in rem is the width of the nearest container (or of the one
+// called `$of`) under which the words no longer fit. The same rules for both worlds, written once:
+//
+// - a browser: rem grows with the letters, so the container query alone says it
+// - the two apps: only the words grow there, rem and the query stay. <html> says how large they are (_letter_size.html.twig), and
+//   the limit is that much wider
+//
+//   .players-card-shortcuts { @include large-letters(15.5rem) { display: block; } }
+//
+// Keep the limit under what the narrowest phone (320 px) has at normal letters: normal letters never change. The pages of online
+// events stay as they are until March 2027 (docs/TODO.md).
+$letter-steps: 115, 130, 165, 200;
+
+// `$in-apps`: a wider limit there, where normal letters have to fit into less than large ones need.
+@mixin large-letters($limit, $of: null, $in-apps: $limit) {
+  @container #{$of} (max-width: #{$limit}) {
+    :where(body:not(.links-as-before)) & {
+      @content;
+    }
+  }
+
+  // Safari 15 has no container queries: the screen, less the room beside the container
+  @supports not (container-type: inline-size) {
+    @media (max-width: #{$limit + 2rem}) {
+      :where(body:not(.links-as-before)) & {
+        @content;
+      }
+    }
+  }
+
+  @each $step in $letter-steps {
+    @container #{$of} (max-width: #{$in-apps * $step * .01}) {
+      :where([data-letters="#{$step}"] body:not(.links-as-before)) & {
+        @content;
+      }
+    }
+  }
+}
+
+// For what `large-letters` asks and what is no container for another reason, a list above all. Only where letters are large: older
+// browsers make a container the frame of everything fixed inside it and a layer of its own, and a list holds menus. A browser says it
+// by the screen: 320 px are 20rem at normal letters, fewer at larger ones on every phone.
+@mixin large-letters-container($name) {
+  @include any-large-letters {
+    @include container-with-menus($name);
+  }
+}
+
+// One of our own icons in a circle, which stays as it is while the letters grow: at most 60 % of it. 26 px in 44, else `--drawing`
+@mixin drawing-in-a-circle {
+  @include any-large-letters {
+    .own-icon {
+      display: flex;
+
+      > svg {
+        max-width: var(--drawing, 26px);
+        max-height: var(--drawing, 26px);
+        margin: 0;
+      }
+    }
+  }
+}
+
+// A button whose words take two lines: the icon stands in the first of them, right before its words, not at the button's edge
+@mixin button-of-two-lines {
+  display: block;
+  align-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+// Numbers side by side (_numbers.scss) under each other: the word on the left, the number on the right
+@mixin numbers-as-lines {
+  grid-template-columns: minmax(0, 1fr);
+
+  > div {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: .75rem;
+  }
+
+  dt {
+    margin-bottom: 0;
+  }
+
+  // Under its word, where both do not fit in one line, it stays on the right
+  .numbers__value {
+    margin-left: auto;
+  }
+}
+
+// Every step, whatever room there is
+@mixin any-large-letters {
+  @media (max-width: 19.98rem) {
+    :where(body:not(.links-as-before)) & {
+      @content;
+    }
+  }
+
+  :where([data-letters] body:not(.links-as-before)) & {
+    @content;
+  }
+}
+
+// An open menu that is no popover (Android's WebView before 114) lies over what follows its list
+@mixin container-with-menus($name) {
+  container: #{$name} / inline-size;
+
+  &:has(.dropdown-menu.show:not([popover])) {
+    position: relative;
+    z-index: $zindex-dropdown;
+  }
+}
+
 // The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
 // the same corner, ground and lift from the same variables, no line around it
 

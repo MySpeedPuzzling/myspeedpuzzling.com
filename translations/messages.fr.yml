@@ -186,10 +186,10 @@ sending:
   "status_paused": "Mise à jour automatique en pause"
   "status_idle": "Mise à jour automatique en pause pendant votre absence"
   "retrying": "Échec de la mise à jour, nouvel essai dans %count% seconde|Échec de la mise à jour, nouvel essai dans %count% secondes"
-  "running": "Mise à jour chaque minute. Cliquez pour mettre en pause."
-  "paused": "Mises à jour en pause. Cliquez pour reprendre."
-  "idle": "Mises à jour en pause pendant votre absence. Cliquez pour reprendre."
-  "failed": "Mise à jour impossible, nouvel essai dans un instant. Cliquez pour réessayer maintenant."
+  "running": "Mise à jour chaque minute. Appuyez pour mettre en pause."
+  "paused": "Mises à jour en pause. Appuyez pour reprendre."
+  "idle": "Mises à jour en pause pendant votre absence. Appuyez pour reprendre."
+  "failed": "Mise à jour impossible, nouvel essai dans un instant. Appuyez pour réessayer maintenant."
 "round_results":
   "meta":
     "title": "%event% – Résultats %round%"
@@ -704,6 +704,7 @@ sending:
   "puzzle": "Puzzle"
   "puzzle_help": "Choisissez un puzzle existant (recherche par nom, code de marque, pièces) ou ajoutez le nom du nouveau puzzle si non trouvé."
   "puzzle_list_help": "Recherchez par nom, code de marque ou nombre de pièces. Absent de la liste ? Saisissez le nom et ajoutez-le comme nouveau puzzle."
+  "puzzle_list_failed": "Les puzzles de cette marque n'ont pas pu être chargés."
   "brand": "Marque"
   "brand_help": "Choisissez une marque existante ou saisissez le nom de la nouvelle marque si non trouvée."
   "brand_list_help": "Absente de la liste ? Saisissez le nom et ajoutez-la comme nouvelle marque."
@@ -1991,6 +1992,7 @@ competition_referees:
   "screenshots":
     "label": "Captures d'écran"
     "add": "Ajouter une capture"
+    "again": "Veuillez ajouter à nouveau vos captures d'écran."
     "help": "Jusqu'à %max% images - une capture d'écran en dit souvent plus que des mots."
     "paste_hint": "Vous pouvez aussi la coller (Ctrl+V) ou la déposer ici."
     "privacy": "Seule notre équipe les voit. Une capture peut montrer des données personnelles, comme votre adresse e-mail - recadrez-la si vous le souhaitez."
@@ -3722,9 +3724,9 @@ competition_referees:
     <h2>1. Supprimer votre compte</h2>
     <ol>
         <li>Connectez-vous et ouvrez <a href="%delete_link%">Réglages → Supprimer le compte</a> (les réglages sont dans le menu utilisateur).</li>
-        <li>Vous souhaitez conserver vos temps ? Cliquez sur <strong>Exporter mes données</strong> – une fois le compte supprimé, ils ne pourront plus être récupérés.</li>
-        <li>Cliquez sur <strong>M'envoyer le lien</strong>. Nous l'envoyons à l'adresse e-mail de votre compte ; il est valable une heure.</li>
-        <li>Ouvrez le lien, cochez <strong>Je comprends que cette action est définitive et irréversible.</strong> et cliquez sur <strong>Oui, supprimer définitivement mon compte</strong>.</li>
+        <li>Vous souhaitez conserver vos temps ? Choisissez <strong>Exporter mes données</strong> – une fois le compte supprimé, ils ne pourront plus être récupérés.</li>
+        <li>Choisissez <strong>M'envoyer le lien</strong>. Nous l'envoyons à l'adresse e-mail de votre compte ; il est valable une heure.</li>
+        <li>Ouvrez le lien, cochez <strong>Je comprends que cette action est définitive et irréversible.</strong> et choisissez <strong>Oui, supprimer définitivement mon compte</strong>.</li>
     </ol>
     <p>Votre compte est supprimé immédiatement. Il n'y a ni délai d'attente ni retour en arrière possible.</p>
     <h2>2. Ce qui est supprimé</h2>
@@ -3746,7 +3748,7 @@ competition_referees:
     <p>Nous les conservons aussi longtemps qu'ils sont nécessaires à ces fins ou que la loi l'exige. L'historique de vos paiements (paiements, factures et reçus) est conservé par Stripe, qui traite nos paiements sur le site, ou par Apple ou Google pour un achat dans l'application, aussi longtemps que l'exige la législation comptable et fiscale. Nos sauvegardes sont écrasées en 7 jours ; les données supprimées en disparaissent donc aussi dans ce délai.</p>
     <p>Par ailleurs : vos inscriptions à des événements, si elles ont des résultats officiels ou ont été créées par les organisateurs, restent dans l'événement sous le nom avec lequel elles ont été saisies, sans lien avec vous ; les photos de ces inscriptions à des compétitions en ligne sont conservées jusqu'à la fin de leur durée de conservation (30 jours pour les petites photos, 12 mois pour les autres) ; les copies des e-mails que nous vous avons envoyés sont conservées 90 jours à compter de l'envoi ; les photos officielles que vous avez publiées pour les organisateurs d'un événement appartiennent à l'événement et y restent, sans lien avec vous. Si vous avez acheté des bons cadeaux, l'enregistrement de cet achat est conservé pour que les bons restent valables. Les copies sans noms ni adresses e-mail des comptes sur lesquelles nous développons nos propres modèles sont supprimées au plus tard après 12 mois.</p>
     <h2>4. Dissocier uniquement Google, Microsoft, Apple ou Facebook</h2>
-    <p>Si vous souhaitez garder votre compte et simplement ne plus vous connecter avec Google, Microsoft, Apple ou Facebook, ouvrez <a href="%security_link%">Réglages → Connexion et sécurité</a> et cliquez sur <strong>Dissocier</strong> à côté du fournisseur. L'association enregistrée (l'identifiant du fournisseur, l'adresse e-mail au moment de l'association, les dates d'association et de dernière utilisation et, pour Apple, le jeton permettant de révoquer notre accès) est supprimée immédiatement. S'il s'agit de votre seul moyen de connexion, ajoutez d'abord un mot de passe pour ne pas perdre l'accès à votre compte.</p>
+    <p>Si vous souhaitez garder votre compte et simplement ne plus vous connecter avec Google, Microsoft, Apple ou Facebook, ouvrez <a href="%security_link%">Réglages → Connexion et sécurité</a> et choisissez <strong>Dissocier</strong> à côté du fournisseur. L'association enregistrée (l'identifiant du fournisseur, l'adresse e-mail au moment de l'association, les dates d'association et de dernière utilisation et, pour Apple, le jeton permettant de révoquer notre accès) est supprimée immédiatement. S'il s'agit de votre seul moyen de connexion, ajoutez d'abord un mot de passe pour ne pas perdre l'accès à votre compte.</p>
     <h2>5. Retirer MySpeedPuzzling chez le fournisseur</h2>
     <p>La dissociation sur notre site ne change rien à votre compte Google, Microsoft, Apple ou Facebook. Pour nous retirer également l'accès de ce côté, supprimez MySpeedPuzzling dans les paramètres du fournisseur :</p>
     <ul>
@@ -4942,7 +4944,7 @@ feature_requests:
     no_comments_yet: "Pas encore de commentaires."
     no_comments_yet_write: "Pas encore de commentaires. Écrivez le premier."
     requested_by: "Proposé par"
-    votes: "votes"
+    votes: "{0,1}vote|[2,Inf[votes"
     yours: "vôtre"
     edit_button: "Modifier"
     edit_title: "Modifier la suggestion"
@@ -7921,7 +7923,7 @@ newsletter:
         turned_on: "L'e-mail mensuel des nouveautés est activé. Merci !"
     check_inbox:
         headline: "Plus qu'une étape : vérifiez votre boîte de réception"
-        sent: "Cliquez sur le lien de l'e-mail que nous venons de vous envoyer et la newsletter est à vous."
+        sent: "Ouvrez le lien de l'e-mail que nous venons de vous envoyer et la newsletter est à vous."
         hint: "Rien reçu ? Patientez une minute et regardez aussi dans vos spams. Le lien fonctionne pendant %hours% heures."
         cta_homepage: "Explorer MySpeedPuzzling"
     confirm:
@@ -7932,7 +7934,7 @@ newsletter:
         cta_homepage: "Explorer MySpeedPuzzling"
     signup:
         title: "Presque fini"
-        text: "Nous allons envoyer un e-mail de confirmation à cette adresse. Cliquez sur le lien qu'il contient et la newsletter est à vous."
+        text: "Nous allons envoyer un e-mail de confirmation à cette adresse. Ouvrez le lien qu'il contient et la newsletter est à vous."
         email_label: "Votre adresse e-mail"
         send_button: "Envoyer l'e-mail de confirmation"
         cancel_button: "Annuler"
@@ -9406,8 +9408,8 @@ marketplace_events:
         change: "Modifier"
         nothing_marked: "Vous apportez des puzzles ?"
         choose_what_you_pack: "Choisir quoi emporter"
-        seller_not_going: "Vous y allez aussi ? Cliquez sur « J'y vais ! » et vous pourrez apporter des puzzles de votre liste."
-        seller_empty_not_going: "Cliquez d'abord sur « J'y vais ! », puis choisissez ce que vous apporterez."
+        seller_not_going: "Vous y allez aussi ? Choisissez « J'y vais ! » et vous pourrez apporter des puzzles de votre liste."
+        seller_empty_not_going: "Choisissez d'abord « J'y vais ! », puis ce que vous apporterez."
         non_member_line: "Envie de vendre ou d'échanger vos propres puzzles ici aussi ? C'est inclus dans %link%."
         non_member_link: "l'adhésion"
         member_no_listings: "Des puzzles à vendre ou à échanger ? %link%"
@@ -9437,8 +9439,8 @@ marketplace_events:
         no_match: "Aucune offre ne correspond à votre recherche."
     form:
         field_label: "Je l'apporte à"
-        reminder: "Vous allez à un événement de puzzle ? Cliquez sur « J'y vais ! » sur sa page et vous pourrez y apporter ce puzzle. Les participants pourront le récupérer auprès de vous en main propre, sans envoi."
-        reminder_going: "Vous allez aussi ailleurs ? Cliquez sur « J'y vais ! » sur la page de l'événement et il apparaîtra ici."
+        reminder: "Vous allez à un événement de puzzle ? Choisissez « J'y vais ! » sur sa page et vous pourrez y apporter ce puzzle. Les participants pourront le récupérer auprès de vous en main propre, sans envoi."
+        reminder_going: "Vous allez aussi ailleurs ? Choisissez « J'y vais ! » sur la page de l'événement et il apparaîtra ici."
         upcoming_events: "Événements à venir"
     chat:
         prefill: "Bonjour ! Pourriez-vous apporter %puzzle% à %event% (%date%) ? Je l'achèterais volontiers."
@@ -9457,7 +9459,7 @@ marketplace_events:
         divider: "Pas encore prévu · ces vendeurs y vont, demandez-leur de l'apporter (%count%)"
     banner:
         seller_title: "Vous allez à un événement de puzzle ? Emportez vos puzzles avec vous !"
-        seller_text: "Cliquez sur « J'y vais ! » sur la page de l'événement et choisissez ce que vous emporterez. Les participants pourront acheter ou échanger avec vous en main propre, et vous demander d'apporter n'importe quel autre puzzle de votre liste."
+        seller_text: "Choisissez « J'y vais ! » sur la page de l'événement, puis ce que vous emporterez. Les participants pourront acheter ou échanger avec vous en main propre, et vous demander d'apporter n'importe quel autre puzzle de votre liste."
         seller_button: "Événements à venir"
         going_title: "Vous allez à %event% (%date%)."
         going_text: "Vous emportez des puzzles ? Choisissez les offres que vous apporterez, pour que les participants les voient avant l'événement."
@@ -10677,6 +10679,7 @@ participants_sheet_people:
     "all_countries": "Tous les pays"
     "more_countries": "Plus de pays…"
     "guessed": "Déduit de votre navigateur"
+    "guessed_app": "Déduit de votre téléphone"
   "sheet":
     "title": "Pays"
     "search_placeholder": "Rechercher un pays"
@@ -13325,6 +13328,7 @@ player_timezone:
     help: "Permet à MySpeedPuzzling d'afficher vos temps selon votre heure locale. Vous seul(e) le voyez."
     placeholder: "Choisissez votre fuseau horaire"
     detected: "Détecté par votre navigateur - il sera enregistré quand vous enregistrerez votre profil."
+    detected_app: "Détecté par votre téléphone - il sera enregistré quand vous enregistrerez votre profil."
     region:
         europe: "Europe"
         america: "Amériques"
@@ -14294,7 +14298,7 @@ puzzles_needing_improvement:
         title: "Puzzles à améliorer - aidez à compléter la base de données de puzzles"
     intro: "Il manque quelque chose à ces puzzles dans notre base de données. Si vous en avez un chez vous ou le voyez en magasin, vous pouvez le compléter."
     how_title: "Comment ça marche"
-    how_it_works: "La liste montre les puzzles sans EAN (le numéro à 13 chiffres sous le code-barres de la boîte) et ceux dont l'image est trop petite ou floue. Cliquez sur « Suggérer une modification », saisissez l'EAN ou ajoutez une photo nette de l'avant de la boîte, et un modérateur la vérifiera. Chaque modification approuvée vous rapporte du karma."
+    how_it_works: "La liste montre les puzzles sans EAN (le numéro à 13 chiffres sous le code-barres de la boîte) et ceux dont l'image est trop petite ou floue. Choisissez « Suggérer une modification », saisissez l'EAN ou ajoutez une photo nette de l'avant de la boîte, et un modérateur la vérifiera. Chaque modification approuvée vous rapporte du karma."
     karma_link: "Qu'est-ce que le karma ?"
     order_explained: "Les puzzles pour lesquels personne n'a encore rien suggéré viennent en premier."
     open_picture: "Ouvrir l'image"
@@ -16547,7 +16551,8 @@ unlisted_puzzles:
             brand_help: "Une marque que nous connaissons est utilisée telle quelle. Une marque inconnue est ajoutée comme nouvelle et attend elle aussi son approbation."
     only_you: "Vous seul les voyez. Ils ne comptent pas dans les statistiques, les graphiques ni les classements tant que vous ne les avez pas associés à un puzzle du catalogue."
     we_tell_you: "Nous vous prévenons quand l'un d'eux apparaît dans le catalogue, et vous confirmez."
-    empty: "Vous n'avez aucun puzzle hors catalogue. Quand un puzzle de votre feuille de calcul n'est pas dans le catalogue, vous pouvez le garder ici."
+    empty: "Vous n'avez aucun puzzle hors catalogue."
+    empty_text: "Quand un puzzle de votre feuille de calcul n'est pas dans le catalogue, vous pouvez le garder ici."
     results: "Résultats : %number%"
     summary:
         puzzles: "Puzzles hors catalogue : %number%"
@@ -26722,8 +26727,11 @@ puzzle_card:
     solved_times: "résolu %count%×"
     no_time_yet: "Résolu %count%×, sans temps"
     likely_for_members: "Temps probable, pour les membres"
+    likely_solo: "Temps probable en solo"
+    too_little_data: "Pas assez de données"
     fastest_pair: "Duo le plus rapide"
     fastest_team: "Équipe la plus rapide"
+    open_picture: "Ouvrir l'image de %name% en taille réelle"
 
 # A list with nothing in it (templates/_nothing_here.html.twig)
 nothing_here:

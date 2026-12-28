@@ -47,7 +47,7 @@ a newline (or a Live Component's line-based id) changes.
 |------|---------|
 | `rich_text` | `html` - Quill 2 editor, sanitised HTML |
 | `faq` | `items[]` of `question` / `answer` (plain text) - rendered as `<details>` |
-| `gallery` | `images[]` of `path` (an upload of this page) / `caption` |
+| `gallery` | `images[]` of `path` (an upload of this page) / `caption`; opens in the site's viewer (`in_viewer`), on online events' pages as a file until March 2027 |
 | `venue` | `address`, `mapUrl`, `directions` - in-person pages only |
 | `sponsors` | `sponsors[]` of `name`, `url`, `logoPath` (an upload of this page) |
 | `links` | `links[]` of `label` / `url` - shown with `utm_source=myspeedpuzzling` like the page's other links |

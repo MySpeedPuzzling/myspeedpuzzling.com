@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\Insights\InsightsReport;
 use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\ChartColour;
+use SpeedPuzzling\Web\Value\SignedNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -215,7 +216,7 @@ readonly final class InsightsChartsFactory
 
         foreach ($histogram->bins as $bin) {
             $faster = $bin->fromPercent >= 0;
-            $labels[] = $bin->fromPercent % 20 === 0 ? ($bin->fromPercent === 0 ? '0' : $this->trans('percent', ['%value%' => sprintf('%+d', $bin->fromPercent)])) : '';
+            $labels[] = $bin->fromPercent % 20 === 0 ? ($bin->fromPercent === 0 ? '0' : $this->trans('percent', ['%value%' => SignedNumber::format($bin->fromPercent)])) : '';
             $counts[] = $bin->count;
             $colors[] = $faster ? self::COLOR_YOU : ChartColour::YouSoft->value;
             $tooltips[] = $bin->count === 0 ? null : [
@@ -389,7 +390,8 @@ readonly final class InsightsChartsFactory
             'scales' => [
                 'x' => $this->categoryAxis(),
                 // Down = faster: the first attempt on top, like the prototype
-                'y' => $this->linearAxis(0, $top) + ['reverse' => true],
+                // and its points stand on the axis itself: more room to the words
+                'y' => array_replace_recursive($this->linearAxis(0, $top), ['reverse' => true, 'ticks' => ['padding' => 10]]),
             ],
         ], [
             'tooltips' => [$youTooltips, $communityTooltips],
@@ -484,7 +486,7 @@ readonly final class InsightsChartsFactory
         $ticks = [];
 
         for ($value = $min; $value <= $max; $value += $step) {
-            $ticks[] = [$value, $value === 0 ? $zeroLabel : $this->trans('percent', ['%value%' => sprintf('%+d', $value)])];
+            $ticks[] = [$value, $value === 0 ? $zeroLabel : $this->trans('percent', ['%value%' => SignedNumber::format($value)])];
         }
 
         return [$min, $max, $ticks];

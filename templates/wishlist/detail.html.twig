@@ -98,4 +98,6 @@
         {{ include('_puzzle_selection_bar.html.twig', {actions: ask_action|merge(member_actions)}) }}
     {% endif %}
 </div>
+    {# A tap on somebody else's puzzle opens its card (docs/features/puzzle-card.md "The tap") #}
+    {% if not isOwnProfile %}{{ include('puzzle/_card_waiting_template.html.twig', with_context = false) }}{% endif %}
 {% endblock %}

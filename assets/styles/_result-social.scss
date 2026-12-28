@@ -385,6 +385,16 @@ a.rx-count-link {
         padding: 0 8px 0 0;
         justify-content: flex-start;
         color: $quiet;
+
+        // Large letters: the hands as large as the bubble beside them, on Android too (_own-icons.scss says how)
+        @include any-large-letters {
+            min-width: max-content;
+
+            svg {
+                width: 1.923ex;
+                height: 1.923ex;
+            }
+        }
     }
 
     :is(.rx-glyph, .post-action):focus-visible,

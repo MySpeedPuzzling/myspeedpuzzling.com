@@ -14,10 +14,12 @@ use SpeedPuzzling\Web\MessageHandler\RecalculatePuzzleStatisticsOnSolvingTimeCha
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\ComparisonSeeding;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzleCardShape;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -124,6 +126,47 @@ final class PuzzleCardControllerTest extends WebTestCase
         $this->database()->update('puzzle', ['hide_image_until' => '2000-01-01'], ['id' => $puzzle]);
         $this->card($browser, $puzzle);
         self::assertStringContainsString('kept-secret-box', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The picture opens as large as the screen, in the photos' viewer - without a picture there is nothing to open
+     */
+    public function testThePictureOpensBig(): void
+    {
+        $browser = self::createClient();
+        $with = $this->seedPuzzle(500, 'With a box', $this->seedManufacturer('Boxed'), image: 'harbour-box.jpg', imageRatio: 1.4);
+
+        $picture = $this->card($browser, $with)->filter('.puzzle-card-picture[data-controller="photo-viewer"] a[data-photo-viewer-target="item"]');
+        self::assertSame('Open the picture of With a box full size', $picture->attr('aria-label'));
+        self::assertStringContainsString('harbour-box', (string) $picture->attr('href'));
+        self::assertSame('photo-viewer#open', $picture->attr('data-action'));
+        self::assertSame('', $picture->filter('img')->attr('alt'), 'The link says it');
+
+        self::assertCount(0, $this->card($browser, $this->puzzle('Without'))->filter('.puzzle-card-picture a, [data-controller="photo-viewer"]'));
+    }
+
+    /**
+     * What stands in the card until it is there has the card's own parts, and only what the viewer's card has
+     */
+    public function testWhatWaitsHasThePartsOfTheCard(): void
+    {
+        $browser = self::createClient();
+        $page = $browser->request('GET', '/en/recent-activity');
+        self::assertResponseIsSuccessful();
+        $waiting = $page->filter('template#puzzle-card-waiting');
+        self::assertCount(1, $waiting->filter('#puzzle-card-name [data-waiting-name]'));
+        self::assertCount(0, $waiting->filter('[data-waiting-box], .puzzle-card-toggles, .puzzle-card-difficulty, .btn-outline-secondary'));
+        self::assertCount(2, $waiting->filter('a[data-puzzle-card-page]'));
+
+        TestingLogin::asPlayer($browser, self::MEMBER);
+        $waiting = $browser->request('GET', '/en/recent-activity')->filter('template#puzzle-card-waiting');
+        $card = $this->card($browser, PuzzleFixture::PUZZLE_500_01);
+        self::assertCount(1, $waiting->filter('[data-waiting-box].puzzle-card-box'));
+        self::assertCount(1, $waiting->filter('.puzzle-card-difficulty'));
+        self::assertCount($card->filter('.puzzle-status-toggle')->count(), $waiting->filter('.puzzle-status-toggle'));
+        self::assertSame(self::texts($card, '.puzzle-card-buttons > *'), self::texts($waiting, '.puzzle-card-buttons > *'));
+        self::assertCount(1, $waiting->filter('a[data-puzzle-card-add*="00000000-0000-0000-0000-000000000000"]'));
+        self::assertCount(2, $card->filter('a[data-puzzle-card-page]'));
     }
 
     /**
@@ -241,7 +284,7 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
         TestingLogin::asPlayer($browser, self::MEMBER);
 
-        foreach ([['next_try', 0.75], ['bar_high', 1.1]] as [$secondLine, $ratio]) {
+        foreach ([['likely', 0.75], ['bar_high', 1.1]] as [$secondLine, $ratio]) {
             $this->database()->executeStatement('UPDATE player_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
             $this->database()->executeStatement('UPDATE global_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
@@ -249,7 +292,7 @@ final class PuzzleCardControllerTest extends WebTestCase
             self::assertSame(['own_best', $secondLine], [$box->attr('data-lead'), $box->attr('data-second-line')]);
             self::assertStringContainsString('has-two-lines', (string) $box->attr('class'));
             self::assertSame('01:40:00', trim($box->filter('.puzzle-card-box-time')->text()));
-            self::assertCount($secondLine === 'next_try' ? 1 : 0, $box->filter('.range-chip'));
+            self::assertCount($secondLine === 'likely' ? 1 : 0, $box->filter('.range-chip'));
         }
 
         // Switched off: one line, nothing predicted
@@ -306,25 +349,29 @@ final class PuzzleCardControllerTest extends WebTestCase
             'no time' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, null),
             'secret picture' => fn (string $puzzle): int|string => $this->database()->update('puzzle', ['hide_image_until' => '2099-01-01'], ['id' => $puzzle]),
         ];
+        // The words of the second line: whose time it is about stands there, for the lock as for the range
         $expected = [
-            [['solo'], 'own_best', true],
-            [['solo', 'unboxed', 'pair'], 'own_best', true],
-            [['unboxed'], 'own_best', false],
-            [['unboxed', 'solo waits', 'pair'], 'own_best', false],
-            [['solo waits'], 'waiting', false],
-            [['pair'], 'pair_best', false],
-            [['pair', 'solo waits'], 'pair_best', true],
-            [['pair', 'pair waits'], 'pair_best', false],
-            [['pair waits'], 'waiting', false],
-            [['pair waits', 'solo waits'], 'waiting', false],
-            [['solo', 'secret picture'], 'own_best', false],
-            [['pair', 'solo waits', 'secret picture'], 'pair_best', true],
-            [['no time'], 'for_members', false],
+            [['solo'], 'own_best', 'Your next try'],
+            [['solo', 'unboxed', 'pair'], 'own_best', 'Your next try'],
+            [['unboxed'], 'own_best', 'Your next try'],
+            [['unboxed', 'solo waits', 'pair'], 'own_best', 'Your next try'],
+            [['solo waits'], 'waiting', 'Likely for you'],
+            [['pair'], 'pair_best', 'Likely for you solo'],
+            [['pair', 'solo waits'], 'pair_best', 'Solo 00:01:30'],
+            [['pair', 'pair waits'], 'pair_best', 'Likely for you solo'],
+            [['pair waits'], 'waiting', 'Likely for you solo'],
+            [['pair waits', 'solo waits'], 'waiting', 'Likely for you'],
+            [['solo', 'secret picture'], 'own_best', null],
+            [['pair', 'secret picture'], 'pair_best', null],
+            [['solo waits', 'secret picture'], 'waiting', null],
+            [['pair', 'solo waits', 'secret picture'], 'pair_best', 'Solo 00:01:30'],
+            [['no time'], 'for_members', null],
             // Nobody has solved it: no box
-            [[], null, false],
+            [[], null, null],
         ];
 
-        foreach ($expected as [$results, $lead, $twoLines]) {
+        foreach ($expected as [$results, $lead, $secondLine]) {
+            $twoLines = $secondLine !== null;
             $case = implode(', ', $results) ?: 'nothing';
             $puzzle = $this->puzzle('Case ' . $case);
 
@@ -335,11 +382,79 @@ final class PuzzleCardControllerTest extends WebTestCase
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
             self::assertSame($lead === null ? [] : [$lead], $box->extract(['data-lead']), $case);
             self::assertSame($twoLines, $box->count() > 0 && str_contains((string) $box->attr('class'), 'has-two-lines'), $case);
+            self::assertSame($twoLines ? [$secondLine] : [], self::texts($box, '.puzzle-card-box-next > span:first-child'), $case);
 
             $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
             $statuses->reset();
-            self::assertSame($twoLines, $statuses->byPlayerId(self::FREE)->puzzleCardHasTwoLines($puzzle, predictionsOff: false), $case);
+            $lines = $statuses->byPlayerId(self::FREE)->puzzleCardLines[$puzzle] ?? null;
+            self::assertSame($twoLines, $lines?->areTwo(predictionsOff: false) ?? false, $case);
         }
+    }
+
+    /**
+     * docs/features/puzzle-card.md "What a list says": on every page that opens the card a row says the shape the card then has,
+     * and what stands there until it comes is on the page once
+     */
+    public function testEveryPageSaysTheShapeOfTheCards(): void
+    {
+        $browser = self::createClient();
+        $pages = static fn (string $owner): array => [
+            'library' => '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC,
+            'solved' => '/en/solved-puzzles/' . $owner,
+            'unsolved' => '/en/unsolved-puzzles/' . $owner,
+            'wishlist' => '/en/wish-list/' . $owner,
+            'lent' => '/en/lend-borrow-list/' . $owner,
+            'profile' => '/en/player-profile/' . $owner,
+            'results' => '/en/player-results/' . $owner,
+            'recent activity' => '/en/recent-activity',
+        ];
+        $this->database()->executeStatement(<<<SQL
+            UPDATE player SET solved_puzzles_visibility = 'public', unsolved_puzzles_visibility = 'public',
+                wish_list_visibility = 'public', lend_borrow_list_visibility = 'public'
+            SQL);
+        $rowsOf = $shapes = $wrong = [];
+
+        foreach ([self::FREE => self::MEMBER, self::MEMBER => self::FREE] as $viewer => $owner) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $cards = [];
+
+            foreach ($pages($owner) as $name => $address) {
+                $page = $browser->request('GET', $address);
+                self::assertResponseIsSuccessful($name);
+                $rows = $page->filter('[data-opens-puzzle-card]');
+                $rowsOf[$name] = ($rowsOf[$name] ?? 0) + $rows->count();
+
+                if ($rows->count() > 0) {
+                    self::assertCount(1, $page->filter('template#puzzle-card-waiting'), $name);
+                }
+
+                foreach ($rows as $row) {
+                    self::assertInstanceOf(\DOMElement::class, $row);
+                    $card = $row->getAttribute('data-opens-puzzle-card');
+                    $says = $row->getAttribute('data-card-box');
+                    $cards[$card] ??= self::shape($browser->request('GET', $card, server: ['HTTP_TURBO_FRAME' => 'puzzle-card']));
+                    $shapes[$says] = true;
+
+                    if ($cards[$card] !== $says) {
+                        $wrong[$name . ' ' . $card] = $says . ', not ' . $cards[$card];
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_keys($rowsOf, 0, true), 'Every page has rows that open a card');
+        self::assertCount(count(PuzzleCardShape::cases()), $shapes);
+        self::assertSame([], $wrong);
+    }
+
+    private static function shape(Crawler $card): string
+    {
+        return match (true) {
+            $card->filter('.puzzle-card-box')->count() === 0 => 'none',
+            $card->filter('.puzzle-card-numbers ~ .puzzle-card-box')->count() === 1 => 'under',
+            $card->filter('.puzzle-card-box.has-two-lines')->count() === 1 => 'two',
+            default => 'one',
+        };
     }
 
     public function testTheHeartAndTheCollectionAreDrawnAnewByTheAnswerOfATap(): void

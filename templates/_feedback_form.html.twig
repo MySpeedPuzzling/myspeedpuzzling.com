@@ -1,7 +1,7 @@
 {% form_theme feedback_form 'form/fields.html.twig' %}
 {{ form_start(feedback_form, {'action': path('feedback')}) }}
     {{ include('form/_fill_in.html.twig', {form: feedback_form}, with_context: false) }}
-    {{ form_row(feedback_form.message) }}
+    {{ include('_feedback_message.html.twig') }}
 
     {{ include('_feedback_screenshots.html.twig') }}
 

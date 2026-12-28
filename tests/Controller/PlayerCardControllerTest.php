@@ -376,8 +376,8 @@ final class PlayerCardControllerTest extends WebTestCase
     }
 
     /**
-     * Web: × on top, the star among the buttons. Apps: the star on top, the sheet closes by a swipe - the button is there
-     * for screen readers only
+     * Web: × on top, the star among the buttons. Apps: the star on top, the sheet has a handle; its × is in the page and
+     * the switch in _sheet.scss hides it (SheetPullScriptTest)
      */
     public function testTheAppsHaveTheStarOnTopInsteadOfTheClose(): void
     {
@@ -391,7 +391,7 @@ final class PlayerCardControllerTest extends WebTestCase
             $app = $browser->request('GET', '/en/puzzler-card/' . PlayerFixture::PLAYER_WITH_STRIPE, server: ['HTTP_TURBO_FRAME' => self::FRAME, 'HTTP_USER_AGENT' => $userAgent]);
             self::assertCount(1, $app->filter('.players-card-head a.players-card-corner.players-card-favorite'), $platform);
             self::assertCount(0, $app->filter('.players-card-buttons a.players-card-favorite'), $platform);
-            self::assertCount(1, $app->filter('button.visually-hidden[data-players-card-close]'), $platform);
+            self::assertCount(1, $app->filter('.players-card-head button.players-card-close[data-players-card-close]'), $platform);
         }
     }
 

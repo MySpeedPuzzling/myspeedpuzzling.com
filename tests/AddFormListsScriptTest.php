@@ -944,6 +944,116 @@ final class AddFormListsScriptTest extends TestCase
         yield 'no connection' => [['puzzleAnswer' => 'network', 'puzzleDelayMs' => 3000]];
     }
 
+    public function testAFailedListSaysSoAndIsAskedForAgainFromTheList(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 400], ['wait' => 1500], ['again' => 'list', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame([null, 0], [$steps[1]['failed'], $steps[1]['failedLines']], 'still loading');
+        self::assertSame(['Not loaded.Again', ['+flower'], 2], [$steps[2]['failedInList'], $steps[2]['rows'], $steps[2]['failedLines']]);
+        self::assertSame(['puzzle', 'flower', true, 'Loading', ['+flower']], [$steps[3]['cursor'], $steps[3]['puzzleText'], $steps[3]['loading'], $steps[3]['failedInList'], $steps[3]['rows']]);
+        self::assertSame([[84, 84], [84, 84]], [$steps[2]['failedHeights'], $steps[3]['failedHeights']], '"Add as new" does not move up under the finger');
+        self::assertSame(['puzzle', 'flower', ['Flower Shop', '+flower'], 0, 2], [$steps[4]['cursor'], $steps[4]['puzzleText'], $steps[4]['rows'], $steps[4]['failedLines'], $steps[4]['puzzleFetches']]);
+    }
+
+    /**
+     * The name typed and left stands as a new puzzle; the list that comes after all shows that it exists
+     */
+    #[DataProvider('provideAgainUnderTheField')]
+    public function testAFailedListIsAskedForAgainFromUnderTheField(bool $touch, string $cursor): void
+    {
+        $steps = $this->typed([['viewport' => 700], ['choose' => 'Rav'], ['keys' => 'flower shop'], ['tap' => 'time', 'wait' => 1500], ['again' => 'field', 'wait' => 400], ['wait' => 1500]], ['touch' => $touch, 'puzzleAnswers' => [['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['time', 'flower shop', 'Not loaded.Again'], [$steps[3]['cursor'], $steps[3]['puzzleValue'], $steps[3]['failed']]);
+        self::assertSame([$cursor, 'Loading', [84, $touch ? 0 : 84], 2], [$steps[4]['cursor'], $steps[4]['failed'], $steps[4]['failedHeights'], $steps[4]['puzzleFetches']]);
+        // A chosen puzzle takes the cursor out of the picker, as after any choice
+        self::assertSame([$touch ? 'time' : 'BODY', self::PUZZLE, 0, 2], [$steps[5]['cursor'], $steps[5]['puzzleValue'], $steps[5]['failedLines'], $steps[5]['puzzleFetches']]);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function provideAgainUnderTheField(): iterable
+    {
+        yield 'a phone: no keyboard opens for it' => [true, 'time'];
+        yield 'a computer: on to Puzzle' => [false, 'puzzle'];
+    }
+
+    /**
+     * Nothing typed goes without a word
+     *
+     * @param list<array<string, mixed>> $puzzles
+     * @param array<string, mixed> $filled
+     */
+    #[DataProvider('provideNotChosenAfterAgain')]
+    public function testTryAgainNeverGuesses(array $puzzles, array $filled): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop'], ['tap' => 'time'], $filled, ['again' => 'field', 'wait' => 1500]], ['touch' => true, 'puzzleAnswers' => [['status' => 500], ['results' => $puzzles]]]);
+
+        self::assertSame(['flower shop', true, 0], [$steps[4]['puzzleValue'], $steps[4]['newPuzzleShown'], $steps[4]['failedLines']]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, array<string, mixed>}>
+     */
+    public static function provideNotChosenAfterAgain(): iterable
+    {
+        $shop = self::puzzle(self::PUZZLE, 'Flower Shop', 500);
+
+        yield 'two of that name' => [[$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop', 1000)], ['wait' => 20]];
+        yield 'other pieces' => [[$shop], ['pieces' => '1000']];
+        yield 'a brand code typed' => [[$shop], ['brandCode' => '12345']];
+        yield 'a barcode typed' => [[$shop], ['typedEan' => '4005556147090']];
+    }
+
+    public function testComingBackToPuzzleAsksForAFailedListAgain(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 1], [$steps[0]['failed'], $steps[0]['puzzleFetches']]);
+        self::assertSame([true, 2], [$steps[2]['loading'], $steps[2]['puzzleFetches']]);
+        self::assertSame(['Not loaded.Again', 2], [$steps[3]['failed'], $steps[3]['puzzleFetches']], 'failed again: never by itself');
+        self::assertSame([['Flower Shop'], 0, 3], [$steps[6]['rows'], $steps[6]['failedLines'], $steps[6]['puzzleFetches']]);
+    }
+
+    /**
+     * Tab from Puzzle goes to the button under it, and leaving creates the typed puzzle: the button must still be there
+     */
+    public function testLeavingWithATypedNameKeepsTheVeryButton(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop', 'wait' => 400], ['toAgain' => true, 'wait' => 400]], ['puzzleAnswers' => [['status' => 500]]]);
+
+        self::assertSame(['BUTTON', 'flower shop', 2], [$steps[2]['cursor'], $steps[2]['puzzleValue'], $steps[2]['failedLines']]);
+    }
+
+    public function testAnotherBrandTakesTheFailedLineAway(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['choose' => 'Tre', 'wait' => 100], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);
+
+        self::assertSame(['Not loaded.Again', 0, 0], [$steps[0]['failed'], $steps[1]['failedLines'], $steps[2]['failedLines']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideNoFailedLine')]
+    public function testNoFailedLine(array $scenario): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400]], $scenario);
+
+        self::assertSame([1, 0], [$steps[0]['puzzleFetches'], $steps[0]['failedLines']]);
+        self::assertSame([1, 0, false], [$steps[2]['puzzleFetches'], $steps[2]['failedLines'], $steps[2]['loading']], 'nothing is asked for again');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideNoFailedLine(): iterable
+    {
+        yield 'a brand without puzzles' => [['puzzleAnswers' => [['results' => []]]]];
+        yield 'a brand that is gone' => [['puzzleAnswers' => [['status' => 404]]]];
+        yield 'a form without the words (organisers)' => [['puzzleAnswers' => [['status' => 500]], 'page' => ['noFailedWords' => true]]];
+    }
+
     /**
      * After ten seconds Enter does nothing, whether pressed before or after: it neither adds, nor chooses, nor sends the
      * form. The loading sign turns as long as that is so. Once the list is here Enter works again
@@ -1113,6 +1223,99 @@ final class AddFormListsScriptTest extends TestCase
 
         self::assertFalse($before['loading']);
         self::assertSame(['Flower Shop', true, false], [$listed['puzzleValue'], $listed['newPuzzleShown'], $listed['puzzleOpen']]);
+    }
+
+    /**
+     * The edit form takes no new brand or puzzle, no form a new event: a search without a hit says so
+     */
+    public function testASearchWithoutAHitSaysSoOnTheEditForm(): void
+    {
+        $steps = $this->typed([
+            ['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400], ['press' => 'Enter'],
+            ['paste' => 'flow', 'in' => 'puzzle', 'wait' => 400], ['paste' => '', 'in' => 'puzzle', 'wait' => 400],
+            ['into' => 'brand', 'keys' => 'qq', 'wait' => 400],
+            ['paste' => ' <b>$& ', 'in' => 'brand', 'wait' => 400],
+            ['into' => 'competition', 'keys' => 'zz', 'wait' => 800],
+        ], ['page' => $this->editForm(), 'editionAnswers' => [['options' => []]]]);
+
+        self::assertSame([['puzzle: Nothing for “zz”'], [], true], [$steps[0]['nothingFound'], $steps[0]['rows'], $steps[0]['puzzleOpen']]);
+        self::assertSame([['puzzle: Nothing for “zz”'], 0, self::PUZZLE], [$steps[1]['nothingFound'], $steps[1]['enterLeftToTheForm'], $steps[1]['puzzleValue']], 'Enter in the open list sends nothing');
+        self::assertSame([[], ['Flower Shop']], [$steps[2]['nothingFound'], $steps[2]['rows']]);
+        self::assertSame([], $steps[3]['nothingFound'], 'nothing typed');
+        self::assertSame(['brand: Nothing for “qq”'], $steps[4]['nothingFound']);
+        self::assertSame(['brand: Nothing for “&lt;b&gt;$&amp;”'], $steps[5]['nothingFound'], 'as text');
+        self::assertSame(['competition: Nothing for “zz”'], $steps[6]['nothingFound']);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('providePuzzlesNotKnown')]
+    public function testNothingIsSaidWithoutTheBrandsPuzzles(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400]], [...$scenario, 'page' => $this->editForm()]);
+
+        self::assertSame(['zz', []], [$step['puzzleText'], $step['nothingFound']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function providePuzzlesNotKnown(): iterable
+    {
+        yield 'still on their way' => [['puzzleDelayMs' => 5000]];
+        yield 'an error' => [['puzzleAnswer' => 500]];
+        yield 'no connection' => [['puzzleAnswer' => 'network']];
+    }
+
+    public function testAnEventSearchSaysNothingFoundOnlyAfterTheEditionsAnswered(): void
+    {
+        $steps = $this->typed([['into' => 'competition', 'keys' => 'z', 'wait' => 400], ['keys' => 'z', 'wait' => 700], ['wait' => 1500]], ['editionAnswers' => [['delayMs' => 1000]]]);
+
+        self::assertSame([], $steps[0]['nothingFound'], 'one letter asks for no editions');
+        self::assertSame([[], true], [$steps[1]['nothingFound'], $steps[1]['competitionLoading']]);
+        self::assertSame([['competition: Nothing for “zz”'], false], [$steps[2]['nothingFound'], $steps[2]['competitionLoading']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideEventsNotKnown')]
+    public function testAnEventSearchThatFailedSaysNothing(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'competition', 'keys' => 'zz', 'wait' => 1500]], $scenario);
+
+        self::assertSame([[], false], [$step['nothingFound'], $step['competitionOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideEventsNotKnown(): iterable
+    {
+        yield 'the editions: an error' => [['editionAnswers' => [['status' => 500]]]];
+        yield 'the editions: no connection' => [['editionAnswers' => [['network' => true]]]];
+        yield 'the list of events' => [['competitionAnswers' => [['status' => 500], ['status' => 500]], 'editionAnswers' => [['options' => []]]]];
+    }
+
+    /**
+     * On the add form "Add as a new …" says it
+     */
+    public function testBrandAndPuzzleOfTheAddFormKeepAddAsNew(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'zz', 'wait' => 400]], []);
+
+        self::assertSame([['+zz'], []], [$steps[1]['rows'], $steps[1]['nothingFound']]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function editForm(): array
+    {
+        $brand = static fn (string $id, string $name): array => ['value' => $id, 'text' => $name, 'name' => $name, 'eanPrefix' => ''];
+
+        return ['noNewNames' => true, 'noListUrl' => true, 'brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'embeddedBrands' => [$brand(self::RAVENSBURGER, 'Ravensburger'), $brand('018d0001-0000-0000-0000-000000000002', 'Trefl')]];
     }
 
     /**

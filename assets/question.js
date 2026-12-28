@@ -219,7 +219,8 @@ class Question {
         this.part('no').textContent = this.part('no').dataset.questionNo;
 
         if (busy) {
-            showRing(this.part('yes'));
+            // Online events' pages stay as they are until March 2027 (docs/TODO.md)
+            showRing(this.part('yes'), { inMiddle: document.body.classList.contains('links-as-before') });
             this.part('failed').hidden = true;
             this.slow = setTimeout(() => {
                 this.part('no').textContent = this.part('no').dataset.questionClose;

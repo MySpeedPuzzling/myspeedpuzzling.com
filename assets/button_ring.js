@@ -18,10 +18,11 @@ const rings = new WeakMap();
 
 /**
  * @param {Element} button
- * @param {{after?: number, atMost?: number|null, onDrawn?: function(): void}} options
- *        `atMost`: ms after which it goes by itself - where nobody tells the page that it is done
+ * @param {{after?: number, atMost?: number|null, inMiddle?: boolean, onDrawn?: function(): void}} options
+ *        `atMost`: ms after which it goes by itself - where nobody tells the page that it is done; `inMiddle`: always in the
+ *        place of the words, 1.25rem high
  */
-export function showRing(button, { after = RING_AFTER_MS, atMost = null, onDrawn = null } = {}) {
+export function showRing(button, { after = RING_AFTER_MS, atMost = null, inMiddle = false, onDrawn = null } = {}) {
     hideRing(button);
 
     const ring = { drawn: null };
@@ -31,7 +32,7 @@ export function showRing(button, { after = RING_AFTER_MS, atMost = null, onDrawn
 
     const draw = () => {
         if (button.isConnected) {
-            ring.drawn = drawRing(button);
+            ring.drawn = drawRing(button, inMiddle);
             onDrawn?.();
         }
     };
@@ -64,8 +65,8 @@ export function hideRing(button) {
 export const hasRing = (button) => rings.has(button);
 
 /** @returns {function(): void} takes it away again */
-function drawRing(button) {
-    const place = placeOf(button);
+function drawRing(button, inMiddle) {
+    const place = placeOf(button, inMiddle);
     const ring = document.createElement('span');
     ring.className = 'btn-ring';
     ring.setAttribute('aria-hidden', 'true');
@@ -108,12 +109,16 @@ function drawRing(button) {
 }
 
 /** Where the ring goes, in px inside the button; null: nowhere (a whole row or card that is a button, without an icon) */
-function placeOf(button) {
+function placeOf(button, inMiddle) {
     const box = button.getBoundingClientRect();
     const style = window.getComputedStyle(button);
     const inside = { left: box.left + (parseFloat(style.borderLeftWidth) || 0), top: box.top + (parseFloat(style.borderTopWidth) || 0) };
     const letter = parseFloat(style.fontSize) || 16;
     const at = (centre, middle, size, more = {}) => ({ left: centre - size / 2 - inside.left, top: middle - size / 2 - inside.top, size, ...more });
+
+    if (inMiddle) {
+        return at(box.left + box.width / 2, box.top + box.height / 2, 1.25 * (parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16), { insteadOfWords: true });
+    }
 
     const icon = [...button.querySelectorAll('i, svg')].find((part) => isSeen(part.getBoundingClientRect()));
 

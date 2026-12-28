@@ -76,7 +76,7 @@ html.native-app {
         }
     }
 
-    &:not(.dim-as-before) body:has(> .modal-backdrop.show) .players-card-scrim {
+    &:not(.dim-as-before) body:has(> .modal-backdrop.show:not(.is-leaving)) .players-card-scrim {
         opacity: 0;
     }
 

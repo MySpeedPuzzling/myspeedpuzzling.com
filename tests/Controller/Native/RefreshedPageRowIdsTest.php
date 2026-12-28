@@ -145,6 +145,10 @@ final class RefreshedPageRowIdsTest extends WebTestCase
             $item = new Crawler($row);
             $pending = $item->filter('[data-testid="conversation-pending"]')->count() > 0;
             self::assertCount($pending ? 0 : 1, $item->filter('a.stretched-link[data-action="conversation-list#readOnTap"]'), (string) $item->attr('id'));
+            // The row's link has no words of its own: VoiceOver and TalkBack read the name and the last message
+            foreach (explode(' ', (string) $item->filter('a.stretched-link')->attr('aria-labelledby')) as $wordsId) {
+                self::assertNotSame('', $item->filter('#' . $wordsId)->text());
+            }
             if ($pending) {
                 self::assertCount(0, $item->filter('[data-unread], [data-unread-badge]'));
             }

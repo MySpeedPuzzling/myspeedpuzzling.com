@@ -49,6 +49,9 @@ no picker; `Players:Spotlight` is deleted. Its `<title>`, H1 and meta descriptio
 
 ## Per platform
 
+Since the end of December 2026 the row of the tab's places stands between the header line and the search, on every platform but the
+computer ([shortcuts.md](../../design-system/shortcuts.md)).
+
 The page is one Twig template for all three; markup branches with `is_ios()` / `is_android()` / `is_web()`
 server-side (never the JS `html.native-app` class - it flashes). The guideline behind each choice is in brackets.
 Every new control has a **≥ 44 pt hit area on iOS and the web, 48 dp on Android** (padding or a pseudo-element; the

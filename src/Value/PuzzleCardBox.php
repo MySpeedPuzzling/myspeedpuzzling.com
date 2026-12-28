@@ -32,14 +32,12 @@ readonly final class PuzzleCardBox
     }
 
     /**
-     * Is there anything an estimate could say? Nothing under a time together with somebody, one that waits, or one from an
-     * unboxed solve only: then nobody has to ask for it.
+     * Is there anything an estimate could say? Nothing under a time that shares the box with one that waits, or on a puzzle whose
+     * picture is still secret: then nobody has to ask for it.
      */
     public static function usesEstimate(PuzzleCardTimes $times): bool
     {
-        return $times->bestSoloSeconds !== null
-            ? $times->lines === PuzzleCardLines::TwoWithPredictions
-            : $times->hasTime() === false;
+        return $times->hasTime() === false || $times->lines === PuzzleCardLines::TwoWithPredictions;
     }
 
     /**
@@ -48,36 +46,28 @@ readonly final class PuzzleCardBox
     public static function decide(PuzzleCardTimes $times, bool $isMember, bool $predictionsOff, bool $pictureIsSecret, null|PersonalEstimate $estimate): self
     {
         $hasTwoLines = $times->lines->areTwo($predictionsOff);
+        $likely = self::likelyUnderATime($hasTwoLines, $isMember, $estimate, $times->bestSoloSeconds);
+        $shown = in_array($likely, [PuzzleCardBoxSecondLine::Likely, PuzzleCardBoxSecondLine::Community], true) ? $estimate : null;
 
         if ($times->bestSoloSeconds !== null) {
-            $nextTry = match (true) {
-                $hasTwoLines === false => null,
-                $isMember === false => PuzzleCardBoxSecondLine::ForMembers,
-                // None that rests on their own solves (a time to predict from always gives one)
-                $estimate?->basis !== EstimateBasis::YourSolves => null,
-                $estimate->leadsWithOwnBest() => PuzzleCardBoxSecondLine::BarHigh,
-                default => PuzzleCardBoxSecondLine::NextTry,
-            };
-
-            return new self(PuzzleCardBoxLead::OwnBest, $nextTry, $hasTwoLines, $times->bestSoloSeconds, estimate: $nextTry === PuzzleCardBoxSecondLine::NextTry ? $estimate : null);
+            return new self(PuzzleCardBoxLead::OwnBest, $likely, $hasTwoLines, $times->bestSoloSeconds, estimate: $shown);
         }
 
         $together = $times->bestPairSeconds ?? $times->bestTeamSeconds;
 
         if ($together !== null) {
-            return new self(
-                $times->bestPairSeconds !== null ? PuzzleCardBoxLead::PairBest : PuzzleCardBoxLead::TeamBest,
-                $hasTwoLines ? PuzzleCardBoxSecondLine::Waiting : null,
-                $hasTwoLines,
-                $together,
-                $hasTwoLines ? $times->waitingSoloSeconds : null,
-            );
+            $lead = $times->bestPairSeconds !== null ? PuzzleCardBoxLead::PairBest : PuzzleCardBoxLead::TeamBest;
+
+            // Two lines are the most: their own time that waits stands before a prediction
+            return $times->waitingSoloSeconds !== null
+                ? new self($lead, PuzzleCardBoxSecondLine::Waiting, $hasTwoLines, $together, $times->waitingSoloSeconds)
+                : new self($lead, $likely, $hasTwoLines, $together, estimate: $shown);
         }
 
         $waiting = $times->waitingSoloSeconds ?? $times->waitingGroupSeconds;
 
         if ($waiting !== null) {
-            return new self(PuzzleCardBoxLead::Waiting, null, $hasTwoLines, $waiting);
+            return new self(PuzzleCardBoxLead::Waiting, $likely, $hasTwoLines, $waiting, estimate: $shown);
         }
 
         return match (true) {
@@ -86,6 +76,22 @@ readonly final class PuzzleCardBox
             $estimate === null => new self(PuzzleCardBoxLead::NoEstimate, null, $hasTwoLines),
             $estimate->isCommunity() => new self(PuzzleCardBoxLead::Community, null, $hasTwoLines, estimate: $estimate),
             default => new self(PuzzleCardBoxLead::Likely, null, $hasTwoLines, estimate: $estimate),
+        };
+    }
+
+    /**
+     * What is likely for them alone, under a time they have: the range every list shows for the puzzle. Beside their own best a
+     * slower one never stands as their next try.
+     */
+    private static function likelyUnderATime(bool $hasTwoLines, bool $isMember, null|PersonalEstimate $estimate, null|int $bestSoloSeconds): null|PuzzleCardBoxSecondLine
+    {
+        return match (true) {
+            $hasTwoLines === false => null,
+            $isMember === false => PuzzleCardBoxSecondLine::ForMembers,
+            $estimate === null => PuzzleCardBoxSecondLine::TooLittleData,
+            $estimate->isCommunity() => PuzzleCardBoxSecondLine::Community,
+            $bestSoloSeconds !== null && OwnBestOutlook::of($estimate->seconds(), $estimate->roundedSeconds(), $bestSoloSeconds) === OwnBestOutlook::BarHigh => PuzzleCardBoxSecondLine::BarHigh,
+            default => PuzzleCardBoxSecondLine::Likely,
         };
     }
 

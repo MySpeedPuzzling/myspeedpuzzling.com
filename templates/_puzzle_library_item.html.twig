@@ -163,6 +163,12 @@
      data-price="{{ item.price ?? '' }}"
      {% endif %}>
 
+    {# Somebody else's puzzles: a tap looks at one, on its card. One's own open their page, as before (docs/features/puzzle-card.md "The tap") #}
+    {% set opens_card = isOwnProfile ? '' : puzzle_card(item.puzzleId, item.puzzleName, item.piecesCount, item.manufacturerName ?? null,
+        lines: mark_statuses.puzzleCardLines[item.puzzleId] ?? null,
+        nobody_solved: insight is not null and insight.solvedTimes == 0 and not mark_statuses.isSolved(item.puzzleId),
+        has_estimate: (estimates|default(null) is not null ? estimates.of(item.puzzleId) : null) is not null,
+    ) %}
     <div class="puzzle-row{{ isLent and page_context not in ['lend-borrow-lent', 'lend-borrow-borrowed'] ? ' puzzle-lent' }}">
         <div class="puzzle-row-cover"><div>
             {% if selectable %}
@@ -189,12 +195,13 @@
                 tier: tier_estimated ? estimate.tier : (insight.difficultyTier ?? null),
                 tier_estimated: tier_estimated,
                 href: path('puzzle_detail', {puzzleId: item.puzzleId}),
+                opens_card: opens_card,
             }, with_context = false) }}
         </div></div>
 
         <div class="puzzle-row-body{{ has_wish_button ? ' puzzle-row-body-sided' }}">
             <div class="puzzle-row-head">
-                <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" title="{{ item.puzzleName }}">{{ item.puzzleName }}</a>
+                <a class="puzzle-row-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}"{{ opens_card|raw }} title="{{ item.puzzleName }}">{{ item.puzzleName }}</a>
                 {{ include('puzzle/_name.html.twig', {
                     name: item.puzzleName,
                     alternative_names: item.puzzleAlternativeNames,

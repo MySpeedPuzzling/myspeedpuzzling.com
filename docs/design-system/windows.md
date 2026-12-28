@@ -14,8 +14,8 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - **Phones,** in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
   (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never
   the dimmed grey, and so does a full-screen window (`sheet-behind-the-menu`). Only a question stays dimmed there, and
-  a photo over the whole screen goes on in its black. A grab handle only where a finger can pull
-  the window down (the achievement); anywhere else it promises a drag that is not there.
+  a photo over the whole screen goes on in its black. A handle only where a finger can pull the window down
+  ([the sheet in the apps](#the-sheet-in-the-apps)); anywhere else it promises a drag that is not there.
 - **From 576px:** a card in the middle, 16px corners, 1.5rem inside.
 - **The buttons** are always in view: in a window that can be taller than the screen they stand in the `.modal-footer` and only
   the fields scroll. That is for windows; on a page the end of a form is never a bar that stays ([forms.md](forms.md#the-end-of-a-form)).
@@ -26,6 +26,32 @@ Until 28 February 2027 the pages of online events, the results desk and the part
 - Over one of the iPhone app's own sheets (sign-in, sign-up) a finger that moves down on the head or on the dimmed page stays in
   the window: a pull moves only what lies on top, never the sheet under it ([polish.md](../features/mobile-apps/polish.md#a-pull-on-a-window-over-the-apps-own-sheet-2026-12-28)).
 - What does not work or was refused stands first, right under the head: above the buttons a tall window would hide it.
+
+## The sheet in the apps
+
+On a phone in the apps, never on the website or a wide screen (Jan, 2026-12-27; being built: the player card and the result have
+it, the other windows follow). `data-sheet="look"` beside `data-modal-size`, or on a `.modal` written into its page; the player
+card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_sheet.scss`.
+
+- **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `$quiet`): a real button named "Close", the first
+  stop of VoiceOver and TalkBack. It stays while the content scrolls. Under it a result keeps one line (48px) with the
+  puzzle's name and ⋯, a player's card nothing.
+- **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Android's Back close it. The × is still in the
+  page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
+- **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.
+- **The pull:** from the strip, and from whatever stays on top (`data-sheet-grip`), at any time; from the content only at its top.
+  96px or a flick closes, less springs back. The limits are those the player card has always had: do not change them.
+- **At most 85 %** of what is to be seen (a card), or all but 3.5rem (a window): `--native-viewport-height` or per cent, never
+  `vh`. In the iPhone app that counts the part behind the glass bars too, and the handle of a tall sheet stood up there.
+- **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
+  range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
+- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
+  finger pulls the dim stays. With reduced motion nothing slides.
+- **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
+  a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
+  result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).
+- **On the pages of online events**, until 28 February 2027: a window's content comes as before, and the player card is gone at once
+  when it is closed; only a pull slides (`isPageAsBefore()` in `sheet_pull.js`).
 
 ## A sheet from the bottom
 

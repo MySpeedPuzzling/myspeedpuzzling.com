@@ -84,6 +84,12 @@ $menu-ground: $back !default;
         height: auto;
         min-height: 1.25rem;
         margin-left: auto;
+
+        .has-large-letters & {
+            // As wide as it is high: one figure stays in a circle
+            min-width: calc(.75rem * var(--letters, 1) + .5rem);
+            padding-block: .25rem;
+        }
     }
 
     > .bi-chevron-right,

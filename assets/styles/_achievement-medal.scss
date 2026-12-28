@@ -8,6 +8,7 @@
 $medal-ink: #2b3445; // on the medal, which keeps its metal in the dark
 $medal-rare: #e3f0fe !default;
 $medal-very-rare: #ece9fd !default;
+$medal-shadow: radial-gradient(closest-side, rgb(182 195 227 / .7), rgb(219 229 244 / .45) 55%, rgb(219 229 244 / 0)) !default;
 // Muted text = the theme's muted grey, as .text-muted (design-spec §8.5: never a lighter grey for text). Not a
 // `--bs-` property: the theme's custom properties are `--cz-*`, and Bootstrap 5.2 has no secondary-color one
 $medal-muted: $text-soft;
@@ -252,7 +253,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     width: 62%;
     height: 8%;
     transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgb(182 195 227 / .7), rgb(219 229 244 / .45) 55%, rgb(219 229 244 / 0));
+    background: $medal-shadow;
     pointer-events: none;
 }
 

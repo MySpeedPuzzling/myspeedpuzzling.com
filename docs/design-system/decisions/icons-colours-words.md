@@ -180,6 +180,15 @@ something:
 - **Cost:** a full load on the way between a dark page and a light one; with Automatic everybody loads the dark sheet once per
   release, also who never sees it.
 
+### The menu under the page in the dark (`mdim`, 28 December, being built, from the app version after 1.4.0)
+
+- **What:** the menu's ground and its cards are each one step lighter than on a page, and the page beside it is dimmed more, with a
+  fine line along its round side. In the light only the dimming changes.
+- **The problem:** Jan: what lies beside the open menu "could be darker in light and more different in dark mode". Both were almost black.
+- **Why this one:** ours: in the dark whatever lies nearer is lighter, and the menu is what is used then. Jan's reason not recorded.
+- **Turned down:** only a stronger dimming with today's ground; a page made lighter and bluish instead of darker. Reasons not recorded.
+- **Older apps keep the darker ground:** they paint it themselves behind the clock, another one would show a seam there.
+
 ## Words and numbers
 
 ### No capitals (`caps`, 25 December, live)

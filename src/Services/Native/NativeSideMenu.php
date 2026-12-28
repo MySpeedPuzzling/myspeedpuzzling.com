@@ -20,12 +20,25 @@ final readonly class NativeSideMenu
     /** The name in the user agent of an app that can show it */
     public const string COMPONENT = 'side-menu';
 
+    /**
+     * From this version on the app dims the page beside the menu more and paints a lighter ground behind the clock in the dark
+     * (side-menu.md "In the dark"). An older one keeps the darker ground: any other would leave a seam there.
+     */
+    public const string LIFTED_FROM_APP_VERSION = '1.4.1';
+
     public function __construct(
         private PlatformDetector $platformDetector,
         private Security $security,
         private string $sideMenuIos,
         private string $sideMenuAndroid,
     ) {
+    }
+
+    public static function isLiftedIn(string $userAgent): bool
+    {
+        $version = PlatformDetector::appVersion($userAgent);
+
+        return $version !== null && version_compare($version, self::LIFTED_FROM_APP_VERSION, '>=');
     }
 
     /**

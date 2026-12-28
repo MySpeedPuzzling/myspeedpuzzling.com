@@ -26,9 +26,22 @@ final class SellSwapListDetailControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
-        $browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
 
         $this->assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('.page-head a[href*="sold-swapped-history"]'));
+    }
+
+    public function testTheOwnersHistoryIsAButtonOnAComputerAndALineBehindTheMoreButtonBelowThat(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $browser->request('GET', '/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $history = '/en/sold-swapped-history/' . PlayerFixture::PLAYER_WITH_STRIPE;
+        self::assertSame($history, $page->filter('.page-head-fold--computer a.btn')->attr('href'));
+        self::assertSame($history, $page->filter('.page-head .dropdown-menu > li.d-lg-none a')->attr('href'));
     }
 
     /**

@@ -425,7 +425,6 @@ live_refresh:
 puzzle_result:
     meta_title: "Výsledky na puzzle %puzzle%"
     close: "Zavřít"
-    team_page: "Stránka týmu"
     best_time: "Nejlepší čas"
     chart:
         fastest: "Nejrychlejší"
@@ -18134,6 +18133,7 @@ public_standing:
         no_result: "– = v daném kole bez výsledku."
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
         dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
+        waiting: "Zatím nezveřejněno: %rounds%"
     organiser:
         not_published: "Nezveřejněno"
         publish: "Zveřejnit"

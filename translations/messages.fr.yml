@@ -422,7 +422,6 @@ loading_place:
 "puzzle_result":
   "meta_title": "Résultats sur %puzzle%"
   "close": "Fermer"
-  "team_page": "Page de l'équipe"
   "best_time": "Meilleur temps"
   "chart":
     "fastest": "Le plus rapide"
@@ -18131,6 +18130,7 @@ public_standing:
         no_result: "– = pas de résultat dans cette manche."
         stages: "Classé par phase atteinte - la plus lointaine d’abord ; (n.) = la place dans cette manche."
         dropped: "Barré = ne compte pas : seules les meilleures manches de chaque joueur ou équipe s’additionnent."
+        waiting: "Pas encore publié : %rounds%"
     organiser:
         not_published: "Non publié"
         publish: "Publier"

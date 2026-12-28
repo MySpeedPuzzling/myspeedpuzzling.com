@@ -220,7 +220,10 @@ final class CollectionDetailControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         $this->assertResponseIsSuccessful();
         $link = $crawler->filter('.puzzle-picker-collection-link');
-        self::assertCount(1, $link);
+        // A button on a computer, a line behind ⋯ below that
+        self::assertCount(1, $crawler->filter('.page-head-fold--computer .puzzle-picker-collection-link'));
+        self::assertCount(1, $crawler->filter('.page-head .dropdown-menu > li.d-lg-none .puzzle-picker-collection-link'));
+        self::assertCount(2, $link);
         self::assertSame('/en/what-to-solve-next?collections%5B0%5D=' . CollectionFixture::COLLECTION_PUBLIC, $link->attr('href'));
         self::assertSame('nofollow', $link->attr('rel'));
         self::assertStringContainsString('Pick from this collection', $link->text());

@@ -86,6 +86,7 @@
     {# Three buttons at most, the rest behind ⋯ #}
     {% set buttons = [] %}
     {% set more = null %}
+    {% set pick_from_it = null %}
     {% if adds_here|default(false) %}
         {% set buttons = buttons|merge([{label: 'event_collection.add.title'|trans, icon: ['plus'], url: path('shared_collection_add', {collectionId: collection.collectionId}), attr: {'data-testid': 'shared-collection-add'}}]) %}
     {% endif %}
@@ -115,6 +116,11 @@
         {% if not edit_in_menu %}
             {% set buttons = buttons|merge([{label: 'edit'|trans, icon: ['edit'], url: edit_path, attr: in_modal}]) %}
         {% endif %}
+        {# Puzzle picker deep link: members get this very collection preselected (system collection = sentinel id), everybody
+           else the whole shelf #}
+        {% set pick_url = path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) %}
+        {# Beside "Ask to borrow" there is no room for it, and wishes are not what stands on the shelf #}
+        {% set pick_from_it = asks ? null : {label: 'puzzle_picker.pick_from_collection'|trans, icon: ['next'], url: pick_url, class: 'puzzle-picker-collection-link', attr: {rel: 'nofollow'}} %}
         {% set more %}{% if asks %}{{ include('wishlist/_ask_to_borrow_menu.html.twig', {edit_path: edit_in_menu ? edit_path : null}, with_context = false) }}{% endif %}{{ include('collections/_more_menu.html.twig') }}{% endset %}
     {% endif %}
 
@@ -123,6 +129,7 @@
         state: is_default_collection ? {label: 'collections.default.badge'|trans, attributes: {'data-testid': 'default-collection-badge'}} : null,
         facts: facts,
         buttons: buttons,
+        on_computer: pick_from_it,
         menu: more,
     }, with_context = false) }}
 

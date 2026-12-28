@@ -185,7 +185,8 @@ Design: `toolkit/A-round-formats.md` §3.4, §3.6, §8; R §2.2, §2.3, §2.9 (n
   Standings button once one is published (toolkit voter); sitemap: published standings of public events with at least
   one published round (`GetCompetitionSlugsForSitemap::standingSlugs()`).
 - **Layout:** mobile first - rank, name (the round page's `_leaderboard_player`), total; the round columns from `lg`
-  up, below that a compact "R1 … R2 …" line per row and a legend naming the rounds.
+  up, below that a compact "R1 … R2 …" line per row and a legend naming the rounds; there a line of its own names the ones not published yet (their
+  columns say it on a computer).
 - Known edges: the public view counts people with `deleted_at IS NULL` (the organiser view: people going to the event),
   so a waitlisted person with a published result is in the public sum only; the penalty per missing piece of an
   unfinished pick-round entry uses its chosen puzzles' pieces (a number inside the total, never a puzzle name).

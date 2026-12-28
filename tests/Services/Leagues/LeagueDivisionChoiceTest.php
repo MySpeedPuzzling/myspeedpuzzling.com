@@ -91,9 +91,9 @@ final class LeagueDivisionChoiceTest extends KernelTestCase
         self::assertSame('Your division · 11 of 12', $page->filter('[data-league-choice-line]')->text());
         self::assertSame('Newcomers South', $page->filter('[data-league-choice-name]')->text());
         self::assertSame(['You'], $page->filter('.lg-choice .action-list-end > span')->each(static fn (Crawler $label): string => $label->text()));
-        // Where they stand is said once, in their own division
-        self::assertSame(['league-division-11'], $page->filter('[data-testid="times-my-place"]')->each(static fn (Crawler $line): string => (string) $line->closest('section')?->attr('id')));
-        self::assertStringContainsString('#1 of 2 · 50 points', $page->filter('[data-testid="times-my-place"]')->text());
+        // Where they stand is said above every table with their row
+        self::assertSame(['league-division-overall', 'league-division-11'], $page->filter('[data-testid="times-my-place"]')->each(static fn (Crawler $line): string => (string) $line->closest('section')?->attr('id')));
+        self::assertStringContainsString('#1 of 2 · 50 points', $page->filter('#league-division-11 [data-testid="times-my-place"]')->text());
         self::assertSame('league-table#jump', $page->filter('[data-testid="times-my-place"] a')->attr('data-action'));
 
         // The one asked for in the address wins, "yours" stays said

@@ -11658,7 +11658,6 @@ puzzle_result:
     finished_photo: "Foto des fertigen Puzzles"
     meta_title: "Ergebnisse bei %puzzle%"
     personal_best: "Persönliche Bestzeit"
-    team_page: "Team-Seite"
     time: "Zeit"
     place: "Platz"
     to_place: "%time% bis Platz %place%"
@@ -18135,6 +18134,7 @@ public_standing:
         no_result: "– = kein Ergebnis in dieser Runde."
         stages: "Nach erreichter Phase sortiert - die weiteste zuerst; (n.) = der Platz in dieser Runde."
         dropped: "Durchgestrichen = zählt nicht: Nur die besten Runden jeder Person oder jedes Teams werden zusammengezählt."
+        waiting: "Noch nicht veröffentlicht: %rounds%"
     organiser:
         not_published: "Nicht veröffentlicht"
         publish: "Veröffentlichen"

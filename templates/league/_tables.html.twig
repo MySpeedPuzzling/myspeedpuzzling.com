@@ -11,7 +11,7 @@
     (LeaguePublicTablesBuilder → LeaguePublicTableState, one per table).
 
     On our own page (`calm`) the choice of a division is league/_divisions.html.twig: it opens with `open_division`, else the
-    viewer's own (`own_division`, LeagueOwnDivision), else the first, and the own one says where the viewer stands
+    viewer's own (`own_division`, LeagueOwnDivision), else the first, and every table with the viewer's row says where they stand
     (league/_my_row.html.twig). `viewer_player_id` and `own_division` come only with a viewer's own answer.
 
     In the embed divisions are tabs without JavaScript (it has none): hidden radios before the tab labels and the panels, the
@@ -289,7 +289,8 @@
                 </p>
             {% endfor %}
 
-            {% if calm and viewer_player_id|default(null) and (panel.key ~ '' == own_division) %}
+            {# In every table that has it: the overall one and a second division too #}
+            {% if calm and viewer_player_id|default(null) %}
                 {%- set own_row = table.rows|filter(r => viewer_player_id in _self.players(league.teams[r.entrantId] ?? null))|first -%}
                 {% if own_row %}{{ include('league/_my_row.html.twig', {row: own_row, of: placed_rows|length, format: table.format, target: prefix ~ panel.key}, with_context = false) }}{% endif %}
             {% endif %}

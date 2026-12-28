@@ -11422,7 +11422,6 @@ live_refresh:
 puzzle_result:
     meta_title: "%puzzle%の結果"
     close: "閉じる"
-    team_page: "チームページ"
     best_time: "ベストタイム"
     chart:
         fastest: "最速"
@@ -18127,6 +18126,7 @@ public_standing:
         no_result: "– = そのラウンドの結果なし。"
         stages: "到達したステージ順（最も先が最初）。(n.) = そのラウンドでの順位。"
         dropped: "取り消し線 = 集計外：各プレイヤーまたはチームのベストのラウンドだけを合計します。"
+        waiting: "未公開：%rounds%"
     organiser:
         not_published: "非公開"
         publish: "公開"

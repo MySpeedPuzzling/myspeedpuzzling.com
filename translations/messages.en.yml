@@ -434,7 +434,6 @@ puzzle_overview:
 puzzle_result:
     meta_title: "Results on %puzzle%"
     close: "Close"
-    team_page: "Team page"
     best_time: "Personal best"
     chart:
         fastest: "Fastest"
@@ -18385,6 +18384,7 @@ public_standing:
         no_result: "– = no result in that round."
         stages: "Listed by the stage reached - the furthest first; (n.) = the place in that round."
         dropped: "Struck through = not counted: only the best rounds of each player or team add up."
+        waiting: "Not published yet: %rounds%"
     organiser:
         not_published: "Not published"
         publish: "Publish"

@@ -16,6 +16,7 @@ readonly final class PublicStandingHead
         public null|string $seriesSlug,
         public string $eventName = '',
         public null|string $seriesName = null,
+        public bool $isOnline = false,
     ) {
     }
 }

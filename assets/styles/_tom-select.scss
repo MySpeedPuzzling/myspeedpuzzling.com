@@ -32,7 +32,7 @@
     padding: calc(0.375rem - 1px - 0) 0.75rem calc(0.375rem - 1px - 3px - 0);
 }
 .full .ts-control {
-    background-color: $white;
+    background-color: $field;
 }
 .disabled .ts-control, .disabled .ts-control * {
     cursor: default !important;
@@ -48,9 +48,9 @@
     cursor: pointer;
     margin: 0 3px 3px 0;
     padding: 1px 5px;
-    background: $gray-200;
-    color: $gray-900;
-    border: 0 solid $gray-300;
+    background: $fill;
+    color: $ink;
+    border: 0 solid $line;
 }
 .ts-wrapper.multi .ts-control > div.active {
     background: #0d6efd;
@@ -59,8 +59,8 @@
 }
 .ts-wrapper.multi.disabled .ts-control > div, .ts-wrapper.multi.disabled .ts-control > div.active {
     color: #878787;
-    background: $white;
-    border: 0 solid $white;
+    background: $card;
+    border: 0 solid $behind;
 }
 .ts-control > input {
     flex: 1 1 auto;
@@ -118,7 +118,7 @@
     width: 100%;
     z-index: 10;
     border: 1px solid $edge;
-    background: $white;
+    background: $raised;
     margin: 0.25rem 0 0;
     border-top: 0 none;
     box-sizing: border-box;
@@ -156,11 +156,11 @@
 }
 .ts-dropdown .optgroup-header {
     color: $text-soft;
-    background: $white;
+    background: $raised;
     cursor: default;
 }
 .ts-dropdown .active {
-    background-color: $gray-200;
+    background-color: $fill;
     color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .active.create {
@@ -232,7 +232,7 @@
     border-radius: 5px;
     // The cross is drawn, not typed: TomSelect's "⨯" glyph sat off-centre in its box, how far depending on the font that
     // drew it (tester report 2026-12-09, Android) - the text is hidden and the icon centred
-    background: $gray-200 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
+    background: $fill url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23373f50' stroke-linecap='round' stroke-width='2' d='M4 4l8 8M12 4l-8 8'/%3e%3c/svg%3e") center / 10px no-repeat !important;
     font-size: 0;
     color: transparent;
     width: 22px;
@@ -251,21 +251,21 @@
     position: relative;
     padding: 6px 0.75rem;
     border-bottom: 1px solid $edge;
-    background: color-mix($white, $edge, 85%);
+    background: color-mix($card, $edge, 85%);
     border-radius: var(--#{$prefix}border-radius) var(--#{$prefix}border-radius) 0 0;
 }
 .ts-wrapper .dropdown-header-close {
     position: absolute;
     right: 0.75rem;
     top: 50%;
-    color: $gray-900;
+    color: $ink;
     opacity: 0.4;
     margin-top: -12px;
     line-height: 20px;
     font-size: 20px !important;
 }
 .ts-wrapper .dropdown-header-close:hover {
-    color: $gray-900;
+    color: $ink;
 }
 
 .ts-wrapper.plugin-input_autogrow.has-items .ts-control > input {
@@ -292,7 +292,7 @@
     display: flex;
 }
 .ts-dropdown.plugin-optgroup_columns .optgroup {
-    border-right: 1px solid $gray-300;
+    border-right: 1px solid $line;
     border-top: 0 none;
     flex-grow: 1;
     flex-basis: 0;
@@ -338,28 +338,28 @@
     padding-right: 0 !important;
 }
 .ts-wrapper.plugin-remove_button:not(.rtl) .item .remove {
-    border-left: 1px solid $gray-300;
+    border-left: 1px solid $line;
     margin-left: 5px;
 }
 .ts-wrapper.plugin-remove_button:not(.rtl) .item.active .remove {
     border-left-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button:not(.rtl).disabled .item .remove {
-    border-left-color: $white;
+    border-left-color: $behind;
 }
 
 .ts-wrapper.plugin-remove_button.rtl .item {
     padding-left: 0 !important;
 }
 .ts-wrapper.plugin-remove_button.rtl .item .remove {
-    border-right: 1px solid $gray-300;
+    border-right: 1px solid $line;
     margin-right: 5px;
 }
 .ts-wrapper.plugin-remove_button.rtl .item.active .remove {
     border-right-color: rgba($black, 0);
 }
 .ts-wrapper.plugin-remove_button.rtl.disabled .item .remove {
-    border-right-color: $white;
+    border-right-color: $behind;
 }
 
 :root {
@@ -388,7 +388,7 @@
 .ts-dropdown,
 .ts-control,
 .ts-control input {
-    color: $gray-900;
+    color: $ink;
     font-family: inherit;
     font-size: inherit;
     line-height: 1.5;
@@ -396,7 +396,7 @@
 
 .ts-control,
 .ts-wrapper.single.input-active .ts-control {
-    background: $white;
+    background: $field;
     cursor: text;
 }
 
@@ -418,7 +418,7 @@
     height: auto;
     padding: 0;
     z-index: 1000;
-    background: $white;
+    background: $raised;
     border: 1px solid var(--#{$prefix}border-color-translucent);
     border-radius: 0.375rem;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
@@ -467,14 +467,14 @@
     border: 1px dashed rgba($primary-ink, 0.55);
     border-radius: 0.5rem;
     background: rgba($primary, 0.07);
-    color: $gray-900;
+    color: $ink;
     cursor: pointer;
     opacity: 1;
 }
 .ts-dropdown .create.create--new.active {
     border-style: solid;
     background: rgba($primary, 0.14);
-    color: $gray-900;
+    color: $ink;
 }
 // The brand and puzzle pickers (`realMatchesFirst`, class `ts-create-last`): the card is the last row and stays in view
 // at the bottom of the list - with a few tall puzzle rows it sat below the 200 px fold and a genuinely new puzzle had to
@@ -483,11 +483,11 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $white;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
     box-shadow: 0 0 0 0.5rem #fff, 0 0 0 calc(0.5rem + 1px) #e3e9ef;
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
-    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $white;
+    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
 }
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;
@@ -543,7 +543,7 @@
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
-    background: $gray-200;
+    background: $fill;
     border-radius: 3px;
     padding: 2px 4px;
 

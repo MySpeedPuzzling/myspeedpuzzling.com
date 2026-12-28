@@ -504,7 +504,7 @@ $xpl-indigo: #4e54c8;
   justify-content: center;
   gap: .25rem .5rem;
   margin: .5rem 0 0;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 
   .medal-chip {
@@ -541,7 +541,7 @@ $xpl-indigo: #4e54c8;
 
 .xpl-next-numbers {
   display: block;
-  color: $gray-700;
+  color: $text;
   font-size: .8125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -695,7 +695,7 @@ $xpl-indigo: #4e54c8;
 .xpl-level-text {
   max-width: 24rem;
   margin: 0 auto;
-  color: $gray-700;
+  color: $text;
   text-wrap: pretty;
 
   // "Put in the last piece…" has done its job once the level is in - the room goes to what comes next
@@ -760,7 +760,7 @@ $xpl-indigo: #4e54c8;
 
 .xpl-level-note {
   margin: 0;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 

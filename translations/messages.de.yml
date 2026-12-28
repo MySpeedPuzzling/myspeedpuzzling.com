@@ -36,6 +36,7 @@
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
   "actions_menu": "Aktionen"
+  "messages_new": "Nachrichten, neu für dich:"
   "notifications_about_you": "Benachrichtigungen, neu für dich: %count%"
   "notifications_finishes": "Benachrichtigungen, neu gelegte Puzzles"
 "top_bar":
@@ -174,6 +175,7 @@ loading_place:
   "section":
     "unfinished": "Nicht innerhalb des Zeitlimits fertig geworden"
     "over_limit": "Über dem Zeitlimit"
+    "added_beside_organizer": "Von Puzzlern hinzugefügt, nicht in den Ergebnissen des Veranstalters"
   official:
     heading: "Offizielle Ergebnisse"
     source: "Die Rangliste der Runde vom Veranstalter."
@@ -1289,6 +1291,8 @@ competition_referees:
   "social":
     "connect": "%provider% verbinden"
     "disconnect": "Trennen"
+    "disconnect_question": "%provider% trennen? Du kannst dich damit erst wieder anmelden, wenn du es neu verbindest."
+    "disconnect_question_app": "%provider% trennen? Du kannst dich damit nicht mehr anmelden. Wieder verbinden geht nur auf der Website."
     "disconnected": "%provider% wurde getrennt."
     "cannot_unlink_last": "Dies ist derzeit die einzige Möglichkeit, dich bei deinem Konto anzumelden. Füge zuerst ein Passwort hinzu und trenne die Verbindung danach."
     "set_password_button": "Passwort hinzufügen"
@@ -5877,6 +5881,9 @@ qr_code:
     "add_me_as": "Mich als %name% eintragen"
     "change": "Ändern"
     "leave": "Verlassen"
+    "leave_question": "Veranstaltung verlassen? Du kannst später wieder zusagen."
+    "leave_question_listed": "Dein Eintrag in der Partnersuche wird auch geschlossen."
+    "not_there_question": "Warst du nicht dabei? Die Veranstaltung verschwindet aus deinem Profil. Mit „Ich war dabei“ fügst du sie wieder hinzu."
     "im_going": "Ich bin dabei!"
 guest_registration:
     settings:
@@ -8475,6 +8482,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Gespeichert."
     "deleted": "Gelöscht."
+    "put_back": "Es ist wieder da."
     "prepared": "Gespeichert. Es ist jetzt nur einen Tipp entfernt, wenn du eine Zeit hinzufügst."
     "nobody_picked": "Wähle mindestens eine Person aus, mit der du puzzelst."
     "archived": "Archiviert. Es erscheint nicht mehr unter deinen Schnellauswahlen."
@@ -14418,6 +14426,7 @@ partner_finder:
         flash_found: "Glückwunsch! Dein Eintrag ist geschlossen."
         flash_counted_down: "Super - eine Person weniger zu suchen. Dein Eintrag bleibt offen."
         flash_removed: "Dein Eintrag ist entfernt."
+        flash_open_again: "Dein Eintrag ist wieder offen."
         flash_expired: "Die Seite war zu lange offen - bitte versuch es noch einmal."
 
     # Part B: card.*, events_tag.*
@@ -14612,6 +14621,8 @@ borrow_request:
         answered: "Danke - deine Antworten wurden gesendet."
         answered_chat: "Danke - deine Antworten wurden gesendet. Vereinbart hier die Übergabe."
         withdrawn: "Anfrage zurückgezogen."
+        open_again: "Deine Anfrage ist wieder offen."
+        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau sie dir bitte an, bevor du deine Anfrage zurückziehst."
     status:
         waiting: "Wartet"
         yes: "Ja"
@@ -14640,6 +14651,7 @@ borrow_request:
         owner_hint: "Ein Ja öffnet einen Chat mit %name%, in dem ihr die Übergabe vereinbart. Sobald das Puzzle übergeben ist, trage es mit „An %name% verleihen“ ein."
         withdraw_one: "Zurückziehen"
         withdraw_all: "Anfrage zurückziehen"
+        withdraw_question: "Anfrage zurückziehen? %name% hat schon Ja gesagt. Du müsstest noch einmal fragen."
         asker_hint: "Wenn %name% Ja sagt, öffnet sich ein Chat, in dem ihr die Übergabe vereinbart. Sobald du das Puzzle hast, trage es mit „Ich habe es“ ein."
     answer:
         yes: "Ja, du kannst es ausleihen"
@@ -14730,6 +14742,8 @@ listing_request:
         answered_chat: "Danke - deine Antworten wurden gesendet. Vereinbart hier Bezahlung und Versand."
         reserved_for_somebody_else: "{1}1 Puzzle ist für jemand anderen reserviert - entferne zuerst diese Reservierung, um Ja zu sagen.|[0,Inf[%count% Puzzles sind für jemand anderen reserviert - entferne zuerst diese Reservierungen, um Ja zu sagen."
         withdrawn: "Anfrage zurückgezogen."
+        open_again: "Deine Anfrage ist wieder offen."
+        answered_meanwhile: "Inzwischen gibt es eine Antwort. Schau sie dir bitte an, bevor du deine Anfrage zurückziehst."
     status:
         waiting: "Wartet"
         yes: "Ja - reserviert"
@@ -14763,6 +14777,7 @@ listing_request:
         mark_sold_confirm_button: "Als verkauft markieren"
         withdraw_one: "Zurückziehen"
         withdraw_all: "Anfrage zurückziehen"
+        withdraw_question: "Anfrage zurückziehen? %name% hat schon Ja gesagt. Was für dich reserviert ist, wird wieder frei."
         offers_seller: "%name% bietet zum Tausch an"
         offers_buyer: "Du hast zum Tausch angeboten"
         offer_gone: "nicht mehr auf der Liste"
@@ -19086,6 +19101,7 @@ participant_linking:
         review: "Prüfen"
         open_event: "Veranstaltung öffnen"
         not_me: "Das bin ich nicht"
+        not_me_question: "Ist „%name%“ jemand anderes? Der Name wird bei %event% von deinem Profil getrennt, und die Liste des Veranstalters verknüpft ihn nicht noch einmal mit dir."
         not_me_help: "Diesen Namen von deinem Profil trennen – die Liste des Veranstalters verknüpft ihn nicht noch einmal mit dir"
     join:
         organiser_confirms: "Bei dieser Veranstaltung bestätigt der Veranstalter, wer wer ist."
@@ -19683,6 +19699,7 @@ native_app:
             this_phone: "Dieses Handy"
             last_registered: "Zuletzt registriert am %date%"
             remove: "Entfernen"
+            remove_question: "Dieses Handy entfernen? Es bekommt keine Benachrichtigungen, bis du die App darauf wieder öffnest."
             removed: "Das Handy wurde entfernt und bekommt keine Benachrichtigungen mehr."
         ask:
             allow: "Benachrichtigungen erlauben"

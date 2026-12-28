@@ -68,7 +68,11 @@ final class PlayerBlocklistTest extends WebTestCase
 
         $profileUrl = '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE;
         $crawler = $browser->request('GET', $profileUrl);
-        $form = $crawler->filter('form[data-testid="block-player"]')->form();
+        $block = $crawler->filter('form[data-testid="block-player"]');
+        // Turbo sends it and asks first, the page does not load anew
+        self::assertNull($block->attr('data-turbo'));
+        self::assertNull($block->attr('onsubmit'));
+        $form = $block->form();
 
         $browser->submit($form, [], ['HTTP_REFERER' => 'http://localhost' . $profileUrl]);
 

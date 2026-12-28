@@ -1,0 +1,8 @@
+{#
+    "I agree to the Terms of service and the Privacy policy", the words of the required box of every sign-up. In a browser
+    the two open in a new tab. The apps have none. In the iPhone app they open in a window over the sign-up, and closing it
+    leaves everything typed as it was. The Android app's sheet takes every finger and Back for itself, so a window in it can
+    neither be scrolled nor closed by Back: there they stay a screen of their own.
+#}
+{%- set words = 'auth.register.terms'|trans({'%terms_url%': path('terms_of_service'), '%privacy_url%': path('privacy_policy')}) -%}
+{{- (is_ios() ? words|replace({'target="_blank" rel="noopener"': 'data-turbo-frame="modal-frame" data-modal-size="modal-lg"'}) : words)|raw -}}

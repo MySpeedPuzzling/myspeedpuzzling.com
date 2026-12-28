@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\ActivityCalendarDay;
 use SpeedPuzzling\Web\Results\ActivityCalendarStreak;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DatePrecision;
@@ -236,7 +237,7 @@ final class ActivityCalendar
         // ISO day-of-week: Mon=1..Sun=7, convert to leading blanks count (Mon-start week).
         $leading = ((int) $firstOfMonth->format('N')) - 1;
 
-        $today = $this->clock->now()->format('Y-m-d');
+        $today = $this->viewersToday()->format('Y-m-d');
         $currentStreakSet = array_fill_keys($this->streak->currentStreakDates, true);
         $longestStreakSet = array_fill_keys($this->streak->longestStreakDates, true);
 
@@ -285,7 +286,7 @@ final class ActivityCalendar
 
     public function isCurrentMonth(): bool
     {
-        $now = $this->clock->now();
+        $now = $this->viewersToday();
 
         return $this->year === (int) $now->format('Y')
             && $this->month === (int) $now->format('m');
@@ -311,11 +312,24 @@ final class ActivityCalendar
         return $this->daysByDate !== [];
     }
 
+    /**
+     * The day it is where the viewer is: the marked day and the last month (docs/features/player-timezone.md)
+     */
+    private function viewersToday(): DateTimeImmutable
+    {
+        return $this->clock->now()->setTimezone(HomeFeedReader::zoneOf($this->retrieveLoggedUserProfile->getProfile()));
+    }
+
     private function clampYearMonth(): void
     {
-        $now = $this->clock->now();
+        $now = $this->viewersToday();
         $currentYear = (int) $now->format('Y');
         $currentMonth = (int) $now->format('m');
+
+        // A month still ahead of the viewer (a link from somebody farther east) is their last one, not the same month a year ago
+        if ($this->year > $currentYear) {
+            $this->month = $currentMonth;
+        }
 
         if ($this->year === null || $this->year < 2015 || $this->year > $currentYear) {
             $this->year = $currentYear;

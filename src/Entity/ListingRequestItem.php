@@ -147,6 +147,22 @@ class ListingRequestItem
     }
 
     /**
+     * Withdrawn while it waited for an answer: Undo makes it wait again.
+     */
+    public function canWaitAgain(): bool
+    {
+        return $this->status === ListingRequestItemStatus::Withdrawn && $this->answeredAt === null;
+    }
+
+    public function waitAgain(): void
+    {
+        if ($this->canWaitAgain()) {
+            $this->status = ListingRequestItemStatus::Waiting;
+            $this->closedAt = null;
+        }
+    }
+
+    /**
      * Only a waiting listing expires - a yes holds a reservation the seller manages.
      */
     public function expire(DateTimeImmutable $now): bool

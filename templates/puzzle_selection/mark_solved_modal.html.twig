@@ -34,7 +34,7 @@
 
                 <div class="field">
                     {{ include('form/_label.html.twig', {words: 'mark_solved.when.label'|trans, for: 'mark-solved-when-year', attributes: {id: 'mark-solved-when-label'}}, with_context: false) }}
-                    {{ include('puzzle_selection/_solve_date_fields.html.twig', {year: attempt.year, month: attempt.month, day: attempt.day, id_prefix: 'mark-solved-when'}) }}
+                    {{ include('puzzle_selection/_solve_date_fields.html.twig', {year: attempt.year, month: attempt.month, day: attempt.day, latest_year: attempt.latestYear, id_prefix: 'mark-solved-when'}) }}
                     {% if attempt.error %}
                         {{ include('form/_error.html.twig', {words: ('mark_solved.when.error.' ~ attempt.error)|trans}, with_context: false) }}
                     {% else %}

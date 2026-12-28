@@ -95,7 +95,7 @@ final readonly class PageAppearance
         $attributes = $this->requestStack->getMainRequest()?->attributes;
         $route = $attributes?->get('_canonical_route') ?? $attributes?->get('_route');
 
-        return is_string($route) && ($this->onlineEventPages->includes($route) || str_starts_with($route, 'admin'));
+        return is_string($route) && ($this->onlineEventPages->staysLight($route) || str_starts_with($route, 'admin'));
     }
 
     public function setting(): AppearanceSetting

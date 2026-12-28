@@ -12,7 +12,8 @@ or browser, never on the account.
 `Services\PageAppearance::look()` answers light, automatic or dark for every answer of the server. The first step that fits
 wins:
 
-1. **The page never turns** - online event pages (`OnlineEventPages`, until March 2027) and the admin → light. Displays,
+1. **The page never turns** - online event pages, the Results desk and the participants sheet (`OnlineEventPages::staysLight()`,
+   until March 2027) and the admin → light. Displays,
    prints, embeds, the Puzzled story, the studio and the organisers' guide have layouts of their own, without the dark sheet.
 2. **Not open for this person** (`DARK_MODE`), or the build has no sheet `dark` → light.
 3. **An app that cannot paint its bars dark** (no bridge component `appearance` in its user agent, 1.3 and older) → light.
@@ -33,9 +34,36 @@ not found is light for an admin as well: the site does not know yet who asks.
   file: `_asset_self_heal.html.twig` would take it for a broken one and load the page again and again. Never a script that
   changes the link: every later visit would be a full load and a 422 answer would lose the typed text;
 - the colours before the sheets arrive (`_dark_look.html.twig`; `FirstPaintColoursTest` compares it with the light ones);
-- `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`.
+- `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
+- the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
+  clean pale edge (the apps use the same file). A light page has the plain `<img>`;
+- a colour in a page's own `<style>`, once more for the dark: the viewer's row in a league (`league/_viewer_rows_style.html.twig`,
+  `AppearanceTest`).
 
 Scripts never ask for the look at the start: they ask `matchMedia()` with the link's own `media` and listen to its change.
+
+## Pages with their own `<html>`
+
+They have nothing of `base.html.twig`, so each includes the parts of `_dark_look.html.twig` itself: signing in from the apps
+(`native/confirm_sign_in`, `native/auth_callback`, shown in the system browser, where the browser's cookie or the device decides, not
+the app's choice), a third-party app's consent (`oauth2/consent`), the apps' side menu (`native/side_menu`). Two small pages have no
+sheet of the site and take only the bars and the colours before the sheets: a one-time link used twice (`native/browser_ticket_used`)
+and `asset-recovery`, which has to work without any of our files.
+
+**Pages that stay light** on purpose - `DarkLookLayoutsTest` holds the same list with a reason for each, and a new layout is in it or
+carries the look:
+
+- printed: `collections/labels`, `league_manage/puzzle_plan_print`, `live_results/competition_tags`, `live_results/name_tags`,
+  `online_rounds/links_qr_sheet`, `print_round_tables`, `seating/print`;
+- venue screens and streams: `competition_display/display`, `competition_display/not_found`, `online_program/page`,
+  `online_program/gone`, `online_broadcast_seat/page`, `online_broadcast_seat/gone`, `analytics_studio/layout`;
+- frames on an organiser's website: `standing/embed`, `standing/embed_not_found`, `league/embed`, `league/embed_not_found`,
+  `league/ranking/embed`;
+- results entry at an event, as it is until March 2027: `live_results/_layout`;
+- a design of their own: `puzzled/story`, `organizer_guide`;
+- seen by nobody or only by us: `profile_link/preview` (meta tags for chat apps), `sandbox/gate`.
+
+The offline page of the service worker (`public/offline.html`) is a fixed file and light too.
 
 ## The choice
 

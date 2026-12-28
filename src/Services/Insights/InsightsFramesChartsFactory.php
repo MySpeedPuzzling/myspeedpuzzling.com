@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\Insights\ResolveRadarResult;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\RatingForecastScenario;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
@@ -25,14 +26,14 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class InsightsFramesChartsFactory
 {
-    /** The pace as it was, under the "on an average puzzle" line: COLOR_YOU at 45 % (the legend's ins-legend--you-soft) */
-    public const string COLOR_YOU_SOFT = 'rgba(232, 72, 75, 0.45)';
+    /** The pace as it was, under the "on an average puzzle" line: a quieter COLOR_YOU (the legend's ins-legend--you-soft) */
+    public const string COLOR_YOU_SOFT = ChartColour::YouSoft->value;
 
-    private const string INK = '#4b566b';
-    private const string INK_MUTED = '#6b7488';
-    private const string GRID = '#edf1f5';
-    private const string TOOLTIP_BACKGROUND = 'rgba(55, 63, 80, 0.95)';
-    private const string WHITE = '#ffffff';
+    private const string INK = ChartColour::Ink->value;
+    private const string INK_MUTED = ChartColour::InkSoft->value;
+    private const string GRID = ChartColour::Grid->value;
+    private const string TOOLTIP_BACKGROUND = ChartColour::Hint->value;
+    private const string SURFACE = ChartColour::Surface->value;
 
     public function __construct(
         private ChartBuilderInterface $chartBuilder,
@@ -179,7 +180,7 @@ readonly final class InsightsFramesChartsFactory
                 ], $candidates),
                 'pointRadius' => array_map(static fn (ResolveCandidate $candidate): float => round(min(11.0, 3.0 + sqrt(max(0, $candidate->soloResultsCount)) / 3.0), 1), $candidates),
                 'pointHoverRadius' => array_map(static fn (ResolveCandidate $candidate): float => round(min(13.0, 5.0 + sqrt(max(0, $candidate->soloResultsCount)) / 3.0), 1), $candidates),
-                'backgroundColor' => $set === 'shelf' ? 'rgba(232, 72, 75, 0.8)' : self::WHITE,
+                'backgroundColor' => $set === 'shelf' ? 'rgba(232, 72, 75, 0.8)' : self::SURFACE,
                 'borderColor' => InsightsChartsFactory::COLOR_YOU,
                 'borderWidth' => 1.5,
             ];
@@ -389,7 +390,7 @@ readonly final class InsightsFramesChartsFactory
             'datasets' => [[
                 'data' => $data,
                 'borderColor' => InsightsChartsFactory::COLOR_REF,
-                'backgroundColor' => 'rgba(78, 84, 200, 0.12)',
+                'backgroundColor' => ChartColour::OtherArea->value,
                 'fill' => true,
                 'borderWidth' => 2,
                 'pointRadius' => 0,

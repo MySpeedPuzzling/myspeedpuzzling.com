@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -96,14 +99,45 @@ final class AppearanceTest extends WebTestCase
         self::assertSelectorExists('link[href="/build/dark.test.css"]');
     }
 
+    /**
+     * Pages with a head of their own (DarkLookLayoutsTest): a guest gets the look too, and the colours before the sheet
+     */
+    #[TestWith(['/native/auth/callback', true])]
+    #[TestWith(['/-/reset', false])]
+    #[TestWith(['/native/browser/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', false])]
+    public function testAPageWithItsOwnHeadTurnsToo(string $page, bool $hasSheet): void
+    {
+        $browser = $this->browser('everybody');
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+            $crawler = $browser->request('GET', $page);
+            $expected = $media === null ? [] : [$media];
+
+            self::assertCount(1, $crawler->filter('h1'), $page);
+            self::assertSame($expected, $crawler->filter('head style[media]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('link[href="/build/dark.test.css"]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']), $look);
+        }
+    }
+
     public function testThePagesOfOnlineEventsAndTheAdminStayLight(): void
     {
         $browser = $this->browser('everybody');
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
 
-        foreach (['/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, '/admin/imports'] as $page) {
+        // The Results desk and the participants sheet are light too, but with the site's own links
+        $areAsBefore = [
+            '/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO => true,
+            '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A => false,
+            '/en/participants-sheet/' . CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024 => false,
+            '/admin/imports' => false,
+        ];
+
+        foreach ($areAsBefore as $page => $isAsBefore) {
             $this->assertCarries($browser, $page, '', null);
+            self::assertCount($isAsBefore ? 1 : 0, $browser->getCrawler()->filter('body.links-as-before'), $page);
             // ... and the app keeps the choice for the next page
             $this->assertCarries($browser, $page, self::APP, null);
             self::assertSame('light', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
@@ -143,6 +177,26 @@ final class AppearanceTest extends WebTestCase
         }
 
         $this->assertCarries($browser, '/en/faq', '', $media);
+    }
+
+    /**
+     * A league's page colours the viewer's row in a <style> of its own, so its dark colour is typed there once more
+     */
+    public function testTheViewersRowInALeagueTurnsWithThePage(): void
+    {
+        $browser = $this->browser('everybody');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG;
+
+        $crawler = $browser->request('GET', $page);
+        $styles = $crawler->filter('[data-league-mine], [data-league-mine] + style');
+        self::assertSame(['', self::FOLLOWS_THE_DEVICE], $styles->extract(['media']));
+
+        preg_match('~^\$primary-tint:\s+(#[0-9a-f]{6});~m', (string) file_get_contents(__DIR__ . '/../../assets/styles/dark.scss'), $tint);
+        self::assertStringContainsString('{background-color:' . ($tint[1] ?? '?') . '!important}', $styles->last()->text());
+
+        $browser->getCookieJar()->set(new Cookie('msp_look', 'light'));
+        self::assertCount(0, $browser->request('GET', $page)->filter('[data-league-mine] + style'));
     }
 
     public function testTheChoiceIsOneWordForAYearAndGoesNowhereElse(): void
@@ -205,6 +259,10 @@ final class AppearanceTest extends WebTestCase
             'all' => ['dark'],
             default => ['light dark'],
         }, $crawler->filter('meta[name="color-scheme"]')->extract(['content']), $says);
+
+        // The logo with its pale edge turns with the sheet: twice in the header, once in the footer - an app has neither
+        $logos = $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']);
+        self::assertSame($media === null || $userAgent === self::APP ? [] : [$media, $media, $media], $logos, $says);
 
         if ($media === null) {
             self::assertFalse($dark, $says);

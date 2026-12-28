@@ -68,8 +68,10 @@ function prepare(modal, Modal, active, win) {
         }
     }
 
-    // Android: a pull on the sheet never loads the page behind it again
-    content.setAttribute('data-native-prevent-pull-to-refresh', '');
+    // Android: a pull on the sheet never loads the page behind it again. Not on an ordinary window, which the shared one may be next
+    const holdThePage = () => content.toggleAttribute('data-native-prevent-pull-to-refresh', modal.hasAttribute('data-sheet'));
+    holdThePage();
+    new win.MutationObserver(holdThePage).observe(modal, { attributes: true, attributeFilter: ['data-sheet'] });
 
     new SheetPull(content, {
         win,

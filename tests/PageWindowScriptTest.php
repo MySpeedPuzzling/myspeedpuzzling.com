@@ -75,6 +75,10 @@ final class PageWindowScriptTest extends TestCase
             'sheetForm' => [null, null, null, null],
             // The pages of online events load as before until March 2027
             'sheetOnlineEvent' => [null, null, 'look', null],
+            'onlineEventIsIn' => $open('shapes') + ['large' => false],
+            'onlineEventLoaded' => $open('Large') + ['large' => true],
+            'onlineEventShapesLate' => $open('shapes'),
+            'onlineEventShapesLateLoaded' => $open('Large'),
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }
 }

@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
-import { bringsASheet, settleHeight } from '../sheet_pull.js';
+import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
 // tapped keeps its pressed look meanwhile (press())
@@ -28,7 +28,8 @@ const TITLE_ID = 'dynamic-modal-title';
  *   inside an open modal never show it.
  * - turbo:frame-load opens the modal and applies the size from the first [data-modal-size] element in the content.
  *   Where the shapes stand the content takes their place, with its size, already in the frame in which Turbo puts it in:
- *   turbo:frame-load comes two frames later, and until then both would stand below each other.
+ *   turbo:frame-load comes two frames later, and until then both would stand below each other. Not yet on the pages of
+ *   online events (isPageAsBefore()).
  * - The modal closes when the frame becomes empty (Turbo Stream `update` with an empty template,
  *   see _modal_close_stream.html.twig), on a `modal:close` document event, Escape or a backdrop click.
  *   The frame is cleared only after the hide animation finished.
@@ -340,8 +341,8 @@ export default class extends Controller {
     }
 
     handleBeforeRender = (event) => {
-        // A frame inside the window's content
-        if (event.target !== this.frameTarget) {
+        // A frame inside the window's content; the pages of online events wait for turbo:frame-load
+        if (event.target !== this.frameTarget || isPageAsBefore()) {
             return;
         }
 

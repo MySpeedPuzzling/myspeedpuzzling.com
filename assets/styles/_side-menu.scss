@@ -17,7 +17,7 @@
         right: 0;
         left: 3.125rem;
         height: 1px;
-        background: $track;
+        background: $line;
     }
 }
 
@@ -110,7 +110,7 @@
 
 // The same ground the app paints before the page is there
 .side-menu-page {
-    background: $fill;
+    background: $back;
 }
 
 .side-menu {

@@ -155,7 +155,7 @@
                             {% elseif sheet.columnsToCheck > 0 %}
                                 <div class="fs-sm fw-medium" data-testid="check-sheet-columns">{{ 'data_import.check.unsure_columns'|trans({'%count%': sheet.columnsToCheck, '%number%': sheet.columnsToCheck|plain_number}) }}</div>
                             {% endif %}
-                            {% if sheet.knownExport is not null %}
+                            {% if sheet.knownExport is not null and sheet.columnsToCheck == 0 %}
                                 <div class="fs-sm text-muted" data-testid="check-sheet-known">{{ ('data_import.columns.sheet.known_export.' ~ sheet.knownExport)|trans }}</div>
                             {% elseif sheet.fieldsRecognised is not empty %}
                                 {# What its columns were recognised as, in one muted line #}

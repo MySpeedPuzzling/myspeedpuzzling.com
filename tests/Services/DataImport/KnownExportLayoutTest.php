@@ -183,6 +183,10 @@ final class KnownExportLayoutTest extends TestCase
         self::assertSame(StandardCustomField::PrivateNotes, $layout->column(31, 'custom:private_notes')->readyMade);
         // The player's own field: nothing we know - offered as a new field by the next stage's screen
         self::assertNull($layout->column(32, 'custom:own:Shelf')->field);
+        // ... and nobody is asked about it, nor about a ready-made field that is not offered any more
+        self::assertSame(ColumnCertainty::Certain, $layout->column(32, 'custom:own:Shelf')->certainty);
+        self::assertSame(ColumnCertainty::Certain, $layout->column(33, 'custom:artist')->certainty);
+        self::assertSame(ColumnCertainty::Unknown, $layout->column(34, 'mood')->certainty);
     }
 
     private static function exported(string $id, string $name, null|int $seconds, string $type, bool $firstAttempt = false, bool $unboxed = false, string $teamMembers = '', null|string $comment = null): ExportableSolvingTime

@@ -28,7 +28,7 @@
         {%- endif -%}
     {%- elseif mode starts with 'lines-' -%}
         {%- if mode == 'lines-' ~ i.group|default('moderation') -%}
-            {{- include('native/_menu_line.html.twig', {href: i.href, icon: i.icon, label: i.label, number: i.count|default(0), attributes: {'data-admin-menu-item': ''}}, with_context = false) -}}
+            {{- include('native/_menu_line.html.twig', {href: i.href, icon: i.icon, label: i.label, look: 'line', number: i.count|default(0), attributes: {'data-admin-menu-item': ''}}, with_context = false) -}}
         {%- endif -%}
     {%- elseif mode == i.group|default('moderation') -%}
         <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item>{{ include('_icon_named.html.twig', {name: i.icon}, with_context = false) }}<span>{{ i.label }}</span>

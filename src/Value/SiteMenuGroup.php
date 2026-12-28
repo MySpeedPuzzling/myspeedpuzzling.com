@@ -52,7 +52,7 @@ enum SiteMenuGroup: string
                 // A phone has it on Puzzles
                 new SiteMenuLine('puzzles_needing_improvement', 'wrench', 'puzzles_needing_improvement.footer_link', SiteMenuPlace::Desk),
                 new SiteMenuLine('for_organizers', 'eplus', 'native_app.menu.rows.for_organizers'),
-                new SiteMenuLine('for_artists', 'edit', 'native_app.menu.rows.for_artists'),
+                new SiteMenuLine('for_artists', 'artist', 'native_app.menu.rows.for_artists'),
                 new SiteMenuLine('for_developers', 'code', 'native_app.menu.rows.for_developers'),
             ],
         };

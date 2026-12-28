@@ -128,9 +128,14 @@ export default class extends Controller {
             return;
         }
 
-        this.element.classList.remove('is-large-text');
+        this.element.classList.remove('is-large-text', 'has-icons-above');
         // The drawer hyphenates a long word: only the text scale decides there
         this.element.classList.toggle('is-large-text', largeText || (!this.drawer && this.aWordDoesNotFit()));
+
+        // The menu under the page: one word too long beside its icon, and the icons go above the words on all of them
+        if (this.element.querySelector('.is-large-text .side-menu-shortcut') && this.aWordDoesNotFit()) {
+            this.element.classList.add('has-icons-above');
+        }
     }
 
     /** Only the menu under the page has these lines (.menu-line-words, 15 px in _side-menu.scss) */
@@ -158,7 +163,7 @@ export default class extends Controller {
 
         return [...this.element.querySelectorAll(TILES)].some((tile) => {
             const label = tile.querySelector('span');
-            const icon = tile.querySelector('.bi');
+            const icon = tile.querySelector('.bi, .own-icon');
 
             if (!label || CJK.test(label.textContent)) {
                 return false;

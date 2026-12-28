@@ -62,14 +62,14 @@ final class NativeSideMenuTest extends WebTestCase
         $guest = $this->menu($this->browser());
         self::assertCount(1, $guest->filter('[data-testid="side-menu-guest"]'));
         self::assertCount(0, $guest->filter('[data-testid="side-menu-moderation"]'));
-        self::assertNotContains('settings_delete_account', $this->routes($guest));
+        self::assertSame(['privacy_policy', 'terms_of_service', 'data_deletion'], $this->routes($guest->filter('[data-testid="side-menu-legal"]')));
         self::assertSame('out', $guest->filter('meta[name="msp-native-auth"]')->attr('content'));
 
         $player = $this->menu($this->browser(PlayerFixture::PLAYER_REGULAR));
         self::assertCount(0, $player->filter('[data-testid="side-menu-guest"]'));
         self::assertCount(0, $player->filter('[data-testid="side-menu-moderation"]'));
         self::assertSame(['events', 'msp_rating_ladder', 'marketplace', 'stopwatch'], $this->routes($player->filter('[data-testid="side-menu-shortcuts"]')));
-        self::assertSame(['privacy_policy', 'terms_of_service', 'data_deletion', 'settings_delete_account'], $this->routes($player->filter('[data-testid="side-menu-legal"]')));
+        self::assertSame(['privacy_policy', 'terms_of_service', 'settings_delete_account'], $this->routes($player->filter('[data-testid="side-menu-legal"]')));
         self::assertSame('in', $player->filter('meta[name="msp-native-auth"]')->attr('content'));
         self::assertStringContainsString('1.1.0', $player->filter('[data-testid="side-menu-version"]')->text());
 

@@ -28,12 +28,12 @@ use up an announcement shown once and hold one more live connection. `NativeSide
 ## What is in it
 
 More · for a guest the way in · for moderators "Waiting for a moderator" with the number of everything that waits · Events,
-Leaderboards, Marketplace, Stopwatch · Help · Take part · language · what the stores ask for · the version.
+Leaderboards, Marketplace, Stopwatch · Help · Take part · language · what the stores ask for (a guest reads how to delete an account, a player can do it) · the version.
 
 - **Help and Take part** come from `SiteMenuGroup`, the same lines as the computer's More: a new page is added there once.
 - What is the player's own is on Me, what belongs to a tab is on that tab.
 - The four big ones stand two by two; one below the other once a word does not fit or the letters are at 125 % or more
-  (`native_menu_controller.js`, shared with today's menu).
+  (`native_menu_controller.js`, shared with today's menu). Where even that is too narrow for one word, all four have the icon above it.
 - **Moderation** (`/native/{locale}/moderation`): the queues and, for admins, their tools, from
   `_admin_menu_items.html.twig`. A page and not a part of the menu, so a queue is one Back away from the list. In English.
 

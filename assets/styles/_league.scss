@@ -321,7 +321,7 @@ $lg-tabs-max: 13;
     &[aria-current] {
         border-color: $lg-ink;
         background: $lg-ink;
-        color: $white;
+        color: $on-ink;
     }
 }
 
@@ -1018,7 +1018,7 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: $page; // from edge to edge: rows on the page, not a card
+    background: $row-ground-on-a-phone; // from edge to edge
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;

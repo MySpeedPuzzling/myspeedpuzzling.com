@@ -106,6 +106,9 @@ installed version.
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
+- The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
+  (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
+  version *(both)*
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

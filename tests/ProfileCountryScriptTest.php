@@ -9,9 +9,9 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
 /**
- * "Choose your country" in the Nationality field is a hint and an entry of the list at once: it steps aside while something
- * is typed, comes back when the field is left, and the form sends the same as the plain <select> would
- * (assets/controllers/profile_country_controller.js, the real Tom Select in jsdom: tests/profile-country-harness.mjs).
+ * "Choose your country" in the Nationality field is a hint and an entry of the list at once. It steps aside while something is
+ * typed, as a chosen country does, and comes back when the input is empty or left. The form sends the same as the plain
+ * <select> would (assets/controllers/profile_country_controller.js, the real Tom Select in jsdom: tests/profile-country-harness.mjs).
  */
 final class ProfileCountryScriptTest extends TestCase
 {
@@ -32,6 +32,9 @@ final class ProfileCountryScriptTest extends TestCase
             'while typing' => ['entry' => '', 'hint' => '', 'searching' => true, 'sent' => ['']],
             'left without choosing' => ['entry' => '', 'hint' => null, 'searching' => false, 'sent' => ['']],
             'a country picked' => ['entry' => 'fr', 'hint' => null, 'searching' => false, 'sent' => ['fr']],
+            'typing over a chosen country' => ['entry' => 'fr', 'hint' => '', 'searching' => true, 'sent' => ['fr']],
+            'the typed letter deleted' => ['entry' => 'fr', 'hint' => '', 'searching' => false, 'sent' => ['fr']],
+            'left, the chosen country stays' => ['entry' => 'fr', 'hint' => null, 'searching' => false, 'sent' => ['fr']],
             'cleared by the entry' => ['entry' => '', 'hint' => null, 'searching' => false, 'sent' => ['']],
             'the entry deleted by Backspace' => ['entry' => null, 'hint' => 'Choose your country', 'searching' => false, 'sent' => ['']],
             'a guessed country' => ['entry' => 'cz', 'hint' => null, 'searching' => false, 'sent' => ['cz']],

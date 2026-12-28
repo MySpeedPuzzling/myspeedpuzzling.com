@@ -265,6 +265,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   cursor stands beside the chosen country.
 - **Nationality follows it too** (28 December, being built): "Choose your country" stood there in dark letters like a chosen
   country, and what you typed came after it. Now it is grey and goes away while you type, as in the other country fields.
+  A chosen country goes away too while you type: on a computer the field is narrow and cut the name to "G…". It is back as
+  soon as the field is empty, because Backspace there removes the country, and nobody should lose it unseen.
+- **One grey for the hint in every field you choose from** (28 December, being built): the colour of the other fields' hints. It
+  was the browser's own, a little lighter. The pages of online events follow after 28 February.
 - **Turned down:** the word only while the field is in use. The field gets lower when you leave it, so the next tap can miss.
 
 ### Own fields keep "optional" at each one (`sms`, 26 December, live)

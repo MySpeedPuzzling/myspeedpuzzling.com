@@ -24,6 +24,11 @@
     }
 }
 
+// A long name is cut, it never makes the field wider than the screen
+.country-field {
+    min-width: 0;
+}
+
 // The chosen country reads as the field's value, not as a chip (_tom-select.scss gives every item one)
 .ts-wrapper.profile-country .ts-control {
     flex-wrap: nowrap;
@@ -34,6 +39,12 @@
         min-width: 0;
         padding: 0;
         background: none;
+
+        // The cursor takes what the name leaves, it never cuts the name
+        ~ input {
+            width: 0;
+            min-width: 4px;
+        }
     }
 
     // Nothing chosen: the words are a hint as in every other country field, not a value. The cursor stands before them
@@ -45,15 +56,8 @@
         pointer-events: none;
 
         ~ input {
-            width: 0;
-            min-width: 0;
             margin: 0 !important;
         }
-    }
-
-    > input::placeholder {
-        color: $input-placeholder-color;
-        opacity: 1;
     }
 }
 
@@ -62,8 +66,14 @@
     width: calc(100% - 3rem);
 }
 
-.ts-wrapper.profile-country--searching .ts-control .item[data-value=""] {
+// While something is typed only that stands in the field. With the input empty the name is back, before Backspace could
+// take the country away unseen
+.ts-wrapper.profile-country--searching .ts-control .item {
     display: none;
+
+    ~ input {
+        margin: 0 !important;
+    }
 }
 
 // A country of "The most common" is listed again under "All countries" - while searching, once is enough

@@ -1474,6 +1474,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
+- [ ] After 28 February 2027: the league embed gets the one pixel its pinned columns lie over their neighbours, as on our own page
+  (`_league-calm.scss`): at 110, 125 and 150 % the weeks show through a slit there.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1

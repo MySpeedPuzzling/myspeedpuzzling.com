@@ -167,3 +167,11 @@ $active-player-line:           $line;
 .bg-body { background-color: $card !important; }
 .text-dark { color: $ink !important; }
 .text-light { color: #fff !important; } // words on coral
+
+// A sheet of its own that comes after this one (live_refresh.scss): the countdown over a list
+.live-refresh-status:not(#dark) {
+    color: $text-soft;
+
+    &:focus-visible { outline-color: #fff; }
+}
+.live-refresh-status[data-state]:not(#dark) .live-refresh-ring { color: $text-soft; }

@@ -32,10 +32,27 @@
   "for_organizers": "Pour organisateurs"
   "feature_requests": "Suggestions"
   "community": "Communauté"
+"appearance":
+  "title": "Apparence"
+  "auto": "Automatique"
+  "light": "Clair"
+  "dark": "Sombre"
+  "follows":
+    "phone": "Comme sur votre téléphone"
+    "device": "Comme sur votre appareil"
+  "only":
+    "browser": "Uniquement dans ce navigateur."
+    "phone": "Uniquement sur ce téléphone."
+    "device": "Uniquement sur cet appareil."
+  "now_follows":
+    "phone": "En mode sombre, comme votre téléphone."
+    "device": "En mode sombre, comme votre appareil."
+  "change": "Modifier"
 "accessibility":
   "toggle_navigation": "Basculer la navigation"
   "barcode_scanner": "Scanner le code-barres"
   "actions_menu": "Actions"
+  "messages_new": "Messages, nouveaux pour vous :"
   "notifications_about_you": "Notifications, nouvelles pour vous : %count%"
   "notifications_finishes": "Notifications, puzzles terminés récemment"
 "navigation":
@@ -193,6 +210,7 @@ loading_place:
   "section":
     "unfinished": "N'a pas terminé dans le temps imparti"
     "over_limit": "Au-delà du temps imparti"
+    "added_beside_organizer": "Ajoutés par des puzzleurs, absents des résultats de l'organisateur"
   official:
     heading: "Résultats officiels"
     source: "Le classement de la manche établi par l'organisateur."
@@ -1336,6 +1354,8 @@ competition_referees:
   "social":
     "connect": "Associer %provider%"
     "disconnect": "Dissocier"
+    "disconnect_question": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec tant que vous ne l'aurez pas associé à nouveau."
+    "disconnect_question_app": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec. Vous ne pourrez l'associer à nouveau que sur le site web."
     "disconnected": "%provider% dissocié."
     "cannot_unlink_last": "C'est actuellement le seul moyen de vous connecter à votre compte. Ajoutez d'abord un mot de passe, puis dissociez-le."
     "set_password_button": "Ajouter un mot de passe"
@@ -1771,6 +1791,7 @@ competition_referees:
   "time_deleted": "Nous avons supprimé toutes les preuves. Personne ne saura jamais ce qui vient de se passer !"
   "profile_saved": "Modifications du profil sauvegardées !"
   "time_edited": "Les informations modifiées ont été sauvegardées."
+  "time_edited_left_out": "Enregistré. Votre filtre masque maintenant ce résultat."
   "player_not_found": "Le joueur que vous avez essayé de trouver n'est pas enregistré chez nous !"
   "puzzle_not_found": "Le puzzle que vous avez essayé de trouver n'existe pas sur notre plateforme !"
   "puzzler_added_to_favorites": "Vous suivez maintenant ce puzzleur."
@@ -3416,7 +3437,8 @@ competition_referees:
         <li><strong>Cookie de parrainage :</strong> si vous ouvrez un lien contenant le code de parrainage d'un joueur, nous mémorisons ce code pendant 30 jours, afin que ce joueur soit crédité si vous devenez membre. Si vous êtes connecté, nous le conservons aussi avec votre compte pendant la même durée.</li>
         <li><strong>Cookie de compétition en ligne :</strong> si vous rejoignez sans compte une compétition en ligne par son lien, votre navigateur mémorise votre lien personnel pendant 60 jours, afin que la page puisse vous le montrer à nouveau.</li>
         <li><strong>Cookies d'entrée aux événements en ligne :</strong> si vous entrez sans compte sur la page propre à un événement en ligne, votre navigateur mémorise votre lien personnel pendant 60 jours (<code>msp_venue</code>), afin que la page vous reconnaisse à votre retour. Pendant que vous attendez qu'un organisateur vous fasse entrer, il mémorise votre demande pendant 1 jour (<code>msp_venue_wait</code>). Si vous envoyez votre temps aux organisateurs après une manche, il le mémorise pendant 60 jours (<code>msp_unofficial</code>), afin que vous puissiez voir leur réponse et modifier le temps. Seules les pages d'entrée de cette organisation utilisent ces cookies ; « Ce n'est pas vous ? » y supprime les deux premiers.</li>
-        <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>
+        <li><strong>Cookie de saisie des résultats :</strong> si vous saisissez les résultats d'un événement en tant qu'organisateur ou arbitre, votre navigateur mémorise pendant 30 jours quel joueur le fait sur cet appareil (<code>msp_live_player</code>), afin que la page puisse montrer sans connexion les résultats qui y sont enregistrés. Il est supprimé lorsque vous vous déconnectez.</li>[[dark_look]]
+        <li><strong>Cookie d'apparence</strong> (<code>msp_look</code>) : si vous choisissez l'apparence des pages (automatique, claire ou sombre), votre navigateur mémorise votre choix pendant 1 an. Le cookie ne contient que ce choix et nous ne l'utilisons pas pour vous suivre.</li>[[/dark_look]]
         <li><strong>Page de compétition d'une manche en ligne :</strong> votre navigateur garde les photos, les appuis et les messages qui ne sont pas encore envoyés jusqu'à leur envoi, et vos réglages de la page ainsi que l'identifiant de votre appareil (section 22) jusqu'à ce que vous effaciez les données du navigateur. Les photos qui n'ont pas pu être envoyées dans les 7 jours sont supprimées à la prochaine ouverture de la page.</li>
         <li><strong>Les cookies Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>) comptent les visites ; ils sont conservés jusqu'à 2 ans.</li>
     </ul>
@@ -5946,6 +5968,9 @@ competition:
     "add_me_as": "M'ajouter en tant que %name%"
     "change": "Changer"
     "leave": "Quitter"
+    "leave_question": "Quitter l'événement ? Vous pourrez vous réinscrire plus tard."
+    "leave_question_listed": "Votre annonce de recherche de partenaire est fermée aussi."
+    "not_there_question": "Vous n'y étiez pas ? L'événement disparaît de votre profil. Vous pouvez l'ajouter à nouveau avec « J'y étais »."
     "im_going": "J'y vais !"
 guest_registration:
     settings:
@@ -8545,6 +8570,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Enregistré."
     "deleted": "Supprimé."
+    "put_back": "C'est de retour."
     "prepared": "Enregistré. Il est maintenant à portée de main lorsque vous ajoutez un temps."
     "nobody_picked": "Choisissez au moins une personne avec qui vous faites des puzzles."
     "archived": "Archivé. Il n'apparaît plus parmi vos raccourcis."
@@ -14411,6 +14437,7 @@ partner_finder:
         flash_found: "Félicitations ! Votre annonce est fermée."
         flash_counted_down: "Super, une personne de moins à trouver. Votre annonce reste en ligne."
         flash_removed: "Votre annonce est retirée."
+        flash_open_again: "Votre annonce est de nouveau ouverte."
         flash_expired: "La page est restée ouverte trop longtemps, veuillez réessayer."
 
     # Part B: card.*, events_tag.*
@@ -14605,6 +14632,8 @@ borrow_request:
         answered: "Merci, vos réponses ont été envoyées."
         answered_chat: "Merci, vos réponses ont été envoyées. Convenez ici de l'échange."
         withdrawn: "Demande retirée."
+        open_again: "Votre demande est de nouveau ouverte."
+        answered_meanwhile: "Une réponse est arrivée entre-temps. Regardez-la avant de retirer votre demande."
     status:
         waiting: "En attente"
         yes: "Oui"
@@ -14633,6 +14662,7 @@ borrow_request:
         owner_hint: "Un oui ouvre un chat avec %name% pour convenir de l'échange. Une fois le puzzle remis, enregistrez-le avec « Prêter à %name% »."
         withdraw_one: "Retirer"
         withdraw_all: "Retirer la demande"
+        withdraw_question: "Retirer votre demande ? %name% a déjà dit oui. Il faudrait redemander."
         asker_hint: "Quand %name% dira oui, un chat s'ouvrira pour convenir de l'échange. Une fois le puzzle en main, enregistrez-le avec « Je l'ai »."
     answer:
         yes: "Oui, vous pouvez l'emprunter"
@@ -14723,6 +14753,8 @@ listing_request:
         answered_chat: "Merci, vos réponses ont été envoyées. Mettez-vous d’accord ici sur le paiement et la livraison."
         reserved_for_somebody_else: "{1}1 puzzle est réservé pour quelqu’un d’autre : retirez d’abord cette réservation pour dire oui.|[0,Inf[%count% puzzles sont réservés pour quelqu’un d’autre : retirez d’abord ces réservations pour dire oui."
         withdrawn: "Demande retirée."
+        open_again: "Votre demande est de nouveau ouverte."
+        answered_meanwhile: "Une réponse est arrivée entre-temps. Regardez-la avant de retirer votre demande."
     status:
         waiting: "En attente"
         yes: "Oui, réservé"
@@ -14756,6 +14788,7 @@ listing_request:
         mark_sold_confirm_button: "Marquer comme vendu"
         withdraw_one: "Retirer"
         withdraw_all: "Retirer la demande"
+        withdraw_question: "Retirer votre demande ? %name% a déjà dit oui. Ce qui vous est réservé redevient libre."
         offers_seller: "%name% propose en échange"
         offers_buyer: "Vous avez proposé en échange"
         offer_gone: "n’est plus sur la liste"
@@ -19080,6 +19113,7 @@ participant_linking:
         review: "Vérifier"
         open_event: "Ouvrir l'événement"
         not_me: "Ce n'est pas moi"
+        not_me_question: "« %name% » est quelqu'un d'autre ? Ce nom est délié de votre profil pour %event%, et la liste de l'organisateur ne vous y reliera plus."
         not_me_help: "Délier ce nom de votre profil – la liste de l'organisateur ne vous y reliera plus"
     join:
         organiser_confirms: "À cet événement, l'organisateur confirme qui est qui."
@@ -19677,6 +19711,7 @@ native_app:
             this_phone: "Ce téléphone"
             last_registered: "Dernier enregistrement le %date%"
             remove: "Retirer"
+            remove_question: "Retirer ce téléphone ? Il ne recevra plus de notifications tant que vous n'y rouvrez pas l'application."
             removed: "Le téléphone a été retiré et ne recevra plus de notifications."
         ask:
             allow: "Autoriser les notifications"

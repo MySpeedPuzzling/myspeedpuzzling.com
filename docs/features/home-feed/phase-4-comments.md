@@ -275,6 +275,11 @@ its own context header. So **the result detail is the only surface** in both she
   same tap. Posting answers a Turbo Stream into **the same document**: the comment is appended, the field cleared,
   and every `.rc-<timeId>` count on the page - the feed card under the modal too - updated. Nothing is stale, because
   nothing lives in another WebView.
+- **Words not sent yet stay on the device** (since 2026-12-28; also in a chat and on a feature request):
+  `kept_words_controller.js` on the field keeps them in `localStorage` per player and place, with the comment they answer,
+  and puts them into the empty field after Back, a pull down or another page. Gone when sent (a page left before the
+  answer came counts as sent: never twice), after a day, with the sign-out, when another account is seen. What the server
+  sends into the field wins.
 - **Prototype gate before build step 5 (D-prototype):** on the iOS simulator (iPhone SE 3rd gen and iPhone 16, iOS 26)
   and an Android emulator (API 35, small and default sizes), with the preview server and the app user agents: the
   in-flow composer at the end of a 20-comment thread (1) in the result-detail web modal opened from Home, (2) in the

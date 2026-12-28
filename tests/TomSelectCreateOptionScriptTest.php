@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
+use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
+use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -45,6 +48,52 @@ final class TomSelectCreateOptionScriptTest extends TestCase
 
         self::assertSame(['*Flower Shop', '+flower shop'], $result['rows']);
         self::assertSame('flower shop', $result['value'], 'a new puzzle, created as before');
+    }
+
+    /**
+     * "Flower. Shop" was no match, so Enter made a second Flower Shop. Only the pickers with the `loose` field search
+     * so (puzzles, brands)
+     */
+    public function testAPuzzleIsFoundWithPunctuationItsNameLacks(): void
+    {
+        $puzzle = ['options' => self::PUZZLES, 'typed' => 'Flower. Shop', 'keys' => ['Enter'], 'searchField' => PuzzleChoicesBuilder::SEARCH_FIELDS];
+        $result = $this->scenario($puzzle);
+
+        self::assertSame(['*Flower Shop', '+Flower. Shop'], $result['rows']);
+        self::assertSame('Flower Shop', $result['picked']);
+
+        $new = $this->scenario([...$puzzle, 'keys' => ['ArrowDown', 'Enter']]);
+        self::assertSame('Flower. Shop', $new['value'], 'still there to add as a new one, as typed');
+
+        self::assertSame(['*+Flower. Shop'], $this->scenario([...$puzzle, 'searchField' => ['name']])['rows']);
+    }
+
+    public function testABrandIsFoundWithOtherPunctuationThanItsNameHas(): void
+    {
+        $names = ['Toys', 'D-Toys', 'Cobble Hill', 'Trefl'];
+        $brand = ['searchField' => BrandChoicesBuilder::SEARCH_FIELDS, 'options' => array_map(static fn (string $name): array => ['value' => $name, 'name' => $name, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], $names)];
+        $rows = array_column($this->answers(array_map(static fn (string $typed): array => [...$brand, 'typed' => $typed], ['cobble-hill', 'D.Toys', 'dtoys', 'toys'])), 'rows');
+
+        self::assertSame([
+            ['*Cobble Hill', '+cobble-hill'],
+            ['*D-Toys', '+D.Toys'],
+            ['*D-Toys', '+dtoys'],
+            ['*Toys', 'D-Toys', '+toys'],
+        ], $rows);
+    }
+
+    /**
+     * Adding several puzzles at once has a picker of its own, its list from another address
+     */
+    public function testAddingSeveralAtOnceTakesTheSameBrand(): void
+    {
+        $brands = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], ['Trefl', 'D-Toys', 'Čech']);
+        $picker = ['groups' => [], 'brands' => true, 'found' => $brands, 'searchTakes' => 10];
+        [$enter, $left, $accent] = $this->answers([[...$picker, 'typed' => 'dtoys', 'keys' => ['Enter']], [...$picker, 'typed' => 'D.Toys', 'leave' => true], [...$picker, 'typed' => 'Cech', 'leave' => true]]);
+
+        self::assertSame(['*D-Toys', '+dtoys'], $enter['rows']);
+        self::assertSame(['id of D-Toys', 'id of D-Toys'], [$enter['value'], $left['value']]);
+        self::assertSame('Cech', $accent['value'], 'only the punctuation: another accent is another name here');
     }
 
     public function testWithoutAMatchTheCardIsTheOnlyRowAndEnterCreates(): void

@@ -20,7 +20,7 @@
 }
 
 .xmas-thanks {
-  color: $gray-900;
+  color: $ink;
   font-size: 1.125rem;
   font-weight: $font-weight-medium;
   line-height: 1.4;
@@ -55,7 +55,7 @@
     width: var(--s);
     height: var(--s);
     border-radius: 50%;
-    background: $white;
+    background: $stays-white;
     opacity: var(--o);
     animation: xmas-snow var(--d) linear infinite;
     animation-delay: calc(var(--w) * -1);

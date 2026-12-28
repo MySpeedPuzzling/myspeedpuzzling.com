@@ -201,6 +201,12 @@ export default class extends Controller {
         this.update();
     }
 
+    // Words kept from before (kept_words_controller.js), with the comment they answer
+    wordsBack() {
+        this.input();
+        this.restoreReplying();
+    }
+
     // The in-place edit form's field: grows like the composer's
     growEdit(event) {
         this.grow(event.currentTarget);
@@ -248,6 +254,7 @@ export default class extends Controller {
         const template = this.replyingNameTarget.dataset.template || '__NAME__';
         this.replyingNameTarget.textContent = template.replace('__NAME__', button.dataset.name || '');
         this.replyingTarget.classList.remove('d-none');
+        this.fieldTarget.dispatchEvent(new CustomEvent('kept-words:changed'));
         // Inside the same tap: WKWebView raises the keyboard only during a user gesture
         this.fieldTarget.focus({ preventScroll: false });
     }
@@ -260,6 +267,7 @@ export default class extends Controller {
         this.parentTarget.value = '';
         this.replyingTarget.classList.add('d-none');
         this.replyingNameTarget.textContent = '';
+        this.fieldTarget.dispatchEvent(new CustomEvent('kept-words:changed'));
         this.fieldTarget.focus();
     }
 

@@ -23,3 +23,5 @@ Q8 GGUF**, 9 steps, cfg 1, euler/simple, ModelSamplingAuraFlow shift 3, text enc
 
 The first attempt (code-drawn pieces + Klein 4B props) was rejected as too plain; a FLUX.2 Klein 4B pass over
 pieces bends their knobs, so whole scenes from Z-Image it is.
+
+In the dark look each has a file without the white ground, `*-dark.webp`: `docs/design-system/dark-drawings/cut.py`.

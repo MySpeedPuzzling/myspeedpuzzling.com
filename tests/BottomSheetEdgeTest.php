@@ -129,6 +129,11 @@ final class BottomSheetEdgeTest extends TestCase
         self::assertSame(1, preg_match('/ bottom: -(\d+)px;/', $edge[1], $below));
         self::assertStringContainsString('body:where(:has(.modal .modal.show > .modal-question)) > .bottom-edge {', $window, 'A question inside a window dims the strip with it');
         self::assertStringContainsString('    background: rgba($modal-content-bg, .01);', $window, 'dialog.modal: a fully transparent one makes the strip behind the iPhone app\'s clock black');
+        self::assertMatchesRegularExpression(
+            '/^body:has\(> \.window-strips\) \.bottom-edge \{[^}]*\n    mask: linear-gradient\(transparent, transparent\);\n\}/m',
+            $window,
+            'While native_window_strips.js says the colour the edge is not seen: a white line over a window that still fades',
+        );
         self::assertGreaterThan(10, (int) $height[1], 'WebKit passes over a box of 10px and less');
         self::assertGreaterThanOrEqual(5, (int) $height[1] - (int) $below[1], 'WebKit looks 4px above the bottom edge');
 

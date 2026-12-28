@@ -114,6 +114,7 @@
             {% for feature in features %}
                 <article class="home-feature">
                     <picture>
+                        {{ include('_dark_drawing.html.twig', {drawing: 'img/homepage/' ~ feature.image}, with_context = false) }}
                         <source srcset="{{ asset('img/homepage/' ~ feature.image ~ '.avif') }}" type="image/avif">
                         <source srcset="{{ asset('img/homepage/' ~ feature.image ~ '.webp') }}" type="image/webp">
                         {# Decorative (empty alt) - the heading carries the meaning #}
@@ -167,6 +168,7 @@
             </div>
             <div class="home-database-art" aria-hidden="true">
                 <picture>
+                    {{ include('_dark_drawing.html.twig', {drawing: 'img/homepage/puzzle-database'}, with_context = false) }}
                     <source srcset="{{ asset('img/homepage/puzzle-database.avif') }}" type="image/avif">
                     <source srcset="{{ asset('img/homepage/puzzle-database.webp') }}" type="image/webp">
                     <img src="{{ asset('img/homepage/puzzle-database.png') }}" alt="" width="1120" height="840" loading="lazy" decoding="async">
@@ -179,6 +181,7 @@
     <section class="container home-section home-about">
         <div class="home-about-art" aria-hidden="true">
             <picture>
+                {{ include('_dark_drawing.html.twig', {drawing: 'img/homepage/community'}, with_context = false) }}
                 <source srcset="{{ asset('img/homepage/community.avif') }}" type="image/avif">
                 <source srcset="{{ asset('img/homepage/community.webp') }}" type="image/webp">
                 <img src="{{ asset('img/homepage/community.png') }}" alt="" width="1600" height="721" loading="lazy" decoding="async">

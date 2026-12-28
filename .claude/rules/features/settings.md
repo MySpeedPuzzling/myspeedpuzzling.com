@@ -16,6 +16,19 @@ paths:
   - "assets/styles/_notification-settings.scss"
   - "tests/Controller/Settings/**"
   - "docs/features/settings.md"
+  - "src/Services/PageAppearance.php"
+  - "src/Value/Appearance*"
+  - "src/Controller/ChooseAppearanceController.php"
+  - "src/Twig/PageAppearanceTwigExtension.php"
+  - "templates/_dark_look.html.twig"
+  - "templates/native/_appearance.html.twig"
+  - "assets/native_appearance.js"
+  - "assets/controllers/chosen_look_controller.js"
+  - "assets/controllers/dark_notice_controller.js"
+  - "templates/_dark_notice.html.twig"
+  - "assets/controllers/native_appearance_controller.js"
+  - "tests/**/*Appearance*"
+  - "docs/features/dark-mode.md"
 ---
 
 # Settings
@@ -42,3 +55,16 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   shows one notice at a time, so the list is where none gets lost. A new waiting notice gets its line here.
 - A settings route that shows a modal-free page goes into `ResolveAnnouncementModal::QUIET_ROUTES`.
 - Tests: `tests/Controller/Settings/`, `SettingsPagesScriptTest`, `SettingsAutosaveScriptTest`.
+
+## The dark look
+
+Design of record: `docs/features/dark-mode.md`. Closed for everybody (`DARK_MODE`, `feature_flags.md`).
+
+- **`PageAppearance` alone decides** (page never turns → open for this person → the app can → the cookie). Templates ask
+  `dark_sheet_media()`; nothing else reads the cookie `msp_look`, the flag or the bridge component.
+- **The dark sheet's link is there or not there**, tracked by Turbo. Never `disabled`, never empty, never changed by a script.
+- **The page Appearance** (`settings_appearance`) is also for guests and 404 while closed. Whatever shows the choice includes
+  `settings/_chosen_look.html.twig` (read again from the cookie). The first message: `dark_notice_controller.js`.
+- **A colour added to the first-paint `<style>` of `base.html.twig`** gets its dark one in `_dark_look.html.twig`.
+- **A new layout with its own `<html>`** includes `native/_appearance.html.twig`, or its address goes into
+  `NativePathConfiguration::LIGHT_LAYOUT_ROUTES`, or no app opens it (`AppearanceLayoutsTest`).

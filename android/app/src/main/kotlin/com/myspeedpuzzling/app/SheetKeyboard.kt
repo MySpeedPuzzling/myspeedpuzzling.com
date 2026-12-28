@@ -17,10 +17,10 @@ object SheetKeyboard {
 
     /**
      * Whether the WebView is measured to the visible height of its scroll container instead of its content height:
-     * only while the keyboard is up and the container has a bounded height.
+     * only while the keyboard is up or the page has a window open over itself, and the container has a bounded height.
      */
-    fun fitWebViewToViewport(keyboardVisible: Boolean, heightBounded: Boolean, availableHeightPx: Int): Boolean =
-        keyboardVisible && heightBounded && availableHeightPx > 0
+    fun fitWebViewToViewport(keyboardVisible: Boolean, windowIsOver: Boolean, heightBounded: Boolean, availableHeightPx: Int): Boolean =
+        (keyboardVisible || windowIsOver) && heightBounded && availableHeightPx > 0
 
     /**
      * Whether the sheet's top bar (close button + title) shows. In landscape on a phone the keyboard leaves about

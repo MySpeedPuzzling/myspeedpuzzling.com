@@ -237,6 +237,7 @@ final readonly class ImportSheetScreen
 
         $columns = [];
         $changed = [];
+        $leftOut = false;
         $picked = $form->all('columns');
 
         foreach ($current->columns as $column) {
@@ -252,6 +253,11 @@ final readonly class ImportSheetScreen
                     $stored = [...$stored, 'field' => $field?->value, 'readyMade' => $readyMade?->value];
                     $changed[$column->column] = true;
                 }
+            } elseif ($column->role === null && is_string($value) && $current->layout !== null && $column->certainty === ColumnCertainty::Unknown) {
+                // The one column of a known export we asked about, saved as "Don't import": that is the answer - the
+                // file needs nothing else set up, so it is not asked about for ever
+                $stored = [...$stored, 'certainty' => ColumnCertainty::Certain->value, 'reason' => MappedColumn::BY_PLAYER];
+                $leftOut = true;
             }
 
             $columns[] = $stored;
@@ -333,7 +339,7 @@ final readonly class ImportSheetScreen
             $errors['form'] = 'refused';
         }
 
-        $mappingChanged = $changed !== [] || $kind !== $current->kind || $rowMeaning !== $current->rowMeaning;
+        $mappingChanged = $changed !== [] || $leftOut || $kind !== $current->kind || $rowMeaning !== $current->rowMeaning;
 
         return [
             'mapping' => $mappingChanged ? [...$current->toArray(), 'kind' => $kind->value, 'rowMeaning' => $rowMeaning->value, 'columns' => $columns] : null,

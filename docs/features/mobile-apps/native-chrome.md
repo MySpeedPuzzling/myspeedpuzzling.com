@@ -330,6 +330,8 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
+
 **Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
 the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
 
@@ -468,6 +470,10 @@ deploy.
 - **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
   Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
   edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
+- **A sent form does not come back** (2026-12-28): the same on a new feature request, a new organization, "Edit" and "Change
+  time" of a hidden result and "Bring your file" of the import (both forms, and the script's upload with
+  `Turbo.visit(…, {action: 'replace'})`); `SentFormStaysAwayTest`, `ImportUploadScriptTest`. A new form that leads to
+  another page does the same - never one that can be a tab's first page (Android goes blank there); Add has its own way.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).
@@ -1136,7 +1142,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   (`html.lg-on`), otherwise the strip stays white under a photo opened from a window. A `<dialog>` lies above the box and is
   not reached: the full-size photo of a copy has a black one of its own inside, the stage's "Leave?" question a dimmed one. What does not work (walked on 26.1 and 27.2,
   some of it white only now and then): a `::before` (WebKit takes its parent), a box of 10 px and less, `position: sticky` on
-  a tall window, a shorter backdrop.
+  a tall window, a shorter backdrop. While a dim comes and goes the colour follows it since 2026-12-27: "The strips and the dim".
 - **In-chat push (R1-9)** - `PushPresentation` (PushNotifications.swift): a push of category `messages` whose path is
   the conversation on screen (`/{locale}/messages/{id}`, compared by id, any locale; the top screen of the tab in front,
   no sheet over it, the app active) shows nothing: no banner, no sound, not kept in the Notification Center (`[]`). It
@@ -1268,7 +1274,8 @@ an Android build that advertises `top-bar-lift`.
   full opacity (`_native-app.scss`): WebKit then shows the page under the bar dimmed like the rest. Walked on the 26.1
   simulator: a guest's members-only modal on a puzzle page (`ModalUnderGlassBarWalkTests` reads the pixels under the bar),
   before black, after dimmed. The multiscan tray's backdrop (`.multiscan-sheet-backdrop`) gets the same 2 px - not walked
-  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked.
+  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked. With a bar docked at the top
+  the strip stayed white over the dimmed page until 2026-12-27: "The strips and the dim".
 - **One look per stack.** A native screen pushed onto a tab's stack must call `GlassTopBar.apply` on its item too
   (and run under the bar), or Back brings F3's grey band back (the mockup's variant 3: bar patch 218). None is pushed
   today: the search screen is a full-screen modal.
@@ -1318,6 +1325,46 @@ back.
 - Left as they are: the events page's month headers stay white under the lifted Android bar (a list subheader, content
   rather than chrome; telling a docked one from the others needs script); the chat has its own scroll container, so the
   Android bar never lifts there (the chat header is white, one block with the bar). Loose ends: docs/TODO.md.
+
+## The strips and the dim (Jan, 2026-12-27, iPhone app, web part only)
+
+A window opened, and the page went dark in three pieces: the middle in a fade, the strip behind the menu at once, the strip
+behind the top bar later, at once or never. WebKit gives a strip the colour of the topmost fixed or sticky box at that edge (at
+least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixed box comes or goes**, never while one fades.
+
+- **What we do** (`assets/native_window_strips.js`, `.window-strips` in `_window.scss`): as long as a dim moves, a box of ours at
+  each edge is replaced in every frame by a new one with the colour the page has in that frame. The colour is read from the
+  real dim (its colour and `opacity`), so a window needs no line of its own: a new kind of sheet from the bottom
+  goes into `SHEET_DIMS`. Dims and windows are laid in the order they lie on the screen: a window over a card dims the card there too.
+- **The box:** 14 px high, 8 px of it outside the page, in a popover of its own, shown after the last `<dialog>` or ⋯ list that
+  opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
+  there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window
+  fades or a card under it is dimmed.
+- **After closing** on iOS 26 the one at the top stays half a second in the page's own colour: iOS follows a strip's colour with
+  the tint of its bar, and without the box the strip went grey once more. On iOS 27 both go at once: it has no such tint, and the
+  page's content under the bars would come back late (told apart by `overflow-anchor`; between 26.1 and 27.2 nothing was seen).
+- **Only** in the iPhone app on iOS 26 and later (found by a feature of WebKit 26, the user agent says 18), only on a page under
+  the bars. Nothing runs once the dim stands still; the last two boxes stay as long as the window is open, or WebKit would choose
+  another colour. Gone before Turbo keeps or changes the page and when a window closes before it was open; in the background it
+  waits. A photo in full size over a window has an edge of its own colour: the boxes are away as long as it is open. An error takes the boxes away, and the strips are as before.
+- **The cost** is iOS colouring its bars for every new box; reading the colours costs nothing. Measured on a simulator with 24 ms
+  of other work in every frame: about 31 ms a frame instead of 28; with 8 ms of it no difference. A step only every 60 or 100 ms
+  on such a phone saved next to nothing, and the strips came 100 ms late.
+- **Known limit: a page that changes in one step** (reduced motion, a player's card that closes on iOS 26.1). The strip gets its new
+  colour in the same step, but in the recordings it goes over to it in even steps, about 0.1 s (it looks like iOS's own colour animation, not proved). Only a colour, nothing moves; accepted 2026-12-27.
+  When a dim fades the strip is one or two frames behind the page on 27.2, up to three on 26.1.
+- **Tried, and why not:** a transparent colour, `opacity` or `clip-path` on the box (iOS 27.2 looks through it); a box under a
+  full-screen `.modal` or inside the shade of a ⋯ list (not found); a dim larger than the page (as before); a dim made of a shadow (the strips stay white);
+  a dim that scrolls with the page (iOS turns the title white); a filter on the page (breaks every fixed box in it); no fade
+  at all (one frame, but the page jumps); a new child of `<body>` per frame instead of the shadow tree (the browser goes through
+  every `:has()` rule of the page each time: 0.3 ms instead of 0.02).
+- **Seen on** simulators only, 26.1 and 27.2. `NativeWindowStripsScriptTest` checks the colours frame by frame and that no box
+  stays; whether WebKit follows needs a recording.
+
+**One dim** (`--window-dim`, `_native-app.scss`): the dark blue of windows.md for every window in the apps, before it a black
+of 50 % for most of them. It is never laid twice: of a window over a window, a list over a
+window or a window over a player's card, one dim is seen. What
+keeps the black until 28 February 2027 is one list, `assets/native_window_dim.js`.
 
 ## QA fixes (release QA, night 2026-12-04)
 
@@ -1774,8 +1821,28 @@ change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin
 
 Since 2026-12-24 the shared filters do it wherever they are the page's address (`filters/_pill`, `_bar`, `_sheet`): All puzzlers,
 Records, Level, "What should I solve next?", puzzles needing improvement and My data. An order's links pass it themselves.
+Since 2026-12-28 also the period of Level and Karma, a vote in the list of requests (on the web too: the list's filters change the address without
+telling Turbo) and Block in a player's ⋯, whose page is gone afterwards.
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
+
+## A message after a form (2026-12-28)
+
+"Saved" was lost in both apps wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
+the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
+answer away and loads the page again. The change is there, the message is not. Android starts one visit, the way back. iOS
+starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
+the pop's restore visit without it.
+
+`assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
+next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
+page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
+says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
+nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
 
 ## Navigation timing (2026-12-05)
 

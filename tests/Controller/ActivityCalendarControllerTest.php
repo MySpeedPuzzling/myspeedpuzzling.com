@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -72,6 +73,57 @@ final class ActivityCalendarControllerTest extends WebTestCase
         $browser->request('GET', '/en/activity-calendar/' . PlayerFixture::PLAYER_REGULAR . '?' . $query);
 
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * @return iterable<string, array{string, null|string, null|string, string}>
+     */
+    public static function daysAroundMidnight(): iterable
+    {
+        yield 'Auckland, New Year\'s morning' => ['2026-12-31 20:00:00', 'Pacific/Auckland', 'gb', '2027-01-01'];
+        yield 'Los Angeles, New Year\'s Eve' => ['2027-01-01 03:30:00', 'America/Los_Angeles', 'gb', '2026-12-31'];
+        yield 'no zone stored, New Zealand' => ['2026-12-31 20:00:00', null, 'nz', '2027-01-01'];
+        yield 'no zone stored, the USA' => ['2027-01-01 03:30:00', null, 'us', '2026-12-31'];
+        yield 'neither zone nor country: the server\'s day' => ['2027-01-01 03:30:00', null, null, '2027-01-01'];
+    }
+
+    /**
+     * The marked day and the last month one can turn to are the viewer's, also on somebody else's calendar
+     */
+    #[DataProvider('daysAroundMidnight')]
+    public function testTodayAndTheLastMonthAreTheViewers(string $now, null|string $timezone, null|string $country, string $today): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        /** @var MockClock $clock the test environment's clock (config/services_test.php) */
+        $clock = $browser->getContainer()->get('clock');
+        $clock->modify($now);
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET timezone = :zone, country = :country WHERE id = :player', ['zone' => $timezone, 'country' => $country, 'player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        // A month without a puzzle has no grid
+        foreach (['2026-12-31', '2027-01-01'] as $day) {
+            $database->executeStatement(
+                'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type)'
+                    . " VALUES (:id, :player, :puzzle, 3600, :day, :day, true, false, false, false, 1, 'solo')",
+                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_01, 'day' => $day],
+            );
+        }
+
+        // A link to a month still ahead shows the viewer's own, never the same month a year ago
+        foreach (['', '?year=2027&month=2'] as $query) {
+            $marked = $browser->request('GET', '/en/activity-calendar/' . PlayerFixture::PLAYER_REGULAR . $query)->filter('[aria-current="date"]');
+            self::assertCount(1, $marked);
+            self::assertSame($today, $marked->attr('data-live-date-param'));
+        }
+
+        $calendar = $this->createLiveComponent('ActivityCalendar', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'year' => (int) substr($today, 0, 4), 'month' => (int) substr($today, 5, 2)], $browser);
+        $nextMonth = static fn (): Crawler => $calendar->render()->crawler()->filter('[data-live-action-param="nextMonth"]');
+        self::assertNotNull($nextMonth()->attr('disabled'), 'The last month is the viewer\'s');
+        $calendar->call('prevMonth');
+        self::assertNull($nextMonth()->attr('disabled'));
+        $calendar->call('nextMonth')->call('nextMonth');
+        self::assertSame($today, $calendar->render()->crawler()->filter('[aria-current="date"]')->attr('data-live-date-param'), 'No month after the viewer\'s own');
     }
 
     public function testOwnerCanAccessTheirOwnPrivateCalendar(): void

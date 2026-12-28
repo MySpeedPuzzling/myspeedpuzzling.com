@@ -32,10 +32,27 @@
   "for_organizers": "Para organizadores"
   "feature_requests": "Sugerencias"
   "community": "Comunidad"
+"appearance":
+  "title": "Apariencia"
+  "auto": "Automático"
+  "light": "Claro"
+  "dark": "Oscuro"
+  "follows":
+    "phone": "Como en tu móvil"
+    "device": "Como en tu dispositivo"
+  "only":
+    "browser": "Solo en este navegador."
+    "phone": "Solo en este móvil."
+    "device": "Solo en este dispositivo."
+  "now_follows":
+    "phone": "Ahora en oscuro, como tu móvil."
+    "device": "Ahora en oscuro, como tu dispositivo."
+  "change": "Cambiar"
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
   "actions_menu": "Acciones"
+  "messages_new": "Mensajes, nuevos para ti:"
   "notifications_about_you": "Notificaciones, nuevas para ti: %count%"
   "notifications_finishes": "Notificaciones, puzzles recién terminados"
 "navigation":
@@ -176,6 +193,7 @@ loading_place:
   "section":
     "unfinished": "No terminaron dentro del límite de tiempo"
     "over_limit": "Fuera del límite de tiempo"
+    "added_beside_organizer": "Añadidos por puzzleros, no están en los resultados del organizador"
   official:
     heading: "Resultados oficiales"
     source: "La clasificación de la ronda según el organizador."
@@ -1005,6 +1023,8 @@ loading_place:
   "social":
     "connect": "Conectar %provider%"
     "disconnect": "Desconectar"
+    "disconnect_question": "¿Desconectar %provider%? No podrás iniciar sesión con él hasta que lo conectes de nuevo."
+    "disconnect_question_app": "¿Desconectar %provider%? Ya no podrás iniciar sesión con él. Solo puedes conectarlo de nuevo en la web."
     "disconnected": "%provider% desconectado."
     "cannot_unlink_last": "Actualmente esta es la única forma de iniciar sesión en tu cuenta. Añade primero una contraseña y luego desconéctalo."
     "set_password_button": "Añadir una contraseña"
@@ -1727,6 +1747,7 @@ competition_referees:
   "time_deleted": "¡Hemos eliminado toda evidencia. ¡Nadie sabrá jamás lo que acaba de pasar!"
   "profile_saved": "¡Cambios del perfil guardados!"
   "time_edited": "La información editada ha sido guardada."
+  "time_edited_left_out": "Guardado. Tu filtro oculta ahora este resultado."
   "player_not_found": "¡El jugador que trataste de encontrar no está registrado con nosotros!"
   "puzzle_not_found": "¡El puzzle que trataste de encontrar no existe en nuestra plataforma!"
   "puzzler_added_to_favorites": "Ahora sigues a este puzzlero."
@@ -3346,7 +3367,8 @@ badges:
         <li><strong>Cookie de recomendación:</strong> si abres un enlace con el código de recomendación de un jugador, recordamos ese código durante 30 días para que el jugador reciba el mérito si te haces miembro. Si has iniciado sesión, lo guardamos también en tu cuenta durante el mismo tiempo.</li>
         <li><strong>Cookie de competición online:</strong> si te unes sin cuenta a una competición online mediante su enlace, tu navegador recuerda tu enlace personal durante 60 días, para que la página pueda volver a mostrártelo.</li>
         <li><strong>Cookies de entrada a eventos online:</strong> si entras sin cuenta en la página propia de un evento online, tu navegador recuerda tu enlace personal durante 60 días (<code>msp_venue</code>), para que la página te reconozca cuando vuelvas. Mientras esperas a que un organizador te deje entrar, recuerda tu solicitud durante 1 día (<code>msp_venue_wait</code>). Si después de una ronda envías tu tiempo a los organizadores, lo recuerda durante 60 días (<code>msp_unofficial</code>), para que puedas ver su respuesta y cambiar el tiempo. Solo usan estas cookies las páginas de entrada de esa organización; «¿No eres tú?» borra allí las dos primeras.</li>
-        <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>
+        <li><strong>Cookie para introducir resultados:</strong> si introduces los resultados de un evento como organizador o árbitro, tu navegador recuerda durante 30 días qué jugador lo hace en este dispositivo (<code>msp_live_player</code>), para que la página pueda mostrar los resultados guardados en él sin conexión. Se borra al cerrar la sesión.</li>[[dark_look]]
+        <li><strong>Cookie de apariencia</strong> (<code>msp_look</code>): si eliges cómo se ven las páginas (automático, claro u oscuro), tu navegador recuerda tu elección durante 1 año. La cookie solo contiene esa elección y no la usamos para rastrearte.</li>[[/dark_look]]
         <li><strong>Página de competición de una ronda online:</strong> tu navegador guarda las fotos, los toques y los mensajes que aún no se han enviado hasta que se envían, y tus ajustes de la página y el identificador de tu dispositivo (sección 22) hasta que borres los datos del navegador. Las fotos que no se pudieron enviar en 7 días se borran la próxima vez que se abre la página.</li>
         <li><strong>Cookies de Google Analytics</strong> (<code>_ga</code>, <code>_ga_*</code>): cuentan las visitas y se guardan hasta 2 años.</li>
     </ul>
@@ -5876,6 +5898,9 @@ fair_use_policy:
     "add_me_as": "Añadirme como %name%"
     "change": "Cambiar"
     "leave": "Abandonar"
+    "leave_question": "¿Abandonar el evento? Puedes volver a apuntarte más tarde."
+    "leave_question_listed": "Tu anuncio para buscar compañero también se cierra."
+    "not_there_question": "¿No estuviste? El evento desaparece de tu perfil. Puedes añadirlo de nuevo con «Estuve allí»."
     "im_going": "¡Voy!"
 guest_registration:
     settings:
@@ -8474,6 +8499,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Guardado."
     "deleted": "Eliminado."
+    "put_back": "Ha vuelto."
     "prepared": "Guardado. Ahora lo tienes a un toque cuando añadas un tiempo."
     "nobody_picked": "Elige al menos una persona con la que armas puzzles."
     "archived": "Archivado. Ya no aparece entre tus atajos."
@@ -14416,6 +14442,7 @@ partner_finder:
         flash_found: "¡Enhorabuena! Tu anuncio se ha cerrado."
         flash_counted_down: "Genial, uno menos que encontrar. Tu anuncio sigue abierto."
         flash_removed: "Tu anuncio se ha quitado."
+        flash_open_again: "Tu anuncio vuelve a estar abierto."
         flash_expired: "La página estuvo abierta demasiado tiempo. Vuelve a intentarlo."
 
     # Part B: card.*, events_tag.*
@@ -14610,6 +14637,8 @@ borrow_request:
         answered: "Gracias, tus respuestas se han enviado."
         answered_chat: "Gracias, tus respuestas se han enviado. Acordad aquí la entrega."
         withdrawn: "Solicitud retirada."
+        open_again: "Tu solicitud vuelve a estar abierta."
+        answered_meanwhile: "Mientras tanto ha llegado una respuesta. Mírala antes de retirar tu solicitud."
     status:
         waiting: "Pendiente"
         yes: "Sí"
@@ -14638,6 +14667,7 @@ borrow_request:
         owner_hint: "Un sí abre un chat con %name% para acordar la entrega. Cuando el puzzle cambie de manos, regístralo con «Prestar a %name%»."
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
+        withdraw_question: "¿Retirar tu solicitud? %name% ya ha dicho que sí. Tendrías que volver a pedirlo."
         asker_hint: "Cuando %name% diga que sí, se abrirá un chat para acordar la entrega. Cuando tengas el puzzle, regístralo con «Ya lo tengo»."
     answer:
         yes: "Sí, te lo presto"
@@ -14728,6 +14758,8 @@ listing_request:
         answered_chat: "Gracias, tus respuestas se han enviado. Acordad aquí el pago y el envío."
         reserved_for_somebody_else: "{1}1 puzzle está reservado para otra persona: quita primero esa reserva para decir que sí.|[0,Inf[%count% puzzles están reservados para otra persona: quita primero esas reservas para decir que sí."
         withdrawn: "Solicitud retirada."
+        open_again: "Tu solicitud vuelve a estar abierta."
+        answered_meanwhile: "Mientras tanto ha llegado una respuesta. Mírala antes de retirar tu solicitud."
     status:
         waiting: "Esperando"
         yes: "Sí, reservado"
@@ -14761,6 +14793,7 @@ listing_request:
         mark_sold_confirm_button: "Marcar como vendido"
         withdraw_one: "Retirar"
         withdraw_all: "Retirar solicitud"
+        withdraw_question: "¿Retirar tu solicitud? %name% ya ha dicho que sí. Lo que tienes reservado volverá a quedar libre."
         offers_seller: "%name% ofrece a cambio"
         offers_buyer: "Ofreciste a cambio"
         offer_gone: "ya no está en la lista"
@@ -19087,6 +19120,7 @@ participant_linking:
         review: "Revisar"
         open_event: "Abrir el evento"
         not_me: "No soy yo"
+        not_me_question: "¿«%name%» es otra persona? El nombre se desvincula de tu perfil en %event% y la lista del organizador no te lo volverá a vincular."
         not_me_help: "Desvincular este nombre de tu perfil; la lista del organizador no te lo volverá a vincular"
     join:
         organiser_confirms: "En este evento, el organizador confirma quién es quién."
@@ -19684,6 +19718,7 @@ native_app:
             this_phone: "Este teléfono"
             last_registered: "Último registro: %date%"
             remove: "Quitar"
+            remove_question: "¿Quitar este teléfono? No recibirá notificaciones hasta que vuelvas a abrir la app en él."
             removed: "El teléfono se ha quitado y ya no recibirá notificaciones."
         ask:
             allow: "Permitir notificaciones"

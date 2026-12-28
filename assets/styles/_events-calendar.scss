@@ -5,8 +5,8 @@
 // Dot and name colours: coral in person, blue online, grey past (the date leaf's band colours, ≥ 3:1 on white)
 $ev-cal-in-person: $primary-ink;
 $ev-cal-online: $info-ink;
-$ev-cal-past: $gray-600;
-$ev-cal-ink: $gray-900;
+$ev-cal-past: $quiet;
+$ev-cal-ink: $ink;
 $ev-cal-muted: $text-soft;
 
 .ev-calendar {
@@ -43,11 +43,11 @@ $ev-cal-muted: $text-soft;
     border: 0;
     border-radius: .5rem;
     background: none;
-    color: $gray-700;
+    color: $text;
     font-size: 1rem;
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
         color: $ev-cal-ink;
     }
 }
@@ -101,7 +101,7 @@ button.ev-cal-day {
     cursor: pointer;
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     &:focus-visible {
@@ -117,7 +117,7 @@ button.ev-cal-day {
 button.ev-cal-day.ev-cal-day-selected,
 button.ev-cal-day.ev-cal-day-selected:hover {
     background: $ev-cal-ink;
-    color: $white;
+    color: $card;
 }
 
 .ev-cal-dots {
@@ -144,7 +144,7 @@ button.ev-cal-day.ev-cal-day-selected:hover {
 }
 
 .ev-cal-day-selected .ev-cal-dot {
-    box-shadow: 0 0 0 1px $white;
+    box-shadow: 0 0 0 1px $behind;
 }
 
 // Desktop: a bigger grid with up to 2 names a day and "+2 more"
@@ -183,7 +183,7 @@ button.ev-cal-day.ev-cal-day-selected:hover {
     border-left: 3px solid $ev-cal-in-person;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: $gray-700;
+    color: $text;
     line-height: 1.35;
 }
 
@@ -247,7 +247,7 @@ button.ev-cal-day.ev-cal-day-selected:hover {
     align-items: baseline;
     gap: .5rem;
     font-size: .8125rem;
-    color: $gray-700;
+    color: $text;
 }
 
 .ev-cal-run-bar {
@@ -287,7 +287,7 @@ a.ev-cal-run-name:hover {
     margin-top: .75rem;
     padding: 0 .75rem;
     border-radius: .625rem;
-    background: $gray-200;
+    background: $fill;
     font-size: .875rem;
     color: $ev-cal-ink;
 }
@@ -345,7 +345,7 @@ a.ev-cal-run-name:hover {
     }
 
     .ev-cal-dim {
-        opacity: .45;
+        opacity: $ev-cal-dim-opacity;
     }
 
     .ev-cal-hit {
@@ -366,11 +366,11 @@ a.ev-cal-run-name:hover {
 .ev-cal-empty {
     margin-top: .25rem;
     padding: 1.5rem 1rem;
-    border: 1px dashed $gray-300;
+    border: 1px dashed $line;
     border-radius: .75rem;
     text-align: center;
     font-size: .875rem;
-    color: $gray-700;
+    color: $text;
 
     p {
         margin: 0;
@@ -425,7 +425,7 @@ a.ev-cal-run-name:hover {
         border-radius: .375rem;
         font-size: .75rem;
         font-weight: 400;
-        color: $gray-700;
+        color: $text;
     }
 
     // Clear of the dot under it

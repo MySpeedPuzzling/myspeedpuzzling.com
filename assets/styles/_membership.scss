@@ -37,7 +37,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   height: 1.375rem;
   border-radius: 50%;
   background: rgba($success, .15);
-  color: darken($success, 22%);
+  color: word-darken($success, 22%);
   font-size: .8125rem;
   margin-top: .0625rem;
 }
@@ -76,7 +76,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 .free-trial-offer {
   border-radius: .75rem !important;
   border-width: 1.5px !important;
-  background: linear-gradient(180deg, rgba($primary, .09), $white 85%) !important;
+  background: linear-gradient(180deg, rgba($primary, .09), $card 85%) !important;
 
   h4 { font-size: 1.3125rem; }
 
@@ -111,10 +111,10 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   border-radius: 50%;
   font-size: 1.25rem;
 
-  &--ok { background: rgba($success, .15); color: darken($success, 22%); }
+  &--ok { background: rgba($success, .15); color: word-darken($success, 22%); }
   &--warn { background: $warning-tint; color: $warning-ink; }
   &--danger { background: rgba($danger, .12); color: $danger-ink; }
-  &--wait { background: $gray-200; color: $gray-600; }
+  &--wait { background: $fill; color: $quiet; }
 }
 
 // The plan and its button; on a phone the button wraps under the words
@@ -148,9 +148,9 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   align-items: center;
   gap: .375rem .875rem;
   padding: .875rem 1rem;
-  border: 1px solid $gray-300;
+  border: 1px solid $line;
   border-radius: .75rem;
-  background: $white;
+  background: $card;
   cursor: pointer;
 
   input {
@@ -161,7 +161,6 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 
   &:has(input:checked) {
     @include line-chosen;
-    background: lighten($primary, 30%);
   }
 
   &:has(input:focus-visible) {
@@ -255,7 +254,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   display: block;
   font-size: $font-size-ms;
   font-weight: $font-weight-normal;
-  color: $gray-700;
+  color: $text;
 }
 
 // Where the store's price comes: as high as a line of it, nothing jumps
@@ -337,7 +336,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   min-height: 8rem;
   padding: .75rem;
   border-radius: .625rem;
-  background: $white;
+  background: $card;
   box-shadow: $shadow-card;
 }
 
@@ -361,7 +360,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
 
 .membership-predict {
   padding-top: .5rem;
-  border-top: 1px dashed $gray-300;
+  border-top: 1px dashed $line;
   font-size: $font-size-ms;
   color: $text-soft;
 }
@@ -385,7 +384,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   text-align: right;
   font-size: $font-size-ms;
   font-weight: $font-weight-medium;
-  color: darken($success, 22%);
+  color: word-darken($success, 22%);
 }
 
 .membership-boxes {
@@ -396,7 +395,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
     width: 3rem;
     height: 3.5rem;
     margin-left: -.75rem;
-    border: 2px solid $white;
+    border: 2px solid $behind;
     border-radius: .375rem;
     box-shadow: $shadow-picture;
 
@@ -444,7 +443,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
       content: "\F282"; // bi-chevron-down
       font-family: bootstrap-icons;
       margin-left: auto;
-      color: $gray-600;
+      color: $quiet;
       transition: transform .2s;
     }
   }
@@ -483,7 +482,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
     display: flex;
     gap: .75rem;
     padding: .75rem 0;
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
   }
 }
 
@@ -517,6 +516,8 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   @include media-breakpoint-up(md) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+$membership-shortcut-hover: darken($gray-200, 3%) !default;
+
 .membership-shortcut {
   @include grey-tile;
   display: grid;
@@ -526,7 +527,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   color: $headings-color;
   text-decoration: none;
 
-  &:hover, &:focus-visible { background: darken($gray-200, 3%); color: $headings-color; }
+  &:hover, &:focus-visible { background: $membership-shortcut-hover; color: $headings-color; }
 
   .membership-icon { width: 2.125rem; height: 2.125rem; font-size: 1.0625rem; margin-bottom: .25rem; }
 }
@@ -558,7 +559,7 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
     font-size: $font-size-sm;
     color: $headings-color;
 
-    i { color: $gray-600; }
+    i { color: $quiet; }
   }
 }
 
@@ -589,8 +590,8 @@ $membership-coral-ink: $primary-ink; // 5.2:1 on white
   // Edge to edge on a phone: the page container is `px-3` (one $spacer)
   margin: 2rem (-$spacer) -3rem;
   padding: .625rem 1rem calc(.625rem + env(safe-area-inset-bottom));
-  border-top: 1px solid $gray-300;
-  background: rgba($white, .94);
+  border-top: 1px solid $line;
+  background: rgba($page, .94);
   backdrop-filter: blur(8px);
 
   .btn { margin-left: auto; white-space: nowrap; }

@@ -1,5 +1,5 @@
 // "Your event is live" (docs/features/live-event-shortcut.md, templates/live_event_pill/_pill.html.twig): the comparison
-// launcher's twin on the bottom LEFT - the same white pill, shadow, heights, offsets and safe-area room
+// launcher's twin on the bottom LEFT - the same pill, shadow, heights, offsets and safe-area room
 // (_comparison-entry.scss), so the two read as one family and never cover each other.
 
 $live-event-pill-height: $comparison-launcher-height;
@@ -11,6 +11,8 @@ $live-event-pill-offset-sm: $comparison-launcher-offset-sm;
 // label too (the longest locale, "Vergleichen", 238 px measured)
 $live-event-pill-launcher-room: 134px + 10px;
 $live-event-pill-launcher-room-sm: 238px + 12px;
+$live-event-pill-edge: #e3e6ec !default;
+$live-event-pill-word: #6c727f !default;
 
 .live-event-pill {
     --live-event-pill-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -26,11 +28,11 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     align-items: center;
     max-width: calc(100% - 2 * var(--live-event-pill-offset) - var(--live-event-pill-room));
     height: $live-event-pill-height;
-    border: 1px solid #e3e6ec;
+    border: 1px solid $live-event-pill-edge;
     border-radius: 999px;
-    background: #fff;
+    background: $raised;
     box-shadow: $shadow-pill;
-    color: #373f50;
+    color: $ink-old;
     font-size: .9375rem;
     font-weight: 500;
     line-height: 1;
@@ -99,7 +101,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
     text-decoration: none;
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -160,7 +162,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 
 .live-event-pill-when {
     flex: none;
-    color: #6c727f;
+    color: $live-event-pill-word;
     font-size: .8125rem;
     font-weight: 400;
 
@@ -193,7 +195,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 // launcher on a phone
 .live-event-pill-role {
     flex: none;
-    color: #6c727f;
+    color: $live-event-pill-word;
     font-size: .8125rem;
     font-weight: 400;
 
@@ -208,7 +210,7 @@ $live-event-pill-launcher-room-sm: 238px + 12px;
 
 .live-event-pill-chevron {
     flex: none;
-    color: #6c727f;
+    color: $live-event-pill-word;
     font-size: .75rem;
     transition: transform .2s ease;
 

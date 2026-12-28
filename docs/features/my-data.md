@@ -137,7 +137,7 @@ Both are in the HTML; CSS shows one (`d-none d-lg-block` / `d-lg-none`), so no J
   pieces · brand · day · pair/team with whom · first try · "Import", the time or "No time" at the end of the name's line. Puzzles:
   pieces · brand · collection · the day it was added, under it the player's best time as in `puzzle/_row_facts` and "Solved 14×" in
   words (the sign alone means everybody's on other lists), or "Not solved yet". When the row has own
-  fields filled, one more line names up to three of them ("Shelf: top", `_row_own_fields.html.twig`). A tap opens the row sheet as a page (a wish: the puzzle's
+  fields filled, one more line names up to three of them ("Shelf: top", `_row_own_fields.html.twig`). A tap opens the row sheet in the modal (a wish: the puzzle's
   page). The order's name stands beside the count, its list also turns it round
   ("Ascending" / "Descending"; a date says "Newest first" / "Oldest first", on the closed button too) - the wide table's headers do both too.
 - **From 992 px - a real `<table>`** in the look of the small table (`_small-table.scss`), with one exception: a table of one's own
@@ -171,8 +171,9 @@ carry no `data-edit`. **Nothing is deleted here** (2c).
 
 ### The row sheet
 
-Opened from the row: **in the modal frame from the wide table, as a page from the phone's list** (the same URL; the
-answer is gated on the `Turbo-Frame` header, `Vary: Turbo-Frame`). `noindex`, `private, no-store`. Forms name their
+Opened from the row: **in the modal frame, from the wide table and from the phone's list** (a page in a new tab). Until
+2026-12-27 the phone's list opened the page; saving there led to the top of the list, in the window it stays where it was. The
+address is the same, the answer is gated on the `Turbo-Frame` header (`Vary: Turbo-Frame`). `noindex`, `private, no-store`. Forms name their
 own `action` (a form in the modal frame without one posts to the page under it). Stateless CSRF id `my_data_edit`.
 
 | Row | Edited | Read-only on the sheet |
@@ -232,8 +233,9 @@ result" (no notification to the team, no recalculation).
 
 A refused save answers **422** with what was typed still in the form and the reason at the field; a saved one answers
 a 303 back to the table in its state (`?return=`, checked by `ReturnUrl::tryFrom()` - anything that leaves the site
-falls back to `/my-data`), in the modal a Turbo Stream that closes the modal and refreshes the table under it
-(`my_data/_row_saved_stream.html.twig`, the edit-time modal's answer).
+falls back to `/my-data`), in the modal a Turbo Stream that closes the modal and refreshes the table under it in its place
+(`my_data/_row_saved_stream.html.twig`, the edit-time modal's answer). "Open the full form" opens in the same modal. When the
+table's filters leave the saved result out, the message says so (`GetMyDataResults::isLeftOut()`).
 
 ### The edit form's checks
 

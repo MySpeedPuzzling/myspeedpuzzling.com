@@ -72,7 +72,7 @@
   &::after {
     position: absolute;
     inset: 0;
-    background: linear-gradient(rgba($white, .3), rgba($white, .72) 36%, rgba($white, .8) 62%, rgba($white, .88));
+    background: linear-gradient(rgba($page, .3), rgba($page, .72) 36%, rgba($page, .8) 62%, rgba($page, .88));
     content: "";
   }
 
@@ -88,7 +88,7 @@
 
     img { filter: blur(4rem) saturate(1.35) brightness(1.12); }
 
-    &::after { background: rgba($white, .74); }
+    &::after { background: rgba($page, .74); }
   }
 }
 
@@ -141,7 +141,7 @@
 
   .result-pill {
     padding: .2rem .65rem;
-    background-color: $white;
+    background-color: $card;
     font-size: .8125rem;
   }
 }
@@ -152,7 +152,7 @@
   gap: .3rem;
   padding: .2rem .65rem;
   border-radius: 50rem;
-  box-shadow: 0 .2rem .6rem -.1rem rgba($gray-900, .25);
+  box-shadow: 0 .2rem .6rem -.1rem rgba($shadow-tone, .25);
   font-size: .8125rem;
   font-weight: 500;
   background: $success-tint;
@@ -173,7 +173,7 @@
 .rp-time {
   position: relative;
   margin: 0 0 .25rem;
-  color: $gray-900;
+  color: $ink;
   font-size: min(5.1rem, 80cqi / var(--em));
   font-weight: 700;
   line-height: .95;
@@ -238,7 +238,7 @@
 .rp-line,
 .rp-meta {
   margin: .125rem 0 0;
-  color: $gray-900;
+  color: $ink;
 }
 
 @media (min-width: 992px) {
@@ -257,7 +257,7 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 
-  a { color: $gray-900; }
+  a { color: $ink; }
 
   @media (min-width: 992px) { font-size: 1.25rem; }
 }
@@ -304,7 +304,7 @@
   }
 
   .btn-outline-secondary:not(:hover) {
-    background: $white;
+    background: $card;
 
     i { color: $primary; }
   }
@@ -326,9 +326,9 @@
   display: block;
   width: 6rem;
   aspect-ratio: 9 / 16;
-  border: 2px solid $white;
+  border: 2px solid $behind;
   border-radius: .5625rem;
-  background: $white;
+  background: $stays-white;
   box-shadow: $shadow-picture-big;
   overflow: hidden;
   container-type: inline-size;
@@ -382,8 +382,8 @@
   left: 6cqw;
   padding: 5.5cqw;
   border-radius: 5cqw;
-  background: $white;
-  color: $gray-900;
+  background: $stays-white;
+  color: $stays-dark;
   line-height: 1.15;
 
   b,
@@ -435,7 +435,7 @@
 .rp-share__hint {
   flex: 1 0 100%;
   margin: 0;
-  color: $gray-900;
+  color: $ink;
   font-size: .875rem;
   line-height: 1.35;
 
@@ -610,7 +610,7 @@
     position: absolute;
     top: 0;
     left: clamp(2.25rem, var(--own), 100% - 2.25rem);
-    color: $gray-900;
+    color: $ink;
     font-size: 1rem;
     font-weight: 600;
     transform: translateX(-50%);
@@ -645,7 +645,7 @@
     left: var(--own);
     width: max(14px, 100% / var(--columns));
     aspect-ratio: 1;
-    border: 2px solid $white;
+    border: 2px solid $behind;
     border-radius: 50%;
     background: $primary;
     content: "";
@@ -718,7 +718,7 @@
     position: absolute;
     bottom: calc(100% + .375rem);
     left: 50%;
-    color: $gray-900;
+    color: $ink;
     font-size: 1rem;
     font-weight: 600;
     transform: translateX(-50%);
@@ -778,7 +778,7 @@
 .rp-tries__key s { background: repeating-linear-gradient(115deg, rgba($success, .65) 0 2px, rgba($success, .16) 2px 6px); }
 
 .rp-try__time {
-  color: $gray-900;
+  color: $ink;
   font-weight: 500;
   text-align: right;
   white-space: nowrap;
@@ -807,7 +807,7 @@
 }
 
 .rp-try.is-current {
-  .rp-try__date { color: $gray-900; font-weight: 600; }
+  .rp-try__date { color: $ink; font-weight: 600; }
   .rp-try__time { font-weight: 700; }
   .rp-try__bar i { background: $primary; }
 }
@@ -859,7 +859,7 @@
     > span:nth-child(2) {
       flex: 1;
       min-width: 0;
-      color: $gray-900;
+      color: $ink;
       overflow-wrap: anywhere;
     }
 
@@ -874,7 +874,7 @@
   }
 
   .is-player {
-    background: tint-color($primary, 90%);
+    background: ground-tint($primary, 90%);
     font-weight: 600;
   }
 }
@@ -908,7 +908,7 @@
   width: 100%;
   min-height: 3.25rem;
   padding: .5rem .75rem;
-  color: $gray-900;
+  color: $ink;
   font-size: .9375rem;
   font-weight: 500;
   line-height: 1.25;
@@ -916,7 +916,7 @@
 
   i { color: $primary; }
 
-  &:hover { background: tint-color($primary, 92%); }
+  &:hover { background: ground-tint($primary, 92%); }
 }
 
 // An odd button never stands beside an empty place
@@ -989,7 +989,7 @@
 
 .rp-stat__title,
 .rp-tiles :is(.recap-level, .recap-row-pending) .recap-row-title > :first-child {
-  color: $gray-900;
+  color: $ink;
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
@@ -1028,12 +1028,12 @@
   .recap-levelup-pill { order: 2; max-width: 100%; white-space: normal; }
   .recap-row-sub { order: 3; }
   .recap-bar { order: 4; width: 100%; margin-top: auto; }
-  .recap-xp-plus { order: 5; color: $gray-900; font-size: .875rem; }
+  .recap-xp-plus { order: 5; color: $ink; font-size: .875rem; }
 
   .recap-bar .progress-line__fill {
     --new: calc(var(--from) / max(var(--to), .0001) * 100%);
 
-    background: linear-gradient(90deg, tint-color($primary, 50%) var(--new), $primary var(--new));
+    background: linear-gradient(90deg, ground-tint($primary, 50%) var(--new), $primary var(--new));
   }
 }
 
@@ -1106,7 +1106,7 @@
   line-height: 1.35;
 
   b {
-    color: $gray-900;
+    color: $ink;
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.35;
@@ -1137,7 +1137,7 @@
     left: -.375rem;
     height: 6px;
     border-radius: 3px;
-    background: linear-gradient(90deg, $gray-300, $edge);
+    background: linear-gradient(90deg, $track, $edge);
     content: "";
   }
 
@@ -1147,10 +1147,10 @@
     width: 12px;
     height: 12px;
     margin-left: -6px;
-    border: 2px solid $white;
+    border: 2px solid $behind;
     border-radius: 50%;
     background: $primary;
-    box-shadow: 0 1px 3px rgba($gray-900, .35);
+    box-shadow: 0 1px 3px rgba($shadow-tone, .35);
   }
 }
 
@@ -1169,10 +1169,10 @@
   i {
     flex: 1;
     border-radius: 3px;
-    background: $gray-300;
+    background: $track;
   }
 
-  .is-done { background: tint-color($primary, 50%); }
+  .is-done { background: ground-tint($primary, 50%); }
   .is-on { background: $primary; }
 
   @for $step from 1 through 7 {

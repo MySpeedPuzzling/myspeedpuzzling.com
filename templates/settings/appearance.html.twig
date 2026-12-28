@@ -1,0 +1,32 @@
+{% extends 'settings/_layout.html.twig' %}
+
+{#
+    Appearance (docs/features/dark-mode.md "The page"): also for people without an account, who get it without the list of
+    settings. Each choice is a button that saves at once and works without a script; the cookie says which one is on
+    (chosen_look_controller.js: a page kept for Back would show the choice of before).
+#}
+
+{% set settings_page = 'appearance' %}
+{% set settings_alone = logged_user.profile is null %}
+
+{% block settings_title %}{{ 'appearance.title'|trans }}{% endblock %}
+
+{% block settings_content %}
+    <section class="ns-section">
+        <div class="ns-group">
+            <form method="post" action="{{ path('choose_appearance') }}" data-turbo-action="replace" data-controller="chosen-look" role="group" aria-label="{{ 'appearance.title'|trans }}" data-testid="look-choice">
+                <input type="hidden" name="return" value="{{ path('settings_appearance') }}">
+                {% for look in ['auto', 'light', 'dark'] %}
+                    <button type="submit" class="ns-row look-choice" name="look" value="{{ look }}" aria-pressed="{{ appearance_setting() == look ? 'true' : 'false' }}" data-chosen-look-target="choice">
+                        <span class="look-choice-mark" aria-hidden="true"></span>
+                        <span class="ns-row-main">
+                            <span class="ns-row-label">{{ ('appearance.' ~ look)|trans }}</span>
+                            {% if look == 'auto' %}<span class="ns-row-help"><span class="d-sm-none">{{ 'appearance.follows.phone'|trans }}</span><span class="d-none d-sm-inline">{{ 'appearance.follows.device'|trans }}</span></span>{% endif %}
+                        </span>
+                    </button>
+                {% endfor %}
+            </form>
+        </div>
+        <p class="ns-footer">{% if is_web() %}{{ 'appearance.only.browser'|trans }}{% else %}<span class="d-sm-none">{{ 'appearance.only.phone'|trans }}</span><span class="d-none d-sm-inline">{{ 'appearance.only.device'|trans }}</span>{% endif %}</p>
+    </section>
+{% endblock %}

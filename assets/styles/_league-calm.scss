@@ -17,6 +17,16 @@
         box-shadow: none;
     }
 
+    // One pixel over their neighbours: at 125 or 150 % their edges lie between two pixels of the screen, and the weeks under
+    // them showed through a slit
+    .lg-col-team {
+        left: calc(#{$lg-rank-width} - 1px);
+    }
+
+    .lg-col-behind {
+        right: calc(var(--lg-total-width) - 1px);
+    }
+
     > :not(caption) > tr > * {
         border-bottom: 1px solid $border-color;
     }
@@ -36,7 +46,7 @@
     }
 
     > thead > tr > th {
-        background: $white !important;
+        background: $card !important;
         color: $text-soft !important;
         font-size: .75rem;
         font-weight: $font-weight-normal;
@@ -47,15 +57,15 @@
     > tbody > tr:hover > *,
     > tbody > tr > .lg-col-total,
     > tbody > tr:hover > .lg-col-total {
-        background-color: $white;
+        background-color: $card;
     }
 
     > tbody > .lg-podium-end > * {
-        border-bottom: 1px solid $gray-400;
+        border-bottom: 1px solid $line-old;
     }
 
     > tbody > .lg-first-unplaced > * {
-        border-top: 1px solid $gray-400;
+        border-top: 1px solid $line-old;
     }
 }
 
@@ -88,7 +98,7 @@
 
     // As dark as the season's total
     > tbody > tr > .lg-week-ranking-value {
-        color: $gray-900;
+        color: $ink;
     }
 
     // Quiet as in the season's table

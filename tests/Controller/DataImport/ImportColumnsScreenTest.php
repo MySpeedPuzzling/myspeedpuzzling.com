@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\DataImport;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ConfirmImportUploaded;
 use SpeedPuzzling\Web\Message\BuildImportPuzzles;
@@ -690,6 +692,58 @@ final class ImportColumnsScreenTest extends WebTestCase
         self::assertResponseRedirects('/en/import/' . $importId);
     }
 
+    public function testAColumnThatIsNewInAKnownExportIsAskedAboutOnceAndWeAreTold(): void
+    {
+        $logs = new TestHandler();
+        self::getContainer()->get('logger')->pushHandler($logs);
+        $text = RawXlsx::inline(...);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        // Skipped once, imported as a field of the player's once
+        foreach (['' => [], 'ready:private_notes' => ['calm', 'stormy']] as $said => $notes) {
+            $logs->clear();
+            // (Another file each time: the very same one is not read twice)
+            $importId = $this->imported(sheets: ['Results' => [
+                1 => array_map($text, ['ID', 'Name', 'Folder', 'Brand', 'Piece count', 'Mood']),
+                2 => array_map($text, ['1', 'Invented Harbour' . $said, 'Waiting list', 'Trefl', '500', 'calm']),
+                3 => array_map($text, ['2', 'Made-up Meadow', 'Waiting list', 'Trefl', '500', 'stormy']),
+            ]]);
+            $sheetId = $this->sheetId($importId, 'Results');
+            $base = '/en/import/' . $importId;
+
+            // We hear of it by the number of the column - the header can be the player's own words
+            $told = array_values(array_filter($logs->getRecords(), static fn (LogRecord $record): bool => $record->message === 'An export we know has a column we do not know'));
+            self::assertSame([['import_id' => $importId, 'sheet_id' => $sheetId, 'layout' => 'puzzle_tracker_folders', 'columns' => [6]]], array_map(static fn (LogRecord $record): array => $record->context, $told));
+
+            $sheet = $this->browser->request('GET', $base . '/columns?summary=1')->filter('[data-testid="check-sheet"]');
+            self::assertSame('Please check 1 column.', self::spaced($sheet->filter('[data-testid="check-sheet-columns"]')->text()));
+            // Never "its columns need no setting up" beside it
+            self::assertCount(0, $sheet->filter('[data-testid="check-sheet-known"]'));
+
+            $page = $this->browser->request('GET', $base . '/sheets/' . $sheetId);
+            self::assertCount(0, $page->filter('[data-testid="import-sheet-known-export"]'));
+            $card = $page->filter('[data-testid="import-column-card"]');
+            self::assertSame(['6'], $card->each(static fn (Crawler $column): null|string => $column->attr('data-column')));
+            self::assertStringContainsString('calm', $card->filter('[data-testid="import-column-samples"]')->text());
+
+            $this->browser->request('POST', $base . '/sheets/' . $sheetId, ['_token' => $this->token($page), 'version' => '1', 'columns' => ['6' => $said]]);
+            self::assertResponseRedirects($base);
+            $this->work();
+
+            // Answered: the step is passed, and the file is one we know again
+            self::assertSame(['certain', 'player'], [$this->mapping($sheetId)['columns'][5]['certainty'], $this->mapping($sheetId)['columns'][5]['reason']]);
+            $sheet = $this->browser->request('GET', $base . '/columns?summary=1')->filter('[data-testid="check-sheet"]');
+            self::assertSame('ok', $sheet->attr('data-mark'));
+            self::assertCount(1, $sheet->filter('[data-testid="check-sheet-known"]'));
+            self::assertSame($notes, $this->database->fetchFirstColumn(
+                "SELECT parsed -> 'custom' ->> 'private_notes' FROM data_import_row WHERE import_id = :id AND parsed -> 'custom' ->> 'private_notes' IS NOT NULL ORDER BY row_number",
+                ['id' => $importId],
+            ));
+
+            $this->database->executeStatement('DELETE FROM import_layout WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        }
+    }
+
     public function testAnotherPlayersImportIsNotFoundOnEveryRoute(): void
     {
         $importId = $this->imported();
@@ -843,7 +897,7 @@ final class ImportColumnsScreenTest extends WebTestCase
             foreach ($rows as $rowNumber => $row) {
                 foreach ($row as $index => $cell) {
                     if ($cell !== null) {
-                        $cells[$rowNumber][['A', 'B', 'C', 'D', 'E'][$index]] = $cell;
+                        $cells[$rowNumber][['A', 'B', 'C', 'D', 'E', 'F'][$index]] = $cell;
                     }
                 }
             }

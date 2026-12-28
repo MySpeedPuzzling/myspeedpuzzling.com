@@ -555,8 +555,32 @@ if (input.scenario === 'composer') {
     jumps.length = 0;
     await keyboard(false);
     facts.keyboardGone = { ...seen(), jumps: [...jumps] };
-    // A copy of the page for Back
+    // The next page is on its way, that closes the keyboard: no glide that would still run on the next page
+    const visit = () => document.dispatchEvent(new window.Event('turbo:visit'));
     await open();
+    await keyboard(true);
+    jumps.length = 0;
+    visit();
+    await keyboard(false);
+    facts.left = { jumps: [...jumps], room: room(), scrollY };
+    // It did not come. Tapped again and the keyboard put away: the glide runs when a visit starts
+    document.getElementById('page-picker-input').blur();
+    go(facts.before);
+    await focus('page-picker-input');
+    await keyboard(true);
+    const glide = window.scrollTo;
+    window.scrollTo = ({ top, behavior }) => jumps.push([Math.round(top), behavior]);
+    jumps.length = 0;
+    viewport.height = LAYOUT;
+    viewport.dispatchEvent(new window.Event('resize'));
+    visit();
+    facts.leftWhileGliding = { jumps: [...jumps], scrollY };
+    window.scrollTo = glide;
+    await wait(700);
+    // A copy of the page for Back
+    document.getElementById('page-picker-input').blur();
+    go(facts.before);
+    await focus('page-picker-input');
     await keyboard(true);
     facts.roomBeforeTheCopy = room() !== null;
     document.dispatchEvent(new window.Event('turbo:before-cache'));

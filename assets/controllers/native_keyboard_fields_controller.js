@@ -47,6 +47,8 @@ export default class extends Controller {
         // Nobody needs the room any more: it goes as soon as the page can do without it
         this.roomLeaves = false;
         this.roomTimer = null;
+        // The next page is on its way: nothing glides any more
+        this.pageLeaves = false;
         this.roomObserver = new MutationObserver(() => this.onPickerChange());
         // The page behind a sheet whose field has the focus: {y: where it stood, seen: where iOS put it}
         this.behind = null;
@@ -56,6 +58,7 @@ export default class extends Controller {
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
+            this.pageLeaves = false;
             if (this.keepValue) this.rememberPageBehind(event.target);
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
@@ -109,12 +112,19 @@ export default class extends Controller {
         };
 
         this.onPageScroll = () => this.trimRoom();
+        // Leaving closes the keyboard. The page's glide back would still run when the next page is put in place, and
+        // that one slid up to its top (measured, iOS 27.2)
+        this.onVisit = () => {
+            this.pageLeaves = true;
+            if (this.roomTimer !== null) window.scrollTo({ top: window.scrollY, left: 0, behavior: 'instant' });
+        };
 
         document.addEventListener('click', this.onClick, true);
         window.addEventListener('scroll', this.onPageScroll, { passive: true });
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        document.addEventListener('turbo:visit', this.onVisit);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.addEventListener('resize', this.onResize);
@@ -128,6 +138,7 @@ export default class extends Controller {
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:visit', this.onVisit);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.removeEventListener('resize', this.onResize);
@@ -351,7 +362,7 @@ export default class extends Controller {
         if (this.roomTimer !== null) return;
 
         this.leaveRoom();
-        if (!this.room) return;
+        if (!this.room || this.pageLeaves) return;
 
         this.roomTimer = setTimeout(() => this.releaseRoom(), ROOM_GLIDE_MS);
         window.scrollTo({ top: window.scrollY - parseInt(this.room.style.height, 10), left: 0, behavior: scrollBehavior() });

@@ -204,7 +204,7 @@ final class NativeKeyboardKeepScriptTest extends TestCase
     public function testAPickerAtTheEndOfAShortPageGetsRoomForItsList(array $size, int $end): void
     {
         [, $seen] = $size;
-        /** @var array{before: int, opened: array{field: int, listEnds: int, room: ?int, scrollY: int}, newName: array{field: int, listEnds: int, room: ?int, scrollY: int}, chosen: array{field: int, listEnds: int, room: ?int, scrollY: int}, scrolledBack: array{field: int, listEnds: int, room: ?int, scrollY: int}, again: array{field: int, listEnds: int, room: ?int, scrollY: int}, keyboardGone: array{room: ?int, scrollY: int, jumps: list<array{int, string}>}, roomBeforeTheCopy: bool, roomInTheCopy: ?int, notMeasured: array{field: int, listEnds: int, room: ?int, scrollY: int}, enoughPage: ?int} $facts */
+        /** @var array{before: int, opened: array{field: int, listEnds: int, room: ?int, scrollY: int}, newName: array{field: int, listEnds: int, room: ?int, scrollY: int}, chosen: array{field: int, listEnds: int, room: ?int, scrollY: int}, scrolledBack: array{field: int, listEnds: int, room: ?int, scrollY: int}, again: array{field: int, listEnds: int, room: ?int, scrollY: int}, keyboardGone: array{room: ?int, scrollY: int, jumps: list<array{int, string}>}, left: array{jumps: list<array{int, string}>, room: ?int, scrollY: int}, leftWhileGliding: array{jumps: list<array{int, string}>, scrollY: int}, roomBeforeTheCopy: bool, roomInTheCopy: ?int, notMeasured: array{field: int, listEnds: int, room: ?int, scrollY: int}, enoughPage: ?int} $facts */
         $facts = $this->scenario('end-of-page', size: $size);
 
         self::assertSame($end, $facts['before'], 'the page is at its end');
@@ -219,6 +219,14 @@ final class NativeKeyboardKeepScriptTest extends TestCase
 
         self::assertSame([[$end, 'smooth']], $facts['keyboardGone']['jumps'], 'one glide to the end of the page');
         self::assertSame([null, $end], [$facts['keyboardGone']['room'], $facts['keyboardGone']['scrollY']]);
+
+        self::assertSame([], $facts['left']['jumps'], 'a page that is left does not glide, the next one would go on with it');
+        self::assertNotNull($facts['left']['room'], 'and does not jump either');
+        self::assertSame(
+            [[$end, 'smooth'], [$facts['leftWhileGliding']['scrollY'], 'instant']],
+            $facts['leftWhileGliding']['jumps'],
+            'a glide that runs already is stopped',
+        );
 
         self::assertTrue($facts['roomBeforeTheCopy']);
         self::assertNull($facts['roomInTheCopy']);

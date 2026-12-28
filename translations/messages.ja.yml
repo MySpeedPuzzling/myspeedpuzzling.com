@@ -736,6 +736,7 @@ loading_place:
     "earlier": "それ以前"
   "nothing_about_you": "あなたについての通知はまだありません。拍手やコメント、あなたのパズルについてのお知らせがここに表示されます。"
   "times":
+    "page": "タイム"
     "title": "新しいタイム"
     "line": "フォロー中の人のタイム"
     "new": "新しいタイム%number%件"

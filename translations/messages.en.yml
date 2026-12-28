@@ -2494,6 +2494,7 @@ notifications:
         earlier: "Earlier"
     nothing_about_you: "Nothing about you yet. Applause, comments and messages about your puzzling will be here."
     times:
+        page: "Times"
         title: "New times"
         line: "Times from people you follow"
         new: "%number% new time|%number% new times"

@@ -1974,6 +1974,7 @@ competition_referees:
     "earlier": "Früher"
   "nothing_about_you": "Noch nichts über dich. Hier findest du Applaus, Kommentare und Nachrichten rund um dein Puzzeln."
   "times":
+    "page": "Zeiten"
     "title": "Neue Zeiten"
     "line": "Zeiten von Leuten, denen du folgst"
     "new": "%number% neue Zeit|%number% neue Zeiten"

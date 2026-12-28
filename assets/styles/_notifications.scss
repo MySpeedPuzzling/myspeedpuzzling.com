@@ -487,6 +487,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 .ntf-times-who {
     display: flex;
     flex: none;
+    min-width: $ntf-avatar; // one face alone: the words start where those of the rows do
 
     // Up to three faces, the newest whole and each next one behind the one before
     .lb-avatar.lb-avatar-ntf {
@@ -520,6 +521,11 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 .ntf-times-go {
     color: $ntf-muted;
     font-size: .75rem;
+}
+
+// Nothing but the line in the bell's small window: "Show all" would open a page with the same single line
+.dropdown-menu:has(.ntf-times-alone) > .notifications-dropdown-footer {
+    display: none !important;
 }
 
 // --- Folding: one puzzler's finishes of one day -------------------------------------------------------------------------

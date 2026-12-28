@@ -23,7 +23,7 @@
         }, with_context = false) }}
     {% elseif sections is empty %}
         {{ include('_status_line.html.twig', {icon: 'bell', text: 'notifications.nothing_about_you'|trans, class: 'px-3 pt-3 mb-2', testid: 'bell-nothing-about-you'}, with_context = false) }}
-        {{ include('notifications/_times_line.html.twig', {times: times, url: times_url}, with_context = false) }}
+        <div class="ntf-times-alone">{{ include('notifications/_times_line.html.twig', {times: times, url: times_url}, with_context = false) }}</div>
     {% else %}
         {{ include('notifications/_sections.html.twig', {position_offset: 0}) }}
     {% endif %}

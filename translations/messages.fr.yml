@@ -2028,6 +2028,7 @@ competition_referees:
     "earlier": "Plus tôt"
   "nothing_about_you": "Rien à propos de vous pour l'instant. Vous trouverez ici les applaudissements, les commentaires et les nouvelles de vos puzzles."
   "times":
+    "page": "Temps"
     "title": "Nouveaux temps"
     "line": "Temps des personnes que vous suivez"
     "new": "%number% nouveau temps|%number% nouveaux temps"

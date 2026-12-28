@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}{# the apps: no Compare pill over these lists (R4-13) #}{% set hide_comparison_launcher = is_native_app() %}
 
-{% block title %}{{ 'notifications.times.title'|trans }}{% endblock %}
+{% block title %}{{ 'notifications.times.line'|trans }}{% endblock %}
 
 {% block content %}
     {# Behind the bell's line (docs/features/notifications.md "Two lists"): the same rows, headings and "Show more" #}
     {{ include('_back_button.html.twig', {url: path('notifications'), title: 'notifications.title'|trans}, with_context = false) }}
-    {{ include('_page_head.html.twig', {title: 'notifications.times.title'|trans, facts: ['notifications.times.from'|trans]}, with_context = false) }}
+    {{ include('_page_head.html.twig', {title: 'notifications.times.page'|trans, facts: ['notifications.times.from'|trans]}, with_context = false) }}
 
     {% if sections is empty %}
         {{ include('_status_line.html.twig', {

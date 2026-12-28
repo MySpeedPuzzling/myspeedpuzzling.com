@@ -97,6 +97,12 @@ final class NotificationSectionsTest extends WebTestCase
         $this->db()->executeStatement('DELETE FROM notification WHERE player_id = :reader', ['reader' => self::READER]);
         self::assertCount(0, $this->page()->filter('.ntf-times'), 'Nothing to lead to');
         self::assertCount(0, $this->dropdown()->filter('.ntf-times'));
+
+        // With news about the reader "Show all" stays (_notifications.scss)
+        $this->add(self::FINISH, minutesAgo: 1);
+        self::assertCount(1, $this->dropdown()->filter('.ntf-times-alone'));
+        $this->add(self::NEWS, minutesAgo: 1);
+        self::assertCount(0, $this->dropdown()->filter('.ntf-times-alone'));
     }
 
     public function testTheLineCountsUpToTheCapAndShowsThreeFaces(): void
@@ -201,6 +207,7 @@ final class NotificationSectionsTest extends WebTestCase
 
         $times = $this->times();
         self::assertSame(['New finishes *' => [self::FINISH]], $this->sections($times));
+        self::assertSame('Times', $times->filter('h1')->text(), 'True also when nothing in it is new');
         self::assertNull($times->filter('#notifications-unread-count')->attr('data-finishes'));
         self::assertSame('1', $times->filter('#notifications-unread-count')->attr('value'), 'The number stays');
         self::assertSame(

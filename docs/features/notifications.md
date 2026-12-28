@@ -50,7 +50,8 @@ the reader sank among them.
   a blocked player's finish is not counted. It stands under "New for you", without such news above the first heading.
   Its dot goes once its list was opened in this sitting and comes back with the next finish.
 - **Nothing new:** the line stays in its place, without a number or a dot: "Times from people you follow". No such times at
-  all: no line. Times only: "Nothing about you yet…" above it.
+  all: no line. Times only: "Nothing about you yet…" above it, and no "Show all"
+  in the dropdown (it would open the same single line).
 - **A push** of a followed time opens the times' page, one of a time added with the reader the bell
   (`mobile-apps/push-notifications.md`).
 - The page's filter "All / About you" went with it; an old link with `?filter=you` opens the page.

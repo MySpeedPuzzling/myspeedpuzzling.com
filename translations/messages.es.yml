@@ -1984,6 +1984,7 @@ competition_referees:
     "earlier": "Anteriores"
   "nothing_about_you": "Todavía no hay nada sobre ti. Aquí verás los aplausos, los comentarios y los avisos sobre tus puzzles."
   "times":
+    "page": "Tiempos"
     "title": "Tiempos nuevos"
     "line": "Tiempos de la gente que sigues"
     "new": "%number% tiempo nuevo|%number% tiempos nuevos"

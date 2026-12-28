@@ -2032,6 +2032,7 @@ competition_referees:
     "earlier": "Dříve"
   "nothing_about_you": "Zatím tu o tobě nic není. Najdeš tu potlesk, komentáře a zprávy kolem tvého skládání."
   "times":
+    "page": "Časy"
     "title": "Nové časy"
     "line": "Časy lidí, které sleduješ"
     "new": "%number% nový čas|%number% nové časy|%number% nových časů"

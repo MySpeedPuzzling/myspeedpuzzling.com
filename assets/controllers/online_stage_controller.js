@@ -12,6 +12,7 @@ import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
 import { VenueLive } from '../online_venue_live.js';
 import { createHostPuzzle } from '../online/host_puzzle.js';
+import { keepHostsAwake } from '../online/hosts_awake.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { initialsOf } from '../online/stage_layout.js';
 import { OnAirGuard } from '../online/on_air_guard.js';
@@ -121,6 +122,7 @@ export default class extends Controller {
     };
 
     connect() {
+        this.letSleep = keepHostsAwake();
         this.state = null;
         this.session = null;
         this.list = [];
@@ -291,6 +293,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.letSleep?.();
         this.live?.stop();
         window.clearInterval(this.beatTimer);
         window.removeEventListener('pagehide', this.onLeave);

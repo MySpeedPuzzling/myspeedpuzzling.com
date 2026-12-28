@@ -71,7 +71,11 @@ class MainActivity : HotwireActivity() {
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
         SideInsets.applyToNavigatorHosts(card = findViewById(R.id.card), tabBar = findViewById(R.id.bottom_nav))
 
-        if (BuildConfig.SIDE_MENU) sideMenu = SideMenu(this, findViewById(R.id.root), findViewById(R.id.card))
+        if (BuildConfig.SIDE_MENU) {
+            sideMenu = SideMenu(this, findViewById(R.id.root), findViewById(R.id.card))
+            // Restored with the activity it would load at once, beside the page in front: it comes again after the tabs
+            if (savedInstanceState != null) sideMenu?.letGo()
+        }
 
         appLook?.paintBars()
 

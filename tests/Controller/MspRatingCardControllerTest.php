@@ -70,6 +70,25 @@ final class MspRatingCardControllerTest extends WebTestCase
         }
     }
 
+    /**
+     * From the player's own page: the same story without the person, who is behind it, and the ways on instead of the buttons
+     */
+    public function testOpenedFromTheProfileItHasATitleInsteadOfThePerson(): void
+    {
+        $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
+        $this->rateWithHistory(PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/msp-rating/card/' . PlayerFixture::PLAYER_REGULAR . '?standing=1', server: ['HTTP_TURBO_FRAME' => self::FRAME]);
+        self::assertResponseIsSuccessful();
+        $card = $crawler->filter('turbo-frame#player-card [data-testid="standing-rating-card"]');
+        self::assertSame('MSP Rating', trim($card->filter('#players-card-name')->text()));
+        self::assertCount(1, $card->filter('.standing-card-head .players-card-close'));
+        self::assertCount(1, $card->filter('.msp-days'));
+        self::assertCount(0, $card->filter('.lb-avatar, .players-card-shortcuts, .players-card-actions'));
+        self::assertCount(1, $card->filter('a.players-card-line[href="/en/msp-rating"][data-turbo-frame="_top"]'));
+        self::assertCount(1, $card->filter('a.players-card-line[href$="#msp-rating"][data-turbo-frame="_top"]'));
+    }
+
     public function testAGainIsAnArrowAndANewPlayerHasNoChartYet(): void
     {
         $browser = $this->browser();

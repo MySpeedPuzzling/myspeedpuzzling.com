@@ -5129,4 +5129,36 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
         }
     }
+
+    /**
+     * The tier of a private player has a name for those who may see the profile, never a number: no card, for the friend and
+     * for herself neither
+     */
+    public function testAPrivatePlayersSkillTierHasNoCard(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, NOW())",
+            ['id' => self::OWNER],
+        );
+        $url = '/en/skill-tier/card/' . self::OWNER;
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, self::FRIEND, self::OWNER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+            $card = (string) $browser->getResponse()->getContent();
+            self::assertResponseStatusCodeSame(404, $viewer);
+            self::assertDoesNotMatchRegularExpression('/12\.4|87\.6|Expert|' . self::OWNER_NAME . '/', $card);
+
+            $profile = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            self::assertStringNotContainsString($url, $profile);
+            self::assertStringNotContainsString('Top 12.4%', $profile);
+        }
+
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString('Top 12.4%', $this->get($browser, $url, ['HTTP_TURBO_FRAME' => 'player-card']), 'No canary: a public player has no card.');
+    }
 }

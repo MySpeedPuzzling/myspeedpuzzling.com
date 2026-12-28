@@ -86,6 +86,8 @@ final class MspRatingCardController extends AbstractController
 
         $template = match (true) {
             $inProfile => 'msp_rating/_profile_frame.html.twig',
+            // Opened from the line under the profile's tabs: the person is on the page behind it
+            $inFrame && $request->query->getBoolean('standing') => 'msp_rating/_standing_card_frame.html.twig',
             $inFrame => 'msp_rating/_card_frame.html.twig',
             default => 'msp_rating/card.html.twig',
         };

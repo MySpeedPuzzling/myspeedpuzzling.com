@@ -1,0 +1,16 @@
+{#
+    The MSP Rating card opened from the player's place under the profile's tabs (MspRatingCardController, `standing=1`): the same
+    story, without the person, the shortcuts and the buttons - they are on the page behind it - and with the two ways on.
+#}
+{% set own = logged_user.profile is not null and logged_user.profile.playerId == player.playerId %}
+{% set help = path('methodology', {return: path('player_profile', {playerId: player.playerId}), return_title: player_display_name(player.playerName, player.code)}) ~ '#msp-rating' %}
+<turbo-frame id="player-card">
+    <article class="players-card msp-card standing-card{{ is_ios() ? ' is-ios' }}" aria-labelledby="players-card-name" data-testid="standing-rating-card">
+        {{ include('players/_standing_card_head.html.twig', {title: 'ladder.board.msp_rating'|trans, player: player, own: own, pieces: constant('SpeedPuzzling\\Web\\Services\\MspRating\\RatingStoryBuilder::PIECES_COUNT')}, with_context = false) }}
+        {{ include('msp_rating/_card_story.html.twig') }}
+        <div class="players-card-lines">
+            <a class="players-card-line" href="{{ path('msp_rating_ladder') }}" data-turbo-frame="_top">{{ own_icon('place') }}<span>{{ 'puzzle_intelligence.elo.view_full_ladder'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            <a class="players-card-line" href="{{ help }}" data-turbo-frame="_top">{{ own_icon('help') }}<span>{{ 'player_header.tier_card.how'|trans }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+    </article>
+</turbo-frame>

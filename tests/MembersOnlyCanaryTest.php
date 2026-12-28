@@ -384,6 +384,32 @@ final class MembersOnlyCanaryTest extends WebTestCase
     }
 
     /**
+     * What is behind the skill tier on a profile is for members, like the tier
+     */
+    public function testTheSkillTierCardIsForMembersOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, NOW())",
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $read = static function (null|string $viewer) use ($browser): string {
+            $viewer === null ? $browser->getCookieJar()->clear() : TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', '/en/skill-tier/card/' . PlayerFixture::PLAYER_REGULAR, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        foreach ([null, PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            self::assertDoesNotMatchRegularExpression('/12\.4|87\.6|Expert/', $read($viewer), $viewer ?? 'a guest');
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        self::assertStringContainsString('Top 12.4%', $read(PlayerFixture::PLAYER_WITH_STRIPE), 'control: a member gets it');
+    }
+
+    /**
      * The player card tells a non-member nothing about the months it locks - the numbers are not even read
      */
     public function testThePlayerCardTellsTheMonthsToMembersOnly(): void

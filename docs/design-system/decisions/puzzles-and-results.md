@@ -474,6 +474,23 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   the other: "Niv. 50" and below it "Niveau, for members". The line says the name the tier has everywhere ("nivel de habilidad", "úroveň
   dovedností"), and its short form where that does not fit at 320: "Compétence" in French, and "Habilidad: aún no", "Dovednost: zatím ne".
 
+### The line under the profile's tabs is a card one can tap (`pmore2` a, 28 December)
+
+- **What:** tier, place and karma in one white card with thin lines between them and a small arrow in each. The tier and the place open
+  their details over the page, karma its page. On one's own profile a thin bar right under the tier shows the way to the next one.
+- **The problem:** it was "not too obvious it is a link" (Jan), and a tap on the tier or the place left the profile for one number.
+- **Why this one:** Jan's pick out of three, after asking whether it fits on small phones, with large numbers and in every language. A
+  card with an arrow is what looks tappable everywhere else on the site.
+- **The bar right under the tier:** it belongs to the tier, and there it costs no row of its own. Turned down with it: the bar in a row
+  under all three with "Next: Legend" in words (higher, and with two rows it stood under place and karma), and three cards beside each
+  other (a long name needed two rows sooner).
+- **The bar ends at the next tier's sign** (ours): without it people take it for the share that stands above it.
+- **Only on one's own profile** (ours): it is an invitation to the player. On somebody else's it would read like a mark; their way to the
+  next tier is in the details, in grey.
+- **Two rows instead of cutting** (ours): where a long name, a large number or a narrow phone does not fit, place and karma go under the
+  tier together. Nothing is shortened. In letters of 200 % the tier's sign makes room for its name, which says the same.
+- **The place's card has no name, picture and buttons here** (ours): they are on the page behind it.
+
 ### Solo, pair, team first on Results (`rsw`, 27 December, part of the profile's redesign)
 
 - **What:** the switch stands above the search and carries the numbers; the line "23 puzzles" above the list is gone.

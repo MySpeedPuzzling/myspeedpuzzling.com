@@ -7,18 +7,23 @@ namespace SpeedPuzzling\Web\Component;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
+use SpeedPuzzling\Web\Query\GetSkillTierProgress;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\MspRatingTimeline;
+use SpeedPuzzling\Web\Value\SkillTierStanding;
+use SpeedPuzzling\Web\Value\SkillTierState;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 
 /**
  * Where a player stands, the first line of their profile under the tabs (docs/features/player-header.md "The line under the
  * tabs"): skill tier, place on the MSP Rating ladder, karma, and under it the few signs hardly anybody has (the team, a
- * moderator, an artist). Everything rides on the player's profile row - no query. Nothing of a private profile hidden from
- * this viewer.
+ * moderator, an artist). Everything rides on the player's profile row; one small statement only on one's own profile without
+ * a tier yet. What a tap on the tier or the place shows is read when its card opens. Nothing of a private profile hidden
+ * from this viewer.
  */
 #[AsTwigComponent]
 final class PlayerStanding
@@ -27,14 +32,13 @@ final class PlayerStanding
 
     public bool $isOwnProfile = false;
 
-    /** 'tier' | 'no_tier_yet' | 'locked' | null - see tier() */
-    public null|string $tier = null;
+    /** What the tier's part says, null = none (SkillTierStanding, the decision of the card behind it as well) */
+    public null|SkillTierStanding $tier = null;
 
-    /**
-     * The player's own share under the tier: "Top 12.4%" for 87.6, the same number and the same words as the card on Statistics
-     * (macro `own_share`), in every tier
-     */
-    public null|float $skillPercentile = null;
+    /** Their own profile without a tier yet: how many puzzles count so far ("6 of 10 puzzles"), else null */
+    public null|int $countingPuzzles = null;
+
+    public int $neededPuzzles = PlayerSkillCalculator::MINIMUM_QUALIFYING_PUZZLES;
 
     /** The statistics page has its part "How fast" only for a player with results: the tier leads there, else to what a tier is */
     public bool $hasResults = false;
@@ -60,6 +64,7 @@ final class PlayerStanding
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private XpFeatureGate $xpFeatureGate,
+        readonly private GetSkillTierProgress $getSkillTierProgress,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -88,36 +93,10 @@ final class PlayerStanding
             $this->mspRatingMoveSince = MspRatingTimeline::moveReferenceDay($this->clock->now(), GetPlayerRatingRanking::MOVE_DAYS);
         }
 
-        $this->tier = $this->tier($viewer);
+        $this->tier = SkillTierStanding::of($player, $viewer, besideSomething: $this->mspRatingRank !== null || $this->hasKarma);
 
-        if ($this->tier === 'tier' && $player->isPrivateProfile === false) {
-            $this->skillPercentile = $player->skillPercentile;
+        if ($this->tier?->state === SkillTierState::NotYet && $this->isOwnProfile && $this->hasResults) {
+            $this->countingPuzzles = $this->getSkillTierProgress->countingPuzzles($player->playerId);
         }
-    }
-
-    /**
-     * Opted out of rankings = nothing at all; not ranked yet = a quiet "No tier yet" (members only, like the tier); private
-     * profiles have no tiers, so they never get the "yet" or the lock either. A guest gets no lock, and it never stands alone:
-     * a page never opens with nothing but what one cannot see.
-     */
-    private function tier(null|PlayerProfile $viewer): null|string
-    {
-        $player = $this->player;
-        assert($player !== null);
-
-        if ($player->rankingOptedOut || $viewer === null) {
-            return null;
-        }
-
-        if ($viewer->activeMembership === false) {
-            return $player->isPrivateProfile || ($this->mspRatingRank === null && $this->hasKarma === false) ? null : 'locked';
-        }
-
-        // The tier rides on the player's profile row (GetPlayerProfile::byId()) - no query of its own
-        if ($player->skillTier !== null) {
-            return 'tier';
-        }
-
-        return $player->isPrivateProfile ? null : 'no_tier_yet';
     }
 }

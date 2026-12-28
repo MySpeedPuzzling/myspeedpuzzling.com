@@ -248,6 +248,14 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertSame('Expert', trim($tier->filter('.player-standing-value')->text()));
         self::assertSame('Top 12.4%', trim($tier->filter('.player-standing-under')->text()));
         self::assertSame('/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE . '#how-fast', $tier->attr('href'));
+        self::assertSame('/en/skill-tier/card/' . PlayerFixture::PLAYER_WITH_STRIPE, $tier->attr('data-standing-card'));
+        self::assertCount(1, $crawler->filter('template#standing-card-waiting'));
+        self::assertCount(0, $tier->filter('[data-testid="standing-way"]'), 'The way to the next tier is one\'s own');
+
+        // One's own: how far the next one is
+        $way = $this->page(PlayerFixture::PLAYER_WITH_STRIPE, '/en/player-profile/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser)->filter('[data-testid="standing-tier"] [data-testid="standing-way"]');
+        self::assertSame('26% of the way to Master', trim($way->filter('.visually-hidden')->last()->text()));
+        self::assertCount(1, $way->filter('.progress-line'));
 
         // The place it leads to says the same, digit by digit
         $card = $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . PlayerFixture::PLAYER_WITH_STRIPE, $browser);
@@ -309,6 +317,14 @@ final class PlayerHeaderTest extends WebTestCase
         self::assertSame('No tier yet', trim($tier->text()));
         self::assertSame('/en/player-statistics/' . $player . '#how-fast', $tier->attr('href'));
         self::assertCount(1, $this->page(PlayerFixture::PLAYER_ADMIN, '/en/player-statistics/' . $player, $browser)->filter('#how-fast .progress-line'));
+
+        // One's own: how many puzzles count so far. One arrow behind the words, however long they are ("Noch keine Stufe")
+        foreach (['/en/player-profile/' => '0 of 10 puzzles', '/de/spieler-profil/' => '0 von 10 Puzzles'] as $profile => $counting) {
+            $own = $this->page($player, $profile . $player, $browser)->filter('a[data-testid="standing-tier"][data-standing-card]');
+            self::assertSame($counting, trim($own->filter('.player-standing-under')->text()));
+            self::assertCount(1, $own->filter('.player-standing-words .player-standing-arrow'));
+            self::assertCount(1, $own->filter('[data-testid="standing-way"] .progress-line'));
+        }
 
         // Without a result the statistics page has no such part: to what a tier is, as before
         $browser->getContainer()->get(Connection::class)->executeStatement("DELETE FROM puzzle_solving_time WHERE player_id = :id OR team::jsonb -> 'puzzlers' @> jsonb_build_array(jsonb_build_object('player_id', CAST(:id AS UUID)))", ['id' => $player]);

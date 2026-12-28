@@ -62,6 +62,7 @@ import { keepScrollRestorationManualInApps } from './native_scroll_restoration.j
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
+import { installNativeHandedMessage } from './native_handed_message.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
@@ -185,6 +186,8 @@ if (window.nativePlatform === 'android') {
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
     installNativePageCache(Turbo);
+    // "Saved" after a form that leads back to the screen before (native_handed_message.js)
+    installNativeHandedMessage(Turbo);
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)

@@ -1820,6 +1820,19 @@ Records, Level, "What should I solve next?", puzzles needing improvement and My 
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
 
+## A message after a form (2026-12-28)
+
+"Saved" was lost on Android wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
+the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
+answer away and loads the page again. The change is there, the message is not.
+
+`assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
+next visit. A visit that brings no answer of its own, to exactly that address and within 20 s, is that second load: the page
+gets the answer's messages (the floating ones and the notices above the content, with their Undo). Any other visit forgets
+them, so nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
+
 ## Navigation timing (2026-12-05)
 
 Step 2 of the no-blip proposal (research outside the repo, 2026-12-05): until now every number about how long an app

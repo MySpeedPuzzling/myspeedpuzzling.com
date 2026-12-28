@@ -63,6 +63,36 @@ final class NativePageCacheScriptTest extends TestCase
         }
     }
 
+    /**
+     * assets/native_handed_message.js: the message of a form that leads back to the screen before is only in the answer
+     * Android throws away
+     */
+    public function testAMessageAfterAFormReachesThePageThatComesBack(): void
+    {
+        $saved = [
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/faq',
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div data-flash="stays">Paid</div><div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ];
+
+        $without = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => false]);
+        self::assertSame(['/en/faq fetched', []], [$without['text'], $without['messages']], 'the harness shows the fault: the page is new, the message gone');
+
+        $back = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true]);
+        self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], 'said once, on the page that came back');
+
+        // The answer itself is shown: it says it, and nothing is added
+        $shown = $this->harness([...$saved, 'goesBackTo' => null, 'handedMessage' => true]);
+        self::assertSame(['answer', ['Paid', 'Saved'], []], [$shown['text'], $shown['messages'], $shown['messagesLater']]);
+
+        // Another page came instead: the message is not said there, nor later
+        $elsewhere = $this->harness([...$saved, 'leadsTo' => '/en/faq', 'goesBackTo' => '/en/faq', 'wanders' => true, 'handedMessage' => true]);
+        self::assertSame(['/en/hub fetched', [], []], [$elsewhere['text'], $elsewhere['messages'], $elsewhere['messagesLater']]);
+    }
+
     public function testARedirectToThePageJustLeftRendersTheAnswer(): void
     {
         foreach (['cache', 'no-preview'] as $cacheControl) {

@@ -66,6 +66,43 @@ final class DarkLookWalkTests: XCTestCase {
         XCTAssertLessThan(lightness(shot("dark-8-hidden-tab")), 0.5)
     }
 
+    /// Light chosen on a dark phone holds everywhere: on the page itself, in a tab that was hidden, after the app starts again
+    func testTheChoiceHoldsEverywhere() {
+        sleep(6)
+        openAppearance()
+        shot("dark-9-choose")
+        choose("Light")
+        XCTAssertGreaterThan(lightness(shot("dark-10-light-chosen")), 0.5)
+        app.tabBars.buttons["Community"].firstMatch.tap()
+        for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-11-other-tab-\(moment)")), 0.5, "another tab, picture \(moment)") }
+        app.terminate()
+        app.launch()
+        for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-12-again-\(moment)")), 0.5, "started again, picture \(moment)") }
+        sleep(6)
+        openAppearance()
+        choose("Automatic")
+        XCTAssertLessThan(lightness(shot("dark-13-automatic")), 0.5)
+    }
+
+    private func openAppearance() {
+        app.navigationBars.buttons["Open navigation menu"].firstMatch.tap()
+        let line = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Appearance")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 20))
+        for _ in 0..<6 where !line.isHittable { app.swipeUp() }
+        sleep(1)
+        shot("dark-9-menu")
+        line.tap()
+        sleep(5)
+    }
+
+    /// A choice is a radio button or a button, whichever the page has
+    private func choose(_ name: String) {
+        let choice = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 20), name)
+        choice.tap()
+        sleep(2)
+    }
+
     // MARK: -
 
     /// The middle of the screen's left edge, where every page shows its ground: 0 black, 1 white

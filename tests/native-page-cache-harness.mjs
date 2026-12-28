@@ -132,7 +132,9 @@ async function run(input) {
                 clockJumps(input.late);
             }
             const target = input.wanders ? new URL('/en/hub', location) : location;
-            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, visitOptions), after);
+            // `asksWithSearch`: iOS asks for the list with the search it was left with
+            const asked = (visitOptions) => (visitOptions.action === 'restore' && input.asksWithSearch ? new URL(input.asksWithSearch, target) : target);
+            const start = (visitOptions, after) => setTimeout(() => Turbo.navigator.startVisit(asked(visitOptions), `r${++restoration}`, visitOptions), after);
             // iOS begins with the answer, for a screen that never appears, and `iosPopsAfter` ms later goes back without it
             if (goesBack && input.iosPopsAfter !== undefined) {
                 start(options, 0);

@@ -1840,8 +1840,9 @@ next visit. A visit that brings no answer of its own, to exactly that address an
 page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
 for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
 says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
-nothing is said on another page or twice. On the server nothing changed: it cannot know which answer a shell shows.
-Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack`, on the real Turbo.
+nothing is said on another page or twice. Going back asks for a list with the search and filters it was left with, the form
+leads to it without them: for a visit back the same path is enough. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
 Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
 
 ## Navigation timing (2026-12-05)

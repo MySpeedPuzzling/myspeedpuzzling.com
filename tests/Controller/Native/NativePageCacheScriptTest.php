@@ -143,6 +143,24 @@ final class NativePageCacheScriptTest extends TestCase
         ]);
         self::assertSame(['/en/list fetched', '/en/list?search=x', ['Saved'], []], [$back['text'], $back['address'], $back['messages'], $back['messagesLater']]);
 
+        // iOS begins with the answer and then asks for the list with the search it was left with; another list never says it
+        $ios = [
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/list',
+            'goesBackTo' => '/en/list',
+            'iosPopsAfter' => 0,
+            'handedMessage' => true,
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ];
+
+        foreach (['/en/list' => ['Saved'], '/en/list?search=x' => ['Saved'], '/en/other-list?search=x' => [], '/en/list/2?search=x' => []] as $asked => $messages) {
+            $back = $this->harness([...$ios, 'asksWithSearch' => $asked]);
+            self::assertSame([$asked, $messages], [$back['address'], $back['messages']]);
+        }
+
         $app = (string) file_get_contents(__DIR__ . '/../../../assets/app.js');
         self::assertGreaterThan(strpos($app, 'installNativeBackAddress(Turbo'), strpos($app, 'installNativeHandedMessage(Turbo'));
     }

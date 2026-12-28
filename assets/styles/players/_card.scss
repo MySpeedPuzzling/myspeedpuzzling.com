@@ -105,9 +105,11 @@
     outline: none;
 }
 
-// Large letters: the width under which three times do not fit side by side, and four words not under their circles. The
-// puzzle's card has longer words there (_puzzle-card.scss)
+// Large letters: the width under which three times do not fit side by side
 $card-large-letters: 15.5rem;
+// … and four words not under their circles, on both cards ("Bibliothèque", "Chronomètre"). Just less than the card has on a
+// phone of 320 px
+$card-large-letters-buttons: 17.9rem;
 
 // The card itself
 .players-card {
@@ -517,7 +519,7 @@ $card-large-letters: 15.5rem;
         }
     }
 
-    @include large-letters($card-large-letters) {
+    @include large-letters($card-large-letters-buttons) {
         display: block;
 
         a {

@@ -17,9 +17,6 @@ $puzzle-card-line: rgba($primary, .28);
     }
 }
 
-// Large letters: the width under which a word breaks under its circle. Just less than the card has on a phone of 320 px
-$puzzle-card-large-letters: 17.9rem;
-
 // Large letters: the picture and × stand above the name, so the words have the whole width and none breaks in the middle
 .puzzle-card-head {
     @include large-letters($card-large-letters) {
@@ -188,7 +185,7 @@ $puzzle-card-large-letters: 17.9rem;
     display: flex;
 
     // Large letters: the names have lines of their own, whole
-    @include large-letters($puzzle-card-large-letters) {
+    @include large-letters($card-large-letters-buttons) {
         display: block;
 
         .text-truncate {
@@ -350,7 +347,16 @@ $puzzle-card-large-letters: 17.9rem;
         }
     }
 
-    @include large-letters($puzzle-card-large-letters) {
+    // Just before the list, the small letters of a narrow phone (_puzzle-page-head.scss): "Chronomètre" is one word. The card's
+    // width on a phone of less than 360 px, which has them already
+    .puzzle-status-toggle-word {
+        @include large-letters(20.4rem) {
+            font-size: .6875rem;
+            letter-spacing: -.01em;
+        }
+    }
+
+    @include large-letters($card-large-letters-buttons) {
         display: block;
 
         .puzzle-status-toggle {

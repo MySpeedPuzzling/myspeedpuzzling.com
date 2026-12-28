@@ -146,12 +146,22 @@ $letter-steps: 115, 130, 165, 200;
 @mixin large-letters-container($name) {
   @media (max-width: 19.98rem) {
     :where(body:not(.links-as-before)) & {
-      container: #{$name} / inline-size;
+      @include container-with-menus($name);
     }
   }
 
   :where([data-letters] body:not(.links-as-before)) & {
-    container: #{$name} / inline-size;
+    @include container-with-menus($name);
+  }
+}
+
+// An open menu that is no popover (Android's WebView before 114) lies over what follows its list
+@mixin container-with-menus($name) {
+  container: #{$name} / inline-size;
+
+  &:has(.dropdown-menu.show:not([popover])) {
+    position: relative;
+    z-index: $zindex-dropdown;
   }
 }
 

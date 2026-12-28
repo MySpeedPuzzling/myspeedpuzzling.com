@@ -2,9 +2,11 @@ import { Controller } from '@hotwired/stimulus';
 import { clearOldWords, forgetWords, keepWords, keptWords } from '../kept_words.js';
 
 /**
- * On the field of a short text (a comment, a chat message): what is typed is kept on this device (kept_words.js) and put
- * back when the same place is opened again. Only into an empty field - what the server sent (a refused comment, a message
- * begun for the player) always wins. Then `kept-words:back` tells the field's own controller to size and count it.
+ * On the field of a short text (a comment, a chat message, a report, a new feature request, a claim of an artist's page, a
+ * note to a seller, a rating's text, "The time is correct"): what is typed is kept on this device (kept_words.js), per
+ * thing it is about, and put back when the same place is opened again. Only into an empty field - what the server sent
+ * (a refused comment, a message begun for the player) always wins. Then `kept-words:back` tells the field's own controller
+ * to size and count it.
  *
  * Sending takes the words away at once; only a clear no brings them back. A page left before the answer came may have sent
  * them, and the same message twice is worse than one typed again.

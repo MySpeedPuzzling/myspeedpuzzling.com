@@ -1,7 +1,8 @@
 {#
     "Get notified on this phone" - the one-time offer on the notifications page (docs/features/mobile-apps/push-notifications.md
     "The offer on the notifications page", 2026-12-12): only in an app that advertises the bridge component `push`, for a
-    signed-in player. Hidden until the shell says where the permission stands, and shown only while it is `undetermined`
+    signed-in player. Hidden until the shell says where the permission stands (coming back to the page it stands as it was
+    left - notifications_place_controller.js), and shown only while it is `undetermined`
     and this installation never said "Not now" (localStorage - native_push_controller.js). Granted (the card still
     registers the phone - it is the page's only `push` sender) or denied: nothing. The state and the way to the phone's
     settings live on Notification settings. "Failed" only right after a failed "Turn on" here.

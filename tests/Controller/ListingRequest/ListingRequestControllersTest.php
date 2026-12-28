@@ -86,6 +86,9 @@ final class ListingRequestControllersTest extends WebTestCase
         ], server: ['HTTP_ORIGIN' => self::SAME_ORIGIN, 'HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
         self::assertCount(2, $crawler->filter('[data-listing-ask-sheet-target="group"]'));
+        // Each seller's note is kept on the device under that seller until it is sent (assets/kept_words.js)
+        self::assertCount(2, $crawler->filter('textarea[data-controller="kept-words"][data-kept-words-player-value="' . $this->buyer . '"]'));
+        self::assertCount(1, $crawler->filter('textarea[name="notes[' . $this->seller . ']"][data-kept-words-place-value="listing-note-' . $this->seller . '"]'));
         $sendButton = $crawler->filter('[data-modal-scrollable] .modal-footer .form-end-main');
         self::assertStringEndsWith('/sell-swap-requests/send', $sendButton->form()->getUri());
         self::assertCount(1, $crawler->filter('input[name="listings[' . $this->seller . '][]"][value="' . $this->lighthouse . '"]'));

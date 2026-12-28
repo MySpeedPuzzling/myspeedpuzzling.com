@@ -123,6 +123,48 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame(['/en/hub fetched', [], []], [$elsewhere['text'], $elsewhere['messages'], $elsewhere['messagesLater']]);
     }
 
+    /**
+     * The form was opened from a searched list: Back brings the search (native_back_address.js) and the message. The message
+     * goes by the address the shell asks for, so it is installed after the script that puts the search into it
+     */
+    public function testAMessageAfterAFormReachesASearchedList(): void
+    {
+        $back = $this->harness([
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/list',
+            'goesBackTo' => '/en/list',
+            'searched' => true,
+            'address' => true,
+            'handedMessage' => true,
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ]);
+        self::assertSame(['/en/list fetched', '/en/list?search=x', ['Saved'], []], [$back['text'], $back['address'], $back['messages'], $back['messagesLater']]);
+
+        // iOS begins with the answer and then asks for the list with the search it was left with; another list never says it
+        $ios = [
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/list',
+            'goesBackTo' => '/en/list',
+            'iosPopsAfter' => 0,
+            'handedMessage' => true,
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ];
+
+        foreach (['/en/list' => ['Saved'], '/en/list?search=x' => ['Saved'], '/en/other-list?search=x' => [], '/en/list/2?search=x' => []] as $asked => $messages) {
+            $back = $this->harness([...$ios, 'asksWithSearch' => $asked]);
+            self::assertSame([$asked, $messages], [$back['address'], $back['messages']]);
+        }
+
+        $app = (string) file_get_contents(__DIR__ . '/../../../assets/app.js');
+        self::assertGreaterThan(strpos($app, 'installNativeBackAddress(Turbo'), strpos($app, 'installNativeHandedMessage(Turbo'));
+    }
+
     public function testARedirectToThePageJustLeftRendersTheAnswer(): void
     {
         foreach (['cache', 'no-preview'] as $cacheControl) {
@@ -149,6 +191,27 @@ final class NativePageCacheScriptTest extends TestCase
         $fresh = $this->harness(['scenario' => 'back', 'cacheControl' => 'no-cache', 'module' => true]);
         self::assertSame([], $this->paths($fresh, 'cachedBefore'), 'a class C page is never kept');
         self::assertSame(['/en/faq'], $this->paths($fresh, 'requests'));
+    }
+
+    /**
+     * native_back_address.js: the address a script gave the list (its filters, a search) is the one Back opens and the one
+     * its copy is filed under. Without it the list opened first came back with the other one's search. No screen is added:
+     * as many presses of Back as before. The pages of online events stay as they are until after 28 February 2027
+     */
+    public function testBackOpensAListAtTheAddressItWasLeftWith(): void
+    {
+        $input = ['scenario' => 'back-to-a-searched-list', 'cacheControl' => 'no-preview', 'module' => true];
+        $before = ['searched at /en/list', '/en/puzzle/1 fetched at /en/puzzle/1', 'searched at /en/list'];
+
+        $faulty = $this->harness($input);
+        self::assertSame($before, $faulty['seen'], 'the fault it repairs');
+
+        $repaired = $this->harness([...$input, 'address' => true]);
+        self::assertSame(['searched at /en/list?search=x', '/en/puzzle/1 fetched at /en/puzzle/1', '/en/list fetched at /en/list'], $repaired['seen']);
+        self::assertSame([], $repaired['requests'], 'each from its own copy, at once as before');
+        self::assertSame($faulty['screensAdded'], $repaired['screensAdded']);
+
+        self::assertSame($before, $this->harness([...$input, 'address' => true, 'onlineEvent' => true])['seen']);
     }
 
     public function testAForwardVisitAlwaysLoadsThePage(): void

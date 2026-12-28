@@ -409,7 +409,7 @@
 {%- endif -%}
 
 {%- set opens = 'data-row-link-target' in text or 'data-row-link-target' in actions -%}
-<li class="ntf-row{{ image is null ? ' ntf-row-wide' }}{{ is_new ? ' is-new' }}"{% if row_id is not null %} id="{{ row_id }}"{% endif %}{% if kind is not null %} data-notification-kind="{{ kind }}"{% endif %}{% if testid is not null %} data-testid="{{ testid }}"{% endif %} data-type="{{ type }}"{% if n.isImportPartnerNotification %} data-results="{{ n.importRowsAdded }}"{% endif %}{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
+<li class="ntf-row{{ image is null ? ' ntf-row-wide' }}{{ is_new ? ' is-new' }}"{% if row_id is not null %} id="{{ row_id }}"{% endif %} data-ntf="{{ n.id }}"{% if kind is not null %} data-notification-kind="{{ kind }}"{% endif %}{% if testid is not null %} data-testid="{{ testid }}"{% endif %} data-type="{{ type }}"{% if n.isImportPartnerNotification %} data-results="{{ n.importRowsAdded }}"{% endif %}{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
     <div class="ntf-who">{{ include('notifications/_who.html.twig', who, with_context = false) }}</div>
 
     <div class="ntf-main">

@@ -7,6 +7,8 @@ with the switch.
   [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.
 - **Values only.** A rule that looks wrong in the dark has the wrong name: change it in its own file (`$card` → `$raised`), do not
   write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there.
+- **A library's own sheet comes later** and wins (flatpickr, Quill, Coloris; a controller loads it), so its dark colours are the one
+  exception: a block at the end of `dark.scss` behind `:not(#dark)`. A new library with a window of its own needs one too.
 - **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
   shadow lifts nothing on a dark page, so a card has a thin light upper edge.
 - **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something
@@ -49,3 +51,8 @@ not only what some page shows, and asks: do its lines come out in the same order
 on every element of every page.
 
     node assets/build/check-dark.js .
+
+It also asks whether the words can still be read (`assets/build/dark-words.js`): a rule whose word on its ground has 3 : 1 in the light
+and less in the dark turns the run red, in every state, also one no test page shows. What stays on purpose is listed there with its
+reason (`KNOWN`), and a line that is found no longer must go from the list. It does not see a ground that comes from a parent, a
+picture or a custom property, nor a library's own sheet: those need a look at the page.

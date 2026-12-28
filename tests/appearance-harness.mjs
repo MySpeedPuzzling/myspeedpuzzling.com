@@ -138,7 +138,12 @@ const scenarios = {
         const shown = () => [document.querySelector('[aria-pressed="true"]').value, document.querySelector('span > span:not([hidden])').dataset.look];
         assert.deepEqual(shown(), ['auto', 'auto']);
 
-        for (const [look, sign] of [['dark', () => document.querySelector('button').focus()], ['light', () => window.dispatchEvent(new window.Event('pageshow'))], ['auto', () => visible('visible')]]) {
+        // The apps' menu is loaded and visible all the time: nothing changes until the shell says that it shows
+        choose('dark');
+        await flush();
+        assert.deepEqual(shown(), ['auto', 'auto']);
+
+        for (const [look, sign] of [['dark', () => document.dispatchEvent(new window.Event('msp:menu-opened'))], ['light', () => window.dispatchEvent(new window.Event('pageshow'))], ['auto', () => visible('visible')]]) {
             choose(look);
             sign();
             assert.deepEqual(shown(), [look, look]);

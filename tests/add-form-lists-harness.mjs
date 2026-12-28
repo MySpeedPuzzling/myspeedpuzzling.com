@@ -598,7 +598,12 @@ async function keysScenario(item, form, application) {
         if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
         if (step.typedEan) { form.querySelector('input[name*="[puzzleEans]"]').value = step.typedEan; }
         if (step.press) { press(step.press); }
-        if (step.again) { form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button').click(); }
+        if (step.again) {
+            const button = form.querySelector(step.again === 'list' ? '.ts-dropdown > .ts-list-failed button' : '[data-testid="list-failed"] button');
+            // As on an iPhone: a press nobody stopped takes the cursor out of its field, and the keyboard closes
+            if (button.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }))) { window.document.activeElement.blur(); }
+            button.click();
+        }
         if (step.toAgain) { form.querySelector('[data-testid="list-failed"] button').focus(); }
         if (step.leave) { window.document.activeElement.blur(); }
         if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }

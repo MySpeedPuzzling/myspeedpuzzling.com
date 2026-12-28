@@ -25,6 +25,8 @@ const line = (words, again, busy) => {
     button.type = 'button';
     button.className = 'field-question-yes';
     button.textContent = words.listAgain ?? '';
+    // An iPhone takes the cursor out of the field somebody is in when a button is pressed, and closes the keyboard
+    button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', again);
     box.append(button);
 

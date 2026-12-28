@@ -4,6 +4,8 @@
 // as the picture's middle
 $select-check-touch: 44px;
 $select-check-size: 24px;
+// On a picture a dark box needs a light line; none = the line of every box
+$select-check-edge: null !default;
 
 .collection-select-check {
     // A picture higher than wide stands in the middle of its 84 px, so its corner is further in
@@ -27,6 +29,10 @@ $select-check-size: 24px;
         border-width: 1.5px;
         border-radius: 6px;
         cursor: pointer;
+
+        @if $select-check-edge {
+            &:not(:checked) { border-color: $select-check-edge; }
+        }
     }
 }
 

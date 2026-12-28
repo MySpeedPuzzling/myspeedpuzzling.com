@@ -176,6 +176,7 @@ loading_place:
   "section":
     "unfinished": "制限時間内に完成できなかった"
     "over_limit": "制限時間超過"
+    "added_beside_organizer": "パズラーが追加した結果（主催者の結果には含まれていません）"
   official:
     heading: "公式結果"
     source: "主催者によるこのラウンドの順位です。"

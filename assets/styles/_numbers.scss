@@ -4,7 +4,8 @@
 
 // More than before is green, less is red (Jan, 2026-12-23) - always with the arrow and what it is compared with
 $numbers-up:    $success-ink;
-$numbers-down:  #a8393b;
+$numbers-down:  #a8393b !default;
+$numbers-own:   $numbers-down !default; // the words on the pale coral of your own number
 
 .numbers {
     container-type: inline-size;
@@ -199,7 +200,7 @@ $numbers-down:  #a8393b;
 
     dt,
     .numbers__sub {
-        color: $numbers-down;
+        color: $numbers-own;
     }
 
     .numbers__value {

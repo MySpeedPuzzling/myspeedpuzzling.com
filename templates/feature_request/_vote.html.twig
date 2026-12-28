@@ -4,13 +4,13 @@
 
     - request_id, count
     - may: 'vote' | 'members' (opens the members-only window) | null (their own request, a closed one, no votes left this month)
-    - with_turbo (default true): false in the list, a Live Component
+    - in_list (default false): the answer is the list again, so it takes the place of this visit in the history
 #}
 <div class="text-center flex-shrink-0" data-testid="request-votes">
     <div class="fw-bold lh-sm">{{ count }}</div>
     <div class="fs-sm text-muted lh-sm">{{ 'feature_requests.votes'|trans({'%count%': count}) }}</div>
     {% if may == 'vote' %}
-        <form class="mt-2" method="post" action="{{ path('feature_request_vote', {'featureRequestId': request_id}) }}"{% if not with_turbo|default(true) %} data-turbo="false"{% endif %}>
+        <form class="mt-2" method="post" action="{{ path('feature_request_vote', {'featureRequestId': request_id}) }}"{% if in_list|default(false) %} data-turbo-action="replace"{% endif %}>
             <button type="submit" class="btn btn-outline-primary btn-sm btn-hit">{{ 'feature_requests.vote_button'|trans }}</button>
         </form>
     {% elseif may == 'members' %}

@@ -195,6 +195,7 @@ live_refresh:
   "section":
     "unfinished": "Nedokončili v časovém limitu"
     "over_limit": "Nad časový limit"
+    "added_beside_organizer": "Přidali puzzleři, nejsou ve výsledcích organizátora"
   official:
     heading: "Oficiální výsledky"
     source: "Pořadí kola podle organizátora."

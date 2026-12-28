@@ -60,7 +60,7 @@
                                 request_id: fr.id,
                                 count: fr.voteCount,
                                 may: not is_open or is_mine or (is_member and this.votesUsedThisMonth >= 3) ? null : (is_member ? 'vote' : 'members'),
-                                with_turbo: false,
+                                in_list: true,
                             }, with_context = false) }}
 
                             <div class="flex-grow-1 min-width-0">

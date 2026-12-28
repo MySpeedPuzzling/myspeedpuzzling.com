@@ -33,7 +33,9 @@ not found is light for an admin as well: the site does not know yet who asks.
   file: `_asset_self_heal.html.twig` would take it for a broken one and load the page again and again. Never a script that
   changes the link: every later visit would be a full load and a 422 answer would lose the typed text;
 - the colours before the sheets arrive (`_dark_look.html.twig`; `FirstPaintColoursTest` compares it with the light ones);
-- `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`.
+- `theme-color` and, for the scrollbars and the browser's own fields, `color-scheme`;
+- the logo in the header and the footer (`_logo_by_look.html.twig`): a `<picture>` with `img/speedpuzzling-logo-dark.svg`, our logo with one
+  clean pale edge (the apps use the same file). A light page has the plain `<img>`.
 
 Scripts never ask for the look at the start: they ask `matchMedia()` with the link's own `media` and listen to its change.
 

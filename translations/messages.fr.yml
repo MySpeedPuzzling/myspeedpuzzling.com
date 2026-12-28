@@ -193,6 +193,7 @@ loading_place:
   "section":
     "unfinished": "N'a pas terminé dans le temps imparti"
     "over_limit": "Au-delà du temps imparti"
+    "added_beside_organizer": "Ajoutés par des puzzleurs, absents des résultats de l'organisateur"
   official:
     heading: "Résultats officiels"
     source: "Le classement de la manche établi par l'organisateur."

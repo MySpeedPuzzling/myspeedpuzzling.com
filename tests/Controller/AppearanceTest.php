@@ -206,6 +206,10 @@ final class AppearanceTest extends WebTestCase
             default => ['light dark'],
         }, $crawler->filter('meta[name="color-scheme"]')->extract(['content']), $says);
 
+        // The logo with its pale edge turns with the sheet: twice in the header, once in the footer - an app has neither
+        $logos = $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']);
+        self::assertSame($media === null || $userAgent === self::APP ? [] : [$media, $media, $media], $logos, $says);
+
         if ($media === null) {
             self::assertFalse($dark, $says);
 

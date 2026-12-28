@@ -2,7 +2,7 @@
 
 Jan's pick, 2026-12-27: "The page slides aside". The ☰ on the left of a tab's first page pushes the page to the right and
 shows the menu that lies under it; a tap on the page, a push back or system Back closes it. This is the website's half: the
-page of the menu, its ☰ and the switch. Off for everybody until the apps with it are out (`feature_flags.md`
+page of the menu, its ☰ and the switch. For admins only until the apps with it are out (`feature_flags.md`
 "SIDE_MENU_IOS, SIDE_MENU_ANDROID"). Every other app keeps the ☰ and the sheet or drawer it has (`native-chrome.md`).
 
 ## What the app and the website agree on

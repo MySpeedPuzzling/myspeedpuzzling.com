@@ -106,6 +106,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
 
+### After editing a result you are where you were (`editback`, 27 December, being built)
+
+- **What:** you edit a result in the window over a list. The window closes, the list stands at the same height with the rows
+  you had opened, and "Edited information has been saved." floats over it. The same after deleting it in the window, and after
+  a change in My data. Recent activity and My data open the window too.
+- **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
+- **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
+  travel along.
+- **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
+  Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
+- **When the order moves it**, the page stays where it is and does not go after the row.
+- **When there is something to read** ("The photo could not be uploaded right now"), the page starts at the top as before.
+  **Why:** such a message stands above the list and does not float: at the old place nobody would see it.
+- **Lost:** Home still starts at the top, as on Back. The pages of online events wait until after 28 February 2027.
+
 ## One of several
 
 ### One of a few (`switch`, 23 December, live)
@@ -363,6 +378,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   menus work without JavaScript.
 - **Its buttons are round** like every button here (Jan: "Round"); the drawing had soft corners.
 - **Large letters** that do not fit: the header of before, until the phones have their new one.
+
+### One dim for the whole screen (27 December, being built)
+
+- **What:** in the apps every window dims the page in the same dark blue, once, and in the iPhone app the strips behind the glass
+  bars dim and clear in the same moment as the page.
+- **The problem:** Jan: the page came apart into pieces when a window opened. A result and a player's card also dimmed in two
+  colours, and a window over a card made the page darker a second time.
+- **Why this one:** Jan: the pieces looked weird, not like a native app. Ours for the colour: it was already the rule, only the
+  apps still had black.
+- **Turned down:** no fade at all (the strips would be right by themselves, but the page jumps).
+- **Not yet:** the pages of online events, the results desk and the participants sheet, until the online events of
+  February 2027 are over: people who run an event see nothing change before it.
 
 ### Titles (`ttl`, 23 December, live)
 

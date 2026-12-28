@@ -34,7 +34,7 @@ A guest: … More · search · the globe with the language · Sign in · Create 
   the end of the line, where it looks like a button.
 - **Buttons** are the site's own ([buttons.md](buttons.md)), 40 px high like the search: Add and Create an account coral, Sign in white
   with a grey line. Add as its plus alone is a circle.
-- An open menu, a hovered word: a grey field (`$gray-200`). No line in a menu has a colour of its own.
+- An open menu, a hovered word: a grey field (`$fill`). No line in a menu has a colour of its own.
 
 ## How a menu opens
 
@@ -70,7 +70,8 @@ What stands in the bar is at most 1480 px wide, in the middle. A menu's line is 
 
 **When it gets narrow** the bar gives things up one after the other: the search's field (always under 1200 px), the word Add, a size
 of the letters and some space. `fitDeskBar` measures it right after the header, before anything is drawn, so nothing moves while the
-page loads. Letters so large that even that is too wide: the header of before (`html.desk-off`).
+page loads. Letters so large that even that is too wide: the header of before (`html.desk-off`), so its
+parts stay in `base.html.twig`.
 
 `--header-height` is 64 px from the first moment and then what `header_height_controller.js` measures. Whatever sticks to the top or is
 jumped to counts with it, never with a number of its own.

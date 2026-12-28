@@ -30,6 +30,6 @@
 // On hover the outline button fills with coral: the count turns around
 .pf-find-button:hover .pf-find-count,
 .pf-find-button:focus-visible .pf-find-count {
-    background: $white;
+    background: $card;
     color: $ev-coral-ink;
 }

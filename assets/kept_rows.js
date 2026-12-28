@@ -7,6 +7,21 @@
 const HEADER = 'X-Kept-Rows';
 const LONGEST = 4000;
 
+/** What the lists of the page say about themselves, null when all are as they came */
+export function shownRows(doc) {
+    const lists = [...doc.querySelectorAll('[data-kept-rows]')].map((list) => list.dataset.keptRows);
+
+    return lists.length > 0 ? `[${lists.join(',')}]` : null;
+}
+
+export function askForRows(fetchOptions, rows) {
+    const value = rows === null ? '' : encodeURIComponent(rows);
+
+    if (value !== '' && value.length <= LONGEST) {
+        fetchOptions.headers[HEADER] = value;
+    }
+}
+
 export function installKeptRows({ history, navigator }, win = window) {
     const { document: doc } = win;
     // The entry of the page on the screen: Turbo has moved on to the next one when `turbo:visit` says so
@@ -14,11 +29,11 @@ export function installKeptRows({ history, navigator }, win = window) {
 
     const key = (entry) => `msp-kept-rows:${entry}`;
     const keep = () => {
-        const lists = [...doc.querySelectorAll('[data-kept-rows]')].map((list) => list.dataset.keptRows);
+        const rows = shownRows(doc);
 
         try {
-            if (here !== null && lists.length > 0) {
-                win.sessionStorage.setItem(key(here), `[${lists.join(',')}]`);
+            if (here !== null && rows !== null) {
+                win.sessionStorage.setItem(key(here), rows);
             } else if (here !== null) {
                 win.sessionStorage.removeItem(key(here));
             }
@@ -49,10 +64,6 @@ export function installKeptRows({ history, navigator }, win = window) {
             return;
         }
 
-        const value = kept === null ? '' : encodeURIComponent(kept);
-
-        if (value !== '' && value.length <= LONGEST) {
-            detail.fetchOptions.headers[HEADER] = value;
-        }
+        askForRows(detail.fetchOptions, kept);
     });
 }

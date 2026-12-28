@@ -130,6 +130,46 @@ SQL;
     }
 
     /**
+     * Whether a result of the player's is not in the list because of its filters - never one that is not theirs
+     */
+    public function isLeftOut(string $playerId, string $timeId, MyDataCriteria $criteria, OwnFieldFilterSql $ownFields): bool
+    {
+        if (Uuid::isValid($playerId) === false || Uuid::isValid($timeId) === false) {
+            return false;
+        }
+
+        [$conditions, $parameters] = $this->filtering($playerId, $criteria);
+        $conditions = [...$conditions, ...$ownFields->where()];
+
+        if ($conditions === []) {
+            return false;
+        }
+
+        $mine = self::MINE;
+        $fits = implode("\n    AND ", $conditions);
+
+        $query = <<<SQL
+WITH {$mine}
+SELECT COALESCE({$fits}, false)
+FROM mine
+INNER JOIN puzzle_solving_time pst ON pst.id = mine.id
+INNER JOIN puzzle p ON p.id = pst.puzzle_id
+LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+{$ownFields->join}
+WHERE pst.id = :editedTimeId
+SQL;
+
+        $inTheList = $this->database->executeQuery(
+            $query,
+            [...$parameters, ...$ownFields->parameters, 'editedTimeId' => $timeId],
+            $ownFields->types,
+        )->fetchFirstColumn();
+
+        // Not one row: no longer a result of the player's
+        return $inTheList !== [] && in_array(true, $inTheList, true) === false;
+    }
+
+    /**
      * The counts per value of the player's countable own fields over the results every other filter leaves
      * (docs/features/own-field-filters.md F2) - one statement for all of them.
      *

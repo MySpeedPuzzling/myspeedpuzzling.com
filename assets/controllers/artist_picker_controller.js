@@ -41,8 +41,25 @@ export default class extends Controller {
     }
 
     disconnect() {
-        this.tomSelect?.destroy();
+        if (!this.tomSelect) {
+            return;
+        }
+
+        // destroy() puts the select back as it was rendered: the artists picked meanwhile go into it again, in their
+        // order, so a form that was only set aside (form_set_aside.js) comes back with them
+        const picked = this.tomSelect.items.map((value) => ({ value, option: this.tomSelect.options[value] }));
+        this.tomSelect.destroy();
         this.tomSelect = null;
+        this.selectTarget.replaceChildren(...picked.map(({ value, option }) => {
+            const element = new Option(option?.text ?? value, value, true, true);
+
+            // A name just typed has none to show
+            if (!option?.isNew && option?.count !== undefined && option.count !== null) {
+                element.dataset.count = String(option.count);
+            }
+
+            return element;
+        }));
     }
 
     /**

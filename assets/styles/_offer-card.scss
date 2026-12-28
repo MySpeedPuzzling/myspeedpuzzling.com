@@ -1,10 +1,10 @@
 // An offer on the marketplace: picture, name and price, facts in plain words, the seller's comment, the seller with a
 // "Message" button. Markup: templates/marketplace/_listing_card.html.twig and its _offer_* parts.
 
-$offer-ink:       $gray-900;
-$offer-text:      $gray-700;
+$offer-ink:       $ink;
+$offer-text:      $text;
 $offer-soft:      $text-soft;
-$offer-line:      $gray-300;
+$offer-line:      $line;
 $offer-star:      #e8a400;
 $offer-picture:   84px;
 $offer-avatar:    28px; // _player_avatar in its default size
@@ -81,7 +81,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: $white;
+  background: $card;
   box-shadow: $shadow-disc;
   font-size: 13px;
   line-height: 1;
@@ -629,7 +629,7 @@ $offer-narrow:    359.98px; // the smallest phones: the seller's name gets the r
   padding: 0 .875rem;
   border: 1px solid $edge;
   border-radius: 99px;
-  background: $white;
+  background: $card;
   color: $offer-ink;
   font-size: .875rem;
   font-weight: $font-weight-medium;

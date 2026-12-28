@@ -85,7 +85,7 @@ a.ins-srow {
 
 .ins-legend--hollow {
     border: 1.5px solid $ins-you;
-    background: $white;
+    background: $card;
 }
 
 // --- Rating: moves, path, strips -------------------------------------------------------------------------------------
@@ -306,7 +306,7 @@ a.ins-srow {
     white-space: normal;
 
     &--faster {
-        color: darken($ins-faster, 6%);
+        color: word-darken($ins-faster, 6%);
     }
 }
 

@@ -160,7 +160,8 @@ final class LinkMenuWalkTests: XCTestCase {
             XCTAssertTrue(app.navigationBars.buttons["Sign in"].firstMatch.waitForExistence(timeout: 30), "signed out")
         }
         app.tabBars.buttons["Community"].tap()
-        let events = app.webViews.links.containing(NSPredicate(format: "label BEGINSWITH %@", "See events")).firstMatch
+        // Shown once the nightly job has counted a coming event (myspeedpuzzling:recalculate-community-stats)
+        let events = app.webViews.links.matching(NSPredicate(format: "label CONTAINS 'upcoming event'")).firstMatch
         XCTAssertTrue(events.waitForExistence(timeout: 30))
         sleep(1)
         events.tap()

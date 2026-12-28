@@ -958,11 +958,15 @@
     display: grid;
     grid-template-columns: 2.404ex minmax(0, 1fr);
 
-    > i {
-      justify-self: center;
-      margin-right: 0 !important; // over `me-1`
-    }
+    > i { justify-self: center; }
   }
+}
+
+// "Add to my collection" has a little more room behind its wide icon, but not in a column with the others
+.rp-next > span .own-icon {
+  margin-right: calc(.25rem + .125em);
+
+  @include any-large-letters { margin-right: 0; }
 }
 
 // An odd button never stands beside an empty place

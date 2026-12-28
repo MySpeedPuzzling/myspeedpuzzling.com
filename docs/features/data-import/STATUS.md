@@ -56,6 +56,9 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-28 - **A column a known export did not have before is asked about, and we are told** ([columns.md](columns.md)
+  "Known exports"). Until now it was dropped without a word - `Location` was found only by looking by hand. An import
+  that was read before keeps its stored columns.
 - 2026-12-25 - **Puzzle Tracker's `Location` is read as "Where it is"**, like its `Storage Location`: real exports have
   either header with the same kind of values (rooms, shelves), and a header a known export does not list is dropped
   without a word. Imports set up before this keep their mapping.

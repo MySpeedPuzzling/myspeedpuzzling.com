@@ -285,6 +285,43 @@ final class InsightsComponentTest extends WebTestCase
         yield 'longer, then faster' => [[1.03, 0.9, 1.0], 'Your first attempts are hard to beat, even for you. But by the fourth you are 7% faster.', -5, '3% longer than the first attempt'];
     }
 
+    /**
+     * Less time = faster = minus, and it stands on the left: the axis, the colours, the tooltips and the hidden table
+     */
+    public function testAgainstTheMedianFasterStandsOnTheLeftWithAMinus(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 20);
+
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
+        $component->setRouteLocale('en');
+        $section = $component->render()->crawler()->filter('#insights-median');
+
+        /** @var array{data: array{datasets: array{array{data: list<array{x: float, y: int}>, backgroundColor: list<string>}}}, options: array{scales: array{x: array{min: int, max: int, title: array{text: string}}}, plugins: array{comparisonChart: array{tooltips: array{list<null|array{title: string}>}, ticks: array{x: list<array{int, string}>}}}}} $chart */
+        $chart = json_decode((string) $section->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('← faster than the median solver · slower →', $chart['options']['scales']['x']['title']['text']);
+        $settings = $chart['options']['plugins']['comparisonChart'];
+        self::assertSame([[-40, '−40%'], [-20, '−20%'], [0, '0'], [20, '+20%'], [40, '+40%']], $settings['ticks']['x']);
+
+        $dataset = $chart['data']['datasets'][0];
+        self::assertSame(-57.5, $dataset['data'][0]['x']);
+        $sides = [];
+
+        foreach ($dataset['data'] as $index => $bar) {
+            $faster = $bar['x'] < 0;
+            self::assertSame($faster ? 'var(--chart-you)' : 'var(--chart-you-soft)', $dataset['backgroundColor'][$index]);
+
+            if ($bar['y'] > 0) {
+                self::assertMatchesRegularExpression('/^(\d+-\d+|More than 55)% ' . ($faster ? 'faster' : 'slower') . '$/', $settings['tooltips'][0][$index]['title'] ?? '');
+                $sides[] = $settings['tooltips'][0][$index]['title'] ?? '';
+            }
+        }
+
+        self::assertStringEndsWith('faster', $sides[0]);
+        self::assertSame('More than 55% slower', $sides[count($sides) - 1], 'the end bar holds everything beyond it');
+        self::assertSame($sides, $section->filter('[data-testid="insights-histogram-table"] tbody th')->each(static fn (Crawler $cell): string => trim($cell->text())));
+    }
+
     private function client(string $player): KernelBrowser
     {
         $client = self::createClient();

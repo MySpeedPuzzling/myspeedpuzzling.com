@@ -14166,9 +14166,11 @@ insights:
         form:
             median_solver: "median"
         histogram:
-            axis: "← slower · faster than the median solver →"
+            axis: "← faster than the median solver · slower →"
             faster: "%from%-%to%% faster"
             slower: "%from%-%to%% slower"
+            faster_end: "More than %percent%% faster"
+            slower_end: "More than %percent%% slower"
         expected:
             axis_x: "expected"
             axis_y: "your time"

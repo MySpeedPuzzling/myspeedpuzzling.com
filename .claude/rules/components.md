@@ -17,7 +17,7 @@ Turbo, design work, lists, forms and everything else of the frontend: `frontend.
   `toast_controller.js` on `<body>`. From a stream `_toast_stream.html.twig`, from a script `say(text, type)` of
   `assets/floating_message.js` (clones the `<template>` in `base.html.twig`), from a Live Component the browser event
   `toast:show`. Never build another one, never pass a duration: 6 s, 10 s with an action or more than 60 characters, longer
-  while touched, hovered or focused.
+  while touched, hovered or focused. It always has a × (`toast#close`), without an action a tap closes it too.
 - **After a redirect: `addFlash()`**, `base.html.twig` decides (`flash_floats()`): `success` and `info` up to 120 characters on one
   line float, everything else is the notice above the content (`_flash_notice.html.twig`, `data-flash="<type>"` on both).
   `danger` / `warning` = it did not work, never something that is done. Short, but to be read: `stays` (money, the account,

@@ -83,10 +83,11 @@
     {{- include('_part_head.html.twig', {title: title, id: id, note: note, aside: aside}, with_context = false) -}}
 {%- endmacro %}
 
-{# One personal best (members): the puzzle's picture, name, size · date · the time it beat, and the new time #}
-{% macro best_row(best) -%}
+{# One personal best (members): the puzzle's picture, name, size · date · the time it beat, and the new time. A tap on the puzzle
+   opens its card; `lines`: PuzzleCardLines of the VIEWER's times on it #}
+{% macro best_row(best, lines = null) -%}
     <li class="pstats-best">
-        <a class="pstats-best__link" href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}">
+        <a class="pstats-best__link" href="{{ path('puzzle_detail', {puzzleId: best.puzzleId}) }}"{{ puzzle_card(best.puzzleId, best.puzzleName, best.pieces, best.brandName, lines: lines) }}>
             <img class="pstats-thumb" src="{{ best.puzzleImage|puzzle_image('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
             <span class="pstats-best__text">
                 <span class="pstats-best__name">{{ best.puzzleName }}</span>

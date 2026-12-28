@@ -152,6 +152,10 @@ final class PublicStandingsTest extends WebTestCase
         self::assertSame('Results of this round are not published yet', $crawler->filter('[data-standing-score="not_counted"] .visually-hidden')->first()->text());
         self::assertStringNotContainsString('R4', $crawler->filter('[data-standing-round-line]')->first()->text());
         self::assertStringNotContainsString('R4', $crawler->filter('[data-standing-legend]')->text());
+        // ... and named once under the table
+        self::assertStringStartsWith('Not published yet: ', $crawler->filter('[data-standing-legend-waiting]')->text());
+        self::assertSame(2, substr_count($crawler->filter('[data-standing-legend-waiting]')->text(), ', '));
+        self::assertCount(1, $this->browser->request('GET', '/en/standing-table/' . $standingId)->filter('[data-standing-legend-waiting]'));
         self::assertSelectorNotExists('[data-standing-legend-no-result]');
         // Indexed once something counts; nothing about the organiser's tools or ids
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
@@ -160,6 +164,11 @@ final class PublicStandingsTest extends WebTestCase
             self::assertStringNotContainsString($participantId, $content);
         }
         self::assertStringNotContainsString('includes rounds whose results are not published', $content);
+
+        // An online event's standings stay as they are until 28 February 2027 (docs/TODO.md), the reloaded table too
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => self::WS_COMPETITION]);
+        self::assertCount(0, $this->browser->request('GET', $url)->filter('[data-standing-legend-waiting]'));
+        self::assertCount(0, $this->browser->request('GET', '/en/standing-table/' . $standingId)->filter('[data-standing-legend-waiting]'));
 
         // An unpublished round with results is still not counted, a newly published one is
         $this->database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $this->soloRounds[3]]);
@@ -448,6 +457,11 @@ final class PublicStandingsTest extends WebTestCase
         if (preg_match('~^(.*)<div data-controller="standing-live"[^>]*>\s*<turbo-frame id="standing-table"[^>]*>(.*)</turbo-frame>\s*<p [^>]*data-standing-live-target="status"[^>]*></p>\s*</div>(.*)$~s', $after, $parts) !== 1) {
             self::fail('The page has no live wrapper around its table part');
         }
+
+        // The one line the legend gained since (28 December 2026): checked and cut out, the stored template stays as it is
+        $waiting = '~<li class="d-lg-none" data-standing-legend-waiting>Not published yet: Solo 5, Solo 6</li>~';
+        self::assertSame(1, preg_match_all($waiting, $parts[2]));
+        $parts[2] = (string) preg_replace($waiting, '', $parts[2]);
 
         self::assertSame(self::collapsed($before), self::collapsed($parts[1] . $parts[2] . $parts[3]));
     }

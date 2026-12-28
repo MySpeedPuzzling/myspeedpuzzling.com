@@ -38,6 +38,9 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
  * another round of the category has too is accepted (shared puzzles) - the answer names those rounds per puzzle
  * (`sharedWithRounds`).
  *
+ * `minutesLimit` is required: whole minutes, or an explicit null = a round without a time limit (a past event
+ * backfilled - shown nowhere, like the wizard's backfilled rounds).
+ *
  * `revealDelayMinutes` (default 10): minutes after the start when its secret puzzles with an automatic reveal come out.
  * `stopwatchRevealDelayMinutes` (default 0): minutes after the stopwatch start with "Reveal the puzzles" ticked when its
  * secret puzzles with a stopwatch reveal come out.
@@ -75,7 +78,7 @@ final class CreateCompetitionRoundController extends AbstractController
                 $competition->locationCountryCode,
                 $this->competitionRepository->get($competition->competitionId)->series?->locationCountryCode,
             ));
-        $startsAt = RoundInput::applyTo($input, $data);
+        $startsAt = RoundInput::applyTo($input, $data, noTimeLimitAllowed: true);
         $puzzleIds = $input->idList('puzzleIds');
 
         if ($input->has('startsAt') === false) {
@@ -83,13 +86,13 @@ final class CreateCompetitionRoundController extends AbstractController
         }
 
         if ($input->has('minutesLimit') === false) {
-            $input->addError('minutesLimit', 'is required.');
+            $input->addError('minutesLimit', 'is required - minutes, or null for a round without a time limit.');
         }
 
         $input->addViolations($this->validator->validate($data));
         $input->throwIfInvalid();
 
-        assert($data->name !== null && $data->minutesLimit !== null && $startsAt !== null && $data->timezone !== null && $data->revealDelayMinutes !== null && $data->stopwatchRevealDelayMinutes !== null);
+        assert($data->name !== null && $startsAt !== null && $data->timezone !== null && $data->revealDelayMinutes !== null && $data->stopwatchRevealDelayMinutes !== null);
 
         if ($puzzleIds !== null && $puzzleIds !== []) {
             $puzzles = $this->getAdminPuzzles->byIds($puzzleIds);

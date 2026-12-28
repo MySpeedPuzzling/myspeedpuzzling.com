@@ -148,9 +148,10 @@ input[type="search"]::-webkit-search-results-decoration {
   &.form-check-inline {
     margin-right: ($spacer * .25);
   }
+  // Only its label is seen, the input stays for the keys and a screen reader. Taking its border and ground was not enough: the
+  // white mark of a chosen one stood beside the label in the dark look. (Not opacity: that redraws the text around it)
   .form-check-input {
-    border: 0;
-    background: none;
+    clip-path: inset(50%);
   }
 }
 .form-option-label {

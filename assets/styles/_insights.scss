@@ -380,19 +380,16 @@ html:has(.ins-asks) {
     }
 
     &__name {
-        overflow: hidden;
         font-size: .875rem;
         font-weight: 500;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
 
+    // Facts are never cut: they take a second line
     &__meta {
-        overflow: hidden;
         font-size: .75rem;
         color: $ins-muted;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
 
     &__num {
@@ -413,6 +410,17 @@ html:has(.ins-asks) {
 // Straight under a sentence
 .ins-take + .puzzle-rows-compact {
     margin-top: .5rem;
+}
+
+// Four numbers before a list. Large letters: a long word ("Podestplätze") has no room in half of a phone
+.ins-sec .numbers__grid--4 {
+    @include large-letters(15.5rem) {
+        @include numbers-as-lines;
+
+        > div {
+            column-gap: .25rem;
+        }
+    }
 }
 
 // The bar beside a number in a list keeps the colour of the charts
@@ -529,7 +537,7 @@ html:has(.ins-asks) {
 
 // --- Skill map --------------------------------------------------------------------------------------------------------
 
-$ins-srow-columns: minmax(84px, 110px) minmax(0, 1fr) 84px;
+$ins-srow-columns: minmax(84px, 110px) minmax(0, 1fr) 88px;
 $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
 
 // Which way is faster, centred on the zero line of the strips or bars below it. On a phone it is wider than their column
@@ -555,6 +563,18 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
     &__scale,
     &__n {
         display: none;
+    }
+
+    @include media-breakpoint-down(md) {
+        column-gap: .5rem;
+
+        @include any-large-letters {
+            grid-template-columns: minmax(0, 1fr);
+
+            > :first-child {
+                display: none;
+            }
+        }
     }
 
     @include media-breakpoint-up(md) {
@@ -634,22 +654,45 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
         background: $ins-ref-soft;
     }
 
+    @include media-breakpoint-down(md) {
+        column-gap: .5rem;
+        padding-bottom: .5625rem;
+
+        // Large letters: the name, the strip, the verdict and its facts under each other
+        @include any-large-letters {
+            grid-template-columns: minmax(0, 1fr);
+            gap: .25rem;
+            padding-block: .5rem;
+
+            > .ins-stag {
+                justify-self: start;
+            }
+
+            > .ins-srow__facts {
+                margin-top: 0;
+            }
+        }
+    }
+
     &__label {
-        overflow: hidden;
         font-size: .875rem;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: break-word;
     }
 
     &__n {
-        display: none;
         font-size: .75rem;
         color: $ins-muted;
         text-align: right;
+    }
 
-        @include media-breakpoint-up(md) {
-            display: block;
-        }
+    // A phone: under the name, as far to the right as the words need - the strip above stays as long as it was
+    &__facts {
+        grid-column: 1 / -1;
+        margin-top: -.75rem;
+        font-size: .75rem;
+        font-variant-numeric: tabular-nums;
+        color: $ins-muted;
     }
 }
 
@@ -710,6 +753,11 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
     line-height: 1.25;
     text-align: center;
 
+    // "Schwachstelle" has to fit its column
+    @include media-breakpoint-down(md) {
+        padding-inline: .25rem;
+    }
+
     @include media-breakpoint-up(md) {
         white-space: nowrap;
     }
@@ -728,21 +776,6 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
     &--not_sure_yet {
         background: $ins-surface-2;
         color: $ins-muted;
-    }
-
-    // On a phone the row's strip already shows the size; the verdict stays in words (never colour alone)
-    &__long {
-        display: none;
-    }
-
-    @include media-breakpoint-up(md) {
-        &__long {
-            display: inline;
-        }
-
-        &__short {
-            display: none;
-        }
     }
 }
 
@@ -802,10 +835,9 @@ $ins-srow-columns-wide: minmax(110px, 190px) minmax(0, 1fr) 54px 210px;
     }
 
     &__label {
-        overflow: hidden;
         color: $ins-ink-2;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 1.25;
+        overflow-wrap: break-word;
     }
 
     &__track {

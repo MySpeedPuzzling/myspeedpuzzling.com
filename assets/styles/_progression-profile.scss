@@ -273,6 +273,11 @@ a.xp-avatar-ring:focus-visible {
         display: flex;
         padding-block: .125rem .375rem;
     }
+
+    // "Your way to an MSP Rating" leads right here (skill_tier/_card_frame.html.twig)
+    > div {
+        scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
+    }
 }
 
 // The number with its words, the tier's badge beside it - under it where both do not fit

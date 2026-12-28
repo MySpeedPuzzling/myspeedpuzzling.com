@@ -26,8 +26,11 @@ const dom = new JSDOM(`<!doctype html><html><body>
         <ul>${[1, 2, 3, 4].map((n) => `<li id="i${n}" data-insights-pairs-target="row" data-list="pairs"${n > 1 ? ' hidden' : ''}></li>`).join('')}</ul>${line('insights-pairs#more', 'data-insights-pairs-list-param="pairs"')}</div>
     <details id="fold" class="show-rest-list" data-controller="show-rest"><summary class="show-rest" data-action="click->show-rest#open"><span>Show 2 more</span></summary><ul data-show-rest-target="rows"><li id="f1"></li><li id="f2"></li></ul></details>
     <section id="table" data-controller="show-rest"><table><tbody><tr id="t1"></tr></tbody><tbody data-show-rest-target="rows"><tr id="t2"></tr></tbody></table>${line('show-rest#open')}</section>
+    <section id="between" data-controller="show-rest"><div id="b1"></div><div id="b2" data-show-rest-target="row" data-shown></div><div id="b3" data-show-rest-target="row"></div>${line('show-rest#open')}</section>
 </body></html>`);
 const { window } = dom;
+// jsdom lays nothing out: a row that this screen shows already has a box
+window.document.querySelector('[data-shown]').getClientRects = () => [{}];
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
@@ -57,6 +60,7 @@ process.stdout.write(JSON.stringify({
     pairs: [pairs(tap('pairs', 1)), pairs(tap('pairs', 1)), pairs('')],
     fold: [tap('fold', 0), $('#fold').open],
     table: [tap('table', 1), $('#table').className],
+    between: [tap('between', 1), $('#between').className],
     fewer: (tap('pairs', 1), pairs('').slice(0, 3)),
 }));
 process.exit(0);

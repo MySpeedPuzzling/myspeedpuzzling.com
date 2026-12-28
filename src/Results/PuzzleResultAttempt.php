@@ -77,6 +77,9 @@ readonly final class PuzzleResultAttempt
         public array $extraPhotos = [],
         // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
         public null|int $keptGoingSeconds = null,
+        // How far behind the best attempt this time is. Null on the best one, on a time that waits for verification and
+        // where $deltaToPrevious says the same number
+        public null|int $behindBest = null,
     ) {
     }
 
@@ -113,7 +116,7 @@ readonly final class PuzzleResultAttempt
         return $playerId === $this->trackedByPlayerId || in_array($playerId, $this->memberPlayerIds, true);
     }
 
-    public function withComparison(bool $isBest, null|int $deltaToPrevious): self
+    public function withComparison(bool $isBest, null|int $deltaToPrevious, null|int $behindBest = null): self
     {
         return new self(
             timeId: $this->timeId,
@@ -145,6 +148,7 @@ readonly final class PuzzleResultAttempt
             timeLimitSeconds: $this->timeLimitSeconds,
             extraPhotos: $this->extraPhotos,
             keptGoingSeconds: $this->keptGoingSeconds,
+            behindBest: $behindBest,
         );
     }
 }

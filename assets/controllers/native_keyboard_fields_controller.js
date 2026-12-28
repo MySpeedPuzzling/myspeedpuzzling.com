@@ -1,5 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
-import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, roomInUse, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { scrollBehavior } from '../reduced_motion.js';
+
+// The page's glide back once its room is no longer needed, at most
+const ROOM_GLIDE_MS = 600;
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -21,7 +25,9 @@ import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, she
  * the caret's line; on a short pushed page Post sat under the floating accessory bar and the page could not be
  * scrolled there (keyboard.md "Composers under the accessory bar"). When the page is too short for that scroll, a
  * spacer of the keyboard's height goes after the page while the keyboard is up. Android's shell already moves a
- * hidden field (KeyboardFocus), and the device walk found its composers fine.
+ * hidden field (KeyboardFocus), and the device walk found its composers fine. A picker near the end of a short page (the add
+ * form's Collection) gets the same spacer, or its list stays under the keyboard (keyboard.md "A picker at the end of a short
+ * page").
  *
  * Also the iOS app only: while the keyboard is up, <html> carries `native-keyboard-up` and the open web modal is as high
  * as what is left above the keyboard (_native-app.scss). iOS never shrinks the layout viewport, so a bottom sheet stayed
@@ -38,6 +44,12 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers = [];
         this.room = null;
+        // Nobody needs the room any more: it goes as soon as the page can do without it
+        this.roomLeaves = false;
+        this.roomTimer = null;
+        // The next page is on its way: nothing glides any more
+        this.pageLeaves = false;
+        this.roomObserver = new MutationObserver(() => this.onPickerChange());
         // The page behind a sheet whose field has the focus: {y: where it stood, seen: where iOS put it}
         this.behind = null;
         // A list that is filled later than the last look (`schedule`): a slow answer left it under the keyboard until the
@@ -46,6 +58,7 @@ export default class extends Controller {
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
+            this.pageLeaves = false;
             if (this.keepValue) this.rememberPageBehind(event.target);
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
@@ -98,10 +111,20 @@ export default class extends Controller {
             if (this.isOpenPickersField(event.target)) event.stopPropagation();
         };
 
+        this.onPageScroll = () => this.trimRoom();
+        // Leaving closes the keyboard. The page's glide back would still run when the next page is put in place, and
+        // that one slid up to its top (measured, iOS 27.2)
+        this.onVisit = () => {
+            this.pageLeaves = true;
+            if (this.roomTimer !== null) window.scrollTo({ top: window.scrollY, left: 0, behavior: 'instant' });
+        };
+
         document.addEventListener('click', this.onClick, true);
+        window.addEventListener('scroll', this.onPageScroll, { passive: true });
         document.addEventListener('focusin', this.onFocusIn);
         document.addEventListener('input', this.onInput);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        document.addEventListener('turbo:visit', this.onVisit);
         document.addEventListener('turbo:submit-end', this.onSubmitEnd);
         document.addEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.addEventListener('resize', this.onResize);
@@ -111,9 +134,11 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('click', this.onClick, true);
+        window.removeEventListener('scroll', this.onPageScroll);
         document.removeEventListener('focusin', this.onFocusIn);
         document.removeEventListener('input', this.onInput);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        document.removeEventListener('turbo:visit', this.onVisit);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
         this.viewport?.removeEventListener('resize', this.onResize);
@@ -156,7 +181,7 @@ export default class extends Controller {
         this.markKeyboard(keyboardUp);
 
         if (!keyboardUp) {
-            this.releaseRoom();
+            this.closeRoom();
             this.putPageBehindBack();
 
             return;
@@ -281,6 +306,10 @@ export default class extends Controller {
     // Room to scroll into: the page ends with a block of the keyboard's height while the keyboard is up (under the
     // keyboard - nobody sees it)
     ensureRoom(height) {
+        this.roomLeaves = false;
+        clearTimeout(this.roomTimer);
+        this.roomTimer = null;
+
         if (this.room && this.room.isConnected) {
             if (parseInt(this.room.style.height, 10) < height) this.room.style.height = `${height}px`;
 
@@ -297,8 +326,75 @@ export default class extends Controller {
     }
 
     releaseRoom() {
+        clearTimeout(this.roomTimer);
+        this.roomTimer = null;
+        this.roomObserver.disconnect();
+        this.roomLeaves = false;
         this.room?.remove();
         this.room = null;
+    }
+
+    // The room goes, the page stays where it is: what holds it there goes with the next scroll up, or with the keyboard
+    leaveRoom() {
+        this.roomLeaves = true;
+        this.trimRoom();
+    }
+
+    trimRoom() {
+        if (!this.room || !this.roomLeaves) return;
+
+        try {
+            const height = parseInt(this.room.style.height, 10);
+            const inUse = roomInUse(window.scrollY, window.innerHeight, document.scrollingElement.scrollHeight, height);
+
+            if (inUse === 0) {
+                this.releaseRoom();
+            } else if (inUse < height) {
+                this.room.style.height = `${inUse}px`;
+            }
+        } catch {
+            this.releaseRoom();
+        }
+    }
+
+    // The keyboard has gone and the room would be seen: the page glides to its own end, never a jump
+    closeRoom() {
+        if (this.roomTimer !== null) return;
+
+        this.leaveRoom();
+        if (!this.room || this.pageLeaves) return;
+
+        this.roomTimer = setTimeout(() => this.releaseRoom(), ROOM_GLIDE_MS);
+        window.scrollTo({ top: window.scrollY - parseInt(this.room.style.height, 10), left: 0, behavior: scrollBehavior() });
+        this.trimRoom();
+    }
+
+    // The iOS app: a page that ends before the picker is where it has to be gets room at its end, for as long as the list
+    // is open. Not in a sheet, that one scrolls itself
+    roomForPicker(wrapper, delta) {
+        try {
+            const overlap = this.overlap();
+            if (!this.keepValue || overlap === 0) return;
+
+            const end = document.scrollingElement.scrollHeight - window.innerHeight;
+            const missing = Math.ceil(window.scrollY + delta - Math.max(0, end));
+            if (missing <= 0) return;
+
+            this.ensureRoom(Math.max(overlap, (this.room ? parseInt(this.room.style.height, 10) : 0) + missing));
+            this.roomPicker = wrapper;
+            this.roomObserver.disconnect();
+            this.roomObserver.observe(wrapper, { attributes: true, attributeFilter: ['class'] });
+        } catch {
+            // The page scrolls as far as it goes, as without the room
+        }
+    }
+
+    onPickerChange() {
+        if (!this.roomPicker.classList.contains('dropdown-active')) {
+            this.leaveRoom();
+        } else if (this.roomLeaves) {
+            this.schedule();
+        }
     }
 
     publishViewport() {
@@ -389,6 +485,7 @@ export default class extends Controller {
                 // The field to the top of what is left: room for the list below it. The page's own scroller (or a
                 // modal's) moves, never the page behind a modal. Older shells still show the sticky web header
                 // (--header-height, 0 with native bar buttons): the field stops below it
+                if (!sheet) this.roomForPicker(wrapper, wrapperRect.top - visibleTop - above);
                 wrapper.style.scrollMarginTop = `calc(var(--header-height, 0px) + ${above}px)`;
                 wrapper.scrollIntoView({ block: 'start', behavior: 'instant' });
                 wrapper.style.scrollMarginTop = '';
@@ -396,7 +493,8 @@ export default class extends Controller {
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
             const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
-            content.style.maxHeight = room >= 120 ? `${Math.min(room, 480)}px` : '';
+            // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line
+            content.style.maxHeight = room >= (this.keepValue ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before
         }

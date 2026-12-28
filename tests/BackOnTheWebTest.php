@@ -220,6 +220,44 @@ final class BackOnTheWebTest extends TestCase
     }
 
     /**
+     * A private filter of a list goes the same way: in the header of Back to that entry, kept for this tab alone - never in an
+     * address, never with a link to the same page. Taken off, it is forgotten
+     */
+    public function testAPrivateFilterIsInTheRequestOfBackOnly(): void
+    {
+        self::assertSame('["-","[{\"collection\":\"none\"}]","-","-",["msp-kept-rows:list"],"/here","/here"]', $this->script(<<<'JS'
+            const { installKeptRows } = await import('./assets/kept_rows.js');
+            const kept = new Map();
+            const forbidden = () => { throw new Error('Kept for longer than this tab'); };
+            Object.assign(win, { addEventListener() {}, sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }, localStorage: { setItem: forbidden } });
+            const session = { history, navigator: { currentVisit: null } };
+            installKeptRows(session, win);
+            const show = (list) => { doc.querySelectorAll = () => list === null ? [] : [{ dataset: { keptRows: list } }]; };
+            const visit = (action, entry) => {
+                history.restorationIdentifier = entry;
+                session.navigator.currentVisit = { action, restorationIdentifier: entry };
+                const headers = {};
+                const request = Object.assign(new Event('turbo:before-fetch-request'), { detail: { fetchOptions: { headers } } });
+                Object.defineProperty(request, 'target', { value: doc.documentElement });
+                doc.dispatchEvent(request);
+                doc.dispatchEvent(Object.assign(new Event('turbo:visit'), { detail: { action } }));
+                doc.dispatchEvent(new Event('turbo:load'));
+                return decodeURIComponent(headers['X-Kept-Rows'] ?? '-');
+            };
+            show(null);
+            visit('advance', 'list');
+            show('{"collection":"none"}');
+            const seen = [visit('advance', 'puzzle')];
+            const keys = [...kept.keys()];
+            show(null);
+            seen.push(visit('restore', 'list'));
+            // The filter was taken off; then the same page by a link
+            seen.push(visit('advance', 'puzzle 2'), visit('restore', 'list'));
+            process.stdout.write(JSON.stringify([...seen, keys, win.location.href, history.location]));
+            JS));
+    }
+
+    /**
      * stay_in_place.js: after a change in a window the page is asked for again with the rows that are shown and stays where it
      * is. A page that came back much shorter goes to the end of its rows, Home to the top, and so does a page with a message
      * that does not float: at the old place nobody would see it. Any other refresh, another request

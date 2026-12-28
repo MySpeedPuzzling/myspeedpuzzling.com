@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetGalleryShareReadiness;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\GalleryResolvedBy;
 use SpeedPuzzling\Web\Value\GallerySource;
 use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
@@ -35,6 +36,7 @@ final class GalleryController extends AbstractController
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
         readonly private GetGalleryShareReadiness $getGalleryShareReadiness,
         readonly private GalleryReportProof $galleryReportProof,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -60,7 +62,7 @@ final class GalleryController extends AbstractController
         }
 
         $requested = SharedResultPhotosPage::fromRequest($request->query->get('page'), PHP_INT_MAX);
-        $photos = $this->getSharedResultPhotos->pageOfGallery($gallery, GalleryResolvedBy::Token, SharedResultPhotosPage::PAGE_SIZE, $requested->offset());
+        $photos = $this->getSharedResultPhotos->pageOfGallery($gallery, GalleryResolvedBy::Token, SharedResultPhotosPage::PAGE_SIZE, $requested->offset(), $this->retrieveLoggedUserProfile->getProfile()?->playerId);
 
         if ($photos->hasAny() === false && $requested->number > 1) {
             return GalleryLinkHeaders::apply($this->redirectToRoute('gallery', ['token' => $gallery->shareToken]));

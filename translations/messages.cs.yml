@@ -425,7 +425,6 @@ live_refresh:
 puzzle_result:
     meta_title: "Výsledky na puzzle %puzzle%"
     close: "Zavřít"
-    team_page: "Stránka týmu"
     best_time: "Nejlepší čas"
     chart:
         fastest: "Nejrychlejší"
@@ -436,6 +435,7 @@ puzzle_result:
     place: "Místo"
     to_place: "%time% na %place%. místo"
     to_fastest: "%time% na nejrychlejší čas"
+    behind_best: "o %time% pomaleji než nejlepší"
     sentence:
         faster_than_first: "<b>O %time% rychleji</b> než poprvé"
         faster_than_median: "<b>O %time% rychleji</b> než medián (%median%)"
@@ -1434,6 +1434,10 @@ competition_referees:
     "as_one": "Zobrazit jako krabici"
     "lent": "Půjčeno: %count%"
     "select": "Vybrat celou krabici %name%"
+  "search":
+    "found_in": "V krabici"
+    "boxes": "Krabice"
+    "show_all": "{2}Zobrazit obě krabice|{3,4}Zobrazit všechny %count% krabice|[0,Inf[Zobrazit všech %count% krabic"
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"
@@ -2131,6 +2135,7 @@ xp:
     estimate:
         line_first: "Sólo složení vynese %xp% XP"
         line_repeat: "Další sólo složení vynese %xp% XP (opakování vynáší %percent% % prvního složení)"
+        repeat: "%xp% XP, opakování"
     leaderboard:
         favorites_only: "Sledovaní"
         player: "Puzzler"
@@ -5135,7 +5140,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Rozsah"
         prediction_personal_title: "Osobní predikce (1+ předchozí složení)"
         prediction_personal_desc: "Když už puzzle máš složené, predikujeme tvůj další čas pomocí <strong>poměrů zlepšení</strong> kombinovaných s <strong>Holtovým tlumeným trendovým vyhlazováním</strong>. S méně předchozími pokusy dominuje poměr zlepšení. S více historií přebírá trendový model."
-        prediction_personal_formula: "ratio_prediction = poslední_čas × poměr_zlepšení(N→N+1, odstup)\n\nKombinace s Holtovým tlumeným trendem (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % poměr zlepšení\n  N = 2-5: kombinace (váha Holt = (N-1)/5)\n  N ≥ 6:   100 % Holtův tlumený trend\n\nMinimum: max(predikce, nejlepší_čas × 0,70)"
+        prediction_personal_formula: "ratio_prediction = poslední_čas × poměr_zlepšení(N→N+1, odstup)\n\nKombinace s Holtovým tlumeným trendem (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % poměr zlepšení\n  N = 2–5: kombinace (váha Holt = (N-1)/5)\n  N ≥ 6:   100 % Holtův tlumený trend\n\nMinimum: max(predikce, nejlepší_čas × 0,70)"
         prediction_personal_dampening: "Kombinace zajišťuje plynulé přechody: s málo daty vedou vzory zlepšování napříč puzzly. Jak roste historie konkrétního puzzle, přebírá trendový model. Pak přijdou úpravy laděné každou noc: zohledňují, jak dávno bylo tvoje poslední složení, jak se od té doby změnilo tvoje tempo, tvoje poslední časy na něm a o kolik se naše dřívější predikce u tebe mýlily."
         prediction_statistical_title: "Predikce prvního pokusu (puzzle, které ještě nemáš složené)"
         prediction_statistical_desc: "Když toto puzzle ještě nemáš složené, vycházíme z tvého tempa a obtížnosti puzzle a pak to zpřesníme tím, co o tobě víme:"
@@ -8107,7 +8112,7 @@ comparison_charts:
             a_you: "Časy: ty vs. %name%"
             b_you: "Časy: %name% vs. ty"
             other: "Časy: %a% vs. %b%"
-        summary: "Každá tečka je jedno puzzle složené oběma: svisle čas (%a%), vodorovně čas (%b%). Pod přerušovanou čarou je rychlejší %a%."
+        summary: "Každá tečka je jedno puzzle složené oběma: svisle čas (%a%), vodorovně čas (%b%). Pod přerušovanou čarou rychlejší: %a%."
         same_time: "Stejný čas"
         axis_y:
             you: "↑ Tvůj čas"
@@ -8436,6 +8441,8 @@ difficulty_ranking:
     methodology_link: "Jak měříme obtížnost puzzle"
     breadcrumb_pieces: "Puzzle %pieces% dílků"
     solo_solves: "%count% sólo složení"
+    usual_time: "obvyklý čas sólo"
+    solved_solo: "počet sólo složení"
     members_scope: "Top %count% z %total% ohodnocených puzzlí, u každého jeho obtížnost."
     members_scope_all: "Všech %total% ohodnocených puzzlí, u každého jeho obtížnost."
     all_pieces: "Všechna puzzle s %pieces% dílky"
@@ -9371,9 +9378,17 @@ player_header:
     tier_title: "Úroveň dovedností pro %pieces% dílků"
     no_tier_yet: "Dovednost: zatím ne"
     no_tier_yet_title: "Zatím málo výsledků s %pieces% dílky pro určení úrovně dovedností"
+    open_picture: "Otevřít profilovou fotku hráče %name%"
     tier_locked_title: "Úrovně dovedností jsou pro členy"
     tier_locked: "Pro členy"
-    tier_among: "Mezi %percent% nejlepších"
+    tier_soon: "Do 15 minut"
+    tier_counting: "%count% z %needed% puzzlí"
+    way_to_tier: "%percent% cesty k úrovni %tier%"
+    tier_card:
+        from: "z %share% dne %date%"
+        same: "stejně jako dne %date%"
+        way_to_rating: "Tvoje cesta k MSP Ratingu"
+        how: "Jak to funguje"
     karma: "Karma"
     more_actions: "Další akce"
     compare: "Přidat do porovnání"
@@ -9385,6 +9400,7 @@ player_progress:
     msp_chip_title: "%rank%. místo v žebříčku MSP Rating (%pieces% dílků)"
     how_it_works: "Jak to funguje"
     showcase:
+        earned: "%earned% z %total%"
         teaser: "Máš získané úspěchy."
         teaser_link: "Staň se členem a uvidíš je."
         reveal_title: "{1}1 nový úspěch k odhalení|[2,4]%count% nové úspěchy k odhalení|[0,Inf[%count% nových úspěchů k odhalení"
@@ -11545,12 +11561,20 @@ karma:
         merge_request: "%count% sloučený duplikát|%count% sloučené duplikáty|%count% sloučených duplikátů"
         decision: "%count% rozhodnutí|%count% rozhodnutí|%count% rozhodnutí"
         direct_edit: "%count% úprava|%count% úpravy|%count% úprav"
+        box_suggestion: "%count% navržená krabice|%count% navržené krabice|%count% navržených krabic"
+        box_decision: "%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích|%count% rozhodnutí o krabicích"
     item:
         time_decision: "Ověření času"
         puzzle_added: "Nové puzzle s EAN kódem"
         change_request: "Tvoje navržená změna byla přijata"
         merge_request: "Tvůj nahlášený duplikát byl sloučen"
         direct_edit: "Úprava puzzle"
+        box_suggestion: "Tvůj návrh, že puzzle jsou v jedné krabici, byl potvrzen"
+        box_decision:
+            box_confirmed: "Potvrzení, že puzzle jsou v jedné krabici"
+            box_edited: "Úprava krabice s několika puzzle"
+            box_split: "Rozdělení krabice na dvě"
+            boxes_separate: "Potvrzení, že puzzle jsou v samostatných krabicích"
         duplicate_puzzle: "Sloučeno do dříve přidaného puzzle"
         decision:
             change_request_approved: "Přijetí navržené změny"
@@ -11600,6 +11624,14 @@ karma:
             edit:
                 what: "Přímá úprava moderátorem"
                 when: "Oprava puzzle bez návrhu."
+                value: "+1"
+            box:
+                what: "Navržená krabice s několika puzzle"
+                when: "Jakmile ji moderátor potvrdí. Počítá se tomu, kdo ji navrhl první. Když se krabice později zruší, přestane se počítat."
+                value: "+1"
+            box_decision:
+                what: "Práce moderátora na krabici"
+                when: "Potvrzení, úprava nebo rozdělení krabice s několika puzzle, nebo rozhodnutí, že puzzle jsou v samostatných krabicích."
                 value: "+1"
             own_proposal:
                 what: "Moderátor rozhoduje o vlastním návrhu"
@@ -13377,12 +13409,18 @@ event_duplicate:
     comes_details: "Podrobnosti, obsah stránky, tým a nastavení registrace i jmen."
     check_again: "Zkontroluj odkaz na registraci, startovné a text k platbě – zkopírují se tak, jak byly."
     add_again: "Přidáš znovu"
-    again_people: "Lidi, puzzle a výsledky."
-    again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
+    again_people: "Lidi, puzzle i to, jak se každé odhalí, a výsledky."
+    again_rest: "Rozhodčí, fotky, plán stolů a odkaz na výsledky na jiném webu."
+    again_league: "Ligu – zařaď do ní znovu i kola kopie."
+    again_collection: "Sbírku puzzlí, která lidé přinesou – zapni ji znovu."
     slides_come: "Snímky scény, ve stejném pořadí a se stejnými značkami \"Ne před startem\"."
     online:
-        comes: "Online časomíra, nastavená jako teď u každého kola."
-        again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, referenční obrázek, losování o ceny a zprávy."
+        comes: "Online časomíra, nastavená jako teď u každého kola, a přepínače scény."
+        door: "Vstup zvolený pro tuto soutěž v online prostoru."
+        lounge_closed: "Salonek zůstane zavřený, protože byl zavřený už před startem."
+        lounge: "Přepínače salonku: jak funguje chat a kdo si smí zapnout mikrofon."
+        again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, odkaz a místa ve vysílání, referenční obrázek, losování o ceny a zprávy."
+        lounge_again: "Salonek bude zase otevřený: zavřel se až po startu. Jestli ho nechceš, zavři ho před startem znovu."
     flash_formats: "Pak znovu zvol, jak se skládá."
     flash_marks: "Znovu nastav i popisky puzzle a puzzle bez krabice."
 puzzle_tags:
@@ -13544,6 +13582,11 @@ insights:
     pill:
         faster: "o %percent% % rychleji · %verdict%"
         slower: "o %percent% % pomaleji · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "o %percent% % rychleji"
+        slower: "o %percent% % pomaleji"
+        level: "0 %"
     none_in_selection: "V tomto výběru nic"
     empty:
         title: "Postřehy začínají od %count% výsledků"
@@ -13654,8 +13697,8 @@ insights:
             slower: "{1}pomaleji · 1 výsledek|[2,4]pomaleji · %count% výsledky|[0,Inf[pomaleji · %count% výsledků"
         form:
             label: "Forma proti loňsku"
-            faster: "rychleji: posledních 6 měsíců proti období před 12-18 měsíci"
-            slower: "pomaleji: posledních 6 měsíců proti období před 12-18 měsíci"
+            faster: "rychleji: posledních 6 měsíců proti období před 12–18 měsíci"
+            slower: "pomaleji: posledních 6 měsíců proti období před 12–18 měsíci"
             needs_year: "Potřebuje rok výsledků"
         consistency:
             label: "Vyrovnanost"
@@ -13707,6 +13750,7 @@ insights:
             usual: "Tvoje obvyklé tempo"
         note: "Měří se tvůj čas proti mediánu sólo času každého puzzle, takže měsíc těžkých puzzle nevypadá jako špatný měsíc."
     skills:
+        row_results: "{1}1 výsledek|[2,4]%count% výsledky|[0,Inf[%count% výsledků"
         question: "Kde jsou mé silné stránky? Kde se můžu zlepšit?"
         title: "Silné a slabší stránky"
         not_sure_yet: "Silné a slabší stránky se ukážou, jakmile budeš mít v tomto výběru 10 výsledků s mediánem puzzle."
@@ -13865,8 +13909,8 @@ insights:
     break:
         "0": "Stejný den"
         "1": "1 den"
-        2-7: "2-7 dní"
-        8-14: "8-14 dní"
+        2-7: "2–7 dní"
+        8-14: "8–14 dní"
         15+: "15+ dní"
     time_of_day:
         morning: "Ráno"
@@ -14715,7 +14759,7 @@ wishlist_availability:
         shipped: "{0}Žádné z nich k tobě neposílají.|{1}1 z nich pošlou k tobě.|[2,Inf[%count% z nich pošlou k tobě."
         see_on_marketplace: "Ukázat na tržišti"
         borrow: "{1}Lidé, které sleduješ, by ti mohli půjčit <strong>1 puzzle</strong> z tohoto seznamu.|[2,4]Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzle</strong> z tohoto seznamu.|[0,Inf[Lidé, které sleduješ, by ti mohli půjčit <strong>%count% puzzlí</strong> z tohoto seznamu."
-        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí"
+        ask_fewest: "Požádat co nejméně lidí o co nejvíc puzzlí."
 listing_request:
     marketplace_hint: "Zaškrtni puzzle od jednoho nebo více prodejců a požádej o všechny najednou."
     bar:
@@ -16480,7 +16524,7 @@ import_guide:
         people: "Řádek 4 uvádí Annu. Přidá se jako host - jen jméno u tvého výsledku - pokud neřekneš, že je to hráčka, kterou znáš. Kód hráče ve tvém souboru se stane tímto hráčem; jména zůstávají hosty, dokud neřekneš, kdo to je."
         puzzles:
             text: "Každé puzzle z tvého souboru vyhledáme v naší databázi. Výsledek se dostane do veřejného žebříčku, proto mezi dvěma puzzle nikdy nevybíráme za tebe."
-            matched: "Řádky 1-4: nalezeno podle názvu, počtu dílků a značky."
+            matched: "Řádky 1–4: nalezeno podle názvu, počtu dílků a značky."
             looks: "Řádek 5 nemá v souboru značku: jedno puzzle odpovídá, ale nic se nepřiřadí, dokud to nepotvrdíš."
             not_in_db: "Řádek 6 je ručně řezané puzzle - to nemáme. Ponecháš si ho jen pro sebe, nebo ho neimportuješ."
         add:
@@ -16854,7 +16898,7 @@ my_data:
         partly_saved: "Nepodařilo se uložit všechno - otevři prosím řádek a zkontroluj ho."
         fields_not_saved: "Výsledek je uložený. Tvoje vlastní pole se uložit nepodařilo - zkus to prosím znovu."
         read_only: "Tento výsledek pochází z výsledků akce, proto ho tady nelze upravit."
-        time_invalid: "Zadej čas jako hodiny, minuty (0-59) a sekundy (0-59)."
+        time_invalid: "Zadej čas jako hodiny, minuty (0–59) a sekundy (0–59)."
         changed_meanwhile: "Mezitím se to změnilo - nic se neuložilo. Tohle je aktuální hodnota."
         collection_unknown: "Vyber jednu ze svých sbírek."
         collection_holds_it: "V této sbírce už tohle puzzle je."
@@ -18123,6 +18167,7 @@ public_standing:
         no_result: "– = v daném kole bez výsledku."
         stages: "Seřazeno podle dosažené fáze - nejvzdálenější první; (n.) = místo v daném kole."
         dropped: "Přeškrtnuté = nepočítá se: sčítají se jen nejlepší kola každého hráče nebo týmu."
+        waiting: "Zatím nezveřejněno: %rounds%"
     organiser:
         not_published: "Nezveřejněno"
         publish: "Zveřejnit"
@@ -26866,6 +26911,7 @@ emails_stop:
 # The columns of a list of results on a computer (docs/features/result-row.md)
 result_row:
     you: "Ty"
+    best: "nejlepší %time%"
     column:
         picture: "Obrázek"
         who: "Kdo"

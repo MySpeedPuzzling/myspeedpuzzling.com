@@ -9,11 +9,13 @@
  *
  * Every card is kept by its own id until the page goes: an answer can only ever bring back the card it names.
  */
+import { whenPageIsReplaced } from './page_replaced.js';
+
 const kept = new Map();
 
 const BOX = '[data-box-puzzles]';
 
-document.addEventListener('turbo:before-render', () => kept.clear());
+whenPageIsReplaced(document, () => kept.clear());
 
 export function takeOff(id, { empties = null, emptyState = null } = {}) {
     const card = document.getElementById(id);

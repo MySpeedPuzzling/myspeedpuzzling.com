@@ -370,6 +370,32 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
         self::assertSame(PuzzleTimes::DEFAULT_LIMIT, $this->limitOf($component));
     }
 
+    public function testThePlaceOfAPairIsAlsoThePartnersOwn(): void
+    {
+        $client = self::createClient();
+        // In the pair of TIME_12, which PLAYER_REGULAR added
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_PRIVATE);
+        $connection = self::getContainer()->get(Connection::class);
+
+        for ($i = 1; $i <= 9; $i++) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type, team, finished_at_precision)
+                SELECT gen_uuid_v7(), :player, puzzle_id, 5000 + :i, tracked_at, finished_at, verified, first_attempt, unboxed, suspicious, puzzlers_count, puzzling_type, CAST(:team AS json), finished_at_precision FROM puzzle_solving_time WHERE id = :id",
+                [
+                    'player' => PlayerFixture::PLAYER_ADMIN,
+                    'i' => $i,
+                    'team' => json_encode(['team_id' => null, 'puzzlers' => [['player_id' => PlayerFixture::PLAYER_ADMIN, 'player_name' => null], ['player_id' => null, 'player_name' => 'Guest ' . $i]]], JSON_THROW_ON_ERROR),
+                    'id' => PuzzleSolvingTimeFixture::TIME_12,
+                ],
+            );
+        }
+
+        $component = $this->mountSoloLeaderboard($client, PuzzleFixture::PUZZLE_1000_01, 1000);
+        $crawler = $component->call('changeResultsCategory', ['category' => 'duo'])->render()->crawler();
+
+        self::assertCount(1, $crawler->filter('[data-testid="puzzle-me"] .rank-share-you .rank-share-bar'));
+    }
+
     public function testOwnRowFarBelowTheTopRowsComesWithItsNeighbours(): void
     {
         // 250 solvers at 5010, 5020 ... 7500 s; the viewer's 6505 s is 151st - two rows either side join it
@@ -792,12 +818,12 @@ final class PuzzleTimesLeaderboardLimitTest extends WebTestCase
     }
 
     /**
-     * How far the next goal is - the first line of the viewer's open times
+     * How far the next goal is - on the closed line of the viewer's times
      *
      * @return list<string>
      */
     private function standing(Crawler $crawler): array
     {
-        return $crawler->filter('[data-testid="my-next-goal"]')->each(static fn (Crawler $goal): string => trim($goal->text()));
+        return $crawler->filter('.my-attempts-fold > summary [data-testid="my-next-goal"]')->each(static fn (Crawler $goal): string => trim($goal->text()));
     }
 }

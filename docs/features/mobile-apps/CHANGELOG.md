@@ -12,10 +12,10 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.0 (being made; out on 28 or 29 December, still with the Santa hat - Jan, 2026-12-28):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
+- **1.4.0 (sent to both stores on 28 December, still with the Santa hat - Jan, 2026-12-28):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
   page slides aside for. The site turns dark only in an app that says it can (a
   bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
-  and no dark flash; compete and Stage are walked in a test build before the review
+  and no dark flash; compete and Stage were walked on both simulated phones before the review
 - **The version after 1.4.0 (1.4.1, or the next free number - Jan, 2026-12-28: no smaller version before 1.4.0):** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
@@ -29,7 +29,7 @@ request moves its item from here to the version's lines below when it merges; a 
   `push_channel_followed`, six languages
 - **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.4.0 - in preparation
+## 1.4.0 - sent 2026-12-28: App Store build 1842, Google Play build 2158 (both in review, released automatically when approved)
 
 1.3.1 was a version for testers only (iPhone build 1755, Android 2012, both from `2b6572d257`, 2026-12-27): everything below
 that merged up to that day was in it. The stores go from 1.3.0 to this one (Jan, 2026-12-27).
@@ -88,6 +88,8 @@ installed version.
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
   (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(Android)* -
   [dark-mode.md](dark-mode.md) "As built on Android"
+- In the dark look the phone's own calendar, "Set date and time" and the menu of a long press can be read: their words were nearly
+  black on dark blue *(Android)* - [dark-mode.md](dark-mode.md) "As built on Android"
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
   desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"

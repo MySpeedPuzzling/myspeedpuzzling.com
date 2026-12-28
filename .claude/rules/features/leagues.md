@@ -167,7 +167,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
   scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: a `<details>` per team, no
   grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **The viewer's rows are tinted by a `<style>` of the
-  page keyed on `data-league-players`** (linked people only, masked rows have no id); "My row" = `times/_my_place.html.twig`.
+  page keyed on `data-league-players`** (linked people only, masked rows have no id); "My row" = `times/_my_place.html.twig`, above every table with
+  their row, the overall one too.
   What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
   Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +

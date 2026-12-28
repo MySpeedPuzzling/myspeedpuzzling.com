@@ -1,7 +1,8 @@
 {#
     Today in the community (CommunityShowcase::today(), docs/features/mobile-apps/guest-home.md, docs/features/homepage.md):
     the last 24 hours' count and the latest solves, the home-screen widget's rules for who is named (GetCommunityPulse:
-    public players nobody blocked, solo, nothing suspicious).
+    public players nobody blocked, solo, nothing suspicious). A row opens the puzzle's card (docs/features/puzzle-card.md "On Home"):
+    the page includes puzzle/_card_waiting_template.html.twig.
     Params: today, modifier (the look: 'app' = the apps' guest Home, renders it only when `today.latest` is not empty;
     'web' = the homepage, keeps its place with a line when nothing is named yet), alltime (optional: [{value, label}],
     the all-time numbers beside today's).
@@ -24,9 +25,12 @@
             </dl>
         {% endif %}
     </div>
+    {#- A signed-in visitor has times of their own: one statement for the three puzzles, none for a guest -#}
+    {%- set viewer_lines = puzzle_card_lines(today.latest|map(solve => solve.puzzleId)) %}
     <div class="community-today-list">
         {% for solve in today.latest %}
-            <a class="community-today-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">
+            {# The whole row is the puzzle: the snapshot, the same for everybody, knows neither the player nor the result by id #}
+            <a class="community-today-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}"{{ puzzle_card(solve.puzzleId, solve.puzzle, solve.pieces, solve.brand, lines: viewer_lines[solve.puzzleId]|default(null)) }}>
                 <img src="{{ solve.image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" loading="lazy" decoding="async">
                 <span class="community-today-text">
                     <span class="community-today-puzzle">{{ solve.puzzle }}</span>

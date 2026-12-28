@@ -78,7 +78,7 @@ const heard = (mic) => mic.isDesired && !mic.isMuted && mic.track.volume > 0;
  * Somebody's page in the hall, on one screen. `answers`: what the server says - changed by a test, read again with
  * signal(); `silent`: no answer of the stage yet
  */
-async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'], silent = false, stageVoices = null }) {
+async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'], silent = false, stageVoices = null, hostsAlwaysHeard = false }) {
     let tell = null;
     const told = [];
     const session = {
@@ -125,7 +125,7 @@ async function listener({ screen, hearTalk = null, live = false, voices = ['h:*'
     const noTimers = { set: () => 1, clear() {} };
     const registry = createRegistry();
     registry.register(createStagePanel({ fetch: fetchStage, timers: noTimers, readerOptions: readerOptions }));
-    registry.register(createLoungeTalkPanel({ storage, fetch: fetchStage, readerOptions: readerOptions }));
+    registry.register(createLoungeTalkPanel({ storage, fetch: fetchStage, readerOptions: readerOptions, hostsAlwaysHeard }));
     const panels = createPanelHost({
         registry,
         element: () => { const mount = element(); mount.setAttribute('data-compete-stage-url', '/stage'); return mount; },
@@ -321,6 +321,21 @@ const scenarios = {
         await page.start();
         await page.signal();
         assert.equal(page.world.reads, 0);
+    },
+
+    async 'the hosts always heard, if decided so: a solver without the switch hears the stage\'s hosts and no guest, with it both'() {
+        for (const [hearTalk, guest] of [[null, false], ['off', false], ['on', true]]) {
+            const page = await listener({ screen: 'running', hearTalk, live: true, stageVoices: [ANNA, VERA], hostsAlwaysHeard: true });
+            await page.start();
+            const [anna, vera, ben] = [microphone(), microphone(), microphone()];
+            page.there([host(ANNA, anna), person(VERA, vera), host(BEN, ben)]);
+            await flush();
+            assert.deepEqual([heard(anna), heard(vera), heard(ben)], [true, guest, false], String(hearTalk));
+            assert.ok(page.world.asked.every((url) => url === '/stage?hear=1'));
+            page.world.live = false;
+            await page.signal();
+            assert.equal(anna.isDesired, false, 'off air');
+        }
     },
 
     async 'a microphone between two answers: a host who joins and speaks at once is not heard by a solver for a moment'() {

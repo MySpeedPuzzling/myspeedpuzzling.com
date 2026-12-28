@@ -125,8 +125,8 @@ logged), `_challenge_table.html.twig`, `_unofficial.html.twig`; the list is `.ti
 - From place 11 "#17 of 23" and "My row" stand above the list - of everybody the ranking counts, whoever the viewer may see.
 - Names have one weight, with a profile here or without: only the colour and the link differ. The flag stands level with the name.
 - Pieces placed stand where the time would, what is missing, the estimate and the PPM are facts, in this order. A list under 560 px says
-  "850 / 1000" (the words stay for screen readers) and leaves out the PPM of an unfinished result: everybody in the round had
-  the same time, so it says the same as the pieces.
+  "850 / 1000" (the words stay for screen readers); the PPM stands there too. Only the lists of online events leave it out until
+  28 February 2027 (`is-not-narrow`).
 - Not here: the organiser's preview of an import, standings, displays, embeds and prints.
 
 ## Participants of an event

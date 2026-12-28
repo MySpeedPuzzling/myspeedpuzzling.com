@@ -48,7 +48,7 @@ final class ResultRowTest extends WebTestCase
         self::assertSame('3', $camera->filter('.result-pill [aria-hidden="true"]:not(.bi)')->text());
 
         self::assertSame($row->filter('.result-row-day.result-row-wide time')->attr('datetime'), $row->filter('.result-row-date.result-row-phone time')->attr('datetime'));
-        self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-spare.result-row-phone')->text());
+        self::assertMatchesRegularExpression('/^[\d.,]+ PPM$/', $row->filter('.result-row-paced .result-row-pace')->text());
     }
 
     public function testEveryCellStandsUnderTheNameOfItsColumn(): void
@@ -116,7 +116,7 @@ final class ResultRowTest extends WebTestCase
         $names = $people->filter('.lb-player')->count();
         self::assertGreaterThanOrEqual(3, $names);
         self::assertSame('+' . ($names - 2), $people->filter('.result-row-more.result-row-phone')->text());
-        self::assertStringContainsString('(4×', $this->rowOf($crawler, $timeId)->filter('.result-row-spare')->text());
+        self::assertStringContainsString('(4×', $this->rowOf($crawler, $timeId)->filter('.result-row-quiet.result-row-phone')->text());
 
         $trio = $this->rowOf($crawler, $trioId)->filter('.ps-members');
         self::assertCount($trio->filter('.lb-player')->count() > 2 ? 1 : 0, $trio->filter('.result-row-more'), 'Two people fit on one line');

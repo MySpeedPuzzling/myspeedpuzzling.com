@@ -274,6 +274,15 @@
         flex-shrink: 100000000;
     }
 
+    // `on_computer`: gives way before all others, and has its line behind ⋯ below that
+    &--computer {
+        flex-shrink: 1000000000000;
+
+        @include media-breakpoint-down(lg) {
+            display: none;
+        }
+    }
+
     // The round button stays beside the button before it, or beside the ⋯ when that follows
     &:last-child {
         flex-direction: row-reverse;
@@ -320,6 +329,12 @@
     .page-head-fold,
     .page-head-room {
         display: contents;
+    }
+
+    .page-head-fold--computer {
+        @include media-breakpoint-down(lg) {
+            display: none;
+        }
     }
 
     .page-head-fold > .page-head-twin {

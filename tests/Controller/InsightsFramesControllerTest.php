@@ -156,6 +156,10 @@ final class InsightsFramesControllerTest extends WebTestCase
         self::assertGreaterThan(0, $shelf->filter('[data-testid="insights-shelf-picks"] li')->count(), 'shelf picks');
         self::assertCount($shelf->filter('[data-testid="insights-shelf-picks"] li')->count(), $shelf->filter('[data-testid="insights-shelf-picks"] [data-testid="estimate-line"]'), '6c\'s estimate line on every pick');
         self::assertCount(0, $shelf->filter('[data-testid="insights-shelf-picks"] a [data-testid="estimate-line"]'), 'the line is no part of a link');
+        // No picture says the level here, so the line does, in words
+        $levels = $shelf->filter('[data-testid="insights-shelf-picks"] .est-line > .est-chip')->each(static fn (Crawler $chip): string => trim($chip->filter('.est-chip__label')->text()));
+        self::assertNotEmpty($levels);
+        self::assertNotContains('', $levels);
         self::assertStringContainsString('Insights Puzzle 4', $shelf->filter('[data-testid="insights-shelf-picks"]')->text());
 
         $top = $this->frame($browser, '/en/insights/top-findings');

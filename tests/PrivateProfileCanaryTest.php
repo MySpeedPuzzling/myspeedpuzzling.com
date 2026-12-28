@@ -1801,6 +1801,29 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The photo in the head opens large: for the friend and herself, for anybody else it is not in the page at all
+     */
+    public function testHerPhotoOpensLargeForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE player SET avatar = 'players/portrait-of-jane-canary.jpg' WHERE id = :owner", ['owner' => self::OWNER]);
+
+        foreach (['a guest' => null, ...self::STRANGERS, 'friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $crawler = $browser->request('GET', '/en/player-profile/' . self::OWNER);
+            self::assertResponseIsSuccessful();
+            $sees = in_array($who, ['friend', 'herself'], true);
+            self::assertCount($sees ? 1 : 0, $crawler->filter('.player-head-avatar a[data-action="photo-viewer#open"]'), $who);
+            self::assertSame($sees, str_contains((string) $browser->getResponse()->getContent(), 'portrait-of-jane-canary'), $who);
+        }
+    }
+
+    /**
      * The friend reads the name on the page; the head of that page follows the player's own
      * setting, so nothing the friend's browser shares, unfurls or "reads later" carries an identity.
      */
@@ -5105,5 +5128,37 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::OWNER, $content, $surface);
             self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $surface);
         }
+    }
+
+    /**
+     * The tier of a private player has a name for those who may see the profile, never a number: no card, for the friend and
+     * for herself neither
+     */
+    public function testAPrivatePlayersSkillTierHasNoCard(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :id, 500, 0.8, 5, 87.64, 'high', 12, " . TestClock::SQL_NOW . ')',
+            ['id' => self::OWNER],
+        );
+        $url = '/en/skill-tier/card/' . self::OWNER;
+
+        foreach ([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, self::FRIEND, self::OWNER] as $viewer) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'player-card']);
+            $card = (string) $browser->getResponse()->getContent();
+            self::assertResponseStatusCodeSame(404, $viewer);
+            self::assertDoesNotMatchRegularExpression('/12\.4|87\.6|Expert|' . self::OWNER_NAME . '/', $card);
+
+            $profile = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            self::assertStringNotContainsString($url, $profile);
+            self::assertStringNotContainsString('Top 12.4%', $profile);
+        }
+
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertStringContainsString('Top 12.4%', $this->get($browser, $url, ['HTTP_TURBO_FRAME' => 'player-card']), 'No canary: a public player has no card.');
     }
 }

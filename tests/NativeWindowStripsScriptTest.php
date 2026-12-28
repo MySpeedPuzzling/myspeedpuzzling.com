@@ -49,6 +49,42 @@ final class NativeWindowStripsScriptTest extends TestCase
         self::assertSame(['raised' => true, 'top' => 'rgb(64, 64, 64)', 'count' => 2, 'after' => 0], $topLayer, 'A list opened over a <dialog>: the boxes have to be shown after it to lie above it');
     }
 
+    /**
+     * The dark look (docs/features/dark-mode.md): the strips were grey above and white below a dark page as soon as a window was
+     * open. The page here has the ground 15 21 38 and its window 41 50 76, and the script reads both.
+     */
+    public function testInTheDarkLookTheStripsHaveThePagesOwnGround(): void
+    {
+        [$dark] = $this->scenarios(['dark']);
+        $page = 'rgb(8, 11, 19)';
+        $window = 'rgb(41, 50, 76)';
+
+        self::assertSame([
+            'nothing' => [$page, $page],
+            'bar' => ['rgb(14, 18, 29)', $page],
+            'window' => [$page, $window],
+            'comingIn' => [$page, 'rgb(24, 30, 48)'],
+            'question' => [$page, $page],
+            'questionInside' => ['rgb(4, 5, 10)', 'rgb(21, 25, 38)'],
+            'windowOverWindow' => [$page, 'rgb(60, 70, 90)'],
+            'seeThrough' => [$page, $page],
+            'card' => [$page, $window],
+            'organisersMenu' => [$page, $window],
+            'scanTray' => [$page, $window],
+            'filters' => [$page, $window],
+            'list' => [$page, $window],
+            'dialog' => [$page, $window],
+            'greyPage' => [self::DIMMED, self::DIMMED],
+            'lightPageDarkWindow' => [self::DIMMED, self::WHITE],
+            'windowOverTheCard' => [$page, $window],
+            'closed' => ['rgb(15, 21, 38)'],
+            'brightestWhileClosing' => 38,
+            'turned' => [[self::DIMMED, self::DIMMED], [$page, $page], [self::DIMMED, self::DIMMED]],
+            'stillRunning' => false,
+            'nothingOpen' => [false, 0],
+        ], $dark);
+    }
+
     public function testNoBoxIsEverLeftBehind(): void
     {
         [$leftovers] = $this->scenarios(['leftovers']);

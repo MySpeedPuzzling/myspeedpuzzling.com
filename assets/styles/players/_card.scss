@@ -141,6 +141,11 @@ $card-large-letters-buttons: 17.9rem;
         min-height: 25rem;
     }
 
+    // A guest has no line "puzzles you've both solved", and few players sell something: a card without a line
+    .native-app .is-sheet &.is-guest {
+        min-height: 22.25rem;
+    }
+
     // The MSP Rating card with its chart
     .native-app .is-sheet .is-rating & {
         min-height: 30rem;
@@ -169,6 +174,100 @@ $card-large-letters-buttons: 17.9rem;
         position: absolute;
         top: 1rem;
         right: 1rem;
+    }
+}
+
+// The cards of the line under a profile's tabs: a title and no face (players/_standing_card_head.html.twig)
+.standing-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .75rem;
+}
+
+.standing-card-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.standing-card-note {
+    margin: .125rem 0 0;
+    color: $text-soft;
+    font-size: .8125rem;
+}
+
+.standing-card-body {
+    margin-bottom: .875rem;
+
+    // The number belongs to the title, and stands on the window's ground
+    .standing-tier {
+        margin-top: -.375rem;
+        // A long tier name goes under the number, with room before the way on
+        margin-bottom: .875rem;
+    }
+
+    .numbers__grid,
+    .numbers__grid > div {
+        padding-inline: 0;
+        background: $raised;
+    }
+
+    // The tier's sign beside it in the narrow window of a computer too
+    .numbers--bare {
+        flex-basis: 10rem;
+        margin-inline: 0;
+    }
+
+    .players-card-tier {
+        font-size: 1rem;
+    }
+}
+
+// "Durchschnittszeit" in letters of 200 % on the narrowest phone
+.standing-card .players-card-line > span {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
+.standing-card .players-card-lines:last-child {
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+// "Meilleure, 18 nov." beside a place of five digits takes two lines, not the air at the card's edge. Only side by side: in
+// lines (large letters) all three numbers end at one edge
+.standing-card .numbers__grid--3 > div:last-child:not(.numbers__own) {
+    @container (min-width: #{$card-large-letters + .01rem}) {
+        padding-right: .5rem;
+    }
+}
+
+// Under "20 puzzles count": one line between the two groups, not two
+.standing-card .players-card-lines + .players-card-lines {
+    margin-top: -.75rem;
+    border-top: 0;
+}
+
+.players-card-waiting--standing {
+    min-height: 21rem;
+
+    .native-app .is-sheet & {
+        min-height: 20rem;
+    }
+
+    .is-rating & {
+        min-height: 29rem;
+
+        @media (max-width: 575.98px) {
+            min-height: 31rem;
+        }
+    }
+
+    .native-app .is-sheet .is-rating & {
+        min-height: 30rem;
     }
 }
 
@@ -247,6 +346,14 @@ $card-large-letters-buttons: 17.9rem;
             }
         }
     }
+}
+
+// Telling two people of one name apart, and what one types to find them
+.players-card-code {
+    color: $text-soft;
+    font-size: .8125rem;
+    font-weight: 400;
+    white-space: nowrap;
 }
 
 .players-card-facts {

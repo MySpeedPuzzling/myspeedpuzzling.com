@@ -71,7 +71,7 @@ final class PhotoWallController extends AbstractController
 
         // The owner's view of their wall is a guest's with the link (GetSharedResultPhotos::ofGallery())
         $requested = SharedResultPhotosPage::fromRequest($request->query->get('page'), PHP_INT_MAX);
-        $preview = $this->getSharedResultPhotos->pageOfGallery($wall, GalleryResolvedBy::Token, SharedResultPhotosPage::PAGE_SIZE, $requested->offset());
+        $preview = $this->getSharedResultPhotos->pageOfGallery($wall, GalleryResolvedBy::Token, SharedResultPhotosPage::PAGE_SIZE, $requested->offset(), $owner->playerId);
 
         if ($preview->hasAny() === false && $requested->number > 1) {
             return $this->redirectToRoute('photo_wall');

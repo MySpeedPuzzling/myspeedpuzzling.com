@@ -138,6 +138,21 @@ final readonly class LoungeDay
         return $this->lounge?->closedAt === null && $now >= $this->opensAt && $now < $this->closesAt();
     }
 
+    /**
+     * Closed by a host before any round of the day had begun: a lounge they did not want at all - closed later, it was the
+     * end of that evening. "Duplicate" takes only the first along (OnlineLounge::copyTo()).
+     */
+    public function wasClosedBeforehand(): bool
+    {
+        $closedAt = $this->lounge?->closedAt;
+
+        return $closedAt !== null && array_all($this->rounds, static function (CompetitionRound $round) use ($closedAt): bool {
+            $startedAt = $round->stopwatchOriginalStartAt();
+
+            return $startedAt === null || $startedAt > $closedAt;
+        });
+    }
+
     public function chat(): OnlineLoungeChat
     {
         return $this->lounge === null ? OnlineLoungeChat::Open : $this->lounge->chat;

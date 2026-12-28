@@ -117,12 +117,10 @@ readonly final class RecapHeroBuilder
     /** Per person in a pair or team, as everywhere on the site; of an unfinished one what was placed within its limit */
     private static function pace(SolvedPuzzleDetail $solve): null|float
     {
-        $ppm = match (true) {
+        return match (true) {
             $solve->piecesPlaced !== null => UnfinishedPace::ppm($solve->piecesPlaced, $solve->placedInSeconds(), self::people($solve)),
             $solve->time !== null && $solve->time > 0 => (new SolvingTime($solve->time))->calculatePpm($solve->piecesCount, self::people($solve)),
             default => null,
         };
-
-        return $ppm === null ? null : round($ppm, 1);
     }
 }

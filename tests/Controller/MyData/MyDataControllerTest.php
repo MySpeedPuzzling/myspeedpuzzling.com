@@ -545,6 +545,9 @@ final class MyDataControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.filter-row .filter-clear'));
         $found = $crawler->filter('[data-testid="nothing-found"]');
         self::assertStringStartsWith('No results · ', trim($crawler->filter('[data-testid="my-data-summary"]')->text()));
+        // How many there are without the search: on a phone too
+        self::assertMatchesRegularExpression('/^\d+ in all$/', $crawler->filter('[data-testid="my-data-in-all"]')->text());
+        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-testid="my-data-in-all"]')->attr('class'));
         self::assertStringContainsString('zzzz', $found->text());
         self::assertSame(
             ['/en/my-data?q=zzzz&sort=time', '/en/my-data?sort=time&type=solo'],

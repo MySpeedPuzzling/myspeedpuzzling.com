@@ -50,6 +50,7 @@
                     my_time: puzzle.time is not null ? my_times[puzzle.puzzleId]|default(null) : null,
                     rank: this.placeOf(puzzle),
                     personal_best: this.personalBest(puzzle),
+                    best: this.bestOf(puzzle, solved_puzzle),
                     prediction_percent: puzzle.players is null and this.predictionSort ? this.latestAttemptPredictionPercent(solved_puzzle) : null,
                     rx: solved_social.rx[puzzle.timeId|lower]|default(null),
                     rc: solved_social.rc[puzzle.timeId|lower]|default(null),

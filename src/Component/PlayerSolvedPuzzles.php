@@ -37,6 +37,7 @@ use SpeedPuzzling\Web\Services\PersonalBests;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\RequestedKeptRows;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
+use SpeedPuzzling\Web\Results\BestTimeOfPuzzle;
 use SpeedPuzzling\Web\Results\OwnFieldFilter\OwnFieldFilterSetup;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterOptions;
 use SpeedPuzzling\Web\Services\OwnFieldFilter\OwnFieldFilterSql;
@@ -149,7 +150,8 @@ final class PlayerSolvedPuzzles
     /**
      * The owner's own collections (the owner alone - a visitor's page never reads, offers or applies them):
      * COLLECTION_MAIN, COLLECTION_NONE ("not in any of my collections") or a custom collection's id (members).
-     * Private, so never in the page's address, unlike the other filters - the same for the own fields below
+     * Private, so never in the page's address, unlike the other filters - the same for the own fields below. Back brings
+     * both again (getKeptRows())
      */
     #[LiveProp(writable: true)]
     public null|string $collection = null;
@@ -322,7 +324,8 @@ final class PlayerSolvedPuzzles
         $this->personalBests = new PersonalBests();
     }
 
-    // Back: as many rows as were shown. Another list (keepTheShownRowsOfTheSameList()) starts from its top
+    // Back: as many rows as were shown and the private filters - populate() checks them like those of a tap. Another list
+    // (keepTheShownRowsOfTheSameList()) starts from its top
     #[PostMount(priority: 30)]
     public function openAsItWasLeft(): void
     {
@@ -331,15 +334,21 @@ final class PlayerSolvedPuzzles
         if ($kept !== null) {
             $this->pagedList = $kept->list;
             $this->limit = max(self::PAGE_SIZE, $kept->rows);
+            $this->collection = $kept->collection;
+            $this->own = $kept->ownFields;
         }
     }
 
     /**
-     * What Back asks for again, null while nothing more was shown (assets/kept_rows.js)
+     * What Back asks for again, null while nothing more was shown and no private filter is on (assets/kept_rows.js)
      */
     public function getKeptRows(): null|string
     {
-        return $this->limit > self::PAGE_SIZE ? new KeptRows($this->pagedList, $this->limit)->attribute('results') : null;
+        if ($this->limit === self::PAGE_SIZE && $this->collection === null && $this->own === []) {
+            return null;
+        }
+
+        return new KeptRows($this->pagedList, $this->limit, collection: $this->collection, ownFields: $this->own)->attribute('results');
     }
 
     /**
@@ -693,6 +702,32 @@ final class PlayerSolvedPuzzles
         $place = $shown->players === null && $shown->suspicious === false ? $this->ranking[$shown->puzzleId] ?? null : null;
 
         return $place !== null && $place->time === $shown->time ? $place : null;
+    }
+
+    /**
+     * What the row leaves out when it shows another attempt than the best one - newest first shows the last: a place and a time
+     * the list can be sorted by. Null when the row shows the best itself, or when there is no counted time.
+     *
+     * @param array<SolvedPuzzle> $attempts
+     */
+    public function bestOf(SolvedPuzzle $shown, array $attempts): null|BestTimeOfPuzzle
+    {
+        $place = $shown->players === null ? $this->ranking[$shown->puzzleId] ?? null : null;
+        $seconds = $place?->time;
+
+        if ($seconds === null) {
+            foreach ($attempts as $attempt) {
+                if ($attempt->time !== null && $attempt->suspicious === false) {
+                    $seconds = min($seconds ?? $attempt->time, $attempt->time);
+                }
+            }
+        }
+
+        if ($seconds === null || ($shown->time === $seconds && $shown->suspicious === false)) {
+            return null;
+        }
+
+        return new BestTimeOfPuzzle($seconds, $place);
     }
 
     /**

@@ -4,6 +4,21 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
+
+- [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
+  spread over name and brand are looked for in the puzzle's own fields only. The brand filter beside the box's name works.
+
+## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
+
+- [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -
+  `decimals: 1` goes from `round_results/_official_row.html.twig` and `round_results/_player_times.html.twig`, then the
+  parameter from `_unfinished_result_ppm.html.twig`
+- [ ] After 28 February 2027: a narrow list of an online event's round shows the PPM of an unfinished result too, also of somebody who
+  kept going - `is-not-narrow` goes from the same two templates and its rule from `assets/styles/_times.scss`
+- [ ] After 28 February 2027: the standings of an online event name the rounds not published yet on a phone too - `names_waiting`
+  goes from `standing/_public_table.html.twig` with `isOnline` of `PublicStandingHead` and `PublicStandingTableView`
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the
@@ -62,6 +77,9 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] The wishlist: how many puzzles are on the marketplace and ship to me, a number "(62)" beside the filter, is gone - look whether the pills or the sheet should have it
 
 ## Design rollout, device walks (`docs/design-system/progress.md`, 2026-12-24)
+- [ ] A hasty flick on a sheet in the Android app (`docs/features/mobile-apps/polish.md`, 2026-12-28), on a page at its very top, on a real phone (the
+      emulator is done): some flicks without any rest on the handle of a player's card and a result close it, no half circle under the bar. Closed by its
+      handle, beside, by Back: a pull on the page refreshes again
 - [ ] The small header of a player's pages (`docs/features/player-header.md`, 2026-12-27) on a real iPhone and Android phone, in the browser and in the apps:
       scroll Results and Library slowly and fast, the row stays without a jump or a line above it; phone on its side: it scrolls away; Android app: open a
       whole page from the list, Back - the same place, the bar and the row in the same grey
@@ -84,6 +102,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
 - [ ] "Position your photo" in both apps (Settings, Edit profile): drag with a finger (neither the window nor the page moves along), pinch, turn the phone while the window is open (the chosen part of the photo stays), once with the phone's larger text - Save photo stays in view
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
+- [ ] The windows' step 2, both apps: words typed in another form window than Edit profile's are lost without a question when a name or a link in it leads
+  away, and when it is closed. Then every form window asks before typed words go, and never after a save
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
 - [ ] The QR code window on a real iPhone and Android, of a puzzle and of a profile: Save, Share, the code read by another phone's camera - also with the phone on its side (the code is smaller there)
@@ -99,6 +119,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 
 - [ ] After an import of old results the own profile's five are the latest saved, Results (and what others see) starts with the newest solved: two orders on purpose, look at it once with a player who imported a spreadsheet
 - [ ] Both apps: Results, a filter on, open a row, Back - same rows, same place, same filter; the row of tabs from Profile and between the tabs
+- [x] Phones, own list at 360 px: "Bestzeit … · #32 von 34 · Top 94,2 %" (German) and the best time of a relaxed solve take three lines, two would do: PPM should take room only from the first line of labels, applause and the ⋯ only from the last (`_result-row.scss`)
 - [ ] Links to a player's Results open in the browser, not in the apps (`NativeAppLinks::ROUTES`): the six addresses need a line in the Android manifest, so an app release
 - [ ] `RecentActivity::$showLimit` with "Show more" of its rows has no page any more: take it out
 - [ ] The line under the latest results of the profile ends by itself (search and filters after 10 January 2027, the average time after 15 January): then take out `results_have_just_moved()`, `average_time_has_just_moved()` and their words
@@ -119,6 +140,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
+- [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`
+  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
@@ -134,12 +157,16 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   `links-as-before` in `assets/tom_select_cursor_room.js` and its case in `TomSelectCursorRoomScriptTest` go
 - [ ] After 28 February: the hint in a field you choose from gets the grey of the other hints on those pages too: the condition with
   `links-as-before` at `::placeholder` in `_tom-select.scss` goes
+- [ ] After 28 February: a floating message gets its × and closes with a tap on the pages of online events, the Results desk and the participants
+  sheet too: `is-as-before` in `base.html.twig`, `_floating-message.scss` and `toast_controller.js` goes, `online_event_page_or_desk()` with it,
+  and `is-long` in `_floating_message.html.twig`
 - [ ] After 28 February: a tap on a puzzle opens its card on those pages too: the condition in `PuzzleCardTwigExtension`, `links-as-before` in
   `players_card_controller.js` and their cases in `PuzzleCardTwigExtensionTest` and `SheetPullScriptTest` go
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: the pages of online events get the new coming and going of windows and of the player card: `isPageAsBefore()` in
-  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses go
+  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the three harnesses,
+  and the last lines of 'a phone that draws late…' in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
   `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
 - [ ] After 28 February: the photos of an organiser's gallery section open in the viewer on online events' pages too: `in_viewer` of
@@ -186,6 +213,7 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   Solo. `PuzzleTimes::populate()` reads both only after the kind is chosen, so it needs them read once, earlier - not one more statement
 - [ ] The row in a list and the puzzle page should say the same as the puzzle's card (`docs/features/puzzle-card.md`): an own best as
   fast as the prediction or faster says "You set the bar high!" on the card, the row still shows the slower range beside it.
+- [ ] "Your questions and tips" (`puzzle_qa/mine`) leads to the question, no puzzle's card there: only if somebody misses it
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.

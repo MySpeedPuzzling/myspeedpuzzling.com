@@ -12,7 +12,7 @@
         {% if member %}
             <twig:PlayerSkillProfile playerId="{{ player_id }}" />
         {% endif %}
-        <twig:PlayerRatingProfile playerId="{{ player_id }}" :isOwnProfile="own and member" />
+        <twig:PlayerRatingProfile id="way-to-msp-rating" playerId="{{ player_id }}" :isOwnProfile="own and member" />
     </div>
 {% elseif own and out_of_rankings != 'no_cards' %}
     <div class="profile-standing-cards">

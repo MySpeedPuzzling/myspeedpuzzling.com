@@ -57,7 +57,7 @@
     {% else %}
     <span class="hf-row-thumb hf-above">
         <span class="diff-corner-host">
-            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
                 {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
             </a>
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
@@ -86,7 +86,7 @@
     {# One line each (Jan: "tidy and predictable"): the puzzle (ends in "…", the whole name in its title) with the time;
        the pieces, brand and "finished Tue" as icon items; then the pills and facts flowing on one wrapping row #}
     <div class="hf-row-line">
-        <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" title="{{ row.puzzleName }}">{{ row.puzzleName }}</a>
+        <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} title="{{ row.puzzleName }}">{{ row.puzzleName }}</a>
         <span class="hf-row-result">{{ include('home_feed/_time.html.twig', {row: row}) }}</span>
     </div>
     {{ include('home_feed/_meta.html.twig', {

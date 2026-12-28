@@ -24,6 +24,7 @@ enum PuzzleCardLines
     public const string SOLO_WAITING = 'solo_waiting';
     public const string GROUP = 'group';
     public const string GROUP_WAITING = 'group_waiting';
+    private const string PICTURE_SECRET = 'picture_secret';
 
     /**
      * SELECT expression: what kind of a time the row of `$alias` (a puzzle_solving_time the player took part in) is, NULL
@@ -44,6 +45,55 @@ enum PuzzleCardLines
     public static function sqlPictureIsSecret(string $puzzleId): string
     {
         return "{$puzzleId} IN (SELECT hidden.id FROM puzzle hidden WHERE hidden.hide_image_until IS NOT NULL AND hidden.hide_image_until > :now::timestamp)";
+    }
+
+    /**
+     * SELECT expression for a statement that lists puzzles anyway: every kind of time the player bound as `$player` has on the
+     * puzzle `$puzzleId` (a column) and whether its picture is still secret, one short text for ofListed(). Bind :now as
+     * 'Y-m-d H:i:s'. A page that loads its list otherwise asks once for all of it: puzzle_card_lines() in Twig.
+     *
+     * The player's times are read once for the whole statement, so the inner query must not know the row: asked per row, a
+     * popular puzzle's thousand results or all of somebody's pair times would be read again for every puzzle of the list.
+     */
+    public static function sqlListed(string $puzzleId, string $player = ':playerId'): string
+    {
+        $kindOfTime = self::sqlKindOfTime('card_time');
+        $pictureIsSecret = self::sqlPictureIsSecret($puzzleId);
+        $pictureSecret = self::PICTURE_SECRET;
+
+        return <<<SQL
+CONCAT_WS(
+    ',',
+    (
+        SELECT JSONB_OBJECT_AGG(card_times.puzzle_id, card_times.kinds)
+        FROM (
+            SELECT card_time.puzzle_id, STRING_AGG(DISTINCT {$kindOfTime}, ',') AS kinds
+            FROM puzzle_solving_time card_time
+            WHERE card_time.seconds_to_solve IS NOT NULL
+                AND (
+                    card_time.player_id = {$player}
+                    OR (card_time.team IS NOT NULL AND (card_time.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST({$player} AS UUID))))
+                )
+            GROUP BY card_time.puzzle_id
+        ) card_times
+    ) ->> CAST({$puzzleId} AS TEXT),
+    CASE WHEN {$pictureIsSecret} THEN '{$pictureSecret}' END
+)
+SQL;
+    }
+
+    /**
+     * @param null|string $listed what sqlListed() selected
+     *
+     * @return null|self null: no time of theirs on the puzzle
+     */
+    public static function ofListed(null|string $listed): null|self
+    {
+        $kinds = array_fill_keys(array_filter(explode(',', (string) $listed)), true);
+        $pictureIsSecret = isset($kinds[self::PICTURE_SECRET]);
+        unset($kinds[self::PICTURE_SECRET]);
+
+        return $kinds === [] ? null : self::of($kinds, $pictureIsSecret);
     }
 
     /**

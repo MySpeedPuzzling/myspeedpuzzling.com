@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Tests\ComparisonSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleCardShape;
@@ -30,6 +31,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class PuzzleCardControllerTest extends WebTestCase
 {
     use ComparisonSeeding;
+    use HomeFeedSeeding;
     use QueryCountAssertions;
 
     private const string MEMBER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -407,7 +409,11 @@ final class PuzzleCardControllerTest extends WebTestCase
             'profile' => '/en/player-profile/' . $owner,
             'results' => '/en/player-results/' . $owner,
             'recent activity' => '/en/recent-activity',
+            'home' => '/en/hub',
+            // Signed in it is the homepage only with its language (the domain root goes to Home)
+            'homepage' => '/de',
         ];
+        self::seedHomeFeed(self::getContainer(), [self::FREE, self::MEMBER, PlayerFixture::PLAYER_ADMIN]);
         $this->database()->executeStatement(<<<SQL
             UPDATE player SET solved_puzzles_visibility = 'public', unsolved_puzzles_visibility = 'public',
                 wish_list_visibility = 'public', lend_borrow_list_visibility = 'public'
@@ -447,7 +453,7 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::assertSame([], $wrong);
     }
 
-    private static function shape(Crawler $card): string
+    public static function shape(Crawler $card): string
     {
         return match (true) {
             $card->filter('.puzzle-card-box')->count() === 0 => 'none',

@@ -45,6 +45,8 @@
         {{- ('comparison.list.explain_' ~ result.criteria.times.value)|trans }} {{ 'comparison.list.tap_hint'|trans -}}
     </p>
 
+    {# The viewer's own times on the shown puzzles: they need not be in the line-up #}
+    {% set card_lines = puzzle_card_lines(result.page|map(row => row.puzzleId)) %}
     {% if view == 'cards' %}
         {{ include('comparison/_cards.html.twig') }}
     {% elseif view == 'table' %}

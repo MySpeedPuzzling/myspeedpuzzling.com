@@ -347,7 +347,8 @@ page's own window everywhere, and only over something already saved.
 → [windows.md](docs/design-system/windows.md#questions-before-something-is-gone)
 
 **The Message Rule.** What the site says after you did something stands *at the place* when the thing is on the screen; *floats*, short and
-dark, when it left the screen or can be undone; and is *a notice on the page* when it must be read. Never by colour alone.
+dark, when it left the screen or can be undone; and is *a notice on the page* when it must be read. What floats has a × and goes
+with it, with a swipe, and with a tap when it offers nothing to do. Never by colour alone.
 → [notices-and-messages.md](docs/design-system/notices-and-messages.md#messages-after-you-did-something)
 
 **The Loading Rule.** Nothing for the first second, then still grey shapes in the real rows' places, so nothing jumps; after ten seconds, or

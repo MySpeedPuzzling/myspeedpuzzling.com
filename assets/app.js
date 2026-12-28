@@ -76,6 +76,7 @@ import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeRefreshHold } from './native_refresh_hold.js';
 import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -196,6 +197,8 @@ installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
 if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
+    // Nor a flick that closes a card or a sheet (native_refresh_hold.js)
+    installNativeRefreshHold(window);
 }
 
 // A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)

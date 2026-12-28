@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
+use SpeedPuzzling\Web\Query\GetTimesOnListedPuzzles;
+use SpeedPuzzling\Web\Results\TimesOnListedPuzzle;
 use SpeedPuzzling\Web\Services\OnlineEventPages;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PuzzleCardLines;
@@ -30,6 +32,7 @@ final class PuzzleCardTwigExtension extends AbstractExtension
         readonly private OnlineEventPages $onlineEventPages,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
+        readonly private GetTimesOnListedPuzzles $getTimesOnListedPuzzles,
     ) {
     }
 
@@ -40,12 +43,13 @@ final class PuzzleCardTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('puzzle_card', $this->attributes(...), ['is_safe' => ['html']]),
+            new TwigFunction('puzzle_card_lines', $this->linesOfViewer(...)),
         ];
     }
 
     /**
-     * @param null|PuzzleCardLines $lines of the VIEWER's times (UserPuzzleStatuses::$puzzleCardLines, PuzzleCardLines::byPuzzle()), never of
-     *     the list's owner; null without one
+     * @param null|PuzzleCardLines $lines of the VIEWER's times (UserPuzzleStatuses::$puzzleCardLines, PuzzleCardLines::byPuzzle(),
+     *     puzzle_card_lines()), never of the list's owner; null without one
      * @param bool $nobodySolved nobody at all has solved it, the viewer neither
      * @param bool $hasEstimate the list shows the viewer an estimate for it
      */
@@ -91,5 +95,36 @@ final class PuzzleCardTwigExtension extends AbstractExtension
         }
 
         return $printed;
+    }
+
+    /**
+     * `{% set card_lines = puzzle_card_lines(rows|map(row => row.puzzleId)) %}` once for a whole list, then
+     * `lines: card_lines[row.puzzleId] ?? null` for each of its puzzles. Every call is a statement, for a guest and an empty list
+     * none: where the page has the viewer's times already, or its own statement can say them (PuzzleCardLines::sqlListed()), take those.
+     *
+     * @param iterable<null|string> $puzzleIds
+     *
+     * @return array<string, PuzzleCardLines> by puzzle id, of the puzzles the VIEWER has a time on
+     */
+    public function linesOfViewer(iterable $puzzleIds): array
+    {
+        $viewer = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($viewer === null) {
+            return [];
+        }
+
+        $asked = [];
+
+        foreach ($puzzleIds as $puzzleId) {
+            if ($puzzleId !== null) {
+                $asked[$puzzleId] = true;
+            }
+        }
+
+        return array_map(
+            static fn (TimesOnListedPuzzle $times): PuzzleCardLines => $times->cardLines,
+            $this->getTimesOnListedPuzzles->ofPlayer($viewer->playerId, array_map(strval(...), array_keys($asked))),
+        );
     }
 }

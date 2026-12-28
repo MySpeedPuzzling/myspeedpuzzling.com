@@ -107,6 +107,63 @@ SQL;
     }
 
     /**
+     * Which of these puzzles the filters leave, whatever was typed.
+     *
+     * @param list<string> $puzzleIds
+     * @param list<int> $difficultyTiers
+     *
+     * @return list<string>
+     */
+    public function passingAmong(
+        array $puzzleIds,
+        null|string $brandId,
+        PiecesRange $pieces,
+        null|string $tag,
+        array $difficultyTiers = [],
+        null|PuzzleSearchList $list = null,
+        null|string $listPlayerId = null,
+        null|string $artistId = null,
+    ): array {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        [$difficultyJoin, $difficultyCondition, $ratedTiers] = self::difficultyFilter($difficultyTiers);
+        [$listCondition, $listParams] = self::listFilter($list, $listPlayerId);
+        [$tagCondition, $tagParams] = self::tagFilter($tag);
+        [$artistCondition, $artistParams] = self::artistFilter($artistId);
+
+        /** @var list<string> $passing */
+        $passing = $this->database->executeQuery(<<<SQL
+SELECT puzzle.id
+FROM puzzle
+{$difficultyJoin}
+WHERE
+    puzzle.id IN (:puzzleIds)
+    AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp)
+    AND (:brandId::uuid IS NULL OR manufacturer_id = :brandId)
+    AND (:minPieces::int IS NULL OR pieces_count >= :minPieces)
+    AND (:maxPieces::int IS NULL OR pieces_count <= :maxPieces)
+    {$tagCondition}
+    {$artistCondition}
+    {$difficultyCondition}
+    {$listCondition}
+SQL, [
+            'puzzleIds' => $puzzleIds,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            'brandId' => $brandId,
+            'minPieces' => $pieces->minPieces,
+            'maxPieces' => $pieces->maxPieces,
+            ...$tagParams,
+            ...$artistParams,
+            ...($ratedTiers === [] ? [] : ['difficultyTiers' => $ratedTiers]),
+            ...$listParams,
+        ], ['puzzleIds' => ArrayParameterType::STRING, 'difficultyTiers' => ArrayParameterType::INTEGER])->fetchFirstColumn();
+
+        return $passing;
+    }
+
+    /**
      * @param list<int> $difficultyTiers
      *
      * @return list<PuzzleOverview>

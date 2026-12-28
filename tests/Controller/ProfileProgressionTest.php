@@ -46,6 +46,42 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(0, $crawler->filter('.xp-progressbar'));
     }
 
+    /**
+     * On every page with the row: the photo opens large and "Lv 12" leads to the levels, side by side
+     */
+    public function testAPhotoOpensLargeAndTheLevelIsALinkOfItsOwn(): void
+    {
+        $browser = self::createClient();
+        $player = PlayerFixture::PLAYER_WITH_STRIPE;
+        $this->setXp($player, LevelTable::xpForLevel(12) + 1);
+        $this->database()->executeStatement("UPDATE player SET avatar = 'avatars/face.jpg' WHERE id = :id", ['id' => $player]);
+
+        foreach ([PlayerFixture::PLAYER_ADMIN => '/en/how-xp-works?', $player => '/en/my/xp-history?'] as $viewer => $levels) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['/en/player-profile/', '/en/player-results/'] as $url) {
+                $head = $browser->request('GET', $url . $player)->filter('.player-head-avatar');
+                self::assertResponseIsSuccessful();
+                $photo = $head->filter('.xp-avatar-ring > .player-head-picture[data-controller="photo-viewer"] > a[data-action="photo-viewer#open"]');
+                self::assertSame('Open the profile picture of Sarah Williams', $photo->attr('aria-label'));
+                self::assertStringContainsString('avatars/face.jpg', rawurldecode((string) $photo->attr('href')));
+                self::assertCount(1, $photo->filter('.lb-avatar-xl img'));
+
+                $level = $head->filter('.xp-avatar-ring > a.xp-level-tab');
+                self::assertSame('Lv 12', trim($level->text()));
+                self::assertStringStartsWith('Level 12, ', (string) $level->attr('aria-label'));
+                self::assertStringStartsWith($levels, (string) $level->attr('href'));
+                self::assertCount(0, $head->filter('a a, a.xp-avatar-ring'));
+            }
+        }
+
+        // Without a level the photo opens all the same
+        $this->database()->executeStatement('UPDATE player SET experience_system_opted_out = true WHERE id = :id', ['id' => $player]);
+        $head = $browser->request('GET', '/en/player-profile/' . $player)->filter('.player-head-avatar');
+        self::assertCount(1, $head->filter('a[data-action="photo-viewer#open"] .lb-avatar-xl'));
+        self::assertCount(1, $head->filter('a'));
+    }
+
     public function testTheOwnerRingLeadsToTheirXpHistoryAndLevelFiftyIsGold(): void
     {
         $browser = self::createClient();
@@ -100,7 +136,9 @@ final class ProfileProgressionTest extends WebTestCase
         self::assertCount(1, $chip);
         self::assertStringContainsString('MSP Rating', $chip->text());
         self::assertSame('#2', trim($chip->filter('.lb-rank-podium-2')->text()), 'The medal of the ladder');
-        self::assertStringStartsWith('/en/msp-rating?return=', (string) $chip->attr('href'));
+        // The card opens over the page; the same address is a page for a new tab and without JavaScript
+        self::assertSame('/en/msp-rating/card/' . PlayerFixture::PLAYER_WITH_STRIPE, $chip->attr('href'));
+        self::assertSame('/en/msp-rating/card/' . PlayerFixture::PLAYER_WITH_STRIPE . '?standing=1', $chip->attr('data-standing-card'));
         // No lock for a guest, one for a visitor without a membership - beside the place, never alone
         $locks = '.player-header [data-bs-target="#membersExclusiveModal"], [data-testid="player-standing"] [data-bs-target="#membersExclusiveModal"], .profile-body [data-bs-target="#membersExclusiveModal"]';
         self::assertCount(0, $crawler->filter($locks));
@@ -183,6 +221,16 @@ final class ProfileProgressionTest extends WebTestCase
         // 18 since 2026-12-26: without the list
         // 16 since 2026-12-27: the numbers and what the two have in common instead of the chart and the cards of the standing
         self::assertSame(16, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE));
+
+        // One's own without a tier asks how many puzzles count ("6 of 10 puzzles"), with a tier nothing: the only statement of
+        // the line under the tabs
+        $withoutTier = $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN);
+        $this->database()->executeStatement(
+            "INSERT INTO player_skill (id, player_id, pieces_count, skill_score, skill_tier, skill_percentile, confidence, qualifying_puzzles_count, computed_at)
+             VALUES (gen_random_uuid(), :player, 500, 0.8, 5, 87.6, 'high', 12, " . TestClock::SQL_NOW . ")",
+            ['player' => PlayerFixture::PLAYER_ADMIN],
+        );
+        self::assertSame($withoutTier - 1, $this->measure($browser, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_ADMIN));
     }
 
     private function measure(KernelBrowser $browser, null|string $viewer, string $playerId): int

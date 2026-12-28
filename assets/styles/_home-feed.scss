@@ -752,6 +752,7 @@ $hf-chips-fade: 28px;
     display: block;
     font-size: .9375rem;
     line-height: 1.3;
+    text-wrap: pretty;
 }
 
 // A card's meta as icon items (_meta.html.twig): pieces, brand, "finished Tue", a listing's type and condition - no
@@ -1671,8 +1672,8 @@ $hf-chips-fade: 28px;
 
 .hf-settings-actions {
     position: sticky;
-    bottom: 0;
-    padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
+    bottom: var(--page-bar);
+    padding: .75rem 0 calc(var(--page-safe) + .75rem);
     background: $page;
     border-top: 1px solid $line-pale;
 

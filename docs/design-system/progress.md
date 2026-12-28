@@ -72,6 +72,6 @@ is, and marks what this result added. Both places stand as `--from` and `--to` (
 ## Not this part
 
 Bars that compare or measure instead of saying how far something is: what we predict (`insights/estimate/_range_bar`), a rank's
-share (`_rank_share`), the charts of statistics and Insights, the levels of difficulty and skill in their own colours, the country cup. (A puzzle's
+share (`_rank_share`, though coral is about you there too), the charts of statistics and Insights, the levels of difficulty and skill in their own colours, the country cup. (A puzzle's
 traits - Memorability, Predictability - are this bar, in grey: no trait is good or bad.) The
 level ring and the medals keep their colours.

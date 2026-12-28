@@ -1,8 +1,8 @@
-{#- A rank on a puzzle: "#204 of 1391 ▬ top 14.7 %" - plain text after the pills of a
+{#- A rank on a puzzle: "#204 of 1391 · top 14.7 %" - plain text after the pills of a
     profile results row (docs/features/result-badges.md: the facts are text, only attributes are pills).
-    The share drops to a second line whole when the row is narrow, never past its edge. -#}
+    The share drops to a second line whole when the row is narrow, never past its edge. `you`: the viewer's own place -#}
 {%- set share = rank_share(rank, total) -%}
 <span class="result-fact pr-rank-fact" data-testid="rank-chip">
     <span class="pr-chip-rank-place">{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</span>
-    {%- if share %} {{ include('_rank_share.html.twig', {share: share}) }}{% endif -%}
+    {%- if share %} {{ include('_rank_share.html.twig', {share: share, you: you|default(false)}) }}{% endif -%}
 </span>

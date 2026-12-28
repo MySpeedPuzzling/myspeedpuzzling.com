@@ -50,12 +50,14 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // …and somebody else's an overview (the numbers, the events, for a signed-in viewer what the two have in common) instead
         // of the average time and the cards of the standing: a guest + 0, a free viewer + 1, a member - 2. On Results + 1 for a
         // signed-in viewer, their own best times beside the listed ones; 15 / 19 / 16 and 13 / 14 / 13 until then
+        // + 1 since 2026-12-28 for a member's own profile without a skill tier: how many puzzles count toward it, "6 of 10 puzzles"
+        // under the tabs (docs/features/player-header.md) - with a tier, for a free owner and for everybody else + 0
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 10, 9];
         yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 16, 14];
         yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14, 14];
         yield 'regular, member' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 17, 15];
         yield 'with favorites, guest' => [PlayerFixture::PLAYER_WITH_FAVORITES, null, 7, 8];
-        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 17, 14];
+        yield 'member, owner' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18, 14];
         yield 'with favorites, member' => [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE, 14, 14];
         // Masked: the profile row only - no chart, no rating card, no results
         yield 'private, guest' => [PlayerFixture::PLAYER_PRIVATE, null, 1, 1];
@@ -83,6 +85,9 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
      * The statistics end with "How fast" (docs/features/player-statistics.md): the average time and the two cards of the standing for
      * a member (+ 5: the chart's two, the tier's two, the rating's one), the rating card alone for everybody else (+ 1)
      *
+     * A member's sections name puzzles, so one statement more asks for the viewer's own times on them, for the puzzles' cards
+     * (GetTimesOnListedPuzzles). On their own page too: the results loaded there end with the period and know no secret picture
+     *
      * @return iterable<string, array{string, null|string, int}>
      */
     public static function provideStatistics(): iterable
@@ -90,8 +95,8 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         yield 'guest' => [PlayerFixture::PLAYER_REGULAR, null, 10];
         yield 'signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 14];
         yield 'owner without a membership' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 14];
-        yield 'member on another player' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 18];
-        yield 'member, own' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 18];
+        yield 'member on another player' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, 19];
+        yield 'member, own' => [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_STRIPE, 19];
     }
 
     #[DataProvider('provideStatistics')]

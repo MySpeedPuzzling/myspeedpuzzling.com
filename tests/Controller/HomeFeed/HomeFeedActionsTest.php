@@ -150,8 +150,9 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         // the profile, the session's remember-me check, settings, the rows + the rows' applause counts and comment
-        // summaries (one statement each, phase-3-reactions-share.md "Everywhere")
-        $this->assertQueryCountAtMost($browser, 6, 'a group\'s rows');
+        // summaries (one statement each, phase-3-reactions-share.md "Everywhere") + the viewer's own times on the puzzles: the
+        // page has them, this request does not, and without them the puzzle's card would jump (puzzle-card.md "On Home")
+        $this->assertQueryCountAtMost($browser, 7, 'a group\'s rows');
         self::assertCount(1, $rows->filter('turbo-frame#' . $frame->attr('id') . '[target="_top"]'));
         self::assertGreaterThanOrEqual(FeedCard::LAZY_MIN_ROWS, $rows->filter('li.hf-compact')->count());
 

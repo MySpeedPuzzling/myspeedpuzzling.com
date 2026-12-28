@@ -19,6 +19,7 @@
                       as well, for the width of its words
                     Where the words do not fit, the last button keeps only its icon, then the one before it; the first one
                     keeps its words. They stay readable for screen readers
+      on_computer   one more button, only from lg on: its line stays behind ⋯ below that (`d-lg-none` on the <li>)
       beside        one more button, on a phone in the title's own line: the way to the reader's own things ("Manage my offers"). As
                     in `buttons`; its words stay and go on in a second line where the title needs the room
       menu          markup of <li>s with the lines of a list (action_list/_line.html.twig): everything else, behind ⋯
@@ -26,6 +27,8 @@
 #}
 {%- set shown_facts = facts|default([])|filter(fact => fact is not null and fact|trim is not empty) -%}
 {%- set shown_buttons = buttons|default([])|filter(button => button is not empty)|merge([]) -%}
+{%- set usual_count = shown_buttons|length -%}
+{%- set shown_buttons = on_computer|default ? shown_buttons|merge([on_computer|merge({on_computer: true})]) : shown_buttons -%}
 {%- set shown_menu = menu|default('')|trim -%}
 {%- set hidden = title_hidden|default(false) -%}
 {# "Verkaufs-/Tauschanfragen" goes to the next line after its slash, not in the middle of a word, and no line begins with a
@@ -64,6 +67,7 @@
     {% if shown_buttons is not empty or shown_menu is not empty %}
         <div class="page-head-buttons">
             {% for button in shown_buttons %}
+                {% set for_computers = button.on_computer|default(false) %}
                 {% set folds = not loop.first and button.icon|default('') is not empty %}
                 {% if button.html is defined %}
                     {% set markup = button.html %}
@@ -73,7 +77,7 @@
                 {% if folds %}
                     {# The unseen twin has the width of the whole button; the real one stands in the "room" beside it, which is
                        0 wide as soon as the twin had to shrink - then the word goes (a container query, no script, no jump) #}
-                    <span class="page-head-fold{{ loop.last ? ' page-head-fold--last' }}">
+                    <span class="page-head-fold{{ for_computers ? ' page-head-fold--computer' : (loop.index == usual_count ? ' page-head-fold--last') }}">
                         <span class="btn btn-outline-secondary page-head-twin" data-word="{{ button.label }}{{ button.count is defined ? ' ' ~ button.count }}" aria-hidden="true">{{ _self.icon(button.icon) }}</span>
                         <span class="page-head-room">{{ markup }}</span>
                     </span>

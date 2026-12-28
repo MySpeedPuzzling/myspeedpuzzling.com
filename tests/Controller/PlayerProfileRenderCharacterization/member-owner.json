@@ -3,7 +3,7 @@
         "Sarah Williams"
     ],
     "standing": [
-        "No tier yet",
+        "No tier yet 0 of 10 puzzles",
         "#1 ▲ 2 Up 2 places since 7 Oct MSP Rating"
     ],
     "private_alert": [],
@@ -22,16 +22,16 @@
         ],
         "teams": [],
         "rows": [
-            "Puzzle 2 500 pieces500 pcs · Ravensburger 1st try Solved 2× #3 of 4 15 7 Sept 00:33:20 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
-            "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #3 of 4 14.29 8 Oct 00:35:00 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
-            "Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #2 of 4 13.95 11 Sept 00:35:50 Share Edit Delete | corner | actions | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
-            "Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #3 of 4 13.33 15 Sept 00:37:30 Share Edit Delete | corner | actions | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
-            "Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #4 of 4 9.38 6 Oct 00:53:20 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
-            "Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try #2 of 3 14.63 25 Sept 01:08:20 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
-            "Puzzle 7 1000 pieces1000 pcs · Trefl 1st try #2 of 2 12.9 27 Sept 01:17:30 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000007,/en/puzzle/018d0003-0000-0000-0000-000000000007",
-            "Puzzle 13 1500 pieces1500 pcs · Trefl 1st try #1 of 1 12.86 9 Oct 01:56:40 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000013,/en/puzzle/018d0003-0000-0000-0000-000000000013",
-            "Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #3 of 4 12 20 Sept 02:05:00 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012",
-            "Puzzle 14 2000 pieces2000 pcs · Ravensburger 1st try #2 of 2 10.43 13 Sept 03:11:40 Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000014,/en/puzzle/018d0003-0000-0000-0000-000000000014"
+            "Puzzle 2 500 pieces500 pcs · Ravensburger 1st try Solved 2× #3 of 4 15.00 7 Sept 00:33:20 15.00 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000002,/en/puzzle/018d0003-0000-0000-0000-000000000002",
+            "Puzzle 1 500 pieces500 pcs · Ravensburger 1st try #3 of 4 14.29 8 Oct 00:35:00 14.29 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000001,/en/puzzle/018d0003-0000-0000-0000-000000000001",
+            "Intel Test Puzzle A 500 pieces500 pcs · Ravensburger 1st try #2 of 4 13.95 11 Sept 00:35:50 13.95 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0008-0000-0000-0000-000000000001,/en/puzzle/018d0008-0000-0000-0000-000000000001",
+            "Intel Test Puzzle B 500 pieces500 pcs · Ravensburger 1st try #3 of 4 13.33 15 Sept 00:37:30 13.33 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0008-0000-0000-0000-000000000002,/en/puzzle/018d0008-0000-0000-0000-000000000002",
+            "Puzzle 3 500 pieces500 pcs · Ravensburger 1st try #4 of 4 9.38 6 Oct 00:53:20 9.38 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000003,/en/puzzle/018d0003-0000-0000-0000-000000000003",
+            "Puzzle 6 1000 pieces1000 pcs · Ravensburger 1st try #2 of 3 14.63 25 Sept 01:08:20 14.63 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000006,/en/puzzle/018d0003-0000-0000-0000-000000000006",
+            "Puzzle 7 1000 pieces1000 pcs · Trefl 1st try #2 of 2 12.90 27 Sept 01:17:30 12.90 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000007,/en/puzzle/018d0003-0000-0000-0000-000000000007",
+            "Puzzle 13 1500 pieces1500 pcs · Trefl 1st try #1 of 1 12.86 9 Oct 01:56:40 12.86 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000013,/en/puzzle/018d0003-0000-0000-0000-000000000013",
+            "Puzzle 12 1500 pieces1500 pcs · Ravensburger 1st try #3 of 4 12.00 20 Sept 02:05:00 12.00 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000012,/en/puzzle/018d0003-0000-0000-0000-000000000012",
+            "Puzzle 14 2000 pieces2000 pcs · Ravensburger 1st try #2 of 2 10.43 13 Sept 03:11:40 10.43 PPM Share Edit Delete | corner | actions | /en/puzzle/018d0003-0000-0000-0000-000000000014,/en/puzzle/018d0003-0000-0000-0000-000000000014"
         ],
         "empty": [],
         "shown": []

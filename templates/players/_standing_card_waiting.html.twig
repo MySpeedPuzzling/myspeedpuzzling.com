@@ -1,0 +1,13 @@
+{#
+    The two cards of the line under the profile's tabs while they load: the way out works already, the shapes stand where the
+    title, the number and the lines come.
+#}
+<div class="players-card players-card-waiting players-card-waiting--standing">
+    {% set shapes %}
+        <span class="standing-card-head"><span><i class="ls-bar" style="width: 7rem"></i><i class="ls-bar mt-2" style="width: 4.5rem"></i></span></span>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+    {% endset %}
+    {{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
+    {{ include('players/_card_close.html.twig') }}
+</div>

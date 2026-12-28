@@ -34,6 +34,13 @@ month's or Puzzled, never both).
   than 60 characters, and waits while touched. A menu, window or sheet opened after it lies over it: it waits underneath with
   its time standing still and stays 4 s more at least.
   `_toast_stream.html.twig`, or `say()` in a script; never a second one built by a page.
+  - **How it goes:** always with the × at its end (white at 70 %, 44 × 44, 48 in the Android app; Tab reaches it after the action) and
+    with a swipe. Without an action also with a tap anywhere on it. With an action a tap beside it does nothing: it may have
+    missed Undo.
+  - **On a phone** the words come first: where they would get less than about 150 px beside the action, the × stays in their line
+    and the action goes under them (`is-stacked`, measured by `toast_controller.js`).
+  - Closed with the keys, the focus goes back to where it was.
+  - The pages of online events, the Results desk and the participants sheet stay without it until March 2027 (`is-as-before`).
 - *A notice on the page*, when it must be read: money, the account, a page that is not there, anything over 120 characters.
 
 Nothing floats on a page used live during a round (compete, stage, studio, control room, screens, watch):

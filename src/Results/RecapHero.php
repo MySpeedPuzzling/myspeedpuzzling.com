@@ -13,7 +13,7 @@ readonly final class RecapHero
     public function __construct(
         // result_page.say.<say>.headline / .line
         public string $say,
-        // Pieces per minute and person, one decimal; null = no time to count it from
+        // Pieces per minute and person; null = no time to count it from
         public null|float $ppm,
         // Seconds faster than the try before, for the player's own eyes
         public null|int $fasterThanLastTry,

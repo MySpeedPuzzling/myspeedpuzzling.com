@@ -3,6 +3,9 @@
     assets/styles/_floating-message.scss; how long it stays and where it stands: assets/controllers/toast_controller.js.
     From a Turbo Stream include _toast_stream.html.twig, from a script call say() of assets/floating_message.js.
 
+    Always with a × at its end. Without an action it also goes when it is tapped; with one it does not: a tap that misses
+    Undo would throw the Undo away.
+
     Parameters:
     - message
     - type: 'success' (default), 'info', or 'warning' / 'danger' for trouble (read out at once)
@@ -26,4 +29,5 @@
 
         </div>
     {% endif %}
+    <button type="button" class="floating-message-close" aria-label="{{ 'forms.close'|trans }}" data-action="toast#close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 </div>

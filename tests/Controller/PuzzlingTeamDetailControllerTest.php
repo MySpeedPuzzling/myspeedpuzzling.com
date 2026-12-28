@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -77,7 +78,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
 
         self::assertStringContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
         self::assertStringContainsString('Grandma', $crawler->filter('[data-testid="team-members"]')->text());
-        self::assertCount(1, $crawler->selectLink('Add a time'));
+        self::assertCount(1, self::addATime($crawler));
     }
 
     public function testSuspiciousTimeIsListedWithALabelButIsNeverABestTime(): void
@@ -150,7 +151,7 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertStringNotContainsString('Fastest times', $crawler->filter('[data-testid="team-stats"]')->text());
-        self::assertCount(0, $crawler->selectLink('Add a time'), 'Not a member of this pair');
+        self::assertCount(0, self::addATime($crawler), 'Not a member of this pair');
     }
 
     public function testTeamOfABlockedPlayerDoesNotExistForTheBlocker(): void
@@ -261,5 +262,13 @@ final class PuzzlingTeamDetailControllerTest extends WebTestCase
         self::assertIsString($teamId);
 
         return $teamId;
+    }
+
+    /**
+     * The page's own, not the one in the card a puzzle opens (puzzle/_card_waiting_template.html.twig)
+     */
+    private static function addATime(Crawler $page): Crawler
+    {
+        return $page->filterXPath('//a[contains(., "Add a time")][not(ancestor::template)]');
     }
 }

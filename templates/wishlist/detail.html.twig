@@ -43,6 +43,8 @@
         <p class="small">{{ collection.description }}</p>
     {% endif %}
 
+    {% if asks %}{{ include('wishlist/_ask_to_borrow_line.html.twig', {wishlist_availability: wishlist_availability}, with_context = false) }}{% endif %}
+
     {{ include('wishlist/_offers_notice.html.twig') }}
 
     {% if items|length > 3 %}

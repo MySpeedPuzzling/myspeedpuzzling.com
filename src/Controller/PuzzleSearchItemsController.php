@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetPlayerBestSoloTimes;
+use SpeedPuzzling\Web\Query\GetPuzzleBoxes;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -46,6 +48,7 @@ final class PuzzleSearchItemsController extends AbstractController
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
         readonly private TranslatorInterface $translator,
         readonly private PopularPuzzles $popularPuzzles,
+        readonly private GetPuzzleBoxes $getPuzzleBoxes,
     ) {
     }
 
@@ -126,6 +129,7 @@ final class PuzzleSearchItemsController extends AbstractController
         $html = $this->renderView('puzzle/_search_result_items.html.twig', [
             'puzzles' => $puzzles,
             'search' => $criteria->search,
+            'found_in_box' => PuzzleBoxView::byPuzzle($this->getPuzzleBoxes->named((string) $criteria->search, $puzzleIds)),
             'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerProfile?->playerId),
             'my_times' => $myTimes,
             'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),

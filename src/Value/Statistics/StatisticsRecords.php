@@ -23,6 +23,8 @@ readonly final class StatisticsRecords
         public null|string $mostSolvedPuzzleId,
         public null|string $mostSolvedPuzzleName,
         public null|string $mostSolvedPuzzleImage,
+        public int $mostSolvedPieces,
+        public null|string $mostSolvedBrandName,
         public int $mostSolvedCount,
         public int $distinctPuzzles,
         public int $solvedAgain,

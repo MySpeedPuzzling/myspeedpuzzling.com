@@ -8107,7 +8107,7 @@ comparison_charts:
             a_you: "Časy: ty vs. %name%"
             b_you: "Časy: %name% vs. ty"
             other: "Časy: %a% vs. %b%"
-        summary: "Každá tečka je jedno puzzle složené oběma: svisle čas (%a%), vodorovně čas (%b%). Pod přerušovanou čarou je rychlejší %a%."
+        summary: "Každá tečka je jedno puzzle složené oběma: svisle čas (%a%), vodorovně čas (%b%). Pod přerušovanou čarou rychlejší: %a%."
         same_time: "Stejný čas"
         axis_y:
             you: "↑ Tvůj čas"

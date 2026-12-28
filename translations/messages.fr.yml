@@ -849,7 +849,7 @@ loading_place:
   "highlight":
     "a": "Premier mis en avant"
     "b": "Second mis en avant"
-    "charts": "Comparer %a% avec %b%"
+    "charts": "Comparaison : %a% vs %b%"
     "lead": "Plus grande avance : %a% vs %b%"
     "lag": "Plus grand retard : %a% vs %b%"
   "tabs":
@@ -8081,7 +8081,7 @@ comparison_charts:
         percent: "%value% %"
     lead_lag:
         title: "Qui mène, puzzle par puzzle"
-        summary: "Écart de temps par puzzle entre %a% et %b%, trié de la plus grande avance de %a% à la plus grande avance de %b%."
+        summary: "Écart de temps par puzzle, %a% vs %b%, trié de la plus grande avance (%a%) à la plus grande avance (%b%)."
         faster: "%name% plus rapide"
         faster_by: "%name% plus rapide de %time%"
         axis_start: "← %name% plus rapide"
@@ -8099,7 +8099,7 @@ comparison_charts:
             a_you: "Votre temps contre celui de %name%"
             b_you: "Le temps de %name% contre le vôtre"
             other: "Le temps de %a% contre celui de %b%"
-        summary: "Chaque puzzle résolu par les deux est un point : le temps de %a% à la verticale, celui de %b% à l'horizontale. Sous la ligne pointillée : %a% plus rapide."
+        summary: "Chaque puzzle résolu par les deux est un point : le temps à la verticale (%a%), le temps à l'horizontale (%b%). Sous la ligne pointillée, plus rapide : %a%."
         same_time: "Même temps"
         axis_y:
             you: "↑ Votre temps"

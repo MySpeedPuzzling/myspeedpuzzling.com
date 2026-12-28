@@ -8514,7 +8514,7 @@ comparison_charts:
         percent: "%value%%"
     lead_lag:
         title: "Who's ahead, puzzle by puzzle"
-        summary: "Time difference per puzzle between %a% and %b%, sorted from the biggest lead of %a% to the biggest lead of %b%."
+        summary: "Time difference per puzzle, %a% vs %b%, sorted from the biggest lead (%a%) to the biggest lead (%b%)."
         faster: "%name% faster"
         faster_by: "%name% faster by %time%"
         axis_start: "← %name% faster"
@@ -8532,7 +8532,7 @@ comparison_charts:
             a_you: "Your time vs %name%'s"
             b_you: "%name%'s time vs yours"
             other: "%a%'s time vs %b%'s"
-        summary: "Each puzzle both solved as a dot: the time of %a% up, the time of %b% across. Below the dashed line %a% was faster."
+        summary: "Each puzzle both solved as a dot: the time up (%a%), the time across (%b%). Faster below the dashed line: %a%."
         same_time: "Same time"
         axis_y:
             you: "↑ Your time"

@@ -804,7 +804,7 @@ loading_place:
   "highlight":
     "a": "Primer destacado"
     "b": "Segundo destacado"
-    "charts": "Comparar %a% con %b%"
+    "charts": "Comparación: %a% vs. %b%"
     "lead": "Mayor ventaja: %a% vs. %b%"
     "lag": "Mayor desventaja: %a% vs. %b%"
   "tabs":

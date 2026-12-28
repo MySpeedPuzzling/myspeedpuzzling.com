@@ -14,6 +14,9 @@ const TRIGGER_CLICK_WINDOW_MS = 1000;
 // Given to a .modal-title without an id, so the dialog can be aria-labelledby it
 const TITLE_ID = 'dynamic-modal-title';
 
+// No focus trap: the lists of tom-select are drawn outside the dialog
+const OPTIONS = { focus: false };
+
 /**
  * Dynamic Modal Controller
  *
@@ -106,11 +109,7 @@ export default class extends Controller {
     leavingHistoryEntry = false;
 
     connect() {
-        // Disable focus trap to allow interaction with tom-select dropdowns
-        // that render outside the modal dialog
-        this.modal = Modal.getOrCreateInstance(this.element, {
-            focus: false
-        });
+        this.modal = Modal.getOrCreateInstance(this.element, OPTIONS);
 
         // Track when a fetch starts (we want to open modal when content arrives)
         this.frameTarget.addEventListener('turbo:before-fetch-request', this.handleBeforeFetch);
@@ -304,7 +303,7 @@ export default class extends Controller {
         if (this.isOpen()) {
             this.focusDialog();
         } else {
-            this.modal.show();
+            this.show();
         }
     }
 
@@ -538,7 +537,7 @@ export default class extends Controller {
                 this.showLoading();
             } else if (this.isFailed()) {
                 this.frameTarget.innerHTML = '';
-                this.modal.show();
+                this.show();
             } else {
                 this.open();
             }
@@ -600,7 +599,7 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
     };
 
     stopLoading() {
@@ -622,6 +621,12 @@ export default class extends Controller {
 
     isLoading() {
         return this.hasLoadingTarget && !this.loadingTarget.hidden;
+    }
+
+    // Asked for again each time: whatever disposed the instance meanwhile, the window still opens
+    show() {
+        this.modal = Modal.getOrCreateInstance(this.element, OPTIONS);
+        this.modal.show();
     }
 
     open() {
@@ -670,7 +675,7 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
     }
 
     close() {

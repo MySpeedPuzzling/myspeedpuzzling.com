@@ -57,6 +57,12 @@ function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE
         document,
         // Bootstrap's events come from the window, up to the document
         say: (type, target = type.includes('.bs.') ? document.body : document) => target.dispatchEvent(new window.Event(type, { bubbles: true })),
+        // Turbo puts the next page in place
+        replace: () => {
+            const detail = { render() {} };
+            document.dispatchEvent(new window.CustomEvent('turbo:before-render', { detail }));
+            detail.render(document.body, null);
+        },
         frame: () => { const due = frames; frames = []; due.forEach((callback) => callback()); },
         run: (count = 12) => { for (let i = 0; i < count; i++) { it.frame(); } },
         moving: () => frames.length > 0,
@@ -198,7 +204,7 @@ const scenarios = {
             it.dim(.5);
             it.say('show.bs.modal');
             it.frame();
-            type === 'pagehide' ? it.window.dispatchEvent(new it.window.Event(type)) : it.say(type);
+            ({ pagehide: () => it.window.dispatchEvent(new it.window.Event(type)), 'turbo:before-render': it.replace })[type]?.() ?? it.say(type);
             after[type] = [it.strips().length, it.moving()];
         }
 
@@ -325,7 +331,7 @@ const scenarios = {
             return seen;
         };
         const goTo = (body) => {
-            online.say('turbo:before-render');
+            online.replace();
             online.document.body.outerHTML = `<body class="${body}">${EDGE}</body>`;
             online.say('turbo:render');
         };

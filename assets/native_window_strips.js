@@ -12,6 +12,7 @@
  * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
  */
 import { DIM_AS_BEFORE } from './native_window_dim.js';
+import { whenPageIsReplaced } from './page_replaced.js';
 
 export const STRIPS = 'window-strips';
 
@@ -80,7 +81,8 @@ export function installNativeWindowStrips(win = window) {
     EVENTS.forEach((type) => doc.addEventListener(type, strips.wake, true));
     MOTION.forEach((type) => doc.addEventListener(type, strips.moved, true));
     // A copy of the page is made, another page comes, this one goes: never a box left behind
-    ['turbo:before-cache', 'turbo:before-render'].forEach((type) => doc.addEventListener(type, strips.drop));
+    doc.addEventListener('turbo:before-cache', strips.drop);
+    whenPageIsReplaced(doc, strips.drop);
     win.addEventListener('pagehide', strips.drop);
     // The app was away in the middle of it: as the page is now
     doc.addEventListener('visibilitychange', () => (doc.visibilityState === 'visible' ? strips.wake() : strips.pause()));

@@ -302,9 +302,18 @@ const scenarios = {
         await back('n70');
         facts.steps = { without, back: [seen().length, seen().at(-1), seen()[69]] };
 
-        // Another page in between
+        // Turbo corrects the address and the page stays (after a redirect); then another page in between
+        const turboRenders = () => {
+            const detail = { render() {} };
+            document.dispatchEvent(new CustomEvent('turbo:before-render', { detail }));
+
+            return detail.render;
+        };
         await off('n70');
-        document.dispatchEvent(new Event('turbo:before-render'));
+        turboRenders();
+        facts.samePage = await back('n70');
+        await off('n70');
+        turboRenders()(document.body, document.createElement('body'));
         facts.otherPage = await back('n70');
 
         return facts;

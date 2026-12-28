@@ -1,7 +1,7 @@
 // Runs what lets go of a page after Turbo replaced its <body> in jsdom for tests/LeftPageReleaseScriptTest.php: the
 // apps keep one document per tab for the whole session, so anything still holding an element of a page that went
 // holds that whole page (docs/features/mobile-apps/performance.md). Real libraries from the project's node_modules:
-// @hotwired/stimulus, bootstrap 5.2, flatpickr, lightgallery 2.7 with its fullscreen plugin. Every listener added to
+// @hotwired/stimulus, @hotwired/turbo (where a scenario follows a link), bootstrap 5.2, flatpickr, lightgallery 2.7 with its fullscreen plugin. Every listener added to
 // window and document is counted (the leaks were listeners and Bootstrap's instance map). Scenario names on stdin as
 // JSON, one fact object per scenario on stdout.
 //
@@ -17,6 +17,7 @@ const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
 const bootstrapUrl = pathToFileURL(path.join(path.dirname(require.resolve('bootstrap/package.json')), 'dist/js/bootstrap.esm.js')).href;
+const turboUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/turbo/package.json')), 'dist/turbo.es2017-esm.js')).href;
 const lightGalleryDir = path.dirname(require.resolve('lightgallery/package.json'));
 // The build takes these packages' ES modules; node's resolution would hand over CommonJS / UMD bundles
 const esModules = {
@@ -133,15 +134,23 @@ const until = async (done, cap = 5000) => {
     }
 };
 
+// Turbo's own event: whoever wants to act when the page is replaced wraps `render`. A visit that only corrects the
+// address (after a redirect) fires it too and never calls it
+const beforeRender = (render, renderMethod = 'replace') => {
+    const detail = { render, renderMethod };
+    document.dispatchEvent(new CustomEvent('turbo:before-render', { detail }));
+
+    return detail.render;
+};
+
 // A Turbo visit as the document sees it: before-render, the new <body> in place, render, load
 async function visit(html, controllers = '') {
-    document.dispatchEvent(new Event('turbo:before-render'));
     const body = document.createElement('body');
     if (controllers) {
         body.setAttribute('data-controller', controllers);
     }
     body.innerHTML = html;
-    document.body.replaceWith(body);
+    beforeRender((current, next) => current.replaceWith(next))(document.body, body);
     document.dispatchEvent(new Event('turbo:render'));
     await settle(0);
     document.dispatchEvent(new Event('turbo:load'));
@@ -175,6 +184,77 @@ const scenarios = {
         return { before, oldInstance: Modal.getInstance(element) !== null, resizeAfterThreeVisits: count(window, 'resize'), current: Modal.getInstance(document.querySelector('#dynamic-modal-container')) !== null };
     },
 
+    // The real Turbo follows a link to a page that redirects ("my profile"): it draws the page, then corrects the address with
+    // a second visit that leaves the page as it is. A link of that page still opens its window
+    async windowAfterARedirect() {
+        for (const key of Object.getOwnPropertyNames(window)) {
+            if (!(key in globalThis)) {
+                globalThis[key] = window[key];
+            }
+        }
+        for (const key of ['EventTarget', 'DOMException', 'FormData', 'AbortController', 'AbortSignal']) {
+            globalThis[key] = window[key];
+        }
+        for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent']) {
+            globalThis[key] = window[key].bind(window);
+        }
+        window.scrollTo = globalThis.scrollTo = () => {};
+        globalThis.CSS = window.CSS = { supports: () => false, escape: (value) => value };
+        globalThis.IntersectionObserver = window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+
+        const page = (title) => `<!DOCTYPE html><html lang="en"><head><title>${title}</title></head><body><h1>${title}</h1>
+            <a id="mine" href="/en/my-profile">My profile</a><a id="feedback" href="/en/feedback" data-turbo-frame="modal-frame">Send feedback</a>${DYNAMIC_MODAL}</body></html>`;
+        globalThis.fetch = window.fetch = async (request) => {
+            const { pathname } = new URL(String(request.url ?? request), 'https://example.test');
+            const html = pathname === '/en/feedback'
+                ? '<html><body><turbo-frame id="modal-frame"><div data-modal-size=""><h2 class="modal-title">Send feedback</h2></div></turbo-frame></body></html>'
+                : page('Profile');
+            const response = new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            if (pathname === '/en/my-profile') {
+                Object.defineProperties(response, { redirected: { value: true }, url: { value: 'https://example.test/en/player-profile/1' } });
+            }
+
+            return response;
+        };
+        document.body.innerHTML = page('FAQ').replace(/^.*<body>|<\/body>.*$/gs, '');
+        await settle();
+        const errors = [];
+        application.handleError = (error) => errors.push(error.message);
+        window.addEventListener('error', (event) => { errors.push(event.message); event.preventDefault(); });
+        process.on('unhandledRejection', (error) => errors.push(String(error?.message ?? error)));
+
+        const Turbo = await import(turboUrl);
+        Turbo.start();
+        const renders = [];
+        document.addEventListener('turbo:render', () => renders.push(document.querySelector('h1').textContent));
+
+        const shown = () => document.querySelector('#dynamic-modal-container.show .modal-title')?.textContent ?? null;
+        const left = document.querySelector('#dynamic-modal-container');
+        const before = { instance: Modal.getInstance(left) !== null, resize: count(window, 'resize') };
+        document.querySelector('#mine').click();
+        await until(() => renders.length === 2);
+        await settle();
+        const at = window.location.pathname;
+        const instance = Modal.getInstance(document.querySelector('#dynamic-modal-container')) !== null;
+        document.querySelector('#feedback').click();
+        await until(() => shown() !== null || errors.length > 0, 2000);
+
+        return { before, renders, at, instance, leftIsHeld: Modal.getInstance(left) !== null, resize: count(window, 'resize'), window: shown(), errors };
+    },
+
+    // Whatever else disposed the instance of the live page: asked for again when the window opens
+    async windowWithADisposedInstance() {
+        const body = await visit(DYNAMIC_MODAL);
+        const element = body.querySelector('#dynamic-modal-container');
+        Modal.getInstance(element).dispose();
+        const frame = body.querySelector('#modal-frame');
+        frame.innerHTML = '<div data-modal-size=""><h2 class="modal-title">Send feedback</h2></div>';
+        application.getControllerForElementAndIdentifier(element, 'dynamic-modal').open();
+        await until(() => element.classList.contains('show'), 2000);
+
+        return { open: element.classList.contains('show') };
+    },
+
     // An instance Bootstrap's data API made (a dropdown opened by a tap): gone once the page went and the wait passed,
     // kept while the page is the one shown (a morph)
     async bootstrapSweep() {
@@ -182,7 +262,7 @@ const scenarios = {
         const toggle = first.querySelector('#toggle');
         Dropdown.getOrCreateInstance(toggle);
         // A morph: the same <body> stays - nothing is released
-        document.dispatchEvent(new Event('turbo:before-render'));
+        beforeRender(() => {}, 'morph')(document.body, document.body);
         document.dispatchEvent(new Event('turbo:render'));
         runTimers();
         const keptOnMorph = Dropdown.getInstance(toggle) !== null;

@@ -341,6 +341,7 @@ final class CollectionFilterScriptTest extends TestCase
 
         // "Show 50 more" was tapped once: it stays so
         self::assertSame(['without' => [100, 'n101'], 'back' => [100, 'n100', 'n70']], $facts['steps']);
+        self::assertTrue($facts['samePage'], 'Only the address was corrected: the page is still there, and so is its Undo.');
         self::assertFalse($facts['otherPage'], 'Nothing is kept for another page.');
     }
 

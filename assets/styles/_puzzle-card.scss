@@ -348,11 +348,14 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     // Just before the list, the small letters of a narrow phone (_puzzle-page-head.scss): "Chronomètre" is one word. The card's
-    // width on a phone of less than 360 px, which has them already
-    .puzzle-status-toggle-word {
-        @include large-letters(20.4rem) {
-            font-size: .6875rem;
-            letter-spacing: -.01em;
+    // width on a phone of less than 360 px, which has them already. Only on phones: from 768 px a rem is larger, and the card
+    // would count as that narrow at normal letters
+    @media (max-width: 767.98px) {
+        .puzzle-status-toggle-word {
+            @include large-letters(20.4rem) {
+                font-size: .6875rem;
+                letter-spacing: -.01em;
+            }
         }
     }
 

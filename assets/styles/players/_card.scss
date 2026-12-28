@@ -533,6 +533,11 @@ $card-large-letters-buttons: 17.9rem;
                 @include card-button-chevron;
             }
         }
+
+        // With the letters in a browser, as on the puzzle's card. Only here: on a computer a rem is 18 px
+        .players-card-shortcut-icon {
+            font-size: 1.1875rem;
+        }
     }
 }
 
@@ -546,7 +551,7 @@ $card-large-letters-buttons: 17.9rem;
     border-radius: 50%;
     background: $fill;
     color: $ink;
-    font-size: 1.1875rem;
+    font-size: 19px;
     line-height: 1;
 }
 

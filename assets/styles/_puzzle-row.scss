@@ -729,7 +729,7 @@ $puzzle-rows-compact-narrow: 312px;
 
 // Large letters: a row stands on two storeys. On top the picture and whatever ends the row (heart, ⋯, time, day), under them the
 // name and all other words over the full width, none of them cut.
-$puzzle-row-two-storeys: 15rem;
+$puzzle-row-two-storeys: 15.5rem;
 
 // Twice the class: above the rules of each kind of row
 .puzzle-row.puzzle-row {

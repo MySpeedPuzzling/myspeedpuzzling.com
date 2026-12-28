@@ -50,3 +50,61 @@ export function putBack(frame, place) {
         page.defaultView.scrollTo({ top: page.defaultView.scrollY + moved, behavior: 'instant' });
     }
 }
+
+const scrollerOf = (element) => {
+    const { ownerDocument: page } = element;
+
+    for (let box = element.parentElement; box && box !== page.body; box = box.parentElement) {
+        if (box.scrollHeight > box.clientHeight && ['auto', 'scroll'].includes(page.defaultView.getComputedStyle(box).overflowY)) {
+            return box;
+        }
+    }
+
+    return page.scrollingElement;
+};
+
+/**
+ * `change()` makes the page at `place` longer or shorter. The field somebody is in further down must not move under their
+ * finger; with the whole place scrolled off the top, what is in the middle of the screen stays. Else the page changes as
+ * usual. Safari before 27 does not do this at all, Chrome not at the top of the page - so the browser is kept out of it.
+ *
+ * @param {Element} place
+ * @param {() => void} change
+ */
+export function holdStill(place, change) {
+    const { ownerDocument: page } = place;
+    const view = page.defaultView;
+    const isBelow = (element) => Boolean(element) && (place.compareDocumentPosition(element) & 4) !== 0 && !place.contains(element);
+    const { activeElement: focused } = page;
+    let seen = null;
+
+    if (focused?.matches?.('input, textarea, select') && isBelow(focused)) {
+        const { top, bottom } = focused.getBoundingClientRect();
+        seen = bottom > 0 && top < view.innerHeight ? focused : null;
+    }
+
+    if (seen === null && place.getBoundingClientRect().bottom < 0) {
+        const middle = page.elementFromPoint(view.innerWidth / 2, view.innerHeight / 2);
+        seen = isBelow(middle) ? middle : null;
+    }
+
+    if (seen === null) {
+        change();
+
+        return;
+    }
+
+    const scroller = scrollerOf(place);
+    const before = seen.getBoundingClientRect().top;
+    scroller.style.setProperty('overflow-anchor', 'none');
+    change();
+
+    const moved = seen.getBoundingClientRect().top - before;
+
+    // Gone with the change = nothing to hold on to
+    if (Math.abs(moved) >= 1 && seen.isConnected && seen.getClientRects().length > 0) {
+        scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' });
+    }
+
+    view.requestAnimationFrame(() => view.requestAnimationFrame(() => scroller.style.removeProperty('overflow-anchor')));
+}

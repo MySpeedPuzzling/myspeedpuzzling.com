@@ -464,6 +464,14 @@
 .ts-dropdown > .ts-list-failed {
     padding: 0.25rem 0.75rem;
 }
+// The same space over the words on one line and on two
+.ts-wrapper ~ .ts-list-failed {
+    align-items: baseline;
+
+    > span {
+        padding-top: 0.7rem;
+    }
+}
 .ts-wrapper.dropdown-active ~ .ts-list-failed {
     opacity: 0;
 }

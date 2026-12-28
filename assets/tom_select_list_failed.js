@@ -44,7 +44,8 @@ export const hideListFailed = (tomSelect) => {
 };
 
 /**
- * `busy`: asked for again, no answer yet - the line under the field says "Loading", the list has its own sign
+ * `busy`: asked for again, no answer yet - the line under the field says "Loading" and keeps its height, the list has its
+ * own sign
  */
 export const showListFailed = (tomSelect, again, busy = false) => {
     const words = tomSelect?.input.dataset;
@@ -58,9 +59,15 @@ export const showListFailed = (tomSelect, again, busy = false) => {
         return;
     }
 
+    const height = busy ? underTheField(tomSelect)?.offsetHeight ?? 0 : 0;
     hideListFailed(tomSelect);
 
     const underField = line(words, again, busy);
+
+    if (height > 0) {
+        underField.style.minHeight = `${height}px`;
+    }
+
     underField.dataset.testid = 'list-failed';
     underField.setAttribute('role', busy ? 'status' : 'alert');
 

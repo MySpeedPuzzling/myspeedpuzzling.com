@@ -393,6 +393,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   On a phone "Try again" opens no keyboard.
 - **The problem:** a list that failed looked like a brand without the puzzle, so the puzzle was added a second time.
 - **Why in two places:** the open list hides what is under the field, and somebody who has gone on to the time has no list open.
+- **Nothing moves under the finger:** the line keeps its height while it loads, and the field somebody is in further down stays
+  where it is when the line comes or goes, also when the known puzzle takes the place of the typed one and its fields go.
 - **Only the add and the edit form** have the words; the organisers' forms stay as they are for now.
 
 ### A puzzle is found with a dot its name lacks (28 December)

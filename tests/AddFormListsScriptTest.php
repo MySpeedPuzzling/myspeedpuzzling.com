@@ -977,6 +977,32 @@ final class AddFormListsScriptTest extends TestCase
         yield 'a computer: on to Puzzle' => [false, 'puzzle'];
     }
 
+    /**
+     * Nothing typed goes without a word
+     *
+     * @param list<array<string, mixed>> $puzzles
+     * @param array<string, mixed> $filled
+     */
+    #[DataProvider('provideNotChosenAfterAgain')]
+    public function testTryAgainNeverGuesses(array $puzzles, array $filled): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'flower shop'], ['tap' => 'time'], $filled, ['again' => 'field', 'wait' => 1500]], ['touch' => true, 'puzzleAnswers' => [['status' => 500], ['results' => $puzzles]]]);
+
+        self::assertSame(['flower shop', true, 0], [$steps[4]['puzzleValue'], $steps[4]['newPuzzleShown'], $steps[4]['failedLines']]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, array<string, mixed>}>
+     */
+    public static function provideNotChosenAfterAgain(): iterable
+    {
+        $shop = self::puzzle(self::PUZZLE, 'Flower Shop', 500);
+
+        yield 'two of that name' => [[$shop, self::puzzle(self::OTHER_PUZZLE, 'Flower Shop', 1000)], ['wait' => 20]];
+        yield 'other pieces' => [[$shop], ['pieces' => '1000']];
+        yield 'a brand code typed' => [[$shop], ['brandCode' => '12345']];
+    }
+
     public function testComingBackToPuzzleAsksForAFailedListAgain(): void
     {
         $steps = $this->typed([['choose' => 'Rav', 'wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500], ['tap' => 'time'], ['into' => 'puzzle', 'wait' => 400], ['wait' => 1500]], ['puzzleAnswers' => [['status' => 500], ['status' => 500, 'delayMs' => 1000], ['results' => [self::puzzle(self::PUZZLE, 'Flower Shop', 500)], 'delayMs' => 1000]]]);

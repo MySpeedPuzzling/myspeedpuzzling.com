@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import * as bootstrap from 'bootstrap';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
+import { holdStill } from '../keep_place.js';
 import { hideListFailed, showListFailed } from '../tom_select_list_failed.js';
 import { showListHelp } from '../tom_select_list_help.js';
 import { ownIcon, ownIconHtml } from '../own_icon.js';
@@ -917,11 +918,13 @@ export default class extends Controller {
             return;
         }
 
-        if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
-            showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
-        } else {
-            hideListFailed(puzzleTom);
-        }
+        holdStill(puzzleTom.wrapper, () => {
+            if (this._puzzlesFailed && !this.uuidRegex.test(puzzleTom.getValue())) {
+                showListFailed(puzzleTom, () => this._tryPuzzlesAgain(), busy);
+            } else {
+                hideListFailed(puzzleTom);
+            }
+        });
     }
 
     _tryPuzzlesAgain() {
@@ -1012,8 +1015,11 @@ export default class extends Controller {
             const existing = this._onlyPuzzleNamed(typed, data.results);
 
             if (existing !== null && puzzleTom.options[existing]) {
-                puzzleTom.setValue(existing);
-                puzzleTom.removeOption(typed, true);
+                // The fields of the new puzzle go, above the time somebody may be typing
+                holdStill(puzzleTom.wrapper, () => {
+                    puzzleTom.setValue(existing);
+                    puzzleTom.removeOption(typed, true);
+                });
             }
         }
 

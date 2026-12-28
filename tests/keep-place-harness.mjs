@@ -2,7 +2,7 @@
 // {scenario: "ok" | error} as JSON - tests/KeepPlaceScriptTest.php asserts every one is "ok".
 
 import assert from 'node:assert/strict';
-import { placeOf, putBack } from '../assets/keep_place.js';
+import { holdStill, placeOf, putBack } from '../assets/keep_place.js';
 
 // A page that scrolls by `y`; the frame's elements are {id: [top in the page, scrollTop of a box or null]}
 const page = (elements, focused = null) => {
@@ -31,7 +31,59 @@ const page = (elements, focused = null) => {
     return { frame, draw, state, document };
 };
 
+// A window 800 high scrolled to `y`: the picker at `place`, the field or text further down at `seen` (tops in the page)
+const form = ({ place, seen, y = 1000, focused = true, shown = true, belowIt = true }) => {
+    const state = { y, moves: [], anchor: [], frames: [] };
+    const box = (one, height) => ({ top: one.top - state.y, bottom: one.top - state.y + height });
+    const field = { top: seen, isConnected: true, matches: () => focused, getBoundingClientRect: () => box(field, 40), getClientRects: () => (shown ? [1] : []) };
+    const page = {
+        body: {},
+        activeElement: focused ? field : { matches: () => false },
+        elementFromPoint: () => field,
+        scrollingElement: {
+            get scrollTop() { return state.y; },
+            scrollTo(to) { state.y = to.top; state.moves.push(to); },
+            style: { setProperty: (name, value) => state.anchor.push(value), removeProperty: () => state.anchor.push('back') },
+        },
+        defaultView: { innerWidth: 390, innerHeight: 800, requestAnimationFrame: (run) => run() },
+    };
+    const picker = { top: place, ownerDocument: page, parentElement: page.body, contains: () => false, compareDocumentPosition: () => (belowIt ? 4 : 2), getBoundingClientRect: () => box(picker, 50) };
+
+    return { state, picker, moves: (by) => () => { field.top += by; } };
+};
+
 const scenarios = {
+    'the field somebody is in stays when a line comes above it'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1500 });
+        holdStill(picker, moves(44));
+        assert.deepEqual(state.moves, [{ top: 1044, behavior: 'instant' }]);
+        assert.deepEqual(state.anchor, ['none', 'back'], 'the browser does not move the page as well');
+    },
+    'and when much goes above it'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1700 });
+        holdStill(picker, moves(-500));
+        assert.deepEqual(state.moves, [{ top: 500, behavior: 'instant' }]);
+    },
+    'nobody in a field and the place in sight: the page is not touched'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1500, focused: false });
+        holdStill(picker, moves(44));
+        assert.deepEqual([state.moves, state.anchor], [[], []]);
+    },
+    'nobody in a field and the place off the top: what is read stays'() {
+        const { state, picker, moves } = form({ place: 300, seen: 1500, focused: false });
+        holdStill(picker, moves(44));
+        assert.deepEqual(state.moves, [{ top: 1044, behavior: 'instant' }]);
+    },
+    'a field above the place never moves the page'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1100, belowIt: false });
+        holdStill(picker, moves(0));
+        assert.deepEqual(state.moves, []);
+    },
+    'a field that goes with the change is nothing to hold on to'() {
+        const { state, picker, moves } = form({ place: 1200, seen: 1500, shown: false });
+        holdStill(picker, moves(-1500));
+        assert.deepEqual(state.moves, []);
+    },
     'the changed control stays at its place on the screen when the page above it got shorter'() {
         const { frame, draw, state } = page({ tick: [1300] });
         const place = placeOf(frame, 'tick');

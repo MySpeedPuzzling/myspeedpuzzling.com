@@ -1423,6 +1423,10 @@ competition_referees:
     "as_one": "Afficher comme une boîte"
     "lent": "Prêtés : %count%"
     "select": "Sélectionner la boîte entière %name%"
+  "search":
+    "found_in": "Dans la boîte"
+    "boxes": "Boîtes"
+    "show_all": "{2}Afficher les deux boîtes|[0,Inf[Afficher les %count% boîtes"
   "page":
     "native_title": "Boîte"
     "meta_title": "%name% : les puzzles de la boîte"

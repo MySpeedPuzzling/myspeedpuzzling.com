@@ -1434,6 +1434,10 @@ competition_referees:
     "as_one": "Zobrazit jako krabici"
     "lent": "Půjčeno: %count%"
     "select": "Vybrat celou krabici %name%"
+  "search":
+    "found_in": "V krabici"
+    "boxes": "Krabice"
+    "show_all": "{2}Zobrazit obě krabice|{3,4}Zobrazit všechny %count% krabice|[0,Inf[Zobrazit všech %count% krabic"
   "page":
     "native_title": "Krabice"
     "meta_title": "%name%: puzzle v krabici"

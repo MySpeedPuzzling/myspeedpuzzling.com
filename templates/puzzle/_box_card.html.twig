@@ -1,0 +1,42 @@
+{# A box as one card: its name, its puzzles (pictures of a few, the photo of the box for many) and the facts. In a collection
+   (collections/_box_card.html.twig) and above the puzzles a search found (components/PuzzleSearch.html.twig).
+
+   box: PuzzleBoxView, solved_statuses: null|UserPuzzleStatuses (the viewer's own), query: null|string, the typed words to mark in
+   the name, collection: null|{selectable: bool, lent: null|int, how many are lent out (the owner and a team only)} #}
+{% set collection = collection|default(null) %}
+<div class="card card-body p-2 position-relative">
+    {% if collection.selectable|default(false) %}
+        <label class="collection-select-check">
+            <input type="checkbox" class="form-check-input"
+                   aria-label="{{ 'puzzle_box.in_collection.select'|trans({'%name%': box.name}) }}"
+                   data-collection-selection-target="boxCheckbox"
+                   data-action="click->collection-selection#toggleBox">
+        </label>
+    {% endif %}
+    <div class="collection-box-head">
+        <a class="collection-box-title" data-turbo-frame="_top" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
+            {{ own_icon('several', 'line', 'bi') }}
+            <span>{{ highlight(box.name, query|default(null)) }}</span>
+        </a>
+        {% if collection is not null %}
+            <button type="button" class="link-button link-button--quiet collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">
+                <span class="when-closed">{{ 'puzzle_box.in_collection.one_by_one'|trans }}</span>
+                <span class="when-open">{{ 'puzzle_box.in_collection.as_one'|trans }}</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+        {% endif %}
+    </div>
+    {% if box.showsPictures %}
+        {{ include('puzzle/_box_tiles.html.twig', {box: box, puzzle_statuses: solved_statuses, current_id: null, replaces: false, back: {}}, with_context = false) }}
+    {% elseif box.image is not null %}
+        <a class="collection-box-photo" href="{{ path('puzzle_box', {boxId: box.boxId}) }}" style="background-image: url('{{ box.image|thumbnail('puzzle_medium')|e('css') }}')" tabindex="-1" aria-hidden="true"></a>
+    {% elseif solved_statuses is not null %}
+        {{ include('_progress.html.twig', {percent: 100 * box.solvedCount(solved_statuses) / box.count, you: true, class: 'mt-1 mb-2'}, with_context = false) }}
+    {% endif %}
+    <div class="collection-box-facts">
+        <span>{{ 'puzzle_box.count'|trans({'%count%': box.count}) }}</span>
+        {%- if box.piecesEach is not null %} · <span>{{ 'puzzle_box.page.pieces_each'|trans({'%count%': box.piecesEach}) }}</span>{% endif %}
+        {%- if solved_statuses is not null %} · <span>{{ 'puzzle_box.page.progress'|trans({'%solved%': box.solvedCount(solved_statuses), '%count%': box.count}) }}</span>{% endif %}
+        {%- if collection.lent|default(null) is not null %}<span data-box-lent{{ collection.lent == 0 ? ' hidden' }}> · <span class="fw-medium">{{ 'puzzle_box.in_collection.lent'|trans({'%count%': '<span data-box-lent-count>' ~ collection.lent ~ '</span>'})|raw }}</span></span>{% endif %}
+    </div>
+</div>

@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Boxes in the puzzle search (`docs/features/multi-box/README.md` "part 6", 2026-12-28)
+
+- [ ] The name of a box and a brand typed together ("lantern nights ravensburger") find neither the box nor its puzzles: words
+  spread over name and brand are looked for in the puzzle's own fields only. The brand filter beside the box's name works.
+
 ## Result window (`docs/features/puzzle-result-detail.md`, 2026-12-28)
 
 - [ ] After 28 February 2027: an unfinished result's PPM in a round's results gets two decimals like everywhere else -

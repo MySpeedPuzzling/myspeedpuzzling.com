@@ -89,7 +89,8 @@ narrowed computer window gets 18 px, because half of its scrollbar lies over eac
 - **`_puzzle_item.html.twig`** (the list around it is `.row.puzzle-rows`): below `lg` a plain row with a line under it,
   from `lg` two columns of white cards, two side by side equally tall (`.puzzle-rows`, the library too). The picture and the name link the puzzle; in the apps the whole row does. The
   picture's link holds the discs (the apps lift a row's links above the stretched name link - the picture alone would cover them). Under the
-  name the second name and "Matched: …", behind the brand the code the search found it by, under the facts "Used at N
+  name the second name and "Matched: …", behind the brand the code the search found it by, under it the box whose name was found
+  ([multi-box](multi-box/README.md) "part 6"), under the facts "Used at N
   competitions". The loading placeholder has the same boxes.
 
 - **`_puzzle_library_item.html.twig`** (the same `.row.puzzle-rows`): the select checkbox over the picture's top left corner, under

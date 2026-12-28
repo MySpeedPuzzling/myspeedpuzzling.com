@@ -1,7 +1,7 @@
 {#
     The puzzle's card while it loads (players_card_controller.js puts it into the frame): as high as the one that comes, part by
-    part. The name, the facts and the picture are the tapped row's, so they stand there at once; "Open the puzzle" works, "Add a
-    time" is there with the card. The row also says where the viewer's box stands and how high it is (PuzzleCardShape); its
+    part. The name, the facts and the picture are the tapped row's, so they stand there at once; the name and
+    both buttons lead where they do on the card, the script gives them the row's address and the puzzle's id. The row also says where the viewer's box stands and how high it is (PuzzleCardShape); its
     three places here are one line above the numbers, moved or taken away by the script.
 #}
 {%- set viewer = logged_user.profile -%}
@@ -37,7 +37,7 @@
     {{ include('_loading.html.twig', {shapes: shapes}, with_context = false) }}
 
     <div class="players-card-buttons puzzle-card-buttons{{ is_android() ? ' is-android' }}">
-        {% if viewer is not null %}<span class="btn btn-outline-secondary players-card-action" aria-hidden="true">{{ own_icon('plus', 'line') }}{{ 'add_solving'|trans }}</span>{% endif %}
+        {% if viewer is not null %}<a class="btn btn-outline-secondary players-card-action" href="#" data-puzzle-card-add="{{ path('puzzle_add', {puzzleId: '00000000-0000-0000-0000-000000000000'}) }}" rel="nofollow" data-turbo-frame="_top">{{ own_icon('plus', 'line') }}{{ 'add_solving'|trans }}</a>{% endif %}
         <a class="btn btn-primary players-card-action" href="#" data-puzzle-card-page data-turbo-frame="_top">{{ 'home_feed.menu.open_puzzle'|trans }}</a>
     </div>
 </div>

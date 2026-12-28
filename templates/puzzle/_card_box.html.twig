@@ -23,10 +23,13 @@
                 {% elseif lead == 'own_best' %}
                     <span>{% if ranking is not null %}{{ 'puzzle_times.stats.rank'|trans({'%rank%': ranking.rank, '%total%': ranking.totalPlayers}) }} · {% endif %}{{ solved }}</span>
                 {% else %}
-                    {# The names give way, the number stays. A private partner has neither a name nor an id here #}
-                    {% set names = times.partners|map(partner => partner.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(partner.playerName, partner.playerCode)) %}
+                    {# The names give way, the number stays; of a team the first one and how many more. A private partner has neither a
+                       name nor an id here #}
+                    {% set named = lead == 'team_best' ? times.partners|slice(0, 1) : times.partners %}
+                    {% set more = times.unclaimedPartners + times.partners|length - named|length %}
+                    {% set names = named|map(partner => partner.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(partner.playerName, partner.playerCode)) %}
                     <span class="puzzle-card-box-with">
-                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}</span><span class="text-nowrap">{% if times.unclaimedPartners > 0 %}&nbsp;+{{ times.unclaimedPartners }}{% endif %}&nbsp;· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
+                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}</span><span class="text-nowrap">{% if more > 0 %}&nbsp;+{{ more }}{% endif %}&nbsp;· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
                     </span>
                 {% endif %}
             {% elseif lead == 'likely' %}
@@ -52,12 +55,17 @@
             {% if second == 'waiting' %}
                 <span>{{ 'puzzle_detail.summary.times.solo'|trans }} <span class="puzzle-card-box-waiting-time">{{ box.waitingSeconds|puzzlingTime }}</span></span>
                 <span class="puzzle-card-box-state">{{ own_icon('wait') }}{{ 'badge.suspicious'|trans }}</span>
+            {% elseif second == 'community' %}
+                <span>{{ 'insights.estimate.community_time'|trans({'%time%': box.estimate|estimate_time}) }}</span>
             {% elseif second == 'bar_high' %}
                 <span class="puzzle-card-box-high">{{ own_icon('best') }}{{ 'insights.estimate.own_best.bar_high.1'|trans }}</span>
             {% else %}
-                <span>{{ 'recap_prediction.next_try.label'|trans }}</span>
-                {% if second == 'next_try' %}
+                {# Alone: said where the time above is one together #}
+                <span>{{ (lead == 'own_best' ? 'recap_prediction.next_try.label' : (lead == 'waiting' and times.waitingSoloSeconds is not null ? 'insights.estimate.likely' : 'puzzle_card.likely_solo'))|trans }}</span>
+                {% if second == 'likely' %}
                     <span class="range-chip">{{ box.estimate|estimate_range }}</span>
+                {% elseif second == 'too_little_data' %}
+                    <span class="puzzle-card-box-state">{{ 'puzzle_card.too_little_data'|trans }}</span>
                 {% else %}
                     <button type="button" class="puzzle-card-box-lock" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">{{ own_icon('lock') }}{{ 'puzzle_picker.landing.members_title'|trans }}</button>
                 {% endif %}

@@ -26688,6 +26688,8 @@ puzzle_card:
     solved_times: "složeno %count%×"
     no_time_yet: "Složeno %count%×, bez času"
     likely_for_members: "Tvůj pravděpodobný čas, pro členy"
+    likely_solo: "Nejspíš pro tebe sólo"
+    too_little_data: "Zatím málo dat"
     fastest_pair: "Nejrychlejší dvojice"
     fastest_team: "Nejrychlejší tým"
     open_picture: "Otevřít obrázek puzzle %name% v plné velikosti"

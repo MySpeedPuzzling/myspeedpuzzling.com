@@ -82,6 +82,11 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The time that counts leads:** a pair's verified time stands before a faster one of mine that waits for verification, and the
   waiting one stands under it with its words, never hidden.
 - **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
+- **The range of the row stands on the card too, under every time:** the designer's rule, 28 December. The first pictures had "Your best
+  00:55:40" from an unboxed solve and no next try, while the row behind it said 46-53 min: two places that disagree about one person
+  look like a mistake. So a best as a pair or a team has "Likely for you solo" under it and a time that waits "Likely for you". Turned
+  down: nothing under a time the prediction does not rest on, our first version. It was right in itself, but nobody can know that rule.
+- **Both buttons are real while the card loads:** the row knows both addresses, so nobody has to wait for a card to go on.
 - **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
 - **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
   the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.

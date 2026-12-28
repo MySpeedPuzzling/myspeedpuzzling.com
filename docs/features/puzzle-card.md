@@ -41,14 +41,17 @@ the fastest team; without any time the number of solves; nobody at all: a senten
 
 | The viewer has | First line | Second line |
 |---|---|---|
-| a solo time | their best, place, how many times solved | the next try: its range, "the bar is high", or that it is for members |
-| a solo time only without the picture | the same | - |
-| no solo time, one as a pair or a team | that best, with whom | a solo time that waits for verification |
-| only times that wait | the time and that it waits | - |
+| a solo time, also one that is only unboxed | their best, place, how many times solved | "Your next try" and the range; "You set the bar high!" where their best is as fast as the prediction or faster |
+| no solo time, one as a pair or a team | that best, with whom (of a team the first one and how many more) | "Likely for you solo" and the range |
+| the same and a solo time that waits for verification | the same | the solo time that waits: two lines are the most |
+| only times that wait | the time and that it waits | "Likely for you" and the range ("solo" where the time is one together) |
 | no time | the likely time; the usual one of everybody, called so; or that it is for members | - |
 
+- **The range is the one the row shows** (`ResolvePersonalEstimates`), whatever stands above it. The predictions leave unboxed times
+  out, so after an unboxed solve alone it is the one for a puzzle not solved yet.
+- Without a membership the lock stands in the place of the range. Without any pace of their own it is "Typically ≈ 50 min", never
+  called theirs; where nobody can say anything yet, "Not enough data yet", so the box keeps the height the list said.
 - The pair comes before the team, also when the team was faster.
-- The next try needs a time an estimate can rest on: alone, with the picture.
 - Predictions switched off: no estimate, no lock, one line.
 - The puzzle's picture still secret: the same, for everybody. Nobody has a prediction until it is shown, and a lock may only stand
   where a member really gets something.
@@ -82,12 +85,16 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
 Escape that close the viewer never reach the card under it.
 
 **With large letters** the picture and × stand above the name, so the words have the whole width (container query, by the card's own
-width).
+width), and the names of the people go on to a second line. Everywhere else × is level with the first line of the name.
+
+**The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
+a pale grey ground. **No ring after a tap or a click** (`focusOn()`): the focus goes back to what opened the card or the picture, but
+the ring is only for the keyboard.
 
 ## What a list says
 
 `puzzle/_card_waiting.html.twig` has the card's parts at their heights. The tapped row gives it the name, the facts and the picture,
-and says where the viewer's box stands (`PuzzleCardShape`, `data-card-box`): `two` or `one` line above the numbers, one line `under`
+both buttons work from the first moment (the row's address, the puzzle's id), and it says where the viewer's box stands (`PuzzleCardShape`, `data-card-box`): `two` or `one` line above the numbers, one line `under`
 them (what is for members), or `none`. `PuzzleCardShape::expected()` is what the list knows, `of()` the card itself;
 `PuzzleCardBoxTest::testTheListSaysTheShapeOfTheCard()` holds them together in every mix,
 `PuzzleCardControllerTest::testEveryPageSaysTheShapeOfTheCards()` on every page that opens the card. Measured at 320, 340 and 390 px in
@@ -100,9 +107,9 @@ What a list cannot know, where something moves when the card arrives:
 |---|---|---|
 | no own time, the picture still secret, a free player | under | above the numbers |
 | nobody has solved it, a member's estimate from the picture, a list without estimates | none | one line |
-| results of other people: the viewer's only time there is one with somebody, unboxed or waiting | as without a time | one line, or two |
 
-The last one would need the viewer's statuses on those pages: a statement at every refresh of Recent activity.
+A list of somebody else's results asks one statement for all its puzzles, "My time" beside theirs and the shape of the box
+(`GetTimesOnListedPuzzles`, about 1 ms for 100 rows): Recent activity, which refreshes itself every minute, pays nothing more for it.
 
 ## The switches
 

@@ -13,13 +13,13 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
 /**
- * `estimate|estimate_time` → the personal (or a line-up's, docs/features/pair-team-predictions/README.md) estimate's time as shown ("55min", "3h 10min" - EstimateTime's rounding, in
- * the site's compact format); the templates put "≈" in front (docs/features/insights/estimates.md). A bare number of
+ * `estimate|estimate_time` → the personal (or a line-up's, docs/features/pair-team-predictions/README.md) estimate's time as shown ("55 min", "3 h 10 min" - EstimateTime's rounding, with
+ * a space like the ranges beside it); the templates put "≈" in front (docs/features/insights/estimates.md). A bare number of
  * seconds an estimate is made of (Insights "How you do together": what the paces predict) reads the same way, without a
  * window to respect. Its windows go
  * through prediction_window_range like every other window: `estimate.window|prediction_window_range`.
  * `estimate|estimate_range` → what a place with room for one number shows: the likely range in its short form ("53–58 min",
- * "1:50–2:02 h" - PredictionWindowFormatter::compact()), the wider one for a rough line-up, and "≈ 55min" for the typical
+ * "1:50–2:02 h" - PredictionWindowFormatter::compact()), the wider one for a rough line-up, and "≈ 55 min" for the typical
  * time of a size, which has no range (docs/features/insights/prediction-feel.md, decision 15).
  */
 final class PersonalEstimateTwigExtension extends AbstractExtension
@@ -52,6 +52,6 @@ final class PersonalEstimateTwigExtension extends AbstractExtension
     {
         $seconds = is_int($estimate) ? EstimateTime::rounded($estimate) : $estimate->roundedSeconds();
 
-        return $this->timeFormatter->compactTime($seconds);
+        return (string) preg_replace(['/ /', '/(?<=\d)(?=[a-z])/'], "\u{00A0}", $this->timeFormatter->compactTime($seconds));
     }
 }

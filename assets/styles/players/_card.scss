@@ -100,6 +100,11 @@
     }
 }
 
+// Has the focus after a tap or a click (players_card_controller.js)
+.is-tapped:focus-visible {
+    outline: none;
+}
+
 // The card itself
 .players-card {
     position: relative;

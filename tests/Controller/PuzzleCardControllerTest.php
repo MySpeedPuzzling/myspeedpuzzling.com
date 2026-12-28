@@ -165,6 +165,7 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::assertCount(1, $waiting->filter('.puzzle-card-difficulty'));
         self::assertCount($card->filter('.puzzle-status-toggle')->count(), $waiting->filter('.puzzle-status-toggle'));
         self::assertSame(self::texts($card, '.puzzle-card-buttons > *'), self::texts($waiting, '.puzzle-card-buttons > *'));
+        self::assertCount(1, $waiting->filter('a[data-puzzle-card-add*="00000000-0000-0000-0000-000000000000"]'));
         self::assertCount(2, $card->filter('a[data-puzzle-card-page]'));
     }
 
@@ -283,7 +284,7 @@ final class PuzzleCardControllerTest extends WebTestCase
         self::getContainer()->get(PuzzleIntelligenceRecalculator::class)->recalculate();
         TestingLogin::asPlayer($browser, self::MEMBER);
 
-        foreach ([['next_try', 0.75], ['bar_high', 1.1]] as [$secondLine, $ratio]) {
+        foreach ([['likely', 0.75], ['bar_high', 1.1]] as [$secondLine, $ratio]) {
             $this->database()->executeStatement('UPDATE player_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
             $this->database()->executeStatement('UPDATE global_improvement_ratio SET median_ratio = :ratio', ['ratio' => $ratio]);
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
@@ -291,7 +292,7 @@ final class PuzzleCardControllerTest extends WebTestCase
             self::assertSame(['own_best', $secondLine], [$box->attr('data-lead'), $box->attr('data-second-line')]);
             self::assertStringContainsString('has-two-lines', (string) $box->attr('class'));
             self::assertSame('01:40:00', trim($box->filter('.puzzle-card-box-time')->text()));
-            self::assertCount($secondLine === 'next_try' ? 1 : 0, $box->filter('.range-chip'));
+            self::assertCount($secondLine === 'likely' ? 1 : 0, $box->filter('.range-chip'));
         }
 
         // Switched off: one line, nothing predicted
@@ -348,25 +349,29 @@ final class PuzzleCardControllerTest extends WebTestCase
             'no time' => fn (string $puzzle): string => $this->solo(self::FREE, $puzzle, null),
             'secret picture' => fn (string $puzzle): int|string => $this->database()->update('puzzle', ['hide_image_until' => '2099-01-01'], ['id' => $puzzle]),
         ];
+        // The words of the second line: whose time it is about stands there, for the lock as for the range
         $expected = [
-            [['solo'], 'own_best', true],
-            [['solo', 'unboxed', 'pair'], 'own_best', true],
-            [['unboxed'], 'own_best', false],
-            [['unboxed', 'solo waits', 'pair'], 'own_best', false],
-            [['solo waits'], 'waiting', false],
-            [['pair'], 'pair_best', false],
-            [['pair', 'solo waits'], 'pair_best', true],
-            [['pair', 'pair waits'], 'pair_best', false],
-            [['pair waits'], 'waiting', false],
-            [['pair waits', 'solo waits'], 'waiting', false],
-            [['solo', 'secret picture'], 'own_best', false],
-            [['pair', 'solo waits', 'secret picture'], 'pair_best', true],
-            [['no time'], 'for_members', false],
+            [['solo'], 'own_best', 'Your next try'],
+            [['solo', 'unboxed', 'pair'], 'own_best', 'Your next try'],
+            [['unboxed'], 'own_best', 'Your next try'],
+            [['unboxed', 'solo waits', 'pair'], 'own_best', 'Your next try'],
+            [['solo waits'], 'waiting', 'Likely for you'],
+            [['pair'], 'pair_best', 'Likely for you solo'],
+            [['pair', 'solo waits'], 'pair_best', 'Solo 00:01:30'],
+            [['pair', 'pair waits'], 'pair_best', 'Likely for you solo'],
+            [['pair waits'], 'waiting', 'Likely for you solo'],
+            [['pair waits', 'solo waits'], 'waiting', 'Likely for you'],
+            [['solo', 'secret picture'], 'own_best', null],
+            [['pair', 'secret picture'], 'pair_best', null],
+            [['solo waits', 'secret picture'], 'waiting', null],
+            [['pair', 'solo waits', 'secret picture'], 'pair_best', 'Solo 00:01:30'],
+            [['no time'], 'for_members', null],
             // Nobody has solved it: no box
-            [[], null, false],
+            [[], null, null],
         ];
 
-        foreach ($expected as [$results, $lead, $twoLines]) {
+        foreach ($expected as [$results, $lead, $secondLine]) {
+            $twoLines = $secondLine !== null;
             $case = implode(', ', $results) ?: 'nothing';
             $puzzle = $this->puzzle('Case ' . $case);
 
@@ -377,6 +382,7 @@ final class PuzzleCardControllerTest extends WebTestCase
             $box = $this->card($browser, $puzzle)->filter('.puzzle-card-box');
             self::assertSame($lead === null ? [] : [$lead], $box->extract(['data-lead']), $case);
             self::assertSame($twoLines, $box->count() > 0 && str_contains((string) $box->attr('class'), 'has-two-lines'), $case);
+            self::assertSame($twoLines ? [$secondLine] : [], self::texts($box, '.puzzle-card-box-next > span:first-child'), $case);
 
             $statuses = self::getContainer()->get(GetUserPuzzleStatuses::class);
             $statuses->reset();
@@ -438,8 +444,7 @@ final class PuzzleCardControllerTest extends WebTestCase
 
         self::assertSame([], array_keys($rowsOf, 0, true), 'Every page has rows that open a card');
         self::assertCount(count(PuzzleCardShape::cases()), $shapes);
-        // The doc's table: his only time on this one is with others, and somebody else's results know his best alone only
-        self::assertSame(['results /en/puzzle-card/' . PuzzleFixture::PUZZLE_1000_01 => 'under, not one'], $wrong);
+        self::assertSame([], $wrong);
     }
 
     private static function shape(Crawler $card): string

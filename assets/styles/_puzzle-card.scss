@@ -8,6 +8,12 @@ $puzzle-card-line: rgba($primary, .28);
 
 .puzzle-card-head {
     grid-template-columns: 72px minmax(0, 1fr) auto;
+    align-items: start;
+
+    // Level with the first line of the name
+    .players-card-close {
+        margin-top: calc(.686rem - 22px);
+    }
 }
 
 // The card's own width decides, not the screen's: it is a popover on a computer
@@ -23,6 +29,10 @@ $puzzle-card-line: rgba($primary, .28);
         .players-card-who {
             grid-row: 2;
             grid-column: 1 / -1;
+        }
+
+        .players-card-close {
+            margin-top: 0;
         }
     }
 }
@@ -89,6 +99,12 @@ $puzzle-card-line: rgba($primary, .28);
     &.is-long {
         font-size: 1rem;
     }
+
+    // A letter of the last word, not a box after it: the arrow never stands alone on a line
+    .bi,
+    .bi::before {
+        display: inline;
+    }
 }
 
 .puzzle-card-facts {
@@ -102,6 +118,8 @@ $puzzle-card-line: rgba($primary, .28);
     gap: .25rem;
     min-height: 1.1875rem;
     color: $gray-900;
+
+    --diff-average: #{$difficulty-average-icon};
 }
 
 // What the puzzle is to the viewer
@@ -164,6 +182,17 @@ $puzzle-card-line: rgba($primary, .28);
 
 .puzzle-card-box-words > .puzzle-card-box-with {
     display: flex;
+
+    // Large letters: the names go on to a second line
+    @container (max-width: 15.5rem) {
+        display: block;
+
+        .text-truncate {
+            overflow: visible;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+    }
 }
 
 .puzzle-card-box-state,
@@ -242,7 +271,8 @@ $puzzle-card-line: rgba($primary, .28);
         color: $gray-700;
     }
 
-    .puzzle-card-box-state .own-icon {
+    .puzzle-card-box-state .own-icon,
+    .puzzle-card-box-lock .own-icon {
         @media #{$puzzle-card-narrow} {
             display: none;
         }
@@ -301,7 +331,12 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     .puzzle-status-toggle-disc {
-        color: $gray-600;
+        color: $text-soft;
+    }
+
+    // One grey for both boxes
+    .puzzle-card-box {
+        background: $shape-bar;
     }
 }
 
@@ -356,13 +391,24 @@ $puzzle-card-line: rgba($primary, .28);
             color: $primary-ink;
         }
 
-        @media #{$puzzle-card-narrow} {
+        // Both in one row, also in the popover: one under the other only where the words do not fit
+        @container (max-width: 20rem) {
             padding-inline: .625rem;
             font-size: .875rem;
+        }
 
+        @media #{$puzzle-card-narrow} {
             .own-icon {
                 display: none;
             }
         }
+    }
+}
+
+// The row whose card stands beside it
+@media (min-width: 576px) {
+    .puzzle-row.is-on-its-card,
+    .result-row.is-on-its-card {
+        background: $gray-100;
     }
 }

@@ -29,7 +29,7 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
         <a id="harbour-name" class="puzzle-row-name" href="/harbour?people=2" data-opens-puzzle-card="/card/harbour" data-card-name="Harbour" data-card-facts="500 pieces" data-card-box="two">Harbour</a></div>
     <div class="puzzle-row"><a id="lake-name" class="puzzle-row-name" href="/lake" data-opens-puzzle-card="/card/lake" data-card-name="A lake with a name that needs a smaller size" data-card-facts="1000 pieces" data-card-box="under"><img id="lake-box" src="/img/placeholder-puzzle.jpg">Lake</a></div>
     <div class="puzzle-row"><a id="moon-name" class="puzzle-row-name" href="/moon" data-opens-puzzle-card="/card/moon" data-card-name="Moon" data-card-facts="99 pieces" data-card-box="none">Moon</a></div>
-    <template id="puzzle-card-waiting"><div class="waits"><span data-waiting-picture></span><h2 id="puzzle-card-name"><a href="#" data-puzzle-card-page><span data-waiting-name></span></a></h2><span data-waiting-facts></span><i data-waiting-box></i><i data-waiting-numbers></i></div></template>
+    <template id="puzzle-card-waiting"><div class="waits"><span data-waiting-picture></span><h2 id="puzzle-card-name"><a href="#" data-puzzle-card-page><span data-waiting-name></span></a></h2><span data-waiting-facts></span><i data-waiting-box></i><i data-waiting-numbers></i><a href="#" data-puzzle-card-add="/add/00000000-0000-0000-0000-000000000000">Add</a></div></template>
     <template id="player-card-waiting"><div>shapes</div></template>${HANDLE}
     ${shell('look', 'data-sheet="look"', `<div class="modal-body">
         <p id="text">Words</p><div data-sheet-grip id="name">Name</div><input id="range" type="range"><canvas id="chart"></canvas><textarea id="comment"></textarea>
@@ -274,7 +274,8 @@ const scenarios = {
         await click($('#harbour-picture'));
         const facts = {
             opened: [cardIsOpen(), $('#puzzle-card').getAttribute('src'), $('.players-card-dialog').getAttribute('aria-labelledby')],
-            waits: [$('[data-waiting-name]').textContent, $('[data-waiting-facts]').textContent, $('[data-puzzle-card-page]').getAttribute('href')],
+            waits: [$('[data-waiting-name]').textContent, $('[data-waiting-facts]').textContent, $('[data-puzzle-card-page]').getAttribute('href'), $('[data-puzzle-card-add]').getAttribute('href')],
+            row: $('#harbour').classList.contains('is-on-its-card'),
             two: parts(),
             picture: [...$('[data-waiting-picture]').children].map(({ src, width, height }) => [src, width, height]),
         };
@@ -287,14 +288,20 @@ const scenarios = {
         document.documentElement.classList.add('lg-on');
         document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
         document.documentElement.classList.remove('lg-on');
+        window.dispatchEvent(new window.MouseEvent('pointerdown'));
         await click($('#viewer'));
         facts.underTheViewer = cardIsOpen();
         $('#big').dispatchEvent(new window.CustomEvent('lgAfterClose'));
-        facts.focusAfterTheViewer = document.activeElement.textContent;
+        facts.focusAfterTheViewer = [document.activeElement.textContent, document.activeElement.classList.contains('is-tapped')];
+        document.activeElement.blur();
+        window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+        $('#big').dispatchEvent(new window.CustomEvent('lgAfterClose'));
+        facts.focusAfterAKey = [document.activeElement.textContent, document.activeElement.classList.contains('is-tapped')];
+        window.dispatchEvent(new window.MouseEvent('pointerdown'));
         $('.lg-container').remove();
         // The name of the same row closes it
         await click($('#harbour-name'));
-        facts.sameRow = [cardIsOpen(), document.activeElement.id];
+        facts.sameRow = [cardIsOpen(), document.activeElement.id, $('#harbour').classList.contains('is-on-its-card')];
         await click($('#lake-name'));
         // The one of a puzzle without a picture is none
         facts.under = [parts(), $('#puzzle-card h2').classList.contains('is-long'), $('[data-waiting-picture] img')];

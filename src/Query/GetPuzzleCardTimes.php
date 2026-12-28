@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Value\Puzzler;
 /**
  * The viewer's own times on the one puzzle whose card they open (docs/features/puzzle-card.md): the counts and the best times
  * of every list (GetPlayerPuzzleTimes), then - only for somebody who has solved it - what those do not know: a time that waits
- * for verification, whether there is one to predict the next try from, and who the best time together was with. Their own
+ * for verification, whether the puzzle's picture is still secret, and who the best time together was with. Their own
  * history stays whole whoever they blocked; a private partner is masked as in their results.
  */
 readonly final class GetPuzzleCardTimes
@@ -36,11 +36,12 @@ readonly final class GetPuzzleCardTimes
         }
 
         $kindOfTime = PuzzleCardLines::sqlKindOfTime('pst');
-        [$solo, $soloWithoutNextTry, $soloWaiting, $group, $groupWaiting] = [PuzzleCardLines::SOLO, PuzzleCardLines::SOLO_WITHOUT_NEXT_TRY, PuzzleCardLines::SOLO_WAITING, PuzzleCardLines::GROUP, PuzzleCardLines::GROUP_WAITING];
+        $pictureIsSecret = PuzzleCardLines::sqlPictureIsSecret('mine.puzzle_id');
+        [$solo, $soloWaiting, $group, $groupWaiting] = [PuzzleCardLines::SOLO, PuzzleCardLines::SOLO_WAITING, PuzzleCardLines::GROUP, PuzzleCardLines::GROUP_WAITING];
 
         $query = <<<SQL
 WITH mine AS (
-    SELECT pst.id, pst.puzzling_type, pst.team, pst.seconds_to_solve, {$kindOfTime} AS kind
+    SELECT pst.id, pst.puzzle_id, pst.puzzling_type, pst.team, pst.seconds_to_solve, {$kindOfTime} AS kind
     FROM puzzle_solving_time pst
     WHERE pst.puzzle_id = :puzzleId
         AND pst.seconds_to_solve IS NOT NULL
@@ -59,7 +60,7 @@ best_together AS (
 )
 SELECT
     COALESCE(bool_or(mine.kind = '{$solo}'), false) AS has_solo,
-    COALESCE(bool_or(mine.kind = '{$soloWithoutNextTry}'), false) AS has_solo_without_next_try,
+    COALESCE(bool_or({$pictureIsSecret}), false) AS picture_is_secret,
     COALESCE(bool_or(mine.kind = '{$group}'), false) AS has_group,
     min(mine.seconds_to_solve) FILTER (WHERE mine.kind = '{$soloWaiting}') AS waiting_solo_seconds,
     min(mine.seconds_to_solve) FILTER (WHERE mine.kind = '{$groupWaiting}') AS waiting_group_seconds,
@@ -81,14 +82,14 @@ SELECT
 FROM mine
 SQL;
 
-        /** @var array{has_solo: bool, has_solo_without_next_try: bool, has_group: bool, waiting_solo_seconds: null|int, waiting_group_seconds: null|int, partners: null|string} $row */
+        /** @var array{has_solo: bool, picture_is_secret: bool, has_group: bool, waiting_solo_seconds: null|int, waiting_group_seconds: null|int, partners: null|string} $row */
         $row = $this->database->fetchAssociative($query, ['playerId' => $playerId, 'puzzleId' => $puzzleId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')]);
 
         $kinds = array_filter([
             $solo => $row['has_solo'],
-            $soloWithoutNextTry => $row['has_solo_without_next_try'],
             $soloWaiting => $row['waiting_solo_seconds'] !== null,
             $group => $row['has_group'],
+            $groupWaiting => $row['waiting_group_seconds'] !== null,
         ]);
 
         $partners = $row['partners'] === null ? [] : array_values(Puzzler::createPuzzlersFromJson($row['partners'], $playerId));
@@ -101,7 +102,7 @@ SQL;
             bestTeamSeconds: $times->fastestTeamSeconds,
             waitingSoloSeconds: $row['waiting_solo_seconds'],
             waitingGroupSeconds: $row['waiting_group_seconds'],
-            lines: PuzzleCardLines::of($kinds),
+            lines: PuzzleCardLines::of($kinds, $row['picture_is_secret']),
             partners: $known,
             unclaimedPartners: count($partners) - count($known),
         );

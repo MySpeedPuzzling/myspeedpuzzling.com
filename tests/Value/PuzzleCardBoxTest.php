@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\PuzzleCardShape;
 final class PuzzleCardBoxTest extends TestCase
 {
     private const int SOLO = 3000;
-    private const int UNBOXED = 3100;
+    private const int UNBOXED = 3400;
     private const int PAIR = 2000;
     private const int TEAM = 1500;
     private const int SOLO_WAITING = 900;
@@ -56,27 +56,35 @@ final class PuzzleCardBoxTest extends TestCase
      */
     public static function provideCases(): iterable
     {
-        yield 'own time, a better next try' => [['solo'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::NextTry, true];
+        yield 'own time, a better next try' => [['solo'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::Likely, true];
         yield 'own time, the bar is high' => [['solo'], 'member', 'slower', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::BarHigh, true];
         yield 'own time, the picture still secret' => [['solo', 'secret picture'], 'member', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
         yield 'own time, the picture still secret, free: no lock' => [['solo', 'secret picture'], 'free', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
         yield 'a pair counts, the own time waits, the picture still secret' => [['pair', 'solo waits', 'secret picture'], 'free', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
-        yield 'own time, an estimate that is not from own solves' => [['solo'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::SOLO, null, true];
+        yield 'only unboxed, no pace yet: everybody\'s time is not called theirs' => [['unboxed'], 'member', 'community', PuzzleCardBoxLead::OwnBest, self::UNBOXED, PuzzleCardBoxSecondLine::Community, true];
         yield 'own time, free' => [['solo'], 'free', null, PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::ForMembers, true];
         yield 'own time, predictions off' => [['solo'], 'member, predictions off', null, PuzzleCardBoxLead::OwnBest, self::SOLO, null, false];
-        yield 'own time leads before a pair and one that waits' => [['solo', 'pair', 'solo waits'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::NextTry, true];
-        yield 'only without the picture' => [['unboxed'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::UNBOXED, null, false];
-        yield 'only without the picture, free' => [['unboxed'], 'free', null, PuzzleCardBoxLead::OwnBest, self::UNBOXED, null, false];
-        yield 'a pair' => [['pair'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
-        yield 'a team' => [['team'], 'free', null, PuzzleCardBoxLead::TeamBest, self::TEAM, null, false];
-        yield 'a pair stands before a faster team' => [['pair', 'team'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
+        yield 'own time leads before a pair and one that waits' => [['solo', 'pair', 'solo waits'], 'member', 'better', PuzzleCardBoxLead::OwnBest, self::SOLO, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'only unboxed: the prediction the lists show' => [['unboxed'], 'member', 'first try', PuzzleCardBoxLead::OwnBest, self::UNBOXED, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'only unboxed, free' => [['unboxed'], 'free', null, PuzzleCardBoxLead::OwnBest, self::UNBOXED, PuzzleCardBoxSecondLine::ForMembers, true];
+        yield 'only unboxed, too little data' => [['unboxed'], 'member', null, PuzzleCardBoxLead::OwnBest, self::UNBOXED, PuzzleCardBoxSecondLine::TooLittleData, true];
+        yield 'only unboxed, faster than the prediction' => [['unboxed'], 'member', 'slower first try', PuzzleCardBoxLead::OwnBest, self::UNBOXED, PuzzleCardBoxSecondLine::BarHigh, true];
+        yield 'only unboxed, the picture still secret' => [['unboxed', 'secret picture'], 'member', null, PuzzleCardBoxLead::OwnBest, self::UNBOXED, null, false];
+        yield 'a pair: what is likely alone stands under it' => [['pair'], 'member', 'first try', PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'a pair, free' => [['pair'], 'free', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::ForMembers, true];
+        yield 'a pair, predictions off' => [['pair'], 'member, predictions off', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
+        yield 'a pair, no pace yet' => [['pair'], 'member', 'community', PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Community, true];
+        yield 'a pair, too little data' => [['pair'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::TooLittleData, true];
+        yield 'a pair, a prediction slower than the time together' => [['pair'], 'member', 'slower first try', PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'a team, free' => [['team'], 'free', null, PuzzleCardBoxLead::TeamBest, self::TEAM, PuzzleCardBoxSecondLine::ForMembers, true];
+        yield 'a pair stands before a faster team' => [['pair', 'team'], 'member', 'first try', PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Likely, true];
         yield 'a pair counts, the own time waits' => [['pair', 'solo waits'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
         yield 'the same without a membership' => [['pair', 'solo waits'], 'free', null, PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Waiting, true];
         yield 'the same with the predictions off' => [['team', 'solo waits'], 'member, predictions off', null, PuzzleCardBoxLead::TeamBest, self::TEAM, PuzzleCardBoxSecondLine::Waiting, true];
-        yield 'a pair counts, another one waits' => [['pair', 'pair waits'], 'member', null, PuzzleCardBoxLead::PairBest, self::PAIR, null, false];
-        yield 'only a time that waits' => [['solo waits'], 'member', null, PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, null, false];
-        yield 'only a pair time that waits' => [['pair waits'], 'free', null, PuzzleCardBoxLead::Waiting, self::GROUP_WAITING, null, false];
-        yield 'both wait, the own one is said' => [['solo waits', 'pair waits'], 'member', null, PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, null, false];
+        yield 'a pair counts, another one waits' => [['pair', 'pair waits'], 'member', 'first try', PuzzleCardBoxLead::PairBest, self::PAIR, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'only a time that waits' => [['solo waits'], 'member', 'first try', PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, PuzzleCardBoxSecondLine::Likely, true];
+        yield 'only a pair time that waits, free' => [['pair waits'], 'free', null, PuzzleCardBoxLead::Waiting, self::GROUP_WAITING, PuzzleCardBoxSecondLine::ForMembers, true];
+        yield 'both wait, the own one is said' => [['solo waits', 'pair waits'], 'member', 'first try', PuzzleCardBoxLead::Waiting, self::SOLO_WAITING, PuzzleCardBoxSecondLine::Likely, true];
         yield 'solved without a time' => [['no time'], 'member', 'first try', PuzzleCardBoxLead::Likely, null, null, false];
         yield 'solved without a time, free' => [['no time'], 'free', null, PuzzleCardBoxLead::ForMembers, null, null, false];
         yield 'not solved' => [[], 'member', 'first try', PuzzleCardBoxLead::Likely, null, null, false];
@@ -203,12 +211,11 @@ final class PuzzleCardBoxTest extends TestCase
             waitingSoloSeconds: isset($has['solo waits']) ? self::SOLO_WAITING : null,
             waitingGroupSeconds: isset($has['pair waits']) ? self::GROUP_WAITING : null,
             lines: PuzzleCardLines::of(array_filter([
-                PuzzleCardLines::SOLO => isset($has['solo']) && isset($has['secret picture']) === false,
-                PuzzleCardLines::SOLO_WITHOUT_NEXT_TRY => isset($has['unboxed']) || (isset($has['solo']) && isset($has['secret picture'])),
+                PuzzleCardLines::SOLO => isset($has['solo']) || isset($has['unboxed']),
                 PuzzleCardLines::SOLO_WAITING => isset($has['solo waits']),
                 PuzzleCardLines::GROUP => isset($has['pair']) || isset($has['team']),
                 PuzzleCardLines::GROUP_WAITING => isset($has['pair waits']),
-            ])),
+            ]), isset($has['secret picture'])),
         );
     }
 
@@ -218,6 +225,7 @@ final class PuzzleCardBoxTest extends TestCase
             null => null,
             'community' => new PersonalEstimate('p', 500, EstimateBasis::Community, null, 7, null, false, communitySeconds: 3470, communityPlayers: 312),
             'first try' => self::prediction(EstimateBasis::Measured, 3300, null),
+            'slower first try' => self::prediction(EstimateBasis::Measured, 3900, null),
             'better' => self::prediction(EstimateBasis::YourSolves, 2400, self::SOLO),
             'slower' => self::prediction(EstimateBasis::YourSolves, 3900, self::SOLO),
             default => throw new \LogicException($kind),

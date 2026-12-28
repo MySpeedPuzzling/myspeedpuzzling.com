@@ -36,7 +36,7 @@
                 {% if viewer_is_member %}
                     <span class="puzzle-card-difficulty">
                         {%- if card.difficulty is not null -%}
-                            <svg class="diff-icon" width="15" height="15" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ card.difficulty.icon }}"/></svg>{{ card.difficulty.translationKey|trans }}
+                            <svg class="diff-icon" width="15" height="15" style="color: var(--{{ card.difficulty.icon }})" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#{{ card.difficulty.icon }}"/></svg>{{ card.difficulty.translationKey|trans }}
                         {%- endif -%}
                     </span>
                 {% endif %}

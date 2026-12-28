@@ -26680,6 +26680,8 @@ puzzle_card:
     solved_times: "完成 %count%回"
     no_time_yet: "完成 %count%回、タイムなし"
     likely_for_members: "あなたの予測タイム（メンバー向け）"
+    likely_solo: "あなたのソロ予測"
+    too_little_data: "まだデータが足りません"
     fastest_pair: "最速ペア"
     fastest_team: "最速チーム"
     open_picture: "%name%の画像を大きく表示する"

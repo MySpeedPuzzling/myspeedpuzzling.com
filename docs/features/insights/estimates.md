@@ -110,8 +110,8 @@ picture's tier where its gate passed (both dashed + "?").
 - **A single time** (`Value\EstimateTime`), since decision 15 only for the typical time of a size ("Typically ≈ 1h 20min") and for comparing with the player's best: 5 minutes under an hour, 10 minutes from an hour on, the minute under 10 minutes
   (deviation from the plan: 5-minute steps turned a 7-minute 300 into "5 min"), never 0; "≈" in front.
   It never contradicts the window next to it: when the step would put it outside the shown 50 % window, or move it by
-  more than a quarter of that window (52:40 in "50–55 min" used to read "≈ 55min", its slow end), it rounds on the
-  window's step ("≈ 53min"; "≈ 1h 5min" in a 1h 1min – 1h 9min window).
+  more than a quarter of that window (52:40 in "50–55 min" used to read "≈ 55 min", its slow end), it rounds on the
+  window's step ("≈ 53 min"; "≈ 1 h 5 min" in a 1h 1min – 1h 9min window).
 - **The player's own best** (`Value\OwnBestOutlook`, prediction-feel.md decision 13): a puzzle solved before shows an
   encouraging sentence about the best time on it (`attempts.best_seconds`, unboxed ones included). Where the prediction,
   raw or as shown, is no faster than it, the best time leads the card about the viewer (the green box, `PuzzleTimes::ownBestLeads()`),

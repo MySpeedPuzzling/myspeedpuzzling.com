@@ -26684,6 +26684,8 @@ puzzle_card:
     solved_times: "résolu %count%×"
     no_time_yet: "Résolu %count%×, sans temps"
     likely_for_members: "Temps probable, pour les membres"
+    likely_solo: "Temps probable en solo"
+    too_little_data: "Pas assez de données"
     fastest_pair: "Duo le plus rapide"
     fastest_team: "Équipe la plus rapide"
     open_picture: "Ouvrir l'image de %name% en taille réelle"

@@ -44,6 +44,12 @@ const PICTURE_WIDTH = 72;
 const PICTURE_HEIGHT = 66;
 // What a list shows for a puzzle without a picture (LazyImageTwigExtension)
 const NO_PICTURE = '/placeholder-puzzle.jpg';
+// The puzzle in the address of "Add a time" on the waiting card (templates/puzzle/_card_waiting.html.twig)
+const NO_PUZZLE = '00000000-0000-0000-0000-000000000000';
+// The row whose card is open (_puzzle-card.scss: seen where the card is a popover beside it)
+const ROW_IS_OPEN = 'is-on-its-card';
+// Has the focus after a tap or a click: no ring, that is for the keyboard (players/_card.scss)
+const TAPPED = 'is-tapped';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -60,6 +66,8 @@ export default class extends Controller {
         this.scrollFrame = null;
         this.pull = null;
         this.leaving = null;
+        this.row = null;
+        this.byKeyboard = false;
         this.media = window.matchMedia(POPOVER_MEDIA);
 
         this.onTap = this.onTap.bind(this);
@@ -70,14 +78,20 @@ export default class extends Controller {
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
         this.onViewerClosed = this.onViewerClosed.bind(this);
+        this.onInput = (event) => { this.byKeyboard = event.type === 'keydown'; };
 
         // Back may bring a copy of the page that was taken with a card open
         this.element.querySelectorAll(':scope > .players-card-layer').forEach((layer) => layer.remove());
         this.element.addEventListener('click', this.onTap);
+        // Before anybody else hears it: the big picture keeps its Escape to itself
+        window.addEventListener('keydown', this.onInput, true);
+        window.addEventListener('pointerdown', this.onInput, true);
     }
 
     disconnect() {
         this.element.removeEventListener('click', this.onTap);
+        window.removeEventListener('keydown', this.onInput, true);
+        window.removeEventListener('pointerdown', this.onInput, true);
         this.close({ restoreFocus: false, slides: false });
         this.layer?.remove();
         this.layer = null;
@@ -136,12 +150,12 @@ export default class extends Controller {
         }
 
         this.pull.reset();
-        this.dialog.scrollTop = 0;
         this.anchor = anchor;
         this.url = url;
         this.kind = kind;
         this.dialog.setAttribute('aria-labelledby', kind.name);
         this.applyMode();
+        this.markRow(kind === PUZZLE ? anchor.closest(ROW) : null);
 
         // A fresh frame per card: nothing of the previous person stays on screen while the next one loads
         this.removeFrame();
@@ -164,6 +178,8 @@ export default class extends Controller {
         frame.setAttribute('src', url);
 
         this.layer.hidden = false;
+        // Not before: nothing scrolls while it is hidden, and the browser gives it back the place of the card before
+        this.dialog.scrollTop = 0;
         this.place();
 
         if (!wasOpen) {
@@ -210,7 +226,37 @@ export default class extends Controller {
             }
         }
 
+        this.frame.querySelectorAll('[data-puzzle-card-add]').forEach((link) => {
+            link.setAttribute('href', link.dataset.puzzleCardAdd.replace(NO_PUZZLE, this.url.split('/').pop()));
+        });
         this.keepTheRowsAddress(anchor);
+        this.leavesInFull();
+    }
+
+    markRow(row) {
+        this.row?.classList.remove(ROW_IS_OPEN);
+        this.row = row;
+        row?.classList.add(ROW_IS_OPEN);
+    }
+
+    // Focus given by the script: the browser draws a ring for it also after a tap
+    focusOn(element) {
+        if (element === null || element === undefined) {
+            return;
+        }
+
+        if (!this.byKeyboard) {
+            element.classList.add(TAPPED);
+            const seen = () => {
+                element.classList.remove(TAPPED);
+                element.removeEventListener('blur', seen);
+                element.removeEventListener('keydown', seen);
+            };
+            element.addEventListener('blur', seen);
+            element.addEventListener('keydown', seen);
+        }
+
+        element.focus({ preventScroll: true });
     }
 
     /** The row's link may name a tab of the puzzle's page (Pair, Team): so do the ways to it from the card */
@@ -270,12 +316,13 @@ export default class extends Controller {
         }
 
         const anchor = this.currentAnchor();
+        this.markRow(null);
         this.anchor = null;
         this.offset = null;
         this.openingEvent = null;
 
         if (restoreFocus) {
-            anchor?.focus({ preventScroll: true });
+            this.focusOn(anchor);
         }
 
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
@@ -460,11 +507,7 @@ export default class extends Controller {
     }
 
     onFrameLoad() {
-        // A page that wants no Turbo visit from it still gets none: the ways out of the card load the next page in full
-        if (this.turboIsOff()) {
-            this.dialog.querySelectorAll('a[data-turbo-frame="_top"]').forEach((link) => link.setAttribute('data-turbo', 'false'));
-        }
-
+        this.leavesInFull();
         this.keepTheRowsAddress(this.currentAnchor());
 
         // The loaded card is taller or shorter than the placeholder - keep it inside the viewport
@@ -493,6 +536,13 @@ export default class extends Controller {
         }
 
         event.detail.visit(event.detail.response);
+    }
+
+    // A page that wants no Turbo visit from it still gets none: the ways out of the card load the next page in full
+    leavesInFull() {
+        if (this.turboIsOff()) {
+            this.dialog.querySelectorAll('a[data-turbo-frame="_top"]').forEach((link) => link.setAttribute('data-turbo', 'false'));
+        }
     }
 
     turboIsOff() {
@@ -544,7 +594,7 @@ export default class extends Controller {
     // The big picture is closed: back to the one on the card
     onViewerClosed(event) {
         if (this.isOpen()) {
-            event.target.querySelector('a[data-photo-viewer-target="item"]')?.focus({ preventScroll: true });
+            this.focusOn(event.target.querySelector('a[data-photo-viewer-target="item"]'));
         }
     }
 

@@ -129,13 +129,16 @@ final class SheetPullScriptTest extends TestCase
 
         self::assertSame([
             'opened' => [true, '/card/harbour', 'puzzle-card-name'],
-            'waits' => ['Harbour', '500 pieces', '/harbour?people=2'],
+            'waits' => ['Harbour', '500 pieces', '/harbour?people=2', '/add/harbour'],
+            'row' => true,
             'two' => ['box has-two-lines', 'numbers'],
             'picture' => [['https://msp.test/box.jpg', 72, 54]],
             'address' => '/harbour?people=2',
             'underTheViewer' => true,
-            'focusAfterTheViewer' => 'Big',
-            'sameRow' => [false, 'harbour-picture'],
+            // No ring after a tap, one for the keyboard
+            'focusAfterTheViewer' => ['Big', true],
+            'focusAfterAKey' => ['Big', false],
+            'sameRow' => [false, 'harbour-picture', false],
             'under' => [['numbers', 'box'], true, null],
             'none' => [['numbers'], 'is-empty', false, 1],
             'person' => [true, null, '/card/anna', 'players-card-name'],

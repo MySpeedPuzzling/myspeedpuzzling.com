@@ -9,7 +9,7 @@
 {%- set solved_social_return = path('player_results', {playerId: this.playerId}) %}
 {#- A visitor's own best times on these puzzles: one statement for every row shown -#}
 {%- set my_times = this.myBestTimes -%}
-{%- set card_lines = this.cardLines(my_times) -%}
+{%- set card_lines = this.cardLines -%}
 {%- set columns = this.filledColumns %}
 {% if solved_puzzles is empty %}
     <div class="result-rows-empty">

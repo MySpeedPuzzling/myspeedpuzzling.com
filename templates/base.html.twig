@@ -367,6 +367,7 @@
                         {% if logged_user.profile is not null %}
                             {% set unread_messages_count = get_conversations.countUnreadForPlayer(logged_user.profile.playerId) %}
                             <div class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-3{{ is_web() ? ' desk-shared' }}">{{ is_web() ? own_icon('chat', 'line', 'desk-only') }}
+                                <span id="messages-name" hidden>{{ 'messaging.title'|trans }}</span><span id="messages-name-new" hidden>{{ 'accessibility.messages_new'|trans }}</span>
                                 {{ include('messaging/_unread_badge.html.twig', {count: unread_messages_count}) }}
                             </div>
                         {% endif %}

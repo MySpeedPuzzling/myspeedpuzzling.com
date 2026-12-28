@@ -63,6 +63,13 @@
 }
 
 .links-as-before {
+    // The grey 0 on the letter of the phone's header
+    @media (max-width: 991.98px) {
+        #messages-number[hidden] {
+            display: block !important;
+        }
+    }
+
     .ls-bar, .ls-block, .ls-face, .lazy-img-wrapper {
         background-color: $shape-bar-as-before;
     }

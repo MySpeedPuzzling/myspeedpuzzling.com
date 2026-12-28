@@ -37,6 +37,7 @@ accessibility:
     toggle_navigation: "Toggle navigation"
     barcode_scanner: "Scan barcode"
     actions_menu: "Actions"
+    messages_new: "Messages, new for you:"
     notifications_about_you: "Notifications, new for you: %count%"
     notifications_finishes: "Notifications, new finishes"
 

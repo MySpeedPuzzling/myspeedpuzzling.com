@@ -5,7 +5,10 @@
 // precomputed by tools/badge-art/lib/holo.py; every moving value is a custom property:
 //   --rx --ry tilt · --lx --ly the light · --bgx --bgy the foil bands · --act how lit the foil is (0 at rest)
 
-$medal-ink: #2b3445;
+$medal-ink: #2b3445; // on the medal, which keeps its metal in the dark
+$medal-rare: #e3f0fe !default;
+$medal-very-rare: #ece9fd !default;
+$medal-shadow: radial-gradient(closest-side, rgb(182 195 227 / .7), rgb(219 229 244 / .45) 55%, rgb(219 229 244 / 0)) !default;
 // Muted text = the theme's muted grey, as .text-muted (design-spec §8.5: never a lighter grey for text). Not a
 // `--bs-` property: the theme's custom properties are `--cz-*`, and Bootstrap 5.2 has no secondary-color one
 $medal-muted: $text-soft;
@@ -31,10 +34,10 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
 
 // The sheet's second button is filled with the coral ink: white on it is 5.2:1, on #fe696a 2.8:1
 .medal-actions .btn-outline-primary {
-    --#{$prefix}btn-hover-bg: #{$primary-ink};
-    --#{$prefix}btn-hover-border-color: #{$primary-ink};
-    --#{$prefix}btn-active-bg: #{$primary-ink};
-    --#{$prefix}btn-active-border-color: #{$primary-ink};
+    --#{$prefix}btn-hover-bg: #{$primary-ground};
+    --#{$prefix}btn-hover-border-color: #{$primary-ground};
+    --#{$prefix}btn-active-bg: #{$primary-ground};
+    --#{$prefix}btn-active-border-color: #{$primary-ground};
 }
 
 @include media-breakpoint-down(sm) {
@@ -117,7 +120,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     text-align: center;
     font-size: .8125rem;
     font-weight: 500;
-    color: $medal-ink;
+    color: $ink;
 }
 
 // ---- The medal ------------------------------------------------------------------------------------------------------
@@ -250,7 +253,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     width: 62%;
     height: 8%;
     transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgb(182 195 227 / .7), rgb(219 229 244 / .45) 55%, rgb(219 229 244 / 0));
+    background: $medal-shadow;
     pointer-events: none;
 }
 
@@ -554,7 +557,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     justify-content: center;
     gap: .375rem;
     font-size: .875rem;
-    color: $medal-ink;
+    color: $ink;
     font-variant-numeric: tabular-nums;
 }
 
@@ -574,8 +577,8 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     min-height: 2rem;
     padding: .25rem .75rem;
     border-radius: 2rem;
-    background: #f3f5f9;
-    color: $medal-ink;
+    background: $fill;
+    color: $ink;
     font-size: .8125rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -586,15 +589,15 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
 }
 
 .medal-rarity-rare {
-    background: #e3f0fe;
+    background: $medal-rare;
 }
 
 .medal-rarity-very_rare {
-    background: #ece9fd;
+    background: $medal-very-rare;
 }
 
 .medal-rarity-ultra_rare {
-    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(110deg, #ff9eb0, #c09aea, #62c8d2, #74aef6) border-box;
+    background: linear-gradient($raised, $raised) padding-box, linear-gradient(110deg, #ff9eb0, #c09aea, #62c8d2, #74aef6) border-box;
     border: 1px solid transparent;
 }
 
@@ -620,7 +623,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     }
 
     &.is-shown {
-        background: #f3f5f9;
+        background: $fill;
     }
 
     &:active {
@@ -643,7 +646,7 @@ $medal-bands-vivid: repeating-linear-gradient(118deg, #f26a70 0%, #f7a457 4.5%, 
     padding: 0;
     border: 0;
     background: none;
-    color: $medal-ink;
+    color: $ink;
     font-size: .875rem;
     font-weight: 600;
     text-align: left;

@@ -488,6 +488,20 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   `0`: the section, the card, the guest view and the rows disappear at once; routing stops; data stays
 - **Remove when:** a few weeks after on for everybody
 
+## The apps' menu under the page (`SIDE_MENU_IOS`, `SIDE_MENU_ANDROID`)
+
+- **Feature:** the ☰ on the left of a tab's first page that slides the page aside and shows the menu under it
+  (`docs/features/mobile-apps/side-menu.md`)
+- **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
+  line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
+  (`SideMenuAudience`); any other word = `nobody`
+- **Default:** `nobody`: today's ☰ and menu. An app without the name `side-menu` in its user agent keeps them whatever the
+  switch says. The menu's own addresses answer always, nothing links them
+- **Before `everybody`:** the shortcuts on Puzzles and Community are live - `WAITS_FOR_THE_SHORTCUTS` in
+  `NativeSideMenuTest` is empty. Until then some pages of today's menu have no way in
+- **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
+- **Remove when:** no supported version of the apps is older than the first one with the menu
+
 ## Times boards: the shared snapshot (`TIMES_BOARD_SNAPSHOT`) and the guest cache (`TIMES_BOARD_GUEST_CACHE`)
 
 - **Feature:** the ladder's Times boards (`GetFastestPlayers` / `GetFastestPairs` / `GetFastestGroups::window()`,
@@ -571,6 +585,16 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
   parameter), read by `ScannedBoxesForForm` and `AddFormSameBox`.
 - **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `BOXES_IN_ADD_FORM=0` (Infisical, then
   a deploy) and the form is what it was before. Multiscan, the box page and the moderators' pages do not ask it.
+- **Remove when:** it has been live a few weeks without trouble.
+
+## Back keeps what was typed into the add form (`ADD_FORM_KEEPS_TYPED`)
+
+- **Feature:** a filled add form that was left for another page is there again on Back (`assets/form_set_aside.js`,
+  `.claude/rules/features/add-form.md`).
+- **Flag:** env var `ADD_FORM_KEEPS_TYPED` → parameter `addFormKeepsTyped` (`config/services.php`, default `1` as an `env(...)`
+  parameter), read by `AddFormSetAside`: without it the form has no mark, and the script leaves such a form alone.
+- **Default:** **ON** everywhere - a **kill switch**, because this form must never break: set `ADD_FORM_KEEPS_TYPED=0` (Infisical, then
+  a deploy) and Back shows a fresh form as before.
 - **Remove when:** it has been live a few weeks without trouble.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)
@@ -746,6 +770,15 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 **Where:** `AppLaunch` (`config/services.php`, default empty): `/get-app`, Twig `ios_app_is_public()` / `android_app_is_public()` (footer link, the buttons on the Puzzle Tracker App page, "The Android app is coming soon" there while only iOS is out - web only), the start of every period on `/admin/apps` (the earlier of the two days).
 **Value:** the UTC day (`Y-m-d`) that app became public in its store; empty, invalid or in the future = not public, nothing links to that store. **Set each on its own launch day** on lily, once the store page answers (`docs/features/mobile-apps/store/launch-plan.md`).
 **Remove when:** the apps are out and stay out - keep the day itself, the statistics start from it.
+
+## The dark look (`DARK_MODE`)
+
+- **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
+- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `nobody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
+- **Status: nobody.** The sheet does not exist yet, so the switch alone turns nothing
+- **While closed:** every page is the same as before to the byte, `choose_appearance` answers 404, the apps are told nothing
+- **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`): move `PrivacyPolicyController::UPDATED_ON` to that day in the same change
+- **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
 
 ## The streak widget among the members' benefits (`STREAK_WIDGET_PUBLIC`)
 

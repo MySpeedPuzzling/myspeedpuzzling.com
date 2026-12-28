@@ -420,7 +420,7 @@ final class MyDataEditRowTest extends WebTestCase
         self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $browser->getResponse()->headers->get('Content-Type'));
         $stream = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $stream);
-        self::assertStringContainsString('<turbo-stream action="refresh">', $stream);
+        self::assertStringContainsString('<turbo-stream action="refresh" scroll="preserve">', $stream);
         self::assertSame('From the modal', $this->stored($timeId)['comment']);
     }
 
@@ -527,12 +527,12 @@ final class MyDataEditRowTest extends WebTestCase
 
         self::assertSame('/en/my-data/cell/result/' . $timeId, $row->attr('data-cell-url'));
         self::assertSame('/en/my-data/result/' . $timeId . '?return=' . $here, rawurldecode((string) $row->attr('data-row-url')));
-        // From the table the sheet opens in the modal, from the phone's list as a page
+        // From the table and from the phone's list the sheet opens in the modal, so the list stays where it is
         self::assertSame($row->attr('data-row-url'), $row->filter('[data-testid="my-data-open-row"]')->attr('href'));
         self::assertSame('modal-frame', $row->filter('[data-testid="my-data-open-row"]')->attr('data-turbo-frame'));
         $item = $crawler->filter('[data-testid="my-data-item"][data-row-id="' . $timeId . '"]');
         self::assertSame($row->attr('data-row-url'), $item->attr('href'));
-        self::assertNull($item->attr('data-turbo-frame'));
+        self::assertSame('modal-frame', $item->attr('data-turbo-frame'));
 
         $cells = [];
 

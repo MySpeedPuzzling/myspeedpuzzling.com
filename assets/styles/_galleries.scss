@@ -26,7 +26,7 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 4 / 3;
-    background: $gray-200;
+    background: $fill;
 
     img {
         width: 100%;
@@ -44,8 +44,8 @@
     height: 48px;
     overflow: hidden;
     border-radius: .5rem;
-    background: $gray-200;
-    color: $gray-600;
+    background: $fill;
+    color: $quiet;
 
     img {
         width: 100%;
@@ -55,7 +55,7 @@
 }
 
 .gallery-lock {
-    color: $gray-700;
+    color: $text;
 }
 
 // The owner's page: every finish, greyed when others are not shown it, drag to arrange
@@ -107,7 +107,7 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 1;
-    background: $gray-200;
+    background: $fill;
 
     img {
         width: 100%;
@@ -149,7 +149,7 @@
     text-align: start;
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     &:focus-visible {
@@ -219,7 +219,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: .5rem;
-    background: $gray-200;
+    background: $fill;
 
     img {
         width: 100%;
@@ -251,8 +251,8 @@
     gap: .75rem;
     margin-top: 1rem;
     padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
-    border-top: 1px solid $gray-200;
-    background: rgba($white, .96);
+    border-top: 1px solid $line-pale;
+    background: rgba($page, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
 
     // The count gives way first, then the button

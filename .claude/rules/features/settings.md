@@ -16,6 +16,16 @@ paths:
   - "assets/styles/_notification-settings.scss"
   - "tests/Controller/Settings/**"
   - "docs/features/settings.md"
+  - "src/Services/PageAppearance.php"
+  - "src/Value/Appearance*"
+  - "src/Controller/ChooseAppearanceController.php"
+  - "src/Twig/PageAppearanceTwigExtension.php"
+  - "templates/_dark_look.html.twig"
+  - "templates/native/_appearance.html.twig"
+  - "assets/native_appearance.js"
+  - "assets/controllers/native_appearance_controller.js"
+  - "tests/**/*Appearance*"
+  - "docs/features/dark-mode.md"
 ---
 
 # Settings
@@ -42,3 +52,14 @@ form only. A new setting goes to the page of its topic, never back to Edit profi
   shows one notice at a time, so the list is where none gets lost. A new waiting notice gets its line here.
 - A settings route that shows a modal-free page goes into `ResolveAnnouncementModal::QUIET_ROUTES`.
 - Tests: `tests/Controller/Settings/`, `SettingsPagesScriptTest`, `SettingsAutosaveScriptTest`.
+
+## The dark look
+
+Design of record: `docs/features/dark-mode.md`. Closed for everybody (`DARK_MODE`, `feature_flags.md`).
+
+- **`PageAppearance` alone decides** (page never turns → open for this person → the app can → the cookie). Templates ask
+  `dark_sheet_media()`; nothing else reads the cookie `msp_look`, the flag or the bridge component.
+- **The dark sheet's link is there or not there**, tracked by Turbo. Never `disabled`, never empty, never changed by a script.
+- **A colour added to the first-paint `<style>` of `base.html.twig`** gets its dark one in `_dark_look.html.twig`.
+- **A new layout with its own `<html>`** includes `native/_appearance.html.twig`, or its address goes into
+  `NativePathConfiguration::LIGHT_LAYOUT_ROUTES`, or no app opens it (`AppearanceLayoutsTest`).

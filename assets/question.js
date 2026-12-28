@@ -7,7 +7,7 @@
  * `data-native-confirm-style="destructive"` where something is gone afterwards - the same attributes the iOS app reads.
  * Without the verb the browser's box asks as before, so does a page without the dialog in it.
  * - A form Turbo sends: nothing more, Turbo asks here (installQuestion).
- * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see notifications/_event.html.twig.
+ * - A form with Turbo off: also `onsubmit` with window.askFirst(event), see previously_owned/_delete.html.twig.
  * - A button a script listens to: also `onclick` with window.askFirstOnClick(event), see RoundTableManager.html.twig.
  * - A script: `await ask(question, { yes, danger, opener })`.
  *

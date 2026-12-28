@@ -27,6 +27,7 @@ final class HandTypedColourGuardTest extends TestCase
      */
     private const array STAYS_TYPED = [
         self::SHARED => 'the place of the shared colours',
+        'assets/styles/dark.scss' => 'their values in the dark',
         // Other companies' colours
         'assets/styles/components/_social-signin.scss' => 'other companies\' colours',
         'templates/_social_provider_logo.html.twig' => 'other companies\' logos',
@@ -63,6 +64,7 @@ final class HandTypedColourGuardTest extends TestCase
         // Outside our styles
         'templates/emails/' => 'an e-mail, its styles are inline',
         'templates/base.html.twig' => 'critical CSS and the browser\'s own bar',
+        'templates/_dark_look.html.twig' => 'the same two, for the dark look',
         'templates/native/' => 'works without our styles',
         'templates/asset-recovery.html.twig' => 'works without our styles',
         'templates/sandbox/gate.html.twig' => 'works without our styles',

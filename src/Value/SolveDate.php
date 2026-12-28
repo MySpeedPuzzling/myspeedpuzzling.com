@@ -19,6 +19,9 @@ readonly final class SolveDate
     // The earliest year offered and accepted - no puzzler's backlog starts before it
     public const int EARLIEST_YEAR = 1950;
 
+    // Where a day begins first (UTC+14)
+    private const string EARLIEST_ZONE = 'Pacific/Kiritimati';
+
     private function __construct(
         // The first day of the period (or the day), midnight in the server's zone - like ImportedResult::finishedAt()
         public DateTimeImmutable $finishedAt,
@@ -30,7 +33,7 @@ readonly final class SolveDate
      * The three fields of the form: a year, a month (1-12) and a day, each may be empty. Year empty (and the rest too)
      * = no date. A month without a year or a day without a month is refused, never guessed.
      *
-     * @param DateTimeImmutable $today the player's today (SolveDate::todayOf())
+     * @param DateTimeImmutable $today the latest day the player may give (SolveDate::latestDayOf())
      * @throws InvalidSolveDate
      */
     public static function fromParts(string $year, string $month, string $day, DateTimeImmutable $today): null|self
@@ -97,6 +100,28 @@ readonly final class SolveDate
         $zone = TimezoneIdentifier::normalize($timezone);
 
         return $zone !== null ? $now->setTimezone(new DateTimeZone($zone)) : $now;
+    }
+
+    /**
+     * The latest day a player may give as a solve's day: their today. Without a time zone it is the latest one of their
+     * country's zones (a morning in Vladivostok, not Moscow's evening before), without a country too only a day that has
+     * not begun anywhere yet is refused.
+     */
+    public static function latestDayOf(DateTimeImmutable $now, null|string $timezone, null|string $country): DateTimeImmutable
+    {
+        $zone = TimezoneIdentifier::normalize($timezone);
+        $zones = $zone !== null ? [$zone] : (TimezoneIdentifier::ofCountry($country) ?: [self::EARLIEST_ZONE]);
+        $latest = self::todayOf($now, $zones[0]);
+
+        foreach ($zones as $candidate) {
+            $day = self::todayOf($now, $candidate);
+
+            if ($day->format('Y-m-d') > $latest->format('Y-m-d')) {
+                $latest = $day;
+            }
+        }
+
+        return $latest;
     }
 
     /**

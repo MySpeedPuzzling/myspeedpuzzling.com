@@ -19,7 +19,7 @@ body:has(> main .participants-sheet) {
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  background-color: $white;
+  background-color: $card;
 }
 
 .participants-sheet-bar {
@@ -28,7 +28,7 @@ body:has(> main .participants-sheet) {
   z-index: $zindex-sticky;
   flex: 0 0 auto;
   padding: .375rem .5rem 0;
-  background-color: $white;
+  background-color: $card;
   border-bottom: 1px solid $border-color;
 
   &__row {

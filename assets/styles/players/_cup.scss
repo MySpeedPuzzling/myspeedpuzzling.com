@@ -94,7 +94,7 @@
         min-width: .5rem;
         height: .625rem;
         border-radius: 99px;
-        background: mix($accent, $white, 70%);
+        background: mix($accent, $card, 70%);
     }
 }
 
@@ -135,7 +135,7 @@ td.players-cup-value {
 
 // The viewer's / the scope's country below the leaders: a dashed line, places are left out there
 .players-cup-table > tbody:not(:last-child) > tr:last-child > * {
-    border-bottom: 1px dashed $gray-500;
+    border-bottom: 1px dashed $pale;
 }
 
 .players-cup-note {

@@ -12,17 +12,17 @@
   // A finger's height without a taller card
   margin: -.75rem -.75rem -.125rem;
   padding: .75rem;
-  color: $gray-900;
+  color: $ink;
   text-decoration: none;
 
   &:hover {
-    color: $gray-900;
+    color: $ink;
   }
 }
 
 .puzzle-box-more {
   flex: none;
-  color: $gray-700;
+  color: $text;
   font-size: .75rem;
 }
 
@@ -49,11 +49,11 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  color: $gray-900;
+  color: $ink;
   text-decoration: none;
 
   &:hover {
-    color: $gray-900;
+    color: $ink;
     box-shadow: $shadow-card-big;
   }
 
@@ -63,8 +63,8 @@
     place-items: center;
     width: 100%;
     aspect-ratio: 4 / 3;
-    background: $gray-200;
-    color: $gray-600;
+    background: $fill;
+    color: $quiet;
     font-size: 2rem;
     object-fit: cover;
   }
@@ -87,7 +87,7 @@
     align-items: center;
     gap: .375rem;
     margin-top: .25rem;
-    color: $gray-700;
+    color: $text;
   }
 }
 
@@ -104,7 +104,7 @@
   height: 7rem;
   overflow: hidden;
   border-radius: .75rem;
-  background: $gray-200;
+  background: $fill;
 
   @include media-breakpoint-up(md) {
     width: 11rem;
@@ -120,7 +120,7 @@
 
 .puzzle-box-missing {
   margin: 1.25rem 0 0;
-  color: $gray-700;
+  color: $text;
 }
 
 .puzzle-box-page .puzzle-box-numbers {
@@ -145,7 +145,7 @@
 
 .puzzle-box-count {
   flex: none;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 
@@ -172,13 +172,13 @@
   place-items: center;
   height: 3.25rem;
   border-radius: .5rem;
-  background: $gray-200 center / cover no-repeat;
-  color: $gray-900;
+  background: $fill center / cover no-repeat;
+  color: $ink;
   font-weight: 500;
   text-decoration: none;
 
   &:hover {
-    color: $gray-900;
+    color: $ink;
     filter: brightness(.95);
   }
 
@@ -193,14 +193,14 @@
 
 .puzzle-box-numbers .puzzle-box-tile {
   height: 2.75rem;
-  border: 1px solid $gray-300;
-  background-color: $white;
+  border: 1px solid $line;
+  background-color: $card;
 
   // A small bare tick in the corner beside the green: colour alone does not reach everybody
   &.is-solved {
-    border-color: tint-color($success, 85%);
-    background-color: tint-color($success, 85%);
-    color: shade-color($success, 45%);
+    border-color: ground-tint($success, 85%);
+    background-color: ground-tint($success, 85%);
+    color: word-shade($success, 45%);
   }
 
   .puzzle-box-solved {
@@ -239,7 +239,7 @@
   min-height: 2.75rem;
   margin-top: .625rem;
   padding: .5rem .75rem;
-  color: $gray-900;
+  color: $ink;
   font-size: $font-size-sm;
   text-decoration: none;
 
@@ -286,7 +286,7 @@
   align-items: center;
   gap: .5rem;
   min-width: 0;
-  color: $gray-900;
+  color: $ink;
   font-size: $font-size-sm;
   font-weight: 500;
 
@@ -323,12 +323,12 @@
   display: block;
   height: 7rem;
   border-radius: .5rem;
-  background: $gray-200 center / cover no-repeat;
+  background: $fill center / cover no-repeat;
 }
 
 .collection-box-facts {
   margin-top: .5rem;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-sm;
 }
 
@@ -363,8 +363,8 @@
   height: 2.75rem;
   overflow: hidden;
   border-radius: .5rem;
-  background: $gray-200 center / cover no-repeat;
-  color: $gray-700;
+  background: $fill center / cover no-repeat;
+  color: $text;
   font-size: 1.25rem;
 
   &.is-box {
@@ -375,7 +375,7 @@
     > span {
       width: 100%;
       height: 1.3125rem;
-      background: $gray-200 center / cover no-repeat;
+      background: $fill center / cover no-repeat;
     }
   }
 }
@@ -391,7 +391,7 @@
 
   > span {
     display: block;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
     overflow-wrap: anywhere;
   }
@@ -401,14 +401,14 @@
 // card, so no frame of its own
 .shared-box {
   padding: .75rem 0;
-  border-top: 1px solid rgba($gray-900, .14);
+  border-top: 1px solid rgba($veil, .14);
 
   &__head {
     display: flex;
     align-items: baseline;
     gap: .5rem;
     margin-bottom: .625rem;
-    color: $gray-900;
+    color: $ink;
   }
 
   &__title {
@@ -420,7 +420,7 @@
   &__count {
     flex: none;
     margin-left: auto;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
   }
 
@@ -439,7 +439,7 @@
     border: 0;
     border-radius: .5rem;
     background: none;
-    color: $gray-900;
+    color: $ink;
     font-size: $font-size-sm;
     line-height: 1.3;
     text-align: start;
@@ -461,8 +461,8 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     border-radius: .5rem;
-    background: $gray-200 center / cover no-repeat;
-    color: $gray-600;
+    background: $fill center / cover no-repeat;
+    color: $quiet;
     font-size: 1.5rem;
   }
 
@@ -474,7 +474,7 @@
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    color: shade-color($success, 45%);
+    color: word-shade($success, 45%);
     font-weight: 500;
   }
 
@@ -494,7 +494,7 @@
   @include white-card;
 
   > .bi {
-    color: $gray-700;
+    color: $text;
     font-size: 1.375rem;
   }
 
@@ -517,7 +517,7 @@
   min-width: 0;
 
   > span {
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
   }
 }
@@ -568,8 +568,8 @@
   place-items: center;
   height: 5.5rem;
   border-radius: .625rem;
-  background: $gray-200 center / cover no-repeat;
-  color: $gray-600;
+  background: $fill center / cover no-repeat;
+  color: $quiet;
   font-size: 1.5rem;
 }
 
@@ -593,7 +593,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin-top: .5rem;
-  color: $gray-900;
+  color: $ink;
   font-size: $font-size-sm;
   font-weight: 500;
   line-height: 1.3;
@@ -603,7 +603,7 @@
 
 .same-box-facts {
   display: block;
-  color: $gray-700;
+  color: $text;
   font-size: $font-size-xs;
 }
 
@@ -632,7 +632,7 @@
   gap: .75rem;
   margin-bottom: 1rem;
   padding: .75rem;
-  color: $gray-900;
+  color: $ink;
 }
 
 // What stands there until the tab has come: about as high as the question with the search
@@ -658,7 +658,7 @@
     width: 100%;
     height: clamp(9rem, 40vw, 15rem);
     border-radius: .75rem;
-    background: $gray-200;
+    background: $fill;
     object-fit: contain;
   }
 }
@@ -673,7 +673,7 @@
   > span {
     height: 1.75rem;
     border-radius: .25rem;
-    background: $gray-200 center / cover no-repeat;
+    background: $fill center / cover no-repeat;
   }
 }
 
@@ -688,8 +688,8 @@
   > li {
     padding: .25rem .625rem;
     border-radius: 1rem;
-    background: tint-color($success, 85%);
-    color: shade-color($success, 60%);
+    background: ground-tint($success, 85%);
+    color: word-shade($success, 60%);
     font-size: $font-size-sm;
   }
 

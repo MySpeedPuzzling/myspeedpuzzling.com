@@ -37,6 +37,7 @@ accessibility:
     toggle_navigation: "Toggle navigation"
     barcode_scanner: "Scan barcode"
     actions_menu: "Actions"
+    messages_new: "Messages, new for you:"
     notifications_about_you: "Notifications, new for you: %count%"
     notifications_finishes: "Notifications, new finishes"
 
@@ -197,6 +198,7 @@ round_results:
     section:
         unfinished: "Didn't finish within the time limit"
         over_limit: "Over the time limit"
+        added_beside_organizer: "Added by puzzlers, not in the organiser's results"
     official:
         heading: "Official results"
         source: "The organiser's ranking of the round."
@@ -2235,6 +2237,7 @@ flashes:
     time_deleted: "We've deleted all evidence. No one will ever know what just happened!"
     profile_saved: "Profile changes saved!"
     time_edited: "Edited information has been saved."
+    time_edited_left_out: "Saved. Your filter now hides this result."
     player_not_found: "The player you tried to find is not registered with us!"
     puzzle_not_found: "The puzzle you tried to find does not exist on our platform!"
     collection_not_found: "The collection you were looking for doesn't exist!"
@@ -3941,7 +3944,8 @@ privacy_policy:
             <li><strong>Referral cookie:</strong> if you open a link with a player's referral code, we remember that code for 30 days, so the player gets credit if you become a member. If you are signed in, we keep it with your account for the same time.</li>
             <li><strong>Online competition cookie:</strong> if you join an online competition by its link without an account, your browser remembers your personal link for 60 days, so the page can show it to you again.</li>
             <li><strong>Online event check-in cookies:</strong> if you check in to an online event on its own page without an account, your browser remembers your personal link for 60 days (<code>msp_venue</code>), so the page knows you when you come back. While you wait for an organiser to let you in, it remembers your check-in for 1 day (<code>msp_venue_wait</code>). If you send the organisers your time after a round, it remembers that for 60 days (<code>msp_unofficial</code>), so you can see their answer and change the time. Only the organisation's check-in pages use these cookies; “Not you?” there deletes the first two.</li>
-            <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>
+            <li><strong>Result entry cookie:</strong> if you enter the results of an event as an organiser or a referee, your browser remembers for 30 days which player does it on this device (<code>msp_live_player</code>), so that the page can show the results saved there without a connection. It is deleted when you sign out.</li>[[dark_look]]
+            <li><strong>Appearance cookie</strong> (<code>msp_look</code>): if you choose how the pages look (automatic, light or dark), your browser remembers your choice for 1 year. The cookie holds only that choice and we do not use it to track you.</li>[[/dark_look]]
             <li><strong>Competition page of an online round:</strong> your browser keeps photos, taps and messages that are not sent yet until they are sent, and your settings for the page and the identifier of your device (section 22) until you clear the browser's data. Photos that could not be sent within 7 days are deleted the next time the page opens.</li>
             <li><strong>Google Analytics cookies</strong> (<code>_ga</code>, <code>_ga_*</code>) count visits; they are stored for up to 2 years.</li>
         </ul>

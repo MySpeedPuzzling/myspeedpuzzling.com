@@ -3,8 +3,15 @@
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
 $rb-ring: $success-ink; // 6:1 on white
-$rb-ink: $gray-900;
+$rb-ink: $ink;
 $rb-mint-text: $success-ink;
+// The zones, from the fastest: their grounds and the words on the two green ones
+$rb-wow: $success !default;
+$rb-great: #9fe9c8 !default;
+$rb-within: $edge !default;
+$rb-long: $shape-bar !default;
+$rb-word: #0b3b28 !default;
+$rb-wow-word: $rb-word !default;
 
 .range-bar {
     --box: 50px;
@@ -42,27 +49,28 @@ $rb-mint-text: $success-ink;
         width: calc(var(--share) * 1%);
         height: var(--track);
         place-items: center;
-        border-right: 2px solid $white;
-        color: #0b3b28;
+        border-right: 2px solid $behind;
+        color: $rb-word;
         font-size: .78125rem;
         font-weight: 500;
         line-height: 1;
         white-space: nowrap;
 
         &--wow {
-            background: $success;
+            background: $rb-wow;
+            color: $rb-wow-word;
         }
 
         &--great {
-            background: #9fe9c8;
+            background: $rb-great;
         }
 
         &--within {
-            background: $edge;
+            background: $rb-within;
         }
 
         &--long {
-            background: $shape-bar;
+            background: $rb-long;
         }
 
         &--before {
@@ -98,7 +106,7 @@ $rb-mint-text: $success-ink;
         height: var(--box);
         border: 2px solid $rb-ring;
         border-radius: 25px;
-        background: $white;
+        background: $card;
         // The white gap, all around the box
         box-shadow: $ring-white;
         color: $rb-ink;
@@ -173,7 +181,7 @@ $rb-mint-text: $success-ink;
         transform: translateX(calc(-14px - var(--x) * (100% - 28px) / 100));
         border-radius: 10px;
         background: var(--flag);
-        color: $white;
+        color: $card;
         font-size: .75rem;
         line-height: 16px;
         white-space: nowrap;
@@ -234,19 +242,20 @@ $rb-mint-text: $success-ink;
     padding: 0 8px;
     border: 1.5px solid $rb-ring;
     border-radius: 99px;
-    background: $white;
+    background: $card;
     color: $rb-ink;
     font-size: .8125rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    line-height: 19px;
+    // 19px (1.4615 is a hair less and moves a long list); no unit, so it grows with the letters also in the apps, where only the words do and rem stays
+    line-height: 1.4616;
     white-space: nowrap;
 
     &--large {
         padding: 3px 10px;
         border-width: 2px;
         font-size: 1.0625rem;
-        line-height: 24px;
+        line-height: 1.4118;
     }
 
     &--rough {

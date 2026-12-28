@@ -9,7 +9,7 @@
   display: inline-block;
   font-weight: $navbar-brand-font-weight;
   vertical-align: middle;
-  > img {
+  img {
     display: block;
   }
 }
@@ -124,7 +124,7 @@
     height: $navbar-tool-label-size;
     border-radius: 50%;
     background-color: $navbar-tool-label-bg;
-    box-shadow: 0 0 0 2px $white;
+    box-shadow: 0 0 0 2px $behind;
     color: $navbar-tool-label-color;
     font: {
       size: $navbar-tool-label-font-size;
@@ -376,10 +376,10 @@
 .navbar-light {
   .nav-link > i {
     transition: $nav-link-transition;
-    color: $gray-600;
+    color: $quiet;
   }
   .nav-item {
-    background-color: $gray-100;
+    background-color: $fill-old;
     &:hover .nav-link:not(.disabled),
     &:hover .nav-link:not(.disabled) > i {
       color: $navbar-light-hover-color;
@@ -395,12 +395,12 @@
   }
   .navbar-tool-icon-box {
     color: $navbar-light-tool-color;
-    &.bg-secondary { background-color: $gray-200 !important; }
+    &.bg-secondary { background-color: $fill !important; }
   }
   .navbar-tool:hover {
     .navbar-tool-icon-box {
       color: $navbar-light-tool-hover-color;
-      &.bg-secondary { background-color: $gray-200 !important; }
+      &.bg-secondary { background-color: $fill !important; }
     }
   }
   &.bg-secondary,

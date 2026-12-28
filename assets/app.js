@@ -28,7 +28,7 @@ import './styles/app.scss';
 import './styles/live_refresh.scss';
 
 // start the Stimulus application
-import './bootstrap';
+import { app } from './bootstrap';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
 import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
@@ -41,21 +41,25 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 import { installCursorRoom } from './tom_select_cursor_room.js';
+import { installPunctuationSearch } from './tom_select_punctuation.js';
 
 installCreateOptionLabels();
 installDefaultOptionBadges();
 installCursorRoom();
+installPunctuationSearch();
 
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { installBackOnTheWeb } from './back_in_place.js';
 import { installKeptRows } from './kept_rows.js';
+import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -63,8 +67,11 @@ import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
+import { installNativeWindowDim } from './native_window_dim.js';
+import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
 import { installLeftPageRelease } from './left_page_release.js';
@@ -108,6 +115,12 @@ if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
     installKeptRows(Turbo.session);
 }
+
+// Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
+installFormSetAside(Turbo.session, app);
+
+// A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
+installStayInPlace(Turbo.session);
 
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
@@ -171,6 +184,11 @@ if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
 }
 
+// A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
+if (window.nativePlatform === 'ios') {
+    installNativeWindowPull(window);
+}
+
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
@@ -186,6 +204,9 @@ if (window.isNativeApp) {
     // The Android tab shown tells the other tabs' pages they are behind - a scanner there gives the camera back
     // (native_tab_front.js)
     installNativeTabFront(document);
+    // One dim behind every window; on the iPhone the strips behind the glass bars dim with it (native_window_strips.js)
+    installNativeWindowDim(document);
+    installNativeWindowStrips(window);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

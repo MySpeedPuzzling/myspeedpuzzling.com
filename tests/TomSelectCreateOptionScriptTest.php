@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -45,6 +46,24 @@ final class TomSelectCreateOptionScriptTest extends TestCase
 
         self::assertSame(['*Flower Shop', '+flower shop'], $result['rows']);
         self::assertSame('flower shop', $result['value'], 'a new puzzle, created as before');
+    }
+
+    /**
+     * "Flower. Shop" was no match, so Enter made a second Flower Shop. Only the puzzle pickers search so (their `loose`
+     * field), a brand's picker stays as it is
+     */
+    public function testAPuzzleIsFoundWithPunctuationItsNameLacks(): void
+    {
+        $puzzle = ['options' => self::PUZZLES, 'typed' => 'Flower. Shop', 'keys' => ['Enter'], 'searchField' => PuzzleChoicesBuilder::SEARCH_FIELDS];
+        $result = $this->scenario($puzzle);
+
+        self::assertSame(['*Flower Shop', '+Flower. Shop'], $result['rows']);
+        self::assertSame('Flower Shop', $result['picked']);
+
+        $new = $this->scenario([...$puzzle, 'keys' => ['ArrowDown', 'Enter']]);
+        self::assertSame('Flower. Shop', $new['value'], 'still there to add as a new one, as typed');
+
+        self::assertSame(['*+Flower. Shop'], $this->scenario([...$puzzle, 'searchField' => ['name']])['rows']);
     }
 
     public function testWithoutAMatchTheCardIsTheOnlyRowAndEnterCreates(): void

@@ -17,6 +17,19 @@
     </ul>
 {%- endmacro %}
 
+{#
+    A group the apps' menu has as well (SiteMenuGroup). `more`: what a line needs only here, by its route - {href, hidden,
+    attributes}, as in `group`
+#}
+{% macro site_group(name, current_route, more = {}) -%}
+    {%- import _self as desk -%}
+    {%- set lines = [] -%}
+    {%- for line in site_menu_lines(name, 'desk') -%}
+        {%- set lines = lines|merge([{href: more[line.route].href ?? path(line.route), icon: line.icon, label: line.label|trans, current: current_route == line.route}|merge(more[line.route] ?? {})]) -%}
+    {%- endfor -%}
+    {{- desk.group(('top_bar.' ~ name)|trans, lines) -}}
+{%- endmacro %}
+
 {# The word of a menu, a button; its panel (`desk-<name>`) stands right after it, so Tab goes on into it #}
 {% macro toggle(name, class, inner, lit = false, label = null) -%}
     <button type="button" class="{{ class }}" aria-expanded="false" aria-controls="desk-{{ name }}"{{ lit ? ' aria-current="true"' }}{% if label is not null %} aria-label="{{ label }}" title="{{ label }}"{% endif %} data-desk-menu-target="word" data-action="pointerenter->desk-menu#enter pointerleave->desk-menu#leave desk-menu#toggle">{{ inner }}</button>

@@ -39,8 +39,8 @@ A guest: … More · search · the globe with the language · Sign in · Create 
 ## How a menu opens
 
 - On hover after 200 ms, gone 500 ms after the mouse left the word and its menu; the next word's menu takes its place after the
-  same 200 ms. Only once the mouse has moved on this page: Back from the keyboard opens nothing. A click opens and closes as
-  well, so a finger and a trackpad work the same.
+  same 200 ms. Only under a mouse that moves: after Back from the keyboard, or after a big picture whose X lies over Me has closed,
+  nothing opens until the next move. A click opens and closes as well, so a finger and a trackpad work the same.
 - **Keyboard:** the word is a button (`aria-expanded`, `aria-controls`), its panel stands right behind it, so Tab goes on into
   the lines. Escape closes and gives the focus back to the word.
 - One thing open at a time, the bell's list included. Leaving the page closes it, and it is closed on Back.
@@ -78,6 +78,10 @@ jumped to counts with it, never with a number of its own.
 
 ## A new line
 
-Into **both** lists: `_account_menu_items.html.twig` (phones and apps) and `_me.html.twig`. `DeskBarTest` fails until it is there, or until
+**Help and Take part of More: `src/Value/SiteMenuGroup.php`, once.** The apps' menu under the page has the same lines
+(`docs/features/mobile-apps/side-menu.md`); a line for only one of the two says so there. What a line needs only here (a
+form in a window, `nofollow`) stands in `_words.html.twig` beside the call.
+
+The player's own things go into **both** lists: `_account_menu_items.html.twig` (phones and apps) and `_me.html.twig`. `DeskBarTest` fails until it is there, or until
 `LEFT_OUT` / `ONLY_IN_ME` says why not and where it is reached instead. A moderators' page goes only into `_admin_menu_items.html.twig`.
 A page whose word should be lit: `DeskBarWord`.

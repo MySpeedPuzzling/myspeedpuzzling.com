@@ -151,6 +151,17 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * The menu under the page (side-menu.md): its address is written into the apps like the tabs' - without a language
+     */
+    public function testTheAddressOfTheSideMenuStillAnswers(): void
+    {
+        $browser = self::createClient();
+        $browser->request('GET', '/native/side-menu');
+
+        self::assertResponseRedirects('/native/en/side-menu');
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function platforms(): iterable

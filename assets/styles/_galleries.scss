@@ -244,13 +244,13 @@
 
 .gallery-select-bar {
     position: sticky;
-    bottom: 0;
+    bottom: var(--page-bar);
     z-index: 5;
     display: flex;
     align-items: center;
     gap: .75rem;
     margin-top: 1rem;
-    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    padding: .75rem 1rem calc(.75rem + var(--page-safe));
     border-top: 1px solid $line-pale;
     background: rgba($page, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);

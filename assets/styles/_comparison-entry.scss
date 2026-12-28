@@ -15,7 +15,7 @@ $comparison-launcher-ease: cubic-bezier(.2, .8, .2, 1);
 .comparison-launcher {
     // The room kept for the system's own bar under the page. The Android app's web view ends above the native tab bar
     // but still reports the navigation bar under it here (SideInsets.kt passes the bottom inset on): none there
-    --comparison-launcher-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --comparison-launcher-safe-bottom: var(--page-end);
     --comparison-launcher-offset: #{$comparison-launcher-offset};
 
     position: fixed;
@@ -273,7 +273,7 @@ $comparison-launcher-hit: 48px;
 
 // Room under the footer's last links (language, legal) so the pill never covers them
 .has-comparison-launcher .footer-bar-inner {
-    padding-bottom: calc(1.125rem + #{$comparison-launcher-height-sm + $comparison-launcher-offset-sm + 8px} + env(safe-area-inset-bottom));
+    padding-bottom: calc(1.125rem + #{$comparison-launcher-height-sm + $comparison-launcher-offset-sm + 8px} + var(--page-safe));
 }
 
 // The apps have no footer: the same room under the page's own content (on Android without the inset - see above)

@@ -81,10 +81,10 @@ html:has(.import-saved-notice) {
 // button and words keep the page's margin; the home indicator of a phone stays free
 .import-ticks-bar {
     position: sticky;
-    bottom: 0;
+    bottom: var(--page-bar);
     z-index: 20;
     margin-top: 1rem;
-    padding-block: .5rem calc(.5rem + env(safe-area-inset-bottom, 0px));
+    padding-block: .5rem calc(.5rem + var(--page-safe));
     border-top: 1px solid $border-color;
     background: $body-bg;
 

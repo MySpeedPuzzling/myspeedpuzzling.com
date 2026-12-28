@@ -1732,7 +1732,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     .is-dirty & {
         position: sticky;
         z-index: 1010;
-        bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(.75rem + var(--page-end));
         padding: .625rem .75rem;
         border: 1px solid $mng-edge;
         border-radius: $mng-radius;
@@ -1842,7 +1842,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
 
 // A field reached by the keyboard never ends up behind the bar
 html:has(.has-bar) {
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: calc(6rem + var(--page-bar));
 }
 
 // What a save has just changed, or a link jumped to (organizer_landing_controller.js): a soft background that fades -
@@ -3343,13 +3343,13 @@ html:has(.has-bar) {
 .mng-card--list:has(.mng-row-tick > :checked) > .mng-bulk {
     position: sticky;
     z-index: 5;
-    bottom: 0;
+    bottom: var(--page-bar);
     border-radius: 0 0 calc(#{$mng-radius} - 1px) calc(#{$mng-radius} - 1px);
     background: $card;
     box-shadow: 0 -.25rem .75rem rgba($shadow-tone, .08);
 
     .has-bar & {
-        bottom: calc(var(--mng-bar-height, 0px) + 1.25rem);
+        bottom: calc(var(--mng-bar-height, 0px) + 1.25rem + var(--page-bar));
     }
 }
 

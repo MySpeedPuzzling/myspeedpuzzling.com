@@ -119,7 +119,7 @@ final class ComparisonChartsFactoryTest extends KernelTestCase
         self::assertSame('1 dead heat', $card->legendNote, 'Every decided puzzle is a bar');
         self::assertSame('← You faster', $card->axisStart);
         self::assertSame('Anna Novak faster →', $card->axisEnd);
-        self::assertStringContainsString('between You and Anna Novak', $card->summary);
+        self::assertStringContainsString('You vs Anna Novak', $card->summary);
     }
 
     public function testOnlyTheBiggestLeadsAndLagsAreBars(): void

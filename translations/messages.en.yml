@@ -5804,7 +5804,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Range"
         prediction_personal_title: "Personal prediction (1+ prior solves)"
         prediction_personal_desc: "When you've solved the puzzle before, we predict your next time using <strong>improvement ratios</strong> blended with <strong>Holt's damped trend smoothing</strong>. With fewer prior solves, the improvement ratio dominates. With more history, Holt's trend takes over."
-        prediction_personal_formula: "ratio_prediction = last_time × improvement_ratio(N→N+1, gap)\n\nBlending with Holt's damped trend (α=0.5, β=0.4, φ=0.8):\n  N = 1:   100% ratio prediction\n  N = 2-5: blend (Holt's weight = (N-1)/5)\n  N ≥ 6:   100% Holt's damped trend\n\nFloor: max(predicted, best_time × 0.70)"
+        prediction_personal_formula: "ratio_prediction = last_time × improvement_ratio(N→N+1, gap)\n\nBlending with Holt's damped trend (α=0.5, β=0.4, φ=0.8):\n  N = 1:   100% ratio prediction\n  N = 2–5: blend (Holt's weight = (N-1)/5)\n  N ≥ 6:   100% Holt's damped trend\n\nFloor: max(predicted, best_time × 0.70)"
         prediction_personal_dampening: "The blending ensures smooth transitions: with few data points, cross-puzzle improvement patterns guide the prediction. As puzzle-specific history grows, the trend model takes over. Then come adjustments fitted every night: for how long ago you last solved it, how your pace has changed since, your last times on it, and how far off our earlier predictions for you were."
         prediction_statistical_title: "First-try prediction (a puzzle new to you)"
         prediction_statistical_desc: "When you haven't solved this puzzle before, we start from your pace and the puzzle's difficulty, then refine it with what we know about you:"
@@ -8514,7 +8514,7 @@ comparison_charts:
         percent: "%value%%"
     lead_lag:
         title: "Who's ahead, puzzle by puzzle"
-        summary: "Time difference per puzzle between %a% and %b%, sorted from the biggest lead of %a% to the biggest lead of %b%."
+        summary: "Time difference per puzzle, %a% vs %b%, sorted from the biggest lead (%a%) to the biggest lead (%b%)."
         faster: "%name% faster"
         faster_by: "%name% faster by %time%"
         axis_start: "← %name% faster"
@@ -8532,7 +8532,7 @@ comparison_charts:
             a_you: "Your time vs %name%'s"
             b_you: "%name%'s time vs yours"
             other: "%a%'s time vs %b%'s"
-        summary: "Each puzzle both solved as a dot: the time of %a% up, the time of %b% across. Below the dashed line %a% was faster."
+        summary: "Each puzzle both solved as a dot: the time up (%a%), the time across (%b%). Faster below the dashed line: %a%."
         same_time: "Same time"
         axis_y:
             you: "↑ Your time"
@@ -13898,8 +13898,8 @@ insights:
             slower: "{1}slower · 1 result|[0,Inf[slower · %count% results"
         form:
             label: "Form vs. a year ago"
-            faster: "faster: the last 6 months vs. 12-18 months ago"
-            slower: "slower: the last 6 months vs. 12-18 months ago"
+            faster: "faster: the last 6 months vs. 12–18 months ago"
+            slower: "slower: the last 6 months vs. 12–18 months ago"
             needs_year: "Needs a year of results"
         consistency:
             label: "Consistency"
@@ -14109,8 +14109,8 @@ insights:
     break:
         "0": "Same day"
         "1": "1 day"
-        2-7: "2-7 days"
-        8-14: "8-14 days"
+        2-7: "2–7 days"
+        8-14: "8–14 days"
         15+: "15+ days"
     time_of_day:
         morning: "Morning"
@@ -16724,7 +16724,7 @@ import_guide:
         people: "Row 4 names Anna. She is added as a guest - just a name on your result - unless you say she is a player you know. A player code in your file becomes that player; names stay guests unless you say who they are."
         puzzles:
             text: "We look each puzzle of your file up in our database. A result goes on a public leaderboard, so we never choose between two puzzles for you."
-            matched: "Rows 1-4: found by name, pieces and brand."
+            matched: "Rows 1–4: found by name, pieces and brand."
             looks: "Row 5 has no brand in the file: one puzzle fits, and nothing is matched until you say so."
             not_in_db: "Row 6 is hand-cut - we do not have it. You keep it just for you, or you do not import it."
         add:
@@ -17098,7 +17098,7 @@ my_data:
         partly_saved: "Not everything could be saved - please open the row and check it."
         fields_not_saved: "The result is saved. Your own fields could not be saved - please try again."
         read_only: "This result comes from an event's results, so it can not be edited here."
-        time_invalid: "Enter the time as hours, minutes (0-59) and seconds (0-59)."
+        time_invalid: "Enter the time as hours, minutes (0–59) and seconds (0–59)."
         changed_meanwhile: "This was changed in the meantime - nothing was saved. This is what it holds now."
         collection_unknown: "Choose one of your collections."
         collection_holds_it: "That collection already holds this puzzle."

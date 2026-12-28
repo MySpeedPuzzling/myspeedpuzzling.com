@@ -765,9 +765,9 @@ loading_place:
   "h2h":
     "title": "Direktvergleich"
     "wins": "Siege"
-    "bar_label": "%a% gewann %wins_a%, %b% gewann %wins_b% von %count% Puzzle, das beide gelöst haben|%a% gewann %wins_a%, %b% gewann %wins_b% von %count% Puzzles, die beide gelöst haben"
+    "bar_label": "Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% Puzzle, das beide gelöst haben|Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% Puzzles, die beide gelöst haben"
     "shared": "{0}Noch kein Puzzle von beiden gelöst|{1}1 Puzzle von beiden gelöst|]1,Inf[%count% Puzzles von beiden gelöst"
-    "bar_compared": "%a% gewann %wins_a%, %b% gewann %wins_b% von %count% verglichenen Puzzle|%a% gewann %wins_a%, %b% gewann %wins_b% von %count% verglichenen Puzzles"
+    "bar_compared": "Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% verglichenen Puzzle|Siege – %a%: %wins_a%, %b%: %wins_b%, von %count% verglichenen Puzzles"
     "compared": "{0}Noch nichts zu vergleichen|{1}1 Puzzle verglichen|]1,Inf[%count% Puzzles verglichen"
     "you_faster": "Du bist %percent% % schneller"
     "faster": "%name% ist %percent% % schneller"
@@ -802,7 +802,7 @@ loading_place:
   "highlight":
     "a": "Erste Hervorhebung"
     "b": "Zweite Hervorhebung"
-    "charts": "%a% mit %b% vergleichen"
+    "charts": "Vergleich: %a% vs. %b%"
     "lead": "Größter Vorsprung: %a% vs. %b%"
     "lag": "Größter Rückstand: %a% vs. %b%"
   "tabs":
@@ -5126,7 +5126,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Bereich"
         prediction_personal_title: "Persönliche Vorhersage (1+ vorherige Lösungen)"
         prediction_personal_desc: "Wenn du das Puzzle schon gelöst hast, sagen wir deine nächste Zeit mithilfe von <strong>Verbesserungsverhältnissen</strong> kombiniert mit <strong>Holts gedämpfter Trendglättung</strong> vorher. Bei weniger Daten dominiert das Verbesserungsverhältnis. Mit mehr Historie übernimmt das Trendmodell."
-        prediction_personal_formula: "ratio_prediction = letzte_zeit × verbesserungsverhältnis(N→N+1, abstand)\n\nKombination mit Holts gedämpftem Trend (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % Verhältnisvorhersage\n  N = 2-5: Kombination (Holt-Gewicht = (N-1)/5)\n  N ≥ 6:   100 % Holts gedämpfter Trend\n\nMinimum: max(Vorhersage, Bestzeit × 0,70)"
+        prediction_personal_formula: "ratio_prediction = letzte_zeit × verbesserungsverhältnis(N→N+1, abstand)\n\nKombination mit Holts gedämpftem Trend (α=0,5, β=0,4, φ=0,8):\n  N = 1:   100 % Verhältnisvorhersage\n  N = 2–5: Kombination (Holt-Gewicht = (N-1)/5)\n  N ≥ 6:   100 % Holts gedämpfter Trend\n\nMinimum: max(Vorhersage, Bestzeit × 0,70)"
         prediction_personal_dampening: "Die Kombination sorgt für fließende Übergänge: mit wenig Daten leiten puzzle-übergreifende Verbesserungsmuster die Vorhersage. Wenn die puzzlespezifische Historie wächst, übernimmt das Trendmodell. Danach folgen Anpassungen, die jede Nacht neu bestimmt werden: Sie berücksichtigen, wie lange deine letzte Lösung her ist, wie sich dein Tempo seitdem verändert hat, deine letzten Zeiten bei diesem Puzzle und wie weit unsere früheren Vorhersagen für dich danebenlagen."
         prediction_statistical_title: "Vorhersage für den ersten Versuch (ein Puzzle, das neu für dich ist)"
         prediction_statistical_desc: "Wenn du dieses Puzzle noch nicht gelöst hast, starten wir mit deinem Tempo und der Schwierigkeit des Puzzles und verfeinern das mit dem, was wir über dich wissen:"
@@ -8009,7 +8009,7 @@ comparison_charts:
         percent: "%value% %"
     lead_lag:
         title: "Wer liegt vorn, Puzzle für Puzzle"
-        summary: "Zeitunterschied pro Puzzle zwischen %a% und %b%, sortiert vom größten Vorsprung von %a% bis zum größten Vorsprung von %b%."
+        summary: "Zeitunterschied pro Puzzle, %a% vs. %b%, sortiert vom größten Vorsprung (%a%) bis zum größten Vorsprung (%b%)."
         faster: "%name% schneller"
         faster_by: "%name% schneller um %time%"
         axis_start: "← %name% schneller"
@@ -8027,7 +8027,7 @@ comparison_charts:
             a_you: "Deine Zeit im Vergleich zu %name%"
             b_you: "Zeit von %name% im Vergleich zu deiner"
             other: "Zeit von %a% im Vergleich zu %b%"
-        summary: "Jedes von beiden gelöste Puzzle als Punkt: die Zeit von %a% nach oben, die Zeit von %b% nach rechts. Unterhalb der gestrichelten Linie war %a% schneller."
+        summary: "Jedes von beiden gelöste Puzzle als Punkt: senkrecht die Zeit (%a%), waagerecht die Zeit (%b%). Unterhalb der gestrichelten Linie schneller: %a%."
         same_time: "Gleiche Zeit"
         axis_y:
             you: "↑ Deine Zeit"
@@ -8071,8 +8071,8 @@ comparison_charts:
                 you: "Am stärksten bist du bei Schwierigkeit %tier%"
                 other: "%name% ist am stärksten bei Schwierigkeit %tier%"
         h2h:
-            title: "Direktvergleich: %a% gegen %b%"
-            caption: "Direktvergleich je Schwierigkeit, %a% gegen %b%: Siege bei den Puzzles, die beide gelöst haben."
+            title: "Direktvergleich: %a% vs. %b%"
+            caption: "Direktvergleich je Schwierigkeit, %a% vs. %b%: Siege bei den Puzzles, die beide gelöst haben."
             row: "%tier%: %a% %wins_a% – %wins_b% %b%"
             none: "%tier%: kein gemeinsames Puzzle"
     form:
@@ -8081,15 +8081,15 @@ comparison_charts:
         axis_start: "↑ schneller · ↓ langsamer als der Median"
         axis_end: "%from% – %to%"
         takeaway:
-            gained: "%name% hat seit %month% %count% Punkt gegenüber der Aufstellung gutgemacht|%name% hat seit %month% %count% Punkte gegenüber der Aufstellung gutgemacht"
-            lost: "%name% hat seit %month% %count% Punkt gegenüber der Aufstellung verloren|%name% hat seit %month% %count% Punkte gegenüber der Aufstellung verloren"
-            steady: "%name% ist seit %month% gegenüber der Aufstellung konstant geblieben"
+            gained: "%name%: seit %month% %count% Punkt gegenüber der Aufstellung gutgemacht|%name%: seit %month% %count% Punkte gegenüber der Aufstellung gutgemacht"
+            lost: "%name%: seit %month% %count% Punkt gegenüber der Aufstellung verloren|%name%: seit %month% %count% Punkte gegenüber der Aufstellung verloren"
+            steady: "%name%: seit %month% gegenüber der Aufstellung konstant"
     matrix:
         title: "Direktvergleich"
         summary: "Zeilenweise lesen: wie oft jede Zeile jede Spalte geschlagen hat, gezählt bei den Puzzles, die beide gelöst haben."
-        takeaway: "Zeilenweise gelesen: %row% hat %column% bei %count% Puzzle geschlagen|Zeilenweise gelesen: %row% hat %column% bei %count% Puzzles geschlagen"
-        cell: "%row% hat %column% bei %wins% von %count% Puzzle geschlagen, das beide gelöst haben|%row% hat %column% bei %wins% von %count% Puzzles geschlagen, die beide gelöst haben"
-        cell_none: "%row% und %column% haben kein Puzzle gemeinsam"
+        takeaway: "Zeilenweise gelesen: %row% vs. %column% – %count% Sieg|Zeilenweise gelesen: %row% vs. %column% – %count% Siege"
+        cell: "%row% vs. %column%: Siege bei %wins% von %count% Puzzle, das beide gelöst haben|%row% vs. %column%: Siege bei %wins% von %count% Puzzles, die beide gelöst haben"
+        cell_none: "%row% vs. %column%: kein gemeinsames Puzzle"
         ramp_low: "Weniger Siege"
         ramp_high: "Mehr"
 
@@ -13655,8 +13655,8 @@ insights:
             slower: "{1}langsamer · 1 Ergebnis|[0,Inf[langsamer · %count% Ergebnisse"
         form:
             label: "Form gegenüber dem Vorjahr"
-            faster: "schneller: die letzten 6 Monate gegenüber vor 12-18 Monaten"
-            slower: "langsamer: die letzten 6 Monate gegenüber vor 12-18 Monaten"
+            faster: "schneller: die letzten 6 Monate gegenüber vor 12–18 Monaten"
+            slower: "langsamer: die letzten 6 Monate gegenüber vor 12–18 Monaten"
             needs_year: "Braucht ein Jahr an Ergebnissen"
         consistency:
             label: "Beständigkeit"
@@ -13866,8 +13866,8 @@ insights:
     break:
         "0": "Am selben Tag"
         "1": "1 Tag"
-        2-7: "2-7 Tage"
-        8-14: "8-14 Tage"
+        2-7: "2–7 Tage"
+        8-14: "8–14 Tage"
         15+: "15+ Tage"
     time_of_day:
         morning: "Morgen"
@@ -16481,7 +16481,7 @@ import_guide:
         people: "Zeile 4 nennt Anna. Sie wird als Gast hinzugefügt - nur ein Name an deinem Ergebnis - es sei denn, du sagst, dass sie eine Spielerin ist, die du kennst. Ein Spielercode in deiner Datei wird zu diesem Spieler; Namen bleiben Gäste, solange du nicht sagst, wer sie sind."
         puzzles:
             text: "Wir suchen jedes Puzzle deiner Datei in unserer Datenbank. Ein Ergebnis kommt in eine öffentliche Rangliste, deshalb entscheiden wir nie für dich zwischen zwei Puzzles."
-            matched: "Zeilen 1-4: gefunden über Name, Teilezahl und Marke."
+            matched: "Zeilen 1–4: gefunden über Name, Teilezahl und Marke."
             looks: "Zeile 5 hat in der Datei keine Marke: Ein Puzzle passt, und nichts wird zugeordnet, bevor du es sagst."
             not_in_db: "Zeile 6 ist handgesägt - das haben wir nicht. Du behältst es nur für dich oder importierst es nicht."
         add:
@@ -16855,7 +16855,7 @@ my_data:
         partly_saved: "Nicht alles konnte gespeichert werden - bitte öffne die Zeile und prüfe sie."
         fields_not_saved: "Das Ergebnis ist gespeichert. Deine eigenen Felder konnten nicht gespeichert werden - bitte versuche es noch einmal."
         read_only: "Dieses Ergebnis stammt aus den Ergebnissen eines Events und kann hier nicht bearbeitet werden."
-        time_invalid: "Gib die Zeit als Stunden, Minuten (0-59) und Sekunden (0-59) ein."
+        time_invalid: "Gib die Zeit als Stunden, Minuten (0–59) und Sekunden (0–59) ein."
         changed_meanwhile: "Das wurde inzwischen geändert - nichts wurde gespeichert. Das ist der aktuelle Wert."
         collection_unknown: "Wähle eine deiner Sammlungen."
         collection_holds_it: "In dieser Sammlung ist dieses Puzzle schon."

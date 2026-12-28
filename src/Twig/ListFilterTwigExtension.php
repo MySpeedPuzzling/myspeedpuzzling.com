@@ -33,9 +33,9 @@ final class ListFilterTwigExtension extends AbstractExtension
         ];
     }
 
-    public static function yesOrNo(string $key, string $icon, string $label, bool $isOn): FilterPill
+    public static function yesOrNo(string $key, string $icon, string $label, bool $isOn, null|int $count = null): FilterPill
     {
-        return new FilterPill($key, $icon, $label, $isOn);
+        return new FilterPill($key, $icon, $label, $isOn, count: $count);
     }
 
     /**

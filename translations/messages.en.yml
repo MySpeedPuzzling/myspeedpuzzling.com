@@ -14968,7 +14968,7 @@ wishlist_availability:
         shipped: "{0}None of them ships to you.|{1}1 of them ships to you.|]1,Inf[%count% of them ship to you."
         see_on_marketplace: "See them on the marketplace"
         borrow: "{1}People you follow could lend you <strong>1 puzzle</strong> from this list.|[0,Inf[People you follow could lend you <strong>%count% puzzles</strong> from this list."
-        ask_fewest: "Ask the fewest people for the most puzzles"
+        ask_fewest: "Ask the fewest people for the most puzzles."
 listing_request:
     marketplace_hint: "Tick puzzles from one or more sellers and ask for all of them at once."
     bar:

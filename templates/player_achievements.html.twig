@@ -25,6 +25,9 @@
         class: 'mb-2',
     }, with_context = false) }}
 
+    {# A computer's menu "Me" has no line for it (desk_bar/_me.html.twig) #}
+    {% set xp_history %}{% if is_own %}<a class="link-button link-button--quiet fs-sm" href="{{ path('xp_history') }}" data-testid="xp-history">{{ 'xp.history.title'|trans }}</a>{% endif %}{% endset %}
+
     {% if not player.activeMembership or lists is null %}
         {# Only the owner gets here: achievements are a membership perk #}
         <div class="achievements-tease mb-3">
@@ -33,6 +36,7 @@
                 <a href="{{ path('membership') }}" class="btn btn-primary btn-sm">{{ 'badges.catalogue.become_member'|trans }}</a>
             {% endif %}
         </div>
+        {{ xp_history }}
     {% else %}
         {# A held single-tier achievement (Early Adopter, Santa Claus) counts: one achievement, no tiers - a bonus, so it is in its holders' total only #}
         <p class="achievements-summary mb-0">
@@ -43,6 +47,7 @@
                 '%tiers_total%': lists.totalTiers|plain_number,
             })|raw }}</span>
             <a href="{{ path('achievement_points_leaderboard') }}" class="ap-chip text-decoration-none">{{ 'badges.ap_total'|trans({'%points%': player.achievementPoints|plain_number}) }}</a>
+            {{ xp_history }}
         </p>
 
         {{ include('_achievements_layout.html.twig', {

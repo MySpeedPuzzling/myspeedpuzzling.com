@@ -28,6 +28,7 @@ readonly final class FilterPill
      * @param null|string $named the filter's name (a translation key) in front of a choice that says nothing by itself:
      *                           "Difficulty: Unknown"
      * @param null|string $dot the colour of a small dot instead of the icon: a round's own
+     * @param null|int $count how many there are of it, small behind the words while it is off
      */
     public function __construct(
         public string $key,
@@ -44,6 +45,7 @@ readonly final class FilterPill
         public null|string $toggleUrl = null,
         public null|string $named = null,
         public null|string $dot = null,
+        public null|int $count = null,
     ) {
     }
 

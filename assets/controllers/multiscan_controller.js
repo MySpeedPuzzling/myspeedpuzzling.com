@@ -393,18 +393,14 @@ export default class extends Controller {
         }
 
         this.sheet = sheet;
-        const body = this.trayTarget.querySelector('.multiscan-sheet-body');
+        // The tray draws its hidden list of actions first, that one scrolls in a part of the same class
+        const body = this.trayTarget.querySelector('[data-multiscan-resolve]');
 
         if (sheet === '' || body === null) {
             return;
         }
 
         body.scrollTop = 0;
-        // The iPhone reads 0 for a moment while the form takes the search's place, so this moves nothing, and puts the old
-        // place back in the next frame
-        requestAnimationFrame(() => {
-            body.scrollTop = 0;
-        });
 
         if (window.matchMedia('(hover: hover)').matches) {
             body.querySelector('#multiscan-resolve-query')?.focus({ preventScroll: true });

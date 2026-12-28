@@ -27,7 +27,7 @@ final class MultiscanRefusalScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(9, $results);
+        self::assertCount(8, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);
@@ -47,7 +47,7 @@ final class MultiscanRefusalScriptTest extends TestCase
     public function testTheErrorLineOfTheSheetCarriesItsMark(): void
     {
         self::assertMatchesRegularExpression(
-            '/multiscan-sheet-body">.*\{% if this\.resolveError %\}\s*<div [^>]*data-multiscan-refusal>/s',
+            '/multiscan-sheet-body" data-multiscan-resolve>.*\{% if this\.resolveError %\}\s*<div [^>]*data-multiscan-refusal>/s',
             (string) file_get_contents(__DIR__ . '/../templates/components/MultiscanTray.html.twig'),
         );
     }

@@ -74,7 +74,8 @@ await settle();
 const $ = (selector) => window.document.querySelector(selector);
 const controller = app.getControllerForElementAndIdentifier($('[data-controller]'), 'multiscan');
 
-// The sheet's part that scrolls is seen from 170 to 600; the error line stands on top of it, the photo at the end
+// The sheet's part that scrolls is seen from 170 to 600; the error line stands on top of it, the photo at the end. The hidden
+// list of actions, always drawn before it, has a part of the same class: nothing of it moves
 let scrolled = 0;
 const asked = [];
 const box = (top, height) => ({ top, bottom: top + height });
@@ -89,7 +90,14 @@ window.HTMLElement.prototype.scrollBy = function ({ top }) {
     asked.push(this.className);
     scrolled += top;
 };
-Object.defineProperty(window.HTMLElement.prototype, 'scrollTop', { get: () => scrolled, set: (top) => { scrolled = top; } });
+Object.defineProperty(window.HTMLElement.prototype, 'scrollTop', {
+    get() { return this.closest('.d-none') ? 0 : scrolled; },
+    set(top) {
+        if (!this.closest('.d-none')) {
+            scrolled = top;
+        }
+    },
+});
 window.HTMLInputElement.prototype.click = function () {
     actions.push(`click ${this.id}`);
 };
@@ -173,11 +181,13 @@ const scenarios = {
     },
 };
 
+const ACTIONS = '<div class="multiscan-sheet multiscan-action-sheet card d-none"><div class="multiscan-sheet-body"></div></div>';
+
 /** The sheet as the server draws it: closed, the search of a barcode or its form */
 const show = (ean, form = false) => {
     const tray = $('[data-multiscan-target=tray]');
     Object.assign(tray.dataset, { multiscanSheetOpen: ean ? '1' : '0', multiscanSheetEan: ean, multiscanQuickAddOpen: form ? '1' : '0' });
-    tray.innerHTML = ean ? `<div class="multiscan-sheet card"><div class="multiscan-sheet-body"><input id="${form ? 'multiscan-new-name' : 'multiscan-resolve-query'}"></div></div>` : '';
+    tray.innerHTML = ACTIONS + (ean ? `<div class="multiscan-sheet card"><div class="multiscan-sheet-body" data-multiscan-resolve><input id="${form ? 'multiscan-new-name' : 'multiscan-resolve-query'}"></div></div>` : '');
     heard['render:finished']();
 };
 Object.assign(scenarios, {
@@ -192,19 +202,6 @@ Object.assign(scenarios, {
             assert.equal(scrolled, 90, 'the same content drawn again');
         }
 
-        show('');
-    },
-    async 'the iPhone puts the old place back in the next frame: the form stands at its top all the same'() {
-        const nextFrame = () => new Promise((resolve) => { window.requestAnimationFrame(resolve); });
-        show('4005556555550');
-        await nextFrame();
-        window.requestAnimationFrame(() => { scrolled = 296; });
-        show('4005556555550', true);
-        await nextFrame();
-        assert.equal(scrolled, 0);
-        scrolled = 90;
-        await nextFrame();
-        assert.equal(scrolled, 90, 'only once');
         show('');
     },
     async 'with a mouse the search has the cursor, without a scroll'() {

@@ -490,7 +490,7 @@
                 </div>
                 <button type="button" class="btn-close" data-action="live#action" data-live-action-param="closeResolve" aria-label="{{ 'forms.close'|trans }}"></button>
             </div>
-            <div class="card-body px-3 py-2 multiscan-sheet-body">
+            <div class="card-body px-3 py-2 multiscan-sheet-body" data-multiscan-resolve>
                 {% if this.likelyWrongBarcode %}
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'tip', text: 'multiscan.resolve.wrong_barcode_hint'|trans}, with_context = false) }}</div>
                 {% endif %}

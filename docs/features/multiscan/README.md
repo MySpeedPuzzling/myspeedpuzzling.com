@@ -221,7 +221,7 @@ Paths, in order:
   (`showInSheet()` in `multiscan_controller.js`, `MultiscanRefusalScriptTest`). The explanation what to do with an
   unknown barcode stands above the search only: with the form open it took the room of a field. The sheet opens at its top,
   the form after "Add as a new puzzle" too (`startSheet()`): `autofocus` on the search had scrolled the explanation away with
-  very large letters. The place is set once more in the next frame, the iPhone puts the old one back. The search takes the cursor only where there is a mouse. See "Quick-add photo and never losing the tray" below. Lands unapproved but usable immediately, like the
+  very large letters. The search takes the cursor only where there is a mouse. See "Quick-add photo and never losing the tray" below. Lands unapproved but usable immediately, like the
   add form today. A "Open the full form" link leads to `puzzle_add?ean=…` in a new tab for the rare
   case someone wants everything (identification number, alternative name). The brand is **one searchable
   picker** (2026-11-04, a player's feedback: a native select of 2,000+ brands is a long scroll on a phone):

@@ -135,6 +135,8 @@ installed version.
 - The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
   (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
   version *(both)*
+- The Spanish tab is called "Puzzles" instead of "Puzles", the spelling of the whole site; the iPhone's questions for the
+  camera and the photos say it too *(both)*
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

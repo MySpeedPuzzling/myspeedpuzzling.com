@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Component\PuzzleTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
+use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\FilterPill;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -24,6 +25,7 @@ final class PuzzleTimesFiltersTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
+    use LiveComponentBrowserRequests;
 
     /**
      * @return iterable<string, array{null|string}>
@@ -107,6 +109,45 @@ final class PuzzleTimesFiltersTest extends WebTestCase
 
         self::assertSame('Tschechien', trim($crawler->filter('#filter-country-on .filter-pill-words')->text()));
         self::assertMatchesRegularExpression('/^Tschechien \(\d+\)$/', trim($crawler->filter('#times-country option[selected]')->text()));
+    }
+
+    /**
+     * Back asks for the page at the address a filter wrote. An address can be sent or typed too: a member who gets one has the
+     * filters with favorites of their own, everybody else none, and nonsense is no filter
+     */
+    public function testTheFiltersAreInTheAddressAndAMemberAloneHasThemFromIt(): void
+    {
+        $client = self::createClient();
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_01, 5);
+        $url = '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01;
+        $page = fn (string $query): Crawler => $client->request('GET', $url . $query)->filter('[data-live-name-value="PuzzleTimes"]');
+        $all = $page('');
+        $everybody = self::rows($all);
+
+        // The browser says its address and gets the new one
+        $client->setServerParameter('HTTP_X_LIVE_URL', $url);
+        $filtered = $this->browserLiveRequest($client, $all, 'toggleFilter', updated: ['country' => 'cz'], args: ['filter' => 'first']);
+        $address = (string) $client->getResponse()->headers->get('X-Live-Url');
+        self::assertStringContainsString('country=cz', $address);
+        self::assertStringContainsString('first_try=1', $address);
+
+        $back = $page('?' . parse_url($address, PHP_URL_QUERY));
+        self::assertSame(self::rows($filtered), self::rows($back));
+        self::assertLessThan(count($everybody), count(self::rows($back)));
+        self::assertSame(['First tries', 'Czechia'], $back->filter('.filter-pill[aria-pressed="true"], .filter-pill--chosen')->each(static fn (Crawler $pill): string => trim($pill->text())));
+
+        self::assertCount(1, self::rows($page('?favorites=1')), 'No favorites yet: the member alone');
+        self::assertSame($everybody, self::rows($page('?country=nowhere&first_try=0&unboxed=&mine=1')));
+        self::assertSame($everybody, self::rows($page('?country[]=cz')));
+
+        $sent = '?country=cz&first_try=1&unboxed=1&favorites=1&mine=1';
+        TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(count($everybody), self::rows($page($sent)), 'Without a membership');
+        $client->getCookieJar()->clear();
+        $guest = $page($sent);
+        self::assertCount(count($everybody), self::rows($guest));
+        self::assertCount(0, $guest->filter('.filter-pill[aria-pressed="true"], .filter-pill--chosen, .times-bar--filtered'));
     }
 
     private function mount(KernelBrowser $client): TestLiveComponent

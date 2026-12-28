@@ -112,7 +112,7 @@ final class PuzzleBoxPictureTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, self::MODERATOR);
         $send = function (null|UploadedFile $photo, string $choice, string $name) use ($url): string {
             $form = $this->browser->request('GET', $url)->selectButton('Save the box')->form();
-            $this->browser->request('POST', $url, [...$form->getPhpValues(), 'name' => $name, 'picture' => $choice, 'answer' => 'save'], $photo !== null ? ['picture_photo' => $photo] : []);
+            $this->browser->request('POST', $url, [...$form->getPhpValues(), 'names' => ['name' => $name], 'picture' => $choice, 'answer' => 'save'], $photo !== null ? ['picture_photo' => $photo] : []);
             self::assertResponseStatusCodeSame(303);
 
             return $this->browser->followRedirect()->text();
@@ -213,7 +213,7 @@ final class PuzzleBoxPictureTest extends WebTestCase
         $boxId = PuzzleBoxSeeding::box($this->messageBus, [self::A, self::B]);
         TestingLogin::asPlayer($this->browser, self::MODERATOR);
 
-        $page = $this->save($boxId, ['name' => 'Renamed'], $this->upload(substr(ImagesWithMetadata::png(80, 60), 0, 70), 'cut.png'));
+        $page = $this->save($boxId, ['names' => ['name' => 'Renamed']], $this->upload(substr(ImagesWithMetadata::png(80, 60), 0, 70), 'cut.png'));
 
         self::assertStringContainsString('cannot be read', $page);
         self::assertSame(['Renamed', null], $this->database->fetchNumeric('SELECT name, image FROM puzzle_box'));
@@ -246,7 +246,7 @@ final class PuzzleBoxPictureTest extends WebTestCase
 
         // Hidden by hand, as the puzzles of the Puzzle Month
         $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => self::B]);
-        self::assertStringContainsString('The box is saved.', $this->save($boxId, ['name' => 'Renamed']));
+        self::assertStringContainsString('The box is saved.', $this->save($boxId, ['names' => ['name' => 'Renamed']]));
         $this->database->executeStatement("UPDATE puzzle_box SET image = 'old.png'");
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::assertStringContainsString('The box is saved.', $this->save($boxId, ['picture' => 'none']));
@@ -261,7 +261,7 @@ final class PuzzleBoxPictureTest extends WebTestCase
         $form = $this->browser->request('GET', $url)->selectButton('Save the box')->form();
         self::assertCount(0, $this->browser->getCrawler()->filter('[data-role="photo-again"]'));
 
-        $page = $this->browser->request('POST', $url, [...$form->getPhpValues(), 'name' => '', 'answer' => 'save'], ['picture_photo' => $this->upload(ImagesWithMetadata::png(80, 60), 'box.png')]);
+        $page = $this->browser->request('POST', $url, [...$form->getPhpValues(), 'names' => ['name' => ''], 'answer' => 'save'], ['picture_photo' => $this->upload(ImagesWithMetadata::png(80, 60), 'box.png')]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertCount(1, $page->filter('[data-role="photo-again"]'));
@@ -304,7 +304,7 @@ final class PuzzleBoxPictureTest extends WebTestCase
     }
 
     /**
-     * @param array<string, string> $fields
+     * @param array<string, string|array<string, string>> $fields
      */
     private function save(string $boxId, array $fields, null|UploadedFile $photo = null): string
     {

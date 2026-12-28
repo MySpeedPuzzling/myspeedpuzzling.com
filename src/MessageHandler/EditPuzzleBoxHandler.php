@@ -67,13 +67,15 @@ readonly final class EditPuzzleBoxHandler
 
         $this->suggestions->assertNotWithTheTeam($inBox, array_values(array_diff($inBox, $known)), $moderator);
         $this->contents->lock($box, array_map(static fn (PuzzleBoxPlace $place): string => $place->puzzleId, $message->places));
-        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans);
+        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans, $message->alternativeNames, $message->nameLanguage);
         $itemsBefore = $this->puzzleBoxRepository->itemsOf($box);
         $before = PuzzleBoxDecisionLog::snapshot($box, $itemsBefore);
 
         // --- validated, now apply ---
 
-        $box->change($content->name, $content->eans, $content->puzzlesCount);
+        $isNamed = $content->alternativeNames !== null;
+        $box->changeNames($content->name, $isNamed ? $content->nameLanguage : $box->nameLanguage, $content->alternativeNames ?? $box->alternativeNames());
+        $box->change($content->eans, $content->puzzlesCount);
         $left = [];
 
         foreach ($itemsBefore as $item) {

@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Tests\PuzzleBoxSeeding;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
+use SpeedPuzzling\Web\Value\PuzzleName;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -127,6 +129,39 @@ final class PuzzleSearchBoxesTest extends WebTestCase
         self::assertSame('Show both boxes', $this->search('winter lights')->filter('.puzzle-search-boxes-rest.d-lg-none .show-rest')->text());
     }
 
+    public function testABoxIsFoundByItsOtherNamesAndWithoutItsPunctuation(): void
+    {
+        $this->box([self::ONE, self::TWO], 'Ukiyo-E Quartet', new PuzzleNames([new PuzzleName('Japanische Holzschnitte', 'de'), new PuzzleName('Estampes japonaises', 'fr')]));
+        $line = static fn (Crawler $page): string => $page->filter('#puzzle-list-item-' . self::ONE . ' .puzzle-row-box')->text();
+
+        foreach (['ukiyo e', 'ukiyoe', 'Ukiyo–E quartet'] as $typed) {
+            $page = $this->search($typed);
+            self::assertSame('2 puzzles', $page->filter('#puzzle-search-count')->text(), $typed);
+            self::assertSame('In the box Ukiyo-E Quartet', $line($page), $typed);
+            self::assertCount(1, $page->filter('.puzzle-search-boxes .collection-box'), $typed);
+        }
+
+        // Which of its names it was, where the main one does not say it
+        $page = $this->search('holzschnitte');
+        self::assertSame('In the box Ukiyo-E Quartet · Japanische Holzschnitte', $line($page));
+        self::assertSame('Holzschnitte', $page->filter('#puzzle-list-item-' . self::ONE . ' .puzzle-row-box .search-highlight')->text());
+        self::assertSame('Matched: Japanische Holzschnitte', $page->filter('.puzzle-search-boxes .puzzle-name-matched')->text());
+
+        // The puzzle was found by a name of its own as well: "Matched" is said once in its row, about the puzzle
+        $this->database->executeStatement(
+            "UPDATE puzzle SET alternative_names = :names, search_names = search_names || E'alte holzschnitte\\n' WHERE id = :id",
+            ['names' => '[{"name": "Alte Holzschnitte", "language": "de"}]', 'id' => self::ONE],
+        );
+        $row = $this->search('holzschnitte')->filter('#puzzle-list-item-' . self::ONE);
+        self::assertSame(['Matched: Alte Holzschnitte'], $row->filter('.puzzle-name-matched')->each(static fn (Crawler $name): string => $name->text()));
+        self::assertCount(1, $row->filter('.puzzle-row-box'));
+        // The main name of the box says the word: no other name beside it, on the card neither
+        $this->box([self::THREE, self::FOUR], 'Holzschnitte', new PuzzleNames([new PuzzleName('Neue Holzschnitte', 'de')]));
+        $page = $this->search('holzschnitte');
+        self::assertSame('In the box Holzschnitte', $page->filter('#puzzle-list-item-' . self::THREE . ' .puzzle-row-box')->text());
+        self::assertCount(1, $page->filter('.puzzle-search-boxes .puzzle-name-matched'));
+    }
+
     public function testNothingTellsOfAPuzzleTheBoxPageWouldNotShow(): void
     {
         $this->box([self::ONE, self::TWO, self::THREE], 'Ukiyo-E');
@@ -221,9 +256,9 @@ final class PuzzleSearchBoxesTest extends WebTestCase
     /**
      * @param list<string|PuzzleBoxPlace> $puzzles
      */
-    private function box(array $puzzles, string $name): string
+    private function box(array $puzzles, string $name, PuzzleNames $otherNames = new PuzzleNames()): string
     {
-        return PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, $name);
+        return PuzzleBoxSeeding::box(self::getContainer()->get(MessageBusInterface::class), $puzzles, $name, alternativeNames: $otherNames);
     }
 
     /**

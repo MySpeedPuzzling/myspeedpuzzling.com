@@ -1,12 +1,10 @@
-{# Name, count and puzzles of a box - the card and the box editor. Needs `editor` (PuzzleBoxEditor) #}
+{# Names, count and puzzles of a box - the card and the box editor. Needs `editor` (PuzzleBoxEditor) and `names`, the view of
+   BoxNamesForm: a box has a name in other languages like a puzzle has, in the same editor #}
 {% for puzzle_id in editor.puzzles|keys %}<input type="hidden" name="shown[]" value="{{ puzzle_id }}">{% endfor %}
 
+<div class="mb-3">{{ include('puzzle/_names_editor.html.twig', {names: names}) }}</div>
 <div class="row g-2 mb-3">
-    <div class="col">
-        <label class="form-label small mb-1" for="box-name">Name on the box</label>
-        <input type="text" class="form-control" id="box-name" name="name" value="{{ editor.name }}" maxlength="255" required>
-    </div>
-    <div class="col-4 col-sm-3">
+    <div class="col-5 col-sm-3">
         <label class="form-label small mb-1" for="box-count">Puzzles inside</label>
         <input type="number" class="form-control" id="box-count" name="puzzles_count" value="{{ editor.puzzlesCount }}" min="2" max="200" inputmode="numeric">
     </div>

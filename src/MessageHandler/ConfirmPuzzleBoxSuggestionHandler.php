@@ -28,6 +28,7 @@ use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\PuzzleBoxPlace;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionSource;
 use SpeedPuzzling\Web\Value\PuzzleBoxSuggestionStatus;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -89,6 +90,8 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
                 name: $message->name,
                 places: $message->places,
                 puzzlesCount: $message->puzzlesCount,
+                alternativeNames: $message->alternativeNames ?? new PuzzleNames(),
+                nameLanguage: $message->nameLanguage,
             ));
         } else {
             $box = $this->puzzleBoxRepository->get($message->existingBoxId);
@@ -100,6 +103,8 @@ readonly final class ConfirmPuzzleBoxSuggestionHandler
                 puzzlesCount: $message->puzzlesCount ?? max($box->puzzlesCount, PuzzleBoxPlace::countInside($message->places)),
                 eans: EanList::fromStored($box->ean)->codes(),
                 shownPuzzleIds: $message->shownPuzzleIds,
+                alternativeNames: $message->alternativeNames,
+                nameLanguage: $message->nameLanguage,
             ));
         }
 

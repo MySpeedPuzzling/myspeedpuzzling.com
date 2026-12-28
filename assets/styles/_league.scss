@@ -1018,7 +1018,7 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: $card;
+    background: $page; // from edge to edge: rows on the page, not a card
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;

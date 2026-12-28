@@ -887,11 +887,8 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   label (before: 19 dp under the glyphs, 9.5 under the disc, 12 under the ring - measured on the emulator), the disc
   2 dp inside the tile's top when Add is selected. Hotwire's controller, the menu ids and the reselect listener are untouched.
 - **Light only**, as the whole app (WP12): no `values-night` (it would resolve on a dark-mode phone and paint a dark
-  bar around the light page). A dark-mode phone shows the same light bar (walked on both). **A dark palette, should
-  the app ever get a dark mode (not built)**, computed for WCAG: bar #1B1F27; idle icons and labels #A9B2C3 (7.7:1);
-  Android tile #4A2629 with the selected glyph #FF8A8B (5.8:1) and label #FFE1E1 (10.7:1); iOS selected #FF8A8B on the
-  dark lozenge #3A3A3C (5.0:1, text AA too); the disc keeps #FE696A (5.9:1 against the bar; its white plus is 2.8:1
-  as in light, the label carries the meaning); hairline #2E3440.
+  bar around the light page). A dark-mode phone shows the same light bar (walked on both). The dark look is planned
+  for 1.4.0: [dark-mode.md](dark-mode.md).
 - **Locales and narrow phones**: all 6 locales' labels fit an iPhone SE / 17 and a 360 dp Android
   ("Communauté", "Hinzufügen", "コミュニティ", "プロフィール" are the longest - edge to edge on the 360 dp tile). At 200 % font
   size the Android labels keep their size (Material 1.12's bar does not scale them - unchanged by this work; the

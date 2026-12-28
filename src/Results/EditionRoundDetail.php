@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use DateTimeZone;
+use SpeedPuzzling\Web\Services\ResultDateFormatter;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\GeneratedRoundName;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -79,6 +81,43 @@ readonly final class EditionRoundDetail
     public function localStartsAt(): DateTimeImmutable
     {
         return $this->startsAt->setTimezone(new DateTimeZone($this->timezone));
+    }
+
+    /**
+     * Whether the event lasts one day and the round is on it: then the event's own dates, at the top of its page, say the
+     * round's day too. No last day is one day, as the pages write it (EventDateFormatter).
+     */
+    public function isOnTheOnlyDayOf(null|DateTimeImmutable $dateFrom, null|DateTimeImmutable $dateTo): bool
+    {
+        $day = $dateFrom?->format('Y-m-d');
+
+        return $this->dayKnown
+            && $day !== null
+            && ($dateTo === null || $dateTo->format('Y-m-d') === $day)
+            && $this->localStartsAt()->format('Y-m-d') === $day;
+    }
+
+    /**
+     * Whether a time added to the round says its day where the page says the round's day above the list
+     * (round_results/_player_times.html.twig): only when it is another day. The day before and the day after are the
+     * same day somewhere else in the world. What is known only to a month or a year, and any time of a round whose day
+     * is not known, is always said.
+     */
+    public function saysDayOf(RoundResult $result): bool
+    {
+        if ($result->finishedAt === null) {
+            return false;
+        }
+
+        if (!$this->dayKnown || $result->datePrecision !== DatePrecision::Day) {
+            return true;
+        }
+
+        // Both as calendar days without a zone: the round's in its own zone, the result's as its row writes it
+        $roundDay = new DateTimeImmutable($this->localStartsAt()->format('Y-m-d'));
+        $resultDay = new DateTimeImmutable(ResultDateFormatter::machine($result->finishedAt, $result->datePrecision));
+
+        return $roundDay->diff($resultDay)->days > 1;
     }
 
     /**

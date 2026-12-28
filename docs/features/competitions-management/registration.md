@@ -170,7 +170,7 @@ as "who plays the round" (results, referees, displays, standings, leagues, publi
 and none of them needs to know it exists. The entry alone decides who has a place:
 
 - an entry = the person holds a place, whoever made it (the organiser's sheet, an import, a join link, somebody advanced);
-- no entry and `waiting_since` = waiting, in that order, then by id. An entry got another way than by "Give a place" - a tick in
+- no entry and `waiting_since` = waiting, in that order, then by id. An entry got another way than by "Give a spot" - a tick in
   the sheet, a recorded result - does not end the wait, it **rests**: taken out of the round again they wait where they waited;
 - no entry and no wait = not in the round.
 
@@ -178,7 +178,7 @@ and none of them needs to know it exists. The entry alone decides who has a plac
 venue, an accepted pair/team request - tells `RoundRegistrations::entriesMade()`, and everybody who removes one
 `entriesRemoved()`** (`RoundEntryMakersTest`), all of one change at once: with a place the person is going, a solo entry gets the
 division they asked for and a wait on another row of the same player ends; with only waits left they are on the event's waitlist.
-Silently - "Give a place" on the registrations page is the one that sends the e-mail.
+Silently - "Give a spot" on the registrations page is the one that sends the e-mail.
 
 ### Payments
 
@@ -300,21 +300,21 @@ could end one asks through it; the card's "Cancel registration" says that it is 
   only round there is comes ticked. The bar at the bottom says what the button will do ("1 place · 2 waitlists", "You give up:
   Evening 2") and holds the question about a paid round (`release_paid`); when registration closes stands above, at the entry fee. Under
   360px its button goes below the words, over the whole width. The form sends `rounds[]` (ticked) and `had[]` (what
-  the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a place",
+  the page showed as theirs); the difference is the add and the give-back list. What is said of a round ("You have a spot",
   "Waitlist #2", "Full - waitlist") and "3 ticked" are the site's labels (`_label.html.twig`). Under the bar while it sticks
   the page's colour covers the gap to the edge (`.rr-bar-ground`, right before every `.rr-bar`). The message afterwards says where they stand
-  ("Saved. You have a place in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
+  ("Saved. You have a spot in 3 rounds and wait for 2."). Works without JavaScript (every month open to a click, no places).
 - **The event's card**: "24 rounds to choose from" + "Choose your rounds"; once registered, "Your rounds" with each state,
   "To pay: …" above the payment instructions, past rounds folded into "5 earlier rounds", "Change rounds". Somebody without a
   round (registered before the switch) reads "You are in no round yet. Choose the ones you want to play."
 - **`registrations_by_round`** (organiser, linked from the settings, the sheet's Tools and Participants): places taken, paid and
-  waiting per round; one round = its waitlist in order with "Give a place" (asks first when the round is full, when the event is
+  waiting per round; one round = its waitlist in order with "Give a spot" (asks first when the round is full, when the event is
   and they have no place at it yet, or when somebody else is first in line: `RoundPlacesToGive`) and its people with "Mark paid" (`ManageRoundRegistration`, POST `manage_round_registration`).
 - **Check-in** (`?round=`, kept on the way back): a round select, today's or the next round first; without any round it says to
-  add one. Searching for somebody who is not in the round says why: they wait for it (#2, with "Give a place", which asks what the registrations page asks) or which rounds
+  add one. Searching for somebody who is not in the round says why: they wait for it (#2, with "Give a spot", which asks what the registrations page asks) or which rounds
   they are in (`NotInRound`).
 - **Participants sheet**: each person's `registration.rounds`; the round select has "Waiting for …"; with a round selected the
-  registration column, its filters, its summary ("Opening night: 4 / 4 places · 3 waiting · 2 paid") and its actions are of that
+  registration column, its filters, its summary ("Opening night: 4 / 4 spots · 3 waiting · 2 paid") and its actions are of that
   round, and a person's number in its queue stands in the round's own cell. Without one only "Mark paid" for all rounds and "Take
   back "paid"" of all of them are offered; the person's editor says how many payments no round uses and takes back only those.
 - Which rounds somebody asked for is never public: the public lists show the entries only, and a wait is not an entry.

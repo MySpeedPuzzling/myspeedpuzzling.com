@@ -114,7 +114,9 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
     }
 
     const doc = original.ownerDocument;
-    const label = [...doc.querySelectorAll('label[for]')].find((candidate) => candidate.htmlFor === original.id);
+    // Also a label that pointed at the shown input of a picker built before (a form that was set aside and came back)
+    const label = [...doc.querySelectorAll('label[for]')]
+        .find((candidate) => candidate.htmlFor === original.id || candidate.htmlFor === `${original.id}-native`);
 
     if (label && retarget) {
         if (!shownInput.id) {
@@ -133,7 +135,7 @@ export function labelShownInput(original, shownInput, { retarget = false } = {})
     }
 
     for (const link of doc.querySelectorAll('.form-end-wrong a')) {
-        if (link.getAttribute('href') === `#${original.id}`) {
+        if ([`#${original.id}`, `#${original.id}-native`, `#${original.id}-shown`].includes(link.getAttribute('href'))) {
             if (!shownInput.id) {
                 shownInput.id = `${original.id}-shown`;
             }
@@ -238,9 +240,10 @@ export function startOnOwnDay(field, now = new Date()) {
         if (Math.abs(days) === 1) {
             const day = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
             field.value = day;
-            field.dataset.startsToday = day;
             // The form's checks that read the day (first try, the event's date) may have asked with the other one
             field.dispatchEvent(new Event('change', { bubbles: true }));
+            // After it: in a form that came back (form_set_aside.js) the listener below is there already
+            field.dataset.startsToday = day;
         } else if (days < 0) {
             latest = given;
         }

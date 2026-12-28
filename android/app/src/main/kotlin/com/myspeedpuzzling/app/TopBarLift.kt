@@ -1,10 +1,10 @@
 package com.myspeedpuzzling.app
 
 import android.animation.ValueAnimator
-import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.webkit.WebView
+import androidx.annotation.AttrRes
 import androidx.core.animation.doOnEnd
 import dev.hotwire.core.bridge.BridgeComponent
 import dev.hotwire.core.bridge.BridgeDelegate
@@ -28,17 +28,15 @@ import dev.hotwire.navigation.destinations.HotwireDestination
  * `detach`, `sync`).
  */
 object TopBarLift {
-    /** $gray-200 of the site (assets/styles/_variables.scss) */
-    const val LIFTED_COLOR = 0xFFF3F5F9.toInt()
-    const val REST_COLOR = Color.WHITE
-
     /** Material's lift colour animation (AppBarLayout: the short system animation) */
     const val DURATION_MS = 150L
 
     /** Pure (TopBarLiftTest): lifted as soon as the page is scrolled at all */
     fun isLifted(scrollY: Int): Boolean = scrollY > 0
 
-    fun colorFor(lifted: Boolean): Int = if (lifted) LIFTED_COLOR else REST_COLOR
+    /** Pure (TopBarLiftTest): the page's white at rest, the site's $gray-200 when lifted (palette.xml) */
+    @AttrRes
+    fun colorNameFor(lifted: Boolean): Int = if (lifted) R.attr.mspBarLift else R.attr.mspPage
 
     /** The bar at rest, before its page scrolls: white, no line */
     fun rest(bar: View) {
@@ -67,12 +65,12 @@ object TopBarLift {
     }
 
     private fun show(bar: View, lifted: Boolean, animate: Boolean) {
-        val target = colorFor(lifted)
+        val target = Palette.color(bar.context, colorNameFor(lifted))
         if (bar.getTag(R.id.msp_top_bar_lift_color) == target) return
         bar.setTag(R.id.msp_top_bar_lift_color, target)
         (bar.getTag(R.id.msp_top_bar_lift_animator) as? ValueAnimator)?.cancel()
 
-        val from = (bar.background as? ColorDrawable)?.color ?: REST_COLOR
+        val from = (bar.background as? ColorDrawable)?.color ?: Palette.color(bar.context, R.attr.mspPage)
         if (!animate || from == target || !bar.isAttachedToWindow) {
             bar.setBackgroundColor(target)
             return

@@ -48,8 +48,10 @@ final class ResultSocialTwigExtension extends AbstractExtension
         $timeIds = [];
 
         foreach ($cards as $card) {
-            if ($card->type === FeedCard::FINISH && $card->row !== null && $card->row->timeId !== null) {
-                $timeIds[] = $card->row->timeId;
+            $timeId = $card->result()?->timeId;
+
+            if ($timeId !== null) {
+                $timeIds[] = $timeId;
             }
         }
 

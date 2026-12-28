@@ -85,8 +85,8 @@ class MspSearchFragment : HotwireWebFragment() {
         val input = EditText(context).apply {
             id = R.id.search_field
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(TEXT_COLOR)
-            setHintTextColor(ContextCompat.getColor(context, R.color.msp_text_secondary))
+            setTextColor(Palette.color(context, R.attr.mspInk))
+            setHintTextColor(Palette.color(context, R.attr.mspSearchHint))
             background = null
             setPadding(0, 0, dp(context, 4), 0)
             isSingleLine = true
@@ -274,11 +274,6 @@ class MspSearchFragment : HotwireWebFragment() {
     private fun hideKeyboard(view: View) {
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(view.windowToken, 0)
-    }
-
-    private companion object {
-        // The site's text colour ($gray-900)
-        val TEXT_COLOR = android.graphics.Color.rgb(0x2B, 0x34, 0x45)
     }
 
     /** A borderless icon button with the system's ripple, as in Material's search view */

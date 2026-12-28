@@ -205,6 +205,15 @@ Disallow: /ja/プレイヤーカード/
 Disallow: /fr/carte-joueur/
 Disallow: /de/puzzler-karte/
 
+# The puzzle's card: the same kind of fragment, noindex page with the puzzle's
+# page as canonical.
+Disallow: /karta-puzzle/
+Disallow: /en/puzzle-card/
+Disallow: /es/tarjeta-puzzle/
+Disallow: /ja/パズルカード/
+Disallow: /fr/carte-puzzle/
+Disallow: /de/puzzle-karte/
+
 # MSP Rating card on the ladder: the same kind of fragment, noindex page with the
 # profile as canonical.
 Disallow: /msp-rating/karta/

@@ -64,7 +64,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-registration-closes]', 'Registration closes');
         self::assertSelectorTextNotContains('.rr-bar', 'Registration closes');
-        self::assertSelectorTextContains('[data-round-row="' . self::ROUND . '"]', '5 places left');
+        self::assertSelectorTextContains('[data-round-row="' . self::ROUND . '"]', '5 spots left');
         self::assertSame(0, $this->people(), 'Opening the page registers nobody');
         self::assertCount(1, $crawler->filter('.rr-tick[checked]'), 'The only round there is comes ticked');
 
@@ -76,7 +76,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
         $this->send($browser, $crawler, ['rounds' => [self::ROUND]]);
         self::assertResponseRedirects('/en/events/czech-nationals-2024#registration', 303);
         $browser->followRedirect();
-        self::assertSelectorTextContains('body', 'Saved. You have a place in 1 round.');
+        self::assertSelectorTextContains('body', 'Saved. You have a spot in 1 round.');
         self::assertSelectorExists('#registration [data-my-round="reserved"]');
 
         $crawler = $browser->request('GET', self::CHOOSE);
@@ -162,7 +162,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/registrations-by-round/' . self::NATIONALS);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', '1 of 1 places taken');
+        self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', '1 of 1 spots taken');
         // The bar has no colour for it, so it is a word
         self::assertSelectorTextSame('[data-registration-round="' . self::ROUND . '"] [data-round-full]', 'Full');
         self::assertSelectorTextContains('[data-registration-round="' . self::ROUND . '"]', 'One person waiting');
@@ -363,7 +363,7 @@ final class RoundRegistrationControllerTest extends WebTestCase
 
         $crawler = $browser->request('POST', '/en/delete-event-round/' . self::ROUND);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-confirm-registrations]', 'One person has a place in this round.');
+        self::assertSelectorTextContains('[data-confirm-registrations]', 'One person has a spot in this round.');
         self::assertSelectorTextContains('[data-confirm-registrations]', 'One of them has no other round');
         self::assertSelectorTextContains('[data-paid="1"]', 'One of them paid. The payment stays with them');
 

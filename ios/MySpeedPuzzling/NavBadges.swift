@@ -15,8 +15,8 @@ final class NavBadgesCapability: BridgeComponent {
 enum NavBadge {
     /// Brand coral #FE696A (Jan 2026-12-03, chosen over the darker #C22B2F): white on it is 2.8:1, below AA for small
     /// text - so the number is bold, and VoiceOver reads the count from the label anyway
-    static let background = Brand.primaryUIColor
-    static let foreground = UIColor.white
+    static let background = Palette.badge
+    static let foreground = Palette.onCoral
     static let font = UIFont.systemFont(ofSize: 12, weight: .bold)
 
     /// 0 (or less) = no badge, 1-9 as they are, then "9+"

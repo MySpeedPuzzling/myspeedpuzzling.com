@@ -69,7 +69,7 @@ struct ErrorScreen: ErrorPresentableView {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
+        .background(Color.palette(Palette.page))
         .task {
             if case .reason = phase { return await findReason() }
             guard phase == .checking else { return }
@@ -102,7 +102,7 @@ struct ErrorScreen: ErrorPresentableView {
         return VStack(spacing: 16) {
             Image(systemName: kind.symbol)
                 .font(.system(size: 44, weight: .regular))
-                .foregroundColor(Brand.primary)
+                .foregroundColor(.palette(Palette.barTint))
                 .accessibilityHidden(true)
 
             Text(kind.title)
@@ -129,7 +129,7 @@ struct ErrorScreen: ErrorPresentableView {
                 if let reason {
                     Image(systemName: reason.symbol)
                         .font(.system(size: 44, weight: .regular))
-                        .foregroundColor(Brand.primary)
+                        .foregroundColor(.palette(Palette.barTint))
                 } else {
                     ProgressView().controlSize(.large)
                 }
@@ -235,7 +235,7 @@ struct ErrorScreen: ErrorPresentableView {
         VStack(spacing: 16) {
             Image(systemName: "shield.lefthalf.filled")
                 .font(.system(size: 44, weight: .regular))
-                .foregroundColor(Brand.primary)
+                .foregroundColor(.palette(Palette.barTint))
                 .accessibilityHidden(true)
 
             Text(AppLanguage.text("blocked.title"))
@@ -279,8 +279,8 @@ struct ErrorScreen: ErrorPresentableView {
                 .font(.headline)
                 .padding(.horizontal, 28)
                 .padding(.vertical, 12)
-                .background(Brand.primary)
-                .foregroundColor(.white)
+                .background(Color.palette(Palette.coral))
+                .foregroundColor(.palette(Palette.onCoral))
                 .clipShape(Capsule())
         }
     }
@@ -289,7 +289,7 @@ struct ErrorScreen: ErrorPresentableView {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .foregroundColor(Brand.primary)
+                .foregroundColor(.palette(Palette.barTint))
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
         }
@@ -400,10 +400,4 @@ enum ErrorKind: String {
     var message: String {
         AppLanguage.text("error.\(rawValue).message")
     }
-}
-
-enum Brand {
-    /// The site's brand red ($primary in assets/styles/_variables.scss)
-    static let primary = Color(red: 254 / 255, green: 105 / 255, blue: 106 / 255)
-    static let primaryUIColor = UIColor(red: 254 / 255, green: 105 / 255, blue: 106 / 255, alpha: 1)
 }

@@ -12,31 +12,40 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
+- **1.4.0 (being made; Jan, 2026-12-27):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
+  page slides aside for. The site turns dark only in an app that says it can (a
+  bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
+  and no dark flash; compete and Stage are walked in a test build before the review. The camera and microphone texts below
+  must be in the App Store by about 14 Feb, the Canadian event's tests are on 24 Feb
+- **The version after 1.4.0 (1.4.1, or the next free number - Jan, 2026-12-28: no smaller version before 1.4.0):** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
   installed versions keep the page's own list from the bottom)
-- **The same January release:** never a comma between the thousands in what the apps write themselves (both; Jan,
+- **The same version:** never a comma between the thousands in what the apps write themselves (both; Jan,
   2026-12-26): the widgets print "18380", from 100000 on "610 000", and the store texts and pictures "610 000+" instead of
   "610,000+", as our pages do (`Value/PlainNumber.php`, `Value/RoundedDownCount.php`)
-- **The same January release:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
+- **The same version:** the website's words (Jan, 2026-12-26). "Add a time" on the icon's quick action and the quick-add
   widget (both; en "Add time", de "Zeit eintragen" is "Zeit hinzufügen", es "Añadir tiempo" is "Añadir un tiempo"; cs, fr, ja
   say it already); "People you follow" for the widget of the people one follows (both) and for Android's notification channel
   `push_channel_followed`, six languages
-- **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
-  a row inside the apps
+- **Later:** a scanner that reads several codes in a row inside the apps
 
-## 1.3.1 - in preparation
+## 1.4.0 - in preparation
+
+1.3.1 was a version for testers only (iPhone build 1755, Android 2012, both from `2b6572d257`, 2026-12-27): everything below
+that merged up to that day was in it. The stores go from 1.3.0 to this one (Jan, 2026-12-27).
 
 New for players: the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
 widget on Android. The lines about the bundled path configuration are copies of the server's, which already reaches every
 installed version.
 
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
-  item, the supporters on the own profile. The pages come from the server and appear from this version on
-  (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`; does this version get another number, change it there); the Notes for
+  item, the supporters on the own profile. The pages come from the server and appear from the test version 1.3.1 on
+  (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`); the Notes for
   Review describe it (`ios/fastlane/metadata/review_information/notes.txt`) *(both)* -
   [referral-program.md](../referral-program.md) "In the apps"
+- The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
+  dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
 - The questions for the camera and the microphone name what online competitions use today: the camera for the live video
   of a solve and on the Stage, the microphone in the Lounge, on the Stage and in the microphone test. Both still named the live studio, which is
   retired; six languages, and the Notes for Review say the same (`ios/fastlane/metadata/review_information/notes.txt`).
@@ -58,6 +67,9 @@ installed version.
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
+- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Puzzled
+  story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
+  [dark-mode.md](../dark-mode.md) "What the apps are told"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §3 "As built: B"

@@ -28,6 +28,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   at all.
 - **Open again when:** the feed looks dull again.
 
+### One puzzle again and again is one row (`feed`, 27 December, Jan said yes on 28 December)
+
+- **What:** a session of one puzzle only is the row of an ordinary finish with "×3" after the name and every time on it.
+- **The problem:** Jan saw "Finished 3 puzzles" over one small cover, and "Show all 3 puzzles" opened a list of one line with
+  the same cover. It was one puzzle three times.
+- **Why this one:** the times are what differs, so they are what is seen; the feed stays calm, and there is nothing to open.
+- **Use something else when:** the session has two puzzles or more: then the covers and "Show all" tell more.
+
 ### "Nothing new since your last visit" stays green (`hnew`, 25 December, live)
 
 - **Why this one:** Jan had made it green so that people notice it, and it does that.
@@ -63,6 +71,24 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the same with the title "Most likely for you" (it says nearly the same as the bar, and my best slips under the
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
+
+### The puzzle's card (27 December, built, nothing opens it yet)
+
+- **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
+  round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
+- **The problem:** to put a puzzle on the wishlist or to see my time on it, people leave the list and lose their place.
+- **Why this one:** Jan wanted one card for every list. It takes the parts of the player's card and of the puzzle page's switches, so
+  nothing new has to be learned. My box stands first, because my own things come first (1).
+- **The time that counts leads:** a pair's verified time stands before a faster one of mine that waits for verification, and the
+  waiting one stands under it with its words, never hidden.
+- **The next try also after a solve:** Jan's wish. Where a repeat would be slower the card says that the bar is high, never a slower time.
+- **Two fixed heights, one line or two:** ours. The list knows which one, so nothing moves when the card fills.
+- **A lock only where a member really gets something:** while the picture is secret nobody has a prediction, so there is no lock
+  and the box is the low one for everybody.
+- **"Not solved yet" is left out where nobody has solved the puzzle:** the sentence "Nobody has a time yet. Be the first." under it
+  says the same, and two grey boxes for one thing are one too many.
+- **The words under the heart and the collection do not change** ("Wishlist", not "On wishlist"): the ring, the full icon and the
+  weight say it. Reason: ours, four places in a row on a small phone have no room for longer words.
 
 ### A sign that the prediction opens (`ptap`, 27 December, live)
 

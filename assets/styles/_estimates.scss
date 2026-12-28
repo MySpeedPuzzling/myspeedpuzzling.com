@@ -120,6 +120,13 @@ $est-mint-text: $success-ink;
 
 @container (max-width: 14.5rem) {
     @include est-icon-only;
+
+    // Letters so large that the range is wider than the line: two lines, never cut
+    .est-line .range-chip {
+        flex-shrink: 1;
+        border-radius: .75rem;
+        white-space: normal;
+    }
 }
 
 @container (max-width: 16.5rem) {

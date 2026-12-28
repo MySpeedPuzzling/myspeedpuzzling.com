@@ -44,6 +44,11 @@ class PaletteTest {
         assertEquals(names, dark().keys)
     }
 
+    /** EmptyPage knows the dark ground by its number */
+    @Test
+    fun theEmptyPageCheckKnowsTheDarkGround() =
+        assertEquals(dark().getValue("mspPage"), "%06X".format(EmptyPage.DARK_GROUND and 0xFFFFFF))
+
     /** Off until the walk is done: the app then neither names the look to the site nor leaves light */
     @Test
     fun theDarkLookIsOffInThisBuild() = org.junit.Assert.assertFalse(BuildConfig.DARK_LOOK)

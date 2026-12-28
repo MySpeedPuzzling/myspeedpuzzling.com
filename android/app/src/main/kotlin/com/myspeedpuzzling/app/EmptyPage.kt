@@ -37,13 +37,17 @@ object EmptyPage {
     private const val ANSWER_MS = 3_000L
     private const val AGAIN_MS = 3_600_000L
 
-    /** One light colour from edge to edge, or one as dark as the dark look's ground */
+    /** The dark look's ground (`mspPage`, palette.xml; pinned by PaletteTest) */
+    const val DARK_GROUND = 0xFF0F1526.toInt()
+
+    /** One light colour from edge to edge, or the dark look's ground - black is a video or the scanner before its first picture */
     fun isEmpty(pixels: IntArray): Boolean {
         val first = pixels.firstOrNull() ?: return false
         fun channel(pixel: Int, shift: Int) = pixel shr shift and 0xFF
+        val onDarkGround = listOf(16, 8, 0).all { kotlin.math.abs(channel(first, it) - channel(DARK_GROUND, it)) <= 2 }
         return listOf(16, 8, 0).all { shift ->
             val base = channel(first, shift)
-            (base >= 0xE0 || base <= 0x30) && pixels.all { kotlin.math.abs(channel(it, shift) - base) <= 2 }
+            (base >= 0xE0 || onDarkGround) && pixels.all { kotlin.math.abs(channel(it, shift) - base) <= 2 }
         }
     }
 

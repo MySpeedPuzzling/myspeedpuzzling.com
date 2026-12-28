@@ -116,6 +116,9 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
         return super.onCreateView(inflater, container, savedInstanceState)
     }
 
+    /** The page's own bar buttons, once it sent them (Hotwire keeps its components private) */
+    var navButtons: NavButtonComponent? = null
+
     override fun repaint(context: Context) {
         val toolbar = toolbarForNavigation() ?: return
         appBar?.let { bar ->
@@ -123,7 +126,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
             attachedWebView?.let { TopBarLift.sync(bar, it) }
         }
         if (hasBack) (toolbar as? com.google.android.material.appbar.MaterialToolbar)?.setNavigationIconTint(Palette.color(context, R.attr.mspBarIcon))
-        (bridgeDelegate().component<NavButtonComponent>())?.repaint()
+        navButtons?.repaint()
     }
 
     override var showsErrorScreen = false

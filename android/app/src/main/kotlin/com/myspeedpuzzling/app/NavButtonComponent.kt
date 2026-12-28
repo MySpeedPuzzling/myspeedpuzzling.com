@@ -131,6 +131,7 @@ class NavButtonComponent(
     private fun show(layout: String, placeholder: String, buttons: List<NavButtons.Button>, pageTitle: String?) {
         val toolbar = delegate.destination.toolbarForNavigation() ?: return
         bar = Bar(layout, placeholder, buttons, pageTitle)
+        (delegate.destination as? MspWebFragment)?.navButtons = this
         val context = Palette.host(toolbar.context)
         val actions = NavButtons.actions(buttons)
 

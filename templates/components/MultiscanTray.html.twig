@@ -495,8 +495,9 @@
                     <div class="mb-3">{{ include('_notice.html.twig', {kind: 'info', inside: true, icon: 'tip', text: 'multiscan.resolve.wrong_barcode_hint'|trans}, with_context = false) }}</div>
                 {% endif %}
 
+                {# How it goes on - done with once the form for a new puzzle is open. The names of a wrong match stay there #}
                 {% if rejected_puzzles is empty %}
-                    <p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>
+                    {% if not this.quickAddOpen %}<p class="small mb-2">{{ 'multiscan.resolve.intro'|trans }}</p>{% endif %}
                 {% else %}
                     <p class="small mb-2">{{ 'multiscan.resolve.wrong.intro'|trans({'%names%': this.rejectedBoxName ?? rejected_puzzles|map(p => p.puzzleName ~ ' (' ~ p.manufacturerName ~ ')')|join(', ')}) }}</p>
                 {% endif %}
@@ -555,7 +556,7 @@
                 {% else %}
                     <div class="multiscan-quick-add">
                         {% set back_to_search %}<button type="button" class="link-button link-button--quiet small" data-action="live#action" data-live-action-param="toggleQuickAdd">{{ 'multiscan.resolve.back_to_search'|trans }}</button>{% endset %}
-                        {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search, class: 'mt-3'}, with_context = false) }}
+                        {{ include('_part_head.html.twig', {title: 'multiscan.resolve.add_new'|trans, level: 3, aside: back_to_search, class: rejected_puzzles is empty ? '' : 'mt-3'}, with_context = false) }}
                         <div class="field">
                             {{ include('form/_label.html.twig', {words: 'multiscan.resolve.field.name'|trans, for: 'multiscan-new-name'}, with_context: false) }}
                             <input type="text" id="multiscan-new-name" class="form-control" data-model="on(change)|newName" value="{{ this.newName }}" maxlength="255" autocomplete="off">

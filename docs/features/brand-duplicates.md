@@ -148,6 +148,14 @@ a puzzle merge → approve the remaining genuine new brands.
 4. **Save once** (`docs/features/duplicate-results.md`): a resent add form carries the same new-puzzle id, waits on its
    lock, finds the puzzle and its brand through the resolver - covered (`ResultSavedOnceTest`, `AddPuzzleBrandTest`).
 
+5. **Other punctuation (2026-12-28):** the pickers of the add and edit form, the multiscan quick-add, "Suggest a change" and the
+   catalogue form find a brand whatever punctuation is typed (`BrandChoicesBuilder::SEARCH_FIELDS`, the options' `loose`,
+   `assets/tom_select_punctuation.js` - the puzzle pickers' own folding). In the add and edit form and the quick-add
+   "Add as a new brand" then takes the only brand whose name differs just in punctuation (`onlySameName()`, after the exact
+   name and before the single prefix); with two it adds what was typed. The forms with `RoundPuzzleFormType` (a round's
+   puzzles, the wizards) search as before, and `ManufacturerResolver` still compares case and spacing only: a name that comes
+   without a picker (import, API) or before the brand list arrived with something resting on it goes as typed.
+
 ### Renaming a misspelled brand through "Suggest a change" (2026-10-06)
 
 A player found a brand with one puzzle and a typo in its name, and could not fix it: the change proposal's picker only

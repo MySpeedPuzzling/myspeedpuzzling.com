@@ -1,8 +1,8 @@
-import { punctuationVariants } from './search_fold.js';
+import { foldSearchText, punctuationVariants } from './search_fold.js';
 
-// A puzzle is found also with punctuation its name lacks: a typed "mr. bean" finds "Mr Bean", as in the search of the site
+// A puzzle or a brand is found also with punctuation its name lacks: a typed "mr. bean" finds "Mr Bean", as in the search of the site
 // (PuzzleSearchQuery, docs/features/puzzle-names/README.md "Punctuation key"). The other way round - "spiderman" for
-// "Spider-Man" - is the options' own `loose` field (PuzzleChoicesBuilder), so the pickers that have it are the ones meant.
+// "Spider-Man" - is the options' own `loose` field (PuzzleChoicesBuilder, BrandChoicesBuilder), so the pickers that have it are the ones meant.
 // Such a match stands below every match of the text as typed, whose order stays as it was.
 // Tom Select looks for every word on its own, anywhere in a name: "u.s.a" as "u s a" would find each puzzle with these three
 // letters somewhere. So a word needs 2 letters, only the last one may still be on its way ("mr. b"). "usa" is tried anyway.
@@ -30,11 +30,36 @@ export function scoreWithoutPunctuation(typed, scoreOf = (text) => this.getScore
     };
 }
 
+// Whether a picker's `searchField` has the field - a brand picker without it (the organiser forms) works as before
+export const searchesWithoutPunctuation = (searchField) => Array.isArray(searchField) && searchField.some((searched) => searched?.field === 'loose');
+
+const writings = (name) => {
+    const folded = foldSearchText(name);
+
+    return folded === '' ? [] : [folded, ...punctuationVariants(folded)];
+};
+
+/**
+ * The only name that is the typed one but for its punctuation ("D.Toys" and "dtoys" for D-Toys): so a brand is not added a
+ * second time. With two of them nobody can know which one is meant.
+ *
+ * @template T
+ * @param {string} typed
+ * @param {Array<[T, string]>} names [what stands for it, the name]
+ * @returns {T|null}
+ */
+export function onlySameName(typed, names) {
+    const wanted = new Set(writings(typed));
+    const same = names.filter(([, name]) => writings(name).some((writing) => wanted.has(writing)));
+
+    return same.length === 1 ? same[0][0] : null;
+}
+
 export const installPunctuationSearch = (root = document) => {
     root.addEventListener('autocomplete:pre-connect', ({ detail }) => {
         const options = detail?.options;
 
-        if (Array.isArray(options?.searchField) && options.searchField.some((searched) => searched?.field === 'loose')) {
+        if (searchesWithoutPunctuation(options?.searchField)) {
             // Symfony UX Autocomplete brings one of its own (it takes the HTML out of an option's text): asked for each
             // text, not replaced
             const own = options.score;

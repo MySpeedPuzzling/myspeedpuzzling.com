@@ -52,8 +52,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                     'options' => $this->brandChoicesBuilder->build(),
                     'closeAfterSelect' => true,
                     'createOnBlur' => true,
-                    // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
-                    'searchField' => ['name', 'eanPrefix'],
+                    'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
                 ],
                 // brand_picker_controller.js on the field's wrapper (templates/puzzle-report/_propose_changes_form.html.twig)
                 'attr' => [

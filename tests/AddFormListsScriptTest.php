@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * The add form fetches its brand and "Competition / event" lists after the page has drawn (AddFormPickerListsTest for
@@ -108,6 +110,36 @@ final class AddFormListsScriptTest extends TestCase
         self::assertFalse($facts['newPuzzleShown']);
         self::assertFalse($facts['spinnerAfter']);
         self::assertSame(self::RAVENSBURGER, self::field($facts, 'sent', 'brand'));
+    }
+
+    /**
+     * "dtoys" is D-Toys, not a second one - and never a guess between two
+     *
+     * @param list<string> $names
+     */
+    #[DataProvider('provideBrandsTypedWithOtherPunctuation')]
+    public function testABrandTypedWithOtherPunctuationIsTheOneThatIsThere(string $typed, array $names, string $expected, bool $organiser = false): void
+    {
+        $options = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'name' => $name, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], $names);
+        $facts = $this->scenario(['name' => 'punctuation', 'typeBrand' => $typed, 'enter' => true, 'waitForListsMs' => 900, 'brandDelayMs' => 700,
+            'page' => ['brandSearch' => $organiser ? ['name', 'eanPrefix'] : BrandChoicesBuilder::SEARCH_FIELDS], 'brandAnswers' => [['status' => 200, 'body' => ['options' => $options]]]]);
+
+        self::assertSame($expected, $facts['brandValue']);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2: string, 3?: bool}>
+     */
+    public static function provideBrandsTypedWithOtherPunctuation(): iterable
+    {
+        yield 'a hyphen for a space' => ['cobble-hill', ['Trefl', 'Cobble Hill'], 'id of Cobble Hill'];
+        yield 'a dot for a hyphen' => ['D.Toys', ['Trefl', 'D-Toys'], 'id of D-Toys'];
+        yield 'none for a hyphen' => ['dtoys', ['Trefl', 'D-Toys'], 'id of D-Toys'];
+        yield 'an apostrophe left out' => ['petes', ['Trefl', "Pete's"], "id of Pete's"];
+        yield 'the exact name before all others' => ['dtoys', ['D-Toys', 'DToys'], 'id of DToys'];
+        yield 'two of them' => ['D.Toys', ['D-Toys', 'DToys'], 'D.Toys'];
+        yield 'a space is no punctuation' => ['cobblehill', ['Trefl', 'Cobble Hill'], 'cobblehill'];
+        yield 'the organiser forms as before' => ['dtoys', ['Trefl', 'D-Toys'], 'dtoys', true];
     }
 
     /**

@@ -6,6 +6,7 @@
 <div class="col-12 col-lg-6 collection-box"
      data-collection-filter-target="box"
      data-name="{{ box.name|search_fold }}"
+     data-search="{{ box.searchNames }}"
      data-box-puzzles="{{ box.puzzleIds|json_encode }}">
     {{ include('puzzle/_box_card.html.twig', {box: box, solved_statuses: solved_statuses, collection: {selectable: selectable, lent: lent}}, with_context = false) }}
 </div>

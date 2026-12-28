@@ -190,7 +190,7 @@ const checkedChips = () => [...document.querySelectorAll('input[type="radio"]:ch
 // A full box in front of its first puzzle's card (collections/_box_card.html.twig)
 function putBox(name, ids) {
     ids.forEach((id) => document.querySelector(`[data-puzzle-id="${id}"]`).classList.add('collection-in-box'));
-    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-box-puzzles='${JSON.stringify(ids)}'>
+    document.querySelector('.collection-in-box').insertAdjacentHTML('beforebegin', `<div class="col-12 collection-box" data-collection-filter-target="box" data-name="${name}" data-search="\n${name}\n" data-box-puzzles='${JSON.stringify(ids)}'>
         <input type="checkbox" data-collection-selection-target="boxCheckbox" data-action="click->collection-selection#toggleBox">
         <a href="#box">${name}</a>
         <button type="button" aria-expanded="false" data-action="collection-filter#toggleBox">One by one</button><span data-box-lent hidden><span data-box-lent-count>0</span></span></div>`);

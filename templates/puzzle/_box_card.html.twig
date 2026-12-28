@@ -16,7 +16,10 @@
     <div class="collection-box-head">
         <a class="collection-box-title" data-turbo-frame="_top" href="{{ path('puzzle_box', {boxId: box.boxId}) }}">
             {{ own_icon('several', 'line', 'bi') }}
-            <span>{{ highlight(box.name, query|default(null)) }}</span>
+            <span>
+                <span{% if box.nameLanguage %} lang="{{ box.nameLanguage }}"{% endif %}>{{ highlight(box.name, query|default(null)) }}</span>
+                {{ include('puzzle/_name.html.twig', {name: box.name, alternative_names: box.alternativeNames, query: query|default(null)}, with_context = false) }}
+            </span>
         </a>
         {% if collection is not null %}
             <button type="button" class="link-button link-button--quiet collection-box-toggle" aria-expanded="false" data-action="collection-filter#toggleBox">

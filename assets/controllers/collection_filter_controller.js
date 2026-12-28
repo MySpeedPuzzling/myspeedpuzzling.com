@@ -699,8 +699,8 @@ export default class extends Controller {
 
     apply() {
         const holdsTyped = searchKeyMatcher(this.hasSearchTarget ? this.searchTarget.value : '');
-        // The name of a box finds every puzzle in it
-        const ofNamedBoxes = new Set(this.boxTargets.filter((box) => holdsTyped(box.dataset.name)).flatMap((box) => this.puzzlesOf(box)));
+        // A name of a box finds every puzzle in it
+        const ofNamedBoxes = new Set(this.boxTargets.filter((box) => holdsTyped(box.dataset.search)).flatMap((box) => this.puzzlesOf(box)));
         const matchesSearch = (item) => ofNamedBoxes.has(item.dataset.puzzleId) || holdsTyped(item.dataset.search);
         const manufacturer = this.hasManufacturerTarget ? this.manufacturerTarget.value : '';
         this.artist = this.hasArtistTarget ? this.artistTarget.value : '';

@@ -927,7 +927,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         $after = PuzzleBoxPlace::countInside(array_values($places));
 
         if ($after < $before && $before >= $box->puzzlesCount) {
-            $box->change($box->name, EanList::fromStored($box->ean), max(2, $after));
+            $box->change(EanList::fromStored($box->ean), max(2, $after));
         }
     }
 }

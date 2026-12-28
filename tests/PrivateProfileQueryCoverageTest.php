@@ -76,6 +76,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
         'Repository/FinishedPhotoAnalysisRepository.php' => 'Prune: what was measured from a photo of a player who went private is deleted (docs/features/insights/finished-photos.md).',
         'Query/GetSuggestedPlayers.php' => 'Players page list: public profiles only, for everybody - nobody is ranked differently for different viewers.',
         'Query/GetSuspiciousTimeCaseDetail.php' => self::TIME_VERIFICATION,
+        'Query/GetSuspiciousTimeComparisons.php' => self::TIME_VERIFICATION,
         'Query/GetSuspiciousTimeQueue.php' => self::TIME_VERIFICATION,
         'Services/ComparisonSubjectVisibility.php' => 'Write side with an explicit owner id: the owner\'s allow-list row is read in the same statement - handlers never see the ambient viewer.',
         'Services/Digest/PlayerPeriodActivityReader.php' => 'The activity digest (a background e-mail) and the owner\'s "Your week" page for one player: applies that recipient\'s allow-list rows and blocks in the SQL itself - a consumer has no viewer for the service.',

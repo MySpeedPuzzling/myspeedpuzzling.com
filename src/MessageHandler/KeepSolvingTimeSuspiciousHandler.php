@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Exceptions\ModerationItemWithTheTeam;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseChanged;
 use SpeedPuzzling\Web\Exceptions\SuspiciousTimeCaseNotFound;
@@ -13,8 +14,10 @@ use SpeedPuzzling\Web\Message\RecalculateKarma;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeCaseRepository;
 use SpeedPuzzling\Web\Repository\SuspiciousTimeNoticeRepository;
+use SpeedPuzzling\Web\Services\ModerationEscalationGuard;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspicionFingerprint;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeDecisionRecorder;
+use SpeedPuzzling\Web\Value\EscalationSubject;
 use SpeedPuzzling\Web\Value\SuspiciousTimeDecisionKind;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReplyAnswer;
 use SpeedPuzzling\Web\Value\TimeVerificationPrivacy;
@@ -33,6 +36,7 @@ readonly final class KeepSolvingTimeSuspiciousHandler
     public function __construct(
         private SuspiciousTimeCaseRepository $suspiciousTimeCaseRepository,
         private SuspiciousTimeNoticeRepository $suspiciousTimeNoticeRepository,
+        private ModerationEscalationGuard $moderationEscalationGuard,
         private PlayerRepository $playerRepository,
         private SuspiciousTimeDecisionRecorder $suspiciousTimeDecisionRecorder,
         private ClockInterface $clock,
@@ -44,6 +48,7 @@ readonly final class KeepSolvingTimeSuspiciousHandler
      * @throws SuspiciousTimeCaseNotFound
      * @throws PlayerNotFound
      * @throws SuspiciousTimeCaseChanged
+     * @throws ModerationItemWithTheTeam
      */
     public function __invoke(KeepSolvingTimeSuspicious $message): void
     {
@@ -73,6 +78,9 @@ readonly final class KeepSolvingTimeSuspiciousHandler
         if ($openReplies === [] && $case->playerEditedAt === null) {
             throw new SuspiciousTimeCaseChanged();
         }
+
+        // Passed to the team by a moderator ("Not sure" on the "Player replied" tab) - only an admin answers it now
+        $this->moderationEscalationGuard->assertDecidable(EscalationSubject::TimeCase, $message->caseId, $moderator);
 
         foreach ($openReplies as $notice) {
             $notice->answer(SuspiciousTimeReplyAnswer::Kept, $message->note, $now);

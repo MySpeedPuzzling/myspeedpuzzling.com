@@ -239,6 +239,29 @@ final class NativeContractTest extends WebTestCase
     }
 
     /**
+     * Names from 1.4.0 on that the server reads in PHP or an app registers by its constant: the menu under the page
+     * (`side-menu`), the dark look (`appearance`: `connect` {look}, dark-mode.md), and on the iPhone alone the number on the
+     * icon (`icon-number`, only a name: the app takes the number away again, push-notifications.md)
+     */
+    public function testBothAppsNameTheMenuAndTheLook(): void
+    {
+        $android = self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/';
+        $application = (string) file_get_contents($android . 'MspApplication.kt');
+
+        foreach (['side-menu' => 'SideMenu', 'appearance' => 'AppearanceComponent'] as $name => $class) {
+            $sources = implode('', array_map(file_get_contents(...), glob($android . '*.kt') ?: []));
+            self::assertStringContainsString('const val NAME = "' . $name . '"', $sources, "Android renamed {$name}");
+            self::assertStringContainsString("BridgeComponentFactory({$class}.NAME", $application, "Android lost {$name}");
+        }
+
+        $ios = implode('', array_map(file_get_contents(...), glob(self::ROOT . '/ios/MySpeedPuzzling/*.swift') ?: []));
+
+        foreach (['side-menu', 'appearance', 'icon-number'] as $name) {
+            self::assertStringContainsString('override class var name: String { "' . $name . '" }', $ios, "iOS lost {$name}");
+        }
+    }
+
+    /**
      * A re-tap of the tab in front on its first screen scrolls to the top on every tab (native-chrome.md "Tab re-tap").
      * Both shells would tap a page's `a[data-native-tab-retap]` instead - no page has one since the Me tab's double tap
      * to the own profile went (Jan 2026-12-13)

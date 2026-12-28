@@ -232,7 +232,8 @@ final class TabBarTests: XCTestCase {
         // Both looks go on the same views and back
         for look in [TabBarLook.strong, .soft] {
             contrast.wear(look)
-            XCTAssertEqual(contrast.fill.backgroundColor, look.markerFill)
+            // The plain light colour, not the one that follows the look: the glass greys such a view (TabBarContrast.wear)
+            XCTAssertEqual(contrast.fill.backgroundColor, look.markerFill?.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
             XCTAssertEqual(contrast.border.layer.borderWidth, look.lineWidth)
             XCTAssertEqual(contrast.plate.backgroundColor?.cgColor.alpha ?? 0, look.plateOpacity, accuracy: 0.01)
         }

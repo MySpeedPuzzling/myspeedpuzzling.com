@@ -162,11 +162,7 @@ final class NavBarItems {
 
         // No title text: an empty middle that still names the screen for VoiceOver
         if layout == "no-title" {
-            let middle = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
-            middle.isAccessibilityElement = true
-            middle.accessibilityLabel = title
-            middle.accessibilityTraits = .header
-            titleView = middle
+            titleView = BarMiddle(spoken: title)
         }
 
         // UIKit lays rightBarButtonItems out from the right edge: the page's last button sits at the far right
@@ -185,6 +181,7 @@ final class NavBarItems {
         guard !left.isEmpty || !right.isEmpty || titleView != nil else { return }
         if let titleView {
             item.titleView = titleView
+            (titleView as? BarMiddle)?.show(PageName.of(item), animated: false)
         }
         guard !left.isEmpty || !right.isEmpty else { return }
         item.leftItemsSupplementBackButton = true

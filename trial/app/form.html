@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" class="native-app" style="--header-height:0px">
+    <head>
+        <meta charset="UTF-8">
+                        <title>Edit profile</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+                                                                                                                                        
+        <meta name="description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+                                <meta name="msp-native-auth" content="in" data-msp-viewer="018d0000-0000-0000-0000-000000000005:member">
+                        <meta name="msp-language" content="en" data-keeps-page>
+                <meta name="turbo-prefetch" content="false">
+
+                <meta name="robots" content="noindex, nofollow">
+                <script>
+        (function () {
+            var MAX_HEALS = 2;
+            var MAX_REPORTS = 3;
+
+            function read(key) {
+                try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
+            }
+
+            function write(key, value) {
+                try { window.sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+            }
+
+                        var storedHeals = read('msp-asset-heal');
+            var heals = storedHeals === undefined ? null : (parseInt(storedHeals || '0', 10) || 0);
+            var reportedBefore = read('msp-asset-reported') === '1';
+            var reloadedByUs = false;
+            try { reloadedByUs = !!(window.history.state && window.history.state.mspAssetHeal); } catch (e) {}
+
+            var mayHeal = heals !== null && heals < MAX_HEALS && !!window.caches && !!window.fetch
+                && !(reloadedByUs && heals === 0);
+
+            var failures = [];
+            var seen = {};
+            var sent = 0;
+            var healing = false;
+
+            function verdicts() {
+                try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function send(failure, isHealing, verdict) {
+                if (failure.sent || sent >= MAX_REPORTS || !navigator.sendBeacon) return;
+                failure.sent = true;
+                sent++;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                try {
+                    navigator.sendBeacon('/-/asset-load-failure', JSON.stringify({
+                        v: 2,
+                        url: failure.url,
+                        page: window.location.pathname,
+                        controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        retry: heals !== null && heals > 0,
+                        healing: isHealing,
+                        refetch: verdict || '',
+                        rendered: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
+                        webdriver: navigator.webdriver === true
+                    }));
+                } catch (e) {}
+            }
+
+                        function refetch(failure) {
+                return Promise.race([download(failure), new Promise(function (resolve) {
+                    window.setTimeout(function () { resolve('timeout'); }, 10000);
+                })]);
+            }
+
+            function download(failure) {
+                return window.fetch(failure.url, { cache: 'reload', credentials: 'same-origin' }).then(function (response) {
+                    var subtle = window.crypto && window.crypto.subtle;
+                    if (!response.ok) return 'http-' + response.status;
+                    if (!subtle || !window.btoa || !window.Uint8Array || failure.integrity.indexOf('sha384-') !== 0) return 'fetched';
+
+                    return response.arrayBuffer().then(function (body) {
+                        return subtle.digest('SHA-384', body);
+                    }).then(function (digest) {
+                        var bytes = new Uint8Array(digest);
+                        var binary = '';
+                        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                        return failure.integrity.split(/\s+/).indexOf('sha384-' + window.btoa(binary)) === -1 ? 'corrupt' : 'intact';
+                    });
+                }, function () {
+                    return 'unreachable';
+                }).then(null, function () {
+                    return 'fetched';
+                });
+            }
+
+            function reload() {
+                                try {
+                    var state = window.history.state;
+                    var marked = {};
+                    if (state && typeof state === 'object') {
+                        for (var key in state) {
+                            if (Object.prototype.hasOwnProperty.call(state, key)) marked[key] = state[key];
+                        }
+                    }
+                    marked.mspAssetHeal = heals + 1;
+                    window.history.replaceState(marked, '');
+                } catch (e) {
+                    return;
+                }
+                window.location.reload();
+            }
+
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                if (!write('msp-asset-heal', String(heals + 1))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                window.caches.keys().then(function (cacheNames) {
+                    return Promise.all(cacheNames.map(function (cacheName) {
+                        return window.caches.open(cacheName).then(function (cache) {
+                            return cache.keys().then(function (requests) {
+                                return Promise.all(requests.filter(function (cachedRequest) {
+                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                }).map(function (cachedRequest) {
+                                    return cache.delete(cachedRequest);
+                                }));
+                            });
+                        });
+                    }));
+                }).then(null, function () {}).then(function () {
+                    var batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch)).then(function (results) {
+                        var stored = verdicts();
+                        for (var i = 0; i < batch.length; i++) {
+                            stored[batch[i].url] = results[i];
+                            send(batch[i], true, results[i]);
+                        }
+                        write('msp-asset-refetch', JSON.stringify(stored));
+                    });
+                }).then(null, function () {}).then(function () {
+                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                    reload();
+                });
+            }
+
+            function fail(assetUrl, integrity) {
+                if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;
+                seen[assetUrl] = true;
+
+                var failure = { url: assetUrl, integrity: integrity || '', sent: false };
+                failures.push(failure);
+
+                if (mayHeal) {
+                    heal();
+                } else if (!reportedBefore) {
+                                        send(failure, false, verdicts()[assetUrl]);
+                    write('msp-asset-reported', '1');
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var element = event.target;
+                if (!element || !element.tagName) return;
+                if (element.tagName !== 'SCRIPT' && element.tagName !== 'LINK') return;
+                fail(element.src || element.href || '', element.getAttribute('integrity'));
+            }, true);
+
+                        window.addEventListener('load', function () {
+                var links = document.querySelectorAll('link[rel="stylesheet"]');
+
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].href || '';
+                    if (href.indexOf('/build/') === -1) continue;
+
+                    var sheet;
+                    try { sheet = links[i].sheet; } catch (e) { continue; }
+                    if (sheet === null || sheet === undefined) { fail(href, links[i].getAttribute('integrity')); continue; }
+
+                                        try { if (sheet.cssRules.length === 0) fail(href, links[i].getAttribute('integrity')); } catch (e) {}
+                }
+            });
+        })();
+        </script>
+
+                <meta name="msp-rendered-at" content="1798417659">        <script>
+        (function () {
+            var STALE_AFTER_SECONDS = 300;
+
+            try {
+                if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+                if (!window.fetch || !window.performance || !performance.getEntriesByType) return;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                var renderedAt = meta ? parseInt(meta.getAttribute('content'), 10) : 0;
+                if (!renderedAt) return;
+
+                var navigation = performance.getEntriesByType('navigation')[0];
+                if (!navigation || (navigation.type !== 'navigate' && navigation.type !== 'reload')) return;
+
+                if (Date.now() / 1000 - renderedAt < STALE_AFTER_SECONDS) return;
+
+                fetch('/service-worker.js', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var serverNow = Date.parse(response.headers.get('Date') || '') / 1000;
+                    var age = Math.round(serverNow - renderedAt);
+                    if (!(age >= STALE_AFTER_SECONDS)) return;
+
+                    var healed;
+                    try { healed = window.sessionStorage.getItem('msp-stale-heal') === '1'; }
+                    catch (e) { return; }
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon('/-/stale-document', JSON.stringify({
+                            page: window.location.pathname,
+                            age: age,
+                            type: navigation.type,
+                            delivery: navigation.deliveryType || '',
+                            transferSize: navigation.transferSize,
+                            throughWorker: navigation.workerStart > 0,
+                            discarded: document.wasDiscarded === true,
+                            retry: healed
+                        }));
+                    }
+
+                    if (healed || !window.caches) return;
+                    try { window.sessionStorage.setItem('msp-stale-heal', '1'); } catch (e) { return; }
+
+                    // Drop this URL from every cache first, or a worker that
+                    // answers from one would hand the same copy straight back.
+                    window.caches.keys().then(function (cacheNames) {
+                        return Promise.all(cacheNames.map(function (cacheName) {
+                            return window.caches.open(cacheName).then(function (cache) {
+                                return cache.delete(window.location.href);
+                            });
+                        }));
+                    }).then(function () {
+                        window.location.reload();
+                    }, function () {
+                        window.location.reload();
+                    });
+                }, function () {});
+            } catch (e) {}
+        })();
+        </script>
+
+        <meta property="og:title" content="Edit profile – MySpeedPuzzling">
+        <meta property="og:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="http://localhost/img/speedpuzzling-logo.png">
+        <meta property="og:url" content="http://localhost/en/edit-profile">
+                <meta property="og:site_name" content="MySpeedPuzzling">
+        <meta property="og:locale" content="en_US">
+                                    <meta property="og:locale:alternate" content="cs_CZ">
+                                                                    <meta property="og:locale:alternate" content="es_ES">
+                                                <meta property="og:locale:alternate" content="ja_JP">
+                                                <meta property="og:locale:alternate" content="fr_FR">
+                                                <meta property="og:locale:alternate" content="de_DE">
+                            <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Edit profile – MySpeedPuzzling">
+        <meta name="twitter:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="twitter:image" content="http://localhost/img/speedpuzzling-logo.png">
+
+                <link rel="preconnect" href="http://localhost:19100" crossorigin>
+        <link rel="dns-prefetch" href="http://localhost:19100">
+
+                        <link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/rubik/rubik-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+        <link rel="manifest" href="/site.webmanifest?v=2">
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#2d89ef">
+        <link rel="shortcut icon" href="/favicon.ico?v=2">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="msapplication-TileColor" content="#2d89ef">
+        <meta name="theme-color" content="#fe696a">
+
+        <link type="text/plain" rel="author" href="/humans.txt">
+
+                                    <link rel="canonical" href="http://localhost/en/edit-profile">
+                    
+                        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url(/build/fonts/cartzilla-icons.74540593.woff) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url(/build/fonts/bootstrap-icons.b7bcc075.woff2) format("woff2"),url(/build/fonts/bootstrap-icons.39795c0b.woff) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#c7393b;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header.sticky-top{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(246,249,252,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{box-shadow:0 0 0 2px #fff;position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#c8383c;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label-dot{top:1.85rem;right:.2rem;width:.6875rem;height:.6875rem}.navbar-tool-label[hidden]{display:none}.navbar-tool-label.bg-secondary{background:#e3e9ef!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style>
+        <link rel="stylesheet" href="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.css" data-turbo-track="reload"><link rel="stylesheet" href="/build/app.css" data-turbo-track="reload">
+                
+                                            <link rel="alternate" hreflang="cs" href="http://localhost/upravit-profil">
+                <link rel="alternate" hreflang="en" href="http://localhost/en/edit-profile">
+                <link rel="alternate" hreflang="es" href="http://localhost/es/editar-perfil">
+                <link rel="alternate" hreflang="ja" href="http://localhost/ja/%E3%83%97%E3%83%AD%E3%83%95%E3%82%A3%E3%83%BC%E3%83%AB%E7%B7%A8%E9%9B%86">
+                <link rel="alternate" hreflang="fr" href="http://localhost/fr/modifier-profil">
+                <link rel="alternate" hreflang="de" href="http://localhost/de/profil-bearbeiten">
+                                    <link rel="alternate" hreflang="x-default" href="http://localhost/en/edit-profile">
+                                    
+        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+
+        <!-- JSON-LD Structured Data -->
+                <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "@id": "https://myspeedpuzzling.com/#organization",
+                    "name": "MySpeedPuzzling",
+                    "url": "http:\/\/localhost\/",
+                    "logo": "http:\/\/localhost\/img\/speedpuzzling-logo.png",
+                    "description": "Join the world\u0027s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.",
+                    "sameAs": [
+                        "https://www.instagram.com/myspeedpuzzling/",
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "email": "support@myspeedpuzzling.com",
+                        "contactType": "customer service"
+                    },
+                    "founder": [
+                        {
+                            "@type": "Person",
+                            "name": "Simona Mikešová"
+                        },
+                        {
+                            "@type": "Person",
+                            "name": "Jan Mikeš",
+                            "url": "https://janmikes.cz"
+                        }
+                    ]
+                },
+                {
+                    "@type": "WebSite",
+                    "@id": "https://myspeedpuzzling.com/#website",
+                    "url": "http:\/\/localhost\/",
+                    "name": "MySpeedPuzzling",
+                    "alternateName": ["My Speed Puzzling", "Speed Puzzling"],
+                    "publisher": {"@id": "https://myspeedpuzzling.com/#organization"},
+                    "inLanguage": "en"
+                }
+            ]
+        }
+        </script>
+            </head>
+                        <body class="lang-en ns-body ns-body-ios"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker global-search toast"
+           data-datepicker-clear="Clear">
+        <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
+                                                
+        <main id="main-content">
+                        <div data-global-search-target="searchBar" class="global-search">
+                <div  data-controller="live" data-live-name-value="GlobalSearch" data-live-url-value="/en/_components/GlobalSearch" id="live-1659311633-0" data-live-props-value="{&quot;query&quot;:&quot;&quot;,&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-1659311633-0&quot;},&quot;@checksum&quot;:&quot;X2zbPd8FxavTiSsw\/7aVuXxjZ\/qxKAjZ1Vk404lEtIQ=&quot;}">
+    <div data-controller="barcode-scanner" data-barcode-scanner-report-url-value="/scanned-barcode" data-barcode-scanner-report-surface-value="global_search" data-barcode-scanner-report-token-value="csrf-token">
+        <div class="input-group position-relative">
+            <input type="search" data-model="debounce(150)|query" class="form-control" data-barcode-scanner-target="input" data-global-search-target="searchInput" placeholder="Search puzzle or player...">
+                            <button
+                    class="btn btn-secondary border-0 px-3 fs-6"
+                    data-action="click->barcode-scanner#toggle"
+                    data-barcode-scanner-target="toggleButton"
+                    aria-label="Scan barcode"
+                >
+                    <i class="bi-upc-scan" aria-hidden="true"></i>
+                </button>
+            
+            <button type="button"
+                    class="close btn btn-primary fw-bold px-3 fs-6"
+                    aria-label="Close"
+                    data-action="click->global-search#closeSearchBar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+                <div data-barcode-scanner-target="wrapper"
+     data-live-ignore
+     class="barcode-scanner-viewfinder position-relative d-none global-search-barcode-scan">
+    <div class="spinner spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading</span>
+    </div>        <p class="barcode-scanner-why d-none" data-barcode-scanner-target="why">The camera only reads the barcode on the box - no picture is saved or sent.</p>
+    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
+    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+    
+    <div class="barcode-scanner-hud">
+    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
+    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
+        <button type="button"
+                data-action="click->barcode-scanner#toggleTorch"
+                data-barcode-scanner-target="torchButton"
+                class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1 d-none"
+                aria-pressed="false"
+                aria-label="Light"
+                title="Light">
+            <i class="bi-lightbulb" aria-hidden="true"></i>
+        </button>
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center">
+            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomOut"
+                    data-barcode-scanner-target="zoomOut"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom out">
+                <i class="bi-dash" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomIn"
+                    data-barcode-scanner-target="zoomIn"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom in">
+                <i class="bi-plus" aria-hidden="true"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow MySpeedPuzzling to use the camera in your phone&#039;s settings.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
+
+
+        
+    </div>
+</div>
+
+            </div>
+            
+                                                                                                                                                                                                                                                <div id="msp-account-notices">            </div>                        
+                            <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
+                        <div class="settings">
+                <div class="settings-main">
+            <p class="web-back settings-back"><a class="text-decoration-none" href="/en/settings"><i class="bi bi-chevron-left" aria-hidden="true"></i>Settings</a></p>
+            <div class="ns ns-ios ns-wide" data-testid="settings-profile"
+                 data-controller="settings-page" data-settings-page-moved-value="&#x7B;&quot;danger-zone&quot;&#x3A;&quot;&#x5C;&#x2F;en&#x5C;&#x2F;settings&#x5C;&#x2F;delete-account&quot;,&quot;result-photos&quot;&#x3A;&quot;&#x5C;&#x2F;en&#x5C;&#x2F;settings&#x5C;&#x2F;privacy&#x23;result-photos&quot;,&quot;blocked-players&quot;&#x3A;&quot;&#x5C;&#x2F;en&#x5C;&#x2F;settings&#x5C;&#x2F;privacy&#x23;blocked-players&quot;,&quot;custom-fields&quot;&#x3A;&quot;&#x5C;&#x2F;en&#x5C;&#x2F;custom-fields&quot;,&quot;notification-settings&quot;&#x3A;&quot;&#x5C;&#x2F;en&#x5C;&#x2F;notification-settings&quot;&#x7D;">
+                <h1 class="page-title ns-title">Edit profile</h1>
+                            <div class="set-profile" data-controller="profile-form profile-photo" data-action="native-leave-guard:back->profile-form#askBeforeNativeBack" data-profile-photo-url-value="/en/profile-photo" data-profile-photo-token-value="99a8fb2b4e75b167e687.s1UxS-Vz7F31J9VUiPJxpznB7PUsysu-v8AySXMtvT4.xGFnIZcXnC65H6Iu76MixXWur6VAs4rc74dtKiRM3EzyEmYsogSbDYNogA" data-profile-photo-expired-value="This page was open for too long. Reload it and choose the photo again." data-profile-photo-failed-value="Couldn&#039;t save the photo. Check your connection and try again."
+         data-profile-form-refused-value="false" data-profile-form-code-value="#PLAYER4">
+        <div class="set-profile-form">
+                                    <form name="edit_profile_form" method="post" action="/en/edit-profile" data-profile-form-target="form" data-testid="edit-profile-form" data-turbo-action="replace" enctype="multipart/form-data">
+                
+
+                <div class="set-photo">
+                    <span class="set-photo-now" data-profile-photo-target="avatar"><span class="lb-avatar lb-avatar-xl"><span class="lb-avatar-img lb-avatar-initial lb-tint-5" aria-hidden="true">S</span></span>
+</span>
+                    <div>
+                        <label class="btn btn-outline-secondary ns-btn" for="edit_profile_form_avatar"><i class="bi me-2 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M8 6.5l1.3-2a1.5 1.5 0 0 1 1.25-.7h2.9a1.5 1.5 0 0 1 1.25.7l1.3 2h2.75a2.5 2.5 0 0 1 2.5 2.5v8.75a2.5 2.5 0 0 1-2.5 2.5H5.25a2.5 2.5 0 0 1-2.5-2.5V9a2.5 2.5 0 0 1 2.5-2.5z"/><circle class="own-icon__in" cx="12" cy="13" r="3.5"/></svg></i><span data-profile-photo-target="label" data-change="Change photo">Add photo</span></label>
+                        <input type="file" id="edit_profile_form_avatar" name="edit_profile_form[avatar]" class="visually-hidden form-control" accept="image/*" data-profile-photo-target="input" />
+                        
+                        <p class="set-photo-said" role="status"><span data-profile-photo-target="said" hidden><i class="bi bi-check2" aria-hidden="true"></i> Photo saved</span></p>
+                    </div>
+                </div>
+                
+                <p class="field-legend">You can leave anything empty</p>
+
+                <div class="set-link-phone">
+                    <div class="ns-group settings-link" id="settings-profile-link" data-testid="settings-profile-link">
+    <div class="ns-row ns-row-static">
+        <span class="ns-row-main">
+            <span class="ns-row-help">Your profile link</span>
+                                        <span class="ns-row-label" data-testid="profile-link">myspeedpuzzling.com/<wbr><strong>@player4</strong></span>
+                    </span>
+                    <a class="btn btn-outline-secondary ns-btn" href="/en/edit-player-code" data-turbo-frame="modal-frame" data-testid="settings-change-code">Change</a>
+            </div>
+</div>
+
+                </div>
+
+                <section class="ns-section" aria-labelledby="profile-seen">
+                    <h2 class="ns-section-title" id="profile-seen">Everyone sees this</h2>
+                                        <div class="set-fields">
+                            <div class="set-field">
+        <label for="edit_profile_form_name" class="form-label">Name or nickname</label>
+        <input type="text" id="edit_profile_form_name" name="edit_profile_form[name]" autocomplete="name" data-profile-form-target="name" class="form-control" value="Sarah Williams" />
+        
+            </div>
+                        <div class="country-field"
+    data-controller="profile-country" data-profile-country-zone-countries-value="[]" data-profile-country-saved-zone-value="" data-profile-country-suggested-value="We think you&#039;re from: %country%. If not, change it - it is saved once you save your profile."
+>
+    <div class="set-field"><label class="form-label" for="edit_profile_form_country">Nationality</label><select id="edit_profile_form_country" name="edit_profile_form[country]" data-profile-country-target="select" class="form-select"><option value="">Choose your country</option><optgroup label="The most common">
+                <option value="cz" data-flag="cz" data-alias="Czechia">Czechia</option><option value="sk" data-flag="sk" data-alias="Slovakia">Slovakia</option><option value="pl" data-flag="pl" data-alias="Poland">Poland</option><option value="de" data-flag="de" data-alias="Germany">Germany</option><option value="at" data-flag="at" data-alias="Austria">Austria</option><option value="no" data-flag="no" data-alias="Norway">Norway</option><option value="fi" data-flag="fi" data-alias="Finland">Finland</option><option value="us" data-flag="us" data-alias="United States of America">United States</option><option value="ca" data-flag="ca" data-alias="Canada">Canada</option><option value="fr" data-flag="fr" data-alias="France">France</option><option value="nz" data-flag="nz" data-alias="New Zealand">New Zealand</option><option value="es" data-flag="es" data-alias="Spain">Spain</option><option value="nl" data-flag="nl" data-alias="Netherlands (Kingdom of the)">Netherlands</option><option value="pt" data-flag="pt" data-alias="Portugal">Portugal</option><option value="gb" data-flag="gb" data-alias="United Kingdom of Great Britain and Northern Ireland" selected="selected">United Kingdom</option></optgroup><optgroup label="All countries">
+                <option value="af" data-flag="af" data-alias="Afghanistan">Afghanistan</option><option value="ax" data-flag="ax" data-alias="Åland Islands">Åland Islands</option><option value="al" data-flag="al" data-alias="Albania">Albania</option><option value="dz" data-flag="dz" data-alias="Algeria">Algeria</option><option value="as" data-flag="as" data-alias="American Samoa">American Samoa</option><option value="ad" data-flag="ad" data-alias="Andorra">Andorra</option><option value="ao" data-flag="ao" data-alias="Angola">Angola</option><option value="ai" data-flag="ai" data-alias="Anguilla">Anguilla</option><option value="aq" data-flag="aq" data-alias="Antarctica">Antarctica</option><option value="ag" data-flag="ag" data-alias="Antigua and Barbuda">Antigua &amp; Barbuda</option><option value="ar" data-flag="ar" data-alias="Argentina">Argentina</option><option value="am" data-flag="am" data-alias="Armenia">Armenia</option><option value="aw" data-flag="aw" data-alias="Aruba">Aruba</option><option value="au" data-flag="au" data-alias="Australia">Australia</option><option value="at" data-flag="at" data-alias="Austria">Austria</option><option value="az" data-flag="az" data-alias="Azerbaijan">Azerbaijan</option><option value="bs" data-flag="bs" data-alias="Bahamas">Bahamas</option><option value="bh" data-flag="bh" data-alias="Bahrain">Bahrain</option><option value="bd" data-flag="bd" data-alias="Bangladesh">Bangladesh</option><option value="bb" data-flag="bb" data-alias="Barbados">Barbados</option><option value="by" data-flag="by" data-alias="Belarus">Belarus</option><option value="be" data-flag="be" data-alias="Belgium">Belgium</option><option value="bz" data-flag="bz" data-alias="Belize">Belize</option><option value="bj" data-flag="bj" data-alias="Benin">Benin</option><option value="bm" data-flag="bm" data-alias="Bermuda">Bermuda</option><option value="bt" data-flag="bt" data-alias="Bhutan">Bhutan</option><option value="bo" data-flag="bo" data-alias="Bolivia (Plurinational State of)">Bolivia</option><option value="ba" data-flag="ba" data-alias="Bosnia and Herzegovina">Bosnia &amp; Herzegovina</option><option value="bw" data-flag="bw" data-alias="Botswana">Botswana</option><option value="bv" data-flag="bv" data-alias="Bouvet Island">Bouvet Island</option><option value="br" data-flag="br" data-alias="Brazil">Brazil</option><option value="io" data-flag="io" data-alias="British Indian Ocean Territory">British Indian Ocean Territory</option><option value="vg" data-flag="vg" data-alias="Virgin Islands (British)">British Virgin Islands</option><option value="bn" data-flag="bn" data-alias="Brunei Darussalam">Brunei</option><option value="bg" data-flag="bg" data-alias="Bulgaria">Bulgaria</option><option value="bf" data-flag="bf" data-alias="Burkina Faso">Burkina Faso</option><option value="bi" data-flag="bi" data-alias="Burundi">Burundi</option><option value="kh" data-flag="kh" data-alias="Cambodia">Cambodia</option><option value="cm" data-flag="cm" data-alias="Cameroon">Cameroon</option><option value="ca" data-flag="ca" data-alias="Canada">Canada</option><option value="cv" data-flag="cv" data-alias="Cabo Verde">Cape Verde</option><option value="bq" data-flag="bq" data-alias="Bonaire, Sint Eustatius and Saba">Caribbean Netherlands</option><option value="ky" data-flag="ky" data-alias="Cayman Islands">Cayman Islands</option><option value="cf" data-flag="cf" data-alias="Central African Republic">Central African Republic</option><option value="td" data-flag="td" data-alias="Chad">Chad</option><option value="cl" data-flag="cl" data-alias="Chile">Chile</option><option value="cn" data-flag="cn" data-alias="China">China</option><option value="cx" data-flag="cx" data-alias="Christmas Island">Christmas Island</option><option value="cc" data-flag="cc" data-alias="Cocos (Keeling) Islands">Cocos (Keeling) Islands</option><option value="co" data-flag="co" data-alias="Colombia">Colombia</option><option value="km" data-flag="km" data-alias="Comoros">Comoros</option><option value="cg" data-flag="cg" data-alias="Congo">Congo - Brazzaville</option><option value="cd" data-flag="cd" data-alias="Congo (the Democratic Republic of the)">Congo - Kinshasa</option><option value="ck" data-flag="ck" data-alias="Cook Islands">Cook Islands</option><option value="cr" data-flag="cr" data-alias="Costa Rica">Costa Rica</option><option value="ci" data-flag="ci" data-alias="Côte d&#039;Ivoire">Côte d’Ivoire</option><option value="hr" data-flag="hr" data-alias="Croatia">Croatia</option><option value="cu" data-flag="cu" data-alias="Cuba">Cuba</option><option value="cw" data-flag="cw" data-alias="Curaçao">Curaçao</option><option value="cy" data-flag="cy" data-alias="Cyprus">Cyprus</option><option value="cz" data-flag="cz" data-alias="Czechia">Czechia</option><option value="dk" data-flag="dk" data-alias="Denmark">Denmark</option><option value="dj" data-flag="dj" data-alias="Djibouti">Djibouti</option><option value="dm" data-flag="dm" data-alias="Dominica">Dominica</option><option value="do" data-flag="do" data-alias="Dominican Republic">Dominican Republic</option><option value="ec" data-flag="ec" data-alias="Ecuador">Ecuador</option><option value="eg" data-flag="eg" data-alias="Egypt">Egypt</option><option value="sv" data-flag="sv" data-alias="El Salvador">El Salvador</option><option value="gq" data-flag="gq" data-alias="Equatorial Guinea">Equatorial Guinea</option><option value="er" data-flag="er" data-alias="Eritrea">Eritrea</option><option value="ee" data-flag="ee" data-alias="Estonia">Estonia</option><option value="sz" data-flag="sz" data-alias="Eswatini">Eswatini</option><option value="et" data-flag="et" data-alias="Ethiopia">Ethiopia</option><option value="fk" data-flag="fk" data-alias="Falkland Islands [Malvinas]">Falkland Islands</option><option value="fo" data-flag="fo" data-alias="Faroe Islands">Faroe Islands</option><option value="fj" data-flag="fj" data-alias="Fiji">Fiji</option><option value="fi" data-flag="fi" data-alias="Finland">Finland</option><option value="fr" data-flag="fr" data-alias="France">France</option><option value="gf" data-flag="gf" data-alias="French Guiana">French Guiana</option><option value="pf" data-flag="pf" data-alias="French Polynesia">French Polynesia</option><option value="tf" data-flag="tf" data-alias="French Southern Territories">French Southern and Antarctic Lands</option><option value="ga" data-flag="ga" data-alias="Gabon">Gabon</option><option value="gm" data-flag="gm" data-alias="Gambia">Gambia</option><option value="ge" data-flag="ge" data-alias="Georgia">Georgia</option><option value="de" data-flag="de" data-alias="Germany">Germany</option><option value="gh" data-flag="gh" data-alias="Ghana">Ghana</option><option value="gi" data-flag="gi" data-alias="Gibraltar">Gibraltar</option><option value="gr" data-flag="gr" data-alias="Greece">Greece</option><option value="gl" data-flag="gl" data-alias="Greenland">Greenland</option><option value="gd" data-flag="gd" data-alias="Grenada">Grenada</option><option value="gp" data-flag="gp" data-alias="Guadeloupe">Guadeloupe</option><option value="gu" data-flag="gu" data-alias="Guam">Guam</option><option value="gt" data-flag="gt" data-alias="Guatemala">Guatemala</option><option value="gg" data-flag="gg" data-alias="Guernsey">Guernsey</option><option value="gn" data-flag="gn" data-alias="Guinea">Guinea</option><option value="gw" data-flag="gw" data-alias="Guinea-Bissau">Guinea-Bissau</option><option value="gy" data-flag="gy" data-alias="Guyana">Guyana</option><option value="ht" data-flag="ht" data-alias="Haiti">Haiti</option><option value="hm" data-flag="hm" data-alias="Heard Island and McDonald Islands">Heard Island &amp; McDonald Islands</option><option value="hn" data-flag="hn" data-alias="Honduras">Honduras</option><option value="hk" data-flag="hk" data-alias="Hong Kong">Hong Kong</option><option value="hu" data-flag="hu" data-alias="Hungary">Hungary</option><option value="is" data-flag="is" data-alias="Iceland">Iceland</option><option value="in" data-flag="in" data-alias="India">India</option><option value="id" data-flag="id" data-alias="Indonesia">Indonesia</option><option value="ir" data-flag="ir" data-alias="Iran (Islamic Republic of)">Iran</option><option value="iq" data-flag="iq" data-alias="Iraq">Iraq</option><option value="ie" data-flag="ie" data-alias="Ireland">Ireland</option><option value="im" data-flag="im" data-alias="Isle of Man">Isle of Man</option><option value="il" data-flag="il" data-alias="Israel">Israel</option><option value="it" data-flag="it" data-alias="Italy">Italy</option><option value="jm" data-flag="jm" data-alias="Jamaica">Jamaica</option><option value="jp" data-flag="jp" data-alias="Japan">Japan</option><option value="je" data-flag="je" data-alias="Jersey">Jersey</option><option value="jo" data-flag="jo" data-alias="Jordan">Jordan</option><option value="kz" data-flag="kz" data-alias="Kazakhstan">Kazakhstan</option><option value="ke" data-flag="ke" data-alias="Kenya">Kenya</option><option value="ki" data-flag="ki" data-alias="Kiribati">Kiribati</option><option value="kw" data-flag="kw" data-alias="Kuwait">Kuwait</option><option value="kg" data-flag="kg" data-alias="Kyrgyzstan">Kyrgyzstan</option><option value="la" data-flag="la" data-alias="Lao People&#039;s Democratic Republic">Laos</option><option value="lv" data-flag="lv" data-alias="Latvia">Latvia</option><option value="lb" data-flag="lb" data-alias="Lebanon">Lebanon</option><option value="ls" data-flag="ls" data-alias="Lesotho">Lesotho</option><option value="lr" data-flag="lr" data-alias="Liberia">Liberia</option><option value="ly" data-flag="ly" data-alias="Libya">Libya</option><option value="li" data-flag="li" data-alias="Liechtenstein">Liechtenstein</option><option value="lt" data-flag="lt" data-alias="Lithuania">Lithuania</option><option value="lu" data-flag="lu" data-alias="Luxembourg">Luxembourg</option><option value="mo" data-flag="mo" data-alias="Macao">Macao</option><option value="mg" data-flag="mg" data-alias="Madagascar">Madagascar</option><option value="mw" data-flag="mw" data-alias="Malawi">Malawi</option><option value="my" data-flag="my" data-alias="Malaysia">Malaysia</option><option value="mv" data-flag="mv" data-alias="Maldives">Maldives</option><option value="ml" data-flag="ml" data-alias="Mali">Mali</option><option value="mt" data-flag="mt" data-alias="Malta">Malta</option><option value="mh" data-flag="mh" data-alias="Marshall Islands">Marshall Islands</option><option value="mq" data-flag="mq" data-alias="Martinique">Martinique</option><option value="mr" data-flag="mr" data-alias="Mauritania">Mauritania</option><option value="mu" data-flag="mu" data-alias="Mauritius">Mauritius</option><option value="yt" data-flag="yt" data-alias="Mayotte">Mayotte</option><option value="mx" data-flag="mx" data-alias="Mexico">Mexico</option><option value="fm" data-flag="fm" data-alias="Micronesia (Federated States of)">Micronesia</option><option value="md" data-flag="md" data-alias="Moldova (the Republic of)">Moldova</option><option value="mc" data-flag="mc" data-alias="Monaco">Monaco</option><option value="mn" data-flag="mn" data-alias="Mongolia">Mongolia</option><option value="me" data-flag="me" data-alias="Montenegro">Montenegro</option><option value="ms" data-flag="ms" data-alias="Montserrat">Montserrat</option><option value="ma" data-flag="ma" data-alias="Morocco">Morocco</option><option value="mz" data-flag="mz" data-alias="Mozambique">Mozambique</option><option value="mm" data-flag="mm" data-alias="Myanmar">Myanmar</option><option value="na" data-flag="na" data-alias="Namibia">Namibia</option><option value="nr" data-flag="nr" data-alias="Nauru">Nauru</option><option value="np" data-flag="np" data-alias="Nepal">Nepal</option><option value="nl" data-flag="nl" data-alias="Netherlands (Kingdom of the)">Netherlands</option><option value="nc" data-flag="nc" data-alias="New Caledonia">New Caledonia</option><option value="nz" data-flag="nz" data-alias="New Zealand">New Zealand</option><option value="ni" data-flag="ni" data-alias="Nicaragua">Nicaragua</option><option value="ne" data-flag="ne" data-alias="Niger">Niger</option><option value="ng" data-flag="ng" data-alias="Nigeria">Nigeria</option><option value="nu" data-flag="nu" data-alias="Niue">Niue</option><option value="nf" data-flag="nf" data-alias="Norfolk Island">Norfolk Island</option><option value="kp" data-flag="kp" data-alias="Korea (the Democratic People&#039;s Republic of)">North Korea</option><option value="mk" data-flag="mk" data-alias="North Macedonia">North Macedonia</option><option value="mp" data-flag="mp" data-alias="Northern Mariana Islands">Northern Mariana Islands</option><option value="no" data-flag="no" data-alias="Norway">Norway</option><option value="om" data-flag="om" data-alias="Oman">Oman</option><option value="pk" data-flag="pk" data-alias="Pakistan">Pakistan</option><option value="pw" data-flag="pw" data-alias="Palau">Palau</option><option value="ps" data-flag="ps" data-alias="Palestine, State of">Palestine</option><option value="pa" data-flag="pa" data-alias="Panama">Panama</option><option value="pg" data-flag="pg" data-alias="Papua New Guinea">Papua New Guinea</option><option value="py" data-flag="py" data-alias="Paraguay">Paraguay</option><option value="pe" data-flag="pe" data-alias="Peru">Peru</option><option value="ph" data-flag="ph" data-alias="Philippines">Philippines</option><option value="pn" data-flag="pn" data-alias="Pitcairn">Pitcairn Islands</option><option value="pl" data-flag="pl" data-alias="Poland">Poland</option><option value="pt" data-flag="pt" data-alias="Portugal">Portugal</option><option value="pr" data-flag="pr" data-alias="Puerto Rico">Puerto Rico</option><option value="qa" data-flag="qa" data-alias="Qatar">Qatar</option><option value="re" data-flag="re" data-alias="Réunion">Réunion</option><option value="ro" data-flag="ro" data-alias="Romania">Romania</option><option value="ru" data-flag="ru" data-alias="Russian Federation">Russia</option><option value="rw" data-flag="rw" data-alias="Rwanda">Rwanda</option><option value="ws" data-flag="ws" data-alias="Samoa">Samoa</option><option value="sm" data-flag="sm" data-alias="San Marino">San Marino</option><option value="st" data-flag="st" data-alias="Sao Tome and Principe">São Tomé &amp; Príncipe</option><option value="sa" data-flag="sa" data-alias="Saudi Arabia">Saudi Arabia</option><option value="sn" data-flag="sn" data-alias="Senegal">Senegal</option><option value="rs" data-flag="rs" data-alias="Serbia">Serbia</option><option value="sc" data-flag="sc" data-alias="Seychelles">Seychelles</option><option value="sl" data-flag="sl" data-alias="Sierra Leone">Sierra Leone</option><option value="sg" data-flag="sg" data-alias="Singapore">Singapore</option><option value="sx" data-flag="sx" data-alias="Sint Maarten (Dutch part)">Sint Maarten</option><option value="sk" data-flag="sk" data-alias="Slovakia">Slovakia</option><option value="si" data-flag="si" data-alias="Slovenia">Slovenia</option><option value="sb" data-flag="sb" data-alias="Solomon Islands">Solomon Islands</option><option value="so" data-flag="so" data-alias="Somalia">Somalia</option><option value="za" data-flag="za" data-alias="South Africa">South Africa</option><option value="gs" data-flag="gs" data-alias="South Georgia and the South Sandwich Islands">South Georgia &amp; South Sandwich Islands</option><option value="kr" data-flag="kr" data-alias="Korea (the Republic of)">South Korea</option><option value="ss" data-flag="ss" data-alias="South Sudan">South Sudan</option><option value="es" data-flag="es" data-alias="Spain">Spain</option><option value="lk" data-flag="lk" data-alias="Sri Lanka">Sri Lanka</option><option value="bl" data-flag="bl" data-alias="Saint Barthélemy">St. Barthélemy</option><option value="sh" data-flag="sh" data-alias="Saint Helena, Ascension and Tristan da Cunha">St. Helena, Ascension &amp; Tristan da Cunha</option><option value="kn" data-flag="kn" data-alias="Saint Kitts and Nevis">St. Kitts &amp; Nevis</option><option value="lc" data-flag="lc" data-alias="Saint Lucia">St. Lucia</option><option value="mf" data-flag="mf" data-alias="Saint Martin (French part)">St. Martin</option><option value="pm" data-flag="pm" data-alias="Saint Pierre and Miquelon">St. Pierre &amp; Miquelon</option><option value="vc" data-flag="vc" data-alias="Saint Vincent and the Grenadines">St. Vincent &amp; Grenadines</option><option value="sd" data-flag="sd" data-alias="Sudan">Sudan</option><option value="sr" data-flag="sr" data-alias="Suriname">Suriname</option><option value="sj" data-flag="sj" data-alias="Svalbard and Jan Mayen">Svalbard &amp; Jan Mayen</option><option value="se" data-flag="se" data-alias="Sweden">Sweden</option><option value="ch" data-flag="ch" data-alias="Switzerland">Switzerland</option><option value="sy" data-flag="sy" data-alias="Syrian Arab Republic">Syria</option><option value="tw" data-flag="tw" data-alias="Taiwan">Taiwan</option><option value="tj" data-flag="tj" data-alias="Tajikistan">Tajikistan</option><option value="tz" data-flag="tz" data-alias="Tanzania, the United Republic of">Tanzania</option><option value="th" data-flag="th" data-alias="Thailand">Thailand</option><option value="tl" data-flag="tl" data-alias="Timor-Leste">Timor-Leste</option><option value="tg" data-flag="tg" data-alias="Togo">Togo</option><option value="tk" data-flag="tk" data-alias="Tokelau">Tokelau</option><option value="to" data-flag="to" data-alias="Tonga">Tonga</option><option value="tt" data-flag="tt" data-alias="Trinidad and Tobago">Trinidad &amp; Tobago</option><option value="tn" data-flag="tn" data-alias="Tunisia">Tunisia</option><option value="tr" data-flag="tr" data-alias="Türkiye">Türkiye</option><option value="tm" data-flag="tm" data-alias="Turkmenistan">Turkmenistan</option><option value="tc" data-flag="tc" data-alias="Turks and Caicos Islands">Turks &amp; Caicos Islands</option><option value="tv" data-flag="tv" data-alias="Tuvalu">Tuvalu</option><option value="um" data-flag="um" data-alias="United States Minor Outlying Islands">U.S. Outlying Islands</option><option value="vi" data-flag="vi" data-alias="Virgin Islands (U.S.)">U.S. Virgin Islands</option><option value="ug" data-flag="ug" data-alias="Uganda">Uganda</option><option value="ua" data-flag="ua" data-alias="Ukraine">Ukraine</option><option value="ae" data-flag="ae" data-alias="United Arab Emirates">United Arab Emirates</option><option value="gb" data-flag="gb" data-alias="United Kingdom of Great Britain and Northern Ireland" selected="selected">United Kingdom</option><option value="us" data-flag="us" data-alias="United States of America">United States</option><option value="uy" data-flag="uy" data-alias="Uruguay">Uruguay</option><option value="uz" data-flag="uz" data-alias="Uzbekistan">Uzbekistan</option><option value="vu" data-flag="vu" data-alias="Vanuatu">Vanuatu</option><option value="va" data-flag="va" data-alias="Holy See">Vatican City</option><option value="ve" data-flag="ve" data-alias="Venezuela (Bolivarian Republic of)">Venezuela</option><option value="vn" data-flag="vn" data-alias="Viet Nam">Vietnam</option><option value="wf" data-flag="wf" data-alias="Wallis and Futuna">Wallis &amp; Futuna</option><option value="eh" data-flag="eh" data-alias="Western Sahara*">Western Sahara</option><option value="ye" data-flag="ye" data-alias="Yemen">Yemen</option><option value="zm" data-flag="zm" data-alias="Zambia">Zambia</option><option value="zw" data-flag="zw" data-alias="Zimbabwe">Zimbabwe</option></optgroup></select></div>
+    <p class="form-text country-field-suggested mt-n2 mb-3" hidden data-profile-country-target="suggested">
+        <i class="bi bi-magic me-1" aria-hidden="true"></i><span data-profile-country-target="sentence"></span>
+    </p>
+</div>
+
+                            <div class="set-field">
+        <label for="edit_profile_form_city" class="form-label">Where you live</label>
+        <input type="text" id="edit_profile_form_city" name="edit_profile_form[city]" autocomplete="address-level2" data-profile-form-target="city" class="form-control" value="London" />
+        
+            </div>
+                            <div class="set-field">
+        <label for="edit_profile_form_bio" class="form-label">About me (bio)</label>
+        <textarea id="edit_profile_form_bio" name="edit_profile_form[bio]" rows="3" class="set-bio form-control" data-profile-form-target="bio"></textarea>
+        
+            </div>
+                        <fieldset class="set-socials">
+                            <legend>Find me on</legend>
+                                <div class="set-social">
+        <i class="bi bi-instagram" aria-hidden="true"></i>
+        <label class="set-social-label form-label" for="edit_profile_form_instagram">Instagram</label>
+        <input type="text" id="edit_profile_form_instagram" name="edit_profile_form[instagram]" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Name or link" data-profile-form-target="social" data-icon="bi-instagram" class="form-control" />
+    </div>
+    
+                                <div class="set-social">
+        <i class="bi bi-facebook" aria-hidden="true"></i>
+        <label class="set-social-label form-label" for="edit_profile_form_facebook">Facebook</label>
+        <input type="text" id="edit_profile_form_facebook" name="edit_profile_form[facebook]" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Name or link" data-profile-form-target="social" data-icon="bi-facebook" class="form-control" />
+    </div>
+    
+                                <div class="set-social">
+        <i class="bi bi-twitch" aria-hidden="true"></i>
+        <label class="set-social-label form-label" for="edit_profile_form_twitch">Twitch</label>
+        <input type="text" id="edit_profile_form_twitch" name="edit_profile_form[twitch]" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Name or link" data-profile-form-target="social" data-icon="bi-twitch" class="form-control" />
+    </div>
+    
+                        </fieldset>
+                    </div>
+                </section>
+
+                <section class="ns-section" aria-labelledby="profile-mine">
+                    <h2 class="ns-section-title" id="profile-mine">Just for you</h2>
+                    <div class="set-fields">
+                        <div class="timezone-field"
+    data-controller="timezone-select" data-timezone-select-aliases-value="{&quot;America\/Coyhaique&quot;:&quot;America\/Punta_Arenas&quot;,&quot;America\/Ciudad_Juarez&quot;:&quot;America\/Denver&quot;,&quot;Africa\/Timbuktu&quot;:&quot;Africa\/Abidjan&quot;,&quot;Iceland&quot;:&quot;Africa\/Abidjan&quot;,&quot;Africa\/Asmera&quot;:&quot;Africa\/Addis_Ababa&quot;,&quot;EAT&quot;:&quot;Africa\/Addis_Ababa&quot;,&quot;CAT&quot;:&quot;Africa\/Blantyre&quot;,&quot;ART&quot;:&quot;Africa\/Cairo&quot;,&quot;Egypt&quot;:&quot;Africa\/Cairo&quot;,&quot;Libya&quot;:&quot;Africa\/Tripoli&quot;,&quot;America\/Atka&quot;:&quot;America\/Adak&quot;,&quot;US\/Aleutian&quot;:&quot;America\/Adak&quot;,&quot;AST&quot;:&quot;America\/Anchorage&quot;,&quot;US\/Alaska&quot;:&quot;America\/Anchorage&quot;,&quot;America\/Virgin&quot;:&quot;America\/Anguilla&quot;,&quot;PRT&quot;:&quot;America\/Anguilla&quot;,&quot;AGT&quot;:&quot;America\/Argentina\/Buenos_Aires&quot;,&quot;America\/Buenos_Aires&quot;:&quot;America\/Argentina\/Buenos_Aires&quot;,&quot;America\/Argentina\/ComodRivadavia&quot;:&quot;America\/Argentina\/Catamarca&quot;,&quot;America\/Catamarca&quot;:&quot;America\/Argentina\/Catamarca&quot;,&quot;America\/Cordoba&quot;:&quot;America\/Argentina\/Cordoba&quot;,&quot;America\/Rosario&quot;:&quot;America\/Argentina\/Cordoba&quot;,&quot;America\/Jujuy&quot;:&quot;America\/Argentina\/Jujuy&quot;,&quot;America\/Mendoza&quot;:&quot;America\/Argentina\/Mendoza&quot;,&quot;America\/Coral_Harbour&quot;:&quot;America\/Atikokan&quot;,&quot;CST&quot;:&quot;America\/Chicago&quot;,&quot;US\/Central&quot;:&quot;America\/Chicago&quot;,&quot;PNT&quot;:&quot;America\/Creston&quot;,&quot;US\/Arizona&quot;:&quot;America\/Creston&quot;,&quot;America\/Shiprock&quot;:&quot;America\/Denver&quot;,&quot;Navajo&quot;:&quot;America\/Denver&quot;,&quot;US\/Mountain&quot;:&quot;America\/Denver&quot;,&quot;US\/Michigan&quot;:&quot;America\/Detroit&quot;,&quot;Canada\/Mountain&quot;:&quot;America\/Edmonton&quot;,&quot;Canada\/Atlantic&quot;:&quot;America\/Halifax&quot;,&quot;Cuba&quot;:&quot;America\/Havana&quot;,&quot;America\/Fort_Wayne&quot;:&quot;America\/Indiana\/Indianapolis&quot;,&quot;America\/Indianapolis&quot;:&quot;America\/Indiana\/Indianapolis&quot;,&quot;IET&quot;:&quot;America\/Indiana\/Indianapolis&quot;,&quot;US\/East-Indiana&quot;:&quot;America\/Indiana\/Indianapolis&quot;,&quot;America\/Knox_IN&quot;:&quot;America\/Indiana\/Knox&quot;,&quot;US\/Indiana-Starke&quot;:&quot;America\/Indiana\/Knox&quot;,&quot;Jamaica&quot;:&quot;America\/Jamaica&quot;,&quot;America\/Louisville&quot;:&quot;America\/Kentucky\/Louisville&quot;,&quot;PST&quot;:&quot;America\/Los_Angeles&quot;,&quot;US\/Pacific&quot;:&quot;America\/Los_Angeles&quot;,&quot;US\/Pacific-New&quot;:&quot;America\/Los_Angeles&quot;,&quot;Brazil\/West&quot;:&quot;America\/Manaus&quot;,&quot;Mexico\/BajaSur&quot;:&quot;America\/Mazatlan&quot;,&quot;Mexico\/General&quot;:&quot;America\/Mexico_City&quot;,&quot;America\/Montreal&quot;:&quot;America\/Nassau&quot;,&quot;Canada\/Eastern&quot;:&quot;America\/Nassau&quot;,&quot;US\/Eastern&quot;:&quot;America\/New_York&quot;,&quot;Brazil\/DeNoronha&quot;:&quot;America\/Noronha&quot;,&quot;America\/Godthab&quot;:&quot;America\/Nuuk&quot;,&quot;Canada\/East-Saskatchewan&quot;:&quot;America\/Regina&quot;,&quot;Canada\/Saskatchewan&quot;:&quot;America\/Regina&quot;,&quot;America\/Porto_Acre&quot;:&quot;America\/Rio_Branco&quot;,&quot;Brazil\/Acre&quot;:&quot;America\/Rio_Branco&quot;,&quot;Chile\/Continental&quot;:&quot;America\/Santiago&quot;,&quot;BET&quot;:&quot;America\/Sao_Paulo&quot;,&quot;Brazil\/East&quot;:&quot;America\/Sao_Paulo&quot;,&quot;CNT&quot;:&quot;America\/St_Johns&quot;,&quot;Canada\/Newfoundland&quot;:&quot;America\/St_Johns&quot;,&quot;America\/Ensenada&quot;:&quot;America\/Tijuana&quot;,&quot;America\/Santa_Isabel&quot;:&quot;America\/Tijuana&quot;,&quot;Mexico\/BajaNorte&quot;:&quot;America\/Tijuana&quot;,&quot;Canada\/Pacific&quot;:&quot;America\/Vancouver&quot;,&quot;Canada\/Yukon&quot;:&quot;America\/Whitehorse&quot;,&quot;Canada\/Central&quot;:&quot;America\/Winnipeg&quot;,&quot;Pacific\/Truk&quot;:&quot;Antarctica\/DumontDUrville&quot;,&quot;Pacific\/Yap&quot;:&quot;Antarctica\/DumontDUrville&quot;,&quot;Antarctica\/South_Pole&quot;:&quot;Antarctica\/McMurdo&quot;,&quot;NST&quot;:&quot;Antarctica\/McMurdo&quot;,&quot;NZ&quot;:&quot;Antarctica\/McMurdo&quot;,&quot;Asia\/Kashgar&quot;:&quot;Antarctica\/Vostok&quot;,&quot;Atlantic\/Jan_Mayen&quot;:&quot;Arctic\/Longyearbyen&quot;,&quot;Asia\/Ashkhabad&quot;:&quot;Asia\/Ashgabat&quot;,&quot;Asia\/Dacca&quot;:&quot;Asia\/Dhaka&quot;,&quot;BST&quot;:&quot;Asia\/Dhaka&quot;,&quot;Asia\/Saigon&quot;:&quot;Asia\/Ho_Chi_Minh&quot;,&quot;VST&quot;:&quot;Asia\/Ho_Chi_Minh&quot;,&quot;Hongkong&quot;:&quot;Asia\/Hong_Kong&quot;,&quot;Asia\/Tel_Aviv&quot;:&quot;Asia\/Jerusalem&quot;,&quot;Israel&quot;:&quot;Asia\/Jerusalem&quot;,&quot;PLT&quot;:&quot;Asia\/Karachi&quot;,&quot;Asia\/Katmandu&quot;:&quot;Asia\/Kathmandu&quot;,&quot;Asia\/Calcutta&quot;:&quot;Asia\/Kolkata&quot;,&quot;IST&quot;:&quot;Asia\/Kolkata&quot;,&quot;Singapore&quot;:&quot;Asia\/Kuala_Lumpur&quot;,&quot;Asia\/Macao&quot;:&quot;Asia\/Macau&quot;,&quot;Asia\/Ujung_Pandang&quot;:&quot;Asia\/Makassar&quot;,&quot;Europe\/Nicosia&quot;:&quot;Asia\/Nicosia&quot;,&quot;ROK&quot;:&quot;Asia\/Seoul&quot;,&quot;Asia\/Chongqing&quot;:&quot;Asia\/Shanghai&quot;,&quot;Asia\/Chungking&quot;:&quot;Asia\/Shanghai&quot;,&quot;Asia\/Harbin&quot;:&quot;Asia\/Shanghai&quot;,&quot;CTT&quot;:&quot;Asia\/Shanghai&quot;,&quot;PRC&quot;:&quot;Asia\/Shanghai&quot;,&quot;ROC&quot;:&quot;Asia\/Taipei&quot;,&quot;Iran&quot;:&quot;Asia\/Tehran&quot;,&quot;Asia\/Thimbu&quot;:&quot;Asia\/Thimphu&quot;,&quot;JST&quot;:&quot;Asia\/Tokyo&quot;,&quot;Japan&quot;:&quot;Asia\/Tokyo&quot;,&quot;Asia\/Ulan_Bator&quot;:&quot;Asia\/Ulaanbaatar&quot;,&quot;Asia\/Rangoon&quot;:&quot;Asia\/Yangon&quot;,&quot;NET&quot;:&quot;Asia\/Yerevan&quot;,&quot;Atlantic\/Faeroe&quot;:&quot;Atlantic\/Faroe&quot;,&quot;Australia\/South&quot;:&quot;Australia\/Adelaide&quot;,&quot;Australia\/Queensland&quot;:&quot;Australia\/Brisbane&quot;,&quot;Australia\/Yancowinna&quot;:&quot;Australia\/Broken_Hill&quot;,&quot;ACT&quot;:&quot;Australia\/Darwin&quot;,&quot;Australia\/North&quot;:&quot;Australia\/Darwin&quot;,&quot;Australia\/Currie&quot;:&quot;Australia\/Hobart&quot;,&quot;Australia\/Tasmania&quot;:&quot;Australia\/Hobart&quot;,&quot;Australia\/LHI&quot;:&quot;Australia\/Lord_Howe&quot;,&quot;Australia\/Victoria&quot;:&quot;Australia\/Melbourne&quot;,&quot;Australia\/West&quot;:&quot;Australia\/Perth&quot;,&quot;AET&quot;:&quot;Australia\/Sydney&quot;,&quot;Australia\/ACT&quot;:&quot;Australia\/Sydney&quot;,&quot;Australia\/Canberra&quot;:&quot;Australia\/Sydney&quot;,&quot;Australia\/NSW&quot;:&quot;Australia\/Sydney&quot;,&quot;Europe\/Tiraspol&quot;:&quot;Europe\/Chisinau&quot;,&quot;Eire&quot;:&quot;Europe\/Dublin&quot;,&quot;Europe\/Belfast&quot;:&quot;Europe\/Guernsey&quot;,&quot;GB&quot;:&quot;Europe\/Guernsey&quot;,&quot;GB-Eire&quot;:&quot;Europe\/Guernsey&quot;,&quot;Asia\/Istanbul&quot;:&quot;Europe\/Istanbul&quot;,&quot;Turkey&quot;:&quot;Europe\/Istanbul&quot;,&quot;Europe\/Kiev&quot;:&quot;Europe\/Kyiv&quot;,&quot;Europe\/Uzhgorod&quot;:&quot;Europe\/Kyiv&quot;,&quot;Europe\/Zaporozhye&quot;:&quot;Europe\/Kyiv&quot;,&quot;Portugal&quot;:&quot;Europe\/Lisbon&quot;,&quot;ECT&quot;:&quot;Europe\/Monaco&quot;,&quot;W-SU&quot;:&quot;Europe\/Moscow&quot;,&quot;Poland&quot;:&quot;Europe\/Warsaw&quot;,&quot;MIT&quot;:&quot;Pacific\/Apia&quot;,&quot;NZ-CHAT&quot;:&quot;Pacific\/Chatham&quot;,&quot;Chile\/EasterIsland&quot;:&quot;Pacific\/Easter&quot;,&quot;Pacific\/Ponape&quot;:&quot;Pacific\/Guadalcanal&quot;,&quot;SST&quot;:&quot;Pacific\/Guadalcanal&quot;,&quot;Pacific\/Johnston&quot;:&quot;Pacific\/Honolulu&quot;,&quot;US\/Hawaii&quot;:&quot;Pacific\/Honolulu&quot;,&quot;Pacific\/Enderbury&quot;:&quot;Pacific\/Kanton&quot;,&quot;Kwajalein&quot;:&quot;Pacific\/Kwajalein&quot;,&quot;Pacific\/Samoa&quot;:&quot;Pacific\/Midway&quot;,&quot;US\/Samoa&quot;:&quot;Pacific\/Midway&quot;,&quot;Etc\/UCT&quot;:&quot;UTC&quot;,&quot;Etc\/UTC&quot;:&quot;UTC&quot;,&quot;Etc\/Universal&quot;:&quot;UTC&quot;,&quot;Etc\/Zulu&quot;:&quot;UTC&quot;,&quot;UCT&quot;:&quot;UTC&quot;,&quot;Universal&quot;:&quot;UTC&quot;,&quot;Zulu&quot;:&quot;UTC&quot;}"
+>
+    <div class="set-field"><label class="form-label" for="timezone">Time zone</label><select id="timezone" name="edit_profile_form[timezone]" data-timezone-select-target="select" aria-describedby="timezone_help" class="form-select"><option value="">Choose your time zone</option><optgroup label="Europe">
+                <option value="Europe/Amsterdam">Central European Time (Amsterdam)</option><option value="Europe/Andorra">Central European Time (Andorra)</option><option value="Europe/Astrakhan">Samara Time (Astrakhan)</option><option value="Europe/Athens">Eastern European Time (Athens)</option><option value="Europe/Belgrade">Central European Time (Belgrade)</option><option value="Europe/Berlin">Central European Time (Berlin)</option><option value="Europe/Bratislava">Central European Time (Bratislava)</option><option value="Europe/Brussels">Central European Time (Brussels)</option><option value="Europe/Bucharest">Eastern European Time (Bucharest)</option><option value="Europe/Budapest">Central European Time (Budapest)</option><option value="Europe/Busingen">Central European Time (Büsingen)</option><option value="Europe/Chisinau">Eastern European Time (Chișinău)</option><option value="Europe/Copenhagen">Central European Time (Copenhagen)</option><option value="Europe/Dublin">Irish Time (Dublin)</option><option value="Europe/Gibraltar">Central European Time (Gibraltar)</option><option value="Europe/Guernsey">British Time (Guernsey)</option><option value="Europe/Helsinki">Eastern European Time (Helsinki)</option><option value="Europe/Isle_of_Man">British Time (Isle of Man)</option><option value="Europe/Istanbul">Türkiye Time (Istanbul)</option><option value="Europe/Jersey">British Time (Jersey)</option><option value="Europe/Kaliningrad">Eastern European Time (Kaliningrad)</option><option value="Europe/Kirov">Moscow Time (Kirov)</option><option value="Europe/Kyiv">Eastern European Time (Kyiv)</option><option value="Europe/Lisbon">Western European Time (Lisbon)</option><option value="Europe/Ljubljana">Central European Time (Ljubljana)</option><option value="Europe/London" selected="selected">British Time (London)</option><option value="Europe/Luxembourg">Central European Time (Luxembourg)</option><option value="Europe/Madrid">Central European Time (Madrid)</option><option value="Europe/Malta">Central European Time (Malta)</option><option value="Europe/Mariehamn">Eastern European Time (Mariehamn)</option><option value="Europe/Minsk">Moscow Time (Minsk)</option><option value="Europe/Monaco">Central European Time (Monaco)</option><option value="Europe/Moscow">Moscow Time</option><option value="Europe/Oslo">Central European Time (Oslo)</option><option value="Europe/Paris">Central European Time (Paris)</option><option value="Europe/Podgorica">Central European Time (Podgorica)</option><option value="Europe/Prague">Central European Time (Prague)</option><option value="Europe/Riga">Eastern European Time (Riga)</option><option value="Europe/Rome">Central European Time (Rome)</option><option value="Europe/Samara">Samara Time</option><option value="Europe/San_Marino">Central European Time (San Marino)</option><option value="Europe/Sarajevo">Central European Time (Sarajevo)</option><option value="Europe/Saratov">Samara Time (Saratov)</option><option value="Europe/Simferopol">Moscow Time (Simferopol)</option><option value="Europe/Skopje">Central European Time (Skopje)</option><option value="Europe/Sofia">Eastern European Time (Sofia)</option><option value="Europe/Stockholm">Central European Time (Stockholm)</option><option value="Europe/Tallinn">Eastern European Time (Tallinn)</option><option value="Europe/Tirane">Central European Time (Tirana)</option><option value="Europe/Ulyanovsk">Samara Time (Ulyanovsk)</option><option value="Europe/Vaduz">Central European Time (Vaduz)</option><option value="Europe/Vatican">Central European Time (Vatican)</option><option value="Europe/Vienna">Central European Time (Vienna)</option><option value="Europe/Vilnius">Eastern European Time (Vilnius)</option><option value="Europe/Volgograd">Moscow Time (Volgograd)</option><option value="Europe/Warsaw">Central European Time (Warsaw)</option><option value="Europe/Zagreb">Central European Time (Zagreb)</option><option value="Europe/Zurich">Central European Time (Zurich)</option></optgroup><optgroup label="Americas">
+                <option value="America/Adak">Hawaii-Aleutian Time (Adak)</option><option value="America/Anchorage">Alaska Time (Anchorage)</option><option value="America/Anguilla">Atlantic Time (Anguilla)</option><option value="America/Antigua">Atlantic Time (Antigua)</option><option value="America/Araguaina">Brasilia Time (Araguaína)</option><option value="America/Aruba">Atlantic Time (Aruba)</option><option value="America/Asuncion">Paraguay Time (Asunción)</option><option value="America/Atikokan">Eastern Time (Atikokan)</option><option value="America/Bahia">Brasilia Time (Bahia)</option><option value="America/Bahia_Banderas">Central Time (Bahía de Banderas)</option><option value="America/Barbados">Atlantic Time (Barbados)</option><option value="America/Belem">Brasilia Time (Belém)</option><option value="America/Belize">Central Time (Belize)</option><option value="America/North_Dakota/Beulah">Central Time (Beulah, North Dakota)</option><option value="America/Blanc-Sablon">Atlantic Time (Blanc-Sablon)</option><option value="America/Boa_Vista">Amazon Time (Boa Vista)</option><option value="America/Bogota">Colombia Time (Bogotá)</option><option value="America/Boise">Mountain Time (Boise)</option><option value="America/Argentina/Buenos_Aires">Argentina Time (Buenos Aires)</option><option value="America/Cambridge_Bay">Mountain Time (Cambridge Bay)</option><option value="America/Campo_Grande">Amazon Time (Campo Grande)</option><option value="America/Cancun">Eastern Time (Cancún)</option><option value="America/Caracas">Venezuela Time (Caracas)</option><option value="America/Argentina/Catamarca">Argentina Time (Catamarca)</option><option value="America/Cayenne">French Guiana Time (Cayenne)</option><option value="America/Cayman">Eastern Time (Cayman)</option><option value="America/North_Dakota/Center">Central Time (Center, North Dakota)</option><option value="America/Chicago">Central Time (Chicago)</option><option value="America/Chihuahua">Central Time (Chihuahua)</option><option value="America/Argentina/Cordoba">Argentina Time (Córdoba)</option><option value="America/Costa_Rica">Central Time (Costa Rica)</option><option value="America/Creston">Mountain Time (Creston)</option><option value="America/Cuiaba">Amazon Time (Cuiabá)</option><option value="America/Curacao">Atlantic Time (Curaçao)</option><option value="America/Danmarkshavn">Greenwich Mean Time (Danmarkshavn)</option><option value="America/Dawson">Yukon Time (Dawson)</option><option value="America/Dawson_Creek">Mountain Time (Dawson Creek)</option><option value="America/Denver">Mountain Time (Denver)</option><option value="America/Detroit">Eastern Time (Detroit)</option><option value="America/Dominica">Atlantic Time (Dominica)</option><option value="America/Edmonton">Mountain Time (Edmonton)</option><option value="America/Eirunepe">Acre Time (Eirunepé)</option><option value="America/El_Salvador">Central Time (El Salvador)</option><option value="America/Noronha">Fernando de Noronha Time</option><option value="America/Fort_Nelson">Mountain Time (Fort Nelson)</option><option value="America/Fortaleza">Brasilia Time (Fortaleza)</option><option value="America/Glace_Bay">Atlantic Time (Glace Bay)</option><option value="America/Goose_Bay">Atlantic Time (Goose Bay)</option><option value="America/Grand_Turk">Eastern Time (Grand Turk)</option><option value="America/Grenada">Atlantic Time (Grenada)</option><option value="America/Guadeloupe">Atlantic Time (Guadeloupe)</option><option value="America/Guatemala">Central Time (Guatemala)</option><option value="America/Guayaquil">Ecuador Time (Guayaquil)</option><option value="America/Guyana">Guyana Time</option><option value="America/Halifax">Atlantic Time (Halifax)</option><option value="America/Havana">Cuba Time (Havana)</option><option value="America/Hermosillo">Mexican Pacific Time (Hermosillo)</option><option value="America/Indiana/Indianapolis">Eastern Time (Indianapolis)</option><option value="America/Inuvik">Mountain Time (Inuvik)</option><option value="America/Iqaluit">Eastern Time (Iqaluit)</option><option value="America/Scoresbysund">Greenland Time (Ittoqqortoormiit)</option><option value="America/Jamaica">Eastern Time (Jamaica)</option><option value="America/Argentina/Jujuy">Argentina Time (Jujuy)</option><option value="America/Juneau">Alaska Time (Juneau)</option><option value="America/Indiana/Knox">Central Time (Knox, Indiana)</option><option value="America/Kralendijk">Atlantic Time (Kralendijk)</option><option value="America/La_Paz">Bolivia Time (La Paz)</option><option value="America/Argentina/La_Rioja">Argentina Time (La Rioja)</option><option value="America/Lima">Peru Time (Lima)</option><option value="America/Los_Angeles">Pacific Time (Los Angeles)</option><option value="America/Kentucky/Louisville">Eastern Time (Louisville)</option><option value="America/Lower_Princes">Atlantic Time (Lower Prince’s Quarter)</option><option value="America/Maceio">Brasilia Time (Maceió)</option><option value="America/Managua">Central Time (Managua)</option><option value="America/Manaus">Amazon Time (Manaus)</option><option value="America/Indiana/Marengo">Eastern Time (Marengo, Indiana)</option><option value="America/Marigot">Atlantic Time (Marigot)</option><option value="America/Martinique">Atlantic Time (Martinique)</option><option value="America/Matamoros">Central Time (Matamoros)</option><option value="America/Mazatlan">Mexican Pacific Time (Mazatlán)</option><option value="America/Argentina/Mendoza">Argentina Time (Mendoza)</option><option value="America/Menominee">Central Time (Menominee)</option><option value="America/Merida">Central Time (Mérida)</option><option value="America/Metlakatla">Alaska Time (Metlakatla)</option><option value="America/Mexico_City">Central Time (Mexico City)</option><option value="America/Moncton">Atlantic Time (Moncton)</option><option value="America/Monterrey">Central Time (Monterrey)</option><option value="America/Montevideo">Uruguay Time (Montevideo)</option><option value="America/Kentucky/Monticello">Eastern Time (Monticello, Kentucky)</option><option value="America/Montserrat">Atlantic Time (Montserrat)</option><option value="America/Nassau">Eastern Time (Nassau)</option><option value="America/North_Dakota/New_Salem">Central Time (New Salem, North Dakota)</option><option value="America/New_York">Eastern Time (New York)</option><option value="America/Nome">Alaska Time (Nome)</option><option value="America/Nuuk">Greenland Time (Nuuk)</option><option value="America/Ojinaga">Central Time (Ojinaga)</option><option value="America/Panama">Eastern Time (Panama)</option><option value="America/Paramaribo">Suriname Time (Paramaribo)</option><option value="America/Indiana/Petersburg">Eastern Time (Petersburg, Indiana)</option><option value="America/Phoenix">Mountain Time (Phoenix)</option><option value="America/Port_of_Spain">Atlantic Time (Port of Spain)</option><option value="America/Port-au-Prince">Eastern Time (Port-au-Prince)</option><option value="America/Porto_Velho">Amazon Time (Porto Velho)</option><option value="America/Puerto_Rico">Atlantic Time (Puerto Rico)</option><option value="America/Punta_Arenas">Chile Time (Punta Arenas)</option><option value="America/Rankin_Inlet">Central Time (Rankin Inlet)</option><option value="America/Recife">Brasilia Time (Recife)</option><option value="America/Regina">Central Time (Regina)</option><option value="America/Resolute">Central Time (Resolute)</option><option value="America/Rio_Branco">Acre Time (Rio Branco)</option><option value="America/Argentina/Rio_Gallegos">Argentina Time (Río Gallegos)</option><option value="America/Miquelon">St. Pierre &amp; Miquelon Time (Saint-Pierre)</option><option value="America/Argentina/Salta">Argentina Time (Salta)</option><option value="America/Argentina/San_Juan">Argentina Time (San Juan)</option><option value="America/Argentina/San_Luis">Argentina Time (San Luis)</option><option value="America/Santarem">Brasilia Time (Santarém)</option><option value="America/Santiago">Chile Time (Santiago)</option><option value="America/Santo_Domingo">Atlantic Time (Santo Domingo)</option><option value="America/Sao_Paulo">Brasilia Time (São Paulo)</option><option value="America/Sitka">Alaska Time (Sitka)</option><option value="America/St_Barthelemy">Atlantic Time (St. Barthélemy)</option><option value="America/St_Johns">Newfoundland Time (St. John’s)</option><option value="America/St_Kitts">Atlantic Time (St. Kitts)</option><option value="America/St_Lucia">Atlantic Time (St. Lucia)</option><option value="America/St_Thomas">Atlantic Time (St. Thomas)</option><option value="America/St_Vincent">Atlantic Time (St. Vincent)</option><option value="America/Swift_Current">Central Time (Swift Current)</option><option value="America/Tegucigalpa">Central Time (Tegucigalpa)</option><option value="America/Indiana/Tell_City">Central Time (Tell City, Indiana)</option><option value="America/Thule">Atlantic Time (Thule)</option><option value="America/Tijuana">Pacific Time (Tijuana)</option><option value="America/Toronto">Eastern Time (Toronto)</option><option value="America/Tortola">Atlantic Time (Tortola)</option><option value="America/Argentina/Tucuman">Argentina Time (Tucumán)</option><option value="America/Argentina/Ushuaia">Argentina Time (Ushuaia)</option><option value="America/Vancouver">Pacific Time (Vancouver)</option><option value="America/Indiana/Vevay">Eastern Time (Vevay, Indiana)</option><option value="America/Indiana/Vincennes">Eastern Time (Vincennes, Indiana)</option><option value="America/Whitehorse">Yukon Time (Whitehorse)</option><option value="America/Indiana/Winamac">Eastern Time (Winamac, Indiana)</option><option value="America/Winnipeg">Central Time (Winnipeg)</option><option value="America/Yakutat">Alaska Time (Yakutat)</option></optgroup><optgroup label="Asia">
+                <option value="Asia/Aden">Arabian Time (Aden)</option><option value="Asia/Aqtau">Kazakhstan Time (Aktau)</option><option value="Asia/Almaty">Kazakhstan Time (Almaty)</option><option value="Asia/Amman">Eastern European Time (Amman)</option><option value="Asia/Anadyr">Kamchatka Time (Anadyr)</option><option value="Asia/Aqtobe">Kazakhstan Time (Aqtobe)</option><option value="Asia/Ashgabat">Turkmenistan Time (Ashgabat)</option><option value="Asia/Atyrau">Kazakhstan Time (Atyrau)</option><option value="Asia/Baghdad">Arabian Time (Baghdad)</option><option value="Asia/Bahrain">Arabian Time (Bahrain)</option><option value="Asia/Baku">Azerbaijan Time (Baku)</option><option value="Asia/Bangkok">Indochina Time (Bangkok)</option><option value="Asia/Barnaul">Krasnoyarsk Time (Barnaul)</option><option value="Asia/Beirut">Eastern European Time (Beirut)</option><option value="Asia/Bishkek">Kyrgyzstan Time (Bishkek)</option><option value="Asia/Brunei">Brunei Time</option><option value="Asia/Chita">Yakutsk Time (Chita)</option><option value="Asia/Colombo">India Standard Time (Colombo)</option><option value="Asia/Damascus">Eastern European Time (Damascus)</option><option value="Asia/Dhaka">Bangladesh Time (Dhaka)</option><option value="Asia/Dili">Timor-Leste Time (Dili)</option><option value="Asia/Dubai">Gulf Standard Time (Dubai)</option><option value="Asia/Dushanbe">Tajikistan Time (Dushanbe)</option><option value="Asia/Famagusta">Eastern European Time (Famagusta)</option><option value="Asia/Gaza">Eastern European Time (Gaza)</option><option value="Asia/Hebron">Eastern European Time (Hebron)</option><option value="Asia/Ho_Chi_Minh">Indochina Time (Ho Chi Minh City)</option><option value="Asia/Hong_Kong">Hong Kong Time</option><option value="Asia/Irkutsk">Irkutsk Time</option><option value="Asia/Jakarta">Western Indonesia Time (Jakarta)</option><option value="Asia/Jayapura">Eastern Indonesia Time (Jayapura)</option><option value="Asia/Jerusalem">Israel Time (Jerusalem)</option><option value="Asia/Kabul">Afghanistan Time (Kabul)</option><option value="Asia/Kamchatka">Kamchatka Time</option><option value="Asia/Karachi">Pakistan Time (Karachi)</option><option value="Asia/Kathmandu">Nepal Time (Kathmandu)</option><option value="Asia/Khandyga">Yakutsk Time (Khandyga)</option><option value="Asia/Hovd">Khovd Time</option><option value="Asia/Kolkata">India Standard Time (Kolkata)</option><option value="Asia/Qostanay">Kazakhstan Time (Kostanay)</option><option value="Asia/Krasnoyarsk">Krasnoyarsk Time</option><option value="Asia/Kuala_Lumpur">Malaysia Time (Kuala Lumpur)</option><option value="Asia/Kuching">Malaysia Time (Kuching)</option><option value="Asia/Kuwait">Arabian Time (Kuwait)</option><option value="Asia/Qyzylorda">Kazakhstan Time (Kyzylorda)</option><option value="Asia/Macau">China Time (Macao)</option><option value="Asia/Magadan">Magadan Time</option><option value="Asia/Makassar">Central Indonesia Time (Makassar)</option><option value="Asia/Manila">Philippine Time (Manila)</option><option value="Asia/Muscat">Gulf Standard Time (Muscat)</option><option value="Asia/Nicosia">Eastern European Time (Nicosia)</option><option value="Asia/Novokuznetsk">Krasnoyarsk Time (Novokuznetsk)</option><option value="Asia/Novosibirsk">Krasnoyarsk Time (Novosibirsk)</option><option value="Asia/Omsk">Omsk Time</option><option value="Asia/Oral">Kazakhstan Time (Oral)</option><option value="Asia/Phnom_Penh">Indochina Time (Phnom Penh)</option><option value="Asia/Pontianak">Western Indonesia Time (Pontianak)</option><option value="Asia/Pyongyang">Korean Time (Pyongyang)</option><option value="Asia/Qatar">Arabian Time (Qatar)</option><option value="Asia/Riyadh">Arabian Time (Riyadh)</option><option value="Asia/Sakhalin">Magadan Time (Sakhalin)</option><option value="Asia/Samarkand">Uzbekistan Time (Samarkand)</option><option value="Asia/Seoul">Korean Time (Seoul)</option><option value="Asia/Shanghai">China Time (Shanghai)</option><option value="Asia/Singapore">Singapore Standard Time</option><option value="Asia/Srednekolymsk">Magadan Time (Srednekolymsk)</option><option value="Asia/Taipei">Taiwan Time (Taipei)</option><option value="Asia/Tashkent">Uzbekistan Time (Tashkent)</option><option value="Asia/Tbilisi">Georgia Time (Tbilisi)</option><option value="Asia/Tehran">Iran Time (Tehran)</option><option value="Asia/Thimphu">Bhutan Time (Thimphu)</option><option value="Asia/Tokyo">Japan Time (Tokyo)</option><option value="Asia/Tomsk">Krasnoyarsk Time (Tomsk)</option><option value="Asia/Ulaanbaatar">Ulaanbaatar Time</option><option value="Asia/Urumqi">Ürümqi Time</option><option value="Asia/Ust-Nera">Vladivostok Time (Ust-Nera)</option><option value="Asia/Vientiane">Indochina Time (Vientiane)</option><option value="Asia/Vladivostok">Vladivostok Time</option><option value="Asia/Yakutsk">Yakutsk Time</option><option value="Asia/Yangon">Myanmar Time (Yangon)</option><option value="Asia/Yekaterinburg">Yekaterinburg Time</option><option value="Asia/Yerevan">Armenia Time (Yerevan)</option></optgroup><optgroup label="Africa">
+                <option value="Africa/Abidjan">Greenwich Mean Time (Abidjan)</option><option value="Africa/Accra">Greenwich Mean Time (Accra)</option><option value="Africa/Addis_Ababa">East Africa Time (Addis Ababa)</option><option value="Africa/Algiers">Central European Time (Algiers)</option><option value="Africa/Asmara">East Africa Time (Asmara)</option><option value="Africa/Bamako">Greenwich Mean Time (Bamako)</option><option value="Africa/Bangui">West Africa Time (Bangui)</option><option value="Africa/Banjul">Greenwich Mean Time (Banjul)</option><option value="Africa/Bissau">Greenwich Mean Time (Bissau)</option><option value="Africa/Blantyre">Central Africa Time (Blantyre)</option><option value="Africa/Brazzaville">West Africa Time (Brazzaville)</option><option value="Africa/Bujumbura">Central Africa Time (Bujumbura)</option><option value="Africa/Cairo">Eastern European Time (Cairo)</option><option value="Africa/Casablanca">Western European Time (Casablanca)</option><option value="Africa/Ceuta">Central European Time (Ceuta)</option><option value="Africa/Conakry">Greenwich Mean Time (Conakry)</option><option value="Africa/Dakar">Greenwich Mean Time (Dakar)</option><option value="Africa/Dar_es_Salaam">East Africa Time (Dar es Salaam)</option><option value="Africa/Djibouti">East Africa Time (Djibouti)</option><option value="Africa/Douala">West Africa Time (Douala)</option><option value="Africa/El_Aaiun">Western European Time (El Aaiún)</option><option value="Africa/Freetown">Greenwich Mean Time (Freetown)</option><option value="Africa/Gaborone">Central Africa Time (Gaborone)</option><option value="Africa/Harare">Central Africa Time (Harare)</option><option value="Africa/Johannesburg">South Africa Standard Time (Johannesburg)</option><option value="Africa/Juba">Central Africa Time (Juba)</option><option value="Africa/Kampala">East Africa Time (Kampala)</option><option value="Africa/Khartoum">Central Africa Time (Khartoum)</option><option value="Africa/Kigali">Central Africa Time (Kigali)</option><option value="Africa/Kinshasa">West Africa Time (Kinshasa)</option><option value="Africa/Lagos">West Africa Time (Lagos)</option><option value="Africa/Libreville">West Africa Time (Libreville)</option><option value="Africa/Lome">Greenwich Mean Time (Lomé)</option><option value="Africa/Luanda">West Africa Time (Luanda)</option><option value="Africa/Lubumbashi">Central Africa Time (Lubumbashi)</option><option value="Africa/Lusaka">Central Africa Time (Lusaka)</option><option value="Africa/Malabo">West Africa Time (Malabo)</option><option value="Africa/Maputo">Central Africa Time (Maputo)</option><option value="Africa/Maseru">South Africa Standard Time (Maseru)</option><option value="Africa/Mbabane">South Africa Standard Time (Mbabane)</option><option value="Africa/Mogadishu">East Africa Time (Mogadishu)</option><option value="Africa/Monrovia">Greenwich Mean Time (Monrovia)</option><option value="Africa/Ndjamena">West Africa Time (N’Djamena)</option><option value="Africa/Nairobi">East Africa Time (Nairobi)</option><option value="Africa/Niamey">West Africa Time (Niamey)</option><option value="Africa/Nouakchott">Greenwich Mean Time (Nouakchott)</option><option value="Africa/Ouagadougou">Greenwich Mean Time (Ouagadougou)</option><option value="Africa/Porto-Novo">West Africa Time (Porto-Novo)</option><option value="Africa/Sao_Tome">Greenwich Mean Time (São Tomé)</option><option value="Africa/Tripoli">Eastern European Time (Tripoli)</option><option value="Africa/Tunis">Central European Time (Tunis)</option><option value="Africa/Windhoek">Central Africa Time (Windhoek)</option></optgroup><optgroup label="Australia">
+                <option value="Australia/Adelaide">Australian Central Time (Adelaide)</option><option value="Australia/Brisbane">Australian Eastern Time (Brisbane)</option><option value="Australia/Broken_Hill">Australian Central Time (Broken Hill)</option><option value="Australia/Darwin">Australian Central Time (Darwin)</option><option value="Australia/Eucla">Australian Central Western Time (Eucla)</option><option value="Australia/Hobart">Australian Eastern Time (Hobart)</option><option value="Australia/Lindeman">Australian Eastern Time (Lindeman)</option><option value="Australia/Lord_Howe">Lord Howe Time (Lord Howe Island)</option><option value="Australia/Melbourne">Australian Eastern Time (Melbourne)</option><option value="Australia/Perth">Australian Western Time (Perth)</option><option value="Australia/Sydney">Australian Eastern Time (Sydney)</option></optgroup><optgroup label="Pacific">
+                <option value="Pacific/Apia">West Samoa Time (Apia)</option><option value="Pacific/Auckland">New Zealand Time (Auckland)</option><option value="Pacific/Bougainville">Papua New Guinea Time (Bougainville)</option><option value="Pacific/Kanton">Phoenix Islands Time (Canton Island)</option><option value="Pacific/Chatham">Chatham Time (Chatham Islands)</option><option value="Pacific/Chuuk">Chuuk Time</option><option value="Pacific/Easter">Easter Island Time</option><option value="Pacific/Efate">Vanuatu Time (Efate)</option><option value="Pacific/Fakaofo">Tokelau Time (Fakaofo)</option><option value="Pacific/Fiji">Fiji Time</option><option value="Pacific/Funafuti">Tuvalu Time (Funafuti)</option><option value="Pacific/Galapagos">Galapagos Time (Galápagos Islands)</option><option value="Pacific/Gambier">Gambier Time</option><option value="Pacific/Guadalcanal">Solomon Islands Time (Guadalcanal)</option><option value="Pacific/Guam">Chamorro Standard Time (Guam)</option><option value="Pacific/Honolulu">Hawaii Time (Honolulu)</option><option value="Pacific/Kiritimati">Line Islands Time (Kiritimati)</option><option value="Pacific/Kosrae">Kosrae Time</option><option value="Pacific/Kwajalein">Marshall Islands Time (Kwajalein Atoll)</option><option value="Pacific/Majuro">Marshall Islands Time (Majuro)</option><option value="Pacific/Marquesas">Marquesas Time (Marquesas Islands)</option><option value="Pacific/Midway">American Samoa Time (Midway Atoll)</option><option value="Pacific/Nauru">Nauru Time</option><option value="Pacific/Niue">Niue Time</option><option value="Pacific/Norfolk">Norfolk Island Time</option><option value="Pacific/Noumea">New Caledonia Time (Nouméa)</option><option value="Pacific/Pago_Pago">American Samoa Time (Pago Pago)</option><option value="Pacific/Palau">Palau Time</option><option value="Pacific/Pitcairn">Pitcairn Time (Pitcairn Islands)</option><option value="Pacific/Pohnpei">Pohnpei Time</option><option value="Pacific/Port_Moresby">Papua New Guinea Time (Port Moresby)</option><option value="Pacific/Rarotonga">Cook Islands Time (Rarotonga)</option><option value="Pacific/Saipan">Chamorro Standard Time (Saipan)</option><option value="Pacific/Tahiti">Tahiti Time</option><option value="Pacific/Tarawa">Gilbert Islands Time (Tarawa)</option><option value="Pacific/Tongatapu">Tonga Time (Tongatapu)</option><option value="Pacific/Wake">Wake Island Time</option><option value="Pacific/Wallis">Wallis &amp; Futuna Time</option></optgroup><optgroup label="Atlantic">
+                <option value="Atlantic/Azores">Azores Time</option><option value="Atlantic/Bermuda">Atlantic Time (Bermuda)</option><option value="Atlantic/Canary">Western European Time (Canaries)</option><option value="Atlantic/Cape_Verde">Cape Verde Time</option><option value="Atlantic/Faroe">Western European Time (Faroes)</option><option value="Atlantic/Madeira">Western European Time (Madeira)</option><option value="Atlantic/Reykjavik">Greenwich Mean Time (Reykjavik)</option><option value="Atlantic/South_Georgia">South Georgia Time</option><option value="Atlantic/St_Helena">Greenwich Mean Time (St. Helena)</option><option value="Atlantic/Stanley">Falkland Islands Time (Stanley)</option></optgroup><optgroup label="Indian Ocean">
+                <option value="Indian/Antananarivo">East Africa Time (Antananarivo)</option><option value="Indian/Chagos">Indian Ocean Time (Chagos Archipelago)</option><option value="Indian/Christmas">Christmas Island Time</option><option value="Indian/Cocos">Cocos Islands Time</option><option value="Indian/Comoro">East Africa Time (Comoros)</option><option value="Indian/Kerguelen">French Southern Territories Time (Kerguelen Islands)</option><option value="Indian/Mahe">Seychelles Time (Mahé)</option><option value="Indian/Maldives">Maldives Time</option><option value="Indian/Mauritius">Mauritius Time</option><option value="Indian/Mayotte">East Africa Time (Mayotte)</option><option value="Indian/Reunion">Réunion Time</option></optgroup><optgroup label="Antarctica">
+                <option value="Antarctica/Casey">Australian Western Time (Casey Station)</option><option value="Antarctica/Davis">Davis Time</option><option value="Antarctica/DumontDUrville">Dumont d’Urville Time (Dumont d’Urville Station)</option><option value="Antarctica/Macquarie">Australian Eastern Time (Macquarie Island)</option><option value="Antarctica/Mawson">Mawson Time (Mawson Station)</option><option value="Antarctica/McMurdo">New Zealand Time (McMurdo Station)</option><option value="Antarctica/Palmer">Chile Time (Palmer Land)</option><option value="Antarctica/Rothera">Rothera Time (Rothera Station)</option><option value="Antarctica/Syowa">Syowa Time (Showa Station)</option><option value="Antarctica/Troll">Greenwich Mean Time (Troll Station)</option><option value="Antarctica/Vostok">Vostok Time (Vostok Station)</option></optgroup><optgroup label="Arctic">
+                <option value="Arctic/Longyearbyen">Central European Time (Longyearbyen)</option></optgroup><optgroup label="Other">
+                <option value="UTC">Coordinated Universal Time</option></optgroup></select><div id="timezone_help" class="form-text mb-0 help-text">Shows times in your own time of day. Only you see it.</div></div>
+    <p class="form-text timezone-field-detected mt-n2 mb-3" hidden data-timezone-select-target="detected">
+        <i class="bi bi-magic me-1" aria-hidden="true"></i>Detected from your browser - it is saved once you save your profile.
+    </p>
+</div>
+
+                                                    <div class="set-field">
+        <label class="form-label" for="edit_profile_form_birthYear">Year of birth</label>
+        <select id="edit_profile_form_birthYear" name="edit_profile_form[birthYear]" autocomplete="bday-year" class="form-select"><option value="">Not given</option><option value="2013">2013</option><option value="2012">2012</option><option value="2011">2011</option><option value="2010">2010</option><option value="2009">2009</option><option value="2008">2008</option><option value="2007">2007</option><option value="2006">2006</option><option value="2005">2005</option><option value="2004">2004</option><option value="2003">2003</option><option value="2002">2002</option><option value="2001">2001</option><option value="2000">2000</option><option value="1999">1999</option><option value="1998">1998</option><option value="1997">1997</option><option value="1996">1996</option><option value="1995">1995</option><option value="1994">1994</option><option value="1993">1993</option><option value="1992">1992</option><option value="1991">1991</option><option value="1990">1990</option><option value="1989">1989</option><option value="1988">1988</option><option value="1987">1987</option><option value="1986">1986</option><option value="1985">1985</option><option value="1984">1984</option><option value="1983">1983</option><option value="1982">1982</option><option value="1981">1981</option><option value="1980">1980</option><option value="1979">1979</option><option value="1978">1978</option><option value="1977">1977</option><option value="1976">1976</option><option value="1975">1975</option><option value="1974">1974</option><option value="1973">1973</option><option value="1972">1972</option><option value="1971">1971</option><option value="1970">1970</option><option value="1969">1969</option><option value="1968">1968</option><option value="1967">1967</option><option value="1966">1966</option><option value="1965">1965</option><option value="1964">1964</option><option value="1963">1963</option><option value="1962">1962</option><option value="1961">1961</option><option value="1960">1960</option><option value="1959">1959</option><option value="1958">1958</option><option value="1957">1957</option><option value="1956">1956</option><option value="1955">1955</option><option value="1954">1954</option><option value="1953">1953</option><option value="1952">1952</option><option value="1951">1951</option><option value="1950">1950</option><option value="1949">1949</option><option value="1948">1948</option><option value="1947">1947</option><option value="1946">1946</option><option value="1945">1945</option><option value="1944">1944</option><option value="1943">1943</option><option value="1942">1942</option><option value="1941">1941</option><option value="1940">1940</option><option value="1939">1939</option><option value="1938">1938</option><option value="1937">1937</option><option value="1936">1936</option><option value="1935">1935</option><option value="1934">1934</option><option value="1933">1933</option><option value="1932">1932</option><option value="1931">1931</option><option value="1930">1930</option><option value="1929">1929</option><option value="1928">1928</option><option value="1927">1927</option><option value="1926">1926</option><option value="1925">1925</option><option value="1924">1924</option><option value="1923">1923</option><option value="1922">1922</option><option value="1921">1921</option><option value="1920">1920</option></select>
+        
+        <p class="form-text">Optional. Others may see your age group, like 40–49, never the year.</p>    </div>
+                    </div>
+                </section>
+
+                <div class="set-save" data-profile-form-target="bar">
+                    <span class="set-save-state" role="status" data-profile-form-target="state" data-text="Not saved yet"></span>
+                    <div class="set-save-buttons">
+                        <button type="button" class="btn btn-delete" data-profile-form-target="discard" data-action="profile-form#discard" hidden>Discard</button>
+                        <button type="submit" class="btn btn-primary" data-testid="edit-profile-save">Save</button>
+                    </div>
+                </div>
+            <input type="hidden" id="edit_profile_form__token" name="edit_profile_form[_token]" data-controller="csrf-protection" value="csrf-token" /></form>
+        </div>
+
+        
+        <div class="modal fade set-position" tabindex="-1" role="dialog" aria-labelledby="set-position-title" data-bs-backdrop="static" data-profile-photo-target="dialog" data-testid="photo-position">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="set-position-title">Position your photo</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-profile-photo-target="cancel" data-testid="photo-close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="set-position-error invalid-feedback" role="alert" data-profile-photo-target="error" hidden></p>
+                <p class="set-position-hint" id="set-position-hint" data-profile-photo-target="hint">Drag to move, use the slider to zoom</p>
+                <div class="set-position-stage" tabindex="0" role="group" aria-label="Your photo in the round frame. The arrow keys move it, plus and minus zoom." aria-describedby="set-position-hint" data-profile-photo-target="stage"
+                     data-action="pointerdown->profile-photo#grab pointermove->profile-photo#drag pointerup->profile-photo#drop pointercancel->profile-photo#drop lostpointercapture->profile-photo#drop keydown->profile-photo#key">
+                    <img class="set-position-picture" alt="" draggable="false" data-profile-photo-target="picture">
+                    <span class="set-position-ring" aria-hidden="true"></span>
+                </div>
+                <div class="set-position-tools" data-profile-photo-target="tools">
+                    <button type="button" class="set-position-tool" aria-label="Zoom out" data-action="profile-photo#zoomOut"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
+                    <input type="range" class="form-range" min="1" max="4" step="0.01" value="1" autocomplete="off" aria-label="Zoom" data-profile-photo-target="zoom" data-action="input->profile-photo#slide">
+                    <button type="button" class="set-position-tool" aria-label="Zoom in" data-action="profile-photo#zoomIn"><i class="bi bi-zoom-in" aria-hidden="true"></i></button>
+                    <button type="button" class="set-position-tool" aria-label="Turn the photo" data-action="profile-photo#turn"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                </div>
+                <p class="mb-0" data-profile-photo-target="unreadable" hidden>This photo can&#039;t be shown here. We&#039;ll save it as it is and show its middle.</p>
+            </div>
+            <div class="modal-footer">
+                <div class="form-end">
+                <button class="btn btn-primary form-end-main" type="button" data-profile-photo-target="save" data-action="profile-photo#save" data-testid="photo-save">Save photo</button>
+                                <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal" data-profile-photo-target="cancel">Cancel</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+        <div class="modal fade" tabindex="-1" role="alertdialog" aria-labelledby="profile-form-title" aria-describedby="profile-form-text" data-profile-form-target="dialog" data-testid="settings-ask">
+    <div class="modal-dialog modal-question">
+        <div class="modal-content">
+                        <div class="question-card">
+    <h2 class="modal-title question-title" id="profile-form-title">Leave without saving?</h2>
+    <div class="question-text" id="profile-form-text"><p>Your changes to your profile are not saved yet.</p></div>
+                    <div class="question-buttons">
+                    
+                    <button class="btn btn-delete" type="button" data-action="profile-form#no">Discard</button>
+                                    <button class="btn btn-primary" type="button" data-action="profile-form#yes">Keep editing</button>
+            
+    </div>
+</div>
+
+        </div>
+    </div>
+</div>
+
+    </div>
+                <div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
+    <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>Saved</span>
+    <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Couldn&#039;t save, it&#039;s back as it was. Please try again.</span>
+</div>
+
+            </div>
+        </div>
+    </div>
+                </section>
+                    </main>
+
+                                
+        
+                        
+        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exclusive Feature for Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This is one of the extras for members. A membership also gives you:</p>
+                <ul class="membership-checks">
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Difficulty and your predicted time on every puzzle</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Detailed statistics, charts and achievements</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Your own collections, multiscan, selling and lending</li>
+    </ul>
+
+
+                            </div>
+            <div class="modal-footer">
+                                    <div class="form-end">
+                                    <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Close</button>
+                </div>
+
+                            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="modal fade est-sheet" tabindex="-1" id="estimate-sheet" aria-labelledby="estimate-sheet-title" aria-hidden="true" data-testid="estimate-sheet">
+    <div class="modal-dialog modal-dialog-centered est-sheet__dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="estimate-sheet-title">Your time estimate</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="est-sheet__name" data-estimate-sheet-field="name"></p>
+                <p class="est-sheet__time" data-estimate-sheet-field="time"></p>
+                <dl class="est-sheet__facts">
+                    <div data-estimate-sheet-row="likely">
+                        <dt>Most likely time</dt>
+                        <dd data-estimate-sheet-field="likely"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="range80">
+                        <dt>The wider range we expect</dt>
+                        <dd data-estimate-sheet-field="range80"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="basis">
+                        <dt>What it rests on</dt>
+                        <dd data-estimate-sheet-field="basis"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="tier">
+                        <dt>Difficulty</dt>
+                        <dd data-estimate-sheet-field="tier"></dd>
+                    </div>
+                </dl>
+                <p class="est-sheet__note" data-estimate-sheet-row="estimated">Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark.</p>
+                <a class="fs-sm" href="/en/methodology">
+                    <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i>How we measure puzzle difficulty
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="global-search-overlay" data-global-search-target="overlay"></div>
+                <template data-own-icon="plus"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></template>
+        <template data-own-icon="several"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 11.5h14v7.25a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11.5L2.25 8.25M19 11.5l2.75-3.25M7.75 11.5V7.25a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v4.25M10.5 6.25V4a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v7.5"/></svg></i></template>
+
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close visually-hidden" data-players-card-close>Close</button>
+</div>
+</template>
+
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
+
+        <!-- Dynamic Modal (Turbo-powered) -->
+        <div id="dynamic-modal-container"
+             class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             aria-hidden="true"
+             data-controller="dynamic-modal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
+                    </div>
+                                        <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
+                        <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary" data-action="dynamic-modal#retry">Try again</button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="dynamic-modal#dismiss">Close</button>
+                        </div>
+                    </div>
+                    <turbo-frame id="modal-frame" data-dynamic-modal-target="frame">
+                    </turbo-frame>
+                </div>
+            </div>
+        </div>
+
+                    <div data-controller="mercure-hub"
+                 data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;&#x5D;"
+                 style="display: none;"></div>
+                                                                                                            
+
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="standard"
+     data-native-nav-buttons-search-placeholder-value="Search puzzle or player..." data-testid="native-nav-buttons">
+    
+    
+    
+    </div>
+
+                                                                                                            <script data-native-js-error-beacon>
+            (function () {
+                if (window.mspJsErrorBeacon) {
+                    window.mspJsErrorBeacon.reset();
+                    return;
+                }
+                var MAX_PER_PAGE = 5;
+                var url = "\/native\/js-error";
+                var sent = 0;
+                var seen = {};
+                var away = false;
+                var unloadingUntil = 0;
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; away = false; unloadingUntil = 0; } };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return !!window.document && window.document.visibilityState === 'hidden'; }
+
+                window.addEventListener('pagehide', function () { away = true; });
+                window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
+                window.addEventListener('beforeunload', function (event) { if (!event || !event.mspAskedOnly) { unloadingUntil = now() + 10000; } });
+                if (window.document && window.document.addEventListener) {
+                    window.document.addEventListener('visibilitychange', function () {
+                        away = hidden();
+                        if (!away) { unloadingUntil = 0; }
+                    });
+                }
+
+                function fileName(source) {
+                    if (typeof source !== 'string') { return ''; }
+                    source = source.split('#')[0].split('?')[0];
+                    return source.substring(source.lastIndexOf('/') + 1).slice(0, 100);
+                }
+
+                function report(kind, message, file, line, column) {
+                    message = String(message || '').slice(0, 300);
+                    if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    if (away || now() < unloadingUntil) { return; }
+                    if (hidden() && /ChunkLoadError|Loading (CSS )?chunk \S+ failed/i.test(message)) { return; }
+                    var key = kind + '|' + message + '|' + file + '|' + line;
+                    if (sent >= MAX_PER_PAGE || seen[key]) { return; }
+                    seen[key] = true;
+                    sent++;
+                    var body = JSON.stringify({ kind: kind, message: message, file: file, line: line || 0, column: column || 0, path: window.location.pathname });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                window.addEventListener('error', function (event) {
+                    // A failed <img> / <script> load is no ErrorEvent (and does not bubble here) - only thrown errors
+                    if (!window.ErrorEvent || !(event instanceof window.ErrorEvent)) { return; }
+                    report('error', event.message, fileName(event.filename), event.lineno, event.colno);
+                });
+
+                window.addEventListener('unhandledrejection', function (event) {
+                    var reason = event.reason;
+                    var message;
+                    var at = null;
+                    if (reason && typeof reason === 'object' && typeof reason.message === 'string') {
+                        message = (typeof reason.name === 'string' && reason.name !== '' ? reason.name + ': ' : '') + reason.message;
+                        at = typeof reason.stack === 'string' ? reason.stack.match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/) : null;
+                    } else {
+                        message = typeof reason === 'string' ? reason : Object.prototype.toString.call(reason);
+                    }
+                    report('unhandledrejection', message, at ? fileName(at[1]) : '', at ? parseInt(at[2], 10) : 0, at ? parseInt(at[3], 10) : 0);
+                });
+            })();
+            </script>
+                        <script data-native-nav-timing>
+            (function () {
+                if (window.mspNavTiming) { return; }
+                window.mspNavTiming = true;
+                var url = "\/native\/nav-timing";
+                var BATCH = 10;
+                var MAX_PER_PAGE_LIFE = 100;
+                var TAP_WINDOW = 5000;
+                var FORM_WINDOW = 2000;
+                var REDIRECT_WINDOW = 30000;
+                var HIDDEN_FLUSH_DELAY = 3000;
+                var doc = window.document;
+                var queue = [];
+                var taken = 0;
+                var flushTimer = null;
+                var hiddenFlushTimer = null;
+                var tapAt = 0;
+                var formStartAt = 0;
+                var formEndAt = 0;
+                var visit = null;
+                var hiddenTotal = 0;
+                var hiddenSince = 0;
+                var cold = { path: window.location.pathname, taken: false };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return doc.visibilityState === 'hidden'; }
+                // Milliseconds the document has been hidden since this script first ran
+                function hiddenSoFar() { return hiddenTotal + (hiddenSince > 0 ? now() - hiddenSince : 0); }
+                if (hidden()) { hiddenSince = now(); }
+                function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
+
+                function send(samples) {
+                    var body = JSON.stringify({ samples: samples });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                function flush() {
+                    if (flushTimer !== null) {
+                        window.clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    takeCold();
+                    while (queue.length > 0) { send(queue.splice(0, BATCH)); }
+                }
+
+                function add(sample) {
+                    if (taken >= MAX_PER_PAGE_LIFE) { return; }
+                    taken++;
+                    queue.push(sample);
+                    if (queue.length >= BATCH && flushTimer === null) { flushTimer = window.setTimeout(flush, 2000); }
+                }
+
+                function takeCold() {
+                    var performance = window.performance;
+                    var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+                    if (!entry || !(entry.responseStart > 0)) { return; }
+                    cold.taken = true;
+                    // Not this document's first page (the script came with a later visit): not its load
+                    if (pathOf(entry.name) !== cold.path) { return; }
+                    var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null, hidden: hiddenSoFar() });
+                }
+
+                // The newer of a tap and a form wins: a frame's form (no visit) and then a tap is a tap
+                doc.addEventListener('turbo:click', function () {
+                    tapAt = now();
+                    formStartAt = 0;
+                    formEndAt = 0;
+                });
+                doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
+                doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
+                doc.addEventListener('turbo:visit', function (event) {
+                    var at = now();
+                    var action = event.detail ? event.detail.action : null;
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hiddenAt: hiddenSoFar() };
+                    if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
+                        next.source = 'form';
+                        next.startAt = formStartAt;
+                    } else if (action !== 'restore' && tapAt > 0 && at - tapAt <= TAP_WINDOW) {
+                        next.source = 'tap';
+                        next.startAt = tapAt;
+                    } else if (visit && action === 'replace' && at - visit.at <= REDIRECT_WINDOW) {
+                        // Turbo following a redirect: the same wait goes on, timed from the first visit
+                        next = visit;
+                        next.redirected = true;
+                    }
+                    tapAt = 0;
+                    formStartAt = 0;
+                    formEndAt = 0;
+                    visit = next;
+                });
+                doc.addEventListener('turbo:render', function () {
+                    if (visit && visit.previewAt === 0 && doc.documentElement.hasAttribute('data-turbo-preview')) { visit.previewAt = now(); }
+                });
+                doc.addEventListener('turbo:load', function (event) {
+                    var timing = event.detail ? event.detail.timing : null;
+                    var current = visit;
+                    visit = null;
+                    // The first page's own turbo:load has no timing - it is the cold load above
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd) { return; }
+                    var startAt = current.startAt || current.at;
+                    var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
+                    add({
+                        kind: 'visit',
+                        action: current.action,
+                        source: current.source,
+                        path: window.location.pathname,
+                        tap: current.startAt ? current.at - current.startAt : null,
+                        fetch: request ? timing.requestEnd - timing.requestStart : null,
+                        render: request ? timing.visitEnd - timing.requestEnd : null,
+                        preview: current.previewAt ? current.previewAt - startAt : null,
+                        total: timing.visitEnd - startAt,
+                        hidden: hiddenSoFar() - current.hiddenAt
+                    });
+                });
+                doc.addEventListener('visibilitychange', function () {
+                    if (!hidden()) {
+                        if (hiddenSince > 0) { hiddenTotal += now() - hiddenSince; }
+                        hiddenSince = 0;
+                        if (hiddenFlushTimer !== null) {
+                            window.clearTimeout(hiddenFlushTimer);
+                            hiddenFlushTimer = null;
+                        }
+                        return;
+                    }
+                    if (hiddenSince === 0) { hiddenSince = now(); }
+                    if (hiddenFlushTimer === null) {
+                        hiddenFlushTimer = window.setTimeout(function () {
+                            hiddenFlushTimer = null;
+                            flush();
+                        }, HIDDEN_FLUSH_DELAY);
+                    }
+                });
+                window.addEventListener('pagehide', flush);
+                // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)
+                function takeColdAfterPaint(tries) {
+                    var painted = window.performance && window.performance.getEntriesByName && window.performance.getEntriesByName('first-contentful-paint').length > 0;
+                    if (painted || tries >= 10) { takeCold(); } else { window.setTimeout(function () { takeColdAfterPaint(tries + 1); }, 500); }
+                }
+                window.addEventListener('load', function () { window.setTimeout(function () { takeColdAfterPaint(0); }, 0); });
+            })();
+            </script>
+            <div hidden data-controller="native-feel"></div>                        <div hidden data-controller="native-keyboard-fields" data-native-keyboard-fields-keep-value="true"></div>
+        <div class="bottom-edge" aria-hidden="true"></div>
+    </body>
+</html>

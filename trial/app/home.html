@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en" class="native-app" style="--header-height:0px">
+    <head>
+        <meta charset="UTF-8">
+                        <title>Home</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+                                                                                                                                        
+        <meta name="description" content="Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who&#039;s solving fastest and track community progress.">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+                                <meta name="msp-native-auth" content="in" data-msp-viewer="018d0000-0000-0000-0000-000000000004">
+                        <meta name="msp-language" content="">
+                <meta name="turbo-prefetch" content="false">
+
+                <meta name="robots" content="noindex, follow">
+                <script>
+        (function () {
+            var MAX_HEALS = 2;
+            var MAX_REPORTS = 3;
+
+            function read(key) {
+                try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
+            }
+
+            function write(key, value) {
+                try { window.sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+            }
+
+                        var storedHeals = read('msp-asset-heal');
+            var heals = storedHeals === undefined ? null : (parseInt(storedHeals || '0', 10) || 0);
+            var reportedBefore = read('msp-asset-reported') === '1';
+            var reloadedByUs = false;
+            try { reloadedByUs = !!(window.history.state && window.history.state.mspAssetHeal); } catch (e) {}
+
+            var mayHeal = heals !== null && heals < MAX_HEALS && !!window.caches && !!window.fetch
+                && !(reloadedByUs && heals === 0);
+
+            var failures = [];
+            var seen = {};
+            var sent = 0;
+            var healing = false;
+
+            function verdicts() {
+                try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function send(failure, isHealing, verdict) {
+                if (failure.sent || sent >= MAX_REPORTS || !navigator.sendBeacon) return;
+                failure.sent = true;
+                sent++;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                try {
+                    navigator.sendBeacon('/-/asset-load-failure', JSON.stringify({
+                        v: 2,
+                        url: failure.url,
+                        page: window.location.pathname,
+                        controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        retry: heals !== null && heals > 0,
+                        healing: isHealing,
+                        refetch: verdict || '',
+                        rendered: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
+                        webdriver: navigator.webdriver === true
+                    }));
+                } catch (e) {}
+            }
+
+                        function refetch(failure) {
+                return Promise.race([download(failure), new Promise(function (resolve) {
+                    window.setTimeout(function () { resolve('timeout'); }, 10000);
+                })]);
+            }
+
+            function download(failure) {
+                return window.fetch(failure.url, { cache: 'reload', credentials: 'same-origin' }).then(function (response) {
+                    var subtle = window.crypto && window.crypto.subtle;
+                    if (!response.ok) return 'http-' + response.status;
+                    if (!subtle || !window.btoa || !window.Uint8Array || failure.integrity.indexOf('sha384-') !== 0) return 'fetched';
+
+                    return response.arrayBuffer().then(function (body) {
+                        return subtle.digest('SHA-384', body);
+                    }).then(function (digest) {
+                        var bytes = new Uint8Array(digest);
+                        var binary = '';
+                        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                        return failure.integrity.split(/\s+/).indexOf('sha384-' + window.btoa(binary)) === -1 ? 'corrupt' : 'intact';
+                    });
+                }, function () {
+                    return 'unreachable';
+                }).then(null, function () {
+                    return 'fetched';
+                });
+            }
+
+            function reload() {
+                                try {
+                    var state = window.history.state;
+                    var marked = {};
+                    if (state && typeof state === 'object') {
+                        for (var key in state) {
+                            if (Object.prototype.hasOwnProperty.call(state, key)) marked[key] = state[key];
+                        }
+                    }
+                    marked.mspAssetHeal = heals + 1;
+                    window.history.replaceState(marked, '');
+                } catch (e) {
+                    return;
+                }
+                window.location.reload();
+            }
+
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                if (!write('msp-asset-heal', String(heals + 1))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                window.caches.keys().then(function (cacheNames) {
+                    return Promise.all(cacheNames.map(function (cacheName) {
+                        return window.caches.open(cacheName).then(function (cache) {
+                            return cache.keys().then(function (requests) {
+                                return Promise.all(requests.filter(function (cachedRequest) {
+                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                }).map(function (cachedRequest) {
+                                    return cache.delete(cachedRequest);
+                                }));
+                            });
+                        });
+                    }));
+                }).then(null, function () {}).then(function () {
+                    var batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch)).then(function (results) {
+                        var stored = verdicts();
+                        for (var i = 0; i < batch.length; i++) {
+                            stored[batch[i].url] = results[i];
+                            send(batch[i], true, results[i]);
+                        }
+                        write('msp-asset-refetch', JSON.stringify(stored));
+                    });
+                }).then(null, function () {}).then(function () {
+                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                    reload();
+                });
+            }
+
+            function fail(assetUrl, integrity) {
+                if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;
+                seen[assetUrl] = true;
+
+                var failure = { url: assetUrl, integrity: integrity || '', sent: false };
+                failures.push(failure);
+
+                if (mayHeal) {
+                    heal();
+                } else if (!reportedBefore) {
+                                        send(failure, false, verdicts()[assetUrl]);
+                    write('msp-asset-reported', '1');
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var element = event.target;
+                if (!element || !element.tagName) return;
+                if (element.tagName !== 'SCRIPT' && element.tagName !== 'LINK') return;
+                fail(element.src || element.href || '', element.getAttribute('integrity'));
+            }, true);
+
+                        window.addEventListener('load', function () {
+                var links = document.querySelectorAll('link[rel="stylesheet"]');
+
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].href || '';
+                    if (href.indexOf('/build/') === -1) continue;
+
+                    var sheet;
+                    try { sheet = links[i].sheet; } catch (e) { continue; }
+                    if (sheet === null || sheet === undefined) { fail(href, links[i].getAttribute('integrity')); continue; }
+
+                                        try { if (sheet.cssRules.length === 0) fail(href, links[i].getAttribute('integrity')); } catch (e) {}
+                }
+            });
+        })();
+        </script>
+
+                <meta name="msp-rendered-at" content="1798417659">        <script>
+        (function () {
+            var STALE_AFTER_SECONDS = 300;
+
+            try {
+                if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+                if (!window.fetch || !window.performance || !performance.getEntriesByType) return;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                var renderedAt = meta ? parseInt(meta.getAttribute('content'), 10) : 0;
+                if (!renderedAt) return;
+
+                var navigation = performance.getEntriesByType('navigation')[0];
+                if (!navigation || (navigation.type !== 'navigate' && navigation.type !== 'reload')) return;
+
+                if (Date.now() / 1000 - renderedAt < STALE_AFTER_SECONDS) return;
+
+                fetch('/service-worker.js', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var serverNow = Date.parse(response.headers.get('Date') || '') / 1000;
+                    var age = Math.round(serverNow - renderedAt);
+                    if (!(age >= STALE_AFTER_SECONDS)) return;
+
+                    var healed;
+                    try { healed = window.sessionStorage.getItem('msp-stale-heal') === '1'; }
+                    catch (e) { return; }
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon('/-/stale-document', JSON.stringify({
+                            page: window.location.pathname,
+                            age: age,
+                            type: navigation.type,
+                            delivery: navigation.deliveryType || '',
+                            transferSize: navigation.transferSize,
+                            throughWorker: navigation.workerStart > 0,
+                            discarded: document.wasDiscarded === true,
+                            retry: healed
+                        }));
+                    }
+
+                    if (healed || !window.caches) return;
+                    try { window.sessionStorage.setItem('msp-stale-heal', '1'); } catch (e) { return; }
+
+                    // Drop this URL from every cache first, or a worker that
+                    // answers from one would hand the same copy straight back.
+                    window.caches.keys().then(function (cacheNames) {
+                        return Promise.all(cacheNames.map(function (cacheName) {
+                            return window.caches.open(cacheName).then(function (cache) {
+                                return cache.delete(window.location.href);
+                            });
+                        }));
+                    }).then(function () {
+                        window.location.reload();
+                    }, function () {
+                        window.location.reload();
+                    });
+                }, function () {});
+            } catch (e) {}
+        })();
+        </script>
+
+        <meta property="og:title" content="Speed Puzzling Hub – Latest Results – MySpeedPuzzling">
+        <meta property="og:description" content="Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who&#039;s solving fastest and track community progress.">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="http://localhost/img/speedpuzzling-logo.png">
+        <meta property="og:url" content="http://localhost/en/hub">
+                <meta property="og:site_name" content="MySpeedPuzzling">
+        <meta property="og:locale" content="en_US">
+                                    <meta property="og:locale:alternate" content="cs_CZ">
+                                                                    <meta property="og:locale:alternate" content="es_ES">
+                                                <meta property="og:locale:alternate" content="ja_JP">
+                                                <meta property="og:locale:alternate" content="fr_FR">
+                                                <meta property="og:locale:alternate" content="de_DE">
+                            <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Speed Puzzling Hub – Latest Results – MySpeedPuzzling">
+        <meta name="twitter:description" content="Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who&#039;s solving fastest and track community progress.">
+        <meta name="twitter:image" content="http://localhost/img/speedpuzzling-logo.png">
+
+                <link rel="preconnect" href="http://localhost:19100" crossorigin>
+        <link rel="dns-prefetch" href="http://localhost:19100">
+
+                        <link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/rubik/rubik-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+        <link rel="manifest" href="/site.webmanifest?v=2">
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#2d89ef">
+        <link rel="shortcut icon" href="/favicon.ico?v=2">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="msapplication-TileColor" content="#2d89ef">
+        <meta name="theme-color" content="#fe696a">
+
+        <link type="text/plain" rel="author" href="/humans.txt">
+
+                                    <link rel="canonical" href="http://localhost/en/hub">
+                    
+                        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url(/build/fonts/cartzilla-icons.74540593.woff) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url(/build/fonts/bootstrap-icons.b7bcc075.woff2) format("woff2"),url(/build/fonts/bootstrap-icons.39795c0b.woff) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#c7393b;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header.sticky-top{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(246,249,252,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{box-shadow:0 0 0 2px #fff;position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#c8383c;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label-dot{top:1.85rem;right:.2rem;width:.6875rem;height:.6875rem}.navbar-tool-label[hidden]{display:none}.navbar-tool-label.bg-secondary{background:#e3e9ef!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style>
+        <link rel="stylesheet" href="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.css" data-turbo-track="reload"><link rel="stylesheet" href="/build/app.css" data-turbo-track="reload">
+                
+                                            <link rel="alternate" hreflang="cs" href="http://localhost/hub">
+                <link rel="alternate" hreflang="en" href="http://localhost/en/hub">
+                <link rel="alternate" hreflang="es" href="http://localhost/es/centro">
+                <link rel="alternate" hreflang="ja" href="http://localhost/ja/%E3%83%8F%E3%83%96">
+                <link rel="alternate" hreflang="fr" href="http://localhost/fr/hub">
+                <link rel="alternate" hreflang="de" href="http://localhost/de/zentrale">
+                                    <link rel="alternate" hreflang="x-default" href="http://localhost/en/hub">
+                                    
+        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+
+        <!-- JSON-LD Structured Data -->
+                <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "@id": "https://myspeedpuzzling.com/#organization",
+                    "name": "MySpeedPuzzling",
+                    "url": "http:\/\/localhost\/",
+                    "logo": "http:\/\/localhost\/img\/speedpuzzling-logo.png",
+                    "description": "Join the world\u0027s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.",
+                    "sameAs": [
+                        "https://www.instagram.com/myspeedpuzzling/",
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "email": "support@myspeedpuzzling.com",
+                        "contactType": "customer service"
+                    },
+                    "founder": [
+                        {
+                            "@type": "Person",
+                            "name": "Simona Mikešová"
+                        },
+                        {
+                            "@type": "Person",
+                            "name": "Jan Mikeš",
+                            "url": "https://janmikes.cz"
+                        }
+                    ]
+                },
+                {
+                    "@type": "WebSite",
+                    "@id": "https://myspeedpuzzling.com/#website",
+                    "url": "http:\/\/localhost\/",
+                    "name": "MySpeedPuzzling",
+                    "alternateName": ["My Speed Puzzling", "Speed Puzzling"],
+                    "publisher": {"@id": "https://myspeedpuzzling.com/#organization"},
+                    "inLanguage": "en"
+                }
+            ]
+        }
+        </script>
+            </head>
+                        <body class="lang-en"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker global-search toast"
+           data-datepicker-clear="Clear">
+        <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
+                                                
+        <main id="main-content">
+                        <div data-global-search-target="searchBar" class="global-search">
+                <div  data-controller="live" data-live-name-value="GlobalSearch" data-live-url-value="/en/_components/GlobalSearch" id="live-1659311633-0" data-live-props-value="{&quot;query&quot;:&quot;&quot;,&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-1659311633-0&quot;},&quot;@checksum&quot;:&quot;X2zbPd8FxavTiSsw\/7aVuXxjZ\/qxKAjZ1Vk404lEtIQ=&quot;}">
+    <div data-controller="barcode-scanner" data-barcode-scanner-report-url-value="/scanned-barcode" data-barcode-scanner-report-surface-value="global_search" data-barcode-scanner-report-token-value="csrf-token">
+        <div class="input-group position-relative">
+            <input type="search" data-model="debounce(150)|query" class="form-control" data-barcode-scanner-target="input" data-global-search-target="searchInput" placeholder="Search puzzle or player...">
+                            <button
+                    class="btn btn-secondary border-0 px-3 fs-6 position-relative"
+                    data-bs-toggle="modal"
+                    data-bs-target="#membersExclusiveModal"
+                    aria-label="Scan barcode"
+                >
+                    <i class="bi-upc-scan text-muted" aria-hidden="true"></i>
+                    <i class="ci-locked position-absolute fs-sm" style="right: 2px;top: 7px;" aria-hidden="true"></i>
+                </button>
+            
+            <button type="button"
+                    class="close btn btn-primary fw-bold px-3 fs-6"
+                    aria-label="Close"
+                    data-action="click->global-search#closeSearchBar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+                <div data-barcode-scanner-target="wrapper"
+     data-live-ignore
+     class="barcode-scanner-viewfinder position-relative d-none global-search-barcode-scan">
+    <div class="spinner spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading</span>
+    </div>        <p class="barcode-scanner-why d-none" data-barcode-scanner-target="why">The camera only reads the barcode on the box - no picture is saved or sent.</p>
+    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
+    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+    
+    <div class="barcode-scanner-hud">
+    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
+    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
+        <button type="button"
+                data-action="click->barcode-scanner#toggleTorch"
+                data-barcode-scanner-target="torchButton"
+                class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1 d-none"
+                aria-pressed="false"
+                aria-label="Light"
+                title="Light">
+            <i class="bi-lightbulb" aria-hidden="true"></i>
+        </button>
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center">
+            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomOut"
+                    data-barcode-scanner-target="zoomOut"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom out">
+                <i class="bi-dash" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomIn"
+                    data-barcode-scanner-target="zoomIn"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom in">
+                <i class="bi-plus" aria-hidden="true"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow MySpeedPuzzling to use the camera in your phone&#039;s settings.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
+
+
+        
+    </div>
+</div>
+
+            </div>
+            
+                                                                                                                                                                                                                                                <div id="msp-account-notices">            </div>                        
+                            <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
+                            
+    <h1 class="visually-hidden">
+                    Welcome back, Michael Johnson
+            </h1>
+
+        <div class="hf-page">
+        <div class="hf-layout hf-layout-app"
+         data-controller="home-feed"
+         data-back-at-top
+         data-home-feed-page-url-value="/en/hub/feed"
+         data-home-feed-count-url-value="/en/hub/feed/new-count"
+         data-home-feed-new-url-value="/en/hub/feed/new"
+         data-home-feed-seen-url-value="/en/hub/feed/seen"
+         data-home-feed-chip-value="all"
+         data-home-feed-top-value="MjAyNi0xMC0xMyAxMjowMDowMC4wMDAwMDB8MDFhMmJhMGItYjRhMS03MmM4LTkzZDgtNjA4YjQzOGMyNzE1"
+                  data-home-feed-seen-value=""
+         data-home-feed-signed-in-value="true"
+         data-home-feed-web-value="false"
+         data-home-feed-android-value="false"
+         data-home-feed-token-value="csrf-token"
+         data-home-feed-chip-url-value="/en/hub/feed/settings/change">
+        
+        <div class="hf-main">
+            
+                        
+                                            <div class="mt-3 hf-entry-contained" id="home-puzzled-entry"><div class="puzzled-entry mb-3"
+     id="puzzled-entry"
+     data-testid="puzzled-entry-hub"
+     data-controller="dismiss-hint" data-dismiss-hint-url-value="/en/dismiss-hint" data-dismiss-hint-type-value="puzzled_2026_entry">
+    <span class="puzzled-entry__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <div class="puzzled-entry__body">
+        <span class="puzzled-entry__icon" aria-hidden="true"><i class="puzzled-entry__glyph" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i></span>
+        <span class="puzzled-entry__text">
+            <a href="/en/puzzled/2026" class="puzzled-entry__title stretched-link">Puzzled 2026</a>
+            <span class="puzzled-entry__line">Your year in puzzles, in one short story.</span>
+        </span>
+    </div>
+    <button type="button"
+            class="puzzled-entry__close"
+            aria-label="Hide - you&#039;ll find Puzzled 2026 in your menu"
+            title="Hide - you&#039;ll find Puzzled 2026 in your menu"
+            data-action="dismiss-hint#dismiss"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+</div>
+</div>
+            
+            <div id="home-feed"
+                 class="hf-feed"
+                 data-live-ignore
+                 data-msp-refresh-hold
+                 data-hf-chip="all"
+                 data-controller="relative-time"
+                 data-relative-time-messages-value="{&quot;second&quot;:&quot;%count% s&quot;,&quot;minute&quot;:&quot;%count% min&quot;,&quot;hour&quot;:&quot;%count% h&quot;,&quot;day&quot;:&quot;%count% d&quot;,&quot;empty&quot;:&quot;now&quot;}"
+                 data-relative-time-locale-value="en"
+                 data-relative-time-server-now-value="1791979200"
+            >
+                                <div class="hf-chips-slot">
+                    <span class="hf-chips-sentinel" aria-hidden="true"></span>
+                    <div class="hf-chips-bar">
+                        <div class="hf-chips">
+        <div class="hf-chips-fades" data-home-feed-target="chipsFades">    <div class="hf-chips-scroll" role="tablist" aria-label="Filter the feed">
+                                            <a href="/en/hub?chip=all"
+               class="hf-chip is-selected"
+               role="tab"
+               aria-selected="true"
+               aria-controls="hf-list"
+               tabindex="0"
+               data-chip="all"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>All</span>
+            </a>
+                                            <a href="/en/hub?chip=following"
+               class="hf-chip"
+               role="tab"
+               aria-selected="false"
+               aria-controls="hf-list"
+               tabindex="-1"
+               data-chip="following"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>Following</span>
+            </a>
+                                            <a href="/en/hub?chip=photos"
+               class="hf-chip"
+               role="tab"
+               aria-selected="false"
+               aria-controls="hf-list"
+               tabindex="-1"
+               data-chip="photos"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>Photos</span>
+            </a>
+                                            <a href="/en/hub?chip=records"
+               class="hf-chip"
+               role="tab"
+               aria-selected="false"
+               aria-controls="hf-list"
+               tabindex="-1"
+               data-chip="records"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>Records</span>
+            </a>
+                                            <a href="/en/hub?chip=market"
+               class="hf-chip"
+               role="tab"
+               aria-selected="false"
+               aria-controls="hf-list"
+               tabindex="-1"
+               data-chip="market"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>Market</span>
+            </a>
+                                            <a href="/en/hub?chip=events"
+               class="hf-chip"
+               role="tab"
+               aria-selected="false"
+               aria-controls="hf-list"
+               tabindex="-1"
+               data-chip="events"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">                <span>Events</span>
+            </a>
+            </div>
+    </div>
+                            <a class="hf-customize" href="/en/hub/feed/settings" aria-label="Customize feed" title="Customize feed">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+            </a>
+            </div>
+
+                    </div>
+                </div>
+
+                                <div class="hf-pill-region" role="status" aria-live="polite">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill hf-pill" hidden data-home-feed-target="pill" data-action="home-feed#showNew">
+                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                        <span data-home-feed-target="pillText"></span>
+                    </button>
+                </div>
+
+                
+                                                <div class="hf-heading">
+                    <h2 class="hf-heading-title">Today</h2>
+                                            <span class="hf-heading-numbers">1 puzzle by 1 puzzler</span>
+                                    </div>
+
+                <div class="hf-list" role="feed" aria-busy="false" aria-label="Home feed" data-home-feed-target="list" id="hf-list">
+                                    <article class="hf-card hf-card-row hf-card-finish is-followed"
+         id="feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461" tabindex="0" aria-labelledby="feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461-head feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461-people" data-at="1791892800">
+            <span class="hf-line-thumb">
+            <span class="diff-corner-host">
+            <span class="hf-line-no-picture" role="img" aria-label="No picture"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i></span></span>
+    </span>
+<div class="hf-line-text">
+    <a class="hf-puzzle-name hf-above" id="feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461-head" href="/en/puzzle/018d0003-0000-0000-0000-000000000003">Puzzle 3</a>
+    <div class="hf-line-who">
+        <span class="hf-people" id="feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461-people"><span class="hf-person"><span class="lb-avatar lb-avatar-xs">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span></span>
+<a class="hf-name hf-above" href="/en/player-profile/018d0000-0000-0000-0000-000000000003" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000003"><i class="bi hf-followed-star own-icon own-icon--soft own-icon--on" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 2.9l2.85 5.8 6.4.9-4.65 4.5 1.1 6.4L12 17.5l-5.7 3 1.1-6.4L2.75 9.6l6.4-.9z"/></svg></i><span class="visually-hidden">Following: </span>Admin User</a></span>                        </span>
+        <span class="hf-line-pieces">500&nbsp;pieces</span>
+            </div>
+        <p class="hf-facts"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</p></div>
+<div class="hf-line-end">
+            <span class="hf-time tabular-nums">00:32:00</span>
+        <span class="hf-own-time">You <b>00:46:40</b></span>
+            <div class="hf-head-end">
+        <time class="hf-when" datetime="2026-10-13T14:00:00+02:00" title="13 Oct 2026, 14:00">Tue</time>
+
+        <div class="dropdown hf-menu">
+    <button type="button" class="btn hf-menu-button hf-above" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 3" data-list-title="Puzzle 3" data-list-note="500 pieces · Ravensburger" data-list-close="Close" data-native-prevent-pull-to-refresh>
+                            <li>
+                <form method="post" action="/en/hub/feed/hide" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-card-01a2ba0b-b0df-7a41-a313-0180a8a2d461">
+                    <input type="hidden" name="event" value="01a2ba0b-b0df-7a41-a313-0180a8a2d461">
+                    <input type="hidden" name="name" value="Admin User">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi bi-person-dash" aria-hidden="true"></i></span>
+<span class="action-list-words">Hide Admin User from my feed</span></button>
+                </form>
+            </li>
+                                <li>    <button type="button" class="dropdown-item"    data-controller="share-link" data-share-link-url-value="http://localhost/en/result/018d0006-0000-0000-0000-000000000038" data-share-link-title-value="Puzzle 3" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+                    <span class="action-list-icon"><i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i></span>
+        <span class="action-list-words" aria-live="polite" data-share-link-target="label">Share link</span>
+    </button>
+</li>
+
+                            <li><a class="dropdown-item" href="/en/puzzle/018d0003-0000-0000-0000-000000000003"><span class="action-list-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+<span class="action-list-words">Open the puzzle</span></a></li>
+                    </ul>
+</div>
+
+    </div>
+
+</div>
+
+    
+    
+        
+    <a class="stretched-link hf-card-link" href="/en/result/018d0006-0000-0000-0000-000000000038" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Open the result: Puzzle 3"></a>        <footer class="post-footer"><div class="rx-row rx-018d0006-0000-0000-0000-000000000038 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000038/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000038"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000038"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud Admin User&#039;s finish" title="Applaud Admin User&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000038?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000038" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000038"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000038"></span>    </a></footer>
+
+    </article>
+
+    <div class="hf-marker hf-caught-up" id="feed-caught-up" role="separator">
+    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+    <p class="hf-marker-title">You&#039;re all caught up</p>
+    <p class="hf-marker-text">You&#039;ve seen everything from the last 24 hours</p>
+</div>
+
+    <article class="hf-card hf-row-card hf-card-beat" id="feed-beat-01a2ba0b-b103-7e5e-a8e8-468d66fe66aa" tabindex="0" aria-labelledby="feed-beat-01a2ba0b-b103-7e5e-a8e8-468d66fe66aa-head" data-at="1791460800">
+    <span class="hf-row-thumb hf-above diff-corner-host">
+        <a href="/en/puzzle/018d0003-0000-0000-0000-000000000001" tabindex="-1" aria-hidden="true"><span class="lazy-img-wrapper lazy-img-80 rounded-2" style="width:64px;height:64px"><picture><img src="/img/placeholder-puzzle.jpg" alt="" loading="lazy" class="lazy-img" width="64" height="64" style="max-height:64px" onload="this.classList.add('loaded')"></picture></span></a></span>
+    <header class="hf-card-head">
+        <div class="hf-people"><span class="hf-person"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-gb"></span></span>
+<a class="hf-name hf-above" href="/en/player-profile/018d0000-0000-0000-0000-000000000005" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000005">Sarah Williams</a></span></div>
+        <div class="hf-head-end">
+            <time class="hf-when" datetime="2026-10-08T14:00:00+02:00" title="8 Oct 2026, 14:00">8 Oct</time>
+
+            <div class="dropdown hf-menu">
+    <button type="button" class="btn hf-menu-button hf-above" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 1" data-list-title="Puzzle 1" data-list-close="Close" data-native-prevent-pull-to-refresh>
+                                                <li>
+                <form method="post" action="/en/hub/feed/beaten/dismiss" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-beat-01a2ba0b-b103-7e5e-a8e8-468d66fe66aa">
+                    <input type="hidden" name="event" value="01a2ba0b-b103-7e5e-a8e8-468d66fe66aa">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi bi-x-circle" aria-hidden="true"></i></span>
+<span class="action-list-words">Hide this card</span></button>
+                </form>
+            </li>
+            <li>
+                <form method="post" action="/en/hub/feed/beaten/stop" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-beat-01a2ba0b-b103-7e5e-a8e8-468d66fe66aa">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M9 6.18C9.96 5.86 10.96 5.7 12 5.7C15.8 5.7 19 7.8 21.5 12C20.6 13.51 19.61 14.75 18.54 15.71zM15 17.82C14.04 18.14 13.04 18.3 12 18.3C8.2 18.3 5 16.2 2.5 12C3.4 10.49 4.39 9.25 5.46 8.29z" stroke="none"/><path d="M9.3 5.9c.9-.25 1.8-.4 2.7-.4 3.9 0 7.1 2.2 9.5 6.5a17 17 0 0 1-2.6 3.5M6.9 6.9A15 15 0 0 0 2.5 12c2.4 4.3 5.6 6.5 9.5 6.5 1.8 0 3.5-.5 5-1.5"/><path class="own-icon__in" d="M10 10a2.9 2.9 0 0 0 4 4"/><path d="M4 4l16 16"/></svg></i></span>
+<span class="action-list-words">Stop showing these cards</span></button>
+                </form>
+            </li>
+                                            <li><a class="dropdown-item" href="/en/puzzle/018d0003-0000-0000-0000-000000000001"><span class="action-list-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+<span class="action-list-words">Open the puzzle</span></a></li>
+                    </ul>
+</div>
+
+        </div>
+    </header>
+    <p class="hf-beat-line" id="feed-beat-01a2ba0b-b103-7e5e-a8e8-468d66fe66aa-head" title="Was faster than you on Puzzle 1">Was faster than you on Puzzle 1</p>
+    <p class="hf-meta tabular-nums">
+        <span class="hf-meta-item"><span>00:35:00 vs your 00:50:00</span></span>
+        <span class="hf-meta-item hf-beat-delta"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i><span>15:00 faster</span></span>
+    </p>
+    <a class="stretched-link hf-card-link" href="/en/result/018d0006-0000-0000-0000-000000000005" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Open the result: Puzzle 1"></a>
+</article>
+
+
+                                <div class="hf-marker hf-day" id="feed-day-2026-10-12" role="separator">
+        <p class="hf-day-title">Monday 12 October</p>
+                    </div>
+
+    <article class="hf-card hf-card-row hf-card-finish"
+         id="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905" tabindex="0" aria-labelledby="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905-head feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905-people" data-at="1791806400">
+            <span class="hf-line-thumb">
+            <span class="diff-corner-host">
+            <span class="hf-line-no-picture" role="img" aria-label="No picture"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i></span></span>
+    </span>
+<div class="hf-line-text">
+    <a class="hf-puzzle-name hf-above" id="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905-head" href="/en/puzzle/018d0003-0000-0000-0000-000000000002">Puzzle 2</a>
+    <div class="hf-line-who">
+        <span class="hf-people" id="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905-people"><span class="hf-person"><span class="lb-avatar lb-avatar-xs">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-gb"></span></span>
+<a class="hf-name hf-above" href="/en/player-profile/018d0000-0000-0000-0000-000000000005" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000005">Sarah Williams</a></span>                        </span>
+        <span class="hf-line-pieces">500&nbsp;pieces</span>
+            </div>
+        <p class="hf-facts"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+<span class="result-pill result-pill-unboxed"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M7.87 4H18.75a2.5 2.5 0 0 1 2.5 2.5V17.5A2.5 2.5 0 0 1 21.18 18.07zM2.82 5.93A2.5 2.5 0 0 0 2.75 6.5V17.5a2.5 2.5 0 0 0 2.5 2.5H16.13z" stroke="none"/><path d="M8.91 4H18.75a2.5 2.5 0 0 1 2.5 2.5V17.05M2.75 6.95V17.5a2.5 2.5 0 0 0 2.5 2.5H15.09M3.25 2.75l17.5 18.5"/><path class="own-icon__in" d="M2.75 17.25L7.76 12.24"/><circle class="own-icon__in" cx="15.75" cy="8.5" r="1.25"/></svg></i><span>Unboxed</span></span>
+</p></div>
+<div class="hf-line-end">
+            <span class="hf-time tabular-nums">00:33:20</span>
+        <span class="hf-own-time">You <b>00:22:30</b></span>
+            <div class="hf-head-end">
+        <time class="hf-when" datetime="2026-10-12T14:00:00+02:00" title="12 Oct 2026, 14:00">Mon</time>
+
+        <div class="dropdown hf-menu">
+    <button type="button" class="btn hf-menu-button hf-above" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 2" data-list-title="Puzzle 2" data-list-note="500 pieces · Ravensburger" data-list-close="Close" data-native-prevent-pull-to-refresh>
+                    <li>
+                <form method="post" action="/en/hub/feed/fewer" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905">
+                    <input type="hidden" name="step" value="finishes_from">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M9 6.18C9.96 5.86 10.96 5.7 12 5.7C15.8 5.7 19 7.8 21.5 12C20.6 13.51 19.61 14.75 18.54 15.71zM15 17.82C14.04 18.14 13.04 18.3 12 18.3C8.2 18.3 5 16.2 2.5 12C3.4 10.49 4.39 9.25 5.46 8.29z" stroke="none"/><path d="M9.3 5.9c.9-.25 1.8-.4 2.7-.4 3.9 0 7.1 2.2 9.5 6.5a17 17 0 0 1-2.6 3.5M6.9 6.9A15 15 0 0 0 2.5 12c2.4 4.3 5.6 6.5 9.5 6.5 1.8 0 3.5-.5 5-1.5"/><path class="own-icon__in" d="M10 10a2.9 2.9 0 0 0 4 4"/><path d="M4 4l16 16"/></svg></i></span>
+<span class="action-list-words">Show fewer like this</span></button>
+                </form>
+            </li>
+                            <li>
+                <form method="post" action="/en/hub/feed/hide" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-card-01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905">
+                    <input type="hidden" name="event" value="01a2ba0b-b0e8-7e9f-99a7-78b8c46b3905">
+                    <input type="hidden" name="name" value="Sarah Williams">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi bi-person-dash" aria-hidden="true"></i></span>
+<span class="action-list-words">Hide Sarah Williams from my feed</span></button>
+                </form>
+            </li>
+                                <li>    <button type="button" class="dropdown-item"    data-controller="share-link" data-share-link-url-value="http://localhost/en/result/018d0006-0000-0000-0000-000000000045" data-share-link-title-value="Puzzle 2" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+                    <span class="action-list-icon"><i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i></span>
+        <span class="action-list-words" aria-live="polite" data-share-link-target="label">Share link</span>
+    </button>
+</li>
+
+                            <li><a class="dropdown-item" href="/en/puzzle/018d0003-0000-0000-0000-000000000002"><span class="action-list-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+<span class="action-list-words">Open the puzzle</span></a></li>
+                    </ul>
+</div>
+
+    </div>
+
+</div>
+
+    
+    
+        
+    <a class="stretched-link hf-card-link" href="/en/result/018d0006-0000-0000-0000-000000000045" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Open the result: Puzzle 2"></a>        <footer class="post-footer"><div class="rx-row rx-018d0006-0000-0000-0000-000000000045 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000045/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000045"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000045"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud Sarah Williams&#039;s finish" title="Applaud Sarah Williams&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000045?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000045" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000045"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000045"></span>    </a></footer>
+
+    </article>
+
+    <article class="hf-card hf-card-row hf-card-finish"
+         id="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7" tabindex="0" aria-labelledby="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7-head feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7-people" data-at="1791806400">
+            <span class="hf-line-thumb">
+            <span class="diff-corner-host">
+            <span class="hf-line-no-picture" role="img" aria-label="No picture"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i></span></span>
+    </span>
+<div class="hf-line-text">
+    <a class="hf-puzzle-name hf-above" id="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7-head" href="/en/puzzle/018d0003-0000-0000-0000-000000000002">Puzzle 2</a>
+    <div class="hf-line-who">
+        <span class="hf-people" id="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7-people"><span class="hf-person"><span class="lb-avatar lb-avatar-xs">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-us"></span></span>
+<a class="hf-name hf-above" href="/en/player-profile/018d0000-0000-0000-0000-000000000002" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000002">Jane Smith</a></span>                        </span>
+        <span class="hf-line-pieces">500&nbsp;pieces</span>
+            </div>
+        <p class="hf-facts"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</p></div>
+<div class="hf-line-end">
+            <span class="hf-time tabular-nums">00:31:20</span>
+        <span class="hf-own-time">You <b>00:22:30</b></span>
+            <div class="hf-head-end">
+        <time class="hf-when" datetime="2026-10-12T14:00:00+02:00" title="12 Oct 2026, 14:00">Mon</time>
+
+        <div class="dropdown hf-menu">
+    <button type="button" class="btn hf-menu-button hf-above" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 2" data-list-title="Puzzle 2" data-list-note="500 pieces · Ravensburger" data-list-close="Close" data-native-prevent-pull-to-refresh>
+                    <li>
+                <form method="post" action="/en/hub/feed/fewer" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7">
+                    <input type="hidden" name="step" value="finishes_from">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M9 6.18C9.96 5.86 10.96 5.7 12 5.7C15.8 5.7 19 7.8 21.5 12C20.6 13.51 19.61 14.75 18.54 15.71zM15 17.82C14.04 18.14 13.04 18.3 12 18.3C8.2 18.3 5 16.2 2.5 12C3.4 10.49 4.39 9.25 5.46 8.29z" stroke="none"/><path d="M9.3 5.9c.9-.25 1.8-.4 2.7-.4 3.9 0 7.1 2.2 9.5 6.5a17 17 0 0 1-2.6 3.5M6.9 6.9A15 15 0 0 0 2.5 12c2.4 4.3 5.6 6.5 9.5 6.5 1.8 0 3.5-.5 5-1.5"/><path class="own-icon__in" d="M10 10a2.9 2.9 0 0 0 4 4"/><path d="M4 4l16 16"/></svg></i></span>
+<span class="action-list-words">Show fewer like this</span></button>
+                </form>
+            </li>
+                            <li>
+                <form method="post" action="/en/hub/feed/hide" data-action="submit->home-feed#cardAction">
+                    <input type="hidden" name="_token" value="csrf-token">
+                    <input type="hidden" name="card" value="feed-card-01a2ba0b-b0e8-7e41-99a7-78b8c44496f7">
+                    <input type="hidden" name="event" value="01a2ba0b-b0e8-7e41-99a7-78b8c44496f7">
+                    <input type="hidden" name="name" value="Jane Smith">
+                    <button type="submit" class="dropdown-item"><span class="action-list-icon"><i class="bi bi-person-dash" aria-hidden="true"></i></span>
+<span class="action-list-words">Hide Jane Smith from my feed</span></button>
+                </form>
+            </li>
+                                <li>    <button type="button" class="dropdown-item"    data-controller="share-link" data-share-link-url-value="http://localhost/en/result/018d0006-0000-0000-0000-000000000037" data-share-link-title-value="Puzzle 2" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+                    <span class="action-list-icon"><i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i></span>
+        <span class="action-list-words" aria-live="polite" data-share-link-target="label">Share link</span>
+    </button>
+</li>
+
+                            <li><a class="dropdown-item" href="/en/puzzle/018d0003-0000-0000-0000-000000000002"><span class="action-list-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
+<span class="action-list-words">Open the puzzle</span></a></li>
+                    </ul>
+</div>
+
+    </div>
+
+</div>
+
+    
+    
+        
+    <a class="stretched-link hf-card-link" href="/en/result/018d0006-0000-0000-0000-000000000037" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Open the result: Puzzle 2"></a>        <footer class="post-footer"><div class="rx-row rx-018d0006-0000-0000-0000-000000000037 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000037/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000037"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000037"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud Jane Smith&#039;s finish" title="Applaud Jane Smith&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000037?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000037" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000037"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000037"></span>    </a></footer>
+
+    </article>
+
+
+                <div class="hf-next" data-home-feed-target="next" data-url="/en/hub/feed?chip=all&amp;cursor=MjAyNi0xMC0xMSAyMjowMDowMC4wMDAwMDB8ZmZmZmZmZmYtZmZmZi1mZmZmLWZmZmYtZmZmZmZmZmZmZmZmfDAxYTJiYTBiLWI0YTEtNzJjOC05M2Q4LTYwOGI0MzhjMjcxNQ&amp;seen=done&amp;page=3" data-manual="false">
+                                <div class="hf-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+            <a class="visually-hidden-focusable" href="/en/hub/feed?chip=all&amp;cursor=MjAyNi0xMC0xMSAyMjowMDowMC4wMDAwMDB8ZmZmZmZmZmYtZmZmZi1mZmZmLWZmZmYtZmZmZmZmZmZmZmZmfDAxYTJiYTBiLWI0YTEtNzJjOC05M2Q4LTYwOGI0MzhjMjcxNQ&amp;seen=done&amp;page=3" data-action="home-feed#loadNext" data-turbo="false">Show more</a>
+            </div>
+
+
+                </div>
+
+            </div>
+            <span id="hf-after-feed"></span>
+        </div>
+
+            </div>
+    </div>
+
+                </section>
+                    </main>
+
+                                
+        
+                        
+        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exclusive Feature for Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This is one of the extras for members. A membership also gives you:</p>
+                <ul class="membership-checks">
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Difficulty and your predicted time on every puzzle</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Detailed statistics, charts and achievements</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Your own collections, multiscan, selling and lending</li>
+    </ul>
+
+
+                            </div>
+            <div class="modal-footer">
+                                    <div class="form-end">
+                                    <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Close</button>
+                </div>
+
+                            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="global-search-overlay" data-global-search-target="overlay"></div>
+                <template data-own-icon="plus"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></template>
+        <template data-own-icon="several"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 11.5h14v7.25a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11.5L2.25 8.25M19 11.5l2.75-3.25M7.75 11.5V7.25a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v4.25M10.5 6.25V4a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v7.5"/></svg></i></template>
+
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close visually-hidden" data-players-card-close>Close</button>
+</div>
+</template>
+
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
+
+        <!-- Dynamic Modal (Turbo-powered) -->
+        <div id="dynamic-modal-container"
+             class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             aria-hidden="true"
+             data-controller="dynamic-modal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
+                    </div>
+                                        <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
+                        <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary" data-action="dynamic-modal#retry">Try again</button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="dynamic-modal#dismiss">Close</button>
+                        </div>
+                    </div>
+                    <turbo-frame id="modal-frame" data-dynamic-modal-target="frame">
+                    </turbo-frame>
+                </div>
+            </div>
+        </div>
+
+                    <div data-controller="mercure-hub"
+                 data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000004&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000004&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000004&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000004&quot;&#x5D;"
+                 style="display: none;"></div>
+                                                                                                            
+
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="standard"
+     data-native-nav-buttons-search-placeholder-value="Search puzzle or player..." data-testid="native-nav-buttons">
+                <a href="/native/en/more" data-native-nav-buttons-target="button" data-id="account" data-side="left" data-style="avatar"
+           data-title="More"
+           data-image-url=""
+           data-initials="M"
+           data-ios-image="person.crop.circle" data-android-image="account"></a>
+    
+    
+                        <a href="#" data-native-nav-buttons-target="button" data-id="search" data-side="right" data-title="Search"
+               data-ios-image="magnifyingglass" data-android-image="search" data-action="click->global-search#toggleSearchBar"></a>
+                                        <a href="/en/notifications" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="Notifications"
+               data-ios-image="bell.badge" data-android-image="notifications_unread"></a>
+            
+    </div>
+
+                                                                                                            <script data-native-js-error-beacon>
+            (function () {
+                if (window.mspJsErrorBeacon) {
+                    window.mspJsErrorBeacon.reset();
+                    return;
+                }
+                var MAX_PER_PAGE = 5;
+                var url = "\/native\/js-error";
+                var sent = 0;
+                var seen = {};
+                var away = false;
+                var unloadingUntil = 0;
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; away = false; unloadingUntil = 0; } };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return !!window.document && window.document.visibilityState === 'hidden'; }
+
+                window.addEventListener('pagehide', function () { away = true; });
+                window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
+                window.addEventListener('beforeunload', function (event) { if (!event || !event.mspAskedOnly) { unloadingUntil = now() + 10000; } });
+                if (window.document && window.document.addEventListener) {
+                    window.document.addEventListener('visibilitychange', function () {
+                        away = hidden();
+                        if (!away) { unloadingUntil = 0; }
+                    });
+                }
+
+                function fileName(source) {
+                    if (typeof source !== 'string') { return ''; }
+                    source = source.split('#')[0].split('?')[0];
+                    return source.substring(source.lastIndexOf('/') + 1).slice(0, 100);
+                }
+
+                function report(kind, message, file, line, column) {
+                    message = String(message || '').slice(0, 300);
+                    if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    if (away || now() < unloadingUntil) { return; }
+                    if (hidden() && /ChunkLoadError|Loading (CSS )?chunk \S+ failed/i.test(message)) { return; }
+                    var key = kind + '|' + message + '|' + file + '|' + line;
+                    if (sent >= MAX_PER_PAGE || seen[key]) { return; }
+                    seen[key] = true;
+                    sent++;
+                    var body = JSON.stringify({ kind: kind, message: message, file: file, line: line || 0, column: column || 0, path: window.location.pathname });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                window.addEventListener('error', function (event) {
+                    // A failed <img> / <script> load is no ErrorEvent (and does not bubble here) - only thrown errors
+                    if (!window.ErrorEvent || !(event instanceof window.ErrorEvent)) { return; }
+                    report('error', event.message, fileName(event.filename), event.lineno, event.colno);
+                });
+
+                window.addEventListener('unhandledrejection', function (event) {
+                    var reason = event.reason;
+                    var message;
+                    var at = null;
+                    if (reason && typeof reason === 'object' && typeof reason.message === 'string') {
+                        message = (typeof reason.name === 'string' && reason.name !== '' ? reason.name + ': ' : '') + reason.message;
+                        at = typeof reason.stack === 'string' ? reason.stack.match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/) : null;
+                    } else {
+                        message = typeof reason === 'string' ? reason : Object.prototype.toString.call(reason);
+                    }
+                    report('unhandledrejection', message, at ? fileName(at[1]) : '', at ? parseInt(at[2], 10) : 0, at ? parseInt(at[3], 10) : 0);
+                });
+            })();
+            </script>
+                        <script data-native-nav-timing>
+            (function () {
+                if (window.mspNavTiming) { return; }
+                window.mspNavTiming = true;
+                var url = "\/native\/nav-timing";
+                var BATCH = 10;
+                var MAX_PER_PAGE_LIFE = 100;
+                var TAP_WINDOW = 5000;
+                var FORM_WINDOW = 2000;
+                var REDIRECT_WINDOW = 30000;
+                var HIDDEN_FLUSH_DELAY = 3000;
+                var doc = window.document;
+                var queue = [];
+                var taken = 0;
+                var flushTimer = null;
+                var hiddenFlushTimer = null;
+                var tapAt = 0;
+                var formStartAt = 0;
+                var formEndAt = 0;
+                var visit = null;
+                var hiddenTotal = 0;
+                var hiddenSince = 0;
+                var cold = { path: window.location.pathname, taken: false };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return doc.visibilityState === 'hidden'; }
+                // Milliseconds the document has been hidden since this script first ran
+                function hiddenSoFar() { return hiddenTotal + (hiddenSince > 0 ? now() - hiddenSince : 0); }
+                if (hidden()) { hiddenSince = now(); }
+                function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
+
+                function send(samples) {
+                    var body = JSON.stringify({ samples: samples });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                function flush() {
+                    if (flushTimer !== null) {
+                        window.clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    takeCold();
+                    while (queue.length > 0) { send(queue.splice(0, BATCH)); }
+                }
+
+                function add(sample) {
+                    if (taken >= MAX_PER_PAGE_LIFE) { return; }
+                    taken++;
+                    queue.push(sample);
+                    if (queue.length >= BATCH && flushTimer === null) { flushTimer = window.setTimeout(flush, 2000); }
+                }
+
+                function takeCold() {
+                    var performance = window.performance;
+                    var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+                    if (!entry || !(entry.responseStart > 0)) { return; }
+                    cold.taken = true;
+                    // Not this document's first page (the script came with a later visit): not its load
+                    if (pathOf(entry.name) !== cold.path) { return; }
+                    var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null, hidden: hiddenSoFar() });
+                }
+
+                // The newer of a tap and a form wins: a frame's form (no visit) and then a tap is a tap
+                doc.addEventListener('turbo:click', function () {
+                    tapAt = now();
+                    formStartAt = 0;
+                    formEndAt = 0;
+                });
+                doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
+                doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
+                doc.addEventListener('turbo:visit', function (event) {
+                    var at = now();
+                    var action = event.detail ? event.detail.action : null;
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hiddenAt: hiddenSoFar() };
+                    if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
+                        next.source = 'form';
+                        next.startAt = formStartAt;
+                    } else if (action !== 'restore' && tapAt > 0 && at - tapAt <= TAP_WINDOW) {
+                        next.source = 'tap';
+                        next.startAt = tapAt;
+                    } else if (visit && action === 'replace' && at - visit.at <= REDIRECT_WINDOW) {
+                        // Turbo following a redirect: the same wait goes on, timed from the first visit
+                        next = visit;
+                        next.redirected = true;
+                    }
+                    tapAt = 0;
+                    formStartAt = 0;
+                    formEndAt = 0;
+                    visit = next;
+                });
+                doc.addEventListener('turbo:render', function () {
+                    if (visit && visit.previewAt === 0 && doc.documentElement.hasAttribute('data-turbo-preview')) { visit.previewAt = now(); }
+                });
+                doc.addEventListener('turbo:load', function (event) {
+                    var timing = event.detail ? event.detail.timing : null;
+                    var current = visit;
+                    visit = null;
+                    // The first page's own turbo:load has no timing - it is the cold load above
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd) { return; }
+                    var startAt = current.startAt || current.at;
+                    var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
+                    add({
+                        kind: 'visit',
+                        action: current.action,
+                        source: current.source,
+                        path: window.location.pathname,
+                        tap: current.startAt ? current.at - current.startAt : null,
+                        fetch: request ? timing.requestEnd - timing.requestStart : null,
+                        render: request ? timing.visitEnd - timing.requestEnd : null,
+                        preview: current.previewAt ? current.previewAt - startAt : null,
+                        total: timing.visitEnd - startAt,
+                        hidden: hiddenSoFar() - current.hiddenAt
+                    });
+                });
+                doc.addEventListener('visibilitychange', function () {
+                    if (!hidden()) {
+                        if (hiddenSince > 0) { hiddenTotal += now() - hiddenSince; }
+                        hiddenSince = 0;
+                        if (hiddenFlushTimer !== null) {
+                            window.clearTimeout(hiddenFlushTimer);
+                            hiddenFlushTimer = null;
+                        }
+                        return;
+                    }
+                    if (hiddenSince === 0) { hiddenSince = now(); }
+                    if (hiddenFlushTimer === null) {
+                        hiddenFlushTimer = window.setTimeout(function () {
+                            hiddenFlushTimer = null;
+                            flush();
+                        }, HIDDEN_FLUSH_DELAY);
+                    }
+                });
+                window.addEventListener('pagehide', flush);
+                // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)
+                function takeColdAfterPaint(tries) {
+                    var painted = window.performance && window.performance.getEntriesByName && window.performance.getEntriesByName('first-contentful-paint').length > 0;
+                    if (painted || tries >= 10) { takeCold(); } else { window.setTimeout(function () { takeColdAfterPaint(tries + 1); }, 500); }
+                }
+                window.addEventListener('load', function () { window.setTimeout(function () { takeColdAfterPaint(0); }, 0); });
+            })();
+            </script>
+            <div hidden data-controller="native-feel"></div>                        <div hidden data-controller="native-keyboard-fields" data-native-keyboard-fields-keep-value="true"></div>
+        <div class="bottom-edge" aria-hidden="true"></div>
+    </body>
+</html>

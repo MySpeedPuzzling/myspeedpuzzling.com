@@ -1,0 +1,52 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">Lend Puzzle</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+
+    <div class="modal-body">
+                    <div class="puzzle-rows-compact puzzle-rows-compact-alone mb-4">
+    <div class="puzzle-row puzzle-row-compact">
+            <span class="puzzle-row-picture"><span class="lazy-img-wrapper lazy-img-50 lazy-img-shaped puzzle-row-image-box" style="width:48px;height:48px"><picture><img src="/img/placeholder-puzzle.jpg" alt="Ravensburger Puzzle 1 - puzzle image" loading="eager" class="lazy-img loaded" width="48" height="48" style="max-height:48px"></picture></span></span>
+
+        <div class="puzzle-row-body">
+        <div class="puzzle-row-head">
+            <span class="puzzle-row-name" title="Puzzle 1">Puzzle 1</span>                    </div>
+                
+                                                <div class="puzzle-row-meta facts-line facts-line--auto"><span>500&nbsp;pieces</span> <span>Ravensburger</span> </div>
+                                                            
+    </div>
+</div>
+
+</div>
+
+                <div  data-controller="live" data-live-name-value="LendPuzzleForm" data-live-url-value="/en/_components/LendPuzzleForm" id="live-121510851-0" data-live-props-value="{&quot;puzzleId&quot;:&quot;018d0003-0000-0000-0000-000000000001&quot;,&quot;context&quot;:&quot;detail&quot;,&quot;collectionId&quot;:&quot;&quot;,&quot;formName&quot;:&quot;lend_puzzle_form&quot;,&quot;lend_puzzle_form&quot;:{&quot;borrowerCode&quot;:&quot;&quot;,&quot;notes&quot;:&quot;&quot;,&quot;_token&quot;:&quot;csrf-token&quot;},&quot;isValidated&quot;:false,&quot;validatedFields&quot;:[],&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-121510851-0&quot;},&quot;@checksum&quot;:&quot;Zzo2tFjvoFqkAKlQOEvTJkJjWOoJTIKnCgXD8VO4o2Q=&quot;}">
+                        <form name="lend_puzzle_form" method="post" action="/en/lend/018d0003-0000-0000-0000-000000000001" data-model="on(change)|*" data-turbo="true">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+
+            <p class="field-legend"><span class="field-star">*</span> Please fill in</p>
+            <div class="field" data-controller="favorite-player-select">
+    <label class="field-label required" for="lend_puzzle_form_borrowerCode"><span class="field-label-text">Borrower&#039;s player code or name<span class="field-star" aria-hidden="true">*</span></span></label>
+    <div class="d-grid gap-2">
+        <input type="text" id="lend_puzzle_form_borrowerCode" name="lend_puzzle_form[borrowerCode]" required="required" placeholder="#ABC123 or John Doe" data-favorite-player-select-target="input" aria-describedby="lend_puzzle_form_borrowerCode_help" class="form-control" />
+                    </div>
+            <div class="form-text" id="lend_puzzle_form_borrowerCode_help">For registered users use #code (e.g. #ABC123). For non-registered people just enter their name.</div>
+
+        
+</div>
+
+
+            <div class="field"><label class="field-label" for="lend_puzzle_form_notes"><span class="field-label-text">Notes</span> <span class="field-optional">optional</span></label><textarea id="lend_puzzle_form_notes" name="lend_puzzle_form[notes]" rows="3" placeholder="Notes about this loan..." class="form-control"></textarea></div>
+
+            <div class="form-end">
+                <button class="btn btn-primary form-end-main" type="submit" data-loading-text="Saving...">Lend to player</button>
+                                <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Cancel</button>
+                </div>
+
+
+            <input type="hidden" id="lend_puzzle_form__token" name="lend_puzzle_form[_token]" data-controller="csrf-protection" value="csrf-token" /></form>
+            </div>
+
+    </div>
+</turbo-frame>

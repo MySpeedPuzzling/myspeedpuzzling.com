@@ -1,0 +1,38 @@
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">Add puzzle to collection</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    </div>
+
+    <div class="modal-body">
+        <p class="text-body-secondary mb-3">Puzzle 1</p>
+                    
+<div data-controller="puzzle-collection-form" data-puzzle-collection-form-system-id-value="__system_collection__">
+    <form name="collection_puzzle_action_form" method="post" action="/en/collections/018d0003-0000-0000-0000-000000000001/add" data-turbo="true" data-turbo-frame="modal-frame">
+        <input type="hidden" name="context" value="detail">
+                
+                                                        
+            <div data-testid="collection-picker-row" class="field"><div class="field-label-line"><label class="field-label required" for="collection_puzzle_action_form_collection"><span class="field-label-text">Collection</span></label><a class="field-label-aside" href="/en/puzzle-library/018d0000-0000-0000-0000-000000000005" data-turbo-frame="_top">Change default</a></div><input type="text" id="collection_puzzle_action_form_collection" name="collection_puzzle_action_form[collection]" required="required" class="form-control form-control" maxlength="100" data-create-label="Add as a new collection" data-controller="symfony--ux-autocomplete--autocomplete" data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="{&quot;create&quot;:true,&quot;persist&quot;:false,&quot;maxItems&quot;:1,&quot;options&quot;:[{&quot;value&quot;:&quot;__system_collection__&quot;,&quot;text&quot;:&quot;Puzzle Collection&quot;,&quot;icon&quot;:&quot;bi bi-collection&quot;,&quot;color&quot;:&quot;#d23a3e&quot;},{&quot;value&quot;:&quot;018d0008-0000-0000-0000-000000000004&quot;,&quot;text&quot;:&quot;My Trefl Collection&quot;,&quot;icon&quot;:&quot;bi bi-collection&quot;,&quot;color&quot;:&quot;#d23a3e&quot;}],&quot;closeAfterSelect&quot;:true,&quot;createOnBlur&quot;:true}" data-symfony--ux-autocomplete--autocomplete-max-results-value="10" data-symfony--ux-autocomplete--autocomplete-loading-more-text-value="Loading more results..." data-symfony--ux-autocomplete--autocomplete-no-results-found-text-value="No results found" data-symfony--ux-autocomplete--autocomplete-no-more-results-text-value="No more results" data-symfony--ux-autocomplete--autocomplete-create-option-text-value="Add %placeholder%..." data-symfony--ux-autocomplete--autocomplete-preload-value="focus" data-puzzle-collection-form-target="collection" data-default-collection="__system_collection__" data-default-label="Default" aria-describedby="collection_puzzle_action_form_collection_help" value="__system_collection__" /><div id="collection_puzzle_action_form_collection_help" class="form-text mb-0 help-text">Choose existing collection or add the new collection name.</div></div>
+    
+        
+                <div class="field-inside mb-3 d-none" data-puzzle-collection-form-target="newCollection">
+    <p class="fw-medium mb-2">Create New Collection</p>
+        <div class="field"><label class="field-label required" for="collection_puzzle_action_form_collectionVisibility"><span class="field-label-text">Who can see it?</span></label><select id="collection_puzzle_action_form_collectionVisibility" name="collection_puzzle_action_form[collectionVisibility]" class="form-select"><option value="private" selected="selected">Only me</option><option value="shared">Only people I choose</option><option value="public">Everybody</option></select></div>
+    <div class="field"><label class="field-label" for="collection_puzzle_action_form_collectionDescription"><span class="field-label-text">Description</span></label><textarea id="collection_puzzle_action_form_collectionDescription" name="collection_puzzle_action_form[collectionDescription]" class="form-control form-control" rows="2" aria-describedby="collection_puzzle_action_form_collectionDescription_help"></textarea><div id="collection_puzzle_action_form_collectionDescription_help" class="form-text mb-0 help-text">Max 500 characters</div></div>
+</div>
+
+
+                        <div class="field"><label class="field-label" for="collection_puzzle_action_form_comment"><span class="field-label-text">Comment</span></label><textarea id="collection_puzzle_action_form_comment" name="collection_puzzle_action_form[comment]" rows="2" maxlength="500" placeholder="Optional comment about this puzzle..." aria-describedby="collection_puzzle_action_form_comment_help" class="form-control"></textarea><div id="collection_puzzle_action_form_comment_help" data-testid="add-to-collection-comment-hint" class="form-text mb-0 help-text">Everybody who can see the collection sees the comment. Your own private notes go into &quot;Your copy&quot; once the puzzle is added.</div></div>
+
+        <div class="form-end">
+                <button class="btn btn-primary form-end-main" type="submit" data-loading-text="Saving...">Add to Collection</button>
+                                <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Cancel</button>
+                </div>
+
+
+    </form>
+</div>
+
+                
+    </div>
+</turbo-frame>

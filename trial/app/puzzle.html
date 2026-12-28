@@ -1,0 +1,1753 @@
+                    <!DOCTYPE html>
+<html lang="en" class="native-app" style="--header-height:0px">
+    <head>
+        <meta charset="UTF-8">
+                        <title>Ravensburger Puzzle 1</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+                                                                                                                                        
+        <meta name="description" content="Ravensburger Puzzle 1 (500 pieces): fastest solo 20min, median 29min 10s, 12 solves. Compare your time.">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+                                <meta name="msp-native-auth" content="in" data-msp-viewer="018d0000-0000-0000-0000-000000000005:member">
+                        <meta name="msp-language" content="en">
+                <meta name="turbo-prefetch" content="false">
+
+                            <meta name="robots" content="index, follow">
+    
+                <script>
+        (function () {
+            var MAX_HEALS = 2;
+            var MAX_REPORTS = 3;
+
+            function read(key) {
+                try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
+            }
+
+            function write(key, value) {
+                try { window.sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+            }
+
+                        var storedHeals = read('msp-asset-heal');
+            var heals = storedHeals === undefined ? null : (parseInt(storedHeals || '0', 10) || 0);
+            var reportedBefore = read('msp-asset-reported') === '1';
+            var reloadedByUs = false;
+            try { reloadedByUs = !!(window.history.state && window.history.state.mspAssetHeal); } catch (e) {}
+
+            var mayHeal = heals !== null && heals < MAX_HEALS && !!window.caches && !!window.fetch
+                && !(reloadedByUs && heals === 0);
+
+            var failures = [];
+            var seen = {};
+            var sent = 0;
+            var healing = false;
+
+            function verdicts() {
+                try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function send(failure, isHealing, verdict) {
+                if (failure.sent || sent >= MAX_REPORTS || !navigator.sendBeacon) return;
+                failure.sent = true;
+                sent++;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                try {
+                    navigator.sendBeacon('/-/asset-load-failure', JSON.stringify({
+                        v: 2,
+                        url: failure.url,
+                        page: window.location.pathname,
+                        controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        retry: heals !== null && heals > 0,
+                        healing: isHealing,
+                        refetch: verdict || '',
+                        rendered: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
+                        webdriver: navigator.webdriver === true
+                    }));
+                } catch (e) {}
+            }
+
+                        function refetch(failure) {
+                return Promise.race([download(failure), new Promise(function (resolve) {
+                    window.setTimeout(function () { resolve('timeout'); }, 10000);
+                })]);
+            }
+
+            function download(failure) {
+                return window.fetch(failure.url, { cache: 'reload', credentials: 'same-origin' }).then(function (response) {
+                    var subtle = window.crypto && window.crypto.subtle;
+                    if (!response.ok) return 'http-' + response.status;
+                    if (!subtle || !window.btoa || !window.Uint8Array || failure.integrity.indexOf('sha384-') !== 0) return 'fetched';
+
+                    return response.arrayBuffer().then(function (body) {
+                        return subtle.digest('SHA-384', body);
+                    }).then(function (digest) {
+                        var bytes = new Uint8Array(digest);
+                        var binary = '';
+                        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                        return failure.integrity.split(/\s+/).indexOf('sha384-' + window.btoa(binary)) === -1 ? 'corrupt' : 'intact';
+                    });
+                }, function () {
+                    return 'unreachable';
+                }).then(null, function () {
+                    return 'fetched';
+                });
+            }
+
+            function reload() {
+                                try {
+                    var state = window.history.state;
+                    var marked = {};
+                    if (state && typeof state === 'object') {
+                        for (var key in state) {
+                            if (Object.prototype.hasOwnProperty.call(state, key)) marked[key] = state[key];
+                        }
+                    }
+                    marked.mspAssetHeal = heals + 1;
+                    window.history.replaceState(marked, '');
+                } catch (e) {
+                    return;
+                }
+                window.location.reload();
+            }
+
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                if (!write('msp-asset-heal', String(heals + 1))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                window.caches.keys().then(function (cacheNames) {
+                    return Promise.all(cacheNames.map(function (cacheName) {
+                        return window.caches.open(cacheName).then(function (cache) {
+                            return cache.keys().then(function (requests) {
+                                return Promise.all(requests.filter(function (cachedRequest) {
+                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                }).map(function (cachedRequest) {
+                                    return cache.delete(cachedRequest);
+                                }));
+                            });
+                        });
+                    }));
+                }).then(null, function () {}).then(function () {
+                    var batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch)).then(function (results) {
+                        var stored = verdicts();
+                        for (var i = 0; i < batch.length; i++) {
+                            stored[batch[i].url] = results[i];
+                            send(batch[i], true, results[i]);
+                        }
+                        write('msp-asset-refetch', JSON.stringify(stored));
+                    });
+                }).then(null, function () {}).then(function () {
+                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                    reload();
+                });
+            }
+
+            function fail(assetUrl, integrity) {
+                if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;
+                seen[assetUrl] = true;
+
+                var failure = { url: assetUrl, integrity: integrity || '', sent: false };
+                failures.push(failure);
+
+                if (mayHeal) {
+                    heal();
+                } else if (!reportedBefore) {
+                                        send(failure, false, verdicts()[assetUrl]);
+                    write('msp-asset-reported', '1');
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var element = event.target;
+                if (!element || !element.tagName) return;
+                if (element.tagName !== 'SCRIPT' && element.tagName !== 'LINK') return;
+                fail(element.src || element.href || '', element.getAttribute('integrity'));
+            }, true);
+
+                        window.addEventListener('load', function () {
+                var links = document.querySelectorAll('link[rel="stylesheet"]');
+
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].href || '';
+                    if (href.indexOf('/build/') === -1) continue;
+
+                    var sheet;
+                    try { sheet = links[i].sheet; } catch (e) { continue; }
+                    if (sheet === null || sheet === undefined) { fail(href, links[i].getAttribute('integrity')); continue; }
+
+                                        try { if (sheet.cssRules.length === 0) fail(href, links[i].getAttribute('integrity')); } catch (e) {}
+                }
+            });
+        })();
+        </script>
+
+                <meta name="msp-rendered-at" content="1798417659">        <script>
+        (function () {
+            var STALE_AFTER_SECONDS = 300;
+
+            try {
+                if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+                if (!window.fetch || !window.performance || !performance.getEntriesByType) return;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                var renderedAt = meta ? parseInt(meta.getAttribute('content'), 10) : 0;
+                if (!renderedAt) return;
+
+                var navigation = performance.getEntriesByType('navigation')[0];
+                if (!navigation || (navigation.type !== 'navigate' && navigation.type !== 'reload')) return;
+
+                if (Date.now() / 1000 - renderedAt < STALE_AFTER_SECONDS) return;
+
+                fetch('/service-worker.js', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var serverNow = Date.parse(response.headers.get('Date') || '') / 1000;
+                    var age = Math.round(serverNow - renderedAt);
+                    if (!(age >= STALE_AFTER_SECONDS)) return;
+
+                    var healed;
+                    try { healed = window.sessionStorage.getItem('msp-stale-heal') === '1'; }
+                    catch (e) { return; }
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon('/-/stale-document', JSON.stringify({
+                            page: window.location.pathname,
+                            age: age,
+                            type: navigation.type,
+                            delivery: navigation.deliveryType || '',
+                            transferSize: navigation.transferSize,
+                            throughWorker: navigation.workerStart > 0,
+                            discarded: document.wasDiscarded === true,
+                            retry: healed
+                        }));
+                    }
+
+                    if (healed || !window.caches) return;
+                    try { window.sessionStorage.setItem('msp-stale-heal', '1'); } catch (e) { return; }
+
+                    // Drop this URL from every cache first, or a worker that
+                    // answers from one would hand the same copy straight back.
+                    window.caches.keys().then(function (cacheNames) {
+                        return Promise.all(cacheNames.map(function (cacheName) {
+                            return window.caches.open(cacheName).then(function (cache) {
+                                return cache.delete(window.location.href);
+                            });
+                        }));
+                    }).then(function () {
+                        window.location.reload();
+                    }, function () {
+                        window.location.reload();
+                    });
+                }, function () {});
+            } catch (e) {}
+        })();
+        </script>
+
+        <meta property="og:title" content="Ravensburger Puzzle 1 – 500 Piece Puzzle">
+        <meta property="og:description" content="Ravensburger Puzzle 1 (500 pieces): fastest solo 20min, median 29min 10s, 12 solves. Compare your time.">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="http://localhost/img/speedpuzzling-logo.png">
+        <meta property="og:url" content="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001">
+                <meta property="og:site_name" content="MySpeedPuzzling">
+        <meta property="og:locale" content="en_US">
+                                    <meta property="og:locale:alternate" content="cs_CZ">
+                                                                    <meta property="og:locale:alternate" content="es_ES">
+                                                <meta property="og:locale:alternate" content="ja_JP">
+                                                <meta property="og:locale:alternate" content="fr_FR">
+                                                <meta property="og:locale:alternate" content="de_DE">
+                            <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Ravensburger Puzzle 1 – 500 Piece Puzzle">
+        <meta name="twitter:description" content="Ravensburger Puzzle 1 (500 pieces): fastest solo 20min, median 29min 10s, 12 solves. Compare your time.">
+        <meta name="twitter:image" content="http://localhost/img/speedpuzzling-logo.png">
+
+                <link rel="preconnect" href="http://localhost:19100" crossorigin>
+        <link rel="dns-prefetch" href="http://localhost:19100">
+
+                        <link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/rubik/rubik-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+        <link rel="manifest" href="/site.webmanifest?v=2">
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#2d89ef">
+        <link rel="shortcut icon" href="/favicon.ico?v=2">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="msapplication-TileColor" content="#2d89ef">
+        <meta name="theme-color" content="#fe696a">
+
+        <link type="text/plain" rel="author" href="/humans.txt">
+
+                                    <link rel="canonical" href="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001">
+                    
+                        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url(/build/fonts/cartzilla-icons.74540593.woff) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url(/build/fonts/bootstrap-icons.b7bcc075.woff2) format("woff2"),url(/build/fonts/bootstrap-icons.39795c0b.woff) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#c7393b;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header.sticky-top{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(246,249,252,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{box-shadow:0 0 0 2px #fff;position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#c8383c;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label-dot{top:1.85rem;right:.2rem;width:.6875rem;height:.6875rem}.navbar-tool-label[hidden]{display:none}.navbar-tool-label.bg-secondary{background:#e3e9ef!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style>
+        <link rel="stylesheet" href="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.css" data-turbo-track="reload"><link rel="stylesheet" href="/build/app.css" data-turbo-track="reload">
+                
+                                            <link rel="alternate" hreflang="cs" href="http://localhost/puzzle/018d0003-0000-0000-0000-000000000001">
+                <link rel="alternate" hreflang="en" href="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001">
+                <link rel="alternate" hreflang="es" href="http://localhost/es/puzzle/018d0003-0000-0000-0000-000000000001">
+                <link rel="alternate" hreflang="ja" href="http://localhost/ja/%E3%83%91%E3%82%BA%E3%83%AB/018d0003-0000-0000-0000-000000000001">
+                <link rel="alternate" hreflang="fr" href="http://localhost/fr/puzzle/018d0003-0000-0000-0000-000000000001">
+                <link rel="alternate" hreflang="de" href="http://localhost/de/puzzle/018d0003-0000-0000-0000-000000000001">
+                                    <link rel="alternate" hreflang="x-default" href="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001">
+                                    
+        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+
+        <!-- JSON-LD Structured Data -->
+                    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "@id": "https://myspeedpuzzling.com/#organization",
+                    "name": "MySpeedPuzzling",
+                    "url": "http:\/\/localhost\/",
+                    "logo": "http:\/\/localhost\/img\/speedpuzzling-logo.png",
+                    "description": "Join the world\u0027s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.",
+                    "sameAs": [
+                        "https://www.instagram.com/myspeedpuzzling/",
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "email": "support@myspeedpuzzling.com",
+                        "contactType": "customer service"
+                    },
+                    "founder": [
+                        {
+                            "@type": "Person",
+                            "name": "Simona Mikešová"
+                        },
+                        {
+                            "@type": "Person",
+                            "name": "Jan Mikeš",
+                            "url": "https://janmikes.cz"
+                        }
+                    ]
+                },
+                {
+                    "@type": "WebSite",
+                    "@id": "https://myspeedpuzzling.com/#website",
+                    "url": "http:\/\/localhost\/",
+                    "name": "MySpeedPuzzling",
+                    "alternateName": ["My Speed Puzzling", "Speed Puzzling"],
+                    "publisher": {"@id": "https://myspeedpuzzling.com/#organization"},
+                    "inLanguage": "en"
+                }
+            ]
+        }
+        </script>
+        
+                                <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": "Puzzle 1",
+                "brand": {
+            "@type": "Brand",
+            "name": "Ravensburger"
+        },
+                                                                                                                                            "sku": "RB-500-001",
+        "mpn": "RB-500-001",
+                "description": "Ravensburger Puzzle 1 (500 pieces): fastest solo 20min, median 29min 10s, 12 solves. Compare your time.",
+        "url": "http:\/\/localhost\/en\/puzzle\/018d0003-0000-0000-0000-000000000001",
+        "offers": [
+                        {
+                "@type": "Offer",
+                "price": 25,
+                "priceCurrency": "GBP",
+                "itemCondition": "https:\/\/schema.org\/UsedCondition",
+                "availability": "https://schema.org/InStock",
+                "url": "http:\/\/localhost\/en\/marketplace\/puzzle\/018d0003-0000-0000-0000-000000000001"
+            }                    ],
+        "additionalProperty": [
+            {
+                "@type": "PropertyValue",
+                "name": "Number of pieces",
+                "value": 500
+            }
+        ]
+    }
+    </script>
+        <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+                        {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Jigsaw Puzzle Database",
+                "item": "http:\/\/localhost\/en\/puzzle"
+            },                        {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Ravensburger",
+                "item": "http:\/\/localhost\/en\/puzzle\/brand\/ravensburger"
+            },                        {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "Ravensburger 500-Piece Puzzles",
+                "item": "http:\/\/localhost\/en\/puzzle\/brand\/ravensburger\/500-pieces"
+            },                        {
+                "@type": "ListItem",
+                "position": 4,
+                "name": "Puzzle 1"
+            }                    ]
+    }
+    </script>
+    </head>
+                        <body class="lang-en has-comparison-launcher"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker global-search toast"
+           data-datepicker-clear="Clear">
+        <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
+                                                
+        <main id="main-content">
+                        <div data-global-search-target="searchBar" class="global-search">
+                <div  data-controller="live" data-live-name-value="GlobalSearch" data-live-url-value="/en/_components/GlobalSearch" id="live-1659311633-0" data-live-props-value="{&quot;query&quot;:&quot;&quot;,&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-1659311633-0&quot;},&quot;@checksum&quot;:&quot;X2zbPd8FxavTiSsw\/7aVuXxjZ\/qxKAjZ1Vk404lEtIQ=&quot;}">
+    <div data-controller="barcode-scanner" data-barcode-scanner-report-url-value="/scanned-barcode" data-barcode-scanner-report-surface-value="global_search" data-barcode-scanner-report-token-value="csrf-token">
+        <div class="input-group position-relative">
+            <input type="search" data-model="debounce(150)|query" class="form-control" data-barcode-scanner-target="input" data-global-search-target="searchInput" placeholder="Search puzzle or player...">
+                            <button
+                    class="btn btn-secondary border-0 px-3 fs-6"
+                    data-action="click->barcode-scanner#toggle"
+                    data-barcode-scanner-target="toggleButton"
+                    aria-label="Scan barcode"
+                >
+                    <i class="bi-upc-scan" aria-hidden="true"></i>
+                </button>
+            
+            <button type="button"
+                    class="close btn btn-primary fw-bold px-3 fs-6"
+                    aria-label="Close"
+                    data-action="click->global-search#closeSearchBar">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+
+                <div data-barcode-scanner-target="wrapper"
+     data-live-ignore
+     class="barcode-scanner-viewfinder position-relative d-none global-search-barcode-scan">
+    <div class="spinner spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading</span>
+    </div>        <p class="barcode-scanner-why d-none" data-barcode-scanner-target="why">The camera only reads the barcode on the box - no picture is saved or sent.</p>
+    <video class="w-100 d-block" data-barcode-scanner-target="video" muted autoplay playsinline></video>
+    <canvas data-barcode-scanner-target="overlay" class="position-absolute top-0 start-0 w-100 h-100"></canvas>
+    
+    <div class="barcode-scanner-hud">
+    <p class="barcode-scanner-hint" data-barcode-scanner-target="hint">Hold the barcode about 20 cm away. Tap the picture to refocus.</p>
+    <div data-barcode-scanner-target="zoomContainer" class="barcode-scanner-pill d-none">
+        <button type="button"
+                data-action="click->barcode-scanner#toggleTorch"
+                data-barcode-scanner-target="torchButton"
+                class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1 d-none"
+                aria-pressed="false"
+                aria-label="Light"
+                title="Light">
+            <i class="bi-lightbulb" aria-hidden="true"></i>
+        </button>
+        <span data-barcode-scanner-target="zoomControls" class="d-none align-items-center">
+            <span data-barcode-scanner-target="zoomValue" data-label="Zoom %zoom%×" class="small text-nowrap"></span>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomOut"
+                    data-barcode-scanner-target="zoomOut"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom out">
+                <i class="bi-dash" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                    data-action="click->barcode-scanner#zoomIn"
+                    data-barcode-scanner-target="zoomIn"
+                    class="btn btn-sm btn-hit btn-outline-secondary rounded-circle p-1"
+                    aria-label="Zoom in">
+                <i class="bi-plus" aria-hidden="true"></i>
+            </button>
+        </span>
+    </div>
+</div>
+
+</div>
+<div data-barcode-scanner-target="cameraProblem"
+     data-live-ignore
+     class="barcode-scanner-problem text-center d-none"
+     role="alert">
+    <i class="bi-camera-video-off fs-2 text-body-secondary" aria-hidden="true"></i>
+    <div data-reason="denied">
+        <p class="fw-semibold mb-1">The camera is not allowed</p>
+        <p class="small text-body-secondary mb-3">To scan barcodes, allow MySpeedPuzzling to use the camera in your phone&#039;s settings.</p>
+    </div>
+    <div data-reason="failed">
+        <p class="fw-semibold mb-1">The camera did not start</p>
+        <p class="small text-body-secondary mb-3">Another app may be using it. Close that app and try again.</p>
+    </div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn btn-outline-primary" data-action="barcode-scanner#retryCamera">Try again</button>
+        <button type="button" class="btn btn-outline-secondary d-none" data-barcode-scanner-type-instead data-action="barcode-scanner#typeInstead">Type the code instead</button>
+    </div>
+</div>
+
+
+        
+    </div>
+</div>
+
+            </div>
+            
+                                                                                                                                                                                                                                                <div id="msp-account-notices">            </div>                        
+                            <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
+                                
+                <nav aria-label="breadcrumb" class="puzzle-breadcrumb mb-3 d-none d-sm-block">
+        <ol class="breadcrumb flex-nowrap align-items-center mb-0" style="font-size: 0.8rem;">
+                                                <li class="breadcrumb-item flex-shrink-0">
+                        <a href="/en/puzzle" aria-label="Jigsaw Puzzle Database" title="Jigsaw Puzzle Database"><i class="bi d-block d-sm-none me-0" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></svg></i><span class="d-none d-sm-inline">Jigsaw Puzzle Database</span></a>
+                    </li>
+                                                                <li class="breadcrumb-item text-truncate" style="min-width: 0;"><a href="/en/puzzle/brand/ravensburger">Ravensburger</a></li>
+                                                                <li class="breadcrumb-item flex-shrink-0" style="min-width: 0;"><a href="/en/puzzle/brand/ravensburger/500-pieces">500 pieces</a></li>
+                                                                <li class="breadcrumb-item active text-truncate d-none d-md-block" style="min-width: 0;" aria-current="page">Puzzle 1</li>
+                                    </ol>
+    </nav>
+    
+    <div class="puzzle-layout" data-controller="compact-bar">
+                <div class="compact-bar" data-compact-bar-target="bar" inert>
+            <div class="container compact-bar-inner">
+                <img class="compact-bar-thumb" alt="" src="/img/placeholder-puzzle.jpg" loading="lazy">
+                <div class="compact-bar-text">
+                    <div class="compact-bar-name">Puzzle 1</div>
+                    <div class="compact-bar-meta"><span class="lb-pcs-long">500&nbsp;pieces</span><span class="lb-pcs-short">500&nbsp;pcs</span> · Ravensburger
+</div>
+                </div>
+                <div class="dropdown more-menu" data-nosnippet>
+    <button class="btn btn-outline-secondary more-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions" title="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 1" data-list-title="Puzzle 1" data-list-note="500 pieces · Ravensburger" data-list-close="Close" data-native-prevent-pull-to-refresh>
+        <li>
+            <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-add/018d0003-0000-0000-0000-000000000001">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></span>
+<span class="action-list-words">Add a time</span>
+            </a>
+        </li>
+        <li>
+            <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-stopwatch/018d0003-0000-0000-0000-000000000001">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i></span>
+<span class="action-list-words">Stopwatch</span>
+            </a>
+        </li>
+                    <li data-testid="puzzle-share-menu-item">
+                <button type="button" class="dropdown-item"    data-controller="share-link" data-share-link-url-value="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001" data-share-link-title-value="Ravensburger Puzzle 1 – 500 Piece Puzzle" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+                    <span class="action-list-icon"><i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i></span>
+        <span class="action-list-words" aria-live="polite" data-share-link-target="label">Share</span>
+    </button>
+
+
+            </li>
+        
+                
+                    <li><hr class="dropdown-divider"></li>
+        
+        <div class="puzzle-dropdown-actions-018d0003-0000-0000-0000-000000000001" style="display: contents;">
+    
+
+    
+        <li>
+        <a class="dropdown-item"
+           href="/en/collections/018d0003-0000-0000-0000-000000000001/add?context=detail"
+           rel="nofollow"
+           data-turbo="true"
+           data-turbo-frame="modal-frame">
+            <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/></svg></i></span>
+<span class="action-list-words">Add to Collection</span>
+        </a>
+    </li>
+    
+
+                                    <li>
+            <a class="dropdown-item"
+               href="/en/edit-sell-swap-item/018d000b-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i></span>
+<span class="action-list-words">Edit my puzzle offer</span>
+            </a>
+        </li>
+                    <li>
+                <a class="dropdown-item"
+                   href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/reserve?context=detail"
+                   data-turbo="true"
+                   data-turbo-frame="modal-frame">
+                    <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v16.25L12 16l-7 4.75V4.5A1.5 1.5 0 0 1 6.5 3z"/></svg></i></span>
+<span class="action-list-words">Mark as Reserved</span>
+                </a>
+            </li>
+                <li>
+            <a class="dropdown-item"
+               href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/mark-sold?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
+<span class="action-list-words">Mark as Sold/Swapped</span>
+            </a>
+        </li>
+    
+
+            
+                <li>
+            <a class="dropdown-item"
+               href="/en/lend/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="11" width="10.5" height="9.75" rx="1.75"/><path d="M8 9.25a4.5 4.5 0 0 1 4.5-4h8M17.25 2.4l3.25 2.85-3.25 2.85"/><path class="own-icon__in" d="M2.75 14.25h10.5"/></svg></i></span>
+<span class="action-list-words">Lend to player</span>
+            </a>
+        </li>
+    
+                <li>
+            <a class="dropdown-item"
+               href="/en/borrow/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="10.75" y="12.75" width="10.5" height="8.25" rx="1.75"/><path d="M3 3.75h8.25A4.75 4.75 0 0 1 16 8.5v1.3M12.9 6.9l3.1 2.9 3.1-2.9"/><path class="own-icon__in" d="M10.75 16h10.5"/></svg></i></span>
+<span class="action-list-words">Borrowed from</span>
+            </a>
+        </li>
+    
+
+<li><hr class="dropdown-divider"></li>
+
+    <li>
+                <a class="dropdown-item" href="/en/marketplace/puzzle/018d0003-0000-0000-0000-000000000001?return=/en/puzzle/018d0003-0000-0000-0000-000000000001&amp;return_title=Puzzle%201">
+            <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M4.5 3.5h15l2 5.75a2.5 2.5 0 0 1-4.75.8 2.6 2.6 0 0 1-4.75 0 2.6 2.6 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75-.8z"/><path d="M4.5 11.45v9.3h15v-9.3M9.75 20.75V15.5h4.5v5.25"/></svg></i></span>
+<span class="action-list-words">Offers (1)</span><span class="action-list-end"><span class="label-pill label-pill--new"><span>New</span></span>
+</span>
+        </a>
+    </li>
+
+<li>
+    <a class="dropdown-item" rel="nofollow" href="/en/puzzle/018d0003-0000-0000-0000-000000000001/qr-code" data-turbo-frame="modal-frame">
+        <span class="action-list-icon"><i class="bi bi-qr-code" aria-hidden="true"></i></span>
+<span class="action-list-words">QR code</span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item"
+       href="/en/puzzle/018d0003-0000-0000-0000-000000000001/suggest-change"
+       rel="nofollow"
+       data-turbo="true"
+       data-turbo-frame="modal-frame">
+        <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i></span>
+<span class="action-list-words">Suggest a change<small>Missing/incorrect data or duplicate?</small></span>
+    </a>
+</li>
+
+
+        <li><hr class="dropdown-divider"></li>
+    <li>
+        <form action="/en/remove-from-wish-list/018d0003-0000-0000-0000-000000000001" method="post" data-turbo="true">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+            <button type="submit" class="dropdown-item action-list-danger" data-native-haptic="light">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from Wish List</span>
+            </button>
+        </form>
+    </li>
+    <li>
+        <form action="/en/sell-swap/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from Sell/Swap List</span>
+            </button>
+        </form>
+    </li>
+            <li>
+        <form action="/en/collections/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove Puzzle 1? Your comment goes with it. Your offer stays on your sell/swap list. You can&#039;t take it back." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="collectionId" value="018d0008-0000-0000-0000-000000000001">
+            <input type="hidden" name="currentCollectionId" value="">
+            <input type="hidden" name="context" value="detail">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from My Ravensburger Collection</span>
+            </button>
+        </form>
+    </li>
+
+</div>
+
+    </ul>
+</div>
+
+            </div>
+        </div>
+
+        <aside class="puzzle-aside">
+                        <div class="puzzle-head">
+                <div class="puzzle-head-image">
+                    <div class="gallery">
+                                                                            <img alt="Ravensburger Puzzle 1 - puzzle image" src="/img/placeholder-puzzle.jpg" width="250" height="148" fetchpriority="high">
+                                            </div>
+                </div>
+
+                                                    <button type="button" class="puzzle-head-share" title="Share"    data-controller="share-link" data-share-link-url-value="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001" data-share-link-title-value="Ravensburger Puzzle 1 – 500 Piece Puzzle" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+            <i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i>
+        <span aria-live="polite" class="visually-hidden" data-share-link-target="label">Share</span>
+    </button>
+
+
+                
+                <div class="puzzle-head-info">
+                                        <div class="puzzle-head-titles">
+                        <h1 class="puzzle-head-title">
+                            <span class="puzzle-head-name">Puzzle 1</span>
+                            
+                            <span class="puzzle-head-pieces"><a class="text-reset text-decoration-none" href="/en/puzzle/brand/ravensburger/500-pieces" title="Ravensburger 500-Piece Puzzles">500&nbsp;pieces</a></span></h1><span class="puzzle-head-dot"> </span><span class="puzzle-head-brand">
+                                                            <a href="/en/puzzle/brand/ravensburger">Ravensburger</a>
+                                                    </span>
+                                                                    </div>
+
+                                        <div class="puzzle-head-facts">
+                                                    <span class="puzzle-head-fact puzzle-head-difficulty">
+                                                                    <svg class="diff-icon" width="18" height="18" aria-hidden="true"><use href="/difficulty-icons-sprite.svg#diff-average"/></svg>
+                                    <span>Average</span>
+                                                            </span>
+                                                    <a class="puzzle-head-fact" id="xp-puzzle-estimate" href="/en/how-xp-works" title="Solving it solo again earns 4 XP (a repeat earns 50% of a first solve)">4 XP</a>
+
+                                                                                <a class="puzzle-head-fact puzzle-offers-badge" href="/en/marketplace/puzzle/018d0003-0000-0000-0000-000000000001?return=/en/puzzle/018d0003-0000-0000-0000-000000000001&amp;return_title=Puzzle%201">1 offer from £25</a>
+                                            </div>
+
+                                        <div class="puzzle-head-pills" data-nosnippet>
+                        <div class="puzzle-head-badges puzzle-pills-018d0003-0000-0000-0000-000000000001"></div>
+                                                                    </div>
+                </div>
+            </div>
+
+                                        <div class="puzzle-status-toggles puzzle-toggles-018d0003-0000-0000-0000-000000000001" data-nosnippet
+         data-controller="puzzle-toggles"
+         data-puzzle-toggles-failed-value="That did not work. Please check your connection and try again."
+         data-action="submit->puzzle-toggles#oneAtATime:capture">
+        <div class="puzzle-status-toggle-cell">
+                            <a class="puzzle-status-toggle is-on" href="#my-times" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump" data-jump-link-fallback-value="puzzle-times" data-testid="toggle-solved">
+                    <span class="puzzle-status-toggle-disc"><i class="own-icon own-icon--soft own-icon--on" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M7.75 12.25l3 3 5.5-6" stroke-width="1.9"/></svg></i></span>
+                    <span class="puzzle-status-toggle-word">Solved 1×</span>
+                </a>
+                    </div>
+
+        <div class="puzzle-status-toggle-cell">
+                                        <form action="/en/remove-from-wish-list/018d0003-0000-0000-0000-000000000001" method="post" data-turbo="true" data-puzzle-toggle="wish">
+                    <input type="hidden" name="context" value="detail">
+                    <input type="hidden" name="toggle" value="tap">
+                        <button type="submit" class="puzzle-status-toggle is-on" data-puzzle-toggles-target="switch" data-toggle="wish" aria-pressed="true" data-word-on="On wishlist" data-word-off="Wishlist" data-native-haptic="light" data-testid="toggle-wish">
+        <span class="puzzle-status-toggle-disc"><i class="own-icon own-icon--soft own-icon--on" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M12 20.5C5.9 16.5 2.75 12.9 2.75 9A4.9 4.9 0 0 1 12 6.7 4.9 4.9 0 0 1 21.25 9c0 3.9-3.15 7.5-9.25 11.5z"/></svg></i></span>
+        <span class="puzzle-status-toggle-word">On wishlist</span>
+    </button>
+
+                </form>
+                    </div>
+
+        <div class="puzzle-status-toggle-cell">
+                                            <button type="button" class="puzzle-status-toggle is-on" data-puzzle-toggles-target="switch" data-toggle="collection" data-bs-toggle="dropdown" aria-expanded="false" data-testid="toggle-collection">
+        <span class="puzzle-status-toggle-disc"><i class="own-icon own-icon--soft own-icon--on" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/></svg></i></span>
+        <span class="puzzle-status-toggle-word">In collection</span>
+    </button>
+
+                <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="In collection" data-list-title="In collection" data-list-close="Close" data-native-prevent-pull-to-refresh>
+        <li>
+        <a class="dropdown-item"
+           href="/en/collections/018d0003-0000-0000-0000-000000000001/add?context=detail"
+           rel="nofollow"
+           data-turbo="true"
+           data-turbo-frame="modal-frame">
+            <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/></svg></i></span>
+<span class="action-list-words">Add to Collection</span>
+        </a>
+    </li>
+        <li><hr class="dropdown-divider"></li>
+            <li>
+        <form action="/en/collections/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove Puzzle 1? Your comment goes with it. Your offer stays on your sell/swap list. You can&#039;t take it back." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="collectionId" value="018d0008-0000-0000-0000-000000000001">
+            <input type="hidden" name="currentCollectionId" value="">
+            <input type="hidden" name="context" value="detail">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from My Ravensburger Collection</span>
+            </button>
+        </form>
+    </li>
+</ul>
+                    </div>
+
+        <div class="puzzle-status-toggle-cell">
+                                            <button type="button" class="puzzle-status-toggle is-on" data-puzzle-toggles-target="switch" data-toggle="offer" data-bs-toggle="dropdown" aria-expanded="false" data-testid="toggle-offer">
+        <span class="puzzle-status-toggle-disc"><i class="own-icon own-icon--soft own-icon--on" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M4.5 3.5h15l2 5.75a2.5 2.5 0 0 1-4.75.8 2.6 2.6 0 0 1-4.75 0 2.6 2.6 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75-.8z"/><path d="M4.5 11.45v9.3h15v-9.3M9.75 20.75V15.5h4.5v5.25"/></svg></i></span>
+        <span class="puzzle-status-toggle-word">For sale</span>
+    </button>
+
+                <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="For sale" data-list-title="For sale" data-list-close="Close" data-native-prevent-pull-to-refresh>
+                                                    <li>
+            <a class="dropdown-item"
+               href="/en/edit-sell-swap-item/018d000b-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i></span>
+<span class="action-list-words">Edit my puzzle offer</span>
+            </a>
+        </li>
+                    <li>
+                <a class="dropdown-item"
+                   href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/reserve?context=detail"
+                   data-turbo="true"
+                   data-turbo-frame="modal-frame">
+                    <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v16.25L12 16l-7 4.75V4.5A1.5 1.5 0 0 1 6.5 3z"/></svg></i></span>
+<span class="action-list-words">Mark as Reserved</span>
+                </a>
+            </li>
+                <li>
+            <a class="dropdown-item"
+               href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/mark-sold?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
+<span class="action-list-words">Mark as Sold/Swapped</span>
+            </a>
+        </li>
+    
+                            
+                <li>
+            <a class="dropdown-item"
+               href="/en/lend/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="11" width="10.5" height="9.75" rx="1.75"/><path d="M8 9.25a4.5 4.5 0 0 1 4.5-4h8M17.25 2.4l3.25 2.85-3.25 2.85"/><path class="own-icon__in" d="M2.75 14.25h10.5"/></svg></i></span>
+<span class="action-list-words">Lend to player</span>
+            </a>
+        </li>
+    
+                <li>
+            <a class="dropdown-item"
+               href="/en/borrow/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="10.75" y="12.75" width="10.5" height="8.25" rx="1.75"/><path d="M3 3.75h8.25A4.75 4.75 0 0 1 16 8.5v1.3M12.9 6.9l3.1 2.9 3.1-2.9"/><path class="own-icon__in" d="M10.75 16h10.5"/></svg></i></span>
+<span class="action-list-words">Borrowed from</span>
+            </a>
+        </li>
+    
+                        <li><hr class="dropdown-divider"></li>
+    <li>
+        <form action="/en/sell-swap/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from Sell/Swap List</span>
+            </button>
+        </form>
+    </li>
+
+                </ul>
+                    </div>
+    </div>
+
+
+
+
+            
+                                    <div class="puzzle-head-actions" data-nosnippet data-compact-bar-target="head">
+                <a class="btn btn-primary puzzle-head-add" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-add/018d0003-0000-0000-0000-000000000001">
+                    <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i>                    Add a time
+                </a>
+                <a class="btn btn-outline-primary puzzle-head-stopwatch" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-stopwatch/018d0003-0000-0000-0000-000000000001" aria-label="Stopwatch" title="Stopwatch">
+                    <i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i>
+                    <span class="puzzle-head-stopwatch-word">Stopwatch</span>
+                </a>
+                <div class="dropdown more-menu" data-nosnippet>
+    <button class="btn btn-outline-secondary more-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions" title="More actions">
+        <i class="bi bi-three-dots" aria-hidden="true"></i>
+    </button>
+
+    <ul class="dropdown-menu dropdown-menu-end action-list" aria-label="Puzzle 1" data-list-title="Puzzle 1" data-list-note="500 pieces · Ravensburger" data-list-close="Close" data-native-prevent-pull-to-refresh>
+        <li>
+            <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-add/018d0003-0000-0000-0000-000000000001">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></span>
+<span class="action-list-words">Add a time</span>
+            </a>
+        </li>
+        <li>
+            <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="/en/puzzle-stopwatch/018d0003-0000-0000-0000-000000000001">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i></span>
+<span class="action-list-words">Stopwatch</span>
+            </a>
+        </li>
+                    <li data-testid="puzzle-share-menu-item">
+                <button type="button" class="dropdown-item"    data-controller="share-link" data-share-link-url-value="http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001" data-share-link-title-value="Ravensburger Puzzle 1 – 500 Piece Puzzle" data-share-link-copied-label-value="Link copied"
+    data-action="share-link#share"
+>
+                    <span class="action-list-icon"><i class="bi bi-box-arrow-up" aria-hidden="true" data-share-link-target="icon"></i></span>
+        <span class="action-list-words" aria-live="polite" data-share-link-target="label">Share</span>
+    </button>
+
+
+            </li>
+        
+                
+                    <li><hr class="dropdown-divider"></li>
+        
+        <div class="puzzle-dropdown-actions-018d0003-0000-0000-0000-000000000001" style="display: contents;">
+    
+
+    
+        <li>
+        <a class="dropdown-item"
+           href="/en/collections/018d0003-0000-0000-0000-000000000001/add?context=detail"
+           rel="nofollow"
+           data-turbo="true"
+           data-turbo-frame="modal-frame">
+            <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="9.25" width="18.5" height="11.5" rx="2.25"/><path d="M4.75 6.25h14.5M7 3.25h10"/></svg></i></span>
+<span class="action-list-words">Add to Collection</span>
+        </a>
+    </li>
+    
+
+                                    <li>
+            <a class="dropdown-item"
+               href="/en/edit-sell-swap-item/018d000b-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i></span>
+<span class="action-list-words">Edit my puzzle offer</span>
+            </a>
+        </li>
+                    <li>
+                <a class="dropdown-item"
+                   href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/reserve?context=detail"
+                   data-turbo="true"
+                   data-turbo-frame="modal-frame">
+                    <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5v16.25L12 16l-7 4.75V4.5A1.5 1.5 0 0 1 6.5 3z"/></svg></i></span>
+<span class="action-list-words">Mark as Reserved</span>
+                </a>
+            </li>
+                <li>
+            <a class="dropdown-item"
+               href="/en/sell-swap/018d000b-0000-0000-0000-000000000001/mark-sold?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi bi-check-circle" aria-hidden="true"></i></span>
+<span class="action-list-words">Mark as Sold/Swapped</span>
+            </a>
+        </li>
+    
+
+            
+                <li>
+            <a class="dropdown-item"
+               href="/en/lend/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="2.75" y="11" width="10.5" height="9.75" rx="1.75"/><path d="M8 9.25a4.5 4.5 0 0 1 4.5-4h8M17.25 2.4l3.25 2.85-3.25 2.85"/><path class="own-icon__in" d="M2.75 14.25h10.5"/></svg></i></span>
+<span class="action-list-words">Lend to player</span>
+            </a>
+        </li>
+    
+                <li>
+            <a class="dropdown-item"
+               href="/en/borrow/018d0003-0000-0000-0000-000000000001?context=detail"
+               data-turbo="true"
+               data-turbo-frame="modal-frame">
+                <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="10.75" y="12.75" width="10.5" height="8.25" rx="1.75"/><path d="M3 3.75h8.25A4.75 4.75 0 0 1 16 8.5v1.3M12.9 6.9l3.1 2.9 3.1-2.9"/><path class="own-icon__in" d="M10.75 16h10.5"/></svg></i></span>
+<span class="action-list-words">Borrowed from</span>
+            </a>
+        </li>
+    
+
+<li><hr class="dropdown-divider"></li>
+
+    <li>
+                <a class="dropdown-item" href="/en/marketplace/puzzle/018d0003-0000-0000-0000-000000000001?return=/en/puzzle/018d0003-0000-0000-0000-000000000001&amp;return_title=Puzzle%201">
+            <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M4.5 3.5h15l2 5.75a2.5 2.5 0 0 1-4.75.8 2.6 2.6 0 0 1-4.75 0 2.6 2.6 0 0 1-4.75 0 2.5 2.5 0 0 1-4.75-.8z"/><path d="M4.5 11.45v9.3h15v-9.3M9.75 20.75V15.5h4.5v5.25"/></svg></i></span>
+<span class="action-list-words">Offers (1)</span><span class="action-list-end"><span class="label-pill label-pill--new"><span>New</span></span>
+</span>
+        </a>
+    </li>
+
+<li>
+    <a class="dropdown-item" rel="nofollow" href="/en/puzzle/018d0003-0000-0000-0000-000000000001/qr-code" data-turbo-frame="modal-frame">
+        <span class="action-list-icon"><i class="bi bi-qr-code" aria-hidden="true"></i></span>
+<span class="action-list-words">QR code</span>
+    </a>
+</li>
+
+<li>
+    <a class="dropdown-item"
+       href="/en/puzzle/018d0003-0000-0000-0000-000000000001/suggest-change"
+       rel="nofollow"
+       data-turbo="true"
+       data-turbo-frame="modal-frame">
+        <span class="action-list-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i></span>
+<span class="action-list-words">Suggest a change<small>Missing/incorrect data or duplicate?</small></span>
+    </a>
+</li>
+
+
+        <li><hr class="dropdown-divider"></li>
+    <li>
+        <form action="/en/remove-from-wish-list/018d0003-0000-0000-0000-000000000001" method="post" data-turbo="true">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+            <button type="submit" class="dropdown-item action-list-danger" data-native-haptic="light">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from Wish List</span>
+            </button>
+        </form>
+    </li>
+    <li>
+        <form action="/en/sell-swap/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove it from your sell/swap list? Its price, condition and photos go with it. Open requests close, and whoever asked or wrote is told." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="context" value="detail">
+            <input type="hidden" name="collection_id" value="">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from Sell/Swap List</span>
+            </button>
+        </form>
+    </li>
+            <li>
+        <form action="/en/collections/018d0003-0000-0000-0000-000000000001/remove" method="post" data-turbo="true" data-turbo-confirm="Remove Puzzle 1? Your comment goes with it. Your offer stays on your sell/swap list. You can&#039;t take it back." data-native-confirm-style="destructive" data-native-confirm-button="Remove">
+            <input type="hidden" name="collectionId" value="018d0008-0000-0000-0000-000000000001">
+            <input type="hidden" name="currentCollectionId" value="">
+            <input type="hidden" name="context" value="detail">
+            <button type="submit" class="dropdown-item action-list-danger">
+                <span class="action-list-icon"><i class="bi bi-trash" aria-hidden="true"></i></span>
+<span class="action-list-words">Remove from My Ravensburger Collection</span>
+            </button>
+        </form>
+    </li>
+
+</div>
+
+    </ul>
+</div>
+
+            </div>
+
+                                                                                                                                                                        <div class="puzzle-more">
+                        <div class="puzzle-head-toggles" data-nosnippet data-controller="scroll-tabs" data-scroll-tabs-target="scroller">
+                <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleInsights" aria-expanded="false" aria-controls="puzzleInsights">
+                    <i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M2.75 18.25l6.25-6.5 4.25 4.25 8-9.75M15 5.5h6.5V12"/></svg></i>
+                    Insights
+                    <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
+                </button>
+                                                                    <button class="puzzle-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#puzzleDetails" aria-expanded="false" aria-controls="puzzleDetails">
+                        <i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+                        Details
+                        <i class="bi bi-chevron-down puzzle-toggle-chevron" aria-hidden="true"></i>
+                    </button>
+                            </div>
+
+            
+
+<div data-nosnippet>
+
+<div class="collapse mt-2 mb-1" id="puzzleInsights">
+    <div class="card">
+        <div class="card-body">
+                                                                    <h2 class="part-title mb-2">Puzzle Difficulty</h2>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="difficulty-level"><svg class="diff-icon" width="22" height="22" style="color: var(--diff-average)"><use href="/difficulty-icons-sprite.svg#diff-average"/></svg><span>Average</span></span>
+
+                        <span class="fs-sm">
+                                            <span>5% easier than average</span>
+    
+                        </span>
+                    </div>
+                    <p class="fs-sm text-muted mb-1">Compared to how players typically perform on their puzzles.</p>
+                                        <p class="fs-sm text-muted mb-0" data-testid="puzzle-difficulty-confidence">
+                        Based on 5 qualified solvers
+                        &middot;
+                        Low confidence
+                    </p>
+
+                    
+                                                                    
+            <a class="link-button link-button--quiet d-inline-block fs-sm mt-3" href="/en/methodology?return=http://localhost/en/puzzle/018d0003-0000-0000-0000-000000000001&amp;return_title=Puzzle%20Insights">
+                <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i>How we measure puzzle difficulty
+            </a>
+
+                                </div>
+    </div>
+</div>
+
+</div>
+
+
+                            <div class="collapse" id="puzzleDetails">
+                    <div class="puzzle-details-body">
+                                                                                                                                    <div><small class="text-muted">RB-500-001</small></div>
+                                                                                                                                                                                            <div class="puzzle-details-used-at small mt-1" data-puzzle-details-used-at>
+                                <span class="d-block text-muted">Used at</span>
+                                <ul class="puzzle-used-at list-unstyled mb-0" data-puzzle-used-at>
+                                                                                                                                    <li data-used-at-line="round"><a href="/en/events/czech-nationals-2024#round-018d0005-0000-0000-0000-000000000003">Czech National Championship 2024 · 13 Dec · Solo</a></li>
+                                                                                                                                    <li data-used-at-line="round"><a href="/en/events/wjpc-2024#round-018d0005-0000-0000-0000-000000000001">WJPC 2024 · 13 Nov · Solo</a></li>
+                                                                                                                                    <li data-used-at-line="round"><a href="/en/series/moonlight-sprint-league/season-one#round-018d0040-0000-0000-0000-000000000022">Moonlight Sprint League · Season One · 15 Aug · Solo</a></li>
+            </ul>
+
+                            </div>
+                                                                            <div class="mt-1">
+                                <a class="label-link" href="/en/puzzle/018d0003-0000-0000-0000-000000000001/pending-proposals" rel="nofollow" data-turbo="true" data-turbo-frame="modal-frame"><span class="label-pill"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M6.5 3h11M6.5 21h11M7.75 3v3.5C7.75 9 12 10.25 12 12s-4.25 3-4.25 5.5V21M16.25 3v3.5C16.25 9 12 10.25 12 12s4.25 3 4.25 5.5V21"/></svg></i><span>Pending proposal</span><i class="bi bi-chevron-right label-link-arrow" aria-hidden="true"></i></span></a>
+
+                            </div>
+                                            </div>
+                </div>
+            
+                        
+                        
+                        
+                        </div>
+        </aside>
+
+        <div class="puzzle-main">
+                        <div  data-controller="puzzle-kind-switch live" data-puzzle-kind-switch-kind-value="solo" data-puzzle-kind-switch-card-url-value="/en/puzzle/018d0003-0000-0000-0000-000000000001/estimate-card" data-action="turbo:submit-start-&gt;puzzle-kind-switch#tapped turbo:submit-end-&gt;puzzle-kind-switch#answered turbo:frame-load-&gt;puzzle-kind-switch#follow turbo:frame-missing-&gt;puzzle-kind-switch#keep" data-live-name-value="PuzzleTimes" data-live-url-value="/en/_components/PuzzleTimes" id="live-3476748794-0" data-live-props-value="{&quot;puzzleId&quot;:&quot;018d0003-0000-0000-0000-000000000001&quot;,&quot;piecesCount&quot;:500,&quot;category&quot;:&quot;solo&quot;,&quot;hasEstimateCard&quot;:true,&quot;cardHasKinds&quot;:true,&quot;ownBestOutlook&quot;:&quot;likely&quot;,&quot;nothingToPredict&quot;:false,&quot;limit&quot;:100,&quot;belowOwnRow&quot;:2,&quot;pagedList&quot;:&quot;solo|||||&quot;,&quot;onlyFirstTries&quot;:false,&quot;onlyUnboxed&quot;:false,&quot;onlyFavoritePlayers&quot;:false,&quot;onlyMyTeams&quot;:false,&quot;country&quot;:null,&quot;chartView&quot;:&quot;distribution&quot;,&quot;@attributes&quot;:{&quot;id&quot;:&quot;live-3476748794-0&quot;},&quot;@checksum&quot;:&quot;gXlpZbMXg3eiVtxKbNe648H9M5UF7KEXbHifydaZD4o=&quot;}">
+                        <form class="puzzle-category-form" id="puzzle-kind-form" method="post" action="/en/puzzle/018d0003-0000-0000-0000-000000000001/estimate-card" data-turbo-frame="estimate-card" data-testid="estimate-card-tabs">
+            <input type="hidden" name="_token" value="csrf-token">
+                                                        <div class="seg-switch seg-switch--icons puzzle-category-types mt-3 mb-2" role="group" aria-label="Solo, pair or team" data-nosnippet=""><button type="submit" class="seg-switch-option active" aria-current="true" data-action="live#action" data-live-action-param="changeResultsCategory" data-live-category-param="solo" name="tab" value="solo" data-testid="estimate-card-tab-solo"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="7.75" r="4"/><path class="own-icon__tone" d="M4.25 20.75c0-3.9 2.9-6.25 7.75-6.25s7.75 2.35 7.75 6.25z"/></svg></i><span class="seg-switch-word">Solo <small>4</small></span></button><button type="submit" class="seg-switch-option" data-action="live#action" data-live-action-param="changeResultsCategory" data-live-category-param="duo" name="tab" value="pair" data-testid="estimate-card-tab-pair"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="7" cy="8.75" r="3"/><circle class="own-icon__tone" cx="17" cy="8.75" r="3"/><path class="own-icon__tone" d="M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z"/></svg></i><span class="seg-switch-word">Pair <small>0</small></span></button><button type="submit" class="seg-switch-option" data-action="live#action" data-live-action-param="changeResultsCategory" data-live-category-param="group" name="tab" value="team" data-testid="estimate-card-tab-team"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="6.75" r="3.25"/><circle class="own-icon__tone" cx="4.6" cy="10.5" r="2.1"/><circle class="own-icon__tone" cx="19.4" cy="10.5" r="2.1"/><path class="own-icon__tone" d="M6.5 20c0-3.7 2-5.75 5.5-5.75s5.5 2.05 5.5 5.75z"/><path d="M4.25 18.5H1.5c0-2 .9-3.2 2.75-3.5M19.75 18.5h2.75c0-2-.9-3.2-2.75-3.5"/></svg></i><span class="seg-switch-word">Team <small>0</small></span></button></div>
+
+    </form>    
+                                                            
+            
+                <div class="puzzle-me puzzle-me--two" id="puzzle-me" data-nosnippet data-testid="puzzle-me">
+                        <span class="puzzle-me__anchor" id="my-times"></span>            <div class="puzzle-me__own ls-list">
+                
+                                                                                                                                            <div class="numbers numbers--bare" data-testid="my-best">
+    <dl class="numbers__grid numbers__grid--0 has-own"><div class="numbers__own">
+        <dt><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M13.5 2.75L5 13.5h6l-1 7.75 8.75-10.75h-6z"/></svg></i><a class="numbers__link" href="#leaderboard-row-018d0000-0000-0000-0000-000000000005" title="Jump to me" data-turbo="false" data-controller="jump-link" data-action="jump-link#jump">Your best</a></dt>
+        <dd class="numbers__value">00:35:00</dd><dd class="numbers__sub"><span class="text-nowrap" data-testid="my-rank">#3 of 4</span></dd></div></dl>
+</div>
+
+                                                </div>
+
+                                            <div id="puzzle-estimate" data-live-ignore><turbo-frame id="estimate-card" class="est-card-frame" data-testid="estimate-card-frame">
+    <section class="est-card" data-testid="estimate-card" data-tab="solo" data-nosnippet aria-labelledby="estimate-card-title">
+        <h2 class="visually-hidden" id="estimate-card-title">Your time estimate</h2><div class="range-bar" role="img" aria-label="Our prediction: most likely 30–33 min, up to 35 min." data-testid="estimate-card-zones"><span class="range-bar__zone range-bar__zone--wow" style="--from: 0; --share: 17">Wow</span><span class="range-bar__zone range-bar__zone--great range-bar__zone--before" style="--from: 17; --share: 17">Great</span><span class="range-bar__zone range-bar__zone--within range-bar__zone--after" style="--from: 80; --share: 12"></span><span class="range-bar__zone range-bar__zone--long range-bar__zone--last" style="--from: 92; --share: 8"></span><span class="range-bar__box" style="--from: 34; --share: 46">
+        <span class="range-bar__label">Likely for you</span><span class="range-bar__range">30–33 min</span></span><span class="range-bar__limit range-bar__limit--fast">under 28 min</span><span class="range-bar__limit range-bar__limit--slow" style="--at: 92">up to 35 min</span></div>
+<button type="button" class="est-card__more" data-testid="estimate-card-more"
+                data-controller="estimate-sheet"
+data-action="estimate-sheet#open"
+data-estimate-sheet-name-value="Time for a new best!"
+data-estimate-sheet-time-value="30–33 min for you"
+data-estimate-sheet-likely-value=""
+data-estimate-sheet-range80-value="28–35 min"
+data-estimate-sheet-basis-value="Your own solve of this puzzle and how much puzzlers usually improve."
+data-estimate-sheet-estimated-value="false"
+data-estimate-sheet-puzzle-value="018d0003-0000-0000-0000-000000000001"
+><i class="est-card__info own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i><span class="visually-hidden">Show details</span>
+            </button></section>
+    </turbo-frame></div>
+            
+            <div class="puzzle-me__times ls-list">
+                                                                                                                <details class="fold fold--wide my-attempts-fold" id="my-attempts-solo">
+    <summary class="fold-line">
+                <span class="fold-title">My time</span>
+        <span class="fold-count" data-testid="my-latest">8 Oct</span>        <svg class="fold-arrow" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+            </summary>
+    <div class="fold-body">                                                    <p class="fs-sm mb-2" data-testid="my-next-goal">15:00 behind the fastest</p>
+                                                <div class="attempts-history-list">
+                                                            <div class="attempts-history-entry ">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>
+                                            <i class="bi text-muted me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><rect class="own-icon__tone" x="3.25" y="4.75" width="17.5" height="16" rx="2.5"/><path d="M8 2.75v4M16 2.75v4"/><circle cx="8" cy="13.25" r=".4" fill="currentColor"/><circle cx="12" cy="13.25" r=".4" fill="currentColor"/><circle cx="16" cy="13.25" r=".4" fill="currentColor"/><circle cx="8" cy="17" r=".4" fill="currentColor"/><circle cx="12" cy="17" r=".4" fill="currentColor"/><path class="own-icon__in" d="M3.25 9.5h17.5"/></svg></i><span class="tabular-nums">8 Oct</span>
+                                                                                    </span>
+                                                                                                                        <span>
+                                                                                            <i class="bi text-primary fs-xs me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M13.5 2.75L5 13.5h6l-1 7.75 8.75-10.75h-6z"/></svg></i><i class="bi text-muted me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="13.5" r="7.75"/><path d="M9.5 2.75h5M12 2.75v3M17.5 8l1.9-1.9"/><path class="own-icon__in" d="M12 9.25v4.25H8.5"/></svg></i><span class="tabular-nums">00:35:00</span>
+                                                                                            <a href="/en/edit-time/018d0006-0000-0000-0000-000000000005?context=puzzle-detail"
+   data-turbo-frame="modal-frame"
+   class="btn btn-xs btn-icon btn-outline-secondary btn-hit ms-1"
+   title="Edit"
+   aria-label="Edit">
+    <i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M15.75 4.25a2.3 2.3 0 0 1 3.25 0l.75.75a2.3 2.3 0 0 1 0 3.25L8.5 19.5l-5 1 1-5z"/><path class="own-icon__in" d="M13.5 6.5l4 4"/></svg></i>
+</a>
+
+                                                                                    </span>
+                                                                            </div>
+
+                                                                        
+                                                                    </div>
+                                                    </div>
+                                                                                                </div>
+</details>
+                            </div>
+        </div>
+    
+        <div class="puzzle-everybody">
+                                                <div class="filter-place times-bar" data-controller="filter-sheet" data-nosnippet="">
+    
+            <div class="filter-row">
+                                <h2 class="part-title" data-testid="times-title">4 times</h2>
+            
+                        
+            <div class="filter-row-end filter-row-end--empty">
+                                
+</div>
+
+        </div>
+                    
+</div>
+
+    
+    <div class="ls-list">
+                    
+        
+                
+                                        <div class="times-list mt-2 mb-5">
+            <table class="times-table" role="table" id="puzzle-times" style="--times-digits: 1">
+                <thead role="rowgroup">
+    <tr class="times-head" role="row">
+        <th class="times-place" scope="col" role="columnheader">#</th>
+        <th class="times-people" scope="col" role="columnheader">Name</th>
+        <td class="times-more" role="none">
+            <span class="times-date" role="columnheader">Date</span>
+            <span class="times-facts" role="columnheader"><span class="visually-hidden">Details</span></span>
+            <span class="times-social" role="columnheader"><span class="visually-hidden">Applause and comments</span></span>
+            <span class="times-gaps" role="none">
+                <span class="times-behind" role="none">Behind:</span>
+                <span class="times-gap" role="columnheader" aria-label="Behind the fastest"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/></svg></i><span class="times-wide">Behind the fastest</span><span class="times-narrow">the fastest</span></span><span class="times-gap" role="columnheader" aria-label="Behind the one above"><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="times-wide">Behind the one above</span><span class="times-narrow">the one above</span></span>
+            </span>
+        </td>
+        <th class="times-time" scope="col" role="columnheader">Time</th>
+    </tr>
+</thead>
+
+
+                <tbody role="rowgroup">
+                
+<tr id="leaderboard-row-018d0000-0000-0000-0000-000000000003" class="lb-row times-row" role="row" data-controller="row-link" data-action="click->row-link#open">
+    <td class="times-place" role="cell">1</td>
+    <td class="times-people" role="cell"><span class="times-line"><span class="lb-player lb-player-linked"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz" title="Czechia"></span></span>
+        <svg class="rank-icon" width="16" height="16" style="color: var(--rank-unknown)">
+        <use href="/rank-icons-sprite.svg#rank-unknown"/>
+    </svg>
+<a class="lb-name" title="Admin User" href="/en/player-profile/018d0000-0000-0000-0000-000000000003" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000003">Admin User</a></span>
+</span></td>
+    <td class="times-more" role="none">
+        <span class="times-under" role="none"><span class="times-date" role="cell"><time datetime="2026-10-03">3 Oct</time></span>
+        <span class="times-facts" role="cell"><span class="times-pills"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</span><span class="times-rest"><span class="result-pill result-pill-neutral" title="Solved 3×"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M5 7.5h2.7a2.6 2.6 0 1 1 4.6 0H15a1.75 1.75 0 0 1 1.75 1.75v2.7a2.6 2.6 0 1 1 0 4.6v2.7A1.75 1.75 0 0 1 15 21H5a1.75 1.75 0 0 1-1.75-1.75v-10A1.75 1.75 0 0 1 5 7.5z"/><path d="M6.75 14.4l2.35 2.35 4.15-4.6" stroke-width="1.75"/></svg></i><span>3×</span></span>
+</span></span>
+        <span class="times-social social-fixed" role="cell"><span class="social-compact" id="sc-lb-018d0006-0000-0000-0000-000000000032" data-row-link-ignore><span class="social-compact-parts" data-live-ignore><div class="rx-row rx-018d0006-0000-0000-0000-000000000032 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000032/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000032"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000032"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud Admin User&#039;s finish" title="Applaud Admin User&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000032?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000032" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000032"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000032"></span>    </a></span></span></span></span>        <span class="times-gaps" role="none"><span class="times-gap" role="cell"></span><span class="times-gap" role="cell"></span></span>    </td>
+    <td class="times-time" role="cell"><a class="lb-detail-link" href="/en/result/018d0006-0000-0000-0000-000000000032" data-row-link-target="link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Result detail: 00:20:00">00:20:00</a>
+    </td>
+</tr>
+
+
+<tr id="leaderboard-row-018d0000-0000-0000-0000-000000000001" class="lb-row times-row" role="row" data-controller="row-link" data-action="click->row-link#open">
+    <td class="times-place" role="cell">2</td>
+    <td class="times-people" role="cell"><span class="times-line"><span class="lb-player lb-player-linked"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz" title="Czechia"></span></span>
+        <svg class="rank-icon" width="16" height="16" style="color: var(--rank-unknown)">
+        <use href="/rank-icons-sprite.svg#rank-unknown"/>
+    </svg>
+<a class="lb-name" title="John Doe" href="/en/player-profile/018d0000-0000-0000-0000-000000000001" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000001">John Doe</a></span>
+</span></td>
+    <td class="times-more" role="none">
+        <span class="times-under" role="none" data-gaps="9:10" style="--times-signs: 1"><span class="times-date" role="cell"><time datetime="2026-10-11">11 Oct</time></span>
+        <span class="times-facts" role="cell"><span class="times-pills"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</span><span class="times-rest"><span class="result-pill result-pill-neutral" title="Solved 4×"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M5 7.5h2.7a2.6 2.6 0 1 1 4.6 0H15a1.75 1.75 0 0 1 1.75 1.75v2.7a2.6 2.6 0 1 1 0 4.6v2.7A1.75 1.75 0 0 1 15 21H5a1.75 1.75 0 0 1-1.75-1.75v-10A1.75 1.75 0 0 1 5 7.5z"/><path d="M6.75 14.4l2.35 2.35 4.15-4.6" stroke-width="1.75"/></svg></i><span>4×</span></span>
+</span></span>
+        <span class="times-social social-fixed" role="cell"><span class="social-compact" id="sc-lb-018d0006-0000-0000-0000-000000000036" data-row-link-ignore><span class="social-compact-parts" data-live-ignore><div class="rx-row rx-018d0006-0000-0000-0000-000000000036 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000036/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000036"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000036"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud John Doe&#039;s finish" title="Applaud John Doe&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000036?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000036" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000036"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000036"></span>    </a></span></span></span></span>        <span class="times-gaps" role="none"><span class="times-gap is-same" role="cell"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/></svg></i>9:10</span><span class="times-gap" role="cell"><i class="bi bi-arrow-up" aria-hidden="true"></i>9:10</span></span>    </td>
+    <td class="times-time" role="cell"><a class="lb-detail-link" href="/en/result/018d0006-0000-0000-0000-000000000036" data-row-link-target="link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Result detail: 00:29:10">00:29:10</a>
+    </td>
+</tr>
+
+
+<tr id="leaderboard-row-018d0000-0000-0000-0000-000000000005" class="lb-row times-row is-own" role="row" data-controller="row-link" data-action="click->row-link#open">
+    <td class="times-place" role="cell">3</td>
+    <td class="times-people" role="cell"><span class="times-line"><span class="lb-player lb-player-linked"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-gb" title="United Kingdom"></span></span>
+        <svg class="rank-icon" width="16" height="16" style="color: var(--rank-unknown)">
+        <use href="/rank-icons-sprite.svg#rank-unknown"/>
+    </svg>
+<a class="lb-name" title="Sarah Williams" href="/en/player-profile/018d0000-0000-0000-0000-000000000005" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000005">Sarah Williams</a><span class="label-pill label-pill--you"><span>You</span></span>
+</span>
+</span></td>
+    <td class="times-more" role="none">
+        <span class="times-under" role="none" data-gaps="15:00 5:50" style="--times-signs: 2"><span class="times-date" role="cell"><time datetime="2026-10-08">8 Oct</time></span>
+        <span class="times-facts" role="cell"><span class="times-pills"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</span></span>
+        <span class="times-social social-fixed" role="cell"></span></span>        <span class="times-gaps" role="none"><span class="times-gap" role="cell"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/></svg></i>15:00</span><span class="times-gap" role="cell"><i class="bi bi-arrow-up" aria-hidden="true"></i>5:50</span></span>    </td>
+    <td class="times-time" role="cell"><a class="lb-detail-link" href="/en/result/018d0006-0000-0000-0000-000000000005" data-row-link-target="link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Result detail: 00:35:00">00:35:00</a>
+    </td>
+</tr>
+
+
+<tr id="leaderboard-row-018d0000-0000-0000-0000-000000000004" class="lb-row times-row" role="row" data-controller="row-link" data-action="click->row-link#open">
+    <td class="times-place" role="cell">4</td>
+    <td class="times-people" role="cell"><span class="times-line"><span class="lb-player lb-player-linked"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-de" title="Germany"></span></span>
+        <svg class="rank-icon" width="16" height="16" style="color: var(--rank-unknown)">
+        <use href="/rank-icons-sprite.svg#rank-unknown"/>
+    </svg>
+<a class="lb-name" title="Michael Johnson" href="/en/player-profile/018d0000-0000-0000-0000-000000000004" data-player-card="/en/puzzler-card/018d0000-0000-0000-0000-000000000004">Michael Johnson</a></span>
+</span></td>
+    <td class="times-more" role="none">
+        <span class="times-under" role="none" data-gaps="30:00 15:00" style="--times-signs: 2"><span class="times-date" role="cell"><time datetime="2026-10-07">7 Oct</time></span>
+        <span class="times-facts" role="cell"><span class="times-pills"><span class="result-pill result-pill-first-try"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><circle class="own-icon__in" cx="12" cy="12" r="5.25"/><circle class="own-icon__in" cx="12" cy="12" r="1.4" fill="currentColor"/></svg></i><span>1st try</span></span>
+</span></span>
+        <span class="times-social social-fixed" role="cell"><span class="social-compact" id="sc-lb-018d0006-0000-0000-0000-000000000004" data-row-link-ignore><span class="social-compact-parts" data-live-ignore><div class="rx-row rx-018d0006-0000-0000-0000-000000000004 rx-sheet hf-above"
+     data-controller="reactions"
+     data-reactions-url-value="/en/result/018d0006-0000-0000-0000-000000000004/react"
+     data-reactions-counts-url-value="/en/result-reactions/counts"
+     data-reactions-token-value="csrf-token"
+     data-reactions-time-value="018d0006-0000-0000-0000-000000000004"
+     data-reactions-failed-value="That didn&#039;t work - try again"     data-rx-time="018d0006-0000-0000-0000-000000000004"
+     ><button type="button" class="rx-glyph rx-clap" aria-pressed="false"
+                aria-label="Applaud Michael Johnson&#039;s finish" title="Applaud Michael Johnson&#039;s finish"
+                data-action="reactions#toggle" data-kind="applause"><span class="rx-clap-icon" aria-hidden="true"><svg class="rx-clap-o" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0ZM196.1,41a7.91,7.91,0,0,0,4.17,1.17,8,8,0,0,0,6.84-3.83l8-13.11a8,8,0,0,0-13.68-8.33l-8,13.1A8,8,0,0,0,196.1,41Zm47.51,12.59a8,8,0,0,0-10.08-5.16l-15.06,4.85a8,8,0,0,0,2.46,15.62,8.15,8.15,0,0,0,2.46-.39l15.05-4.85A8,8,0,0,0,243.61,53.55ZM217,97.58a80.22,80.22,0,0,1-10.22,94c-.34,1.73-.72,3.46-1.19,5.18A80.17,80.17,0,0,1,58.77,216L23.5,155a26,26,0,0,1,19.24-38.79l-3-5.2a26,26,0,0,1,19.2-38.78L58.24,71A26,26,0,0,1,95.47,36.53,26.06,26.06,0,0,1,140.3,37l12.26,21.2A26.07,26.07,0,0,1,195.81,61ZM109.07,55l0,0h0l25,43.17a26,26,0,0,1,17.33-10L126.42,45a10,10,0,1,0-17.35,10ZM72.12,63l6.46,11.17a26.05,26.05,0,0,1,17.32-10L89.45,53A10,10,0,1,0,72.12,63Zm111.54,81-20.22-35a10,10,0,0,0-17.74,9.25L158.3,140a8,8,0,0,1-13.87,8l-36.5-63A10,10,0,1,0,90.58,95l26.05,45a8,8,0,0,1-13.87,8L71,93h0l0,0a10,10,0,0,0-17.33,10l35.22,61A8,8,0,0,1,75,172L54.72,137a10,10,0,0,0-17.34,10l35.27,61a64.12,64.12,0,0,0,117.42-15.44A63.52,63.52,0,0,0,183.66,144Zm19.41-38.42L181.93,69A10,10,0,0,0,164.55,79l33,57.05A80.2,80.2,0,0,1,207,161.51,64.23,64.23,0,0,0,203.07,105.58Z"/></svg><svg class="rx-clap-f" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></svg>
+</span></button><span class="rx-count" data-rx-count="applause"></span></div><a class="post-action post-comments" href="/en/result/018d0006-0000-0000-0000-000000000004?focus=comments" rel="nofollow"       data-rc-time="018d0006-0000-0000-0000-000000000004" data-controller="result-comments-refresh" data-result-comments-refresh-url-value="/en/result-comments/counts"       data-rc-label="Comments"
+       aria-label="Comments" title="Comments"><span class="post-icon"><i class="own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5.75 3.75h12.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3H11.5L6.75 21v-3.75h-1a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z"/><path class="own-icon__in" d="M7.5 9h9M7.5 12.25h5.5"/></svg></i></span><span class="post-count rc-entry-n-018d0006-0000-0000-0000-000000000004"></span><span class="post-unread rc-entry-unread-018d0006-0000-0000-0000-000000000004"></span>    </a></span></span></span></span>        <span class="times-gaps" role="none"><span class="times-gap" role="cell"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M3.5 7.5L8 11.5 12 5l4 6.5 4.5-4L19 18.5H5z"/></svg></i>30:00</span><span class="times-gap" role="cell"><i class="bi bi-arrow-up" aria-hidden="true"></i>15:00</span></span>    </td>
+    <td class="times-time" role="cell"><a class="lb-detail-link" href="/en/result/018d0006-0000-0000-0000-000000000004" data-row-link-target="link" data-turbo-frame="modal-frame" rel="nofollow" aria-label="Result detail: 00:50:00">00:50:00</a>
+    </td>
+</tr>
+
+
+                </tbody>
+            </table>
+        </div>
+        
+        
+    </div>
+    </div>
+</div>
+
+        </div>    </div>
+
+            
+        
+                </section>
+                    </main>
+
+                                
+                            <div class="comparison-launcher-spacer" aria-hidden="true"></div>
+<div class="comparison-launcher"
+     data-controller="comparison-launcher"
+     data-comparison-launcher-cookie-value="msp_compare_aside"
+     data-comparison-launcher-remember-url-value="/compare/launcher-aside"
+     data-nosnippet>
+    <a class="comparison-launcher-link" href="/en/compare?kind=pairs"
+       aria-label="Open comparison, 3 in your line-up"
+       data-comparison-launcher-target="pill">
+        <span class="comparison-launcher-faces" aria-hidden="true"><span class="comparison-launcher-face comparison-launcher-face-icon"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="7" cy="8.75" r="3"/><circle class="own-icon__tone" cx="17" cy="8.75" r="3"/><path class="own-icon__tone" d="M1.75 19.25c0-3 2-4.75 5.25-4.75 2 0 3.9.8 5 2.2 1.1-1.4 3-2.2 5-2.2 3.25 0 5.25 1.75 5.25 4.75z"/></svg></i></span>                    <span class="comparison-launcher-face"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span></span>
+</span>                    <span class="comparison-launcher-face"><span class="lb-avatar">        <span class="lb-avatar-img lb-avatar-flag fi fis fi-cz"></span></span>
+</span></span>
+        <span class="comparison-launcher-text">Compare</span>
+        <span class="comparison-launcher-count" aria-hidden="true">3</span>
+    </a>
+    <button type="button" class="comparison-launcher-aside" data-action="comparison-launcher#putAside"
+            aria-label="Move the Compare button aside" title="Move the Compare button aside"
+            data-comparison-launcher-target="asideButton">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="comparison-launcher-tab" data-action="comparison-launcher#bringBack"
+            aria-label="Show the Compare button, 3 in your line-up"
+            data-comparison-launcher-target="tab">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        <span class="comparison-launcher-count" aria-hidden="true">3</span>
+    </button>
+</div>
+
+        
+                        
+        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exclusive Feature for Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This is one of the extras for members. A membership also gives you:</p>
+                <ul class="membership-checks">
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Difficulty and your predicted time on every puzzle</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Detailed statistics, charts and achievements</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Your own collections, multiscan, selling and lending</li>
+    </ul>
+
+
+                            </div>
+            <div class="modal-footer">
+                                    <div class="form-end">
+                                    <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Close</button>
+                </div>
+
+                            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="modal fade est-sheet" tabindex="-1" id="estimate-sheet" aria-labelledby="estimate-sheet-title" aria-hidden="true" data-testid="estimate-sheet">
+    <div class="modal-dialog modal-dialog-centered est-sheet__dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="estimate-sheet-title">Your time estimate</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="est-sheet__name" data-estimate-sheet-field="name"></p>
+                <p class="est-sheet__time" data-estimate-sheet-field="time"></p>
+                <dl class="est-sheet__facts">
+                    <div data-estimate-sheet-row="likely">
+                        <dt>Most likely time</dt>
+                        <dd data-estimate-sheet-field="likely"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="range80">
+                        <dt>The wider range we expect</dt>
+                        <dd data-estimate-sheet-field="range80"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="basis">
+                        <dt>What it rests on</dt>
+                        <dd data-estimate-sheet-field="basis"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="tier">
+                        <dt>Difficulty</dt>
+                        <dd data-estimate-sheet-field="tier"></dd>
+                    </div>
+                </dl>
+                <p class="est-sheet__note" data-estimate-sheet-row="estimated">Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark.</p>
+                <a class="fs-sm" href="/en/methodology">
+                    <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i>How we measure puzzle difficulty
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="global-search-overlay" data-global-search-target="overlay"></div>
+                <template data-own-icon="plus"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></template>
+        <template data-own-icon="several"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 11.5h14v7.25a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11.5L2.25 8.25M19 11.5l2.75-3.25M7.75 11.5V7.25a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v4.25M10.5 6.25V4a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v7.5"/></svg></i></template>
+
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close visually-hidden" data-players-card-close>Close</button>
+</div>
+</template>
+
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
+
+        <!-- Dynamic Modal (Turbo-powered) -->
+        <div id="dynamic-modal-container"
+             class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             aria-hidden="true"
+             data-controller="dynamic-modal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
+                    </div>
+                                        <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
+                        <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary" data-action="dynamic-modal#retry">Try again</button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="dynamic-modal#dismiss">Close</button>
+                        </div>
+                    </div>
+                    <turbo-frame id="modal-frame" data-dynamic-modal-target="frame">
+                    </turbo-frame>
+                </div>
+            </div>
+        </div>
+
+                    <div data-controller="mercure-hub"
+                 data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;&#x5D;"
+                 style="display: none;"></div>
+                                                                                                            
+
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="standard"
+     data-native-nav-buttons-search-placeholder-value="Search puzzle or player..." data-testid="native-nav-buttons">
+    
+    
+    
+    </div>
+
+                                                                                                            <script data-native-js-error-beacon>
+            (function () {
+                if (window.mspJsErrorBeacon) {
+                    window.mspJsErrorBeacon.reset();
+                    return;
+                }
+                var MAX_PER_PAGE = 5;
+                var url = "\/native\/js-error";
+                var sent = 0;
+                var seen = {};
+                var away = false;
+                var unloadingUntil = 0;
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; away = false; unloadingUntil = 0; } };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return !!window.document && window.document.visibilityState === 'hidden'; }
+
+                window.addEventListener('pagehide', function () { away = true; });
+                window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
+                window.addEventListener('beforeunload', function (event) { if (!event || !event.mspAskedOnly) { unloadingUntil = now() + 10000; } });
+                if (window.document && window.document.addEventListener) {
+                    window.document.addEventListener('visibilitychange', function () {
+                        away = hidden();
+                        if (!away) { unloadingUntil = 0; }
+                    });
+                }
+
+                function fileName(source) {
+                    if (typeof source !== 'string') { return ''; }
+                    source = source.split('#')[0].split('?')[0];
+                    return source.substring(source.lastIndexOf('/') + 1).slice(0, 100);
+                }
+
+                function report(kind, message, file, line, column) {
+                    message = String(message || '').slice(0, 300);
+                    if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    if (away || now() < unloadingUntil) { return; }
+                    if (hidden() && /ChunkLoadError|Loading (CSS )?chunk \S+ failed/i.test(message)) { return; }
+                    var key = kind + '|' + message + '|' + file + '|' + line;
+                    if (sent >= MAX_PER_PAGE || seen[key]) { return; }
+                    seen[key] = true;
+                    sent++;
+                    var body = JSON.stringify({ kind: kind, message: message, file: file, line: line || 0, column: column || 0, path: window.location.pathname });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                window.addEventListener('error', function (event) {
+                    // A failed <img> / <script> load is no ErrorEvent (and does not bubble here) - only thrown errors
+                    if (!window.ErrorEvent || !(event instanceof window.ErrorEvent)) { return; }
+                    report('error', event.message, fileName(event.filename), event.lineno, event.colno);
+                });
+
+                window.addEventListener('unhandledrejection', function (event) {
+                    var reason = event.reason;
+                    var message;
+                    var at = null;
+                    if (reason && typeof reason === 'object' && typeof reason.message === 'string') {
+                        message = (typeof reason.name === 'string' && reason.name !== '' ? reason.name + ': ' : '') + reason.message;
+                        at = typeof reason.stack === 'string' ? reason.stack.match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/) : null;
+                    } else {
+                        message = typeof reason === 'string' ? reason : Object.prototype.toString.call(reason);
+                    }
+                    report('unhandledrejection', message, at ? fileName(at[1]) : '', at ? parseInt(at[2], 10) : 0, at ? parseInt(at[3], 10) : 0);
+                });
+            })();
+            </script>
+                        <script data-native-nav-timing>
+            (function () {
+                if (window.mspNavTiming) { return; }
+                window.mspNavTiming = true;
+                var url = "\/native\/nav-timing";
+                var BATCH = 10;
+                var MAX_PER_PAGE_LIFE = 100;
+                var TAP_WINDOW = 5000;
+                var FORM_WINDOW = 2000;
+                var REDIRECT_WINDOW = 30000;
+                var HIDDEN_FLUSH_DELAY = 3000;
+                var doc = window.document;
+                var queue = [];
+                var taken = 0;
+                var flushTimer = null;
+                var hiddenFlushTimer = null;
+                var tapAt = 0;
+                var formStartAt = 0;
+                var formEndAt = 0;
+                var visit = null;
+                var hiddenTotal = 0;
+                var hiddenSince = 0;
+                var cold = { path: window.location.pathname, taken: false };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return doc.visibilityState === 'hidden'; }
+                // Milliseconds the document has been hidden since this script first ran
+                function hiddenSoFar() { return hiddenTotal + (hiddenSince > 0 ? now() - hiddenSince : 0); }
+                if (hidden()) { hiddenSince = now(); }
+                function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
+
+                function send(samples) {
+                    var body = JSON.stringify({ samples: samples });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                function flush() {
+                    if (flushTimer !== null) {
+                        window.clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    takeCold();
+                    while (queue.length > 0) { send(queue.splice(0, BATCH)); }
+                }
+
+                function add(sample) {
+                    if (taken >= MAX_PER_PAGE_LIFE) { return; }
+                    taken++;
+                    queue.push(sample);
+                    if (queue.length >= BATCH && flushTimer === null) { flushTimer = window.setTimeout(flush, 2000); }
+                }
+
+                function takeCold() {
+                    var performance = window.performance;
+                    var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+                    if (!entry || !(entry.responseStart > 0)) { return; }
+                    cold.taken = true;
+                    // Not this document's first page (the script came with a later visit): not its load
+                    if (pathOf(entry.name) !== cold.path) { return; }
+                    var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null, hidden: hiddenSoFar() });
+                }
+
+                // The newer of a tap and a form wins: a frame's form (no visit) and then a tap is a tap
+                doc.addEventListener('turbo:click', function () {
+                    tapAt = now();
+                    formStartAt = 0;
+                    formEndAt = 0;
+                });
+                doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
+                doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
+                doc.addEventListener('turbo:visit', function (event) {
+                    var at = now();
+                    var action = event.detail ? event.detail.action : null;
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hiddenAt: hiddenSoFar() };
+                    if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
+                        next.source = 'form';
+                        next.startAt = formStartAt;
+                    } else if (action !== 'restore' && tapAt > 0 && at - tapAt <= TAP_WINDOW) {
+                        next.source = 'tap';
+                        next.startAt = tapAt;
+                    } else if (visit && action === 'replace' && at - visit.at <= REDIRECT_WINDOW) {
+                        // Turbo following a redirect: the same wait goes on, timed from the first visit
+                        next = visit;
+                        next.redirected = true;
+                    }
+                    tapAt = 0;
+                    formStartAt = 0;
+                    formEndAt = 0;
+                    visit = next;
+                });
+                doc.addEventListener('turbo:render', function () {
+                    if (visit && visit.previewAt === 0 && doc.documentElement.hasAttribute('data-turbo-preview')) { visit.previewAt = now(); }
+                });
+                doc.addEventListener('turbo:load', function (event) {
+                    var timing = event.detail ? event.detail.timing : null;
+                    var current = visit;
+                    visit = null;
+                    // The first page's own turbo:load has no timing - it is the cold load above
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd) { return; }
+                    var startAt = current.startAt || current.at;
+                    var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
+                    add({
+                        kind: 'visit',
+                        action: current.action,
+                        source: current.source,
+                        path: window.location.pathname,
+                        tap: current.startAt ? current.at - current.startAt : null,
+                        fetch: request ? timing.requestEnd - timing.requestStart : null,
+                        render: request ? timing.visitEnd - timing.requestEnd : null,
+                        preview: current.previewAt ? current.previewAt - startAt : null,
+                        total: timing.visitEnd - startAt,
+                        hidden: hiddenSoFar() - current.hiddenAt
+                    });
+                });
+                doc.addEventListener('visibilitychange', function () {
+                    if (!hidden()) {
+                        if (hiddenSince > 0) { hiddenTotal += now() - hiddenSince; }
+                        hiddenSince = 0;
+                        if (hiddenFlushTimer !== null) {
+                            window.clearTimeout(hiddenFlushTimer);
+                            hiddenFlushTimer = null;
+                        }
+                        return;
+                    }
+                    if (hiddenSince === 0) { hiddenSince = now(); }
+                    if (hiddenFlushTimer === null) {
+                        hiddenFlushTimer = window.setTimeout(function () {
+                            hiddenFlushTimer = null;
+                            flush();
+                        }, HIDDEN_FLUSH_DELAY);
+                    }
+                });
+                window.addEventListener('pagehide', flush);
+                // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)
+                function takeColdAfterPaint(tries) {
+                    var painted = window.performance && window.performance.getEntriesByName && window.performance.getEntriesByName('first-contentful-paint').length > 0;
+                    if (painted || tries >= 10) { takeCold(); } else { window.setTimeout(function () { takeColdAfterPaint(tries + 1); }, 500); }
+                }
+                window.addEventListener('load', function () { window.setTimeout(function () { takeColdAfterPaint(0); }, 0); });
+            })();
+            </script>
+            <div hidden data-controller="native-feel"></div>                        <div hidden data-controller="native-keyboard-fields" data-native-keyboard-fields-keep-value="true"></div>
+        <div class="bottom-edge" aria-hidden="true"></div>
+    </body>
+</html>

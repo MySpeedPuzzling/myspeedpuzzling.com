@@ -260,8 +260,11 @@ shown only as the likely window (`RatingMove::window()` / `ResolveCandidate::win
 
 ## Phone layout notes
 
-- The strips' axis (`.ins-saxis`, skill map) shows from md up only: in a phone's narrow strip column its labels were
-  cut off (6a), and every row's tag says faster or slower in words. The pairs section has no strips since step 6 of the
+- Faster is less time: a minus, and on the left of every strip and bar (Jan, 2026-12-28). The strips' axis (`.ins-saxis`,
+  skill map) has its words at both ends from md up; on a phone, and above both pace lists, the short line "← faster ·
+  slower →" (`.ins-dir`) is centred on the zero line. The pill of a row says it without a sign ("6 % faster · Strength"),
+  on a phone only the verdict. In the form chart getting better still climbs, so the minus stands above the zero line.
+  The pairs section has no strips since step 6 of the
   pair/team predictions: "How you do together" is text rows (`.ins-row--together`) whose verdict wraps under the percent.
 - The questions are one line, "Questions this page answers 15" (`insights/_questions.html.twig`, the shared `_fold.html.twig`;
   Jan's pick, 2026-12-25). Closed at first on every width, it stays open when a filter changes and after a tap on a question.

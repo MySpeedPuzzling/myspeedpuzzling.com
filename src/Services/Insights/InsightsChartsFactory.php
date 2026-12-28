@@ -186,7 +186,10 @@ readonly final class InsightsChartsFactory
             'interaction' => ['mode' => 'index', 'intersect' => false],
             'scales' => [
                 // Up to 60 months: Chart.js skips labels that would collide
-                'x' => array_replace_recursive($this->categoryAxis(), ['ticks' => ['autoSkip' => true, 'autoSkipPadding' => 10]]),
+                'x' => array_replace_recursive($this->categoryAxis(), [
+                    'ticks' => ['autoSkip' => true, 'autoSkipPadding' => 10],
+                    'title' => ['display' => true, 'text' => $this->trans('direction.upwards'), 'color' => self::INK_MUTED, 'font' => ['size' => 11]],
+                ]),
                 'y' => $this->linearAxis($min, $max),
             ],
         ], [
@@ -509,7 +512,8 @@ readonly final class InsightsChartsFactory
         $ticks = [];
 
         for ($value = $min; $value <= $max; $value += $step) {
-            $ticks[] = [$value, $value === 0 ? $zeroLabel : $this->trans('percent', ['%value%' => SignedNumber::format($value)])];
+            // The line climbs as somebody gets faster, and faster is less time: a minus above the zero line
+            $ticks[] = [$value, $value === 0 ? $zeroLabel : $this->trans('percent', ['%value%' => SignedNumber::format(-$value)])];
         }
 
         return [$min, $max, $ticks];

@@ -53,7 +53,7 @@
                                 {{ include('insights/_result_row.html.twig', {
                                     puzzle: puzzle,
                                     meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: result_date(item.solvedAt, null, 'compact'), wide: true}],
-                                    number: ins.signed_percent(1 - item.seconds / item.expectedSeconds),
+                                    number: ins.signed_percent(item.seconds / item.expectedSeconds - 1),
                                     facts: ['insights.expected.vs'|trans({'%actual%': item.seconds|puzzlingTime, '%expected%': item.expectedSeconds|puzzlingTime})],
                                     situations: item.situations,
                                     day_ordinal: item.dayOrdinal,

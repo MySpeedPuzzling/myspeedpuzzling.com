@@ -897,7 +897,8 @@ readonly final class ComparisonChartsFactory
         $ticks = [];
 
         for ($value = -$limit; $value <= $limit; $value += $step) {
-            $ticks[] = [$value, $this->percentTick($value)];
+            // Up = faster = less time: a minus above the zero line
+            $ticks[] = [$value, $this->percentTick(-$value)];
         }
 
         $endLabels = [

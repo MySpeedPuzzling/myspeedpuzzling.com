@@ -849,7 +849,7 @@ loading_place:
   "highlight":
     "a": "Premier mis en avant"
     "b": "Second mis en avant"
-    "charts": "Comparer %a% avec %b%"
+    "charts": "Comparaison : %a% vs %b%"
     "lead": "Plus grande avance : %a% vs %b%"
     "lag": "Plus grand retard : %a% vs %b%"
   "tabs":
@@ -5197,7 +5197,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "Plage"
         prediction_personal_title: "Prédiction personnelle (1+ résolutions précédentes)"
         prediction_personal_desc: "Quand vous avez déjà résolu le puzzle, nous prédisons votre prochain temps en utilisant des <strong>ratios d'amélioration</strong> combinés avec le <strong>lissage de tendance amortie de Holt</strong>. Avec moins de données, le ratio d'amélioration domine. Avec plus d'historique, le modèle de tendance prend le relais."
-        prediction_personal_formula: "ratio_prediction = dernier_temps × ratio_amélioration(N→N+1, intervalle)\n\nCombinaison avec tendance amortie de Holt (α=0,5, β=0,4, φ=0,8) :\n  N = 1 :   100 % prédiction par ratio\n  N = 2-5 : combinaison (poids Holt = (N-1)/5)\n  N ≥ 6 :   100 % tendance amortie de Holt\n\nPlancher : max(prédiction, meilleur_temps × 0,70)"
+        prediction_personal_formula: "ratio_prediction = dernier_temps × ratio_amélioration(N→N+1, intervalle)\n\nCombinaison avec tendance amortie de Holt (α=0,5, β=0,4, φ=0,8) :\n  N = 1 :   100 % prédiction par ratio\n  N = 2–5 : combinaison (poids Holt = (N-1)/5)\n  N ≥ 6 :   100 % tendance amortie de Holt\n\nPlancher : max(prédiction, meilleur_temps × 0,70)"
         prediction_personal_dampening: "La combinaison assure des transitions fluides : avec peu de données, les patterns d'amélioration inter-puzzles guident la prédiction. À mesure que l'historique spécifique au puzzle grandit, le modèle de tendance prend le relais. Viennent ensuite des ajustements recalculés chaque nuit : ils tiennent compte du temps écoulé depuis votre dernière résolution, de l'évolution de votre rythme depuis, de vos derniers temps sur ce puzzle et de l'écart de nos prédictions précédentes pour vous."
         prediction_statistical_title: "Prédiction de premier essai (un puzzle nouveau pour vous)"
         prediction_statistical_desc: "Quand vous n'avez pas encore résolu ce puzzle, nous partons de votre rythme et de la difficulté du puzzle, puis nous l'affinons avec ce que nous savons de vous :"
@@ -8081,7 +8081,7 @@ comparison_charts:
         percent: "%value% %"
     lead_lag:
         title: "Qui mène, puzzle par puzzle"
-        summary: "Écart de temps par puzzle entre %a% et %b%, trié de la plus grande avance de %a% à la plus grande avance de %b%."
+        summary: "Écart de temps par puzzle, %a% vs %b%, trié de la plus grande avance (%a%) à la plus grande avance (%b%)."
         faster: "%name% plus rapide"
         faster_by: "%name% plus rapide de %time%"
         axis_start: "← %name% plus rapide"
@@ -8099,7 +8099,7 @@ comparison_charts:
             a_you: "Votre temps contre celui de %name%"
             b_you: "Le temps de %name% contre le vôtre"
             other: "Le temps de %a% contre celui de %b%"
-        summary: "Chaque puzzle résolu par les deux est un point : le temps de %a% à la verticale, celui de %b% à l'horizontale. Sous la ligne pointillée : %a% plus rapide."
+        summary: "Chaque puzzle résolu par les deux est un point : le temps à la verticale (%a%), le temps à l'horizontale (%b%). Sous la ligne pointillée, plus rapide : %a%."
         same_time: "Même temps"
         axis_y:
             you: "↑ Votre temps"
@@ -8149,8 +8149,8 @@ comparison_charts:
             none: "%tier% : aucun puzzle en commun"
     form:
         title: "Forme au fil du temps"
-        summary: "Rythme médian mensuel par rapport à la médiane de la sélection, de %from% à %to%. Au-dessus de zéro, c'est plus rapide."
-        axis_start: "% plus rapide que la médiane de la sélection"
+        summary: "Rythme médian mensuel par rapport à la médiane de la sélection, de %from% à %to%. Plus la ligne est haute, plus c'est rapide."
+        axis_start: "↑ plus rapide · ↓ plus lent que la médiane"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name% : %count% point gagné sur la sélection depuis %month%|%name% : %count% points gagnés sur la sélection depuis %month%"
@@ -13533,6 +13533,13 @@ insights:
     loading: "Chargement…"
     see_why: "Pourquoi ? Regardez dans vos analyses"
     percent: "%value% %"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← plus rapide · plus lent →"
+        upwards: "↑ plus rapide · ↓ plus lent"
+    pill:
+        faster: "%percent% % plus rapide · %verdict%"
+        slower: "%percent% % plus lent · %verdict%"
     none_in_selection: "Aucun dans cette sélection"
     empty:
         title: "Les analyses commencent à %count% résultats"
@@ -13643,8 +13650,8 @@ insights:
             slower: "[0,1]plus lent · %count% résultat|]1,Inf[plus lent · %count% résultats"
         form:
             label: "Forme face à l'an dernier"
-            faster: "plus rapide : les 6 derniers mois face à il y a 12-18 mois"
-            slower: "plus lent : les 6 derniers mois face à il y a 12-18 mois"
+            faster: "plus rapide : les 6 derniers mois face à il y a 12–18 mois"
+            slower: "plus lent : les 6 derniers mois face à il y a 12–18 mois"
             needs_year: "Il faut un an de résultats"
         consistency:
             label: "Régularité"
@@ -13694,7 +13701,7 @@ insights:
             median: "Votre médiane mensuelle"
             band: "Moitié centrale de vos résultats"
             usual: "Votre rythme habituel"
-        note: "Mesuré par votre temps face au temps solo médian de chaque puzzle, pour qu'un mois de puzzles difficiles ne ressemble pas à un mauvais mois. Vers le haut = plus rapide."
+        note: "Mesuré par votre temps face au temps solo médian de chaque puzzle, pour qu'un mois de puzzles difficiles ne ressemble pas à un mauvais mois."
     skills:
         question: "Quels sont mes points forts ? Où puis-je progresser ?"
         title: "Points forts et points faibles"
@@ -13707,8 +13714,8 @@ insights:
             title: "Voir tous vos points forts et faibles"
             text: "{0}Marques, tailles, difficulté, événements, pauses et types de puzzle, chacun avec notre degré de certitude.|{1}1 constat net parmi les marques, tailles, difficulté, situations et types de puzzle, avec notre degré de certitude.|]1,Inf[%count% constats nets parmi les marques, tailles, difficulté, situations et types de puzzle, chacun avec notre degré de certitude."
         axis:
-            slower: "← plus lent que d'habitude"
-            faster: "plus rapide →"
+            slower: "plus lent →"
+            faster: "← plus rapide que d'habitude"
             results: "résultats"
         pieces: "%count% pièces"
         unrated: "Pas encore évalué"
@@ -13848,14 +13855,14 @@ insights:
             title: "Une pause vous ralentit-elle ?"
             text: "{0}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée.|{1}Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - 1 de vos résultats est venu après une pause de deux semaines ou plus.|]1,Inf[Votre rythme après les pauses, chaque jour de la semaine et selon le moment de la journée - %count% de vos résultats sont venus après une pause de deux semaines ou plus."
         note_logged: "Le moment de la journée est celui où vous avez enregistré un résultat le jour même où vous l'avez fait."
-        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. + veut dire plus rapide que d'habitude, − plus lent."
+        note_baseline: "0 % correspond à votre propre rythme habituel, pas à celui des autres puzzleurs : la même comparaison que pour les points forts et faibles. Un signe moins veut dire moins de temps, donc plus rapide que d'habitude ; un signe plus, plus lent."
         note_no_zone: "Réglez votre fuseau horaire pour voir votre rythme selon le moment de la journée."
         set_zone: "Régler le fuseau horaire"
     break:
         "0": "Le même jour"
         "1": "1 jour"
-        2-7: "2-7 jours"
-        8-14: "8-14 jours"
+        2-7: "2–7 jours"
+        8-14: "8–14 jours"
         15+: "15+ jours"
     time_of_day:
         morning: "Matin"
@@ -16469,7 +16476,7 @@ import_guide:
         people: "La ligne 4 nomme Anna. Elle est ajoutée comme invitée - simplement un nom sur votre résultat - sauf si vous dites que c'est une joueuse que vous connaissez. Un code de joueur dans votre fichier devient ce joueur ; les noms restent des invités tant que vous ne dites pas qui ils sont."
         puzzles:
             text: "Nous cherchons chaque puzzle de votre fichier dans notre base de données. Un résultat va dans un classement public, donc nous ne choisissons jamais entre deux puzzles à votre place."
-            matched: "Lignes 1-4 : trouvés par nom, nombre de pièces et marque."
+            matched: "Lignes 1–4 : trouvés par nom, nombre de pièces et marque."
             looks: "La ligne 5 n'a pas de marque dans le fichier : un puzzle correspond, et rien n'est associé tant que vous ne le dites pas."
             not_in_db: "La ligne 6 est un puzzle découpé main - nous ne l'avons pas. Vous le gardez rien que pour vous, ou vous ne l'importez pas."
         add:
@@ -16844,7 +16851,7 @@ my_data:
         partly_saved: "Tout n'a pas pu être enregistré - veuillez ouvrir la ligne et la vérifier."
         fields_not_saved: "Le résultat est enregistré. Vos propres champs n'ont pas pu être enregistrés - veuillez réessayer."
         read_only: "Ce résultat vient des résultats d'un événement, il ne peut donc pas être modifié ici."
-        time_invalid: "Saisissez le temps en heures, minutes (0-59) et secondes (0-59)."
+        time_invalid: "Saisissez le temps en heures, minutes (0–59) et secondes (0–59)."
         changed_meanwhile: "Cette valeur a changé entre-temps - rien n'a été enregistré. Voici sa valeur actuelle."
         collection_unknown: "Choisissez l'une de vos collections."
         collection_holds_it: "Cette collection contient déjà ce puzzle."

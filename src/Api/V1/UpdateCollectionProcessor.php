@@ -64,7 +64,11 @@ final readonly class UpdateCollectionProcessor implements ProcessorInterface
             throw new AccessDeniedHttpException('Active membership is required to edit custom collections.');
         }
 
-        $visibility = CollectionVisibility::tryFrom($data->visibility) ?? CollectionVisibility::Private;
+        // Left out = unchanged (TellsWhatWasSent)
+        $description = $data->wasSent('description') ? $data->description : $collection->description;
+        $visibility = $data->wasSent('visibility')
+            ? CollectionVisibility::tryFrom($data->visibility) ?? CollectionVisibility::Private
+            : $collection->visibility;
         // Validated against CollectionLookValues already; left out = unchanged
         $type = CollectionType::tryFrom($data->type ?? '') ?? $collection->type;
         $icon = CollectionIcon::tryFrom($data->icon ?? '') ?? $collection->icon;
@@ -75,7 +79,7 @@ final readonly class UpdateCollectionProcessor implements ProcessorInterface
                 collectionId: $collectionId,
                 playerId: $playerId,
                 name: $data->name,
-                description: $data->description,
+                description: $description,
                 visibility: $visibility,
                 type: $type,
                 icon: $icon,
@@ -86,7 +90,7 @@ final readonly class UpdateCollectionProcessor implements ProcessorInterface
         return new CollectionResponse(
             collectionId: $collectionId,
             name: $data->name,
-            description: $data->description,
+            description: $description,
             visibility: $visibility->value,
             collectionType: $type,
             look: CollectionLook::of($type, ...CollectionLook::stored($type, $icon, $color)),

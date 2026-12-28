@@ -5116,7 +5116,7 @@ puzzle_intelligence:
         prediction_ratios_gap_range: "範囲"
         prediction_personal_title: "個人予測（1回以上の完成歴）"
         prediction_personal_desc: "パズルを以前に解いたことがある場合、<strong>改善率</strong>と<strong>ホルトの減衰トレンド平滑法</strong>を組み合わせて次のタイムを予測します。データが少ない場合は改善率が主導します。履歴が増えるとトレンドモデルが引き継ぎます。"
-        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100% 改善率予測\n  N = 2-5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
+        prediction_personal_formula: "ratio_prediction = 最終タイム × 改善率(N→N+1, 間隔)\n\nホルトの減衰トレンドとの組み合わせ（α=0.5, β=0.4, φ=0.8）：\n  N = 1：  100% 改善率予測\n  N = 2–5：ブレンド（ホルト重み = (N-1)/5）\n  N ≥ 6：  100% ホルトの減衰トレンド\n\n下限：max(予測, ベストタイム × 0.70)"
         prediction_personal_dampening: "ブレンドにより滑らかな移行が保証されます：データが少ない場合、パズル間の改善パターンが予測を導きます。パズル固有の履歴が増えると、トレンドモデルが引き継ぎます。そのあと、毎晩調整される補正で、前回の完成からどれだけ時間が経ったか、その後あなたのペースがどう変わったか、そのパズルでの最近のタイム、これまでのあなたへの予測がどれだけずれていたかを考慮します。"
         prediction_statistical_title: "初回予測（初めて解くパズル）"
         prediction_statistical_desc: "まだ解いたことのないパズルでは、あなたのペースとパズルの難易度から出発し、あなたについてわかっていることで微調整します："
@@ -8067,8 +8067,8 @@ comparison_charts:
             none: "%tier%：共通のパズルなし"
     form:
         title: "調子の推移"
-        summary: "比較リストの中央値に対する月ごとのペースの中央値（%from%〜%to%）。0より上は速いことを示します。"
-        axis_start: "比較リストの中央値より速い（%）"
+        summary: "比較リストの中央値に対する月ごとのペースの中央値（%from%〜%to%）。線が上にあるほど速いことを示します。"
+        axis_start: "↑ 速い · ↓ 遅い（中央値比）"
         axis_end: "%from% – %to%"
         takeaway:
             gained: "%name%は%month%以降、比較リストに対して%count%ポイント伸ばしました"
@@ -13529,6 +13529,13 @@ insights:
     loading: "読み込み中…"
     see_why: "理由はインサイトで確認"
     percent: "%value%%"
+    # Times: less = faster = minus, on the left of a horizontal axis
+    direction:
+        sideways: "← 速い · 遅い →"
+        upwards: "↑ 速い · ↓ 遅い"
+    pill:
+        faster: "%percent%%速い · %verdict%"
+        slower: "%percent%%遅い · %verdict%"
     none_in_selection: "この条件では該当なし"
     empty:
         title: "インサイトは%count%件の結果から始まります"
@@ -13690,7 +13697,7 @@ insights:
             median: "月ごとの中央値"
             band: "結果の中央半分"
             usual: "いつものペース"
-        note: "各パズルのソロ中央値タイムと比べて測るので、難しいパズルが続いた月が不調な月に見えることはありません。上が速いです。"
+        note: "各パズルのソロ中央値タイムと比べて測るので、難しいパズルが続いた月が不調な月に見えることはありません。"
     skills:
         question: "得意なところは？どこを伸ばせる？"
         title: "得意と苦手"
@@ -13703,8 +13710,8 @@ insights:
             title: "すべての得意と苦手を見る"
             text: "{0}ブランド、サイズ、難易度、イベント、間隔、パズルのタイプ。それぞれどれだけ確かかも表示します。|[1,Inf[ブランド、サイズ、難易度、状況、パズルのタイプにわたる%count%件のはっきりした発見。それぞれどれだけ確かかも表示します。"
         axis:
-            slower: "← いつもより遅い"
-            faster: "速い →"
+            slower: "遅い →"
+            faster: "← いつもより速い"
             results: "結果"
         pieces: "%count%ピース"
         unrated: "まだ評価なし"
@@ -13844,7 +13851,7 @@ insights:
             title: "間隔があくと遅くなる？"
             text: "{0}間隔があいたあと、曜日ごと、時間帯ごとのペース。|[1,Inf[間隔があいたあと、曜日ごと、時間帯ごとのペース。2週間以上あいたあとの結果は%count%件です。"
         note_logged: "時間帯は、完成した当日に結果を記録した時刻です。"
-        note_baseline: "0%は他のパズラーではなく、あなた自身のいつものペースです。得意・苦手と同じ比べ方で、+はいつもより速く、−は遅いという意味です。"
+        note_baseline: "0%は他のパズラーではなく、あなた自身のいつものペースです。得意・苦手と同じ比べ方で、マイナスは時間が短い、つまりいつもより速く、プラスは遅いという意味です。"
         note_no_zone: "タイムゾーンを設定すると、時間帯ごとのペースが見られます。"
         set_zone: "タイムゾーンを設定"
     break:

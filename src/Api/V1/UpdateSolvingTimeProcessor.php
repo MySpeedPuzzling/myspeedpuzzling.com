@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Api\V1;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Exceptions\CanNotModifyOtherPlayersTime;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Services\Api\SolvingTimeEventLinkResolver;
+use SpeedPuzzling\Web\Services\PuzzlersGrouping;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -32,6 +34,7 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
         private MessageBusInterface $messageBus,
         private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
         private SolvingTimeEventLinkResolver $eventLinkResolver,
+        private PuzzlersGrouping $puzzlersGrouping,
     ) {
     }
 
@@ -65,9 +68,10 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
 
         // The calendar day as the client wrote it, stored at midnight UTC like the add-result form - an offset only says
         // which day it is there, never moves it (ApiFinishDay, docs/features/time-and-clock/STATUS.md, Jan's answer 6)
-        $finishedAt = null;
+        // Left out, the stored day stays; null removes it
+        $finishedAt = $data->wasSent('finishedAt') ? null : $solvingTime->finishedAt;
 
-        if ($data->finishedAt !== null) {
+        if ($data->wasSent('finishedAt') && $data->finishedAt !== null) {
             $finishedAt = ApiFinishDay::fromInput($data->finishedAt)
                 ?? throw new UnprocessableEntityHttpException('finished_at must be a date (2026-02-02) or a date-time (2026-02-02T21:30:00-06:00).');
         }
@@ -82,11 +86,21 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
         // pieces_placed saves it unfinished, time = the optional total. An unfinished result sent without either keeps its
         // pieces and total - a client that does not know the field (it reads a null time) never turns it into a relax
         // solve; one sent a time becomes a finished result
-        $staysUnfinished = $data->piecesPlaced !== null || ($solvingTime->isUnfinished() && $data->time === null);
+        $sentTime = $data->wasSent('time') ? $data->time : null;
+        $staysUnfinished = $data->piecesPlaced !== null || ($solvingTime->isUnfinished() && $sentTime === null);
         $piecesPlaced = $data->piecesPlaced ?? $solvingTime->piecesPlaced;
-        $totalTime = $data->piecesPlaced !== null || $data->time !== null
-            ? $data->time
-            : (new SolvingTime($solvingTime->finishedLaterSeconds))->toTimeString();
+
+        // What the request leaves out stays as it is stored, a null that was sent is a change (Jan, 2026-12-28)
+        $keepsTime = $data->wasSent('time') === false
+            || ($sentTime === null && $data->piecesPlaced === null && $solvingTime->isUnfinished());
+        $time = $keepsTime ? self::storedTime($solvingTime, $staysUnfinished) : $sentTime;
+        $comment = $data->wasSent('comment') ? $data->comment : $solvingTime->comment;
+        $unboxed = $data->wasSent('unboxed') ? $data->unboxed : $solvingTime->unboxed;
+        $groupPlayers = $data->wasSent('groupPlayers') ? $data->groupPlayers : $this->puzzlersGrouping->inputsOf($solvingTime);
+
+        // A result without a time never carries the first try (first-try-integrity.md): taken away, the tag goes with it
+        $losesItsTime = $staysUnfinished === false && $time === null && $solvingTime->secondsToSolve !== null;
+        $firstAttempt = $data->wasSent('firstAttempt') ? $data->firstAttempt : $solvingTime->firstAttempt && $losesItsTime === false;
 
         try {
             $this->messageBus->dispatch($staysUnfinished && $piecesPlaced !== null
@@ -95,13 +109,13 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
                     puzzleSolvingTimeId: $timeId,
                     competitionId: $eventLink?->competitionId(),
                     piecesPlaced: $piecesPlaced,
-                    totalTime: $totalTime,
-                    comment: $data->comment,
-                    groupPlayers: $data->groupPlayers,
+                    totalTime: $time,
+                    comment: $comment,
+                    groupPlayers: $groupPlayers,
                     finishedAt: $finishedAt,
                     finishedPuzzlesPhoto: null,
-                    firstAttempt: $data->firstAttempt,
-                    unboxed: $data->unboxed,
+                    firstAttempt: $firstAttempt,
+                    unboxed: $unboxed,
                     seriesId: $eventLink?->seriesId(),
                     timeLimitMinutes: $data->timeLimitMinutes,
                 )
@@ -109,13 +123,13 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
                     currentUserId: $userId,
                     puzzleSolvingTimeId: $timeId,
                     competitionId: $eventLink?->competitionId(),
-                    time: $data->time,
-                    comment: $data->comment,
-                    groupPlayers: $data->groupPlayers,
+                    time: $time,
+                    comment: $comment,
+                    groupPlayers: $groupPlayers,
                     finishedAt: $finishedAt,
                     finishedPuzzlesPhoto: null,
-                    firstAttempt: $data->firstAttempt,
-                    unboxed: $data->unboxed,
+                    firstAttempt: $firstAttempt,
+                    unboxed: $unboxed,
                     seriesId: $eventLink?->seriesId(),
                     // The stored row says it, never the request
                     endsUnfinishedResult: $solvingTime->isUnfinished(),
@@ -138,9 +152,9 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
             puzzleId: $solvingTime->puzzle->id->toString(),
             timeSeconds: null,
             finishedAt: $finishedAt?->format('c'),
-            firstAttempt: $data->firstAttempt,
-            unboxed: $data->unboxed,
-            comment: $data->comment,
+            firstAttempt: $solvingTime->firstAttempt,
+            unboxed: $solvingTime->unboxed,
+            comment: $solvingTime->comment,
             roundId: $solvingTime->competitionRound?->id->toString(),
             competitionId: $solvingTime->competition?->id->toString(),
             seriesId: ($solvingTime->competitionSeries ?? $solvingTime->competition?->series)?->id->toString(),
@@ -152,5 +166,20 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
             estimatedFinishHighSeconds: UnfinishedFinishEstimate::forResult($solvingTime->piecesPlaced, $solvingTime->puzzle->piecesCount, $solvingTime->placedInSeconds(), $solvingTime->finishedLaterSeconds)?->highSeconds,
             keptGoingSeconds: $solvingTime->keptGoingSeconds,
         );
+    }
+
+    /**
+     * The stored time as the request would send it: the total of an unfinished result, else the time to solve. A finished
+     * result that becomes unfinished has no total - its time was never one.
+     */
+    private static function storedTime(PuzzleSolvingTime $solvingTime, bool $staysUnfinished): null|string
+    {
+        $seconds = match (true) {
+            $solvingTime->isUnfinished() => $solvingTime->finishedLaterSeconds,
+            $staysUnfinished => null,
+            default => $solvingTime->secondsToSolve,
+        };
+
+        return (new SolvingTime($seconds))->toTimeString();
     }
 }

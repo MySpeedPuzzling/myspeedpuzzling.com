@@ -50,6 +50,41 @@ final class CollectionWriteEndpointsTest extends WebTestCase
     }
 
     /**
+     * Left out is not null: a program that only renames a collection takes nothing away and changes nobody's view of it
+     */
+    public function testADescriptionAndWhoSeesItStayWhenLeftOut(): void
+    {
+        $browser = $this->patBrowser(PlayerFixture::PLAYER_WITH_STRIPE);
+        $id = CollectionFixture::COLLECTION_PUBLIC;
+        $stored = ['description' => 'On the top shelf', 'visibility' => 'shared'];
+
+        $cases = [
+            'left out' => [[], []],
+            'description null' => [['description' => null], ['description' => null]],
+            'description' => [['description' => 'In the cellar'], ['description' => 'In the cellar']],
+            'visibility' => [['visibility' => 'public'], ['visibility' => 'public']],
+            'unknown visibility' => [['visibility' => 'friends'], ['visibility' => 'private']],
+        ];
+
+        foreach ($cases as $case => [$body, $changes]) {
+            $this->database()->update('collection', $stored, ['id' => $id]);
+            $before = $this->database()->fetchAssociative('SELECT * FROM collection WHERE id = :id', ['id' => $id]);
+            self::assertNotFalse($before);
+
+            $response = $this->json($browser, 'PUT', '/api/v1/me/collections/' . $id, ['name' => 'Renamed', ...$body]);
+
+            self::assertResponseIsSuccessful($case);
+            $after = $this->database()->fetchAssociative('SELECT * FROM collection WHERE id = :id', ['id' => $id]);
+            self::assertSame([...$before, 'name' => 'Renamed', ...$changes], $after, $case);
+            self::assertSame([...$stored, ...$changes], ['description' => $response['description'], 'visibility' => $response['visibility']], $case);
+        }
+
+        // Null is no visibility: refused as before
+        $this->json($browser, 'PUT', '/api/v1/me/collections/' . $id, ['name' => 'Refused', 'visibility' => null]);
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+    }
+
+    /**
      * Type, icon and colour (docs/features/collections/types-and-look.md): accepted on create and update, in every answer;
      * the Wishlist waits like in the form, anything unknown is a 422 naming what is allowed
      */

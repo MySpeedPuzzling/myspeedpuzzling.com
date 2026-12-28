@@ -122,6 +122,10 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   showed the short list again, on Android without the search and filters.
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
+- **The notifications, too** (28 December, being built): after Back, and when the bell is opened again on another tab of the
+  app, the same lines are marked as new, what was open is open and the place is the same. **Why:** ours: every line leads to a
+  page of its own, and coming back for the next one everything counted as seen. **Opened anew with something new in it, it
+  starts at the top.** **Why:** ours: news stands there, further down nobody would see it. The website's dropdown stays as it is.
 
 ### After editing a result you are where you were (`editback`, 27 December, live)
 

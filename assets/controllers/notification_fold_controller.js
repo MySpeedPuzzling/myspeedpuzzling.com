@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { showFold } from '../notification_fold.js';
 
 // These keep their own meaning inside a folded row: the puzzler's profile, and everything in the opened list
 const OWN_MEANING = 'a, button, [data-notification-fold-target="list"]';
@@ -20,10 +21,7 @@ export default class extends Controller {
     }
 
     toggle() {
-        const open = this.listTarget.hidden;
-
-        this.listTarget.hidden = !open;
-        this.element.classList.toggle('is-open', open);
-        this.toggleTarget.setAttribute('aria-expanded', String(open));
+        showFold(this.element, this.listTarget.hidden);
+        this.dispatch('toggled');
     }
 }

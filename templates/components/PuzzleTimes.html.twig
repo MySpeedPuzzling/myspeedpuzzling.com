@@ -215,7 +215,7 @@
                         <div class="attempts-history-list">
                             {% for row in this.myAttemptsWithContext %}
                                 <div class="attempts-history-entry {% if not loop.first %}border-top pt-2 mt-2{% endif %}"{% if row.kind == 'unfinished' %} data-testid="my-unfinished-attempt"{% elseif row.kind == 'relax' %} data-testid="my-relax-attempt"{% endif %}>
-                                    <div class="d-flex justify-content-between align-items-center">
+                                    <div class="attempts-history-line d-flex justify-content-between align-items-center">
                                         <span class="attempts-history-day flex-shrink-0 text-nowrap">
                                             {{ own_icon('cal', 'line', 'bi text-muted me-1') -}}
                                             {% if row.attempt.finishedAt is not null -%}
@@ -233,10 +233,10 @@
                                             {% endif %}
                                         </span>
                                         {% elseif row.kind == 'unfinished' %}
-                                        <span class="ms-auto ps-2 text-end">
+                                        <span class="attempts-history-unfinished ms-auto ps-2 text-end">
                                             {{ include('_unfinished_result_badge.html.twig', {placed: row.attempt.piecesPlaced, total: this.piecesCount, finished_later: row.attempt.finishedLaterSeconds, time_limit: row.attempt.timeLimitSeconds, limit_seconds: row.attempt.placedInSeconds, people: row.attempt.players|length, kept_going: row.attempt.keptGoingSeconds is not null}) }}
                                         </span>
-                                        {# Beside its lines, not after the last word: at the right edge like the others #}
+                                        {# Beside its lines, not after the last word: at the right edge like the others - with large letters beside the day, the lines under both #}
                                         {% if row.attempt.isEditableBy(profile.playerId) %}
                                             <span class="flex-shrink-0">{{ include('_edit_time_button.html.twig', {timeId: row.attempt.timeId, context: 'puzzle-detail'}) }}</span>
                                         {% endif %}

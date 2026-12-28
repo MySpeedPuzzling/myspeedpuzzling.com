@@ -143,10 +143,37 @@
                 grid-row: 2;
                 grid-column: 1;
                 justify-self: start;
+                text-align: start;
             }
 
             > .my-attempts-goal {
                 grid-column: 1 / -1;
+            }
+        }
+    }
+}
+
+// Large letters: a time that has no room beside its day goes under it, still at the right edge. An unfinished result's
+// facts always do - its day and its pencil share the first line
+.attempts-history-line {
+    @include any-large-letters {
+        flex-wrap: wrap;
+
+        > :last-child {
+            margin-left: auto;
+            text-align: end;
+        }
+
+        > .attempts-history-unfinished {
+            order: 1;
+            flex: 0 0 100%;
+            margin-top: .25rem;
+
+            // Goes to the next line whole; breaks only where it is wider than the line
+            .unfinished-result-estimate {
+                display: inline-block;
+                max-width: 100%;
+                white-space: normal !important;
             }
         }
     }

@@ -9,6 +9,11 @@ $cmp-ink: $ink;
 $cmp-ink-body: $text;
 $cmp-ink-muted: $text-soft;
 $cmp-divider: $line;
+$cmp-step-1: #e9eafb !default;
+$cmp-step-2: #c9ccf3 !default;
+$cmp-step-3: #a4a8ea !default;
+$cmp-step-4: #7c81dc !default;
+$cmp-step-5: $accent !default;
 
 // Charts
 
@@ -261,13 +266,14 @@ $cmp-divider: $line;
     background: $fill-old;
 }
 
-// ComparisonChartsFactory::RAMP; white text only on the two darkest steps
-.cmp-matrix td {
-    &.cmp-matrix-r1 { background: #e9eafb; }
-    &.cmp-matrix-r2 { background: #c9ccf3; }
-    &.cmp-matrix-r3 { background: #a4a8ea; }
-    &.cmp-matrix-r4 { background: #7c81dc; color: $white; }
-    &.cmp-matrix-r5 { background: $accent; color: $white; }
+// Five steps, the more wins the stronger; in the light white words only on the last two
+.cmp-matrix td,
+.cmp-matrix-ramp i {
+    &.cmp-matrix-r1 { background: $cmp-step-1; }
+    &.cmp-matrix-r2 { background: $cmp-step-2; }
+    &.cmp-matrix-r3 { background: $cmp-step-3; }
+    &.cmp-matrix-r4 { background: $cmp-step-4; color: $white; }
+    &.cmp-matrix-r5 { background: $cmp-step-5; color: $white; }
 }
 
 .cmp-matrix-ramp {

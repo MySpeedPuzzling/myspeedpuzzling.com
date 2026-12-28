@@ -96,6 +96,28 @@ final class AppearanceTest extends WebTestCase
         self::assertSelectorExists('link[href="/build/dark.test.css"]');
     }
 
+    /**
+     * Pages with a head of their own (DarkLookLayoutsTest): a guest gets the look too, and the colours before the sheet
+     */
+    #[TestWith(['/native/auth/callback', true])]
+    #[TestWith(['/-/reset', false])]
+    #[TestWith(['/native/browser/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', false])]
+    public function testAPageWithItsOwnHeadTurnsToo(string $page, bool $hasSheet): void
+    {
+        $browser = $this->browser('everybody');
+
+        foreach (['light' => null, 'dark' => 'all', 'auto' => self::FOLLOWS_THE_DEVICE] as $look => $media) {
+            $browser->getCookieJar()->set(new Cookie('msp_look', $look));
+            $crawler = $browser->request('GET', $page);
+            $expected = $media === null ? [] : [$media];
+
+            self::assertCount(1, $crawler->filter('h1'), $page);
+            self::assertSame($expected, $crawler->filter('head style[media]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('link[href="/build/dark.test.css"]')->extract(['media']), $look);
+            self::assertSame($hasSheet ? $expected : [], $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']), $look);
+        }
+    }
+
     public function testThePagesOfOnlineEventsAndTheAdminStayLight(): void
     {
         $browser = $this->browser('everybody');

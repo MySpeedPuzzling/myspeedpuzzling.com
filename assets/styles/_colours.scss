@@ -29,6 +29,7 @@ $dim:               $gray-900 !default;   // the page behind a window, see-throu
 // Words and icons ($text-soft, $primary-ink … say their job already and stay in _variables.scss)
 $ink:               $gray-900 !default;   // names, titles, numbers
 $ink-old:           $gray-800 !default;
+$on-ink:            $white !default;      // a word on a ground in a word's colour ($ink, $success-ink …), which is a light ground in the dark
 $text:              $gray-700 !default;   // sentences
 $quiet:             $gray-600 !default;   // icons, ⋯, marks; never words
 $pale:              $gray-500 !default;   // decoration, switched off; never words

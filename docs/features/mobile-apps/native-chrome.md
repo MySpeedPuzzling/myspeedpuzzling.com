@@ -1430,6 +1430,10 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
   each edge is replaced in every frame by a new one with the colour the page has in that frame. The colour is read from the
   real dim (its colour and `opacity`), so a window needs no line of its own: a new kind of sheet from the bottom
   goes into `SHEET_DIMS`. Dims and windows are laid in the order they lie on the screen: a window over a card dims the card there too.
+- **In the dark look** the script reads what the dims lie on: the ground of `<body>`, and at the lower edge that of what stands there
+  (`.modal-content`, the sheet beside its dim: `SHEETS`). A new kind of sheet needs its line there too, else the strip behind the
+  menu keeps the dimmed page's colour. In the light look both count as white, also on a grey page (Settings): as it was. When the
+  phone turns dark or light with a window open the strips turn with it.
 - **The box:** 14 px high, 8 px of it outside the page, in a popover of its own, shown after the last `<dialog>` or ⋯ list that
   opened, so it lies above everything. An opaque colour, hidden from people by a `mask`. No taps, `aria-hidden`. While the boxes are
   there `.bottom-edge` is hidden the same way: 6 px of it lie inside the page, a white line above the strip as long as the window

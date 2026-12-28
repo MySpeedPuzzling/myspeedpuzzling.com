@@ -23,7 +23,7 @@ globalThis.clearTimeout = (id) => timers.delete(id);
 const wait = () => { [...timers].forEach(([id, callback]) => { timers.delete(id); callback(); }); };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null } = {}) {
+function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, ground = null } = {}) {
     timers.clear();
     const { window } = new JSDOM(`<!doctype html><html class="native-app"><body>${body}</body></html>`, { url: 'https://example.test/en' });
     const { document } = window;
@@ -31,7 +31,8 @@ function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE
     let state = 'visible';
     window.nativePlatform = platform;
     window.CSS = { supports: (feature) => (feature === 'overflow-anchor' ? webkit27 : webkit26) };
-    window.matchMedia = () => ({ matches: true });
+    const looks = new window.EventTarget();
+    window.matchMedia = (query) => (query.includes('color-scheme') ? looks : { matches: true });
     window.requestAnimationFrame = (callback) => frames.push(callback);
     window.cancelAnimationFrame = () => { frames = []; };
     window.console.warn = () => { page.warned = true; };
@@ -44,6 +45,9 @@ function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE
     window.getComputedStyle = (element, pseudo) => (pseudo === '::backdrop' ? { backgroundColor: DIM } : getComputedStyle(element));
     Object.defineProperty(document, 'visibilityState', { get: () => state });
     document.elementsFromPoint = () => [...document.querySelectorAll('.bar')];
+    if (ground !== null) {
+        document.body.style.backgroundColor = ground;
+    }
     if (bar !== null) {
         document.body.insertAdjacentHTML('afterbegin', `<header class="bar" style="position: sticky; background-color: ${bar}"></header>`);
         Object.defineProperty(document.querySelector('.bar'), 'offsetWidth', { value: window.innerWidth });
@@ -60,6 +64,8 @@ function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE
         frame: () => { const due = frames; frames = []; due.forEach((callback) => callback()); },
         run: (count = 12) => { for (let i = 0; i < count; i++) { it.frame(); } },
         moving: () => frames.length > 0,
+        // The phone's look changes; the page's ground with it
+        turn: (color) => { document.body.style.backgroundColor = color; looks.dispatchEvent(new window.Event('change')); },
         see: (visible) => { state = visible ? 'visible' : 'hidden'; it.say('visibilitychange'); },
         dim: (opacity, html = '<div class="modal-backdrop"></div>') => {
             document.body.insertAdjacentHTML('beforeend', html);
@@ -75,7 +81,7 @@ function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE
     return it;
 }
 
-const window_ = (dialog, opacity = 1) => `<div class="modal" style="display: block; opacity: ${opacity}"><div class="modal-dialog ${dialog}"><div class="modal-content"></div></div></div>`;
+const window_ = (dialog, opacity = 1, ground = '', inside = '') => `<div class="modal show" style="display: block; opacity: ${opacity}"><div class="modal-dialog ${dialog}"><div class="modal-content" style="${ground}">${inside}</div></div></div>`;
 const opened = (options) => {
     const it = page(options);
     it.backdrop = it.dim(1);
@@ -148,6 +154,75 @@ const scenarios = {
         [, result.windowOverTheCard] = card.colours();
 
         return result;
+    },
+    // The dark look: every ground is read from the page, none is known to the script
+    dark() {
+        const PAGE = 'rgb(15, 21, 38)';
+        const RAISED = 'background-color: rgb(41, 50, 76)';
+        const HIGHER = 'background-color: rgb(60, 70, 90)';
+        const dim = `background-color: ${DIM}; opacity: 1`;
+        const dark = (body = '', options = {}) => opened({ ground: PAGE, body: body + EDGE, ...options });
+        const sheet = (body) => {
+            const it = page({ ground: PAGE, body: body + EDGE });
+            it.say('msp:overlay-changed');
+            it.run();
+
+            return it.colours();
+        };
+        const question = `<div class="modal show" style="display: block; opacity: 1"><div class="modal-dialog modal-question"><div class="modal-content" style="${HIGHER}; box-shadow: rgba(214, 226, 255, 0.1) 0px 0px 0px 1px, ${DIM} 0px 0px 0px 874px"></div></div></div>`;
+        const facts = {
+            nothing: dark().colours(),
+            bar: dark('', { bar: 'rgb(28, 36, 58)' }).colours(),
+            window: dark(window_('', 1, RAISED)).colours(),
+            comingIn: dark(window_('', .5, RAISED)).colours(),
+            question: dark(window_('modal-question', 1, RAISED)).colours(),
+            questionInside: dark(window_('', 1, RAISED, question)).colours(),
+            windowOverWindow: dark(window_('', 1, RAISED) + window_('', 1, HIGHER)).colours(),
+            seeThrough: dark(window_('', 1, 'background-color: rgba(41, 50, 76, .5)')).colours(),
+            card: sheet(`<div class="players-card-layer is-sheet"><div class="players-card-scrim" style="${dim}"></div><div class="players-card-dialog" style="${RAISED}"></div></div>`),
+            organisersMenu: sheet(`<div class="ev-menu-layer is-sheet"><div class="ev-menu-scrim" style="${dim}"></div><div class="ev-menu-dialog" style="${RAISED}"></div></div>`),
+            scanTray: sheet(`<div class="multiscan-sheet-backdrop" style="${dim}"></div><div class="multiscan-sheet" style="${RAISED}"></div><div class="multiscan-sheet d-none" style="${HIGHER}"></div>`),
+            filters: sheet(`<div class="filter-sheet offcanvas-lg show" style="${RAISED}"></div><div class="offcanvas-backdrop" style="${dim}"></div>`),
+            list: sheet(`<div class="dropdown"><ul class="dropdown-menu action-list" style="${RAISED}"></ul><div class="action-list-shade" style="${dim}"></div></div>`),
+            dialog: sheet(`<dialog class="modal" open style="opacity: 1"><div class="modal-dialog"><div class="modal-content" style="${RAISED}"></div></div></dialog>`),
+            // The light look, as it was: a grey page and a window of any colour count as white
+            greyPage: opened({ ground: 'rgb(242, 242, 247)' }).colours(),
+            lightPageDarkWindow: opened({ body: window_('', 1, RAISED) + EDGE }).colours(),
+        };
+
+        const over = dark('<div class="players-card-layer is-sheet"><div class="players-card-scrim" style="opacity: 0"></div></div>' + window_('', 1, RAISED));
+        facts.windowOverTheCard = over.colours();
+
+        const closing = dark(window_('', 1, RAISED));
+        const seen = new Set();
+        closing.document.querySelector('.modal').remove();
+        for (const opacity of [.75, .5, .25, 0]) {
+            closing.backdrop.style.opacity = opacity;
+            closing.say('transitionrun', closing.backdrop);
+            closing.frame();
+            closing.colours().forEach((colour) => seen.add(colour));
+        }
+        closing.backdrop.remove();
+        closing.say('hidden.bs.modal');
+        closing.run();
+        facts.closed = closing.colours();
+        facts.brightestWhileClosing = Math.max(...[...seen].flatMap((colour) => colour.match(/\d+/g).map(Number)));
+
+        // The phone turns dark, and light again, while a window is open
+        const evening = opened({ ground: 'rgb(255, 255, 255)' });
+        const turned = [evening.colours()];
+        for (const ground of [PAGE, 'rgb(255, 255, 255)']) {
+            evening.turn(ground);
+            evening.run();
+            turned.push(evening.colours());
+        }
+        facts.turned = turned;
+        facts.stillRunning = evening.moving();
+        const quiet = page({ ground: 'rgb(255, 255, 255)' });
+        quiet.turn(PAGE);
+        facts.nothingOpen = [quiet.moving(), quiet.strips().length];
+
+        return facts;
     },
     topLayer() {
         const it = page({ body: `${EDGE}<dialog class="modal" open><div class="modal-dialog"></div></dialog>` });

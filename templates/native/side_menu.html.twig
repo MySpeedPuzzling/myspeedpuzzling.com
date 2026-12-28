@@ -23,10 +23,11 @@
         <meta name="msp-native-auth" content="{{ profile is not null ? 'in' : 'out' }}" data-msp-viewer="{{ profile is not null ? profile.playerId ~ (profile.activeMembership ? ':member' : '') : '' }}">
         <meta name="msp-language" content="{{ native_language() }}">
         <meta name="robots" content="noindex, nofollow">
+        {{ include('_dark_look.html.twig', {part: 'bars'}) }}
         {{ include('_asset_self_heal.html.twig') }}
         <link rel="preload" href="{{ asset('fonts/rubik/rubik-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
         <style>{{ include('online_program/_font_faces.html.twig') }}</style>
-        {{ encore_entry_link_tags('app') }}
+        {{ encore_entry_link_tags('app') }}{{ include('_dark_look.html.twig', {part: 'sheet'}) }}
         {{ encore_entry_script_tags('app') }}
     </head>
     <body class="lang-{{ app.request.locale }} side-menu-page">
@@ -90,6 +91,7 @@
             {# For the support #}
             <p class="side-menu-version" data-testid="side-menu-version">MySpeedPuzzling{% if app_version %} · {{ 'native_chrome.more.app_version'|trans({'%version%': app_version}) }}{% endif %}</p>
         </main>
+        {{ include('native/_appearance.html.twig') }}
         {# The tab labels and the app's own texts follow the language chosen here #}
         {% if native_bridge_component('app-language') %}<div hidden data-controller="native-app-language" data-native-app-language-language-value="{{ native_language() }}"></div>{% endif %}
     </body>

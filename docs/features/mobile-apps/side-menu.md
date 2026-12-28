@@ -25,6 +25,9 @@ page of the menu, its ☰ and the switch. Off for everybody until the apps with 
 page and loads again after signing in, so with the site's layout it would swallow the message meant for the page in front,
 use up an announcement shown once and hold one more live connection. `NativeSideMenuTest` keeps them out.
 
+It turns dark with the site ([dark-mode.md](../dark-mode.md)): the same dark sheet in its head and the same word to the shell about the
+chosen look, both only while the look is open for the person. Its ground is `#f3f5f9`, in the dark `#0b1020` (still to go into the dark sheet).
+
 ## What is in it
 
 More · for a guest the way in · for moderators "Waiting for a moderator" with the number of everything that waits · Events,

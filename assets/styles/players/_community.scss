@@ -36,6 +36,11 @@ $community-card-radius: .75rem;
         flex: 0 0 auto;
         max-width: 100%;
     }
+
+    // The apps' button: with the phone's largest letters a long country ends in dots, it does not leave the page
+    > .filter-pills {
+        min-width: 0;
+    }
 }
 
 // The pill of filters.md with a country in it: a long name ends in dots

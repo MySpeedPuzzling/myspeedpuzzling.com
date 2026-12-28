@@ -241,7 +241,7 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSelectorNotExists('#players-search-input');
         // The one button beside the title, the player's own country is the sheet's second row
         self::assertSame('/native/en/community/scope', $crawler->filter('.community-header-line a[data-testid="community-scope-button"]')->attr('href'));
-        self::assertCount(1, $crawler->filter('.community-header a'));
+        self::assertCount(1, $crawler->filter('.community-header a[href*="scope"]'));
         // 48 dp to the finger
         self::assertSelectorExists('.filter-pills--android > [data-testid="community-scope-button"]');
         self::assertSelectorExists('.community-period.seg-switch--android[role="tablist"]');

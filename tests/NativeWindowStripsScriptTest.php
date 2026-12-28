@@ -79,7 +79,7 @@ final class NativeWindowStripsScriptTest extends TestCase
     }
 
     /**
-     * "End the round" of the control room and the desks. Goes after 28 Feb 2027 (docs/TODO.md)
+     * The pages of online events, "End the round" and the desks. Goes after 28 Feb 2027 (docs/TODO.md)
      */
     public function testWhatStaysAsBeforeKeepsItsDim(): void
     {
@@ -95,7 +95,12 @@ final class NativeWindowStripsScriptTest extends TestCase
             'after results-desk' => false,
             'participants-sheet' => true,
             'after participants-sheet' => false,
+            'ordinary' => [false, 2],
+            'online event' => [true, 0],
+            'ordinary again' => [false, 2],
         ], $facts);
+
+        self::assertStringContainsString("links_as_before ? ' links-as-before'", (string) file_get_contents(__DIR__ . '/../templates/base.html.twig'));
 
         foreach (['online_rounds/control' => 'data-online-control-target="endDialog"', 'official_results/_advance_dialog' => 'data-advance-qualified-target="modal"', 'official_results/results_desk' => 'data-controller="results-desk"', 'participants_sheet/page' => 'data-controller="participants-sheet"'] as $template => $mark) {
             self::assertStringContainsString($mark, (string) file_get_contents(__DIR__ . "/../templates/{$template}.html.twig"), 'The list in assets/native_window_dim.js no longer finds it');

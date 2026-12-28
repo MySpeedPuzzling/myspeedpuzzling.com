@@ -34,6 +34,10 @@ html.native-app {
         --window-dim: #{rgba($black, .5)};
     }
 
+    &.dim-as-before .players-card-scrim {
+        background: rgba(31, 38, 51, .42); // its own (players/_card.scss)
+    }
+
     .modal-backdrop,
     .offcanvas-backdrop {
         top: 2px;

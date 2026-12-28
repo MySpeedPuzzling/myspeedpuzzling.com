@@ -32,8 +32,8 @@ it, the other windows follow). `data-sheet="look"` beside `data-modal-size`, or 
 card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_sheet.scss`.
 
 - **On top** a strip of 28px with the handle (36 × 5px, 10px from the edge, `$quiet`): a real button named "Close", the first
-  stop of VoiceOver and TalkBack. It stays while the content scrolls - alone: a result's head has three lines and would take
-  about 100px of a small phone.
+  stop of VoiceOver and TalkBack. It stays while the content scrolls. Under it a result keeps one line (48px) with the
+  puzzle's name and ⋯, a player's card nothing.
 - **No ×** where there is nothing to send: the handle, a pull, a tap beside it and Android's Back close it. The × is still in the
   page: `$sheets-have-a-cross` in `_sheet.scss` brings it back on all of them.
 - **One tool** at most stands right of the name, 44px (Android 48): the star on the card, ⋯ on the result.

@@ -4,6 +4,7 @@
     Each item is one call of _admin_menu_macros.html.twig, drawn by `admin_menu_mode`:
       - `dropdown` (default) - the web's dropdown, byte for byte the markup it always had;
       - `desk-moderation` / `desk-admin` - the two parts of the computer's top bar (desk_bar/_tools.html.twig);
+      - `lines-moderation` / `lines-admin` - the apps' page "Moderation" (native/moderation.html.twig);
       - `moderation` - the sheet's "Moderation" tiles (the items without a `group`), `admin` - its "Admin" tiles.
     The permission checks are these lines for both; the queue counts are `queue_counts` of the including template (one
     GetAdminQueueCounts statement - admin_queue_counts()). Labels are English, like the admin pages.

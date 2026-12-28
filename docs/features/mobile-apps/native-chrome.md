@@ -330,6 +330,8 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
+
 **Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
 the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
 

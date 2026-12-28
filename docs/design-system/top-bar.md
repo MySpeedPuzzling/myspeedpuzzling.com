@@ -77,6 +77,10 @@ jumped to counts with it, never with a number of its own.
 
 ## A new line
 
-Into **both** lists: `_account_menu_items.html.twig` (phones and apps) and `_me.html.twig`. `DeskBarTest` fails until it is there, or until
+**Help and Take part of More: `src/Value/SiteMenuGroup.php`, once.** The apps' menu under the page has the same lines
+(`docs/features/mobile-apps/side-menu.md`); a line for only one of the two says so there. What a line needs only here (a
+form in a window, `nofollow`) stands in `_words.html.twig` beside the call.
+
+The player's own things go into **both** lists: `_account_menu_items.html.twig` (phones and apps) and `_me.html.twig`. `DeskBarTest` fails until it is there, or until
 `LEFT_OUT` / `ONLY_IN_ME` says why not and where it is reached instead. A moderators' page goes only into `_admin_menu_items.html.twig`.
 A page whose word should be lit: `DeskBarWord`.

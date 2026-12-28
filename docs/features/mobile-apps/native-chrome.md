@@ -2915,7 +2915,8 @@ both.
 
 ## The menu under the card (step 3, 2026-12-28, off by default)
 
-The ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside; the menu's page lies under it.
+The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
+opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
 In a build only with `MSP_SIDE_MENU = YES` (iPhone) / `-Pmsp.sideMenu=true` (Android). Without it the app does not name
 `side-menu` to the site, and the menu stays the sheet of before.
 
@@ -2931,14 +2932,14 @@ and it was let go.
 **A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
 slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.
 
-**The finger** (`SideMenuMotion`, pure and tested; the same numbers on both phones):
+**The finger** (`SideMenuMotion`, pure and tested on both phones; opening and what slides sideways are the iPhone's part):
 
-- A movement counts as sideways when it is 1.4 times flatter than high. A closed card takes only a finger to the right, an open one
-  only to the left.
+- A movement counts as sideways when it is 1.4 times flatter than high. An open card takes only a finger to the left, a closed one
+  (iPhone) only to the right.
 - What slides sideways by itself keeps its finger: a row of pills, a wide table, a slider, a text field, the tab bar.
-- Let go: above 350 points a second the card goes where it was thrown, else to the nearer end.
+- Let go: above 350 points (dp) a second the card goes where it was thrown, else to the nearer end.
 
-**Closing:** a tap on the strip of the page still seen, a finger to the left, VoiceOver's escape, a tapped tab, and anything that
+**Closing:** a tap on the strip of the page still seen, a finger to the left, VoiceOver's escape, Android's Back, a tapped tab, and anything that
 opens from outside (a push, a link, a quick action).
 
 `side-menu` joins the pinned names (`NativeContractTest`) once the website sends the button: that test wants a name on both sides.

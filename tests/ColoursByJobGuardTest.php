@@ -88,6 +88,14 @@ final class ColoursByJobGuardTest extends TestCase
             '.a { background: tint-color($primary, 90%); color: shade-color($primary, 30%); border-color: darken($line, 5%); }',
             '.a { background: ground-tint($primary, 90%); color: word-shade($primary, 30%); border-color: word-darken($line, 5%); }',
         ];
+        yield 'the edge of a filled button goes with its ground' => [
+            '.a { --btn-bg: #{shade-color($danger, 15%)}; --btn-border-color: #{shade-color($danger, 15%)}; } .b { --btn-border-color: #{shade-color($danger, 15%)}; }',
+            '.a { --btn-bg: #{shade-color($danger, 15%)}; --btn-border-color: #{shade-color($danger, 15%)}; } .b { --btn-border-color: #{word-shade($danger, 15%)}; }',
+        ];
+        yield 'the pale edge of a pale card is no button' => [
+            '.a { background: tint-color($success, 85%); border-color: tint-color($success, 85%); }',
+            '.a { background: ground-tint($success, 85%); border-color: ground-tint($success, 85%); }',
+        ];
         yield 'mixed with the ground' => ['.a { background: mix($primary, $white, 9%); }', '.a { background: mix($primary, $card, 9%); }'];
         yield 'a card that fades out' => [
             '.a { background: linear-gradient(rgba($white, 0), $white); }',

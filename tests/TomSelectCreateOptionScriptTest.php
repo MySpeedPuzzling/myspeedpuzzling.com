@@ -87,12 +87,13 @@ final class TomSelectCreateOptionScriptTest extends TestCase
      */
     public function testAddingSeveralAtOnceTakesTheSameBrand(): void
     {
-        $brands = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], ['Trefl', 'D-Toys']);
+        $brands = array_map(static fn (string $name): array => ['value' => 'id of ' . $name, 'text' => $name, 'count' => 1, 'logo' => null, 'eanPrefix' => '', 'loose' => SearchText::withoutPunctuation([$name])], ['Trefl', 'D-Toys', 'Čech']);
         $picker = ['groups' => [], 'brands' => true, 'found' => $brands, 'searchTakes' => 10];
-        [$enter, $left] = $this->answers([[...$picker, 'typed' => 'dtoys', 'keys' => ['Enter']], [...$picker, 'typed' => 'D.Toys', 'leave' => true]]);
+        [$enter, $left, $accent] = $this->answers([[...$picker, 'typed' => 'dtoys', 'keys' => ['Enter']], [...$picker, 'typed' => 'D.Toys', 'leave' => true], [...$picker, 'typed' => 'Cech', 'leave' => true]]);
 
         self::assertSame(['*D-Toys', '+dtoys'], $enter['rows']);
         self::assertSame(['id of D-Toys', 'id of D-Toys'], [$enter['value'], $left['value']]);
+        self::assertSame('Cech', $accent['value'], 'only the punctuation: another accent is another name here');
     }
 
     public function testWithoutAMatchTheCardIsTheOnlyRowAndEnterCreates(): void

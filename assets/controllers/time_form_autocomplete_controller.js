@@ -452,7 +452,7 @@ export default class extends Controller {
             }
 
             const name = this.normalizeBrandName(optionData.name);
-            names.push([value, optionData.name]);
+            names.push([value, name]);
 
             if (name === typed) {
                 exactMatch = value;
@@ -465,7 +465,7 @@ export default class extends Controller {
         }
 
         if (exactMatch === null && searchesWithoutPunctuation(tom.settings.searchField)) {
-            exactMatch = onlySameName(input, names);
+            exactMatch = onlySameName(typed, names);
         }
 
         return exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : null);

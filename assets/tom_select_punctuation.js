@@ -1,4 +1,4 @@
-import { foldSearchText, punctuationVariants } from './search_fold.js';
+import { punctuationVariants } from './search_fold.js';
 
 // A puzzle or a brand is found also with punctuation its name lacks: a typed "mr. bean" finds "Mr Bean", as in the search of the site
 // (PuzzleSearchQuery, docs/features/puzzle-names/README.md "Punctuation key"). The other way round - "spiderman" for
@@ -33,15 +33,11 @@ export function scoreWithoutPunctuation(typed, scoreOf = (text) => this.getScore
 // Whether a picker's `searchField` has the field - a brand picker without it (the organiser forms) works as before
 export const searchesWithoutPunctuation = (searchField) => Array.isArray(searchField) && searchField.some((searched) => searched?.field === 'loose');
 
-const writings = (name) => {
-    const folded = foldSearchText(name);
-
-    return folded === '' ? [] : [folded, ...punctuationVariants(folded)];
-};
+const writings = (name) => [name, ...punctuationVariants(name)].filter((writing) => writing !== '');
 
 /**
  * The only name that is the typed one but for its punctuation ("D.Toys" and "dtoys" for D-Toys): so a brand is not added a
- * second time. With two of them nobody can know which one is meant.
+ * second time. With two of them nobody can know which one is meant. Names as the picker compares them (case, accents or not).
  *
  * @template T
  * @param {string} typed

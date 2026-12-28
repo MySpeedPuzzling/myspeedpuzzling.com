@@ -142,8 +142,8 @@ export default class extends Controller {
 
         const brands = Object.entries(this.tomSelect.options)
             .filter(([, option]) => !option.created && typeof option.text === 'string')
-            .map(([value, option]) => [value, option.text]);
-        const existing = brands.find(([, name]) => normalizeName(name) === wanted)?.[0] ?? onlySameName(input, brands);
+            .map(([value, option]) => [value, normalizeName(option.text)]);
+        const existing = brands.find(([, name]) => name === wanted)?.[0] ?? onlySameName(wanted, brands);
 
         if (existing !== null) {
             this.tomSelect.addItem(existing);

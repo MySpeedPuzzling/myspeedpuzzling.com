@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { giveFocus } from '../give_focus.js';
 
 /**
  * The ⋯ menus of the events page (docs/features/events-page/README.md, "The ⋯ menu"). Sits on the page's menu host
@@ -111,7 +112,7 @@ export default class extends Controller {
         this.layer.hidden = false;
         this.place();
         this.resizeObserver?.observe(this.dialog);
-        this.dialog.focus({ preventScroll: true });
+        giveFocus(this.dialog);
 
         document.addEventListener('click', this.onDocumentClick);
         document.addEventListener('keydown', this.onKeydown);
@@ -147,7 +148,7 @@ export default class extends Controller {
             anchor.setAttribute('aria-expanded', 'false');
 
             if (restoreFocus && anchor.isConnected) {
-                anchor.focus({ preventScroll: true });
+                giveFocus(anchor);
             }
         }
     }
@@ -305,9 +306,9 @@ export default class extends Controller {
         const first = this.focusable().find((element) => element.classList.contains('ev-menu-close') === false);
 
         if (first) {
-            first.focus({ preventScroll: true });
+            giveFocus(first);
         } else {
-            this.dialog.focus({ preventScroll: true });
+            giveFocus(this.dialog);
         }
     }
 

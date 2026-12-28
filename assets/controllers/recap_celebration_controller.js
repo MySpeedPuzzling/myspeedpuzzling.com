@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { giveFocus } from '../give_focus.js';
 
 const STORAGE_KEY = 'msp-recap-celebrated';
 const REMEMBER = 40;                                   // time ids kept - a reload or Back never celebrates again
@@ -82,7 +83,7 @@ export default class extends Controller {
         document.removeEventListener('keydown', this.onKeydown);
 
         if (this.returnFocus && document.contains(this.returnFocus)) {
-            this.returnFocus.focus({ preventScroll: true });
+            giveFocus(this.returnFocus);
         }
     }
 
@@ -96,7 +97,7 @@ export default class extends Controller {
         document.addEventListener('keydown', this.onKeydown);
 
         if (this.hasCloseTarget) {
-            this.closeTarget.focus({ preventScroll: true });
+            giveFocus(this.closeTarget);
         }
     }
 

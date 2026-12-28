@@ -9,7 +9,7 @@
  * (`dialog.question`, _question.scss), the stage's "Leave?" (.online-stage-leave) and the compete page's panels
  * (.compete-…-backdrop).
  */
-const PAGES_AS_BEFORE = 'body.links-as-before, [data-controller~="results-desk"], [data-controller~="participants-sheet"]';
+export const PAGES_AS_BEFORE = 'body.links-as-before, [data-controller~="results-desk"], [data-controller~="participants-sheet"]';
 const WINDOWS_AS_BEFORE = '[data-online-control-target="endDialog"], [data-advance-qualified-target="modal"]';
 
 export const DIM_AS_BEFORE = 'dim-as-before';

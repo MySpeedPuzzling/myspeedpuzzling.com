@@ -114,6 +114,9 @@ installed version.
 - The menu under the page: the ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside.
   Off in every build until Jan has tried it on both phones (`MSP_SIDE_MENU`) *(iOS)* -
   [native-chrome.md](native-chrome.md) "The menu under the card"
+- The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
+  (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
+  version *(both)*
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

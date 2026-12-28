@@ -27,6 +27,7 @@ $window-dim:        .62;
 // Words and icons
 $ink:               #eef1f8;
 $ink-old:           $ink;
+$on-ink:            $page;
 $text:              #cdd4e3;
 $text-soft:         #abb5ca;
 $quiet:             #8f9ab3;
@@ -266,6 +267,28 @@ $ev-round-hover:               rgba($veil, .04);
 // A league: the shade beside a pinned column while weeks lie under it, a ranking's card
 $lg-under:                     rgba($shadow-tone, .5);
 $rk-shadow:                    $shadow-card;
+
+// The organisers' pages
+$mng-danger-soft:              $primary-tint;
+$mng-landed:                   $warning-tint;
+$mng-under:                    $lg-under;
+
+// A league's puzzle plan: twelve grounds, neighbours in the alphabet far apart, the letter light in the same hue
+$lpp-tints: (
+    1: (#48292f, #ffb0a6),
+    2: (#1c3352, #9cc9ff),
+    3: (#1c3b33, #93e0b1),
+    4: (#3f3521, #f2cd7c),
+    5: (#362f5e, #cbb8ff),
+    6: (#153d44, #84dcdf),
+    7: (#48283f, #ffaed3),
+    8: (#353b22, #cdd98a),
+    9: (#4a3126, #ffbe90),
+    10: (#29335c, #b3c0ff),
+    11: (#3b3636, #dccbb8),
+    12: (#173a4e, #94d6f3),
+);
+$lpp-gap:                      $warning-ink;
 
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;

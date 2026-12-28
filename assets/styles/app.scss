@@ -571,6 +571,11 @@ main {
         border-radius: 0;
         border-left: 0;
         border-right: 0;
+
+        &,
+        > .list-group-item {
+            background: $row-ground-on-a-phone;
+        }
     }
 
     // At the screen edge the outer cells need a bit more room than inside the container (and from scrollbars)

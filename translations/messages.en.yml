@@ -197,6 +197,7 @@ round_results:
     section:
         unfinished: "Didn't finish within the time limit"
         over_limit: "Over the time limit"
+        added_beside_organizer: "Added by puzzlers, not in the organiser's results"
     official:
         heading: "Official results"
         source: "The organiser's ranking of the round."

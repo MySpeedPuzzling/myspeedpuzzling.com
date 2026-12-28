@@ -10,7 +10,7 @@
     column-gap: .875rem;
     align-items: center;
     padding: .75rem 0;
-    border-bottom: 1px solid $gray-300;
+    border-bottom: 1px solid $line;
 
     --diff-average: #{$difficulty-average-icon};
 
@@ -98,7 +98,7 @@ $puzzle-rows-compact-narrow: 312px;
     border-radius: 6px;
 
     &:has(a.puzzle-row-name):hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     > .puzzle-row-body:first-child {
@@ -152,7 +152,7 @@ $puzzle-rows-compact-narrow: 312px;
         grid-column: 2;
         gap: .75rem;
         align-items: center;
-        color: $gray-900;
+        color: $ink;
         font-size: .875rem;
         font-variant-numeric: tabular-nums;
         font-weight: 600;
@@ -228,7 +228,7 @@ $puzzle-rows-compact-narrow: 312px;
 .puzzle-row-secret {
     height: 48px;
     border-radius: 6px;
-    background: $gray-200;
+    background: $fill;
     color: $text-soft;
     font-size: 1.125rem;
 }
@@ -240,7 +240,7 @@ $puzzle-rows-compact-narrow: 312px;
     height: 8px;
     overflow: hidden;
     border-radius: 4px;
-    background: $gray-300;
+    background: $track;
 
     > span {
         display: block;
@@ -306,7 +306,7 @@ $puzzle-rows-compact-narrow: 312px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $white;
+    background: $card;
 }
 
 .puzzle-row-disc {
@@ -326,7 +326,7 @@ $puzzle-rows-compact-narrow: 312px;
     padding: 0 .3125rem;
     border-radius: 50rem;
     box-shadow: $shadow-disc;
-    color: $gray-900;
+    color: $ink;
     font-size: .75rem;
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
@@ -414,7 +414,7 @@ $puzzle-rows-compact-narrow: 312px;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    color: $gray-900;
+    color: $ink;
     font-size: 1rem;
     font-weight: $font-weight-medium;
     line-height: 1.25;
@@ -424,7 +424,7 @@ $puzzle-rows-compact-narrow: 312px;
     // A name without a link stands still under a mouse, and one that a script gave the focus after a tap (assets/taken_off.js)
     &:not(span):hover,
     &:focus-visible {
-        color: $gray-900;
+        color: $ink;
         text-decoration: underline;
     }
 }
@@ -450,14 +450,14 @@ $puzzle-rows-compact-narrow: 312px;
         text-decoration: none;
 
         &:hover {
-            color: $gray-900;
+            color: $ink;
             text-decoration: underline;
         }
     }
 }
 
 .puzzle-row-pieces {
-    color: $gray-900;
+    color: $ink;
     font-weight: $font-weight-medium;
 }
 
@@ -468,7 +468,7 @@ $puzzle-rows-compact-narrow: 312px;
     align-items: center;
     gap: .1rem .75rem;
     margin-top: .3rem;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.5;
 
@@ -557,12 +557,12 @@ $puzzle-rows-compact-narrow: 312px;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: $gray-600;
+    color: $quiet;
     font-size: 1rem;
 
     &:hover,
     &[aria-expanded="true"] {
-        color: $gray-900;
+        color: $ink;
     }
 
     &:focus-visible {
@@ -637,7 +637,7 @@ $puzzle-rows-compact-narrow: 312px;
         padding-inline: 1rem;
 
         + li {
-            border-top: 1px solid $gray-300;
+            border-top: 1px solid $line;
         }
     }
 
@@ -663,7 +663,7 @@ $puzzle-rows-compact-narrow: 312px;
         grid-row: 1;
         grid-column: 2;
         padding-left: .75rem;
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         font-variant-numeric: tabular-nums;
         line-height: 1.25;

@@ -68,8 +68,8 @@ $puzzle-card-line: rgba($primary, .28);
 
     &.is-empty {
         border-radius: 6px;
-        background: $gray-200;
-        color: $gray-600;
+        background: $fill;
+        color: $quiet;
         font-size: 28px;
         line-height: 1;
     }
@@ -84,9 +84,9 @@ $puzzle-card-line: rgba($primary, .28);
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-pill;
-    color: $gray-900;
+    color: $ink;
     font-size: 11px;
     line-height: 1;
 }
@@ -117,7 +117,7 @@ $puzzle-card-line: rgba($primary, .28);
     align-items: center;
     gap: .25rem;
     min-height: 1.1875rem;
-    color: $gray-900;
+    color: $ink;
 
     --diff-average: #{$difficulty-average-icon};
 }
@@ -130,8 +130,8 @@ $puzzle-card-line: rgba($primary, .28);
     margin-bottom: .875rem;
     padding: 0 .75rem;
     border-radius: 8px;
-    background: $gray-200;
-    color: $gray-700;
+    background: $fill;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.35;
 
@@ -175,7 +175,7 @@ $puzzle-card-line: rgba($primary, .28);
 }
 
 .puzzle-card-box-title {
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 }
@@ -227,13 +227,13 @@ $puzzle-card-line: rgba($primary, .28);
     }
 
     &:hover {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
 .puzzle-card-box-time {
     flex: none;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.3125rem;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
@@ -258,7 +258,7 @@ $puzzle-card-line: rgba($primary, .28);
     min-height: 2.1875rem;
     padding-block: .25rem;
     border-top: 1px solid $puzzle-card-line;
-    color: $gray-900;
+    color: $ink;
 
     .range-chip {
         font-size: .875rem;
@@ -268,7 +268,7 @@ $puzzle-card-line: rgba($primary, .28);
 
     .puzzle-card-box-state,
     .puzzle-card-box-lock {
-        color: $gray-700;
+        color: $text;
     }
 
     .puzzle-card-box-state .own-icon,
@@ -311,7 +311,7 @@ $puzzle-card-line: rgba($primary, .28);
     margin: 0 0 .875rem;
     padding: .25rem .75rem;
     border-radius: 8px;
-    background: $gray-200;
+    background: $fill;
     text-align: center;
     text-wrap: balance;
 }

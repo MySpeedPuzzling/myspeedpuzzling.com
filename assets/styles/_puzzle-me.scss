@@ -26,7 +26,7 @@
     .fold-line,
     .puzzle-me__line,
     .members-glass {
-        border-top: 1px solid $gray-300;
+        border-top: 1px solid $line;
     }
 
     .fold-line {
@@ -62,7 +62,7 @@
 // Nothing to predict from: their own result, under it the sentence that says so
 .puzzle-me--own-first > #puzzle-estimate {
     order: 0;
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 }
 
 // Without a membership what is free comes first, the look through the glass last
@@ -150,7 +150,7 @@
 
         > #puzzle-estimate {
             grid-area: 1 / 2 / span 2;
-            border-left: 1px solid $gray-300;
+            border-left: 1px solid $line;
         }
     }
 }

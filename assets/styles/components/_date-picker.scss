@@ -45,7 +45,7 @@
   @include border-radius($border-radius);
   line-height: 37px;
   &:hover:not(.flatpickr-disabled):not(.today):not(.selected) {
-    border-color: darken($gray-100, 1%);
+    border-color: word-darken($gray-100, 1%);
     background-color: darken($gray-100, 1%);
   }
   &.today {
@@ -59,13 +59,13 @@
     background-color: $primary !important;
   }
   &.flatpickr-disabled {
-    color: darken($gray-400, 6%) !important;
+    color: word-darken($pale-old, 6%) !important;
   }
   &.nextMonthDay {
-    color: darken($gray-500, 5%);
+    color: word-darken($pale, 5%);
   }
   &.inRange {
-    border-color: darken($gray-100, 1%) !important;
+    border-color: word-darken($gray-100, 1%) !important;
     background-color: darken($gray-100, 1%) !important;
     box-shadow: -5px 0 0 darken($gray-100, 1%), 5px 0 0 darken($gray-100, 1%);
   }
@@ -167,7 +167,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: $gray-600;
+    color: $quiet;
     font-size: .75rem;
     cursor: pointer;
 
@@ -199,7 +199,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: $gray-600;
+  color: $quiet;
   font-size: .75rem;
   cursor: pointer;
 

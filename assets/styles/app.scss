@@ -54,11 +54,11 @@
     h1, h2, h3, h4, h5, h6, dt,
     .h1, .h2, .h3, .h4, .h5, .h6,
     .form-label, .col-form-label, .field-label {
-        color: $gray-800;
+        color: $ink-old;
     }
 
     .table:not(.table-dark) :is(thead, tbody) th {
-        color: $gray-800 !important;
+        color: $ink-old !important;
     }
 }
 
@@ -68,16 +68,16 @@
     }
 
     .badge.bg-secondary {
-        color: $gray-800;
+        color: $ink-old;
     }
 
     .membership-checks li {
-        color: $gray-800;
+        color: $ink-old;
     }
 
     .btn-delete {
-        --#{$prefix}btn-hover-bg: #{tint-color($primary-ink, 92%)};
-        --#{$prefix}btn-active-bg: #{tint-color($primary-ink, 84%)};
+        --#{$prefix}btn-hover-bg: #{ground-tint($primary-ink, 92%)};
+        --#{$prefix}btn-active-bg: #{ground-tint($primary-ink, 84%)};
     }
 }
 
@@ -509,7 +509,7 @@ main {
     }
 
     .table {
-        border: 1px solid $gray-300;
+        border: 1px solid $line;
 
         thead {
             tr {
@@ -578,15 +578,15 @@ main {
 }
 
 .table-active-player {
-    --cz-table-color: #{$gray-900};
+    --cz-table-color: #{$ink};
     --cz-table-bg: #f0ecfb;
     --cz-table-border-color: #d4e2dd;
     --cz-table-striped-bg: #f8ecfb;
-    --cz-table-striped-color: #{$gray-900};
+    --cz-table-striped-color: #{$ink};
     --cz-table-active-bg: #f6e5fc;
-    --cz-table-active-color: #{$gray-900};
+    --cz-table-active-color: #{$ink};
     --cz-table-hover-bg: #f6e5fc;
-    --cz-table-hover-color: #{$gray-900};
+    --cz-table-hover-color: #{$ink};
     color: var(--cz-table-color);
     border-color: var(--cz-table-border-color);
 }
@@ -615,7 +615,7 @@ td.rank {
     }
 
     a {
-        color: $gray-900 !important;
+        color: $ink !important;
         text-decoration: underline;
     }
 }
@@ -734,7 +734,7 @@ td.rank {
 
 .puzzle-name-matched b {
     font-weight: $font-weight-medium;
-    color: $gray-900;
+    color: $ink;
 }
 
 // A flex child that may shrink below its content, so `text-truncate` inside it cuts instead of pushing the row out
@@ -823,7 +823,7 @@ td.rank {
     }
 
     &.bg-secondary {
-        background: $gray-300 !important;
+        background: $track !important;
     }
 
     // Only new finishes of puzzlers the reader follows: a dot, no number (docs/features/notifications.md "The bell's count")
@@ -905,10 +905,10 @@ td.rank {
 .notifications-dropdown {
     width: 26rem;
     overflow: hidden;
-    border: 1px solid rgba($gray-900, .08);
+    border: 1px solid rgba($veil, .08);
     border-radius: .75rem;
     // Lifted off the page: a wide soft shadow plus a tight one for the edge (the theme's dropdown shadow is barely there)
-    box-shadow: 0 1rem 2.5rem -.5rem rgba($gray-900, .22), 0 .125rem .375rem rgba($gray-900, .08) !important;
+    box-shadow: 0 1rem 2.5rem -.5rem rgba($shadow-tone, .22), 0 .125rem .375rem rgba($shadow-tone, .08) !important;
 
     .notifications-dropdown-header .btn-close {
         font-size: .75rem;
@@ -947,12 +947,12 @@ td.rank {
     }
 
     .notifications-dropdown-footer:hover {
-        background: $gray-200;
+        background: $fill;
     }
 }
 
 .dropdown-toggle.navbar-tool::after {
-    color: $gray-700 !important;
+    color: $text !important;
     margin-left: -7px;
 
     @media (min-width: 992px) {
@@ -967,7 +967,7 @@ td.rank {
 // way and sits exactly on the video (inside the 5 px padding), so the aiming band and the read outline line up; the
 // controller decodes only what is on screen (_visibleRect)
 .barcode-scanner-viewfinder {
-    background: $white;
+    background: $card;
     padding: 5px;
     border-radius: 8px;
     min-height: 160px;
@@ -1054,7 +1054,7 @@ td.rank {
 
     padding: 4px 10px;
     border-radius: 999px;
-    background: $white;
+    background: $card;
     box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
     pointer-events: auto;
 
@@ -1113,7 +1113,7 @@ td.rank {
     top: var(--header-height);
     padding: 10px 15px;
     margin: 0 -15px;
-    background: $white;
+    background: $card;
     z-index: 3;
 
     input {
@@ -1190,7 +1190,7 @@ button[data-submit-prevention-target] {
     position: absolute;
     top: 0;
     right: 0;
-    background: $white;
+    background: $card;
     box-shadow: $shadow-disc; // it floats over the chart
 }
 
@@ -1208,14 +1208,14 @@ canvas {
     margin-top: 2.5rem;
     padding-top: 1.5rem;
     border-top: 1px solid $border-color;
-    color: $gray-900;
+    color: $ink;
     font-size: .875rem;
 }
 
 // The links there and in the head's Details: the same lines ("Used at") read the same in both
 .puzzle-section a:not(.puzzle-related-card, .show-all-link, :where(.puzzle-summary-intro a)),
 .puzzle-details-body a {
-    color: $gray-900;
+    color: $ink;
     text-decoration: underline;
     text-decoration-color: rgba($gray-900, .3);
     text-underline-offset: .15em;
@@ -1265,12 +1265,12 @@ canvas {
 
 .puzzle-related-card {
     display: block;
-    color: $gray-900;
+    color: $ink;
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-        color: $gray-900;
+        color: $ink;
 
         .puzzle-related-name {
             text-decoration: underline;
@@ -1289,7 +1289,7 @@ canvas {
     padding: .5rem;
     border: 1px solid $border-color;
     border-radius: .5rem;
-    background: $gray-200;
+    background: $fill;
     transition: border-color .15s;
 }
 
@@ -1581,7 +1581,7 @@ html.native-app .global-search-shown .global-search-overlay {
 
 // The camera refused or not started (barcode_scanner_controller.js _showCameraProblem) - where the picture would be
 .barcode-scanner-problem {
-    background: $white;
+    background: $card;
     padding: 1rem;
     border-radius: 8px;
 }
@@ -1623,7 +1623,7 @@ html.native-app .global-search-shown .global-search-overlay {
     height: 180px;
     margin: 0.5rem auto 0.75rem;
     border-radius: 1rem;
-    background: $gray-200;
+    background: $fill;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1705,7 +1705,7 @@ html.native-app .global-search-shown .global-search-overlay {
     z-index: 20;
     width: 100%;
     margin: 15px 0 0;
-    background: $white;
+    background: $card;
     padding: 15px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
     border-radius: 8px;

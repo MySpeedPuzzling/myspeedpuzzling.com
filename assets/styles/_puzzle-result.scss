@@ -25,11 +25,11 @@
     gap: 3px;
     padding: 2px 8px;
     border-radius: 999px;
-    background: $gray-200;
+    background: $fill;
     font-variant-numeric: tabular-nums;
     font-size: .75rem;
     line-height: 1.4;
-    color: $gray-700;
+    color: $text;
     white-space: nowrap;
 
     .bi {
@@ -132,7 +132,7 @@
     hyphens: auto;
 
     a {
-        color: $gray-900;
+        color: $ink;
         text-decoration: none;
 
         &:hover {
@@ -224,7 +224,7 @@ a.pr-team-link {
     margin: 0 calc(-1 * var(--pr-side));
     padding: var(--pr-top) var(--pr-side) .75rem;
     border-radius: inherit;
-    background: $white;
+    background: $card;
 }
 
 .pr-name-line {
@@ -237,12 +237,12 @@ a.pr-team-link {
     height: 48px;
     margin: -48px calc(-1 * var(--pr-side)) 0;
     padding: 0 calc(var(--pr-corner) + var(--pr-side) + .5rem) 0 var(--pr-side);
-    border-bottom: 1px solid $gray-300;
-    background: $white;
+    border-bottom: 1px solid $line;
+    background: $card;
 
     span {
         overflow: hidden;
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -277,7 +277,7 @@ a.pr-team-link {
 
     @media (hover: hover) {
         &:hover {
-            color: $gray-900;
+            color: $ink;
         }
     }
 }
@@ -327,7 +327,7 @@ a.pr-team-link {
 
 .pr-best-time {
     display: block;
-    color: $gray-900;
+    color: $ink;
     font-size: 2rem;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
@@ -350,7 +350,7 @@ a.pr-team-link {
 
 .pr-place-number {
     display: block;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.0625rem;
     font-weight: $font-weight-medium;
     font-variant-numeric: tabular-nums;
@@ -373,10 +373,10 @@ a.pr-team-link {
         width: 12px;
         height: 12px;
         margin: -6px 0 0 -6px;
-        border: 2px solid $white;
+        border: 2px solid $behind;
         border-radius: 50%;
         background: $primary;
-        box-shadow: 0 1px 3px rgba($gray-900, .35);
+        box-shadow: 0 1px 3px rgba($shadow-tone, .35);
     }
 }
 
@@ -385,7 +385,7 @@ a.pr-team-link {
     flex-wrap: wrap;
     gap: .2rem 1rem;
     margin-top: .5rem;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     line-height: 1.4;
 
@@ -400,7 +400,7 @@ a.pr-team-link {
     }
 
     b {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
         font-variant-numeric: tabular-nums;
     }
@@ -412,8 +412,8 @@ a.pr-team-link {
     gap: .5rem;
     margin: .75rem 0 0;
     padding-top: .75rem;
-    border-top: 1px solid $gray-300;
-    color: $gray-700;
+    border-top: 1px solid $line;
+    color: $text;
     font-size: .9375rem;
     line-height: 1.35;
 
@@ -425,7 +425,7 @@ a.pr-team-link {
     }
 
     b {
-        color: $gray-900;
+        color: $ink;
         font-weight: $font-weight-medium;
     }
 }
@@ -439,7 +439,7 @@ a.pr-team-link {
 
     .pr-figure-label,
     .pr-gaps .bi {
-        color: $gray-700;
+        color: $text;
     }
 
     .pr-scale {
@@ -469,7 +469,7 @@ a.pr-team-link {
 
 .pr-heading {
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: 1.0625rem;
     font-weight: $font-weight-medium;
     line-height: 1.35;
@@ -492,7 +492,7 @@ a.pr-team-link {
 
 .pr-attempt:not(.is-only) {
     padding: .375rem 0;
-    border-top: 1px solid $gray-300;
+    border-top: 1px solid $line;
 }
 
 .pr-attempt-line {
@@ -504,7 +504,7 @@ a.pr-team-link {
 }
 
 .pr-attempt-date {
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     font-variant-numeric: tabular-nums;
 }
@@ -575,7 +575,7 @@ a.pr-team-link {
 }
 
 .pr-attempt-result {
-    color: $gray-900;
+    color: $ink;
     line-height: 1.3;
     text-align: right;
 
@@ -680,7 +680,7 @@ a.pr-team-link {
 .pr-comment {
     min-width: 0;
     margin: 0;
-    color: $gray-900;
+    color: $ink;
     font-size: .9375rem;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -702,7 +702,7 @@ a.pr-team-link {
 .pr-note {
     display: block;
     margin: .375rem 0;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
 }
 
@@ -835,8 +835,8 @@ a.pr-team-link {
         margin: 0;
         padding: 0 1.125rem 0 1rem;
         border: 1px solid $edge;
-        background: $white;
-        color: $gray-900;
+        background: $card;
+        color: $ink;
         font-size: .9375rem;
         font-weight: $font-weight-medium;
 
@@ -889,13 +889,13 @@ a.pr-team-link {
     }
 
     .pr-attempt-date {
-        color: $gray-700;
+        color: $text;
         font-size: .8125rem;
     }
 
     .pr-attempt-pace {
         display: inline;
-        color: $gray-700;
+        color: $text;
     }
 
     .pr-attempt-result {
@@ -915,7 +915,7 @@ a.pr-team-link {
     }
 
     .rc-heading {
-        color: $gray-900;
+        color: $ink;
         font-size: 1.0625rem;
         font-weight: $font-weight-medium;
     }

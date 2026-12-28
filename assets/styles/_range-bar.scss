@@ -3,7 +3,7 @@
 // Greens on the fast side, quiet greys after the box - never red. The site is light only.
 
 $rb-ring: $success-ink; // 6:1 on white
-$rb-ink: $gray-900;
+$rb-ink: $ink;
 $rb-mint-text: $success-ink;
 
 .range-bar {
@@ -42,7 +42,7 @@ $rb-mint-text: $success-ink;
         width: calc(var(--share) * 1%);
         height: var(--track);
         place-items: center;
-        border-right: 2px solid $white;
+        border-right: 2px solid $behind;
         color: #0b3b28;
         font-size: .78125rem;
         font-weight: 500;
@@ -98,7 +98,7 @@ $rb-mint-text: $success-ink;
         height: var(--box);
         border: 2px solid $rb-ring;
         border-radius: 25px;
-        background: $white;
+        background: $card;
         // The white gap, all around the box
         box-shadow: $ring-white;
         color: $rb-ink;
@@ -234,7 +234,7 @@ $rb-mint-text: $success-ink;
     padding: 0 8px;
     border: 1.5px solid $rb-ring;
     border-radius: 99px;
-    background: $white;
+    background: $card;
     color: $rb-ink;
     font-size: .8125rem;
     font-weight: 600;

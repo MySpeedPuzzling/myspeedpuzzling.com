@@ -181,8 +181,8 @@ marked **web too**.
 | R4-16 form attributes | **Web too.** Facebook, Instagram, Twitch and the player code: no capitalising, correction or spell check; name `autocomplete=name`, city `address-level2`; the new e-mail `autocapitalize=none`; puzzle codes (EAN, brand code) no correction or spell check (EANs keep their number pad) |
 | R4-21 library toolbar | Add puzzle + Scan as full-size buttons, the rest (What next, Create collection, My data, Import, Export) behind ⋯ |
 
-Not done here (listed in `docs/TODO.md`): R4-2 (typing right after choosing a brand lands in Brand on a slow answer - every fix touches the add
-form's focus handling, which is shared with the web and the edit form; needs its own careful change), R4-18 (World
+Not done here (listed in `docs/TODO.md`): R4-2 (typing right after choosing a brand landed in Brand on a slow answer - done
+2026-12-28, `docs/design-system/decisions/controls-and-forms.md` "The cursor after a brand"), R4-18 (World
 twice on Community - the guest HTML is shared-cached and the guess runs in JS), R4-23 (the guest puzzle detail's
 moderation badge), the camera "why" line before the first OS prompt (R4-10).
 

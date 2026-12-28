@@ -489,6 +489,12 @@
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
     background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
 }
+// The puzzles are still on their way and Enter waits for them (`_holdEnter()` of the add form): the card can be tapped, but it
+// is not the row Enter takes
+.ts-enter-waits .ts-dropdown .create.create--new.active {
+    border-style: dashed;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
+}
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;
     display: inline-flex;

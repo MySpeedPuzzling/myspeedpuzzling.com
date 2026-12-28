@@ -1785,6 +1785,8 @@ edit_profile:
     social:
         connect: "Connect %provider%"
         disconnect: "Disconnect"
+        disconnect_question: "Disconnect %provider%? You can't sign in with it until you connect it again."
+        disconnect_question_app: "Disconnect %provider%? You can't sign in with it any more. You can connect it again only on the website."
         disconnected: "%provider% disconnected."
         cannot_unlink_last: "This is currently the only way to sign in to your account. Add a password first, then disconnect it."
         set_password_button: "Add a password"
@@ -6434,6 +6436,9 @@ competition:
         add_me_as: "Add me as %name%"
         change: "Change"
         leave: "Leave"
+        leave_question: "Leave this event? You can join again later."
+        leave_question_listed: "Your listing for a partner closes too."
+        not_there_question: "Were you not there? The event leaves your profile. You can add it again with “I was there”."
         im_going: "I'm going!"
 
 guest_registration:
@@ -8981,6 +8986,7 @@ pairs_and_teams:
     flash:
         renamed: "Saved."
         deleted: "Deleted."
+        put_back: "It is back."
         prepared: "Saved. It is now one tap away when you add a time."
         nobody_picked: "Pick at least one person you puzzle with."
         archived: "Archived. It no longer shows among your shortcuts."
@@ -14662,6 +14668,7 @@ partner_finder:
         flash_found: "Congratulations! Your listing is closed."
         flash_counted_down: "Great - one less to find. Your listing stays open."
         flash_removed: "Your listing is removed."
+        flash_open_again: "Your listing is open again."
         flash_expired: "The page was open too long - please try again."
 
     # Part B: card.*, events_tag.*
@@ -14856,6 +14863,8 @@ borrow_request:
         answered: "Thanks - your answers were sent."
         answered_chat: "Thanks - your answers were sent. Agree on the hand-over here."
         withdrawn: "Request withdrawn."
+        open_again: "Your request is open again."
+        answered_meanwhile: "There is an answer now. Please look at it before you withdraw your request."
     status:
         waiting: "Waiting"
         yes: "Yes"
@@ -14884,6 +14893,7 @@ borrow_request:
         owner_hint: "A yes opens a chat with %name% so you can agree on the hand-over. Once the puzzle changes hands, record it with \"Lend to %name%\"."
         withdraw_one: "Withdraw"
         withdraw_all: "Withdraw request"
+        withdraw_question: "Withdraw your request? %name% has already said yes. You would have to ask again."
         asker_hint: "When %name% says yes, a chat opens so you can agree on the hand-over. Once you have the puzzle, record it with \"I've got it\"."
     answer:
         yes: "Yes, you can borrow it"
@@ -14974,6 +14984,8 @@ listing_request:
         answered_chat: "Thanks - your answers were sent. Agree on payment and delivery here."
         reserved_for_somebody_else: "{1}1 puzzle is reserved for somebody else - remove that reservation first to say yes.|[0,Inf[%count% puzzles are reserved for somebody else - remove those reservations first to say yes."
         withdrawn: "Request withdrawn."
+        open_again: "Your request is open again."
+        answered_meanwhile: "There is an answer now. Please look at it before you withdraw your request."
     status:
         waiting: "Waiting"
         yes: "Yes - reserved"
@@ -15007,6 +15019,7 @@ listing_request:
         mark_sold_confirm_button: "Mark as sold"
         withdraw_one: "Withdraw"
         withdraw_all: "Withdraw request"
+        withdraw_question: "Withdraw your request? %name% has already said yes. What is reserved for you becomes free again."
         offers_seller: "%name% offers in exchange"
         offers_buyer: "You offered in exchange"
         offer_gone: "no longer on the list"
@@ -19339,6 +19352,7 @@ participant_linking:
         review: "Review"
         open_event: "Open the event"
         not_me: "Not me"
+        not_me_question: "Is “%name%” somebody else? The name leaves your profile at %event%, and the organiser's list will not link it to you again."
         not_me_help: "Unlink this name from your profile - the organiser's list will not link it to you again"
     join:
         organiser_confirms: "The organiser confirms who is who at this event."
@@ -19937,6 +19951,7 @@ native_app:
             this_phone: "This phone"
             last_registered: "Last registered %date%"
             remove: "Remove"
+            remove_question: "Remove this phone? It gets no notifications until you open the app on it again."
             removed: "The phone was removed and gets no more notifications."
         ask:
             allow: "Allow notifications"

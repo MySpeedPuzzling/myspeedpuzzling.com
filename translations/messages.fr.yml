@@ -1338,6 +1338,8 @@ competition_referees:
   "social":
     "connect": "Associer %provider%"
     "disconnect": "Dissocier"
+    "disconnect_question": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec tant que vous ne l'aurez pas associé à nouveau."
+    "disconnect_question_app": "Dissocier %provider% ? Vous ne pourrez plus vous connecter avec. Vous ne pourrez l'associer à nouveau que sur le site web."
     "disconnected": "%provider% dissocié."
     "cannot_unlink_last": "C'est actuellement le seul moyen de vous connecter à votre compte. Ajoutez d'abord un mot de passe, puis dissociez-le."
     "set_password_button": "Ajouter un mot de passe"
@@ -5950,6 +5952,9 @@ competition:
     "add_me_as": "M'ajouter en tant que %name%"
     "change": "Changer"
     "leave": "Quitter"
+    "leave_question": "Quitter l'événement ? Vous pourrez vous réinscrire plus tard."
+    "leave_question_listed": "Votre annonce de recherche de partenaire est fermée aussi."
+    "not_there_question": "Vous n'y étiez pas ? L'événement disparaît de votre profil. Vous pouvez l'ajouter à nouveau avec « J'y étais »."
     "im_going": "J'y vais !"
 guest_registration:
     settings:
@@ -8549,6 +8554,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Enregistré."
     "deleted": "Supprimé."
+    "put_back": "C'est de retour."
     "prepared": "Enregistré. Il est maintenant à portée de main lorsque vous ajoutez un temps."
     "nobody_picked": "Choisissez au moins une personne avec qui vous faites des puzzles."
     "archived": "Archivé. Il n'apparaît plus parmi vos raccourcis."
@@ -14415,6 +14421,7 @@ partner_finder:
         flash_found: "Félicitations ! Votre annonce est fermée."
         flash_counted_down: "Super, une personne de moins à trouver. Votre annonce reste en ligne."
         flash_removed: "Votre annonce est retirée."
+        flash_open_again: "Votre annonce est de nouveau ouverte."
         flash_expired: "La page est restée ouverte trop longtemps, veuillez réessayer."
 
     # Part B: card.*, events_tag.*
@@ -14609,6 +14616,8 @@ borrow_request:
         answered: "Merci, vos réponses ont été envoyées."
         answered_chat: "Merci, vos réponses ont été envoyées. Convenez ici de l'échange."
         withdrawn: "Demande retirée."
+        open_again: "Votre demande est de nouveau ouverte."
+        answered_meanwhile: "Une réponse est arrivée entre-temps. Regardez-la avant de retirer votre demande."
     status:
         waiting: "En attente"
         yes: "Oui"
@@ -14637,6 +14646,7 @@ borrow_request:
         owner_hint: "Un oui ouvre un chat avec %name% pour convenir de l'échange. Une fois le puzzle remis, enregistrez-le avec « Prêter à %name% »."
         withdraw_one: "Retirer"
         withdraw_all: "Retirer la demande"
+        withdraw_question: "Retirer votre demande ? %name% a déjà dit oui. Il faudrait redemander."
         asker_hint: "Quand %name% dira oui, un chat s'ouvrira pour convenir de l'échange. Une fois le puzzle en main, enregistrez-le avec « Je l'ai »."
     answer:
         yes: "Oui, vous pouvez l'emprunter"
@@ -14727,6 +14737,8 @@ listing_request:
         answered_chat: "Merci, vos réponses ont été envoyées. Mettez-vous d’accord ici sur le paiement et la livraison."
         reserved_for_somebody_else: "{1}1 puzzle est réservé pour quelqu’un d’autre : retirez d’abord cette réservation pour dire oui.|[0,Inf[%count% puzzles sont réservés pour quelqu’un d’autre : retirez d’abord ces réservations pour dire oui."
         withdrawn: "Demande retirée."
+        open_again: "Votre demande est de nouveau ouverte."
+        answered_meanwhile: "Une réponse est arrivée entre-temps. Regardez-la avant de retirer votre demande."
     status:
         waiting: "En attente"
         yes: "Oui, réservé"
@@ -14760,6 +14772,7 @@ listing_request:
         mark_sold_confirm_button: "Marquer comme vendu"
         withdraw_one: "Retirer"
         withdraw_all: "Retirer la demande"
+        withdraw_question: "Retirer votre demande ? %name% a déjà dit oui. Ce qui vous est réservé redevient libre."
         offers_seller: "%name% propose en échange"
         offers_buyer: "Vous avez proposé en échange"
         offer_gone: "n’est plus sur la liste"
@@ -19084,6 +19097,7 @@ participant_linking:
         review: "Vérifier"
         open_event: "Ouvrir l'événement"
         not_me: "Ce n'est pas moi"
+        not_me_question: "« %name% » est quelqu'un d'autre ? Ce nom est délié de votre profil pour %event%, et la liste de l'organisateur ne vous y reliera plus."
         not_me_help: "Délier ce nom de votre profil – la liste de l'organisateur ne vous y reliera plus"
     join:
         organiser_confirms: "À cet événement, l'organisateur confirme qui est qui."
@@ -19681,6 +19695,7 @@ native_app:
             this_phone: "Ce téléphone"
             last_registered: "Dernier enregistrement le %date%"
             remove: "Retirer"
+            remove_question: "Retirer ce téléphone ? Il ne recevra plus de notifications tant que vous n'y rouvrez pas l'application."
             removed: "Le téléphone a été retiré et ne recevra plus de notifications."
         ask:
             allow: "Autoriser les notifications"

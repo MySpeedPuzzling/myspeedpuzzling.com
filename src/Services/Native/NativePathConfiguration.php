@@ -41,7 +41,7 @@ final readonly class NativePathConfiguration
 
     /**
      * Terms and privacy as pages of their own: a modal too, so from another modal they open on its stack instead of
-     * closing it. The sign-up does not come here, it opens them in the page's window (_legal_window.html.twig): the
+     * closing it. The iPhone app's sign-up opens them in the page's window instead (_legal_window.html.twig): the
      * modal's screens share one web view, so on the way back the half-filled form was a new, empty one.
      */
     public const array MODAL_READING_ROUTES = [

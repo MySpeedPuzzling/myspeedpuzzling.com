@@ -4,6 +4,11 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Terms over the sign-up in the Android app (`docs/features/mobile-apps/polish.md` "A pull on a window over the app's own sheet", 2026-12-28)
+
+- [ ] Open them in the window on Android too (`_registration_terms.html.twig`), only for an app whose user agent says that its
+      sheet lets a window scroll and close by Back (planned for 1.4.0). Older apps keep the text as a screen of its own.
+
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before

@@ -529,9 +529,10 @@ list also `results:read`. No new scope, so no app has to ask its users again.
   reads the body's keys: one that folds (lowercase, letters and digits) to something starting with `hid` and is not
   exactly `hidden_until` / `hiddenUntil` / `hidden_until_round_id` / `hiddenUntilRoundId` = 422 naming it, nothing
   saved (`Hidden_Until` too - it folds the same but the serializer is case-sensitive).
-- **No `finished_at` = the day it was saved** (review of #768): a public result without a day is dated by its
-  `tracked_at`, which for a hidden one would be the release day; a hidden create gets today in the owner's zone (else
-  UTC), stored at midnight UTC like `ApiFinishDay`, so the payload, the 201 and the released result agree.
+- **No `finished_at` = the day it was saved** (review of #768): a hidden create gets today in the owner's zone (else UTC),
+  stored at midnight UTC like `ApiFinishDay`, so the payload, the 201 and the released result agree. Since 2026-12-28 a
+  public one does too, except a result of an event; a hidden result of an event gets the day all the same, because without
+  one it would be dated by its release.
 - **The zone kept with a set time** (`hidden_result.timezone`, shown by the badge and the Change time page): the owner's
   own `player.timezone`, else `UTC` - an offset is no zone.
 - **Without the fields nothing changed**: the add message is built as before (now in a variable), dispatched as before,

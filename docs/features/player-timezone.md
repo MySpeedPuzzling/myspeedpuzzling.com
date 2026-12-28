@@ -120,6 +120,8 @@ Any fault in the script leaves the server's day. Nothing is written to the profi
   that reached it as running.
 - Days saved before stay as they are.
 - The stopwatch saves through the same form.
+- **Another program (API v1)** that sends no day gets today in the stored zone too (`SolveDate::dayOf()`, no zone: UTC - there is
+  no device to ask), and the answer names it. A result with an event stays without a day: it may be of long ago.
 
 Tests: `DatePickerScriptTest` (calendar and touch, five zones, clock change, wrong clock, a fault), `SolveDateTest`,
 `PuzzleAddControllerTest`, `ActivityCalendarStreakCalculatorTest`.

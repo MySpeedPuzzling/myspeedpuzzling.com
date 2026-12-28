@@ -355,7 +355,7 @@ free_trial_started:
         <p>Bis zum <b>%trialEndsAt%</b> ist alles für dich freigeschaltet, was Mitglieder haben. Keine Karte, nichts zu kündigen - er endet von selbst.</p>
         <p>Wo du zuerst hinschauen solltest:</p>
         <ul>
-            <li><a href="%profileUrl%">Einblicke in deinem Profil</a> - deine Leistungsstufe, Puzzle-Schwierigkeit und Zeitprognosen</li>
+            <li><a href="%profileUrl%">Einblicke in deinem Profil</a> - deine Skill-Stufe, Puzzle-Schwierigkeit und Zeitprognosen</li>
             <li><a href="%statisticsUrl%">Detaillierte Statistiken und Diagramme</a> - wie sich deine Zeiten entwickeln</li>
             <li><a href="%pickerUrl%">Was puzzle ich als Nächstes?</a> - mit Filtern für Mitglieder</li>
             <li><a href="%collectionsUrl%">Eigene Sammlungen</a> - mit deinen Zeiten und Prognosen</li>

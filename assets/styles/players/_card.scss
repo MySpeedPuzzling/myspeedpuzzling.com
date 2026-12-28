@@ -141,6 +141,11 @@ $card-large-letters-buttons: 17.9rem;
         min-height: 25rem;
     }
 
+    // A guest has no line "puzzles you've both solved", and few players sell something: a card without a line
+    .native-app .is-sheet &.is-guest {
+        min-height: 22.25rem;
+    }
+
     // The MSP Rating card with its chart
     .native-app .is-sheet .is-rating & {
         min-height: 30rem;

@@ -338,6 +338,8 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
     box-shadow: $shadow-sheet !important; // a window, not a white card
     animation: multiscan-sheet-up 0.2s ease-out;
 
+    @include app-sheet-height(.88);
+
     .multiscan-sheet-body {
         overflow-y: auto;
     }

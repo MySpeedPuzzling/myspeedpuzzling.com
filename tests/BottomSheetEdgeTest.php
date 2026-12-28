@@ -116,6 +116,49 @@ final class BottomSheetEdgeTest extends TestCase
         ])), 'A window with `data-modal-sheet` covers the whole phone, however little is in it');
     }
 
+    /**
+     * In the iPhone app `vh` counts the part behind the glass bars too: a sheet of `88vh` stood with its × under the top bar.
+     * The mixin `app-sheet-height` (_window.scss) or a `dvh` line right after it says what is really to be seen
+     */
+    public function testNoSheetIsMeasuredByTheScreenBehindTheBars(): void
+    {
+        $lists = [
+            '_action-list.scss' => ['75vh'], // a list beside its button, on a wide screen
+            '_events-organizer.scss' => ['calc(100vh - 24px)'], // the same
+            'players/_card.scss' => ['calc(100vh - 24px)'], // the same
+            '_filters.scss' => ['min(34rem, var(--filter-panel-room, 70vh))'], // the same, its script says the room
+            '_multiscan.scss' => ['45vh', '40vh'], // a picker's list inside the sheet, which scrolls
+        ];
+        $wrong = [];
+        $checked = [];
+
+        foreach (new Finder()->files()->in(self::ROOT . '/assets/styles')->name('*.scss')->contains('@include sheet-behind-the-menu(')->sortByName() as $file) {
+            $name = $file->getRelativePathname();
+            $checked[] = $name;
+            preg_match_all('/max-height: ([^;\n]*\dvh[^;\n]*);[^\n]*\n([^\n]*)/', $file->getContents(), $heights, PREG_SET_ORDER);
+
+            $sheets = [];
+
+            foreach ($heights as [, $height, $next]) {
+                if (preg_match('/max-height: [^;]*\ddvh/', $next) !== 1 && !in_array($height, $lists[$name] ?? [], true)) {
+                    $sheets[] = $height;
+                }
+            }
+
+            // The player card's own is in _sheet.scss, with everything else the apps change on it
+            $styles = $name === 'players/_card.scss' ? (string) file_get_contents(self::ROOT . '/assets/styles/_sheet.scss') : $file->getContents();
+
+            // One for every sheet in the file
+            if (count($sheets) > substr_count($styles, '@include app-sheet-height(')) {
+                $wrong[] = $name . ': ' . implode(', ', $sheets);
+            }
+        }
+
+        self::assertContains('_multiscan.scss', $checked);
+        self::assertContains('players/_card.scss', $checked);
+        self::assertSame([], $wrong, 'A sheet from the bottom as high as a share of the whole screen: `@include app-sheet-height(.88)` beside it, or its top is under the iPhone app\'s bar');
+    }
+
     /** What WebKit needs to take the colour of the edge (docs/features/mobile-apps/native-chrome.md "Glass tab bar") */
     public function testTheEdgeStaysABoxWebKitTakesTheColourFrom(): void
     {

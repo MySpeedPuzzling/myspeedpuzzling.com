@@ -4,6 +4,7 @@ import { getComponent } from '@symfony/ux-live-component';
 import { plainNumber } from '../plain_number.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
 import { chartColour, onLookTurned, setChartDefaults } from '../chart_colours.js';
+import { useLettersOfThePage } from '../chart_letters.js';
 import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
 /*
@@ -40,8 +41,10 @@ export default class extends Controller {
             }
 
             this.Chart = Chart;
-            // Built without ux-chartjs, so no chartjs:init: its own colours, and a touch outside closes its tooltip too
+            // Built without ux-chartjs, so no chartjs:init: its own colours, the page's letters, and a
+            // touch outside closes its tooltip too
             setChartDefaults(Chart);
+            useLettersOfThePage(Chart);
             installChartTooltipDismiss(document, Chart);
             this.render();
             this.stopListening = onLookTurned(() => {

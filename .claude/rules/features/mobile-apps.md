@@ -209,9 +209,8 @@ progress: `STATUS.md` there.
   profile / Hub-Puzzles-Players items; no header on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no footer.
   Web output must stay unchanged - every change behind `is_native_app()` / `is_web()`, server-side (never the JS
   `html.native-app` class, it flashes).
-- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
-  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
-  decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
+- **Top bar**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title; scrolled away: `page-name`),
+  the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen, Search, Messages, Notifications / Sign in, ☰ = the menu sheet
   `native_menu` (native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`; Android `nav-drawer`: ☰ left, drawer - "Navigation drawer") - **about the site only** since 2026-12-05: the
   player's own things are on the Me tab's **"You" page** (`native_you`, "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,

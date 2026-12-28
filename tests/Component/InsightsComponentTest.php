@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Component;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Component\Insights;
 use SpeedPuzzling\Web\Tests\ClonesSolvingTimes;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -228,6 +230,59 @@ final class InsightsComponentTest extends WebTestCase
         $insights = $component->component();
         self::assertNull($insights->period);
         self::assertCount(0, $crawler->filter('.filter-row-dates'));
+    }
+
+    /**
+     * Repeats that take longer than the first attempt: the chart goes on above "1st" and the sentence stays kind - no
+     * minus, no "0% faster"
+     *
+     * @param list<float> $ratios from the 1st, 2nd and 3rd attempt to the next one
+     * @param non-empty-string $sentence
+     */
+    #[DataProvider('provideRepeats')]
+    public function testTheLearningCurveOfEveryKindOfRepeats(array $ratios, string $sentence, int $axisBegins, string $secondTooltip): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 20);
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM player_improvement_ratio WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+
+        foreach ($ratios as $index => $ratio) {
+            $connection->executeStatement(
+                'INSERT INTO player_improvement_ratio (id, player_id, from_attempt, median_ratio, sample_size, computed_at) VALUES (gen_uuid_v7(), :id, :attempt, :ratio, 10, ' . TestClock::SQL_NOW . ')',
+                ['id' => PlayerFixture::PLAYER_WITH_STRIPE, 'attempt' => $index + 1, 'ratio' => $ratio],
+            );
+        }
+
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
+        $component->setRouteLocale('en');
+        $section = $component->render()->crawler()->filter('#insights-learning');
+
+        self::assertStringStartsWith($sentence, $section->filter('.ins-take')->text());
+        self::assertDoesNotMatchRegularExpression('/[-−]\d|\b0% faster/', $section->filter('.ins-take')->text());
+
+        /** @var array{options: array{scales: array{x: array{title?: array{text: string}}, y: array{min: int}}, plugins: array{comparisonChart: array{tooltips: list<list<array{lines: list<string>}>>, ticks: array{y: list<array{int, string}>}}}}} $chart */
+        $chart = json_decode((string) $section->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($axisBegins, $chart['options']['scales']['y']['min']);
+        self::assertSame($axisBegins === 0 ? null : '↑ longer · ↓ faster', $chart['options']['scales']['x']['title']['text'] ?? null);
+        $settings = $chart['options']['plugins']['comparisonChart'];
+        self::assertSame($secondTooltip, $settings['tooltips'][0][1]['lines'][0]);
+        self::assertContains([0, '1st'], $settings['ticks']['y']);
+        self::assertSame($axisBegins === 0 ? '1st' : '+' . -$axisBegins . '%', $settings['ticks']['y'][0][1]);
+    }
+
+    /**
+     * @return iterable<string, array{list<float>, non-empty-string, int, string}>
+     */
+    public static function provideRepeats(): iterable
+    {
+        $joy = 'And a repeat is also for the joy of it.';
+
+        yield 'faster each time' => [[0.9, 0.95, 1.0], 'Your second attempt is 10% faster than the first', 0, '10% faster than the first attempt'];
+        yield 'longer each time' => [[1.07, 1.0, 1.0], 'Your first attempts are hard to beat, even for you. ' . $joy, -10, '7% longer than the first attempt'];
+        yield 'a hair longer reads as fast' => [[1.003, 1.0, 1.0], 'Your second attempt is as fast as the first. ' . $joy, -5, 'As fast as the first attempt'];
+        yield 'longer, then faster' => [[1.03, 0.9, 1.0], 'Your first attempts are hard to beat, even for you. But by the fourth you are 7% faster.', -5, '3% longer than the first attempt'];
     }
 
     private function client(string $player): KernelBrowser

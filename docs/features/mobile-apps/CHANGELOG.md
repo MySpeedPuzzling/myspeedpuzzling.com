@@ -12,11 +12,10 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
-- **1.4.0 (being made; Jan, 2026-12-27):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
+- **1.4.0 (being made; out on 28 or 29 December, still with the Santa hat - Jan, 2026-12-28):** a dark theme in both apps ([dark-mode.md](dark-mode.md)), together with the menu the
   page slides aside for. The site turns dark only in an app that says it can (a
   bridge component), older versions stay light. The pages of online events stay light until after 28 Feb 2027, with light bars
-  and no dark flash; compete and Stage are walked in a test build before the review. The camera and microphone texts below
-  must be in the App Store by about 14 Feb, the Canadian event's tests are on 24 Feb
+  and no dark flash; compete and Stage are walked in a test build before the review
 - **The version after 1.4.0 (1.4.1, or the next free number - Jan, 2026-12-28: no smaller version before 1.4.0):** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), App Store keywords checked ("puzzle tracker" first); the lists behind ⋯ as each
   phone shows them, Apple's menu and Google's sheet (both; the page sends the lines and hears which one was tapped,
@@ -35,10 +34,16 @@ request moves its item from here to the version's lines below when it merges; a 
 1.3.1 was a version for testers only (iPhone build 1755, Android 2012, both from `2b6572d257`, 2026-12-27): everything below
 that merged up to that day was in it. The stores go from 1.3.0 to this one (Jan, 2026-12-27).
 
-New for players: the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
+New for players: the page's name in the top bar, a number on the iPhone's icon, the referral program, the iPhone's tab bar in coral with more glass, and a fuller "Puzzlers I follow"
 widget on Android. The lines about the bundled path configuration are copies of the server's, which already reaches every
 installed version.
 
+- The page's name in the top bar once its heading has gone under the bar, on every page that has a visible heading; the first
+  page of a tab keeps the logo. It replaces "no title in the bar" of 2 December *(iOS)* - [native-chrome.md](native-chrome.md)
+  "The page's name in the bar"
+- A number on the app's icon: unread messages and news about you, the two counts of the top bar. It changes with every push
+  message and whenever the app hears new counts, and goes when you log out *(iOS)* -
+  [push-notifications.md](push-notifications.md) "The number on the iPhone's icon"
 - The referral program in the apps: "Know someone who sent you here?" on the paywall, the Referral Program page and its menu
   item, the supporters on the own profile. The pages come from the server and appear from the test version 1.3.1 on
   (`PlatformDetector::REFERRAL_PROGRAM_APP_VERSION`); the Notes for
@@ -77,6 +82,9 @@ installed version.
 - Opened again after Android had ended it in the background, the app loads the page in front first and the other tabs one by one after
   it, not all five at once *(Android)* - [native-chrome.md](native-chrome.md) "Tab preload"
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
+- The dark look of the app itself: both bars, sheets, the start picture, the loading logo and the error screen follow the page in
+  front (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(iOS)* -
+  [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - The dark look of the app itself: both bars, sheets, dialogs, the start picture and the loading logo follow the page in front
   (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(Android)* -
   [dark-mode.md](dark-mode.md) "As built on Android"

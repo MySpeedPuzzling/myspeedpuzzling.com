@@ -13820,6 +13820,10 @@ insights:
         takeaway:
             second: "Tvůj druhý pokus je <b>o %percent% % rychlejší</b> než první (všichni puzzleři: %community% %)."
             fourth: "Čtvrtý je <b>o %percent% % rychlejší</b>."
+            first_hard_to_beat: "Tvoje první pokusy se těžko překonávají, dokonce i tobě."
+            but_fourth: "Ale čtvrtý už je <b>o %percent% % rychlejší</b>."
+            as_fast: "Tvůj druhý pokus je stejně rychlý jako první."
+            joy: "A opakování je taky pro radost."
             selection: "{1}V tomto výběru je 1 puzzle složené víckrát.|[2,4]V tomto výběru jsou %count% puzzle složená víckrát.|[0,Inf[V tomto výběru je %count% puzzlí složených víckrát."
         chart_label: "Tvůj čas v každém pokusu proti prvnímu, ty a všichni puzzleři"
         legend:
@@ -13932,6 +13936,9 @@ insights:
             first: "První pokus"
             first_short: "1."
             faster: "O %percent% % rychleji než první pokus"
+            same: "Stejně rychle jako první pokus"
+            longer: "O %percent% % déle než první pokus"
+            axis: "↑ déle · ↓ rychleji"
     rating:
         ask: "Kde můžu získat body ratingu?"
         question: "Kde můžu získat body MSP Ratingu?"

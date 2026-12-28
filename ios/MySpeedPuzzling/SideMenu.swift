@@ -275,6 +275,7 @@ final class SideMenu: NSObject {
             place(progress)
             root.view.endEditing(true)
             page.loadIfNeeded()
+            page.tellOpened()
         }
         root.setAside(aside)
     }

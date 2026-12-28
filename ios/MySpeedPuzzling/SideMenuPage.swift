@@ -105,6 +105,11 @@ final class SideMenuPage: NSObject {
         screen.didMove(toParent: container)
     }
 
+    /// The page stays loaded and visible to itself: what can have changed since (the chosen look's word) it reads again now
+    func tellOpened() {
+        webView?.evaluateJavaScript("document.dispatchEvent(new Event('msp:menu-opened'))")
+    }
+
     func scrollToTop() {
         guard let scrollView = webView?.scrollView else { return }
         scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: false)
@@ -160,7 +165,8 @@ extension SideMenuPage: WKUIControllerDelegate {
 }
 
 /// The screen of the menu's page: Hotwire's, on the menu's ground
-final class SideMenuViewController: HotwireWebViewController {
+final class SideMenuViewController: HotwireWebViewController, HasPageLook {
+    private(set) lazy var pageLook = PageLook(self)
     var onRender: () -> Void = {}
 
     override func viewDidLoad() {
@@ -177,8 +183,14 @@ final class SideMenuViewController: HotwireWebViewController {
         webView.scrollView.backgroundColor = Palette.menuGround
     }
 
+    override func showVisitableActivityIndicator() {
+        super.showVisitableActivityIndicator()
+        pageLook.loadStarted()
+    }
+
     override func visitableDidRender() {
         super.visitableDidRender()
+        pageLook.rendered()
         onRender()
     }
 }

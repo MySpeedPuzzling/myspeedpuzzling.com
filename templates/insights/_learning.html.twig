@@ -17,11 +17,18 @@
         {% set community_second = learning.community|filter(point => point.attempt == 2)|first %}
         <p class="ins-take">
             {%- if second and second.factor is not null -%}
-                {{ 'insights.learning.takeaway.second'|trans({
-                    '%percent%': ((1 - second.factor) * 100)|round,
-                    '%community%': community_second and community_second.factor is not null ? ((1 - community_second.factor) * 100)|round : '–',
-                })|raw }}
-                {%- if fourth and fourth.factor is not null %} {{ 'insights.learning.takeaway.fourth'|trans({'%percent%': ((1 - fourth.factor) * 100)|round})|raw }}{% endif -%}
+                {% set fourth_is_faster = fourth and fourth.fasterPercent > 0 %}
+                {%- if second.fasterPercent > 0 -%}
+                    {{ 'insights.learning.takeaway.second'|trans({
+                        '%percent%': second.fasterPercent,
+                        '%community%': community_second.fasterPercent ?? '–',
+                    })|raw }}
+                {%- else -%}
+                    {#- Never "-3% faster", never a reproach: what is true and kind, and the joy of a repeat unless a later attempt has good news -#}
+                    {{ (second.fasterPercent < 0 ? 'insights.learning.takeaway.first_hard_to_beat' : 'insights.learning.takeaway.as_fast')|trans }}
+                    {%- if not fourth_is_faster %} {{ 'insights.learning.takeaway.joy'|trans }}{% endif -%}
+                {%- endif -%}
+                {%- if fourth_is_faster %} {{ (second.fasterPercent < 0 ? 'insights.learning.takeaway.but_fourth' : 'insights.learning.takeaway.fourth')|trans({'%percent%': fourth.fasterPercent})|raw }}{% endif -%}
             {%- else -%}
                 {{ 'insights.learning.takeaway.selection'|trans({'%count%': learning.repeatedPuzzleCount}) }}
             {%- endif -%}

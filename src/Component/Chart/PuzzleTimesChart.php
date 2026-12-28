@@ -27,7 +27,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent]
 final class PuzzleTimesChart
 {
-    private const string COLOR_VIEWER = 'rgba(254, 64, 66, 1)';
+    private const string COLOR_VIEWER = ChartColour::You->value;
     // The outline of the viewer's bar in the distribution: a lighter tone of the You line (Jan, 2026-09-30)
     private const string COLOR_VIEWER_OUTLINE = 'rgba(254, 110, 112, 1)';
     private const string COLOR_FIRST_ATTEMPT = 'rgba(105, 179, 254, 0.6)';

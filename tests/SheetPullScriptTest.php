@@ -38,6 +38,20 @@ final class SheetPullScriptTest extends TestCase
         ], $spring);
     }
 
+    public function testAFlickIsMeasuredUntilTheFingerLifts(): void
+    {
+        [$flicks] = $this->scenarios(['flicks']);
+
+        self::assertSame([
+            'a steady 1 px/ms, its last step cut short (iPhone, recorded)' => true,
+            'the same, then the finger rests for 50 ms' => false,
+            '80 px slowly' => false,
+            'faster and faster' => true,
+            'down fast and up again' => false,
+            'a page that hangs, two events' => true,
+        ], $flicks);
+    }
+
     public function testWhatIsDraggedItselfKeepsItsFinger(): void
     {
         [$theirs, $scrolled] = $this->scenarios(['theirs', 'scrolled']);

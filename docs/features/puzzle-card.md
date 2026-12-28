@@ -87,6 +87,9 @@ Escape that close the viewer never reach the card under it.
 **With large letters** the picture and × stand above the name, so the words have the whole width (container query, by the card's own
 width), and the names of the people go on to a second line. Everywhere else × is level with the first line of the name.
 
+**On a computer the card is 360 px wide**, the player's card too (one window, `.players-card-dialog`). A longer name of a partner is cut
+there, "+2 • solved 1×" stays whole.
+
 **The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
 a pale grey ground. **No ring after a tap or a click** (`focusOn()`): the focus goes back to what opened the card or the picture, but
 the ring is only for the keyboard.

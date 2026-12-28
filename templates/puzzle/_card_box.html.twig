@@ -24,12 +24,12 @@
                     <span>{% if ranking is not null %}{{ 'puzzle_times.stats.rank'|trans({'%rank%': ranking.rank, '%total%': ranking.totalPlayers}) }} · {% endif %}{{ solved }}</span>
                 {% else %}
                     {# The names give way, the number stays; of a team the first one and how many more. A private partner has neither a
-                       name nor an id here #}
+                       name nor an id here. The space before "+2" belongs to the names, so names that are cut have only the "…" there #}
                     {% set named = lead == 'team_best' ? times.partners|slice(0, 1) : times.partners %}
                     {% set more = times.unclaimedPartners + times.partners|length - named|length %}
                     {% set names = named|map(partner => partner.isPrivate ? 'secret_puzzler_name'|trans : player_display_name(partner.playerName, partner.playerCode)) %}
                     <span class="puzzle-card-box-with">
-                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}</span><span class="text-nowrap">{% if more > 0 %}&nbsp;+{{ more }}{% endif %}&nbsp;· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
+                        {%- if names is not empty %}<span class="text-truncate">{{ 'insights.line_up.with'|trans({'%names%': names|join(', ')}) }}&nbsp;</span><span class="text-nowrap">{% if more > 0 %}+{{ more }}&nbsp;{% endif %}· {{ solved }}</span>{% else %}<span>{{ solved }}</span>{% endif -%}
                     </span>
                 {% endif %}
             {% elseif lead == 'likely' %}

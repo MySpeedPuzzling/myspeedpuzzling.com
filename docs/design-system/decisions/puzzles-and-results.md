@@ -91,6 +91,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The tap:** Jan's wish, one card for every list, with the link's own page a Ctrl-click away. One's own library stays as it is: there
   the puzzle is known and its page is what one wants. Name, facts and picture stand on the card at once, taken from the row.
 - **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
+- **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
 - **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").
 - **A lock only where a member really gets something:** while the picture is secret nobody has a prediction, so there is no lock
   and the box is the low one for everybody.

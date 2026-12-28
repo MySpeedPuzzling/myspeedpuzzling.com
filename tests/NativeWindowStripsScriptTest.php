@@ -100,6 +100,14 @@ final class NativeWindowStripsScriptTest extends TestCase
             'ordinary again' => [false, 2],
         ], $facts);
 
+        // Theirs gets darker with a second window, as it did
+        $apps = (string) file_get_contents(__DIR__ . '/../assets/styles/_native-app.scss');
+        self::assertSame(3, preg_match_all('/^    (?<selectors>[^\n{}]*(?:backdrop|scrim)[^{}]*) \{\s+opacity: 0;/m', $apps, $once));
+
+        foreach (explode(",\n", implode(",\n", $once['selectors'])) as $selector) {
+            self::assertStringStartsWith('&:not(.dim-as-before) ', ltrim($selector));
+        }
+
         self::assertStringContainsString("links_as_before ? ' links-as-before'", (string) file_get_contents(__DIR__ . '/../templates/base.html.twig'));
 
         foreach (['online_rounds/control' => 'data-online-control-target="endDialog"', 'official_results/_advance_dialog' => 'data-advance-qualified-target="modal"', 'official_results/results_desk' => 'data-controller="results-desk"', 'participants_sheet/page' => 'data-controller="participants-sheet"'] as $template => $mark) {

@@ -137,6 +137,8 @@ async function run(input) {
             if (goesBack && input.iosPopsAfter !== undefined) {
                 start(options, 0);
                 start({ action: 'restore' }, input.iosPopsAfter);
+            } else if (goesBack && input.searched) {
+                setTimeout(() => Turbo.navigator.startVisit(target, 'list', { action: 'restore' }), 0);
             } else {
                 start(goesBack ? { action: 'restore' } : options, 0);
             }
@@ -176,6 +178,9 @@ async function run(input) {
     if (input.module) {
         module = await import('../assets/native_page_cache.js');
         module.installNativePageCache(Turbo, w);
+    }
+    if (input.address) {
+        (await import('../assets/native_back_address.js')).installNativeBackAddress(Turbo.session, w);
     }
     if (input.handedMessage) {
         (await import('../assets/native_handed_message.js')).installNativeHandedMessage(Turbo, w);
@@ -221,12 +226,19 @@ async function run(input) {
             if (input.picture) {
                 await visit(input.leadsTo, { response: response(page('the picture', { body: '<div id="toast-container"></div>' })) });
             }
+            // The list the form was opened from was searched: a script changed its address
+            if (input.searched) {
+                Turbo.navigator.startVisit(new URL(input.leadsTo, 'https://msp.test'), 'list', { action: 'advance' });
+                await until(ended(0, input.leadsTo));
+                w.history.replaceState(w.history.state, '', `${input.leadsTo}?search=x`);
+            }
             await visit('/en/edit', { response: response(page('edit', { body: `<form method="${input.picture ? 'get' : 'post'}" action="/en/save"><button></button></form><div id="toast-container"></div>` })) });
             log.length = 0;
             w.document.querySelector('form').requestSubmit(w.document.querySelector('button'));
             await until(input.iosPopsAfter === undefined ? ended(0) : () => text().endsWith('fetched'));
             const messages = () => [...w.document.querySelectorAll('main > [data-flash], #toast-container > *')].map((message) => message.textContent);
             out.text = text();
+            out.address = `${w.location.pathname}${w.location.search}`;
             out.messages = messages();
             await visit('/en/other', { response: response(page('other', { body: '<div id="toast-container"></div>' })) });
             await back(input.leadsTo);
@@ -248,6 +260,31 @@ async function run(input) {
             log.length = 0;
             await back();
             out.fetchedAt = w.document.body.getAttribute('data-msp-fetched-at') !== null;
+            break;
+        }
+        // The same list opened twice, the second time searched (a script changes the address): the shell asks Back for the
+        // address each screen was opened with, as Android does
+        case 'back-to-a-searched-list': {
+            const open = async (path, entry, action) => {
+                const from = log.length;
+                Turbo.navigator.startVisit(new URL(path, 'https://msp.test'), entry, { action });
+                await until(ended(from));
+            };
+            await open('/en/list', 'first', 'advance');
+            await open('/en/puzzle/1', 'puzzle', 'advance');
+            await open('/en/list', 'second', 'advance');
+            w.history.replaceState(w.history.state, '', '/en/list?search=x');
+            w.document.body.classList.toggle('links-as-before', input.onlineEvent === true);
+            w.document.getElementById('text').textContent = 'searched';
+            await open('/en/puzzle/2', 'other', 'advance');
+            requests.length = 0;
+            const screens = w.history.length;
+            out.seen = [];
+            for (const [path, entry] of [['/en/list', 'second'], ['/en/puzzle/1', 'puzzle'], ['/en/list', 'first']]) {
+                await open(path, entry, 'restore');
+                out.seen.push(`${text()} at ${w.location.pathname}${w.location.search}`);
+            }
+            out.screensAdded = w.history.length - screens;
             break;
         }
         // A forward visit to a page with a copy: `no-preview` = never shown as a preview, the page is fetched

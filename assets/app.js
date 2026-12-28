@@ -64,6 +64,7 @@ import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
+import { installNativeBackAddress } from './native_back_address.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
 import { installNativeHandedMessage } from './native_handed_message.js';
@@ -118,11 +119,13 @@ installKeptWords();
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
-    installKeptRows(Turbo.session);
 }
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
+
+// A list opened with "Show more" comes back as long as it was, in the apps too: that tap drops their kept copy (kept_rows.js)
+installKeptRows(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
@@ -201,7 +204,10 @@ if (window.nativePlatform === 'ios') {
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
     installNativePageCache(Turbo);
-    // "Saved" after a form that leads back to the screen before (native_handed_message.js)
+    // Back opens a list with the filters it was left with (native_back_address.js)
+    installNativeBackAddress(Turbo.session);
+    // "Saved" after a form that leads back to the screen before (native_handed_message.js). After the line above: it goes by
+    // the address the shell asks for, not by the one the list was left with
     installNativeHandedMessage(Turbo);
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);

@@ -103,6 +103,8 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
   cost the whole way there again.
 - **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
+- **In the apps also the rows you had opened and your filters** (28 December, being built). **The problem:** after "Show more" Back
+  showed the short list again, on Android without the search and filters.
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
 

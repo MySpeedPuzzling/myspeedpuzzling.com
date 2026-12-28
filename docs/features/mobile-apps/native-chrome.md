@@ -2239,6 +2239,25 @@ position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzl
 its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
 copy stays, no error screen, no component left busy.
 
+## Back to a list with filters or more rows (2026-12-28)
+
+Two gaps on Back, both in the apps only (the web has no copies and knows the address):
+
+- **"Show 50 more" and Back brought 50 rows.** That tap is a Live Component action, and every action drops the kept copies, so
+  Back loads the page - without saying how many rows were shown. `assets/kept_rows.js` runs in the apps too now: the
+  request of Back carries the number, the server gives them only to the same list with the same filters (`KeptRows`).
+- **Filters change the address without telling Turbo or the shell.** Android asks Back for the address the screen was opened
+  with: after "Show 50 more" and a search the search was gone. Turbo files its copy under that old address too: the same list
+  opened twice, searched the second time, came back searched both times. `assets/native_back_address.js` remembers for each
+  history entry the address its page was left with, opens that one on Back and files the copy under it.
+
+A link to the page before (Android goes back to it instead of opening a second one) shows it as it was left too: with its
+search and filters.
+
+Only wraps `Turbo.navigator.startVisit`; no history entry is added, so Back needs as many presses as before. The pages of online
+events are left out until after 28 February 2027. Pins: `BackOnTheWebTest`,
+`NativePageCacheScriptTest::testBackOpensAListAtTheAddressItWasLeftWith` (real Turbo, reproduces the fault).
+
 ## Page cache, after stage B (2026-12-06)
 
 The open items of docs/TODO.md "Apps: page cache, after stage B". Server + page JS only, no app build.

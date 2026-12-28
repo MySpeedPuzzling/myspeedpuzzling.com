@@ -55,6 +55,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         element.setAttribute('aria-describedby', 'field_help');
     }
 
+    let tom;
     const settings = {
         create,
         persist: false,
@@ -65,6 +66,12 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
         labelField: 'name',
         searchField,
         options,
+        // Symfony UX Autocomplete's own for options with HTML (#createAutocompleteWithHtmlContents() in its controller.js)
+        score: (search) => {
+            const scoringFunction = tom?.getScoreFunction(search);
+
+            return (item) => scoringFunction?.({ ...item, text: item.name });
+        },
         render: {
             option: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
             item: (item, escape) => `<div>${escape(item.name ?? item.value)}</div>`,
@@ -73,7 +80,7 @@ async function scenario({ options, create = true, firstMatchFirst = true, typed,
     };
     // As Symfony UX Autocomplete does right before it builds the picker
     element.dispatchEvent(new dom.window.CustomEvent('autocomplete:pre-connect', { bubbles: true, detail: { options: settings } }));
-    const tom = new TomSelect(element, settings);
+    tom = new TomSelect(element, settings);
 
     if (firstMatchFirst) {
         realMatchesFirst(tom);

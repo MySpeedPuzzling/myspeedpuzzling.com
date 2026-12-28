@@ -11,12 +11,13 @@ const MIN_LENGTH = 2;
 const isWorthTrying = (variant) => variant.length >= MIN_LENGTH && variant.split(' ').slice(0, -1).every((word) => word.length >= MIN_LENGTH);
 const AS_TYPED = 1000; // more than any score of Tom Select, which adds up shares of 1.5 times a weight of 3 at most
 
-// Tom Select's `score` setting: called on its instance with the typed text, answers with the function that rates an option
-export function scoreWithoutPunctuation(typed) {
-    const asTyped = this.getScoreFunction(typed);
+// Tom Select's `score` setting: called on its instance with the typed text, answers with the function that rates an option.
+// `scoreOf` = how the picker rates a text by itself
+export function scoreWithoutPunctuation(typed, scoreOf = (text) => this.getScoreFunction(text)) {
+    const asTyped = scoreOf(typed);
     const variants = punctuationVariants(typed)
         .filter(isWorthTrying)
-        .map((variant) => this.getScoreFunction(variant));
+        .map((variant) => scoreOf(variant));
 
     if (variants.length === 0) {
         return asTyped;
@@ -34,7 +35,13 @@ export const installPunctuationSearch = (root = document) => {
         const options = detail?.options;
 
         if (Array.isArray(options?.searchField) && options.searchField.some((searched) => searched?.field === 'loose')) {
-            options.score ??= scoreWithoutPunctuation;
+            // Symfony UX Autocomplete brings one of its own (it takes the HTML out of an option's text): asked for each
+            // text, not replaced
+            const own = options.score;
+
+            options.score = typeof own === 'function'
+                ? function (typed) { return scoreWithoutPunctuation.call(this, typed, (text) => own.call(this, text)); }
+                : scoreWithoutPunctuation;
         }
     });
 };

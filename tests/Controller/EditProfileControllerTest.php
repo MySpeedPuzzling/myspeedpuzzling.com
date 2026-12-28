@@ -57,6 +57,8 @@ final class EditProfileControllerTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(1, $crawler->filter('[data-controller~="profile-form"]'));
             self::assertCount($guards, $crawler->filter('[data-controller~="profile-form"][data-controller~="native-leave-guard"]'), $userAgent);
+            // The one of every page, for what is open over it ("Back closes what is open")
+            self::assertCount($guards, $crawler->filter('[data-native-leave-guard-windows-value="true"]'), $userAgent);
         }
     }
 

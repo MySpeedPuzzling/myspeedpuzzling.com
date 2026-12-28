@@ -94,6 +94,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] Brand and artist picker on a profile's results (no test presses them in a browser): choose one, take it away with its ×, Back
 - [ ] "Position your photo" in both apps (Settings, Edit profile): drag with a finger (neither the window nor the page moves along), pinch, turn the phone while the window is open (the chosen part of the photo stays), once with the phone's larger text - Save photo stays in view
 - [ ] Android Back with a window over a window (the time question over the edit form): it closes only the upper one, the form keeps what was typed
+- [ ] The windows' step 2, both apps: words typed in another form window than Edit profile's are lost without a question when a name or a link in it leads
+  away, and when it is closed. Then every form window asks before typed words go, and never after a save
 - [ ] The spreadsheet import on a phone in both apps: lines between the rows and grey examples on "What will be added", the rows that wait and the undo page
 - [ ] Scanning several boxes, a new puzzle: the row after its photo was taken (picture, turn, take again) on a small phone
 - [ ] The QR code window on a real iPhone and Android, of a puzzle and of a profile: Save, Share, the code read by another phone's camera - also with the phone on its side (the code is smaller there)
@@ -130,6 +132,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
   With it `PAGES_AS_BEFORE`, which `assets/give_focus.js` asks too: no ring after a tap on those pages either
 - [ ] After 28 February: a page of an online event that held Back and leaves waits for the iPhone too, else its swipe back can stay dead on the next page:
   `isPageAsBefore()` in `native_leave_guard_controller.js` goes (stage, control room, the panels of the compete page)
+- [ ] After 28 February: Back closes what is open on the pages of online events too: `not links_as_before` at `native-leave-guard` in `base.html.twig`
+  and `together()` in `native_leave_guard_controller.js` go, the panels' own guards with them (`options_panel.js`, `result_panel.js`)
 - [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
   configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
@@ -153,7 +157,8 @@ On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandb
 - [ ] After 28 February: a long list where one thing is chosen opens with that line in sight on those pages too: the condition with
   `links-as-before` in `assets/action_list.js` and its lines in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: the pages of online events get the new coming and going of windows and of the player card: `isPageAsBefore()` in
-  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses go
+  `assets/sheet_pull.js`, its uses, and the cases `sheetOnlineEvent`, `onlineEvent…` and `cardOfAnOnlineEvent` in the two harnesses,
+  and the last lines of 'a phone that draws late…' in `tests/action-list-harness.mjs` go
 - [ ] After 28 February: a list's search goes to the top on a phone on those pages too: the condition with `links-as-before` in
   `assets/search_to_top.js`, its scenario in `tests/search-to-top-harness.mjs` and its line in `docs/design-system/filters.md` go
 - [ ] After 28 February: the photos of an organiser's gallery section open in the viewer on online events' pages too: `in_viewer` of

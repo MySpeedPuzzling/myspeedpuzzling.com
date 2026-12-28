@@ -12,6 +12,7 @@
  * - The focus moves into the list and comes back to the button.
  * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
+import { afterClosing } from './after_closing.js';
 import { ignoreSecondClick } from './question.js';
 import { giveFocus } from './give_focus.js';
 
@@ -165,11 +166,11 @@ class ActionList {
 
         this.menu.setAttribute('data-closing', '');
         this.shade.setAttribute('data-closing', '');
-        this.closing = setTimeout(() => this.end(), CLOSING_MS);
+        this.stopClosing = afterClosing(() => this.end(), CLOSING_MS);
     }
 
     end() {
-        clearTimeout(this.closing);
+        this.stopClosing?.();
         this.listeners.abort();
         this.head?.remove();
         this.shade?.remove();

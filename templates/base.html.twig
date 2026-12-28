@@ -648,6 +648,11 @@
             {% if native_bridge_component('overlay') %}
                 <div hidden data-controller="native-overlay"></div>
             {% endif %}
+            {# leave-guard: the Back in the bar and the iPhone's swipe close it too (native_leave_guard_controller.js). The pages
+               of online events keep their own panels' guards alone until March 2027 (docs/TODO.md) #}
+            {% if native_bridge_component('leave-guard') and not links_as_before %}
+                <div hidden data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>
+            {% endif %}
             {# link-menu: a long press on a link opens the shell's menu - Open, Share, Copy link (native-chrome.md "Link menu").
                iOS asks WebKit itself (its context menu, no page script); Android hears the page's contextmenu event #}
             {% if native_bridge_component('link-menu') and is_android() %}

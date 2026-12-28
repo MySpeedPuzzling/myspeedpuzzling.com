@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { afterClosing } from '../after_closing.js';
 import { giveFocus } from '../give_focus.js';
 import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
@@ -277,7 +278,7 @@ export default class extends Controller {
         // Closed for everybody from here on; only the eyes still see it go
         if (goesDown) {
             this.layer.classList.add('is-leaving');
-            this.leaving = setTimeout(() => this.putAway(), SLIDE_MS);
+            this.leaving = afterClosing(() => this.putAway(), SLIDE_MS);
         } else {
             this.putAway();
         }
@@ -307,7 +308,7 @@ export default class extends Controller {
 
     putAway() {
         const wasLeaving = this.leaving !== null;
-        clearTimeout(this.leaving);
+        this.leaving?.();
         this.leaving = null;
         this.layer.hidden = true;
         this.layer.classList.remove('is-leaving');

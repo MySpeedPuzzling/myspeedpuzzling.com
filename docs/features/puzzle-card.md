@@ -143,7 +143,9 @@ A list of somebody else's results asks one statement for all its puzzles, "My ti
 1. it has the statuses or the viewer's own results loaded: `puzzleCardLines`, `PuzzleCardLines::byPuzzle()`;
 2. the list says it itself: Insights lists puzzles the player has solved alone (`TwoWithPredictions`) or never (`null`);
 3. a page whose statements are counted: a column in the statement that lists the puzzles, `PuzzleCardLines::sqlListed()` and `ofListed()`
-   (My activity, a pair's page, photos);
+   (My activity, a pair's page, photos). It reads the viewer's times once for the whole statement, under 10 ms for
+   somebody with thousands. Keep it that way: asked per row, every puzzle of the list reads all of a player's pair and team
+   times again, and 200 popular puzzles took over a third of a second;
 4. `{% set card_lines = puzzle_card_lines(rows|map(row => row.puzzleId)) %}` once for the whole list, never in the row: one statement,
    none for a guest (Statistics, Compare, the calendar, the Times boards, XP, karma, "What counts", the results with a guest).
 

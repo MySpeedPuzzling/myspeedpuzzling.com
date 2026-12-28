@@ -51,7 +51,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetQuestionsForYou.php' => self::SOLO . ' The viewer\'s own best solo time on the routed question\'s puzzle (`mine.player_id = :viewer`).',
         'Services/PuzzleQa/PuzzleQaRouting.php' => 'Who solved the puzzle: the tracker (`player_id IS NOT NULL`) or a registered member from the team snapshot - an imported result nobody has claimed names nobody; claimed, its claimer is a solver (docs/features/home-feed/phase-5-puzzle-qa.md "Who can be asked").',
         'Services/PuzzleQa/PuzzleQaRules.php' => self::OWN . ' "Solved it" asks about one given player (`player_id = X` or a member of the team snapshot).',
-        'Query/GetFeedViewerSets.php' => self::SOLO . ' The viewer\'s own best solo time per puzzle (`player_id = :viewerId`).',
+        'Query/GetFeedViewerSets.php' => self::OWN . ' The best time is of their own solo results (`player_id = :viewerId`).',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => self::BACKGROUND,
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::BACKGROUND,
         'Controller/EditTimeController.php' => 'Only the edit form\'s name contains the table\'s name - no query.',

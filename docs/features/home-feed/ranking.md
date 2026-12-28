@@ -33,7 +33,7 @@ same people or same puzzle etc)". Also: "the infinite scrolling does not work, g
   cut at the mark. "Nothing new" unchanged. "↑ N new" as below (on top, tinted, a grown session of any public player
   merged with `X-Feed-Replaces`).
 - **Removed:** `FeedScore` and its test, `FeedCountryBaseline` and its cache pool, lifts, slots, the diversity pass,
-  2-hour blocks, "N more" leftovers. `GetFeedViewerSets` reads only the viewer's best solo time per puzzle. The weight
+  2-hour blocks, "N more" leftovers. `GetFeedViewerSets` reads only the viewer's own times per puzzle. The weight
   re-tune and the stored `first_result` fact stay (the weight now only names a finish "rare" for its menu; earlier
   days are complete since the section below).
 - **Infinite scroll:** `home_feed_controller.js` called `this.fetchText()`, which had never existed (phase 2, #691): every
@@ -202,8 +202,8 @@ PHP only, no SQL and no clock: the same rows and context always give the same pl
   only ever in "↑ N new". A cursor without a mark is an earlier day (or a tab from before the ranking: planned again
   from a fresh mark, under its moment). A mark older than a week or no uuid7 → a fresh one.
 - **Statements on the first signed-in page:** settings, the window's rows (`GetHomeFeedRows::candidates()` - the same
-  `conditions()` as every feed read, narrow columns, ≤ 5,000 rows), the viewer's lists (`GetFeedViewerSets`, one
-  `UNION ALL`, live), the page's rows in full (`pageRead()` over the page's time range, live - privacy is checked again
+  `conditions()` as every feed read, narrow columns, ≤ 5,000 rows), the viewer's own times (`GetFeedViewerSets`,
+  live), the page's rows in full (`pageRead()` over the page's time range, live - privacy is checked again
   there, a row gone since drops out of its card), "Since your last visit", beat your time. `HomeFeedActionsTest` pins
   11 for the whole signed-in Home. A guest's window rows share the 30-second everyone layer (with the mark they were
   read with); the page's rows are read live. Nothing else is cached for a signed-in viewer (decision 7).

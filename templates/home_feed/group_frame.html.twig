@@ -4,6 +4,8 @@
 {# The rows' compact applause + comments control (one statement each, none while hidden from the viewer) #}
 {% set group_time_ids = card.rows|filter(r => r.timeId is not null)|map(r => r.timeId) %}
 {% set group_social = result_social_for(group_time_ids) %}
+{# How high the viewer's box on the puzzles' cards is: one statement for the group, none for a guest #}
+{% set viewer_lines = puzzle_card_lines(card.rows|filter(r => r.puzzleId is not null)|map(r => r.puzzleId)) %}
 <turbo-frame id="{{ frame_id }}" class="d-block" target="_top">
     {{- include('home_feed/_group_rows.html.twig', {card: card}) -}}
 </turbo-frame>

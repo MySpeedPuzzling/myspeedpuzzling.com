@@ -96,6 +96,7 @@ final class CommunityShowcaseScenario
         foreach ($expected as $index => [$puzzleId, $image]) {
             $solve = $solves->eq($index);
             Assert::assertStringEndsWith('/puzzle/' . $puzzleId, (string) $solve->attr('href'));
+            Assert::assertStringEndsWith('/puzzle-card/' . $puzzleId, (string) $solve->attr('data-opens-puzzle-card'), 'The row does not open the puzzle\'s card.');
             $src = (string) $solve->filter('img')->attr('src');
 
             if ($image === null) {

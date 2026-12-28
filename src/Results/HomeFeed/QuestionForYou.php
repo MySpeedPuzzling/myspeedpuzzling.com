@@ -19,6 +19,8 @@ readonly final class QuestionForYou
         public string $puzzleId,
         public string $puzzleName,
         public null|string $puzzleImage,
+        public int $piecesCount,
+        public null|string $brandName,
         public string $content,
         public string $language,
         public int $answerCount,

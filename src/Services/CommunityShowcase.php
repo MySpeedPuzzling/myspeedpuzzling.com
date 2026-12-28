@@ -32,7 +32,7 @@ final readonly class CommunityShowcase
     public const int WALL_ROWS = 4;
     public const int WALL_ROWS_WEB = 5;
     public const int COVERS_PER_ROW = 6;
-    private const string TODAY_CACHE_KEY = 'community_showcase_today_v1';
+    private const string TODAY_CACHE_KEY = 'community_showcase_today_v2';
     // v2 keeps the covers themselves (v1 kept four rows): an old v1 entry is never read, it just expires
     private const string WALL_CACHE_KEY = 'community_showcase_wall_v2';
 
@@ -47,11 +47,11 @@ final readonly class CommunityShowcase
     /**
      * The last 24 hours: how many puzzles were finished by how many puzzlers, and the latest solves
      *
-     * @return array{solved: int, puzzlers: int, latest: list<array{puzzleId: string, puzzle: string, image: null|string, pieces: int, player: string, seconds: null|int, at: string}>}
+     * @return array{solved: int, puzzlers: int, latest: list<array{puzzleId: string, puzzle: string, image: null|string, pieces: int, brand: null|string, player: string, seconds: null|int, at: string}>}
      */
     public function today(): array
     {
-        /** @var array{solved: int, puzzlers: int, latest: list<array{puzzleId: string, puzzle: string, image: null|string, pieces: int, player: string, seconds: null|int, at: string}>} */
+        /** @var array{solved: int, puzzlers: int, latest: list<array{puzzleId: string, puzzle: string, image: null|string, pieces: int, brand: null|string, player: string, seconds: null|int, at: string}>} */
         return $this->cache->get(self::TODAY_CACHE_KEY, function (ItemInterface $item): array {
             $item->expiresAfter(self::CACHE_SECONDS);
             $pulse = $this->getCommunityPulse->lastDay();
@@ -64,6 +64,7 @@ final readonly class CommunityShowcase
                     'puzzle' => $solve->puzzleName,
                     'image' => $solve->puzzleImage,
                     'pieces' => $solve->pieces,
+                    'brand' => $solve->brandName,
                     'player' => $solve->playerName,
                     'seconds' => $solve->seconds,
                     'at' => $solve->trackedAt->format(DateTimeInterface::ATOM),

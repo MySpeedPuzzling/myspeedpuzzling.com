@@ -5,7 +5,7 @@ The brother of the player's card (`players-page/README.md`), built from its part
 (`puzzle-page.md`).
 
 **State:** the card is built, and a tap on a puzzle opens it in other people's libraries, in the lists of results (profile, Results,
-Recent activity) and on the pages under "Where it opens". The other lists follow, each with pictures for Jan first.
+Recent activity), on Home and on the pages under "Where it opens". The other lists follow, each with pictures for Jan first.
 
 ## The address
 
@@ -96,6 +96,8 @@ a phone and a popover beside the name from 576 px. It is the player's card's scr
 | Compare: cards, two side by side, table | picture and name, in the table its one link | a time: the result |
 | Times boards, also the rows of "Show more" | picture and name | a person: their card; the rest: the result |
 | XP and karma history | the name | |
+| Home's feed ("On Home" below) | picture and name, a busy player's covers | the rest: the result, the question; an offer stays an offer |
+| "Today in the community" | the whole row | |
 | Photos: a player's, a shared gallery, the photo wall | the name under the photo | the photo opens the photo |
 
 **The page, as before:** one's own library, the MSP Rating's card and every other window (a card never opens a card), "Your questions
@@ -115,8 +117,8 @@ there, "+2 • solved 1×" stays whole.
 
 **The two buttons** stand in one row, one under the other only where the words do not fit. On a computer the row whose card is open has
 a pale grey ground. **No ring after a tap or a click** (`giveFocus()`): the focus goes back to what opened the card or the picture, but
-the ring is only for the keyboard. That ground is for rows of a list (`.puzzle-row`, `.result-row`, `.times-row`; one's own row of a Times
-board keeps its colour), not for a cell, a photo or a line of text.
+the ring is only for the keyboard. That ground is for rows of a list (`.puzzle-row`, `.result-row`, `.times-row`, `.hf-compact`,
+`.community-today-solve`; one's own row of a Times board keeps its colour), not for a card of the feed, a cell, a photo or a line of text.
 
 ## What a list says
 
@@ -152,6 +154,34 @@ A list of somebody else's results asks one statement for all its puzzles, "My ti
 The waiting card's picture is the one in the tapped link, else the row's (`pictureBeside()`). A name in a line of text has none, and under
 a photo there is none either: the photo is the player's, not the box.
 
+## On Home
+
+`home_feed/_opens_card.html.twig` on the link of a puzzle's picture and name, on every card of the feed:
+
+| On the card | A tap on the puzzle's picture or name | A tap on the rest |
+|---|---|---|
+| A finish (a row, a big moment, with photos), one puzzle finished again and again | the puzzle's card | the result; each time of several its own |
+| A row of an opened group | the puzzle's card | the time: the result |
+| A puzzle's group ("5 finishes of …") | the puzzle's card | "Show all": the rows |
+| A busy player's covers | the puzzle's card; "+N" opens the rows | "Show all": the rows with their times |
+| "Was faster than you on …" | the puzzle's card | the result |
+| A question | the puzzle's card | the question |
+| **An offer** | **the offers of the puzzle** | the offers |
+
+- **The whole offer stays an offer**, the one exception: the card is about something to buy, everything on it leads there, and a guest
+  has no button to the offers on the puzzle's card.
+- A person's name opens their card, ⋯ has "Open the puzzle", the page in one tap.
+- The name in a sentence is a link without a line (`name-link`, `docs/design-system/links.md`).
+- **The viewer's lines** come with the statement that knows "You: 41:12" (`GetFeedViewerSets`, `FeedPage::$cardLines`): not one more on
+  Home. Measured: under 10 ms for the heaviest accounts. The rows of a group of four and more come in a request of their own, which
+  asks once for them (`puzzle_card_lines()`, signed in only).
+- The script takes the nearest row (`ROW`): a card of the feed holds several puzzles. Beside a cover the card stands at the cover.
+- On a computer only the rows of a group get the grey ground, a whole card in grey would be loud.
+
+**"Today in the community"** (the homepage and the apps' Home before signing in): the whole row opens the puzzle's card. Its data, the
+same for everybody, know neither the player nor the result by id. Somebody signed in sees it on the homepage only: one statement
+for the three puzzles.
+
 ## The switches
 
 `puzzle/_card_switches.html.twig`: the heart changes at one tap with the forms of the puzzle's page, the collection opens its
@@ -165,6 +195,7 @@ anew from the statuses, so it costs no statement where no card is open.
 ## Guards
 
 `PrivateProfileCanaryTest`, `BlocklistCanaryTest`, `TrackerlessTimeCanaryTest`,
+`HomeFeedPuzzleCardTest` (every card of the feed),
 `PuzzleCardBoxTest`, `PuzzleCardControllerTest` (who sees what, the 404s, the secret picture, the height, the offers, the
 budgets, the big picture, what waits), `PuzzleCardTwigExtensionTest`, `SheetPullScriptTest` (the tap, the viewer, what follows the link),
 `PuzzleCardOnListsTest`, `LibraryRowsTest`, `SecretPuzzleRoutesTest`, `RobotsTxtTest`, `WishlistReadersAreClassifiedTest`.

@@ -91,7 +91,7 @@ final class AppearanceTest extends WebTestCase
     public function testNobodyElseSeesThatAdminsHaveIt(null|string $playerId, array $userAgents): void
     {
         $pages = ['/', '/en/faq', '/en/puzzle', '/en/puzzlers', '/en/settings', '/en/appearance', '/_error/404', '/native/en/menu', '/native/en/side-menu', '/native/en/you'];
-        $answers = ['nobody' => [], 'today' => []];
+        $answers = ['nobody' => [], 'as set' => []];
 
         foreach (['nobody', null] as $switch) {
             self::ensureKernelShutdown();
@@ -107,12 +107,12 @@ final class AppearanceTest extends WebTestCase
                     $answer = $browser->getResponse();
                     // Only the second it was drawn in may differ. An address that is closed answers here with the page for developers
                     $html = $answer->getStatusCode() === 404 && $page !== '/_error/404' ? '' : preg_replace('~(name="msp-rendered-at" content=")\d+~', '$1', (string) $answer->getContent());
-                    $answers[$switch ?? 'today'][$page . ' ' . $userAgent] = [$answer->getStatusCode(), $answer->headers->get('Cache-Control'), $answer->headers->get('Vary'), $html];
+                    $answers[$switch ?? 'as set'][$page . ' ' . $userAgent] = [$answer->getStatusCode(), $answer->headers->get('Cache-Control'), $answer->headers->get('Vary'), $html];
                 }
             }
         }
 
-        self::assertSame($answers['nobody'], $answers['today']);
+        self::assertSame($answers['nobody'], $answers['as set']);
     }
 
     #[TestWith(['nobody', false])]

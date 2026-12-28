@@ -14,6 +14,8 @@ that would otherwise be forgotten. Newest section on top.
 ## The bell: news first, one line for the times (`docs/features/notifications.md` "Two lists", 2026-12-28)
 - [ ] A pair or team partner who follows nobody in the result is not told that a time was added with them - who is told did
       not change here.
+- [ ] Walk in both apps: tap the line, then Back - the list stands at the same height, the dot is gone, nothing jumps; also
+      with a long list, where the line stands far down.
 - [ ] Later step, not decided: those times only in Home. Needs first how often the line and its page are opened.
 
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)

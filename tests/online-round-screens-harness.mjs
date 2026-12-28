@@ -644,6 +644,40 @@ const scenarios = {
         element.remove();
     },
 
+    'the microphone test tells the audio session: open before the browser is asked, closed whichever way it ends': async () => {
+        const told = (options = {}) => {
+            const timers = fakeTimers();
+            const media = fakeMedia(options);
+            const log = [];
+            const handle = openMicLevel({
+                AudioContext: media.AudioContext,
+                getUserMedia: (constraints) => { log.push('asked'); return media.getUserMedia(constraints); },
+                onLevel: () => {},
+                session: { microphoneOpen: (open) => log.push(open) },
+                timers,
+            });
+
+            return { timers, log, handle };
+        };
+
+        const done = told();
+        await flush();
+        assert.deepEqual(done.log, [true, 'asked']);
+        await done.timers.advance(MIC_TEST_MS);
+        assert.deepEqual(done.log, [true, 'asked', false], 'its time ran out');
+
+        const refused = told({ refuse: 'NotAllowedError' });
+        await flush();
+        assert.equal(refused.log.at(-1), false, 'refused');
+
+        // Stopped while the system still asks: what it gives after that is stopped too - only then it is closed
+        const early = told();
+        early.handle.stop();
+        assert.deepEqual(early.log, [true, 'asked']);
+        await flush();
+        assert.deepEqual(early.log, [true, 'asked', false]);
+    },
+
     'settings: a refused microphone says how to allow it; leaving the screen stops a running test': async () => {
         const timers = fakeTimers();
         const refused = fakeMedia({ refuse: 'NotAllowedError' });

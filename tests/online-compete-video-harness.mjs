@@ -46,9 +46,9 @@ import {
     VOICE_DUCKED,
     voiceVolume,
 } from '../assets/online/compete_video.js';
-import { BACK_BY_ITSELF_MS } from '../assets/online/puzzler_away.js';
+import { audioSession, BACK_BY_ITSELF_MS } from '../assets/online/puzzler_away.js';
 import {
-    AUDIO_RESUME_GRACE_MS,
+    AUDIO_RESUME_GRACE_MS, AUDIO_STOPPED_MS,
     framesOf,
     LEAVE_WAIT_MS,
     LOUNGE_CAMERA_SIZE,
@@ -1593,6 +1593,26 @@ const scenarios = {
         assert.equal(context.resumes, 1);
         assert.equal(session.room.startAudioCalls, 1);
         assert.equal(video.audioBlocked(), false);
+    },
+
+    async 'sound held back before anybody speaks: the tap is asked for in the hall, not right after a tap and not outside it'() {
+        const context = { state: 'suspended', resume() { this.state = 'running'; return Promise.resolve(); } };
+        const { video, timers } = runtime({ audioContext: context });
+        assert.equal(video.audioBlocked(), false);
+        await timers.advance(AUDIO_STOPPED_MS);
+        assert.equal(video.audioBlocked(), false, 'not in the hall');
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        assert.equal(video.audioBlocked(), true);
+        video.unlockAudio();
+        assert.equal(video.audioBlocked(), false);
+        // Interrupted later (a call): a moment to come back by itself first
+        context.state = 'interrupted';
+        assert.equal(video.audioBlocked(), false);
+        await timers.advance(AUDIO_STOPPED_MS);
+        assert.equal(video.audioBlocked(), true);
+        context.state = 'closed';
+        assert.equal(video.audioBlocked(), false, 'no tap brings a closed one back');
     },
 
     async 'closing leaves every room; a link closed while joining leaves the late session'() {
@@ -3361,6 +3381,53 @@ const scenarios = {
         assert.equal(page.shown.get('videoAudioTap'), false, 'its tap lets the voice go too');
         page.page.tick({ wakeTapShown: false });
         assert.equal(page.shown.get('videoAudioTap'), true);
+    },
+
+    async 'the page tells the audio session: a microphone before the browser is asked for it, a host who talks'() {
+        const page = videoPage();
+        const { mediaDevices } = globalThis.navigator;
+        let openWhenAsked = null;
+        Object.defineProperty(globalThis.navigator, 'mediaDevices', {
+            configurable: true,
+            value: { getUserMedia: async () => { openWhenAsked = audioSession.microphones.size; } },
+        });
+
+        try {
+            await page.events.getMicrophone();
+        } finally {
+            Object.defineProperty(globalThis.navigator, 'mediaDevices', { configurable: true, value: mediaDevices });
+        }
+
+        assert.equal(openWhenAsked, 1);
+        page.page.plan(pageInput());
+        page.snapshot.speaking = ['Hannah Host'];
+        page.page.tick();
+        assert.equal(audioSession.microphones.size, 0, 'the frame says what is open now');
+        assert.equal(audioSession.hostTalking, true);
+        page.snapshot.speaking = [];
+        page.page.tick();
+        assert.equal(audioSession.hostTalking, false);
+        audioSession.release();
+    },
+
+    async 'a microphone counts as open from the moment it is asked for until its track is stopped'() {
+        const { video, rooms } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        assert.equal(video.microphoneOpen(), false);
+        video.lounge({ voices: ['h:*', 'p:me'], hear: true, speak: true, speakAsOfMs: Number.MAX_SAFE_INTEGER });
+        assert.equal(video.microphoneOpen(), true, 'asked, no answer yet');
+        await settle();
+        assert.equal(video.microphoneOpen(), true);
+        // The server closes the voice: the track captures until it is unpublished
+        const [session] = rooms.sessions;
+        let gone = null;
+        session.unpublish = () => new Promise((resolve) => { gone = resolve; });
+        video.lounge({ voices: ['h:*'], hear: true, speak: false });
+        assert.equal(video.microphoneOpen(), true, 'still captures');
+        gone();
+        await settle();
+        assert.equal(video.microphoneOpen(), false);
     },
 
     'a round solved in advance has not ended: only the hosts may watch, and the page says so to its person': async () => {

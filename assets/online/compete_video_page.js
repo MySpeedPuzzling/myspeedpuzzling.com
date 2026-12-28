@@ -39,7 +39,7 @@ import {
     videoStatus,
     voiceVolume,
 } from './compete_video.js';
-import { ParticipantVideo } from './compete_video_runtime.js';
+import { MICROPHONE_CONSTRAINTS, ParticipantVideo } from './compete_video_runtime.js';
 import { TalkingCamera } from './talking_camera.js';
 import { hearTheTalk } from './round_settings.js';
 import { audioSession } from './puzzler_away.js';
@@ -135,6 +135,12 @@ export class CompeteVideoPage {
                 ? this.api.tableVideoToken({ deviceId: this.deviceId, tableId, role })
                 : this.api.videoToken({ deviceId: this.deviceId, room, role })),
             audioContext,
+            // Said before it is asked for: iOS refuses a microphone while the page's sound goes through silent mode
+            getMicrophone: () => {
+                audioSession.microphoneOpen(true);
+
+                return globalThis.navigator.mediaDevices.getUserMedia({ audio: MICROPHONE_CONSTRAINTS, video: false });
+            },
             containers: {
                 audio: this.parts.get('audio') ?? null,
                 strip: this.parts.get('strip') ?? null,
@@ -830,6 +836,7 @@ export class CompeteVideoPage {
         // The host's voice - "speaking" only while the hall is there (not while it reconnects); "tap to hear the host"
         // only when "Tap here once" is not up already
         const speaking = hall.room !== null && !inStudio && snapshot.hall === 'connected' ? snapshot.speaking : [];
+        audioSession.hostTalks(speaking.length > 0);
         shown('videoSpeaking', speaking.length > 0);
         field('videoSpeaking', speaking.length > 0 && speaking[0] !== '' ? t('video_host_speaking_name', { name: speaking[0] }) : t('video_host_speaking'));
         shown('videoAudioTap', snapshot.audioBlocked === true && !wakeTapShown);

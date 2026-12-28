@@ -240,7 +240,8 @@ changing behaviour; update both when behaviour changes.
   element, `CompeteTextsTest`) - never an edit of `compete_controller.js` or `_texts.html.twig`; every panel call is
   caught (`OnlinePanelsScriptTest`); heavy parts load by `import()` in `mount()`. A panel that reads goes through
   `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
-  `resumed()` (page shown / online again). Hidden page, silent switch (GO/time's up only): `puzzler_away.js`.
+  `resumed()` (page shown / online again). Hidden page, silent switch (GO/time's up only), every microphone told before `getUserMedia()`:
+  `puzzler_away.js`; the host's voice: `host_sound.js` (two rules, off until decided; join-link.md).
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
   /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
   answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).

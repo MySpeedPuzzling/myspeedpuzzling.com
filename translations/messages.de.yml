@@ -45,8 +45,8 @@
     "phone": "Nur auf diesem Handy."
     "device": "Nur auf diesem Gerät."
   "now_follows":
-    "phone": "Dunkel richtet sich jetzt nach deinem Handy."
-    "device": "Dunkel richtet sich jetzt nach deinem Gerät."
+    "phone": "Dunkel folgt jetzt deinem Handy."
+    "device": "Dunkel folgt jetzt deinem Gerät."
   "change": "Ändern"
 "accessibility":
   "toggle_navigation": "Navigation umschalten"

@@ -92,6 +92,12 @@
     }
 }
 
+// A card without a heading of its own
+.side-menu-look,
+.native-menu-look {
+    margin-top: 1.25rem;
+}
+
 // How it is set now, quietly before the arrow. It has only the room the words leave: a word that does not fit goes to a
 // second line nobody sees, so it is there whole or not at all
 .menu-line-value {

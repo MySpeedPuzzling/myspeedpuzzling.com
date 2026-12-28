@@ -104,7 +104,8 @@ installed version.
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
 - The menu under the page: the ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside.
-  Off in every build until Jan has tried it on both phones (`MSP_SIDE_MENU`) *(iOS)* -
+  On Android the ☰ opens it, a finger to the left and Back close it. Off in every build until Jan has tried it on both phones
+  (`MSP_SIDE_MENU`, `-Pmsp.sideMenu=true`) *(both)* -
   [native-chrome.md](native-chrome.md) "The menu under the card"
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)

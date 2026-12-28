@@ -79,8 +79,7 @@ are `info` (routine: uninstalled apps); a configuration error (403 from APNs, 40
 
 Every push to an iPhone says how much is waiting: `aps.badge` = unread messages + news about the player, the same two
 counts as in the app's bar (`GetConversations::countUnreadForPlayer()`, the bell's `aboutYou`; `/native/unread-counts`).
-Never the times of people one follows - they are the bell's dot, and a number that rises with other people's evenings says
-nothing about one's own.
+Never the times of people one follows: they are the bell's dot.
 
 - **Counted when the push goes out** (`IconNumber`, called by `DeliverPushHandler`): after the message is saved, so it is in the
   number, and again on every retry. Nothing rides in the queued `DeliverPush`. A worker has no viewer, so the bell is
@@ -93,7 +92,7 @@ nothing about one's own.
 - The app sets it as well whenever it learns new counts, and to 0 on sign-out (its component `icon-number`, a name without
   messages).
 - **Known and accepted**: who reads on the computer keeps the old number on the phone until the next push or until the app is
-  opened. A silent push for every read message would cost far more than it gives.
+  opened.
 - **Android gets nothing**: the phone puts its own dot on the icon.
 - Tests: `IconNumberTest`; `PushNotificationsHandlersTest` pins the payload of an older app byte by byte.
 

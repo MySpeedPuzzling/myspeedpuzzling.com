@@ -63,8 +63,8 @@ final class IconNumberTest extends KernelTestCase
             yield $version => [$version, true];
         }
 
-        // The last ones are no version we know: better no number than one that stays
-        foreach (['1.0.0', '1.1.0', '1.3.1', '1.3.10', '0.9', '', '0', '2', 'dev', 'v1.5.0', '1.4.0-beta', '1.5.0+7', "1.5.0\n", '1.5.0.'] as $version) {
+        // The last ones are no version we know (our apps always send three parts): better no number than one that stays
+        foreach (['1.0.0', '1.1.0', '1.3.1', '1.3.10', '0.9', '1.4', '', '0', '2', 'dev', 'v1.5.0', '1.4.0-beta', '1.5.0+7', "1.5.0\n", '1.5.0.'] as $version) {
             yield 'not ' . json_encode($version) => [$version, false];
         }
     }

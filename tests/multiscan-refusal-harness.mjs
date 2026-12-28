@@ -194,6 +194,19 @@ Object.assign(scenarios, {
 
         show('');
     },
+    async 'the iPhone puts the old place back in the next frame: the form stands at its top all the same'() {
+        const nextFrame = () => new Promise((resolve) => { window.requestAnimationFrame(resolve); });
+        show('4005556555550');
+        await nextFrame();
+        window.requestAnimationFrame(() => { scrolled = 296; });
+        show('4005556555550', true);
+        await nextFrame();
+        assert.equal(scrolled, 0);
+        scrolled = 90;
+        await nextFrame();
+        assert.equal(scrolled, 90, 'only once');
+        show('');
+    },
     async 'with a mouse the search has the cursor, without a scroll'() {
         const how = [];
         const { focus } = window.HTMLElement.prototype;

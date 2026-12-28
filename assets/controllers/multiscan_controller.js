@@ -400,6 +400,11 @@ export default class extends Controller {
         }
 
         body.scrollTop = 0;
+        // The iPhone reads 0 for a moment while the form takes the search's place, so this moves nothing, and puts the old
+        // place back in the next frame
+        requestAnimationFrame(() => {
+            body.scrollTop = 0;
+        });
 
         if (window.matchMedia('(hover: hover)').matches) {
             body.querySelector('#multiscan-resolve-query')?.focus({ preventScroll: true });

@@ -1,0 +1,131 @@
+// The dark look: the whole site once more with other values for the names by job (docs/design-system/dark.md). The build keeps only
+// what turns (assets/build/only-what-turns.js). The page links it after app.css, or not at all.
+//
+// Values only. A rule that looks wrong in the dark says the wrong job: give it the right name there, in its own file.
+// The first paint's colours and the browser's bar take their dark values from templates/_dark_look.html.twig: keep the two alike.
+
+// Grounds, from the page up: the nearer something is, the lighter
+$page:              #0f1526;
+$back:              $page;
+$top-strip:         $page;
+$card:              #1c243a;
+$raised:            #29324c;
+$field:             $page;
+$button:            transparent;
+$switch-piece:      #3a4563;
+$logo-ground:       #e6eaf2;
+$fill:              rgba(#d6e2ff, .07); // see-through: the same step on the page, on a card and in a window
+$fill-old:          $fill;
+$off:               #232b43;
+$track:             #3a4563;
+$track-old:         $track;
+$toast:             #3a4563;
+$toast-old:         $toast;
+$dim:               #040711;
+$window-dim:        .62;
+
+// Words and icons
+$ink:               #eef1f8;
+$ink-old:           $ink;
+$text:              #cdd4e3;
+$text-soft:         #abb5ca;
+$quiet:             #8f9ab3;
+$pale:              #67728d;
+$pale-old:          $pale;
+
+// Lines
+$line:              rgba(#d6e2ff, .14);
+$line-pale:         $line;
+$line-old:          $line;
+$edge:              #4a5676;
+$field-edge:        #8490ac;
+$behind:            $card;
+
+// Coral itself stays, white words on it too; coral words are lighter
+$primary-ink:       #ff8a8b;
+$primary-tint:      #472a3b;
+$icon-soft-opacity: .42;
+
+// States
+$success-ink:       #7fe3b8;
+$success-tint:      #17393c;
+$info-ink:          #8cc4ff;
+$info-tint:         #1c3352;
+$warning-ink:       #ffbd8a;
+$warning-tint:      #3c2d30;
+$danger-ink:        #ff8c80;
+$primary-ground:    #c8383c; // white words stay on these four, the other three keep their light value
+$accent:            #b3b8ff;
+$progress-fill:     #8f9ab3;
+$shape-bar:         $fill;
+$difficulty-average-icon: #e6cd3c;
+
+// See-through: what is a little darker in the light is a little lighter here
+$shadow-tone:       #030610;
+$shadow-tone-old:   $shadow-tone;
+$veil:              #d6e2ff;
+$veil-old:          $veil;
+
+// A dark shadow on a dark page lifts nothing: a light upper edge does
+$shadow-card:       inset 0 1px 0 rgba($veil, .1), 0 0 0 1px rgba($veil, .035), 0 2px 4px rgba($shadow-tone, .35), 0 10px 24px rgba($shadow-tone, .4);
+$shadow-card-big:   inset 0 1px 0 rgba($veil, .13), 0 0 0 1px rgba($veil, .04), 0 4px 8px rgba($shadow-tone, .35), 0 22px 40px -8px rgba($shadow-tone, .7);
+$shadow-chosen:     inset 0 0 0 2px #fe696a, 0 3px 8px rgba($shadow-tone, .4);
+$shadow-picture:    0 3px 8px rgba($shadow-tone, .5);
+$shadow-action-list: inset 0 1px 0 rgba($veil, .14), 0 0 0 1px rgba($veil, .08), 0 14px 36px rgba($shadow-tone, .65);
+$shadow-window:     $shadow-action-list;
+$shadow-sheet:      inset 0 1px 0 rgba($veil, .16), 0 -12px 40px rgba($shadow-tone, .6);
+$ring-flag:         0 0 0 1px rgba(#fff, .22);
+$focus-ring-color:  var(--focus-ring, #fff);
+
+// Sums go the other way
+$tint-to:           $card;
+$shade-to:          #fff;
+$ink-direction:     1;
+
+// Bootstrap's own sums: a notice, a list and a table in a colour are that colour made darker, their words lighter
+$alert-bg-scale:               75%;
+$alert-border-scale:           60%;
+$alert-color-scale:            -55%;
+$list-group-item-bg-scale:     75%;
+$list-group-item-color-scale:  -55%;
+$table-bg-scale:               75%;
+$btn-close-color:              #fff;
+$light:                        $card;
+$secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
+$progress-bg:                  $track;
+$form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
+$pagination-focus-bg:          $fill;
+$pagination-disabled-bg:       $card;
+$list-group-hover-bg:          $fill;
+$dropdown-link-hover-bg:       $fill;
+
+// The letter of somebody without a photo and a country: ground and word change places
+$lb-tints: (
+    (#b4383a, #fde2e2),
+    (#9a550b, #fdebd3),
+    (#3c7a2a, #e3f4dc),
+    (#1d6f6b, #d9f1f0),
+    (#2d5ba3, #dde9fb),
+    (#5842ad, #e7e2fb),
+    (#9d3780, #f8dff0),
+    (#6a5843, #ece7df),
+);
+
+// The viewer's own row in a public standing
+$active-player-ground:         #30355f;
+$active-player-ground-striped: $active-player-ground;
+$active-player-ground-hover:   #3a4070;
+$active-player-line:           $line;
+
+@import 'app';
+
+:root {
+    color-scheme: dark; // scrollbars, the browser's own pickers and fields
+}
+
+// Bootstrap's classes that are one colour with two jobs, in the templates
+.bg-white,
+.bg-light,
+.bg-body { background-color: $card !important; }
+.text-dark { color: $ink !important; }
+.text-light { color: #fff !important; } // words on coral

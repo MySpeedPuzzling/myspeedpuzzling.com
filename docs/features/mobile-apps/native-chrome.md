@@ -2225,6 +2225,9 @@ Two gaps on Back, both in the apps only (the web has no copies and knows the add
   opened twice, searched the second time, came back searched both times. `assets/native_back_address.js` remembers for each
   history entry the address its page was left with, opens that one on Back and files the copy under it.
 
+A link to the page before (Android goes back to it instead of opening a second one) shows it as it was left too: with its
+search and filters.
+
 Only wraps `Turbo.navigator.startVisit`; no history entry is added, so Back needs as many presses as before. The pages of online
 events are left out until after 28 February 2027. Pins: `BackOnTheWebTest`,
 `NativePageCacheScriptTest::testBackOpensAListAtTheAddressItWasLeftWith` (real Turbo, reproduces the fault).

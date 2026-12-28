@@ -14,6 +14,15 @@ const modules = {
     bootstrap: pathToFileURL(path.join(path.dirname(require.resolve('bootstrap/package.json')), 'dist/js/bootstrap.esm.js')).href,
 };
 
+// The app of the leave guard: keeps what the page tells it
+modules['@hotwired/hotwire-native-bridge'] = `data:text/javascript,${encodeURIComponent(`
+    import { Controller } from '${modules['@hotwired/stimulus']}';
+    export class BridgeComponent extends Controller {
+        send(event, data = {}, callback) { globalThis.shell.push({ event, ...data, callback }); }
+    }
+`)}`;
+globalThis.shell = [];
+
 registerHooks({
     resolve: (specifier, context, nextResolve) => (modules[specifier]
         ? { url: modules[specifier], format: 'module', shortCircuit: true }
@@ -37,9 +46,11 @@ const { Application } = await import(modules['@hotwired/stimulus']);
 const { Modal } = await import('bootstrap');
 const { default: DynamicModalController } = await import('../assets/controllers/dynamic_modal_controller.js');
 const { default: LeaveQuestionController } = await import(process.env.LEAVE_QUESTION ? pathToFileURL(path.resolve(process.env.LEAVE_QUESTION)).href : '../assets/controllers/leave_question_controller.js');
+const { default: NativeLeaveGuardController } = await import('../assets/controllers/native_leave_guard_controller.js');
 const application = Application.start(document.documentElement);
 application.register('dynamic-modal', DynamicModalController);
 application.register('leave-question', LeaveQuestionController);
+application.register('native-leave-guard', NativeLeaveGuardController);
 
 const until = async (done, what) => {
     const start = Date.now();
@@ -222,6 +233,64 @@ const scenarios = {
         field('price').value = '13';
         field('price').dispatchEvent(new Event('change', { bubbles: true }));
         assert.equal(held(), 'false', 'its back would be held');
+    },
+    async 'the iPhone: every way out says "Back is free" first and leaves with the answer of the app'() {
+        const web = window.Turbo;
+        const root = document.documentElement;
+        const left = [];
+        // The app's adapter has its methods on the prototype; Turbo asks the page, then hands the visit over at once
+        const adapter = Object.create({ visitProposedToLocation: (to) => left.push(to) });
+        window.Turbo = { visit: (to) => { if (!visit(to).defaultPrevented) adapter.visitProposedToLocation(to); }, session: { ...web.session, adapter } };
+        window.HotwireNative = { web: { send: (message) => { shell.push(message); return String(shell.length); }, removeCallbackFor: () => {} } };
+        window.nativePlatform = 'ios';
+        window.isNativeApp = true;
+        root.dataset.bridgeComponents = 'leave-guard image-actions';
+        const discard = async (leave) => {
+            leave();
+            await shown();
+            shell.length = 0;
+            await answer('discard');
+        };
+        const ways = {
+            'a link': () => discard(() => window.Turbo.visit('https://msp.test/en/result')),
+            'a link Turbo leaves alone': () => discard(() => click(field('plain'))),
+            async Save() {
+                shell.length = 0;
+                say(field('form'), 'turbo:submit-start');
+                await aMoment();
+                say(field('form'), 'turbo:submit-end', { success: true, fetchResponse: { redirected: true } });
+                window.Turbo.visit('https://msp.test/en/result');
+            },
+        };
+
+        try {
+            for (const [way, go] of Object.entries(ways)) {
+                await onPage();
+                // The form's own guard; the page-wide one for open windows (base.html.twig) may stand beside it
+                document.body.insertAdjacentHTML('beforeend', '<div hidden data-controller="native-leave-guard" data-native-leave-guard-windows-value="true"></div>');
+                element().setAttribute('data-controller', 'leave-question native-leave-guard');
+                await until(() => application.getControllerForElementAndIdentifier(element(), 'native-leave-guard') !== null, 'the guard');
+                type('12');
+                await until(() => shell.at(-1)?.held === true, 'the hold');
+                await go();
+                await aMoment();
+                assert.deepEqual(left, [], `${way}: left before the app answered`);
+                // The guards may say "free" again; the one question comes after the first
+                const said = [...new Set(shell.map(({ event, component, held }) => component ?? `${event} ${held}`))];
+                assert.deepEqual(said, ['change false', 'image-actions'], way);
+                const [question, ...more] = shell.filter(({ component }) => component);
+                assert.equal(more.length, 0, `${way}: one question`);
+                question.callback({ data: { result: 'failed' } });
+                await aMoment();
+                assert.deepEqual(left.splice(0), ['https://msp.test/en/result'], way);
+            }
+        } finally {
+            delete root.dataset.bridgeComponents;
+            delete window.nativePlatform;
+            delete window.HotwireNative;
+            window.isNativeApp = false;
+            window.Turbo = web;
+        }
     },
     async 'saving asks nothing, a save that failed does'() {
         await onPage();

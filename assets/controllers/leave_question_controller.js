@@ -128,7 +128,8 @@ export default class extends Controller {
         }
 
         event.preventDefault();
-        this.ask(() => window.location.assign(link.href));
+        // The apps open it as a visit anyway; one of Turbo's waits until their Back is free (native_way_out.js)
+        this.ask(() => (window.isNativeApp ? window.Turbo.visit(link.href) : window.location.assign(link.href)));
     }
 
     // Its ×, Cancel, Escape, a tap beside it, Back in the apps

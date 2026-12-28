@@ -50,6 +50,11 @@ async function run(input) {
     clock.reset();
     previousWindow?.close();
 
+    const clockJumps = (ms) => {
+        const now = Date.now;
+        Date.now = () => now() + ms;
+        return 0;
+    };
     const page = (text, { extraHead = '', body = '', viewer = 'p1' } = {}) => `<!DOCTYPE html><html><head>`
         + `<meta name="turbo-cache-control" content="${input.cacheControl}">`
         + `<meta name="msp-native-auth" content="in" data-msp-viewer="${viewer}">${extraHead}</head>`
@@ -89,6 +94,20 @@ async function run(input) {
         // A form that saves: its redirect was followed, the answer is the page it leads to, with the message
         if (target.pathname === '/en/save') {
             const answer = new Response(page('answer', { body: input.answerBody, viewer: input.answerViewer ?? 'p1' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+            // `slowBody`: the head is here, the page itself this much later
+            const clone = answer.clone.bind(answer);
+            const slow = (response) => {
+                const text = response.text.bind(response);
+                response.text = async () => {
+                    const html = await text();
+                    if (input.slowBody) {
+                        input.slowBody = clockJumps(input.slowBody);
+                    }
+                    return html;
+                };
+                return response;
+            };
+            answer.clone = () => slow(clone());
             return Object.defineProperties(answer, { redirected: { value: true }, url: { value: `https://msp.test${input.leadsTo}` } });
         }
         return new Response(page(`${target.pathname} fetched`, { body: input.fetchedBody ?? '' }), { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
@@ -110,8 +129,7 @@ async function run(input) {
             // `wanders`: a tap elsewhere was quicker
             // `late`: the visit back begins only after this long
             if (input.late) {
-                const now = Date.now;
-                Date.now = () => now() + input.late;
+                clockJumps(input.late);
             }
             const target = input.wanders ? new URL('/en/hub', location) : location;
             setTimeout(() => Turbo.navigator.startVisit(target, `r${++restoration}`, goesBack ? { action: 'restore' } : options), 0);

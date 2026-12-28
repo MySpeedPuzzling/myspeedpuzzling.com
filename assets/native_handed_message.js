@@ -9,7 +9,7 @@
 
 import { cacheKeyOf, VIEWER } from './native_page_cache.js';
 
-/** From the answer to the start of the visit back, which the shell begins at once; the page itself may take longer */
+/** From the whole answer to the start of the visit back, which the shell begins at once; the page itself may take longer */
 export const WAITS_MS = 5 * 1000;
 
 const NOTICES = 'main > [data-flash]';
@@ -31,7 +31,12 @@ export function installNativeHandedMessage(Turbo, win = window) {
         const response = detail?.fetchResponse;
 
         if (target instanceof win.HTMLFormElement && response?.redirected && response.isHTML) {
-            answer = { address: cacheKeyOf(response.location), at: Date.now(), html: response.responseHTML };
+            const arrived = { address: cacheKeyOf(response.location), at: Date.now(), html: response.responseHTML };
+            // Only its head is here: the shell is asked once the page itself has arrived, on a slow network much later
+            arrived.html.then(() => {
+                arrived.at = Date.now();
+            }, () => {});
+            answer = arrived;
         }
     });
 

@@ -84,6 +84,10 @@ final class NativePageCacheScriptTest extends TestCase
         $back = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true]);
         self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], 'said once, on the page that came back');
 
+        // A slow network: the time counts from the whole answer, not from its head
+        $slow = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, 'slowBody' => 9000]);
+        self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$slow['text'], $slow['messages'], $slow['messagesLater']]);
+
         // The page comes back from its kept copy, nothing is loaded: said once as well. (native_page_cache.js drops the
         // copies on every form, so this needs Turbo's own cache)
         $picture = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, 'picture' => true, 'module' => false, 'cacheControl' => 'cache']);

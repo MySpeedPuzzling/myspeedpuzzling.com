@@ -35,18 +35,18 @@
 "appearance":
   "title": "Apparence"
   "auto": "Automatique"
-  "light": "Claire"
+  "light": "Clair"
   "dark": "Sombre"
   "follows":
     "phone": "Comme sur votre téléphone"
     "device": "Comme sur votre appareil"
   "only":
-    "browser": "Seulement dans ce navigateur."
-    "phone": "Seulement sur ce téléphone."
-    "device": "Seulement sur cet appareil."
+    "browser": "Uniquement dans ce navigateur."
+    "phone": "Uniquement sur ce téléphone."
+    "device": "Uniquement sur cet appareil."
   "now_follows":
-    "phone": "Le mode sombre suit maintenant votre téléphone."
-    "device": "Le mode sombre suit maintenant votre appareil."
+    "phone": "En mode sombre, comme votre téléphone."
+    "device": "En mode sombre, comme votre appareil."
   "change": "Modifier"
 "accessibility":
   "toggle_navigation": "Basculer la navigation"

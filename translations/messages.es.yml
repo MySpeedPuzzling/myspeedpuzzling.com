@@ -34,9 +34,9 @@
   "community": "Comunidad"
 "appearance":
   "title": "Apariencia"
-  "auto": "Automática"
-  "light": "Clara"
-  "dark": "Oscura"
+  "auto": "Automático"
+  "light": "Claro"
+  "dark": "Oscuro"
   "follows":
     "phone": "Como en tu móvil"
     "device": "Como en tu dispositivo"
@@ -45,8 +45,8 @@
     "phone": "Solo en este móvil."
     "device": "Solo en este dispositivo."
   "now_follows":
-    "phone": "El modo oscuro sigue ahora a tu móvil."
-    "device": "El modo oscuro sigue ahora a tu dispositivo."
+    "phone": "Ahora en oscuro, como tu móvil."
+    "device": "Ahora en oscuro, como tu dispositivo."
   "change": "Cambiar"
 "accessibility":
   "toggle_navigation": "Alternar navegación"

@@ -34,7 +34,7 @@
   "community": "Komunita"
 "appearance":
   "title": "Vzhled"
-  "auto": "Automatický"
+  "auto": "Automaticky"
   "light": "Světlý"
   "dark": "Tmavý"
   "follows":
@@ -45,8 +45,8 @@
     "phone": "Jen v tomto telefonu."
     "device": "Jen v tomto zařízení."
   "now_follows":
-    "phone": "Tmavý vzhled se teď řídí tvým telefonem."
-    "device": "Tmavý vzhled se teď řídí tvým zařízením."
+    "phone": "Teď v tmavém, stejně jako tvůj telefon."
+    "device": "Teď v tmavém, stejně jako tvoje zařízení."
   "change": "Změnit"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"

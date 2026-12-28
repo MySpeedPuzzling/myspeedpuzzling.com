@@ -311,7 +311,18 @@ $footer-rule-color:    rgba($white, .12);
 .footer-language:has(> .footer-appearance) {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: .75rem .5rem;
+
+  // 44 px to touch, the look stays: more of it above, where the room is, than towards the links below
+  > .footer-language-toggle {
+    position: relative;
+
+    &::before {
+      position: absolute;
+      inset: -.625rem 0 -.125rem;
+      content: "";
+    }
+  }
 }
 
 // Two of them beside the copyright are too much for a phone: they stand on a line of their own, as the first

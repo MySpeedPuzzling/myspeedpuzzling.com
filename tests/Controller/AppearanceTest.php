@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
@@ -137,7 +138,7 @@ final class AppearanceTest extends WebTestCase
 
                 self::assertSame($media === null ? [] : array_fill(0, $drawings, $media), $sources->extract(['media']), "$page, $look");
 
-                foreach ($sources->extract(['srcset']) as $file) {
+                foreach ($sources->each(static fn (Crawler $source): string => (string) $source->attr('srcset')) as $file) {
                     self::assertFileExists($public . $file);
                 }
             }

@@ -9,6 +9,8 @@ with the switch.
   write a rule into `dark.scss`. Only Bootstrap's classes with two jobs (`.bg-white`, `.text-dark`) have a line there.
 - **Coral stays**, and the white words on it. Pictures get no filter. Whatever lies higher is lighter: page, card, window. A
   shadow lifts nothing on a dark page, so a card has a thin light upper edge.
+- **`$line` and `$fill` are see-through**: the same step on the page, on a card and in a window. So neither may be the ground of something
+  that sticks or floats over what scrolls: that is `$page` or `$raised`.
 - **Never dark:** pages of online events, displays, tables on other sites, the Puzzled story, print, e-mails.
 
 ## Why only a third of it is sent
@@ -21,7 +23,7 @@ the dark `.btn` would now come last and win.
 |---|---|---|
 | `app.css` | 1.48 MB | 257 KB |
 | the dark compile, whole | 1.48 MB | 258 KB |
-| **`dark.css`** | **0.46 MB** | **81 KB** |
+| **`dark.css`** | **0.47 MB** | **81 KB** |
 
 The step stops the build when it cannot keep that promise: a rule that is only in one of the two, or a new property that turns
 (it says which list to add it to). It never lets an empty sheet through: the page's self-heal takes one for a broken file.

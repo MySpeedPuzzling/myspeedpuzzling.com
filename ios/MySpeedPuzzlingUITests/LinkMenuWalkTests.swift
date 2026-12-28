@@ -29,8 +29,8 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-puzzle-row")
         dismissMenu()
 
-        let picture = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
-        picture.press(forDuration: 1.2)
+        let picture = app.webViews.images.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
+        middle(of: picture).press(forDuration: 1.2)
         XCTAssertTrue(menuShown(), "menu on the puzzle's picture")
         shot("ios-puzzle-picture")
         dismissMenu()
@@ -136,13 +136,13 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-button-no-menu")
     }
 
-    /// A picture inside a link takes no touch of its own (`_native-app.scss`): a tap on it still opens the link
+    /// A row's picture takes no touch of its own: the name's link is stretched over it, a tap there opens the puzzle
     func testATapOnAPictureInsideALinkOpensIt() throws {
         app.tabBars.buttons["Puzzles"].tap()
-        let picture = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
+        let picture = app.webViews.images.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 30))
         sleep(2)
-        picture.tap()
+        middle(of: picture).tap()
         XCTAssertTrue(link("Admin User").waitForExistence(timeout: 30), "the puzzle page opened")
     }
 
@@ -232,6 +232,11 @@ final class LinkMenuWalkTests: XCTestCase {
 
     private func link(_ label: String) -> XCUIElement {
         app.webViews.links.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Where a finger lands: what lies over the element gets the touch
+    private func middle(of element: XCUIElement) -> XCUICoordinate {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
 
     private func menuShown() -> Bool {

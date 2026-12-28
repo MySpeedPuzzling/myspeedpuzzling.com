@@ -18,6 +18,8 @@ readonly final class MarkSolvedAttempt
         public string $year,
         public string $month,
         public string $day,
+        // The latest year the "When?" offers - already the new one on a far-east New Year's morning
+        public int $latestYear,
         // Why the date was refused (`invalid`, `future`) - the modal answers 422
         public null|string $error = null,
         // Done: the message for the toast

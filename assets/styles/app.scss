@@ -63,6 +63,13 @@
 }
 
 .links-as-before {
+    // The grey 0 on the letter of the phone's header
+    @media (max-width: 991.98px) {
+        #messages-number[hidden] {
+            display: block !important;
+        }
+    }
+
     .ls-bar, .ls-block, .ls-face, .lazy-img-wrapper {
         background-color: $shape-bar-as-before;
     }
@@ -1507,6 +1514,23 @@ canvas {
 // Privacy policy, terms, data deletion: a written-out URL breaks instead of widening the page on a phone
 .terms-of-service {
     overflow-wrap: break-word;
+}
+
+// Over a sign-up in the apps (_legal_window.html.twig). The window's head has the title already, and nothing in it is
+// larger than that
+.legal-window {
+    h1 {
+        display: none;
+    }
+
+    h2 {
+        font-size: $heading-size;
+        margin-top: 1.5rem;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
 }
 
 .global-search-overlay {

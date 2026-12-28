@@ -461,6 +461,16 @@ final class MultiscanTray
         return self::nullForSystem($this->collectionId);
     }
 
+    /**
+     * The latest year "When?" of Mark as solved offers - already the new one on a far-east New Year's morning
+     */
+    public function getLatestSolveYear(): int
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        return (int) SolveDate::latestDayOf($this->clock->now(), $profile?->timezone, $profile?->country)->format('Y');
+    }
+
     /** Move without a chosen target: Apply waits, the bar says so */
     public function needsMoveTarget(): bool
     {
@@ -1290,7 +1300,7 @@ final class MultiscanTray
                     $year,
                     $month,
                     $month === '' ? '' : $this->solvedDay,
-                    SolveDate::todayOf($this->clock->now(), $profile->timezone),
+                    SolveDate::latestDayOf($this->clock->now(), $profile->timezone, $profile->country),
                 );
             } catch (InvalidSolveDate $invalid) {
                 $this->error = 'mark_solved.when.error.' . $invalid->reason;

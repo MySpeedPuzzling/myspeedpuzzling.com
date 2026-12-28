@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -140,6 +142,28 @@ final class EventPageResultsTest extends WebTestCase
         self::assertSame('Final standings', trim($button->text()));
         self::assertSame(self::SEASON_ONE_URL . '/standings/overall', $button->attr('href'));
         self::assertCount(1, $crawler->filter('[data-event-standing-link]'), 'once on the page');
+    }
+
+    /**
+     * The round has three times and the organizer's results two of them: the player's own, the fastest, does not fill the
+     * free row
+     */
+    public function testLatestResultsShowOnlyTheOrganizersResultsWhereTheyExist(): void
+    {
+        $browser = self::createClient();
+        $rows = '[data-results-preview] [data-round-result-status]';
+        self::assertCount(1, $this->get($browser, self::SEASON_ONE_URL)->filter($rows));
+
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, EventsPageFixture::ROUND_SPRINT_1);
+        self::assertNotNull($round);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_500_01, 'Puzzle Pals', 2400);
+        $this->seedTrackerlessTime($round, PuzzleFixture::PUZZLE_500_01, 'Corner Crew', 2100);
+
+        $crawler = $this->get($browser, self::SEASON_ONE_URL);
+        self::assertSame(['1', '2'], $crawler->filter($rows . ' [data-round-result-rank]')->each(static fn (Crawler $place): string => trim($place->text())));
+        self::assertCount(0, $crawler->filter('[data-results-preview] .times-section'));
+        // The round's own page shows everybody
+        self::assertCount(3, $this->get($browser, self::SEASON_ONE_URL . '/results/sprint-1')->filter('[data-round-result-status]'));
     }
 
     /**

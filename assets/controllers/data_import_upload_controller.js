@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { visit } from '@hotwired/turbo';
 
 /**
  * "Bring the file" of the data import (docs/features/data-import/upload.md).
@@ -138,7 +139,7 @@ export default class extends Controller {
             const answer = await this.post(signed.confirmUrl, null);
 
             if (answer.ok && answer.data && answer.data.status === 'uploaded') {
-                window.location.assign(answer.data.importUrl || signed.importUrl);
+                this.openImport(answer.data.importUrl || signed.importUrl);
                 return;
             }
 
@@ -267,6 +268,15 @@ export default class extends Controller {
             this.element.requestSubmit(this.submitTarget);
         } else {
             this.element.submit();
+        }
+    }
+
+    /** In the apps the import takes the place of the form, like the forms of this page: Back leads to where one came from */
+    openImport(url) {
+        if (document.documentElement.classList.contains('native-app')) {
+            visit(url, { action: 'replace' });
+        } else {
+            window.location.assign(url);
         }
     }
 

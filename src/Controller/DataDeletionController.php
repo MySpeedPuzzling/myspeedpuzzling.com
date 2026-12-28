@@ -28,6 +28,10 @@ final class DataDeletionController extends AbstractController
     )]
     public function __invoke(): Response
     {
-        return $this->render('data-deletion.html.twig');
+        $response = $this->render('data-deletion.html.twig');
+        // The window over a sign-up in the apps is another answer (_legal_window.html.twig)
+        $response->setVary('Turbo-Frame', false);
+
+        return $response;
     }
 }

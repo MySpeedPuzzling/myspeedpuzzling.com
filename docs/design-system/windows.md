@@ -48,6 +48,8 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as
   a card with one line (the MSP Rating card: with its chart); the content takes their place in one frame (`dynamic_modal_controller.js` `handleBeforeRender()`). A
   result or a card of another height goes there in one movement of 0.18s (`settleHeight()`).
+- **On the pages of online events**, until 28 February 2027: a window's content comes as before, and the player card is gone at once
+  when it is closed; only a pull slides (`isPageAsBefore()` in `sheet_pull.js`).
 
 ## A sheet from the bottom
 

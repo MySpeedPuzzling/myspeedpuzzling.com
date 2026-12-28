@@ -53,6 +53,9 @@ export function keepsItsFinger(target, sheet, scroller, win = window) {
     return false;
 }
 
+/** The pages of online events: their windows and the player card come and go as before until March 2027 (docs/TODO.md) */
+export const isPageAsBefore = (doc = document) => doc.body.classList.contains('links-as-before');
+
 export class SheetPull {
     /**
      * @param {HTMLElement} sheet what moves
@@ -184,12 +187,12 @@ export function settleHeight(sheet, before, win = window) {
 
 /**
  * Whether a window from this address will be a sheet: a result, whose address the handle's template has. Not on the pages of
- * online events, which load as before until March 2027 (docs/TODO.md)
+ * online events (isPageAsBefore())
  */
 export function bringsASheet(url, doc = document) {
     const result = doc.getElementById('sheet-handle')?.dataset.result;
 
-    if (!url || !result || doc.body.classList.contains('links-as-before')) {
+    if (!url || !result || isPageAsBefore(doc)) {
         return false;
     }
 

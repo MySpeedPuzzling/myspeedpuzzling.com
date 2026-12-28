@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { SheetPull, SLIDE_MS, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
+import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
 /**
  * The player card (docs/features/players-page/README.md "The player card"). Sits once on <body>; a tap on an element with
@@ -151,8 +151,8 @@ export default class extends Controller {
         return this.anchor !== null && this.anchor.isConnected ? this.anchor : null;
     }
 
-    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed */
-    close({ restoreFocus = true, slides = window.isNativeApp === true } = {}) {
+    /** `slides`: the sheet goes down first - always after a pull, in the apps however it is closed (movesAsASheet()) */
+    close({ restoreFocus = true, slides = this.movesAsASheet() } = {}) {
         // Not isOpen(): a layer that went away with its page still has its listeners
         if (this.layer === null || this.layer.hidden) {
             return;
@@ -274,6 +274,11 @@ export default class extends Controller {
         this.frame = null;
     }
 
+    /** In the apps, but not yet on the pages of online events: there only a pull moves it */
+    movesAsASheet() {
+        return window.isNativeApp === true && !isPageAsBefore();
+    }
+
     isSheet() {
         return this.media.matches === false;
     }
@@ -371,7 +376,7 @@ export default class extends Controller {
 
     /** In the apps the sheet goes from the height of the grey shapes to that of the card, a line more or less, without a jump */
     onBeforeRender(event) {
-        if (event.target !== this.frame || window.isNativeApp !== true || !this.isSheet()) {
+        if (event.target !== this.frame || !this.movesAsASheet() || !this.isSheet()) {
             return;
         }
 

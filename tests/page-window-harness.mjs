@@ -329,6 +329,22 @@ out.sheetResult = await loads(RESULT_URL);
 out.sheetForm = await loads('https://example.test/card');
 document.body.classList.add('links-as-before');
 out.sheetOnlineEvent = await loads(RESULT_URL);
+// The content waits for turbo:frame-load there, also when the shapes come between the two
+await tap('link');
+await wait300();
+render(LARGE);
+await microtasks();
+out.onlineEventIsIn = { ...facts(), large: size() };
+await loaded();
+out.onlineEventLoaded = { ...facts(), large: size() };
+await close();
+await tap('link');
+render(LARGE);
+await wait300();
+out.onlineEventShapesLate = facts();
+await loaded();
+out.onlineEventShapesLateLoaded = facts();
+await close();
 document.body.classList.remove('links-as-before');
 
 process.stdout.write(JSON.stringify(out));

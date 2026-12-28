@@ -32,6 +32,7 @@ const { window } = new JSDOM(`<!doctype html><html><body data-controller="player
         <div id="reorder" data-touch="none">2</div><div id="list" popover="manual"><p id="line">Edit</p></div>
         <div id="notes" style="overflow-y: auto"><p id="note">Long</p></div></div>`)}
     ${shell('end-the-round', '', '<div class="modal-body" id="end">End the round?</div>')}
+    ${shell('dynamic-modal-container', '', '<div class="modal-body">From the server</div>')}
     ${shell('over', 'data-sheet="look"', '<div class="modal-body" id="members">Members only</div>')}
 </body></html>`, { url: 'https://msp.test/en/players', pretendToBeVisual: true });
 
@@ -233,6 +234,17 @@ const scenarios = {
         const { moved, kept } = finger($('#end'), sheet, SLOW(200));
         const facts = { handles: sheet.querySelectorAll('.sheet-handle').length, moved, kept, open: isOpen('end-the-round') };
         await shut('end-the-round');
+        // The one from the server: no sheet, then its content is one, then the next is none
+        const keepsThePage = () => sheetOf('dynamic-modal-container').hasAttribute('data-native-prevent-pull-to-refresh');
+        await open('dynamic-modal-container');
+        facts.shared = [keepsThePage()];
+        $('#dynamic-modal-container').setAttribute('data-sheet', 'look');
+        await clock.advance(1);
+        facts.shared.push(keepsThePage());
+        await shut('dynamic-modal-container');
+        $('#dynamic-modal-container').removeAttribute('data-sheet');
+        await clock.advance(1);
+        facts.shared.push(keepsThePage());
         phone = false;
         await open('look');
         facts.wide = [finger($('#text'), sheetOf('look'), SLOW(200)).moved, isOpen('look')];
@@ -277,6 +289,31 @@ const scenarios = {
         return facts;
     },
 
+    // The pages of online events, in the apps: gone at once however it is closed, only a pull slides
+    async cardOfAnOnlineEvent() {
+        native(true);
+        document.body.classList.add('links-as-before');
+        const ways = {
+            handle: () => click(card().querySelector('.sheet-handle')),
+            beside: () => click($('.players-card-scrim')),
+            escape: () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' })),
+            pull: () => finger($('#player-card'), $('.players-card-dialog'), SLOW(97)),
+        };
+        const facts = {};
+
+        for (const [name, way] of Object.entries(ways)) {
+            await click($('#anna'));
+            await way();
+            facts[name] = card().hidden;
+            await clock.advance(400);
+        }
+
+        facts.pulled = card().hidden;
+        document.body.classList.remove('links-as-before');
+
+        return facts;
+    },
+
     // The card's content is 44px lower than its grey shapes: in the apps the sheet goes down, in a browser it is as before
     async cardSettles() {
         const settles = async (app) => {
@@ -300,7 +337,12 @@ const scenarios = {
             return [frame.textContent, moved, inner.render];
         };
 
-        return { app: await settles(true), browser: await settles(false) };
+        const facts = { app: await settles(true), browser: await settles(false) };
+        document.body.classList.add('links-as-before');
+        facts.onlineEvent = await settles(true);
+        document.body.classList.remove('links-as-before');
+
+        return facts;
     },
 
     async under() {

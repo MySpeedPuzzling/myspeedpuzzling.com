@@ -8,10 +8,11 @@ MSP_ASSOCIATED_DOMAINS_MODE =
 // Store billing (the store-subscription bridge component): NO builds without it, e.g. the library-only build
 // (docs/features/mobile-apps/store-billing-bridge.md). Override in Local.xcconfig or on the command line.
 MSP_STORE_BILLING = YES
-// The menu under the card (SideMenu.swift): off on main until Jan's yes
-MSP_SIDE_MENU = NO
-// The dark look (Appearance.swift): off on main until the walk is done. The interface style follows from it
-MSP_DARK_LOOK = NO
+// The menu under the card (SideMenu.swift). The site's switch SIDE_MENU_IOS decides who sees it; NO builds without it
+MSP_SIDE_MENU = YES
+// The dark look (Appearance.swift). The site's switch DARK_MODE decides who sees it; NO builds without it. The interface
+// style follows from it
+MSP_DARK_LOOK = YES
 MSP_INTERFACE_STYLE_NO = Light
 MSP_INTERFACE_STYLE_YES = Automatic
 MSP_INTERFACE_STYLE = $(MSP_INTERFACE_STYLE_$(MSP_DARK_LOOK))

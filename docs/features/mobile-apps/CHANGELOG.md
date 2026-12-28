@@ -72,7 +72,7 @@ installed version.
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
 - The dark look of the app itself: both bars, sheets, the start picture, the loading logo and the error screen follow the page in
-  front (Automatic, Light or Dark). Off in every build until it has been walked (`MSP_DARK_LOOK`) *(iOS)* -
+  front (Automatic, Light or Dark). The website decides who gets it (`DARK_MODE`) *(iOS)* -
   [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
   desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
@@ -112,7 +112,7 @@ installed version.
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
 - The menu under the page: the ☰ on the left of a tab's first page, or a finger moving right, slides the whole app aside.
-  Off in every build until Jan has tried it on both phones (`MSP_SIDE_MENU`) *(iOS)* -
+  The website decides who gets it (`SIDE_MENU_IOS`) *(iOS)* -
   [native-chrome.md](native-chrome.md) "The menu under the card"
 - The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
   (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed

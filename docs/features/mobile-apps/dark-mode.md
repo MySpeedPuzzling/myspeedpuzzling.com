@@ -179,13 +179,16 @@ Open points:
   would stay light. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
   studio, start and stop of the organisers' round stopwatch, `competitor_pages_live_results`
 
-## As built on the iPhone (off by default)
+## As built on the iPhone
 
-In a build only with `MSP_DARK_LOOK = YES` (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
+In every build from 1.4.0; `MSP_DARK_LOOK = NO` builds without it (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
 flag, `Automatic` with it). Without it the app does not name `appearance` and stays light everywhere, on a dark phone too. Walked on
 the simulators with iOS 26.1 and 27.2 (`DarkLookWalkTests`): launch, the first tap on every tab, a sheet, the menu, the phone changing under
 the open app, a choice on the page Appearance and a new start after it. No light frame. Not below iOS 26 or on a real phone yet.
 
+- **The website decides.** Both names are in the app from 1.4.0 on, but a page only turns dark with the site's switch `DARK_MODE`. Until then
+  every page is silent and the app stays light, on a dark phone too. The start picture is the one exception: an iPhone draws
+  it in the look of the phone, dark on a dark phone, before our code runs.
 - **Which look:** `Look.swift` holds the rules above without any UIKit, tested on their own. `Appearance.swift` keeps one
   `PageLook` for each screen with a page and puts the look on that screen (`overrideUserInterfaceStyle`: the page, its web view, the
   ground around it).

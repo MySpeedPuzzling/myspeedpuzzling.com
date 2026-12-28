@@ -26,11 +26,11 @@ final class PaletteTests: XCTestCase {
         }
     }
 
-    /// Until the walk is done the whole app is held light, on a dark phone too, and no page is asked to turn dark
-    @MainActor func testTheDarkLookIsOffInThisBuild() {
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
-        XCTAssertFalse(Environment.darkLookEnabled)
-        XCTAssertFalse(Hotwire.config.userAgent.contains("appearance"))
+    /// The app can turn dark, and says so to the site; whether a page does is the site's switch (LookTests: silent = light)
+    @MainActor func testTheDarkLookIsInThisBuild() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Automatic")
+        XCTAssertTrue(Environment.darkLookEnabled)
+        XCTAssertTrue(Hotwire.config.userAgent.contains("appearance"))
     }
 
     /// Pictures drawn in code stay light with the look off, whatever the phone says

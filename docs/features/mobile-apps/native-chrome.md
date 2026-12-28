@@ -3000,11 +3000,11 @@ from the Add tab's root form (recap pushed), its "Add new time" (the form as roo
 of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
 both.
 
-## The menu under the card (step 3, 2026-12-28, off by default)
+## The menu under the card (1.4.0)
 
 The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
 opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
-In a build only with `MSP_SIDE_MENU = YES` (iPhone) / `-Pmsp.sideMenu=true` (Android). Without it the app does not name
+In every build from 1.4.0; `MSP_SIDE_MENU = NO` (iPhone) / `-Pmsp.sideMenu=false` (Android) builds without it, which then does not name
 `side-menu` to the site, and the menu stays the sheet of before.
 
 **Who decides what.** The app names `side-menu`; the site then sends the ☰ as a `button` of the style `side-menu`. The app shows it

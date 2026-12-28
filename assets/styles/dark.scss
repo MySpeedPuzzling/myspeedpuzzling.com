@@ -249,6 +249,7 @@ $code-color:                   #ff93c4;
 $xp-ground:                    #4e54c8;
 $medal-rare:                   $info-tint;
 $medal-very-rare:              #30355f;
+$medal-shadow:                 radial-gradient(closest-side, rgba($shadow-tone, .6), rgba($shadow-tone, .35) 55%, rgba($shadow-tone, 0));
 $shelf-tiers: (
     1: (#40302f, #f0b48a),
     2: (#2f3a54, #cbd5e6),

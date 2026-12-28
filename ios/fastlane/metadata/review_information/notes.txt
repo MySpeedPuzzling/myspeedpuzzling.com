@@ -19,8 +19,8 @@ Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-r
 REFERRAL PROGRAM (new in 1.4.0)
 Me tab > Referral Program: a member shares a link and gets 10% of what invited players pay for membership. The paywall's optional code field only credits that member: no discount, nothing unlocked, no reward for installs or ratings.
 
-SWITCHED ON LATER BY OUR SERVER
-This build can also show a dark appearance (Settings > Appearance) and the ☰ menu beside the page instead of in a sheet. Same content.
+SWITCHED ON BY OUR SERVER
+Dark mode (Settings > Appearance): on for all users on the day 1.4.0 is released. Later the ☰ menu beside the page. Same content.
 
 ACCOUNT DELETION (5.1.1(v))
 Me tab > Edit profile > "Danger zone" > "E-mail me the confirmation link"; also ☰ > "Delete account". The e-mailed link asks once more, then the account is deleted at once, for good. To try it, create an account with an e-mail you can read. Deletion also revokes the Sign in with Apple token.

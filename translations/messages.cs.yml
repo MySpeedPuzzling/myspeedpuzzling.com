@@ -1552,13 +1552,11 @@ competition_referees:
   "title": "Komunita"
 "players":
   "scope":
-    "label": "Zobrazit puzzlery z"
     "world": "Svět"
     "another": "Jiná země…"
     "show": "Zobrazit"
     "no_country": "Žádná země neodpovídá"
     "sheet_title": "Čísla pro"
-    "more": "Další"
     "top": "Nejvíc puzzlerů"
     "all_countries": "Všechny země"
   "search":

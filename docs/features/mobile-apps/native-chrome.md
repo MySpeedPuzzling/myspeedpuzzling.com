@@ -249,7 +249,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
   2026-12-04: "Menu sheet" below.
 - The Community page's scope sheet is the second half-height native modal: `/native/{locale}/community/scope`
   (`players_scope`, `NativePathConfiguration::SCOPE_SHEET_ROUTES`, exact path; iOS `modal_style: medium`, Android a
-  modal that system Back closes). Opened by the iOS header's pull-down button and the Android "More" chip
+  modal that system Back closes). Opened by the button beside the page's title
   (home-feed/phase-1-community.md "Per platform").
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never

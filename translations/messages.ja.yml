@@ -1874,13 +1874,11 @@ competition_referees:
     "title_pieces": "その他の%brand% %pieces%ピースパズル"
 "players":
   "scope":
-    "label": "パズラーを表示する地域"
     "world": "世界"
     "another": "ほかの国…"
     "show": "表示"
     "no_country": "一致する国がありません"
     "sheet_title": "表示する地域"
-    "more": "その他"
     "top": "パズラーが多い国"
     "all_countries": "すべての国"
   "search":

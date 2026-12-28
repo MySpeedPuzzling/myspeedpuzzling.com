@@ -250,6 +250,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   two filters); an open bar (it grows with every new filter).
 - **Use something else when:** it sorts. The order is never a filter and stands on its own at the end.
 
+### The country on Community (`andland`, 28 December, being built)
+
+- **What:** in the Android app one button with the country beside the title, as on the iPhone and on the website. It opens the
+  same list from the bottom, World and your own country first. Back closes the list.
+- **The problem:** Android had a row of its own for it (World, your country, More) above week and month.
+- **Why this one:** ours: the same place on Android, iPhone and the website, and one row less before the first names.
+- **Turned down:** the row as it was. Your own country is two taps away instead of one, that is the price.
+
 ### The sheet on a phone (`fsheet`, 23 December, live)
 
 - **What:** short choices open, long ones as a line. **Why this one:** ours; Jan took it as a try. What is used most is one

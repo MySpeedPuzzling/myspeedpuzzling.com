@@ -252,7 +252,7 @@
     margin-top: 1rem;
     padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid $line-pale;
-    background: rgba($white, .96);
+    background: rgba($page, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
 
     // The count gives way first, then the button

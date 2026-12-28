@@ -25,6 +25,7 @@ $lg-hover: $fill !default;
 $lg-pill: $fill !default;
 $lg-total-hover: $shape-bar !default;
 $lg-pill-ink: $text !default;
+$lg-under: rgba(33, 37, 41, .14) !default; // beside a pinned column while weeks lie under it
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -320,7 +321,7 @@ $lg-tabs-max: 13;
     &[aria-current] {
         border-color: $lg-ink;
         background: $lg-ink;
-        color: $white;
+        color: $on-ink;
     }
 }
 
@@ -905,13 +906,13 @@ html.native-app .lg-board {
 
 .lg-col-team::after {
     left: 100%;
-    background: linear-gradient(to right, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+    background: linear-gradient(to right, $lg-under, rgba($lg-under, 0));
 }
 
 .lg-col-total::before,
 .lg-col-behind::before {
     right: 100%;
-    background: linear-gradient(to left, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+    background: linear-gradient(to left, $lg-under, rgba($lg-under, 0));
 }
 
 .is-under-start .lg-col-team::after,
@@ -1017,7 +1018,7 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: $card;
+    background: $row-ground-on-a-phone; // from edge to edge
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;

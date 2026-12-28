@@ -37,6 +37,10 @@ final class AddPuzzleToRoundControllerTest extends WebTestCase
             'competition=' . CompetitionFixture::COMPETITION_WJPC_2024,
             (string) $crawler->filter('input[data-time-form-autocomplete-target="brand"]')->attr('data-fetch-url'),
         );
+        // A brand is found whatever punctuation is typed, but only the add form takes it in a new one's place
+        $brand = $crawler->filter('input[data-time-form-autocomplete-target="brand"]');
+        self::assertStringContainsString('"field":"loose"', (string) $brand->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value'));
+        self::assertNull($brand->attr('data-takes-same-brand'));
     }
 
     public function testNonMaintainerDenied(): void

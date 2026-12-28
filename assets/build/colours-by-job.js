@@ -60,11 +60,8 @@ const EXCEPTIONS = {
     ],
     '_partner-finder-gate.scss': [['.pfg-logo', 'white', 'logo-ground']],
     '_player-statistics.scss': [['.pstats-picker__month &.is-active &::after', 'white', 'stays-white']],
-    '_popular-puzzles.scss': [['.popular-event-logo', 'white', 'logo-ground']],
-    '_puzzle-page-head.scss': [['.puzzle-status-toggle-disc .is-on > &', 'white', 'switch-piece']],
     '_question.scss': [['.question', 'white', 'raised'], ['.question-text', 'white', 'raised'], ['.question-text', 'gray-300', 'line']],
     '_result-picture.scss': [
-        ['.rpe-sheet &__body', 'white', 'raised'],
         ['.rpe-guide &__corner', 'white', 'stays-white'],
         ['.rpe-rail, .rpe-tools &__line', 'gray-300', 'line'],
         ['.rpe-tones &__line', 'gray-300', 'line'],
@@ -87,7 +84,6 @@ const EXCEPTIONS = {
     '_variables.scss': [['$offcanvas-bg-color', 'white', 'raised']],
     '_window.scss': [['.modal-dialog-scrollable .modal-body', 'white', 'raised'], ['.modal-dialog-scrollable .modal-body', 'gray-300', 'line']],
     'components/_field.scss': [['.field-choice--android.field-choice--switch > .form-check-input &:checked &::after', 'white', 'stays-white']],
-    'components/_forms.scss': [['.result-photos-edit', 'gray-900', 'stays-dark']],
     'components/_gallery.scss': [['.msp-photo-viewer-menu', 'white', 'raised']],
     'components/_image-editor.scss': [['.image-editor-frame', 'gray-900', 'stays-dark']],
     'participants_sheet/_core.scss': [

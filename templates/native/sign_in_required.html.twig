@@ -20,6 +20,7 @@
     <div class="row justify-content-center py-3" data-testid="native-sign-in-required" data-controller="native-auth-gate">
         <div class="col-md-8 col-lg-6 text-center">
             <picture>
+                {{ include('_dark_drawing.html.twig', {drawing: 'img/homepage/community'}, with_context = false) }}
                 <source srcset="{{ asset('img/homepage/community.avif') }}" type="image/avif">
                 <source srcset="{{ asset('img/homepage/community.webp') }}" type="image/webp">
                 <img src="{{ asset('img/homepage/community.png') }}" alt="" width="1120" height="840" class="img-fluid mb-3" style="max-width: 18rem;">

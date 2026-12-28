@@ -146,6 +146,7 @@ final class ImportPeopleScreenTest extends WebTestCase
         // "These are not mine - take me off them": one action on that notification, with its token
         $leave = $told->filter('[data-testid="import-partner-leave"]');
         self::assertSame('/en/imported-results/' . $importer->id->toString() . '/leave', $leave->attr('action'));
+        self::assertSame([null, null], [$leave->attr('data-turbo'), $leave->attr('onsubmit')], 'Turbo sends it and asks first');
         $this->browser->request('POST', '/en/imported-results/' . $importer->id->toString() . '/leave');
         self::assertResponseStatusCodeSame(403);
         $this->browser->submit($leave->selectButton('These are not mine - take me off them')->form());

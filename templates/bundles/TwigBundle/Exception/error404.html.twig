@@ -10,7 +10,7 @@
         ? {url: path('site_search'), action: 'click->site-search-overlay#open'}
         : (native_bridge_component('search') ? {url: path('native_search')} : {url: '#', action: 'click->global-search#toggleSearchBar'}) %}
     {{ include('_one_thing.html.twig', {
-        picture: {src: asset('img/errors/404-missing-piece.webp'), width: 280, height: 277},
+        picture: {drawing: 'img/errors/404-missing-piece', width: 280, height: 277},
         title: 'error.404.title'|trans,
         text: 'error.404.message'|trans,
         button: {url: path('homepage'), label: 'one_thing.to_home'|trans},

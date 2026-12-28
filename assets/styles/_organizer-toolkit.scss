@@ -750,7 +750,7 @@
     font-size: .8125rem;
 
     [aria-pressed='true'] > & {
-        color: rgba($white, .8);
+        color: rgba($on-ink, .8);
     }
 }
 

@@ -26,4 +26,21 @@ readonly final class AdminQueueCounts
         public null|int $artistClaims = null,
     ) {
     }
+
+    /**
+     * Everything that waits for this viewer: the sum of the numbers their list of queues shows (_admin_menu_items.html.twig)
+     */
+    public function waitingFor(bool $reviewsTimes): int
+    {
+        return $this->changeRequests
+            + $this->mergeRequests
+            + $this->puzzleApprovals
+            + $this->puzzleBoxes
+            + ($reviewsTimes ? $this->timeVerification : 0)
+            + ($this->competitionApprovals ?? 0)
+            + ($this->oauth2Requests ?? 0)
+            + ($this->duplicatePuzzleSignals ?? 0)
+            + ($this->escalations ?? 0)
+            + ($this->artistClaims ?? 0);
+    }
 }

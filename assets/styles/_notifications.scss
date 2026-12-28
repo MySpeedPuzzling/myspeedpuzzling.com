@@ -52,7 +52,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: $primary-ink;
+        background: $primary-ground;
     }
 
     &.row-link:hover {
@@ -406,7 +406,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
 .ntf-heading {
     margin: 0;
     padding: 8px $ntf-pad 4px;
-    background: $card;
+    background: $page;
     color: $ntf-muted;
     font-size: .8125rem;
     font-weight: $font-weight-semibold;
@@ -427,6 +427,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
         position: sticky;
         top: -1px;
         z-index: 2;
+        background: $raised;
     }
 
     @include media-breakpoint-up(lg) {
@@ -521,7 +522,7 @@ $ntf-muted: $text-soft; // 6:1 on white, 5.4:1 on the hover grey
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-disc;
     color: $ink;
     font-size: .6875rem;

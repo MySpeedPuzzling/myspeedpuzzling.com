@@ -73,7 +73,7 @@
 
                 {{ form_row(form.name) }}
 
-                {{ form_row(form.termsAccepted) }}
+                {{ form_row(form.termsAccepted, {label: include('_registration_terms.html.twig'), translation_domain: false}) }}
 
                 {{ form_row(form.newsletter) }}
                 {# Hidden, filled by the browser (docs/features/player-timezone.md) #}

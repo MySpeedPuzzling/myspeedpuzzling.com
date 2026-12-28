@@ -33,6 +33,7 @@ final class NativeMorePageTest extends WebTestCase
         'my_profile' => 'the Profile tab (and the player row of the "You" page / the older shells\' More page)',
         'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
         'notifications' => 'the bell button of the Home tab',
+        'settings_appearance' => 'on both menus, only while DARK_MODE is open for the person and the app can (AppearanceTest)',
         'site_search' => 'the top bar\'s Search button (the native search screen, or the search bar of older shells)',
         'notifications_dropdown' => 'a frame of the web bell, not a page',
         'native_unread_counts' => 'The address the web bell asks for its number - not a page',

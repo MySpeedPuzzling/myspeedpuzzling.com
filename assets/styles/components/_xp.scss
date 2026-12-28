@@ -7,7 +7,8 @@
 $xp-coral:  #ec726f;
 $xp-sky:    $info;
 $xp-indigo: $accent;
-$xp-navy:   $gray-900;
+$xp-navy:   $stays-dark;
+$xp-ground: $xp-indigo !default; // under white words
 $xp-gold:   #ffd700;
 $xp-gold-deep: #f0a500;
 
@@ -54,7 +55,7 @@ $xp-level-bands: (
   display: inline-flex;
   align-items: center;
   gap: .3em;
-  background: $xp-indigo;
+  background: $xp-ground;
   color: $white;
   border-radius: 999px;
   padding: .2em .65em;

@@ -1081,6 +1081,27 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('Mark 0', $html, 'nothing left to mark');
     }
 
+    /**
+     * Neither a time zone nor a country: at the test clock's noon it is already the 15th in the far east
+     */
+    public function testMarkAsSolvedTakesTodayOfAPlayerWhoMayBeFarEast(): void
+    {
+        $client = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET timezone = NULL, country = NULL WHERE id = :player', ['player' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $tray = $this->tray($client, data: ['presetAction' => 'mark_solved']);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->set('solvedYear', '2026');
+        $tray->set('solvedMonth', '10');
+        $tray->set('solvedDay', '16');
+        $tray->call('apply');
+        self::assertSame([], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000), 'a day that has not begun anywhere');
+
+        $tray->set('solvedDay', '15');
+        $tray->call('apply');
+        self::assertSame([['finished_at' => '2026-10-15 00:00:00', 'finished_at_precision' => null, 'seconds_to_solve' => null]], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000));
+    }
+
     public function testMarkAsSolvedWithoutADateLeavesTheMonthAndDayOut(): void
     {
         $client = self::createClient();

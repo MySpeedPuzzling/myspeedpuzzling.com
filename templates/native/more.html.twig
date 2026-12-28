@@ -149,6 +149,13 @@
             {{ menu.chip(path('for_developers'), 'bi-code-slash', 'native_app.menu.rows.for_developers'|trans) }}
         </ul>
 
+        {%- if appearance_offered() %}
+
+        <ul class="menu-lines native-menu-look" data-testid="native-more-appearance">
+            {{ include('native/_menu_line.html.twig', {href: path('settings_appearance'), icon: 'bi-circle-half', label: 'appearance.title'|trans, value: include('settings/_chosen_look.html.twig', with_context = false)}, with_context = false) }}
+        </ul>
+        {% endif %}
+
         <h2 class="native-menu-heading" id="native-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
         {# Saves the choice (NativeLanguageController): the sheet closes and the page under it comes back in the new language #}
         <form method="post" action="{{ path('native_language') }}" class="native-menu-languages" data-controller="locale-preference" data-msp-language data-turbo-action="replace" data-testid="native-more-language" role="group" aria-labelledby="native-menu-language">

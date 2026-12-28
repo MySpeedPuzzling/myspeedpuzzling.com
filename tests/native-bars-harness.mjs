@@ -184,6 +184,30 @@ const scenarios = {
 
         return { waits, open: isOpen() };
     },
+    // The page is longer from the tap until the app has its room back, with an answer in time and with a late one
+    async longerPage() {
+        const longer = () => root.style.paddingBottom;
+        const walk = async (inTime) => {
+            await page();
+            const steps = [longer()];
+            await tap();
+            steps.push(longer());
+
+            if (inTime) await answer();
+            await content();
+            await wait(400);
+            if (!inTime) await answer();
+            steps.push(longer());
+            close();
+            await wait(250);
+            steps.push(said().includes('done'), longer());
+            await wait(400);
+
+            return [...steps, longer()];
+        };
+
+        return { inTime: await walk(true), late: await walk(false).then((steps) => steps.filter((step) => typeof step === 'string')) };
+    },
     async tooLate() {
         await page();
         await tap();

@@ -20,7 +20,7 @@ final class NativeBarsTest extends TestCase
 {
     private const array SCENARIOS = [
         'opens', 'quickContent', 'tooLate', 'pulledAndLetGo', 'lessMotion', 'questionOverIt', 'nothingComes', 'nextPageWhileOpen',
-        'anotherWhileItLeaves', 'held', 'keyboard', 'neverAsked',
+        'anotherWhileItLeaves', 'held', 'longerPage', 'keyboard', 'neverAsked',
     ];
     private const array AWAY = ['bars-away'];
     private const array LEAVES = ['play 0 180 linear', 'done', 'cover null'];
@@ -106,6 +106,15 @@ final class NativeBarsTest extends TestCase
             'after' => $asEver,
             'inTheEnd' => $asEver,
         ], self::facts('held'));
+    }
+
+    public function testAPageAtItsEndIsLongEnoughForTheRoom(): void
+    {
+        self::assertSame([
+            // Before, tapped, open, just closed (the app was told), and after it
+            'inTime' => ['', '200px', '200px', true, '200px', ''],
+            'late' => ['', '200px', '200px', '200px', ''],
+        ], self::facts('longerPage'));
     }
 
     public function testTheRoomThatGoesIsNoKeyboard(): void

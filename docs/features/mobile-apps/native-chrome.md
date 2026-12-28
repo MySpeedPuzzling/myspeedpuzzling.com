@@ -1483,6 +1483,8 @@ bar away under a card and lays its own dark over the bars that stay. The page on
   - While `bars` holds the bars `overlay` never says `null`: it would bring them back in the middle of the movement.
   - With the room (`html.bars-away`) the page's dim reaches both edges, a tall window keeps its upper end, and what stands
     at an edge of the page (fixed or sticky) is held where it was until the room is gone again.
+  - **The list under it stands still to the pixel:** the app holds the place (an iPhone: `contentOffset`), and the page is 200 px longer from
+    the tap until the room is gone. At its end it was too short for the room: it dropped by the bar's height and stayed there.
   - Only for a window that opens alone over the page. Everything else has `cover` until its turn comes.
 - One list says what a card is: `CARDS` in `assets/native_cover.js`, compared with the style sheets by `BottomSheetEdgeTest`.
   `NativeOverlayCoverTest` runs the messages.

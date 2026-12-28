@@ -22,6 +22,8 @@ export const ANSWER_MS = 100;
 const COMES_MS = 200;
 // The app takes the room back a moment after `done`; without a word of it nothing is held any longer
 const ROOM_BACK_MS = 300;
+// More than any bottom bar is high
+const LONGER_BY = '200px';
 const SHARED = '#dynamic-modal-container';
 // Windows and their dims have the whole screen
 const OVER_THE_PAGE = '.modal, .modal-backdrop, .offcanvas, dialog, [popover], .players-card-layer, .bottom-edge';
@@ -85,6 +87,8 @@ export class NativeBars {
         this.letGo();
         this.state = 'asked';
         this.height = root.clientHeight;
+        // At its end the page would be too short for the room under the bottom bar: it would drop by the bar's height, and stay there
+        root.style.paddingBottom = LONGER_BY;
         const turn = ++this.turn;
         this.send('prepare', { cover: 'card' }, (answer) => turn === this.turn && this.answered(answer));
         this.timer = this.win.setTimeout(() => this.late(), ANSWER_MS);
@@ -132,7 +136,8 @@ export class NativeBars {
     late() {
         this.state = 'late';
         this.doc.documentElement.classList.add(BARS_STAY);
-        this.letGo();
+        // It stays longer: a late answer still gives the room for a moment
+        this.forget();
         // An answer that is still on its way is undone by it
         this.send('done', {});
         this.go();
@@ -314,12 +319,17 @@ export class NativeBars {
     }
 
     letGo = () => {
+        this.forget();
+        this.doc.documentElement.style.paddingBottom = '';
+    };
+
+    forget() {
         this.win.clearTimeout(this.timer);
         this.win.clearTimeout(this.search);
         this.release();
         this.docked = [];
         this.room = { top: 0, bottom: 0 };
-    };
+    }
 
     findDocked = () => {
         this.win.clearTimeout(this.search);

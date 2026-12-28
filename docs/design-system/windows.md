@@ -7,7 +7,9 @@ The rules: "The Window Rule", "The Question Rule". Why: [decisions](decisions/co
 
 One frame for all (`_window.scss`): white, no edge, no line under the title; a window's own stylesheet sets no corners, shadow or
 place of its own. The title is `window-title` in `ink`, the × 44px to hit (Android 48), its cross ends where the text ends. The
-page behind is dimmed in our dark blue.
+page behind is dimmed in our dark blue: once, a second window over the first makes it no darker, and in the iPhone app the strips
+behind the glass bars dim and clear with it ([how](../features/mobile-apps/native-chrome.md#the-strips-and-the-dim-jan-2026-12-27-iphone-app-web-part-only)).
+Until 28 February 2027 the pages of online events, the results desk and the participants sheet keep the dims before it, black for most and darker with a second window (`assets/native_window_dim.js`).
 
 - **Phones,** in a browser and in the apps: from the bottom over the whole width, as high as its content, 20px corners at the top
   (28px in the apps). A tall one leaves a strip of the page. Behind the iPhone app's glass menu it goes on in its own white, never

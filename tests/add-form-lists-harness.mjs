@@ -544,7 +544,9 @@ async function keysScenario(item, form, application) {
         for (const code of ['keyCode', 'which']) { Object.defineProperty(event, code, { value: CODES[name] ?? name.charCodeAt(0) }); }
         return target.dispatchEvent(event);
     };
-    const press = (name) => key(window.document.activeElement, name, 'keydown');
+    // An Enter nobody took would send the form
+    let enterLeftToTheForm = 0;
+    const press = (name) => { if (key(window.document.activeElement, name, 'keydown') && name === 'Enter') { enterLeftToTheForm++; } };
     const keys = (text) => {
         for (const letter of text) {
             const field = window.document.activeElement;
@@ -597,6 +599,7 @@ async function keysScenario(item, form, application) {
             loading: tom('puzzle').wrapper.classList.contains('loading'),
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             puzzleFetches: world.puzzleFetches,
+            enterLeftToTheForm,
             time: form.querySelector('#time').value,
             suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
         });

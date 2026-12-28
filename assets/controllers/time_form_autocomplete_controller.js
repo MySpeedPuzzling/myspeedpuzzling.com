@@ -21,7 +21,8 @@ const isFromServer = (item) => typeof item.name === 'string';
 // answer is coming, a slow body gets LIST_TOTAL_TIMEOUT_MS in all (the brand list is ~80 KB compressed)
 const LIST_TIMEOUT_MS = 10000;
 const LIST_TOTAL_TIMEOUT_MS = 60000;
-// Enter in Puzzle waits this long for the chosen brand's puzzles. The request itself goes on: a later answer is still taken
+// An Enter in Puzzle is remembered this long while the chosen brand's puzzles are on their way, and the loading sign shown.
+// The request itself goes on: a later answer is still taken
 const PUZZLE_WAIT_MS = 10000;
 // A missed scan asks Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md): the server gives up after
 // 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
@@ -85,7 +86,7 @@ export default class extends Controller {
     _puzzleOptionsFetchPromise = null; // Track the current fetch promise for puzzle options
     // The number of the latest request for a brand's puzzles - an answer to an older one is ignored
     _puzzleRequest = 0;
-    // The player chose a brand and its puzzles are on their way - {enter: {event, text} | null, timer}
+    // The player chose a brand and its puzzles are on their way - {enter: {event, text} | null, late, timer}
     _puzzleWait = null;
     // The brand being set right now was typed by the player (Enter, Tab or leaving the field), not set by a script
     _brandTyped = false;
@@ -808,11 +809,14 @@ export default class extends Controller {
         const puzzleTom = this.puzzleTarget.tomselect;
         this._endPuzzleWait();
 
-        const wait = { enter: null, timer: null };
-        wait.timer = setTimeout(() => this._endPuzzleWait(wait), PUZZLE_WAIT_MS);
+        const wait = { enter: null, late: false, timer: null };
+        wait.timer = setTimeout(() => {
+            wait.enter = null;
+            wait.late = true;
+            this._showPuzzlesLoading(false);
+        }, PUZZLE_WAIT_MS);
         this._puzzleWait = wait;
-        puzzleTom.loading = 1;
-        puzzleTom.wrapper.classList.add(puzzleTom.settings.loadingClass);
+        this._showPuzzlesLoading(true);
 
         if (this._cursorIn(this.puzzleTarget)) {
             puzzleTom.refreshOptions(true);
@@ -833,32 +837,41 @@ export default class extends Controller {
         wait.enter = null;
         this._puzzleWait = null;
 
+        this._showPuzzlesLoading(false);
+    }
+
+    _showPuzzlesLoading(loading) {
         const puzzleTom = this.hasPuzzleTarget ? this.puzzleTarget.tomselect : null;
 
-        if (puzzleTom) {
-            puzzleTom.loading = 0;
-            puzzleTom.wrapper.classList.remove(puzzleTom.settings.loadingClass);
+        if (!puzzleTom) {
+            return;
+        }
 
-            if (puzzleTom.isOpen) {
-                puzzleTom.refreshOptions(false);
-            }
+        puzzleTom.loading = loading ? 1 : 0;
+        puzzleTom.wrapper.classList.toggle(puzzleTom.settings.loadingClass, loading);
+
+        if (!loading && puzzleTom.isOpen) {
+            puzzleTom.refreshOptions(false);
         }
     }
 
     /**
      * Enter on a typed name while the brand's puzzles are on their way: the list cannot say yet whether the puzzle is
-     * there, and Enter would add it a second time. It is done once the list is here (_takePuzzles()).
+     * there, and Enter would add it a second time. It is done once the list is here (_takePuzzles()) - after
+     * PUZZLE_WAIT_MS it does nothing until the list has come or failed: it neither adds, nor chooses, nor sends the form.
      */
     _holdEnter(event) {
-        const text = this.puzzleTarget.tomselect?.inputValue() ?? '';
-
-        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || !this._puzzleWait || text === '') {
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || !this._puzzleWait) {
             return;
         }
 
         event.preventDefault();
         event.stopPropagation();
-        this._puzzleWait.enter = { event, text };
+        const text = this.puzzleTarget.tomselect?.inputValue() ?? '';
+
+        if (text !== '' && !this._puzzleWait.late) {
+            this._puzzleWait.enter = { event, text };
+        }
     }
 
     /**

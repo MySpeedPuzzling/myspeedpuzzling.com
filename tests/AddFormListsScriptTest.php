@@ -910,15 +910,30 @@ final class AddFormListsScriptTest extends TestCase
     {
         yield 'an error' => [['puzzleAnswer' => 500, 'puzzleDelayMs' => 3000]];
         yield 'no connection' => [['puzzleAnswer' => 'network', 'puzzleDelayMs' => 3000]];
-        yield 'no answer at all' => [['puzzleAnswers' => [['hang' => true]]]];
     }
 
-    public function testAListAfterTheWaitIsStillTaken(): void
+    /**
+     * After ten seconds the loading sign goes and Enter does nothing, whether pressed before or after: it neither adds,
+     * nor chooses, nor sends the form. Once the list is here it works again
+     */
+    public function testAfterTenSecondsEnterDoesNothingUntilTheListIsHere(): void
     {
-        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower', 'wait' => 11000], ['wait' => 5000]], ['puzzleDelayMs' => 15000]);
+        $steps = $this->typed([['choose' => 'Rav'], ['keys' => 'flower'], ['press' => 'Enter', 'wait' => 11000], ['press' => 'Enter', 'wait' => 400], ['wait' => 5000], ['press' => 'Enter', 'wait' => 400]], ['puzzleDelayMs' => 15000]);
 
-        self::assertSame([false, ['+flower']], [$steps[1]['loading'], $steps[1]['rows']]);
-        self::assertSame(['flower', ['Flower Shop', '+flower']], [$steps[2]['puzzleText'], $steps[2]['rows']]);
+        foreach ([$steps[2], $steps[3]] as $late) {
+            self::assertSame(['puzzle', 'Ravensburger', 'flower', '', false], [$late['cursor'], $late['brand'], $late['puzzleText'], $late['puzzleValue'], $late['newPuzzleShown']]);
+            self::assertSame([false, ['+flower'], 0], [$late['loading'], $late['rows'], $late['enterLeftToTheForm']]);
+        }
+
+        self::assertSame(['flower', '', ['Flower Shop', '+flower']], [$steps[4]['puzzleText'], $steps[4]['puzzleValue'], $steps[4]['rows']], 'the old Enter is forgotten');
+        self::assertSame(self::PUZZLE, $steps[5]['puzzleValue']);
+    }
+
+    public function testEnterInTheEmptyPuzzleSendsNothingWhileTheListIsOnItsWay(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav'], ['press' => 'Escape'], ['press' => 'Enter']], ['puzzleDelayMs' => 3000]);
+
+        self::assertSame(['puzzle', '', 0], [$steps[2]['cursor'], $steps[2]['puzzleValue'], $steps[2]['enterLeftToTheForm']]);
     }
 
     /**

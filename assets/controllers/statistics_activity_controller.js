@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
 import { plainNumber } from '../plain_number.js';
 import { prefersReducedMotion } from '../reduced_motion.js';
+import { useLettersOfThePage } from '../chart_letters.js';
 import { installChartTooltipDismiss } from '../chart_tooltip_dismiss.js';
 
 /*
@@ -44,7 +45,8 @@ export default class extends Controller {
             }
 
             this.Chart = Chart;
-            // Built without ux-chartjs, so no chartjs:init: a touch outside closes its tooltip too
+            // Built without ux-chartjs, so no chartjs:init: the page's letters, and a touch outside closes its tooltip
+            useLettersOfThePage(Chart);
             installChartTooltipDismiss(document, Chart);
             this.render();
         });

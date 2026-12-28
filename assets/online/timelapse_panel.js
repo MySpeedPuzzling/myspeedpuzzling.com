@@ -34,9 +34,9 @@ export default register({
         this.input.disabled = consent.asking !== null;
         this.input.checked = consent.asking ?? consent.on();
         this.note.hidden = consent.problem === null;
-        this.note.textContent = consent.problem === null
-            ? ''
-            : this.context.t(consent.problem === 'not_possible' ? 'timelapse_not_possible' : 'timelapse_failed');
+        this.note.textContent = consent.problem === 'not_possible'
+            ? this.context.t('timelapse_not_possible')
+            : consent.problem === 'failed' ? this.context.t('timelapse_failed') : '';
     },
 
     unmount() {

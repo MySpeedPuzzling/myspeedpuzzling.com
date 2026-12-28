@@ -203,6 +203,11 @@ changing behaviour; update both when behaviour changes.
   trying - `assets/online/video_reach.js`), on-device MediaPipe hands-up detection (Phase 2), OpenCV completeness advisory (Phase 3:
   CV worker `tools/online-cv/`, compose profile `cv`, `ONLINE_CV_URL` empty = off, `CheckOnlineFinishPhoto` →
   `online_media_check`, `myspeedpuzzling:online-cv:check-round <roundId> [--force]`; nothing decides by it).
+- **Get ready: four short things, one open at a time** (`ready_todos.js` `todoPlan()`, `_todo_row`; venue-parts.md §2 "As built:
+  four short things"): camera, "Can you hear us?", mat photo, time-lapse - none holds "I'm ready". The test sound plays on the
+  **voice** context, never the beeps' one (those play through an iPhone's silent mode); `progress.heard` = true / false / null
+  (not asked). "Can't hear?" (`hear_help.js`) beside "… is speaking": while puzzling its help never covers Finished. The hosts'
+  pages keep the screen on (`hosts_awake.js`).
 - **Time-lapse + the venue's own bucket** (venue.md §5/§6 "As built", 2026-12-18; **behind
   `ONLINE_TIMELAPSE`, off** - `OnlineTimelapseSettings`, the one reader, on only with the own bucket configured in
   full: off = no panel/texts, state `participant.timelapseOffered`/`timelapse` false, the phone drops its chunks
@@ -211,7 +216,7 @@ changing behaviour; update both when behaviour changes.
   = `competition_participant.online_timelapse_consent_at` (off by default, `wantsOnlineTimelapse()` = on and the media
   consent not withdrawn; `ChangeOnlineTimelapseConsent` over `POST /api/compete/{token}/timelapse`, state
   `participant.timelapse`, off again = its chunks deleted - `DeleteOnlineMediaOfParticipant(timelapseOnly)`), switch =
-  panel `timelapse_panel.js` (Get ready + lobby, camera rounds). `timelapse.js` takes 1280×720 every 3 s on the filming
+  panel `timelapse_panel.js` (lobby), asked on Get ready (`ready_todos.js`), one owner of the answer `timelapse_consent.js`. `timelapse.js` takes 1280×720 every 3 s on the filming
   device while `running`, 20 = one chunk (`timelapse_chunk`, concatenated JPEGs `.mjpeg` + manifest, its run =
   `run_started_at_ms`; a Reset drops the frames). Server: camera round, the run on the clock, until 30 min after the
   end, also after confirmation; own limits in `OnlineEntryQuota`; out of the review; pruned after 7 days; account

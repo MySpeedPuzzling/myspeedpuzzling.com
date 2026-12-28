@@ -22,10 +22,13 @@ export const QUESTIONS = Object.freeze(['sound', 'emptyMat', 'timelapse']);
  *
  * | round | Get ready | lobby |
  * |---|---|---|
- * | camera, with "I'm ready" | camera, sound, mat, time-lapse | - |
- * | the same, noticing raised hands | camera, sound, mat (and its own hands test) | time-lapse |
+ * | camera, with "I'm ready" | camera, sound, mat, time-lapse | sound |
+ * | the same, noticing raised hands | camera, sound, mat (and its own hands test) | sound, time-lapse |
  * | camera, without the step | (no such screen) | all of them |
  * | simple timer, or the Done button of a pairing | - | sound |
+ *
+ * The lobby shows only what has no answer yet: whoever went on without "I hear it" is asked there once more - nobody
+ * else can find out that they hear nothing.
  *
  * @param {object} input
  * @param {string} input.screen
@@ -43,7 +46,7 @@ export function todoPlan({ screen, camera, asksReady, hearsHosts, detection, tim
 
     return {
         camera: checklist || lobbySetup,
-        sound: hearsHosts && (checklist || lobbySetup || (lobby && !camera)),
+        sound: hearsHosts && (checklist || lobby),
         emptyMat: checklist || lobbySetup,
         timelapse: camera && timelapse && ((checklist && !detection) || lobbySetup || (lobby && detection)),
     };
@@ -131,7 +134,7 @@ export class ReadyTodos {
      * @param {object} input
      * @param {string} input.screen        the screen shown
      * @param {object} input.plan          todoPlan()
-     * @param {boolean} input.heard        "I hear it" was said for this round
+     * @param {boolean|null} input.heard   "I hear it" / "I hear nothing" for this round, null: not answered
      * @param {boolean} input.emptyMat     the photo was taken
      * @param {boolean} input.mayPhoto     the camera is live and photos are allowed
      */
@@ -145,7 +148,7 @@ export class ReadyTodos {
         }
 
         const lapse = this.timelapse.answer();
-        const answered = { sound: heard, emptyMat, timelapse: lapse !== null };
+        const answered = { sound: heard === true, emptyMat, timelapse: lapse !== null };
         const open = openQuestion({ plan, answered, chosen: this.chosen });
         this.open = open;
 

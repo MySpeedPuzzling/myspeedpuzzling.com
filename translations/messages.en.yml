@@ -12411,7 +12411,7 @@ compete:
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."
     checklist:
         camera_seen: "With live video on, everybody taking part in the event that day can see your puzzle camera - our page shows it to others only if the organiser allows it. It is not recorded."
-        others_watch: "People who have finished can watch your camera."
+        others_watch: "The hosts and the other puzzlers can watch your camera, also while they puzzle."
         title: "Get ready"
         row_camera: "Camera"
         row_clock: "Clock"
@@ -12464,7 +12464,7 @@ compete:
         works_timer: "Clock and connection work"
         checking: "Checking the camera, clock and connection…"
         checking_timer: "Checking the clock and connection…"
-        tip_charger: "Tip: plug in your charger."
+        tip_charger: "Tip: plug in your charger and turn on Do Not Disturb, so that no call stops your camera."
         row_photos: "Photos"
         todo_sound: "Can you hear us?"
         sound_intro: "This is how you will hear the hosts."

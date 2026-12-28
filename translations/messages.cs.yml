@@ -12167,7 +12167,7 @@ compete:
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
     checklist:
         camera_seen: "Když běží živé video, kameru nad tvým puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
-        others_watch: "Kdo už má hotovo, může sledovat tvoji kameru."
+        others_watch: "Pořadatelé i ostatní puzzleři můžou sledovat tvoji kameru, i když sami skládají."
         title: "Připrav se"
         row_camera: "Kamera"
         row_clock: "Hodiny"
@@ -12220,7 +12220,7 @@ compete:
         works_timer: "Hodiny i připojení fungují"
         checking: "Kontrolujeme kameru, hodiny a připojení…"
         checking_timer: "Kontrolujeme hodiny a připojení…"
-        tip_charger: "Tip: připoj nabíječku."
+        tip_charger: "Tip: připoj nabíječku a zapni režim Nerušit, ať ti hovor nevypne kameru."
         row_photos: "Fotky"
         todo_sound: "Slyšíš nás?"
         sound_intro: "Takhle uslyšíš pořadatele."

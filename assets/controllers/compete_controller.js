@@ -477,14 +477,15 @@ export default class extends Controller {
             root: this.element,
             sound: this.testSound(() => this.readyTodos.played()),
             timelapse: this.timelapseConsent,
-            saveHeard: (heard) => {
-                this.progress.heard = heard;
-                this.saveProgress();
-            },
+            saveHeard: (heard) => this.saveHeard(heard),
             takePhoto: () => this.takeEmptyMat(),
             changed: () => this.requestRender(),
         });
-        this.hearHelp = new HearHelp({ root: this.element, sound: this.testSound(() => this.hearHelp.played()) });
+        this.hearHelp = new HearHelp({
+            root: this.element,
+            sound: this.testSound(() => this.hearHelp.played()),
+            saveHeard: (heard) => this.saveHeard(heard),
+        });
 
         this.openOutboxes();
         this.startStream();
@@ -4135,10 +4136,17 @@ export default class extends Controller {
         this.readyTodos.update({
             screen,
             plan,
-            heard: this.progress.heard === true,
+            heard: this.progress.heard,
             emptyMat: this.progress.emptyMat,
             mayPhoto: this.camera.status === 'live' && this.mayRecord(),
         });
+    }
+
+    /** The person's answer to the test sound - the only proof there is: no website can see silent mode or the volume */
+    saveHeard(heard) {
+        this.progress.heard = heard;
+        this.saveProgress();
+        this.requestRender();
     }
 
     /** A sound as a host's voice plays: through the voice context, inside the tap (sound_check.js) */

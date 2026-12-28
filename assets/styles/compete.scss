@@ -1061,6 +1061,18 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
     }
 }
 
+// The Android app's touch size (Material: 48 dp), 44 px everywhere else
+.platform-android {
+    .compete-cant-hear,
+    .compete-todo__open,
+    .compete-todo__quiet,
+    .compete-todo__action,
+    .compete-todo__body .btn,
+    .compete-hear .btn {
+        min-height: 3rem;
+    }
+}
+
 @keyframes compete-todo-wave {
     from {
         height: 25%;
@@ -1767,6 +1779,14 @@ $compete-fails: "[data-level='bad'], [data-compete-check='camera']:has([data-com
         &:focus {
             outline: none;
         }
+    }
+
+    &__question {
+        margin: 0 0 0.5rem;
+    }
+
+    .compete-todo__buttons[hidden] {
+        display: none;
     }
 
     .btn {

@@ -7,6 +7,8 @@
  * - **While puzzling Finished is never covered**: there the help stands at the top, over the picture, at most down to the
  *   button, and the page under it stays alive. Elsewhere it is a sheet from the bottom with the page behind it quiet
  *   (page_quiet.js), like "More options".
+ * - **After the test sound** the same question as on Get ready: "I hear it" closes the help, "I hear nothing" brings back
+ *   what to try.
  * - **How long the button stays**: LINGER_MS after the last word, so it does not come and go with every pause.
  * - **It closes** by its button, a tap beside it, Escape, Android's Back (native_overlay_controller.js closes
  *   `dialog[open]`), the iOS back swipe (the leave guard) - and by itself when the screen changes, so a countdown is
@@ -28,10 +30,12 @@ export class HearHelp {
      * @param {object} options
      * @param {Element} options.root     the page (`.compete`)
      * @param {object} options.sound     TestSound (sound_check.js)
+     * @param {function(boolean)} [options.saveHeard]   "I hear it" / "I hear nothing"
      */
-    constructor({ root, sound, help = undefined, now = () => Date.now() }) {
+    constructor({ root, sound, saveHeard = () => {}, help = undefined, now = () => Date.now() }) {
         this.root = root;
         this.sound = sound;
+        this.saveHeard = saveHeard;
         this.now = now;
         this.dialog = root.querySelector('[data-hear-help]');
         this.backdrop = root.querySelector('[data-hear-backdrop]');
@@ -45,7 +49,7 @@ export class HearHelp {
             return;
         }
 
-        this.playButton = this.dialog.querySelector('[data-hear-play]');
+        this.steps = [...this.dialog.querySelectorAll('[data-sound-step]')];
         this.onClick = (event) => this.click(event);
         this.onClose = () => this.closed();
         this.onKey = (event) => this.key(event);
@@ -102,7 +106,10 @@ export class HearHelp {
 
     /** The test sound is over (TestSound `done`) */
     played() {
-        this.playButton.disabled = false;
+        if (this.isOpen()) {
+            this.step('question');
+            this.focus(this.dialog.querySelector('[data-hear-answer="yes"]'));
+        }
     }
 
     // ---- internals
@@ -113,10 +120,30 @@ export class HearHelp {
         if (target?.closest?.('[data-hear-open]')) {
             this.open(target.closest('[data-hear-open]'));
         } else if (target?.closest?.('[data-hear-play]')) {
-            this.playButton.disabled = true;
+            this.step('playing');
             this.sound.play();
+        } else if (target?.closest?.('[data-hear-answer]')) {
+            this.answer(target.closest('[data-hear-answer]').dataset.hearAnswer === 'yes');
         } else if (target?.closest?.('[data-hear-close]') || target === this.backdrop) {
             this.closeHelp();
+        }
+    }
+
+    /** 'help' (what to try) | 'playing' | 'question' */
+    step(name) {
+        for (const step of this.steps) {
+            step.hidden = step.dataset.soundStep !== name;
+        }
+    }
+
+    answer(heard) {
+        this.saveHeard(heard);
+
+        if (heard) {
+            this.closeHelp();
+        } else {
+            this.step('help');
+            this.focus(this.dialog.querySelector('[data-hear-title]'));
         }
     }
 
@@ -127,6 +154,7 @@ export class HearHelp {
 
         const overPicture = this.screen === 'running';
         this.openedBy = button;
+        this.step('help');
         this.dialog.dataset.place = overPicture ? 'top' : 'sheet';
         this.dialog.style.maxHeight = '';
         this.dialog.style.maxWidth = '';
@@ -185,7 +213,6 @@ export class HearHelp {
 
     closed() {
         this.sound.stop();
-        this.playButton.disabled = false;
         this.backdrop.hidden = true;
         this.guard?.setAttribute('data-native-leave-guard-held-value', 'false');
         this.root.ownerDocument.removeEventListener('keydown', this.onKey);

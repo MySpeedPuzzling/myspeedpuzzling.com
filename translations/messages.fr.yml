@@ -12163,7 +12163,7 @@ compete:
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
     checklist:
         camera_seen: "Quand la vidéo en direct est activée, toute personne qui participe à l'événement ce jour-là peut voir la caméra filmant votre puzzle – notre page ne la montre aux autres que si l'organisateur l'autorise. Elle n'est pas enregistrée."
-        others_watch: "Les personnes qui ont terminé peuvent regarder votre caméra."
+        others_watch: "Les hôtes et les autres participants peuvent regarder votre caméra, aussi pendant qu'ils font leur puzzle."
         title: "Préparez-vous"
         row_camera: "Caméra"
         row_clock: "Horloge"
@@ -12216,7 +12216,7 @@ compete:
         works_timer: "Horloge et connexion fonctionnent"
         checking: "Vérification de la caméra, de l'horloge et de la connexion…"
         checking_timer: "Vérification de l'horloge et de la connexion…"
-        tip_charger: "Astuce : branchez votre chargeur."
+        tip_charger: "Astuce : branchez votre chargeur et activez « Ne pas déranger », pour qu'aucun appel n'arrête votre caméra."
         row_photos: "Photos"
         todo_sound: "Vous nous entendez ?"
         sound_intro: "Voici comment vous entendrez les hôtes."

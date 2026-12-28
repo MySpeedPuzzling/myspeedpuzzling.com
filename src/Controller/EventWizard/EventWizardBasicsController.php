@@ -440,8 +440,8 @@ final class EventWizardBasicsController extends AbstractController
 
     /**
      * The zone the single round's start is typed in: in a country with several clocks the zone the organiser chose (one
-     * of its own), else the country's - unless the organiser chose another on the round's own page; no country =
-     * RoundTimezone::FALLBACK
+     * of its own), else the country's - unless the organiser chose another on the round's own page and the country
+     * stays the same; no country = RoundTimezone::FALLBACK
      *
      * @param FormInterface<CompetitionFormData> $form
      */
@@ -453,7 +453,8 @@ final class EventWizardBasicsController extends AbstractController
             return $chosenZone;
         }
 
-        if ($round !== null && $round->timezone !== null && $round->timezone !== RoundTimezone::resolve(null, $competition?->locationCountryCode)) {
+        // Kept only while the country stays: a zone chosen in the US does not start an event moved to Britain
+        if ($round !== null && $round->timezone !== null && $countryCode === $competition?->locationCountryCode && $round->timezone !== RoundTimezone::resolve(null, $countryCode)) {
             return $round->timezone;
         }
 

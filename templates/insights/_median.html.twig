@@ -69,7 +69,7 @@
                                 {% if puzzle is not null %}
                                     {{ include('insights/_result_row.html.twig', {
                                         puzzle: puzzle,
-                                        meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, {text: result_date(item.solvedAt, null, 'compact'), wide: true}],
+                                        meta: ['insights.skills.pieces'|trans({'%count%': item.piecesCount}), item.manufacturerName, result_date(item.solvedAt, null, 'compact')],
                                         number: item.seconds|puzzlingTime,
                                         facts: [ins.versus(item.residual, 'usual')],
                                         situations: item.situations,

@@ -13545,6 +13545,11 @@ insights:
     pill:
         faster: "o %percent% % rychleji · %verdict%"
         slower: "o %percent% % pomaleji · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "o %percent% % rychleji"
+        slower: "o %percent% % pomaleji"
+        level: "0 %"
     none_in_selection: "V tomto výběru nic"
     empty:
         title: "Postřehy začínají od %count% výsledků"
@@ -13708,6 +13713,7 @@ insights:
             usual: "Tvoje obvyklé tempo"
         note: "Měří se tvůj čas proti mediánu sólo času každého puzzle, takže měsíc těžkých puzzle nevypadá jako špatný měsíc."
     skills:
+        row_results: "{1}1 výsledek|[2,4]%count% výsledky|[0,Inf[%count% výsledků"
         question: "Kde jsou mé silné stránky? Kde se můžu zlepšit?"
         title: "Silné a slabší stránky"
         not_sure_yet: "Silné a slabší stránky se ukážou, jakmile budeš mít v tomto výběru 10 výsledků s mediánem puzzle."

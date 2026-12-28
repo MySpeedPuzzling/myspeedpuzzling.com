@@ -13789,6 +13789,11 @@ insights:
     pill:
         faster: "%percent%% faster · %verdict%"
         slower: "%percent%% slower · %verdict%"
+        level: "0% · %verdict%"
+    size:
+        faster: "%percent%% faster"
+        slower: "%percent%% slower"
+        level: "0%"
     none_in_selection: "None in this selection"
     empty:
         title: "Insights start at %count% results"
@@ -13952,6 +13957,7 @@ insights:
             usual: "Your usual"
         note: "Measured as your time against each puzzle's median solo time, so a month of hard puzzles does not look like a bad month."
     skills:
+        row_results: "{1}1 result|[0,Inf[%count% results"
         question: "What are my strengths? Where can I improve?"
         title: "Strengths and weak spots"
         not_sure_yet: "Strengths and weak spots show once you have 10 results with a puzzle median in this selection."

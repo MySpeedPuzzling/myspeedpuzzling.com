@@ -13546,6 +13546,11 @@ insights:
     pill:
         faster: "%percent% % schneller · %verdict%"
         slower: "%percent% % langsamer · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % schneller"
+        slower: "%percent% % langsamer"
+        level: "0 %"
     none_in_selection: "Keine in dieser Auswahl"
     empty:
         title: "Einblicke beginnen ab %count% Ergebnissen"
@@ -13709,6 +13714,7 @@ insights:
             usual: "Dein übliches Tempo"
         note: "Gemessen als deine Zeit gegenüber der mittleren Solozeit jedes Puzzles, damit ein Monat mit schweren Puzzles nicht wie ein schlechter Monat aussieht."
     skills:
+        row_results: "{1}1 Ergebnis|[0,Inf[%count% Ergebnisse"
         question: "Was sind meine Stärken? Wo kann ich mich verbessern?"
         title: "Stärken und Schwachstellen"
         not_sure_yet: "Stärken und Schwachstellen werden angezeigt, sobald du in dieser Auswahl 10 Ergebnisse mit Puzzle-Median hast."

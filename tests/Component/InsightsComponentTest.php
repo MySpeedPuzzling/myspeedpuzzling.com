@@ -323,6 +323,68 @@ final class InsightsComponentTest extends WebTestCase
     }
 
     /**
+     * How far a row is from the usual and how many results stand behind it: on every screen, read without the parts that screen
+     * hides. A player missed both on a phone, "About usual" had lost its percent everywhere.
+     */
+    public function testEveryRowOfTheSkillMapSaysItsPercentAndItsResultsOnEveryScreen(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 60);
+        $component = $this->createLiveComponent('Insights', ['period' => 'all'], $client);
+        $component->setRouteLocale('en');
+        $verdicts = [];
+
+        $page = $component->render()->crawler();
+        self::assertGreaterThan(0, $page->filter('.puzzle-row-meta > span')->count());
+        self::assertCount(0, $page->filter('.puzzle-row [class*="d-none"]'), 'a fact in a list of puzzles that a phone leaves out');
+
+        $page->filter('#insights-skills .ins-srow')->each(static function (Crawler $row) use (&$verdicts): void {
+            $count = trim($row->filter('.ins-srow__n')->text());
+            $results = $count === '1' ? '1 result' : $count . ' results';
+            $phone = self::shownOn('phone', $row);
+            $computer = self::shownOn('computer', $row);
+            self::assertMatchesRegularExpression('/^\d+$/', $count);
+
+            if (str_contains($phone, 'Not sure yet')) {
+                self::assertStringNotContainsString('%', $phone . $computer);
+                self::assertStringEndsWith('Not sure yet ' . $results, $phone);
+                self::assertStringEndsWith($count . ' Not sure yet', $computer);
+                $verdicts['Not sure yet'] = true;
+
+                return;
+            }
+
+            self::assertSame(1, preg_match('/(Strength|Weak spot|About usual) ((?:[1-9]\d*% (?:faster|slower))|0%) ' . preg_quote($results, '/') . '$/', $phone, $said), $phone);
+            [, $verdict, $size] = $said;
+            self::assertStringEndsWith($count . ' ' . $size . ' · ' . $verdict, $computer);
+            $verdicts[$verdict] = true;
+        });
+
+        self::assertArrayHasKey('About usual', $verdicts);
+
+        // Nothing else hides them: the classes above are the only way out of the page
+        $styles = (string) file_get_contents(dirname(__DIR__, 2) . '/assets/styles/_insights.scss');
+        self::assertSame(1, preg_match('/\n\.ins-srow \{\n.*?\n\}\n/s', $styles, $row), 'the styles of a row');
+        self::assertStringNotContainsString('display: none', $row[0]);
+        self::assertSame(1, preg_match('/\n\.ins-stag \{\n.*?\n\}\n/s', $styles, $pill), 'the styles of its pill');
+        self::assertStringNotContainsString('display: none', $pill[0]);
+    }
+
+    /**
+     * The words of a part as a phone or a computer shows them: without what Bootstrap's classes hide there
+     *
+     * @param 'phone'|'computer' $screen
+     */
+    private static function shownOn(string $screen, Crawler $part): string
+    {
+        $hidden = sprintf('[not(ancestor-or-self::*[contains(concat(" ", normalize-space(@class), " "), " %s ")])]', $screen === 'phone' ? 'd-none' : 'd-md-none');
+
+        return implode(' ', array_filter($part->filterXPath('descendant-or-self::*' . $hidden . '/text()')->each(
+            static fn (Crawler $text): string => trim($text->text()),
+        ), static fn (string $text): bool => $text !== ''));
+    }
+
+    /**
      * The rest of the page keeps the same rule: a strip or bar left of the middle is faster, and only there stands a minus
      */
     public function testFasterIsAMinusOnTheLeftInTheStripsAndBars(): void
@@ -344,16 +406,14 @@ final class InsightsComponentTest extends WebTestCase
         $seen = [];
 
         $page->filter('#insights-skills .ins-srow')->each(static function (Crawler $row) use (&$seen): void {
-            $pill = $row->filter('.ins-stag__long');
+            $dot = $row->filter('.ins-strip__dot');
 
-            if ($pill->count() === 0) {
+            if ($dot->count() === 0 || preg_match('/^[1-9]\d*% (faster|slower)/', self::shownOn('phone', $row->filter('.ins-srow__facts')), $size) !== 1) {
                 return;
             }
 
-            $dot = $row->filter('.ins-strip__dot')->attr('style') ?? '';
-            self::assertMatchesRegularExpression('/^\d+% (faster · Strength|slower · Weak spot)$/', $pill->text());
-            $faster = str_contains($pill->text(), 'faster');
-            self::assertSame($faster, (float) substr($dot, strlen('left: ')) < 50.0, $row->text());
+            $faster = $size[1] === 'faster';
+            self::assertSame($faster, (float) substr($dot->attr('style') ?? '', strlen('left: ')) < 50.0, $row->text());
             $seen[$faster ? 'strength' : 'weak spot'] = true;
         });
 

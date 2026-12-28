@@ -13546,6 +13546,11 @@ insights:
     pill:
         faster: "%percent% % más rápido · %verdict%"
         slower: "%percent% % más lento · %verdict%"
+        level: "0 % · %verdict%"
+    size:
+        faster: "%percent% % más rápido"
+        slower: "%percent% % más lento"
+        level: "0 %"
     none_in_selection: "Ninguno en esta selección"
     empty:
         title: "El análisis empieza con %count% resultados"
@@ -13709,6 +13714,7 @@ insights:
             usual: "Tu ritmo habitual"
         note: "Se mide tu tiempo frente al tiempo individual mediano de cada puzzle, para que un mes de puzzles difíciles no parezca un mal mes."
     skills:
+        row_results: "{1}1 resultado|[0,Inf[%count% resultados"
         question: "¿Cuáles son mis puntos fuertes? ¿Dónde puedo mejorar?"
         title: "Puntos fuertes y débiles"
         not_sure_yet: "Los puntos fuertes y débiles aparecen cuando tienes 10 resultados con mediana del puzzle en esta selección."

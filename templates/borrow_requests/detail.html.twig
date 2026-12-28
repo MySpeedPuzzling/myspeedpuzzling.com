@@ -128,7 +128,8 @@
                                     {% endif %}
                                 {% endif %}
                                 {% if item.status.isOpen %}
-                                    <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm">
+                                    <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}" class="d-inline fs-sm"{% if item.status.value == 'yes' %} data-turbo-confirm="{{ 'borrow_request.detail.withdraw_question'|trans({'%name%': name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'borrow_request.detail.withdraw_one'|trans }}"{% endif %}>
+                                        {% if item.status.value == 'yes' %}<input type="hidden" name="answered" value="1">{% endif %}
                                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                         <input type="hidden" name="itemId" value="{{ item.itemId }}">
                                         <button type="submit" class="link-button link-button--quiet">{{ 'borrow_request.detail.withdraw_one'|trans }}</button>
@@ -144,13 +145,16 @@
                         <a href="{{ path('conversations_list') }}" class="btn btn-outline-primary">{{ own_icon('chat', 'line', 'bi me-1') }}{{ 'borrow_request.detail.open_chat'|trans }}</a>
                     {% endif %}
                     {% if request_overview.isOpen %}
-                        <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}">
+                        {# Nobody answered yet: at once, the message has Undo #}
+                        {% set has_yes = request_overview.items|filter(item => item.status.value == 'yes') is not empty %}
+                        <form method="post" action="{{ path('borrow_request_withdraw', {requestId: request_overview.requestId}) }}"{% if has_yes %} data-turbo-confirm="{{ 'borrow_request.detail.withdraw_question'|trans({'%name%': name}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'borrow_request.detail.withdraw_all'|trans }}"{% endif %}>
+                            {% if has_yes %}<input type="hidden" name="answered" value="1">{% endif %}
                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                             <button type="submit" class="btn btn-outline-secondary">{{ 'borrow_request.detail.withdraw_all'|trans }}</button>
                         </form>
                     {% endif %}
                 </div>
-                <p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>
+                {% if request_overview.isOpen %}<p class="fs-xs text-muted mt-2 mb-0">{{ 'borrow_request.detail.asker_hint'|trans({'%name%': name}) }}</p>{% endif %}
             {% endif %}
         </div>
     </div>

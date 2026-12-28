@@ -29,6 +29,7 @@ import './styles/live_refresh.scss';
 
 // start the Stimulus application
 import { app } from './bootstrap';
+import { installChartColours } from './chart_colours.js';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
 import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
@@ -41,16 +42,19 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installKeptWords } from './kept_words.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 import { installCursorRoom } from './tom_select_cursor_room.js';
+import { installPunctuationSearch } from './tom_select_punctuation.js';
 
 installCreateOptionLabels();
 installDefaultOptionBadges();
 installCursorRoom();
+installPunctuationSearch();
 
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
@@ -60,8 +64,10 @@ import { installKeptRows } from './kept_rows.js';
 import { installStayInPlace } from './stay_in_place.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
+import { installNativeBackAddress } from './native_back_address.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativeLanguage } from './native_language.js';
+import { installNativeHandedMessage } from './native_handed_message.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
@@ -69,6 +75,7 @@ import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
 import { installLeftPageRelease } from './left_page_release.js';
@@ -105,16 +112,20 @@ installWindowKeyboard();
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
+// Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
+installKeptWords();
 
 // Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
 // its own restore visit (docs/features/mobile-apps/README.md D3)
 if (!window.isNativeApp) {
     installBackOnTheWeb(Turbo.session.history);
-    installKeptRows(Turbo.session);
 }
 
 // Back to the add form finds what was typed, on the web and in the apps (form_set_aside.js)
 installFormSetAside(Turbo.session, app);
+
+// A list opened with "Show more" comes back as long as it was, in the apps too: that tap drops their kept copy (kept_rows.js)
+installKeptRows(Turbo.session);
 
 // A page loaded again after a change in a window over it stays in its place (stay_in_place.js)
 installStayInPlace(Turbo.session);
@@ -141,6 +152,9 @@ document.addEventListener('turbo:morph-element', function (event) {
         img.classList.add('loaded');
     }
 });
+
+// The charts' colours in the light and in the dark look (chart_colours.js)
+installChartColours(app);
 
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {
@@ -181,10 +195,20 @@ if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
 }
 
+// A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
+if (window.nativePlatform === 'ios') {
+    installNativeWindowPull(window);
+}
+
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS
 // #276, every WebView's copies dropped on forms / actions / a new viewer, the age cap, clean copies (native_page_cache.js)
 if (window.isNativeApp) {
     installNativePageCache(Turbo);
+    // Back opens a list with the filters it was left with (native_back_address.js)
+    installNativeBackAddress(Turbo.session);
+    // "Saved" after a form that leads back to the screen before (native_handed_message.js). After the line above: it goes by
+    // the address the shell asks for, not by the one the list was left with
+    installNativeHandedMessage(Turbo);
     // A tab left in another language loads again when it is shown (native_language.js)
     installNativeLanguage(Turbo);
     // Class B pages (Home, puzzle and player pages...): the copy shown on Back is refreshed in place (native_page_refresh.js)

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
+import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -26,7 +26,8 @@ import { keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, shee
  * Also the iOS app only: while the keyboard is up, <html> carries `native-keyboard-up` and the open web modal is as high
  * as what is left above the keyboard (_native-app.scss). iOS never shrinks the layout viewport, so a bottom sheet stayed
  * under the keyboard - field, list and button - with nothing to scroll (keyboard.md "Sheets above the keyboard"). Sized
- * so, the sheet scrolls its focused field into view itself.
+ * so, the sheet scrolls its focused field into view itself. iOS still moves the page behind the sheet up for the keyboard
+ * and leaves it there: once the keyboard is gone, the page goes back to where it stood (keyboard.md "The page behind").
  */
 export default class extends Controller {
     static values = { keep: Boolean };
@@ -37,12 +38,15 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers = [];
         this.room = null;
+        // The page behind a sheet whose field has the focus: {y: where it stood, seen: where iOS put it}
+        this.behind = null;
         // A list that is filled later than the last look (`schedule`): a slow answer left it under the keyboard until the
         // first letter, which then moved the field
         this.listObserver = new MutationObserver(() => this.fit());
         this.tallest = Math.max(window.innerHeight || 0, this.viewport ? this.viewport.height : 0);
 
         this.onFocusIn = (event) => {
+            if (this.keepValue) this.rememberPageBehind(event.target);
             if (this.pickerOf(event.target)) this.schedule();
             if (this.keeps(event.target)) this.scheduleKeep();
             // From one field to the next with the keyboard up: no resize tells about it
@@ -60,9 +64,13 @@ export default class extends Controller {
         };
         // Also moves the sheet along when iOS pans the page behind it. Never scroll the page back here: it fights iOS's own
         // animated scroll, and the sheet swung by 140 px instead of 17 (measured, iOS 27.2)
-        this.onScroll = () => this.publishViewport();
+        this.onScroll = () => {
+            this.publishViewport();
+            this.followPageBehind();
+        };
         // Never in a copy kept for Back: the spacer belongs to a keyboard that is gone by then
         this.onBeforeCache = () => {
+            this.behind = null;
             this.releaseRoom();
             this.markKeyboard(false);
         };
@@ -120,6 +128,7 @@ export default class extends Controller {
         this.keepTimers = [];
         this.revealTimers.forEach((timer) => clearTimeout(timer));
         this.revealTimers = [];
+        this.behind = null;
         this.releaseRoom();
         this.markKeyboard(false);
     }
@@ -148,12 +157,44 @@ export default class extends Controller {
 
         if (!keyboardUp) {
             this.releaseRoom();
+            this.putPageBehindBack();
 
             return;
         }
 
         if (keptFieldOf(document.activeElement)) this.scheduleKeep();
         this.scheduleReveal();
+    }
+
+    // A picker too, which sheetOfField() leaves to fit()
+    inSheet(element) {
+        return element instanceof Element && element.closest(OWN_SCROLLER) !== null;
+    }
+
+    // The first field of a sheet: from one to the next with the keyboard up, the page has been moved already
+    rememberPageBehind(field) {
+        if (!this.inSheet(field)) {
+            // A closing window gives the focus back to its opener, often with the keyboard still up: only a field forgets
+            if (isTextField(field)) this.behind = null;
+        } else if (this.behind === null || !this.keyboardUp()) {
+            this.behind = { y: window.scrollY, seen: window.scrollY };
+        }
+    }
+
+    followPageBehind() {
+        if (this.behind !== null && this.keyboardUp() && this.inSheet(document.activeElement)) {
+            this.behind.seen = window.scrollY;
+        }
+    }
+
+    // Only a page that still is where iOS put it: the scanner brings the row of a new puzzle into view by itself
+    putPageBehindBack() {
+        const { behind } = this;
+        this.behind = null;
+
+        if (behind !== null && Math.abs(window.scrollY - behind.seen) < 1 && Math.abs(window.scrollY - behind.y) >= 1) {
+            window.scrollTo({ top: behind.y, left: 0, behavior: 'instant' });
+        }
     }
 
     keyboardUp() {
@@ -168,6 +209,8 @@ export default class extends Controller {
     }
 
     reveal() {
+        this.followPageBehind();
+
         try {
             const field = document.activeElement;
             const sheet = this.keyboardUp() ? sheetOfField(field) : null;

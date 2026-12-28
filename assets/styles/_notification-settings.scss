@@ -9,9 +9,13 @@
 //  - Web: a settings page of white cards with the site's soft shadow (white on white always gets one), titles outside.
 // Rows: label + help leading, the control trailing (the same on all three).
 
-$ns-ios-grouped: #f2f2f7;
-$ns-ios-separator: rgba(60, 60, 67, .18);
-$ns-ios-footnote: #6d6d72;
+$ns-ios-grouped: #f2f2f7 !default;
+$ns-ios-separator: rgba(60, 60, 67, .18) !default;
+$ns-ios-footnote: #6d6d72 !default;
+// A switch that is off, as each system draws it
+$ns-ios-switch-off: #e9e9ea !default;
+$ns-android-switch-off: #e7e0ec !default;
+$ns-android-outline: #79747e !default;
 
 .ns {
     max-width: 44rem;
@@ -366,7 +370,7 @@ body.ns-body-ios {
         height: 1.9375rem;
         border: 0;
         border-radius: 1rem;
-        background-color: #e9e9ea;
+        background-color: $ns-ios-switch-off;
         background-image: none;
         position: relative;
         transition: background-color .2s ease-out;
@@ -467,9 +471,9 @@ body.ns-body-ios {
     .ns-switch .form-check-input {
         width: 3.25rem;
         height: 2rem;
-        border: 2px solid #79747e;
+        border: 2px solid $ns-android-outline;
         border-radius: 1rem;
-        background-color: #e7e0ec;
+        background-color: $ns-android-switch-off;
         background-image: none;
         position: relative;
         transition: background-color .2s ease-out, border-color .2s ease-out;
@@ -482,7 +486,7 @@ body.ns-body-ios {
             width: 1rem;
             height: 1rem;
             border-radius: 50%;
-            background: #79747e;
+            background: $ns-android-outline;
             transform: translateY(-50%);
             transition: transform .2s ease-out, width .2s ease-out, height .2s ease-out, left .2s ease-out, background-color .2s ease-out;
         }

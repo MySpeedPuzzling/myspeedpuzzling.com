@@ -1,0 +1,217 @@
+// Short words are kept on the device until they are sent (assets/controllers/kept_words_controller.js and
+// assets/kept_words.js with the real comment controller, real Stimulus in jsdom) for tests/KeptWordsScriptTest.php. Every
+// "page" is a new document with the storage and the cookie of the one before - Back, a pull down, another profile and
+// Back. Prints the observed facts as JSON.
+
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        return specifier === '@hotwired/stimulus' ? { url: stimulusUrl, format: 'module', shortCircuit: true } : nextResolve(specifier, context);
+    },
+});
+
+const stored = new Map();
+const storage = new Proxy({
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => {
+        if (full) {
+            throw new Error('QuotaExceededError');
+        }
+        stored.set(key, String(value));
+    },
+    removeItem: (key) => stored.delete(key),
+}, { ownKeys: () => [...stored.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+
+let full = false;
+let cookie = '';
+let ahead = 0;
+let window = null;
+let application = null;
+const realNow = Date.now;
+Date.now = () => realNow() + ahead;
+
+const { Application } = await import('@hotwired/stimulus');
+const { default: KeptWords } = await import('../assets/controllers/kept_words_controller.js');
+const { default: ResultComments } = await import('../assets/controllers/result_comments_controller.js');
+const { installKeptWords } = await import('../assets/kept_words.js');
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+// As result_comments/_composer.html.twig renders it, below a comment one can answer
+const composer = (player, text) => `<section data-controller="result-comments"><button class="rc-reply" data-parent="c1" data-name="Ada" data-action="result-comments#reply">Reply</button>
+    <form method="post" action="/en/result/r1/comments" data-result-comments-target="form"><input type="hidden" name="parent" value="" data-result-comments-target="parent">
+    <div class="d-none" data-result-comments-target="replying"><span data-result-comments-target="replyingName" data-template="Replying to __NAME__"></span><button type="button" id="cancel" data-action="result-comments#cancelReply">x</button></div>
+    <textarea name="text" data-result-comments-target="field" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="result-r1" data-kept-words-also-value="[&quot;parent&quot;]"
+        data-action="input->result-comments#input kept-words:back->result-comments#wordsBack">${text}</textarea><button data-result-comments-target="submit" disabled>Send</button></form></section>`;
+const chat = (player, place) => `<form method="post" action="/chat"><textarea name="message" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="${place}"></textarea></form>`;
+
+async function open(body, { viewer = null } = {}) {
+    application?.stop();
+    window?.close();
+    const meta = viewer === null ? '' : `<meta name="msp-native-auth" data-msp-viewer="${viewer}">`;
+    window = new JSDOM(`<!doctype html><html><head>${meta}</head><body>${body}</body></html>`, { url: 'https://msp.test/en/result/r1', pretendToBeVisual: true }).window;
+    Object.defineProperty(window, 'localStorage', { value: storage });
+    if (cookie !== '') {
+        window.document.cookie = cookie;
+    }
+    for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent']) {
+        Object.defineProperty(globalThis, name, { value: name === 'window' ? window : window[name], configurable: true, writable: true });
+    }
+    globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+    globalThis.CSS = { escape: (value) => String(value) };
+    installKeptWords();
+    application = new Application(window.document.documentElement);
+    application.handleError = (error) => { throw error; };
+    application.register('kept-words', KeptWords);
+    application.register('result-comments', ResultComments);
+    await application.start();
+    await tick();
+    window.document.dispatchEvent(new window.CustomEvent('turbo:load'));
+}
+
+const $ = (selector) => window.document.querySelector(selector);
+const type = (text) => {
+    $('textarea').value = text;
+    $('textarea').dispatchEvent(new window.Event('input', { bubbles: true }));
+};
+const words = () => $('textarea').value;
+const look = () => ({ words: words(), parent: $('[name=parent]').value, chip: $('[data-result-comments-target=replying]').classList.contains('d-none') ? '' : $('[data-result-comments-target=replyingName]').textContent, send: !$('[data-result-comments-target=submit]').disabled });
+const send = (success = null) => {
+    // Turbo takes the form over and prevents the browser's own way, higher up in the page
+    window.document.addEventListener('submit', (event) => event.preventDefault(), { once: true });
+    $('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    if (success !== null) {
+        $('form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success } }));
+    }
+};
+const fresh = async (body = composer('ada', ''), options = {}) => {
+    stored.clear();
+    cookie = '';
+    ahead = 0;
+    full = false;
+    await open(body, options);
+};
+const facts = {};
+
+await fresh();
+type('Lovely puzzle, was the sky');
+await open('<p>a profile</p>');
+await open(composer('ada', ''));
+facts.back = look();
+type('');
+await open(composer('ada', ''));
+facts.emptied = look();
+
+await fresh();
+type('Thank you');
+$('.rc-reply').click();
+await open(composer('ada', ''));
+facts.reply = look();
+$('#cancel').click();
+await open(composer('ada', ''));
+facts.replyTakenBack = look();
+
+for (const [name, answer] of [['sent', true], ['refused', false], ['noAnswer', null]]) {
+    await fresh();
+    type('Once is enough');
+    send(answer);
+    await open(composer('ada', ''));
+    facts[name] = words();
+}
+
+await fresh();
+type('What I typed');
+await open(composer('ada', 'What the server sent back'));
+facts.serverWins = words();
+
+// Two fields of one form (a feature request, an artist's page) and a form about something else on the same page
+const several = (reported, player = 'ada') => `<form id="request" method="post" action="/en/feature-requests/new">
+    <input name="title" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="new-request-title">
+    <textarea name="description" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="new-request-description"></textarea></form>
+    <form method="post" action="/en/report"><textarea name="details" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="report-${reported}"></textarea></form>`;
+const typeInto = (name, text) => {
+    $(`[name=${name}]`).value = text;
+    $(`[name=${name}]`).dispatchEvent(new window.Event('input', { bubbles: true }));
+};
+const all = () => ['title', 'description', 'details'].map((name) => $(`[name=${name}]`).value);
+await fresh(several('player-p1'));
+typeInto('title', 'Dark puzzles');
+await open(several('player-p1'));
+facts.onlyTheTitle = all();
+typeInto('description', 'I sort at night');
+typeInto('details', 'Rude words');
+await open(several('result-r1'));
+facts.anotherThing = all();
+send(true);
+await open(several('player-p1'));
+facts.oneFormSent = all();
+// A report holds words about somebody else: nothing of it for another account, nothing left once that account was here
+await open(several('player-p1', 'ben'));
+facts.reportAnotherAccount = { fields: all(), left: stored.size };
+await open(several('player-p1'));
+facts.reportBackToTheFirst = all();
+typeInto('details', 'Rude words');
+cookie = 'msp_signed_out=1800000000';
+await open('<p>signed out</p>');
+facts.reportSignedOutWeb = stored.size;
+await open(several('player-p1'));
+facts.reportSignedInAgain = all();
+await fresh(several('player-p1'), { viewer: 'ada:member' });
+typeInto('details', 'Rude words');
+await open('<p>signed out</p>', { viewer: '' });
+facts.reportSignedOutApp = stored.size;
+
+await fresh();
+type('Not for others');
+await open(composer('ben', ''));
+facts.anotherAccount = { words: words(), left: stored.size };
+await open(composer('ada', ''));
+facts.backToTheFirst = words();
+
+await fresh();
+type('Before the sign-out');
+cookie = 'msp_signed_out=1800000000';
+await open('<p>signed out</p>');
+facts.signedOutWeb = stored.size;
+await open(composer('ada', ''));
+type('After it');
+await open(composer('ada', ''));
+facts.afterTheSignOut = words();
+
+await fresh(composer('ada', ''), { viewer: 'ada:member' });
+type('In the app');
+await open('<p>another page</p>', { viewer: 'ada' });
+facts.appSameAccount = stored.size;
+await open('<p>signed out</p>', { viewer: '' });
+facts.appSignedOut = stored.size;
+
+await fresh();
+type('Yesterday');
+ahead = 23 * 60 * 60 * 1000;
+await open(composer('ada', ''));
+facts.sameDay = words();
+ahead = 25 * 60 * 60 * 1000;
+await open('<p>any page</p>');
+facts.afterADay = stored.size;
+
+await fresh(chat('ada', 'chat-1'));
+type('For the first');
+await open(chat('ada', 'chat-2'));
+facts.otherChat = words();
+await open(chat('ada', 'chat-1'));
+facts.sameChat = words();
+
+await fresh();
+full = true;
+type('No room');
+facts.noStorage = look();
+
+console.log(JSON.stringify(facts));
+process.exit(0);

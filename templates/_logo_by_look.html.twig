@@ -1,0 +1,5 @@
+{#- The website's logo in the header and the footer. A page that can be dark carries both drawings, chosen by the same
+    `media` as the dark sheet (dark_sheet_media()), so they turn together; every other page has the plain picture.
+    Variable: img, the light picture's <img>. -#}
+{%- set media = dark_sheet_media() -%}
+{%- if media is null -%}{{ img }}{%- else -%}<picture><source srcset="{{ asset('img/speedpuzzling-logo-dark.svg') }}" type="image/svg+xml" media="{{ media }}">{{ img }}</picture>{%- endif -%}

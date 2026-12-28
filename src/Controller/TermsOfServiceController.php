@@ -33,8 +33,12 @@ final class TermsOfServiceController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
-        return $this->render('terms-of-service.html.twig', [
+        $response = $this->render('terms-of-service.html.twig', [
             'legal_texts_v2' => $this->legalTextsV2,
         ]);
+        // The window over a sign-up in the apps is another answer (_legal_window.html.twig)
+        $response->setVary('Turbo-Frame', false);
+
+        return $response;
     }
 }

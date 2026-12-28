@@ -4,10 +4,10 @@
 // as the time verification queue (_time-verification.scss): small uppercase labels, gray-100 panels, dark text.
 
 // Bars: one blue, light to dark (validated as an ordinal ramp against white) - the dark step is what should shrink
-$dr-bar-strong: #1c5cab;
-$dr-bar-light: #86b6ef;
-$dr-bar-single: #2a78d6;
-$dr-meter-track: #cde2fb;
+$dr-bar-strong: #1c5cab !default;
+$dr-bar-light: #86b6ef !default;
+$dr-bar-single: #2a78d6 !default;
+$dr-meter-track: #cde2fb !default;
 
 .dr-section {
   margin-top: 3rem;
@@ -224,7 +224,7 @@ $dr-meter-track: #cde2fb;
   position: sticky;
   left: 0;
   z-index: 1;
-  background-color: $card;
+  background-color: $page;
 
   @include media-breakpoint-down(md) {
     padding-right: .5rem;

@@ -19,7 +19,7 @@
 {%- set opens = not masked and not notification.puzzleIsSecret and notification.resultTimeId is not null -%}
 {%- set result_url = opens ? path('puzzle_result_detail', {timeId: notification.resultTimeId}) : null -%}
 {%- set shown = people|length > 2 ? people|slice(0, 1) : people -%}
-<li class="ntf-row{{ is_new ? ' is-new' }}" data-notification-kind="finish"{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
+<li class="ntf-row{{ is_new ? ' is-new' }}" data-ntf="{{ notification.id }}" data-notification-kind="finish"{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
     <div class="ntf-who{{ people|length > 1 ? ' ntf-who-group' }}">
         {%- for person in shown -%}
             {{ include('notifications/_who.html.twig', {

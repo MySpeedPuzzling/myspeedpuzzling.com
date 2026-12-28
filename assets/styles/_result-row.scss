@@ -19,8 +19,11 @@ $result-row-ppm: 1200px;
     }
 }
 
+$you-edge-in-row: $primary !default;
+
 .result-rows {
     @include white-card;
+    @include row-ground;
 }
 
 .result-table {
@@ -171,7 +174,7 @@ $result-row-ppm: 1200px;
 
     .result-row-you-pill {
         padding: 0 7px;
-        border: 1px solid $primary;
+        border: 1px solid $you-edge-in-row;
         border-radius: 999px;
         background: $card;
         color: $primary-ink;

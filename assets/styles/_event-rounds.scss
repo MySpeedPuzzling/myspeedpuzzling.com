@@ -2,6 +2,8 @@
 // "Show N earlier rounds", the facts strip link, Taking part (docs/features/events-page/detail-pages.md "Edition page
 // and one-time event page"). Owner: workstream B. Imported after _event-detail.scss. Phone first; 44 px targets.
 
+$ev-round-hover: rgba($ev-sunken, .45) !default; // a round with results under the mouse
+
 // ---- header ----------------------------------------------------------------------------------------------------------
 
 .ev-action-ext {
@@ -322,7 +324,7 @@
     position: relative;
 
     &:hover {
-        background: rgba($ev-sunken, .45);
+        background: $ev-round-hover;
     }
 
     // The links inside keep their own targets above the card's

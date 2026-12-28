@@ -59,6 +59,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("share", ::ShareComponent),
             BridgeComponentFactory("haptic", ::HapticComponent),
             BridgeComponentFactory("overlay", ::OverlayComponent), // = OverlayComponent.NAME
+            // A window of the page inside a sheet scrolls and closes with Back (OverlayComponent.kt, rc-fixes.md)
+            BridgeComponentFactory("sheet-windows", ::SheetWindowsCapability), // = SheetWindowsCapability.NAME
             // Back asks before typed text is lost (LeaveGuardComponent.kt, native-chrome.md "Back over unsaved text")
             BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
             // The verb on the button of a question of the page (QuestionButton.kt, native-chrome.md)

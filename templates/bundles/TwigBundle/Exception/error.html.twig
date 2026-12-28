@@ -4,7 +4,7 @@
 
 {% block content %}
     {{ include('_one_thing.html.twig', {
-        picture: {src: asset('img/errors/500-broken-piece.webp'), width: 340, height: 180},
+        picture: {drawing: 'img/errors/500-broken-piece', width: 340, height: 180},
         title: 'error.generic.headline'|trans,
         text: 'error.generic.message'|trans,
         test_id: 'error-page',

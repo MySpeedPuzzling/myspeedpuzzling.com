@@ -66,9 +66,10 @@ final class DeleteTimeController extends AbstractController
 
         $this->addFlash('success', $this->translator->trans('flashes.time_deleted'));
 
-        $isModalRequest = $request->headers->get('Turbo-Frame') === 'modal-frame';
+        // From the window over a page, or from the menu of a row: the page stays
+        $staysOnThePage = $request->headers->get('Turbo-Frame') === 'modal-frame' || $request->request->getBoolean('stay');
 
-        if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        if ($staysOnThePage && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('delete-time_success_stream.html.twig');

@@ -40,9 +40,9 @@ final readonly class NativePathConfiguration
     ];
 
     /**
-     * Reading linked from the sign-up form (terms, privacy): a modal too, so from the sign-up modal it opens on the
-     * modal's own stack and Back returns to the half-filled form - as a default-context page it closed the modal and
-     * threw the form away.
+     * Terms and privacy as pages of their own: a modal too, so from another modal they open on its stack instead of
+     * closing it. The iPhone app's sign-up opens them in the page's window instead (_legal_window.html.twig): the
+     * modal's screens share one web view, so on the way back the half-filled form was a new, empty one.
      */
     public const array MODAL_READING_ROUTES = [
         'terms_of_service',
@@ -257,6 +257,13 @@ final readonly class NativePathConfiguration
         'collection_add',
         'collection_move',
         'collection_item_arrived',
+        // Settings and short forms people fill in slowly: who sees a collection, a league's rules, a rating of a
+        // transaction, a hidden result
+        'collection_sharing',
+        'league_settings',
+        'rate_transaction',
+        'hidden_result_edit',
+        'hidden_result_change_time',
         'edit_solved_puzzles',
         'edit_unsolved_puzzles',
         'edit_wish_list',
@@ -604,7 +611,7 @@ final readonly class NativePathConfiguration
      */
     private function lightRoutes(): array
     {
-        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routes()];
+        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routesStayingLight()];
         $pages = [];
 
         foreach ($this->router->getRouteCollection()->all() as $name => $route) {

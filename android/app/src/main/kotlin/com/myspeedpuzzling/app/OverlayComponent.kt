@@ -21,6 +21,9 @@ import java.util.WeakHashMap
  * front) is Back ours (HeldBack). Back then replies to the last `change`, and the page closes its topmost overlay and
  * answers at once.
  *
+ * `window` = what is open is a window over the page, not a small list: in a sheet the page then scrolls it by itself
+ * (MspWebBottomSheetFragment.windowOver). Already true while the window is still fading in.
+ *
  * Never a dead Back: a new visit, a cold boot or an error screen on this page releases it (MspWebFragment), and a page
  * that does not answer within ANSWER_TIMEOUT_MS (replaced, still loading, never loaded) gets Back passed on as if
  * nothing were open.
@@ -44,6 +47,7 @@ class OverlayComponent(
 
         answers++
         back.hold(OverlayBack.isOpen(message.jsonData))
+        (delegate.destination.fragment as? MspWebBottomSheetFragment)?.windowOver(OverlayBack.isWindow(message.jsonData))
     }
 
     private fun closeTopmost() {
@@ -82,12 +86,31 @@ class OverlayComponent(
 
 /** The decisions of OverlayComponent, without Android (OverlayBackTest) */
 object OverlayBack {
-    fun isOpen(jsonData: String): Boolean = try {
-        JSONObject(jsonData).optBoolean("open", false)
+    fun isOpen(jsonData: String): Boolean = flag(jsonData, "open")
+
+    fun isWindow(jsonData: String): Boolean = flag(jsonData, "window")
+
+    private fun flag(jsonData: String, name: String): Boolean = try {
+        JSONObject(jsonData).optBoolean(name, false)
     } catch (e: JSONException) {
         false
     }
 
     /** Back was not answered by the page (no `change` since it was sent) while still held: pass it on */
     fun unanswered(answersBefore: Int, answersNow: Int, stillHeld: Boolean): Boolean = stillHeld && answersNow == answersBefore
+}
+
+/**
+ * Only a name (`sheet-windows`): a window of the page works inside a sheet too - its text scrolls, a pull leaves the sheet
+ * alone, system Back closes the window and not the sheet. The site gives sheets of an older build no such window
+ */
+class SheetWindowsCapability(
+    name: String,
+    delegate: BridgeDelegate<HotwireDestination>
+) : BridgeComponent<HotwireDestination>(name, delegate) {
+    override fun onReceive(message: Message) {}
+
+    companion object {
+        const val NAME = "sheet-windows"
+    }
 }

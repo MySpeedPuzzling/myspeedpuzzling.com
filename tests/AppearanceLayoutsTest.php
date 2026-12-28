@@ -38,7 +38,7 @@ final class AppearanceLayoutsTest extends KernelTestCase
 
     public function testEveryLayoutTellsTheShellOrIsLightByItsAddress(): void
     {
-        $light = [...NativePathConfiguration::LIGHT_LAYOUT_ROUTES, ...self::getContainer()->get(OnlineEventPages::class)->routes()];
+        $light = [...NativePathConfiguration::LIGHT_LAYOUT_ROUTES, ...self::getContainer()->get(OnlineEventPages::class)->routesStayingLight()];
         $layouts = [];
 
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -78,7 +78,7 @@ final class AppearanceLayoutsTest extends KernelTestCase
      */
     public function testOnlyThePagesThatNeverTurnAreLightByAddress(): void
     {
-        $light = [...NativePathConfiguration::LIGHT_LAYOUT_ROUTES, ...self::getContainer()->get(OnlineEventPages::class)->routes()];
+        $light = [...NativePathConfiguration::LIGHT_LAYOUT_ROUTES, ...self::getContainer()->get(OnlineEventPages::class)->routesStayingLight()];
         $patterns = [];
 
         foreach (self::getContainer()->get(NativePathConfiguration::class)->for(Platform::Ios)['rules'] as $rule) {
@@ -111,6 +111,9 @@ final class AppearanceLayoutsTest extends KernelTestCase
         self::assertFalse($answers['collection_detail']);
         self::assertTrue($answers['series_online_timing']);
         self::assertFalse($answers['competition_series_detail']);
+        self::assertTrue($answers['results_desk']);
+        self::assertTrue($answers['participants_sheet']);
+        self::assertFalse($answers['competition_results_overview']);
     }
 
     private function address(Route $route): string

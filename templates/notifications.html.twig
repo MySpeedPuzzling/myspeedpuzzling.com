@@ -34,6 +34,9 @@
             test_id: 'notifications-empty',
         }, with_context = false) }}
     {% else %}
-        {{ include('notifications/_page.html.twig') }}
+        {# The same lines open and the same place within one sitting (notifications_place_controller.js) - not in a page nobody looks at yet #}
+        <div{% if new_since is not null %} data-controller="notifications-place" data-notifications-place-since-value="{{ new_since.timestamp }}" data-notifications-place-list-value="{{ only_about_you ? 'you' : 'all' }}" data-notifications-place-arrived-value="{{ arrived ? 'true' : 'false' }}"{% endif %}>
+            {{ include('notifications/_page.html.twig') }}
+        </div>
     {% endif %}
 {% endblock %}

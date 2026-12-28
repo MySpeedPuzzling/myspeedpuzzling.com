@@ -53,6 +53,22 @@ knows how to close).
 - The keyboard: the first Back on a phone hides the keyboard (system), the next one closes the search bar.
 - The decision is `OverlayBack` (JVM tests `OverlayBackTest`, `HeldBackTest`).
 
+### A window inside a sheet (from 1.4.0)
+
+Found on a Pixel, Android 16, with the terms over the sign-up form: the window's text could not scroll, a pull closed the
+whole sheet, and Back closed the sheet instead of the window - what was typed was gone. Two reasons:
+
+- A sheet is a window of its own, so the system asks its dialog for Back, never the activity. `HeldBack` holds it there.
+- A sheet's page is as tall as its content and the sheet scrolls it (`SheetScrollView`). A window over the page was as tall
+  too. While one is open, the page is now as tall as what shows of it, as with the keyboard up, and scrolls by itself; the
+  sheet takes no finger and cannot be pulled (`MspWebBottomSheetFragment.windowOver`). The page stays where it was read.
+
+The page's `change` says `window: true` for a modal, an offcanvas, a `<dialog>`, the player card and the picture viewer, never for
+a dropdown or the search bar. It comes the moment a modal starts to open, `open` only once it is there. Older apps ignore it.
+A shell that can do this has the name `sheet-windows` in its user agent; the site opens no window in a sheet of an older one
+(`_registration_terms.html.twig`). `vh` is 0 in such a sheet, `%` of a fixed box is not: the dim behind a window has its height
+in percent on Android (`_native-app.scss`), with Bootstrap's `100vh` nothing was dimmed.
+
 ## iOS: the page text follows Dynamic Type (#5)
 
 `PageTextSize.swift`: every web view (`Hotwire.config.makeCustomWebView`) gets a document-start script that puts

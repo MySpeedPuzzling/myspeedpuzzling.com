@@ -470,6 +470,10 @@ deploy.
 - **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
   Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
   edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
+- **A sent form does not come back** (2026-12-28): the same on a new feature request, a new organization, "Edit" and "Change
+  time" of a hidden result and "Bring your file" of the import (both forms, and the script's upload with
+  `Turbo.visit(…, {action: 'replace'})`); `SentFormStaysAwayTest`, `ImportUploadScriptTest`. A new form that leads to
+  another page does the same - never one that can be a tab's first page (Android goes blank there); Add has its own way.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).
@@ -1822,8 +1826,29 @@ change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin
 
 Since 2026-12-24 the shared filters do it wherever they are the page's address (`filters/_pill`, `_bar`, `_sheet`): All puzzlers,
 Records, Level, "What should I solve next?", puzzles needing improvement and My data. An order's links pass it themselves.
+Since 2026-12-28 also the period of Level and Karma, a vote in the list of requests (on the web too: the list's filters change the address without
+telling Turbo) and Block in a player's ⋯, whose page is gone afterwards.
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
+
+## A message after a form (2026-12-28)
+
+"Saved" was lost in both apps wherever a form leads back to the screen it was opened from (seen on editing a hidden result
+from the puzzle's page). Turbo follows the redirect itself, so the answer is rendered - and takes the flash message out of
+the session - before the shell decides where it goes. Its address is the screen before: the shell goes back, throws the
+answer away and loads the page again. The change is there, the message is not. Android starts one visit, the way back. iOS
+starts two at once (`NavigationHierarchyController.navigate`): one with the answer, for a screen that never appears, then
+the pop's restore visit without it.
+
+`assets/native_handed_message.js`, in the apps only and for every form: the answer of a redirected form is kept for the
+next visit. A visit that brings no answer of its own, to exactly that address and begun within 5 s, is that second load: the
+page gets the answer's messages (the floating ones and the notices above the content, with their Undo), when it was rendered
+for the same viewer (`data-msp-viewer`: signed out or another account in between, nothing is said). A visit with the answer
+says them itself; only one that begins at most 1 s after its load still gets them (iOS). Any other visit forgets them, so
+nothing is said on another page or twice. Going back asks for a list with the search and filters it was left with, the form
+leads to it without them: for a visit back the same path is enough. On the server nothing changed: it cannot know which answer a shell shows.
+Pin: `NativePageCacheScriptTest::testAMessageAfterAFormReachesThePageThatComesBack` and `…ReachesASearchedList`, on the real Turbo.
+Not covered: a form with `data-turbo="false"` (the app loads its answer itself).
 
 ## Navigation timing (2026-12-05)
 
@@ -2219,6 +2244,25 @@ component request); "All my times" opened on a puzzle, then Back - still open, t
 position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
 its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
 copy stays, no error screen, no component left busy.
+
+## Back to a list with filters or more rows (2026-12-28)
+
+Two gaps on Back, both in the apps only (the web has no copies and knows the address):
+
+- **"Show 50 more" and Back brought 50 rows.** That tap is a Live Component action, and every action drops the kept copies, so
+  Back loads the page - without saying how many rows were shown. `assets/kept_rows.js` runs in the apps too now: the
+  request of Back carries the number, the server gives them only to the same list with the same filters (`KeptRows`).
+- **Filters change the address without telling Turbo or the shell.** Android asks Back for the address the screen was opened
+  with: after "Show 50 more" and a search the search was gone. Turbo files its copy under that old address too: the same list
+  opened twice, searched the second time, came back searched both times. `assets/native_back_address.js` remembers for each
+  history entry the address its page was left with, opens that one on Back and files the copy under it.
+
+A link to the page before (Android goes back to it instead of opening a second one) shows it as it was left too: with its
+search and filters.
+
+Only wraps `Turbo.navigator.startVisit`; no history entry is added, so Back needs as many presses as before. The pages of online
+events are left out until after 28 February 2027. Pins: `BackOnTheWebTest`,
+`NativePageCacheScriptTest::testBackOpensAListAtTheAddressItWasLeftWith` (real Turbo, reproduces the fault).
 
 ## Page cache, after stage B (2026-12-06)
 

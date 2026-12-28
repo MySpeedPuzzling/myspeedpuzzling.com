@@ -38,7 +38,9 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   path in `content_report.photo_path` (the copy says "Reported photo: #N of M" and lists every photo), so the
   moderators see which one even after the player rearranged them. The same reporter + result while pending = nothing
   new, whichever photo (per result, as before). Valid → `ReportContent`; modal = toast + modal closed, page = flash +
-  redirect; invalid = 422.
+  redirect; invalid = 422. The details (and the reason of a chat report) stay on the device until sent, per reported
+  thing and reporter, gone with the sign-out (`kept-words`). Not for a photo: `?photo=N` names a place, and after the
+  player rearranged them another photo stands there - words about one would come back for another.
 - **A gallery** (`type=gallery`, galleries G3): the reporter must be able to see it - `GalleryAccess::mayReport()`, the
   gallery matrix decided for the reporter (not the request's viewer): a gallery "Anyone with the link" only with
   `?proof=` (`GalleryReportProof`, an HMAC of its id + current token that the gallery page renders - never the token;

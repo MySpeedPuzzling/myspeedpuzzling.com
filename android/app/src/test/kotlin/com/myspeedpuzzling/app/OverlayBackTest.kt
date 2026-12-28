@@ -14,6 +14,16 @@ class OverlayBackTest {
     }
 
     @Test
+    fun aWindowIsNotASmallList() {
+        assertTrue(OverlayBack.isWindow("""{"open":true,"window":true}"""))
+        // Fading in: nothing for Back to close yet, but the sheet makes room for it
+        assertTrue(OverlayBack.isWindow("""{"open":false,"window":true}"""))
+        assertFalse(OverlayBack.isWindow("""{"open":true,"window":false}"""))
+        // A site from before
+        assertFalse(OverlayBack.isWindow("""{"open":true}"""))
+    }
+
+    @Test
     fun backThePageDoesNotAnswerIsPassedOn() {
         // A replaced or never loaded page: no `change` came back while Back is still held
         assertTrue(OverlayBack.unanswered(answersBefore = 3, answersNow = 3, stillHeld = true))

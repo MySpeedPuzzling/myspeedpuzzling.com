@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
 use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Services\ResultDateFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -22,9 +23,9 @@ final class PlayerPuzzleTimesChart
     public const string MEDIAN_COLOR = '#8a909c';
 
     // Readable as words, which the line's grey is not
-    public const string MEDIAN_CAPTION_COLOR = '#4b566b';
+    public const string MEDIAN_CAPTION_COLOR = ChartColour::Ink->value;
 
-    public const string FASTEST_COLOR = '#111111';
+    public const string FASTEST_COLOR = ChartColour::Fastest->value;
 
     public null|string $playerId = null;
 

@@ -46,6 +46,8 @@ installed version.
   [referral-program.md](../referral-program.md) "In the apps"
 - The colours the apps draw themselves (bars, badges, error screens) are kept in one place per app, the groundwork for the
   dark theme: `Palette.swift` and `res/values/palette.xml`. Nothing looks different *(both)*
+- A window inside a sheet, like the terms over the sign-up form: its text scrolls, a pull no longer closes the sheet, and Back
+  closes the window first, so what was typed stays *(Android)* - [rc-fixes.md](rc-fixes.md) "A window inside a sheet"
 - A question before something is removed or left has its own word on the button ("Remove", "Leave") instead of "OK", as on the
   iPhone, and both words are easier to read *(Android)* - [native-chrome.md](native-chrome.md) "The verb on Android's questions"
 - "Delete - never happened!" on the page to edit a result asks with a red "Delete" instead of "OK", as every other question
@@ -71,8 +73,8 @@ installed version.
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
-- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Puzzled
-  story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
+- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
+  desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -
@@ -108,6 +110,9 @@ installed version.
 - The bundled path configuration knows "Who can see my profile" and reserving a listing in all six languages, not only in
   English - no pull to refresh over what is typed there. The server's rules bring it to every installed version *(both)* -
   [private-profile-allow-list.md](../private-profile-allow-list.md)
+- The bundled path configuration knows sharing a collection, a league's settings, rating a transaction and a hidden result
+  (its form and its new time) - no pull to refresh over what is typed there. The server's rules bring it to every installed
+  version *(both)*
 
 ## 1.3.0 - public 2026-12-19 on Google Play (build 1693), 2026-12-20 on the App Store (build 1587)
 

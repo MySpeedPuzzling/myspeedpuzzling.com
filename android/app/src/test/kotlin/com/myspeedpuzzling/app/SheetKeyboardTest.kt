@@ -8,12 +8,18 @@ import org.junit.Test
 class SheetKeyboardTest {
     @Test
     fun theWebViewFitsTheSheetOnlyWhileTheKeyboardIsUp() {
-        assertTrue(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = true, availableHeightPx = 320))
+        assertTrue(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, windowIsOver = false, heightBounded = true, availableHeightPx = 320))
         // Keyboard down: content height as Hotwire has it (the sheet sizes itself to the page, drag by content)
-        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = false, heightBounded = true, availableHeightPx = 320))
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = false, windowIsOver = false, heightBounded = true, availableHeightPx = 320))
         // A measure pass without a bound or without room says nothing about the visible height
-        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = false, availableHeightPx = 0))
-        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, heightBounded = true, availableHeightPx = 0))
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, windowIsOver = false, heightBounded = false, availableHeightPx = 0))
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = true, windowIsOver = false, heightBounded = true, availableHeightPx = 0))
+    }
+
+    @Test
+    fun theWebViewFitsTheSheetWhileAWindowIsOverThePage() {
+        assertTrue(SheetKeyboard.fitWebViewToViewport(keyboardVisible = false, windowIsOver = true, heightBounded = true, availableHeightPx = 700))
+        assertFalse(SheetKeyboard.fitWebViewToViewport(keyboardVisible = false, windowIsOver = true, heightBounded = false, availableHeightPx = 0))
     }
 
     @Test

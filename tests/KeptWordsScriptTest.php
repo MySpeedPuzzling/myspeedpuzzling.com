@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * Comments and chat messages keep their words on the device until they are sent (assets/kept_words.js, real Stimulus in
+ * jsdom: tests/kept-words-harness.mjs): back after Back or a reload, never twice, never for another account.
+ */
+final class KeptWordsScriptTest extends TestCase
+{
+    /** @var array<string, mixed> */
+    private static array $facts = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/kept-words-harness.mjs']);
+        $process->mustRun();
+
+        /** @var array<string, mixed> $facts */
+        $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::$facts = $facts;
+    }
+
+    public function testTheWordsAreBackAndTheFieldKnowsIt(): void
+    {
+        self::assertSame(['words' => 'Lovely puzzle, was the sky', 'parent' => '', 'chip' => '', 'send' => true], self::$facts['back']);
+        self::assertSame(['words' => '', 'parent' => '', 'chip' => '', 'send' => false], self::$facts['emptied'], 'Emptied by hand stays empty');
+        self::assertSame('', self::$facts['otherChat'], 'Each conversation has its own words');
+        self::assertSame('For the first', self::$facts['sameChat']);
+        self::assertSame('What the server sent back', self::$facts['serverWins']);
+    }
+
+    public function testEachFieldOfAFormKeepsItsOwnAndOnlyTheSentFormForgets(): void
+    {
+        self::assertSame(['Dark puzzles', '', ''], self::$facts['onlyTheTitle']);
+        self::assertSame(['Dark puzzles', 'I sort at night', ''], self::$facts['anotherThing'], 'A report of one thing never shows up at another');
+        self::assertSame(['', '', 'Rude words'], self::$facts['oneFormSent']);
+    }
+
+    /**
+     * A report holds words about somebody else: cleared exactly as a comment is
+     */
+    public function testAReportIsGoneWithTheSignOutAndForAnotherAccount(): void
+    {
+        self::assertSame(['fields' => ['', '', ''], 'left' => 0], self::$facts['reportAnotherAccount']);
+        self::assertSame(['', '', ''], self::$facts['reportBackToTheFirst']);
+        self::assertSame(0, self::$facts['reportSignedOutWeb']);
+        self::assertSame(['', '', ''], self::$facts['reportSignedInAgain']);
+        self::assertSame(0, self::$facts['reportSignedOutApp']);
+    }
+
+    public function testAnAnswerToACommentStaysAnAnswerToIt(): void
+    {
+        self::assertSame(['words' => 'Thank you', 'parent' => 'c1', 'chip' => 'Replying to Ada', 'send' => true], self::$facts['reply']);
+        self::assertSame(['words' => 'Thank you', 'parent' => '', 'chip' => '', 'send' => true], self::$facts['replyTakenBack']);
+    }
+
+    public function testNothingIsSentTwice(): void
+    {
+        self::assertSame('', self::$facts['sent']);
+        self::assertSame('Once is enough', self::$facts['refused']);
+        self::assertSame('', self::$facts['noAnswer'], 'It may have been sent');
+    }
+
+    public function testAnotherAccountNeverSeesThem(): void
+    {
+        self::assertSame(['words' => '', 'left' => 0], self::$facts['anotherAccount']);
+        self::assertSame('', self::$facts['backToTheFirst'], 'Gone for good once another account was here');
+        self::assertSame(0, self::$facts['signedOutWeb']);
+        self::assertSame('After it', self::$facts['afterTheSignOut']);
+        self::assertSame(1, self::$facts['appSameAccount'], 'Only the membership changed');
+        self::assertSame(0, self::$facts['appSignedOut']);
+    }
+
+    public function testTheyGoAfterADayAndABrowserWithoutStorageOnlyForgets(): void
+    {
+        self::assertSame('Yesterday', self::$facts['sameDay']);
+        self::assertSame(0, self::$facts['afterADay']);
+        self::assertSame(['words' => 'No room', 'parent' => '', 'chip' => '', 'send' => true], self::$facts['noStorage']);
+    }
+}

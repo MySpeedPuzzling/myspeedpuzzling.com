@@ -26,6 +26,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 (Jan's decisions, ranking rules, secret rule, caching, "UI (as built)"). Filters, search and the card:
 `.claude/rules/features/catalogue.md` "Puzzle database filters".
 
+- **The tab's places** (`_shortcuts.html.twig`, `docs/design-system/shortcuts.md`): one sliding row under the title in the apps and
+  wherever the computer's top bar does not stand; there the head has its three buttons instead. `ShortcutsTest`
 - **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on the strips **Trending**, then
   **At events this week**, then "Popular" with the switch **This week | This month | All time** (10 rows + "Show more"
   20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section -

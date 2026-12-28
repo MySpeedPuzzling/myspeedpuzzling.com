@@ -177,6 +177,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The moderators' pages** had rows of their own (Bootstrap's `nav-tabs`). Most were no tabs: open, approved and rejected are less of the
   same list. Now up to three states are the switch, four are pills, because four words with their numbers do not fit a phone.
 
+### Shortcuts of a tab (`mshell`, 27 December, being built)
+
+- **What:** the places that belong to Puzzles and to Community stand on that tab's first screen, in one row that slides, icon above the word.
+  "The Shortcuts Rule".
+- **Why this one:** ours. Jan picked the menu that lies under the page, with this row in its drawing. A menu for everything
+  opened each page in whatever tab one was in; a place on its own tab is found again, and the menu gets short.
+- **Turned down:** the long menu as it was.
+- **Use something else when:** it is a sister page (tabs), or it narrows the list below (a filter).
+
 ## Filters
 
 ### Above a list (`fbar`, `fdesk`, 23 December, live)

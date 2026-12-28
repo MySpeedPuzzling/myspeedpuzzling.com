@@ -34,6 +34,9 @@ More · for a guest the way in · for moderators "Waiting for a moderator" with 
 Leaderboards, Marketplace, Stopwatch · Help · Take part · language · what the stores ask for (a guest reads how to delete an account, a player can do it) · the version.
 
 - **Help and Take part** come from `SiteMenuGroup`, the same lines as the computer's More: a new page is added there once.
+  Instagram and GitHub close Help (Jan 2026-12-28, over putting them on "Help and support"); they open outside the app.
+- **Appearance** has a card of its own above "Language", with the choice before the arrow, while the dark look is open for the
+  person ([dark-mode.md](../dark-mode.md) "The page").
 - What is the player's own is on Me, what belongs to a tab is on that tab.
 - The four big ones stand two by two; one below the other once a word does not fit or the letters are at 125 % or more
   (`native_menu_controller.js`, shared with today's menu). Where even that is too narrow for one word, all four have the icon above it.

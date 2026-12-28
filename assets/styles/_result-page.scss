@@ -72,7 +72,7 @@
   &::after {
     position: absolute;
     inset: 0;
-    background: linear-gradient(rgba($white, .3), rgba($white, .72) 36%, rgba($white, .8) 62%, rgba($white, .88));
+    background: linear-gradient(rgba($page, .3), rgba($page, .72) 36%, rgba($page, .8) 62%, rgba($page, .88));
     content: "";
   }
 
@@ -88,7 +88,7 @@
 
     img { filter: blur(4rem) saturate(1.35) brightness(1.12); }
 
-    &::after { background: rgba($white, .74); }
+    &::after { background: rgba($page, .74); }
   }
 }
 
@@ -328,7 +328,7 @@
   aspect-ratio: 9 / 16;
   border: 2px solid $behind;
   border-radius: .5625rem;
-  background: $card;
+  background: $stays-white;
   box-shadow: $shadow-picture-big;
   overflow: hidden;
   container-type: inline-size;
@@ -382,8 +382,8 @@
   left: 6cqw;
   padding: 5.5cqw;
   border-radius: 5cqw;
-  background: $card;
-  color: $ink;
+  background: $stays-white;
+  color: $stays-dark;
   line-height: 1.15;
 
   b,

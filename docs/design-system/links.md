@@ -11,5 +11,6 @@ The rule: "The Link Rule". Why: [decisions](decisions/icons-colours-words.md#col
 - **A name is neither:** people, and puzzles in a row, are `ink` without a line (the flag or face beside it says it is a person), in a
   sentence and in a page's head medium (500), so it is seen among grey words. `player_card()` does it, a name without a card gets
   `name-link`.
+- **Leaves the site or the app:** the line or button ends with `bi-box-arrow-up-right`; › means it goes on inside.
 - A tag, a button, a tab, the breadcrumb, the footer and "Show all ›" keep their own look.
 - A word that does something is a `.link-button` ([buttons.md](buttons.md)). `LinkColourGuardTest` finds a link with a colour of its own.

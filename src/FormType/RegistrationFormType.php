@@ -14,18 +14,12 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * @extends AbstractType<RegistrationFormData>
  */
 final class RegistrationFormType extends AbstractType
 {
-    public function __construct(
-        private readonly UrlGeneratorInterface $urlGenerator,
-    ) {
-    }
-
     /**
      * @param mixed[] $options
      */
@@ -73,14 +67,9 @@ final class RegistrationFormType extends AbstractType
                     'enterkeyhint' => 'done',
                 ],
             ])
-            // Required; the links open in a new tab so the filled-in form stays put
+            // Required; its words with the two links come from the page (_registration_terms.html.twig)
             ->add('termsAccepted', CheckboxType::class, [
-                'label' => 'auth.register.terms',
                 'label_html' => true,
-                'label_translation_parameters' => [
-                    '%terms_url%' => $this->urlGenerator->generate('terms_of_service'),
-                    '%privacy_url%' => $this->urlGenerator->generate('privacy_policy'),
-                ],
             ])
             ->add('newsletter', CheckboxType::class, [
                 'label' => 'auth.register.newsletter',

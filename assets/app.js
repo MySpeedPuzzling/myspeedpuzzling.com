@@ -29,6 +29,7 @@ import './styles/live_refresh.scss';
 
 // start the Stimulus application
 import { app } from './bootstrap';
+import { installChartColours } from './chart_colours.js';
 
 // Bootstrap - selective JS imports via named exports (tree-shakes unused components)
 import { Modal, Dropdown, Collapse, Tab } from 'bootstrap';
@@ -48,10 +49,12 @@ import { installClearedFilters } from './cleared_filters.js';
 import { installCreateOptionLabels } from './tom_select_create_option.js';
 import { installDefaultOptionBadges } from './tom_select_default_option.js';
 import { installCursorRoom } from './tom_select_cursor_room.js';
+import { installPunctuationSearch } from './tom_select_punctuation.js';
 
 installCreateOptionLabels();
 installDefaultOptionBadges();
 installCursorRoom();
+installPunctuationSearch();
 
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
@@ -70,6 +73,7 @@ import { installNativeWindowDim } from './native_window_dim.js';
 import { installNativeWindowStrips } from './native_window_strips.js';
 import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
+import { installNativeWindowPull } from './native_window_pull.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
 import { installLeftPageRelease } from './left_page_release.js';
@@ -145,6 +149,9 @@ document.addEventListener('turbo:morph-element', function (event) {
     }
 });
 
+// The charts' colours in the light and in the dark look (chart_colours.js)
+installChartColours(app);
+
 // register zoom plugin only when a chart initializes (lazy-loaded)
 document.addEventListener('chartjs:init', function (event) {
     // Charts draw at once when the visitor asked their system for less motion (reduced_motion.js)
@@ -182,6 +189,11 @@ installLeftPageRelease(document, [Modal, Dropdown, Collapse, Tab]);
 // page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
 if (window.nativePlatform === 'android') {
     installNativeHorizontalScroll(window);
+}
+
+// A finger on a window's head or on the dim never pulls away the iPhone app's own sheet under it (native_window_pull.js)
+if (window.nativePlatform === 'ios') {
+    installNativeWindowPull(window);
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS

@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ComparisonChartCard;
 use SpeedPuzzling\Web\Results\ComparisonResult;
 use SpeedPuzzling\Web\Results\ComparisonSubject;
+use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,12 +31,12 @@ use Symfony\UX\Chartjs\Model\Chart;
 readonly final class ComparisonChartsFactory
 {
     public const string COLOR_A = '#fe696a';
-    public const string COLOR_B = '#4e54c8';
-    public const string COLOR_OTHER = '#c3c8d1';
-    public const string COLOR_PARITY = '#7d879c';
+    public const string COLOR_B = ChartColour::Other->value;
+    public const string COLOR_OTHER = ChartColour::Rest->value;
+    public const string COLOR_PARITY = ChartColour::Tie->value;
 
-    /** One-hue indigo ramp of the head-to-head grid, light → dark; white text only on the two darkest steps */
-    public const array RAMP = ['#e9eafb', '#c9ccf3', '#a4a8ea', '#7c81dc', '#4e54c8'];
+    /** The steps of the head-to-head table, the more wins the higher; their colours: .cmp-matrix-r1 … (_comparison-charts.scss) */
+    public const array RAMP = [1, 2, 3, 4, 5];
 
     /** Fewer compared puzzles (bars, dots, months with a value) than this: the chart is too thin to say anything */
     public const int MIN_POINTS = 3;
@@ -43,12 +44,12 @@ readonly final class ComparisonChartsFactory
     /** "Strongest on …" counts only difficulty tiers with at least this many of the subject's compared puzzles */
     public const int MIN_TIER_PUZZLES = 2;
 
-    private const string INK = '#4b566b';
-    private const string INK_MUTED = '#5b616d';
-    private const string GRID = '#eef0f4';
-    private const string ZERO_LINE = '#aeb4be';
-    private const string SURFACE = '#ffffff';
-    private const string TOOLTIP_BACKGROUND = 'rgba(55, 63, 80, 0.95)';
+    private const string INK = ChartColour::Ink->value;
+    private const string INK_MUTED = ChartColour::InkSoftCompare->value;
+    private const string GRID = ChartColour::GridCompare->value;
+    private const string ZERO_LINE = ChartColour::Zero->value;
+    private const string SURFACE = ChartColour::Surface->value;
+    private const string TOOLTIP_BACKGROUND = ChartColour::Hint->value;
 
     // Puzzle names on the lead/lag chart's axis; the controller cuts them shorter on a narrow chart
     private const int LABEL_MAX = 18;
@@ -206,8 +207,8 @@ readonly final class ComparisonChartsFactory
             chart: $chart,
             height: max(120, count($values) * 24 + 36),
             legend: [
-                ['label' => $this->trans('lead_lag.faster', ['%name%' => $a['name']]), 'color' => self::COLOR_A, 'shape' => 'bar'],
-                ['label' => $this->trans('lead_lag.faster', ['%name%' => $b['name']]), 'color' => self::COLOR_B, 'shape' => 'bar'],
+                ['label' => $this->trans('lead_lag.faster', ['%name%' => $a['name']]), 'who' => 'a', 'shape' => 'bar'],
+                ['label' => $this->trans('lead_lag.faster', ['%name%' => $b['name']]), 'who' => 'b', 'shape' => 'bar'],
             ],
             legendNote: $this->leadLagNote(count($values), $data['aheadCount'] + $data['behindCount'], $data['tiedCount']),
             axisStart: $this->trans('lead_lag.axis_start', ['%name%' => $a['name']]),
@@ -364,9 +365,9 @@ readonly final class ComparisonChartsFactory
         ]));
 
         $legend = [
-            ['label' => $datasetLabels['a'], 'color' => self::COLOR_A, 'shape' => 'dot'],
-            ['label' => $datasetLabels['b'], 'color' => self::COLOR_B, 'shape' => 'dot'],
-            ['label' => $datasetLabels['tie'], 'color' => self::COLOR_PARITY, 'shape' => 'dash'],
+            ['label' => $datasetLabels['a'], 'who' => 'a', 'shape' => 'dot'],
+            ['label' => $datasetLabels['b'], 'who' => 'b', 'shape' => 'dot'],
+            ['label' => $datasetLabels['tie'], 'who' => 'tie', 'shape' => 'dash'],
         ];
 
         return new ComparisonChartCard(
@@ -485,7 +486,7 @@ readonly final class ComparisonChartsFactory
      * @param array<string, 'a'|'b'|'other'> $roles
      * @param array{name: string, mid: string, isYou: bool} $a
      * @param array{name: string, mid: string, isYou: bool} $b
-     * @return array{chart: Chart, legend: list<array{label: string, color: string, shape: 'bar'|'dot'|'line'|'dash'}>}
+     * @return array{chart: Chart, legend: list<array{label: string, who: 'a'|'b'|'other'|'tie', shape: 'bar'|'dot'|'line'|'dash'}>}
      */
     private function paceDotPlot(array $rows, array $labels, array $tooltipTitles, array $names, array $roles, array $a, array $b): array
     {
@@ -571,12 +572,12 @@ readonly final class ComparisonChartsFactory
         ]));
 
         $legend = [
-            ['label' => $a['name'], 'color' => self::COLOR_A, 'shape' => 'dot'],
-            ['label' => $b['name'], 'color' => self::COLOR_B, 'shape' => 'dot'],
+            ['label' => $a['name'], 'who' => 'a', 'shape' => 'dot'],
+            ['label' => $b['name'], 'who' => 'b', 'shape' => 'dot'],
         ];
 
         if ($groups['other']['points'] !== []) {
-            $legend[] = ['label' => $this->trans('rest_of_line_up'), 'color' => self::COLOR_OTHER, 'shape' => 'dot'];
+            $legend[] = ['label' => $this->trans('rest_of_line_up'), 'who' => 'other', 'shape' => 'dot'];
         }
 
         return ['chart' => $chart, 'legend' => $legend];
@@ -926,12 +927,12 @@ readonly final class ComparisonChartsFactory
         ]));
 
         $legend = [
-            ['label' => $a['name'], 'color' => self::COLOR_A, 'shape' => 'line'],
-            ['label' => $b['name'], 'color' => self::COLOR_B, 'shape' => 'line'],
+            ['label' => $a['name'], 'who' => 'a', 'shape' => 'line'],
+            ['label' => $b['name'], 'who' => 'b', 'shape' => 'line'],
         ];
 
         if (count($order) > 2) {
-            $legend[] = ['label' => $this->trans('rest_of_line_up'), 'color' => self::COLOR_OTHER, 'shape' => 'line'];
+            $legend[] = ['label' => $this->trans('rest_of_line_up'), 'who' => 'other', 'shape' => 'line'];
         }
 
         return new ComparisonChartCard(

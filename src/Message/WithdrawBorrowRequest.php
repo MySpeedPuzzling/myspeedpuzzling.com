@@ -17,6 +17,8 @@ readonly final class WithdrawBorrowRequest implements SerializedByLock
         public string $requestId,
         public string $askerId,
         public null|string $itemId = null,
+        // false = the page showed no answer yet and did not ask: a yes given meanwhile is not thrown away (RequestAnsweredMeanwhile)
+        public bool $evenAfterYes = true,
     ) {
     }
 

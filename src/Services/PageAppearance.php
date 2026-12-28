@@ -86,6 +86,28 @@ final readonly class PageAppearance
     }
 
     /**
+     * The link at the foot of the website's pages. Not on a page that never turns: there it would seem to do nothing
+     */
+    public function isLinkedAtFoot(): bool
+    {
+        return $this->isOffered() && !$this->neverTurns();
+    }
+
+    /**
+     * "Dark now follows your phone.": the page can turn by itself and nobody has chosen here yet. Whether it really is dark
+     * only the browser knows (dark_notice_controller.js)
+     */
+    public function mayTellThatItFollows(): bool
+    {
+        $request = $this->requestStack->getMainRequest();
+
+        return $request !== null
+            && !AppearanceCookie::isSentWith($request)
+            && $this->look() === PageLook::Automatic
+            && $request->attributes->get('_route') !== 'settings_appearance';
+    }
+
+    /**
      * A page that stays light whatever was chosen. Displays, prints, the story and the studio have layouts of their own,
      * which know nothing of the dark sheet.
      */
@@ -95,7 +117,7 @@ final readonly class PageAppearance
         $attributes = $this->requestStack->getMainRequest()?->attributes;
         $route = $attributes?->get('_canonical_route') ?? $attributes?->get('_route');
 
-        return is_string($route) && ($this->onlineEventPages->includes($route) || str_starts_with($route, 'admin'));
+        return is_string($route) && ($this->onlineEventPages->staysLight($route) || str_starts_with($route, 'admin'));
     }
 
     public function setting(): AppearanceSetting

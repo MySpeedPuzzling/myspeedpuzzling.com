@@ -36,7 +36,8 @@ window.setTimeout = (...parameters) => globalThis.setTimeout(...parameters);
 window.clearTimeout = (timer) => globalThis.clearTimeout(timer);
 
 const { Application } = await import(stimulusUrl);
-const { default: AnnouncementModalController, SETTLED_MS, BUSY_MS } = await import('../assets/controllers/announcement_modal_controller.js');
+const { default: AnnouncementModalController } = await import('../assets/controllers/announcement_modal_controller.js');
+const { SETTLED_MS, BUSY_MS } = await import('../assets/quiet_page.js');
 const application = Application.start(document.documentElement);
 application.register('announcement-modal', AnnouncementModalController);
 

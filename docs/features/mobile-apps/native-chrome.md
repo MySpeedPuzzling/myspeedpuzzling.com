@@ -330,6 +330,8 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
+
 **Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
 the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
 
@@ -2953,3 +2955,34 @@ since the polish stream Android no longer re-selects it (the reselect listener's
 from the Add tab's root form (recap pushed), its "Add new time" (the form as root, no Back), a second save, a re-tap
 of Add while the recap shows (the root form, no Back); the push permission card; the More page; a 404 error screen on
 both.
+
+## The menu under the card (step 3, 2026-12-28, off by default)
+
+The ☰ on the left of a tab's first page slides the whole app aside; the menu's page lies under it. On the iPhone a finger moving right
+opens it too. On Android only the ☰ does: a finger from the edge is the system's Back there.
+In a build only with `MSP_SIDE_MENU = YES` (iPhone) / `-Pmsp.sideMenu=true` (Android). Without it the app does not name
+`side-menu` to the site, and the menu stays the sheet of before.
+
+**Who decides what.** The app names `side-menu`; the site then sends the ☰ as a `button` of the style `side-menu`. The app shows it
+only on a tab's first page and never in Add (its form holds typed words), and opens the menu itself: no tap goes to the page. A page
+without that button cannot be moved aside.
+
+**The menu's page** is `/native/side-menu`, in a web view of its own, exactly as wide as the menu: 80 % of the screen, 340 points at
+most. It loads in the background 4 s after the first ☰, after the tabs' own pages. It is loaded again after a sign-in, a sign-out or
+a change of language, when the menu was not seen for about 10 minutes, and at the next opening after the phone ran short of memory
+and it was let go.
+
+**A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
+slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.
+
+**The finger** (`SideMenuMotion`, pure and tested on both phones; opening and what slides sideways are the iPhone's part):
+
+- A movement counts as sideways when it is 1.4 times flatter than high. An open card takes only a finger to the left, a closed one
+  (iPhone) only to the right.
+- What slides sideways by itself keeps its finger: a row of pills, a wide table, a slider, a text field, the tab bar.
+- Let go: above 350 points (dp) a second the card goes where it was thrown, else to the nearer end.
+
+**Closing:** a tap on the strip of the page still seen, a finger to the left, VoiceOver's escape, Android's Back, a tapped tab, and anything that
+opens from outside (a push, a link, a quick action).
+
+`side-menu` joins the pinned names (`NativeContractTest`) once the website sends the button: that test wants a name on both sides.

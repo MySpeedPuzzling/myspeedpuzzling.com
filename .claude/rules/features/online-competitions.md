@@ -196,7 +196,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
 - **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
   (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
-- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`.
+- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`. "Duplicate" also copies the event's door and the lounge's
+  switches (`LoungeDay::wasClosedBeforehand()`). A new setting of an event: copied or named on the page before duplicating, `DuplicatedEventDecisionsTest`.
 - Online page styles are their own Encore entries (`compete`, `online_rounds`, `online_join`, `online_watch`) through
   `{% block page_stylesheets %}` - never `app.scss`; a new entry needs `docker compose restart js-watch`. Plurals of
   `compete` / `online_rounds` / `online_join`: every count, every locale (`OnlinePluralMessagesTest`). A display utility (`d-block`…) on an element with `hidden` beats it -

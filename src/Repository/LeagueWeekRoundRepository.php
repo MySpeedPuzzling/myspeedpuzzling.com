@@ -55,6 +55,21 @@ readonly final class LeagueWeekRoundRepository
         return $rounds;
     }
 
+    /**
+     * Whether a league counts a round of this event
+     */
+    public function holdsRoundOf(string $competitionId): bool
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('COUNT(week_round.id)')
+            ->from(LeagueWeekRound::class, 'week_round')
+            ->innerJoin('week_round.round', 'round')
+            ->where('round.competition = :competitionId')
+            ->setParameter('competitionId', $competitionId)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     public function save(LeagueWeekRound $weekRound): void
     {
         $this->entityManager->persist($weekRound);

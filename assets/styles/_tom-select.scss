@@ -143,6 +143,10 @@
 .ts-dropdown .create {
     padding: 3px 0.75rem;
 }
+// What was typed stands in it (`assets/tom_select_nothing_found.js`)
+.ts-dropdown .ts-nothing-found {
+    overflow-wrap: anywhere;
+}
 .ts-dropdown .option, .ts-dropdown [data-disabled], .ts-dropdown [data-disabled] [data-selectable].option {
     cursor: inherit;
     opacity: 0.5;

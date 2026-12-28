@@ -1226,6 +1226,99 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * The edit form takes no new brand or puzzle, no form a new event: a search without a hit says so
+     */
+    public function testASearchWithoutAHitSaysSoOnTheEditForm(): void
+    {
+        $steps = $this->typed([
+            ['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400], ['press' => 'Enter'],
+            ['paste' => 'flow', 'in' => 'puzzle', 'wait' => 400], ['paste' => '', 'in' => 'puzzle', 'wait' => 400],
+            ['into' => 'brand', 'keys' => 'qq', 'wait' => 400],
+            ['paste' => ' <b>$& ', 'in' => 'brand', 'wait' => 400],
+            ['into' => 'competition', 'keys' => 'zz', 'wait' => 800],
+        ], ['page' => $this->editForm(), 'editionAnswers' => [['options' => []]]]);
+
+        self::assertSame([['puzzle: Nothing for “zz”'], [], true], [$steps[0]['nothingFound'], $steps[0]['rows'], $steps[0]['puzzleOpen']]);
+        self::assertSame([['puzzle: Nothing for “zz”'], 0, self::PUZZLE], [$steps[1]['nothingFound'], $steps[1]['enterLeftToTheForm'], $steps[1]['puzzleValue']], 'Enter in the open list sends nothing');
+        self::assertSame([[], ['Flower Shop']], [$steps[2]['nothingFound'], $steps[2]['rows']]);
+        self::assertSame([], $steps[3]['nothingFound'], 'nothing typed');
+        self::assertSame(['brand: Nothing for “qq”'], $steps[4]['nothingFound']);
+        self::assertSame(['brand: Nothing for “&lt;b&gt;$&amp;”'], $steps[5]['nothingFound'], 'as text');
+        self::assertSame(['competition: Nothing for “zz”'], $steps[6]['nothingFound']);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('providePuzzlesNotKnown')]
+    public function testNothingIsSaidWithoutTheBrandsPuzzles(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'puzzle', 'keys' => 'zz', 'wait' => 400]], [...$scenario, 'page' => $this->editForm()]);
+
+        self::assertSame(['zz', []], [$step['puzzleText'], $step['nothingFound']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function providePuzzlesNotKnown(): iterable
+    {
+        yield 'still on their way' => [['puzzleDelayMs' => 5000]];
+        yield 'an error' => [['puzzleAnswer' => 500]];
+        yield 'no connection' => [['puzzleAnswer' => 'network']];
+    }
+
+    public function testAnEventSearchSaysNothingFoundOnlyAfterTheEditionsAnswered(): void
+    {
+        $steps = $this->typed([['into' => 'competition', 'keys' => 'z', 'wait' => 400], ['keys' => 'z', 'wait' => 700], ['wait' => 1500]], ['editionAnswers' => [['delayMs' => 1000]]]);
+
+        self::assertSame([], $steps[0]['nothingFound'], 'one letter asks for no editions');
+        self::assertSame([[], true], [$steps[1]['nothingFound'], $steps[1]['competitionLoading']]);
+        self::assertSame([['competition: Nothing for “zz”'], false], [$steps[2]['nothingFound'], $steps[2]['competitionLoading']]);
+    }
+
+    /**
+     * @param array<string, mixed> $scenario
+     */
+    #[DataProvider('provideEventsNotKnown')]
+    public function testAnEventSearchThatFailedSaysNothing(array $scenario): void
+    {
+        [$step] = $this->typed([['into' => 'competition', 'keys' => 'zz', 'wait' => 1500]], $scenario);
+
+        self::assertSame([[], false], [$step['nothingFound'], $step['competitionOpen']]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideEventsNotKnown(): iterable
+    {
+        yield 'the editions: an error' => [['editionAnswers' => [['status' => 500]]]];
+        yield 'the editions: no connection' => [['editionAnswers' => [['network' => true]]]];
+        yield 'the list of events' => [['competitionAnswers' => [['status' => 500], ['status' => 500]], 'editionAnswers' => [['options' => []]]]];
+    }
+
+    /**
+     * On the add form "Add as a new …" says it
+     */
+    public function testBrandAndPuzzleOfTheAddFormKeepAddAsNew(): void
+    {
+        $steps = $this->typed([['choose' => 'Rav', 'wait' => 400], ['keys' => 'zz', 'wait' => 400]], []);
+
+        self::assertSame([['+zz'], []], [$steps[1]['rows'], $steps[1]['nothingFound']]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function editForm(): array
+    {
+        $brand = static fn (string $id, string $name): array => ['value' => $id, 'text' => $name, 'name' => $name, 'eanPrefix' => ''];
+
+        return ['noNewNames' => true, 'noListUrl' => true, 'brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'embeddedBrands' => [$brand(self::RAVENSBURGER, 'Ravensburger'), $brand('018d0001-0000-0000-0000-000000000002', 'Trefl')]];
+    }
+
+    /**
      * @param list<array<string, mixed>> $steps
      * @param array<string, mixed> $scenario
      * @return list<array<string, mixed>>

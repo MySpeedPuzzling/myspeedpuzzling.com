@@ -265,7 +265,10 @@ final class PuzzleAddFormType extends AbstractType
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
             ],
-            'attr' => $this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : [],
+            'attr' => [
+                'data-list-nothing-found' => $this->translator->trans('nothing_here.found.title'),
+                ...($this->listsAfterPage ? ['data-competition-options-url' => $this->urlGenerator->generate('add_form_competitions')] : []),
+            ],
         ]);
 
         UnfinishedResultFields::add($builder);

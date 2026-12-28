@@ -41,6 +41,7 @@ final class AddPuzzleToRoundControllerTest extends WebTestCase
         $brand = $crawler->filter('input[data-time-form-autocomplete-target="brand"]');
         self::assertStringContainsString('"field":"loose"', (string) $brand->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value'));
         self::assertNull($brand->attr('data-takes-same-brand'));
+        self::assertCount(0, $crawler->filter('[data-list-nothing-found]'));
     }
 
     public function testNonMaintainerDenied(): void

@@ -7,7 +7,7 @@
 <article class="hf-card hf-card-group" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
     <div class="hf-group-top">
         <span class="hf-puzzle-image hf-above diff-corner-host">
-            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
                 {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
             </a>
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
@@ -15,7 +15,7 @@
         <div class="hf-group-text">
             {#- Only the puzzle's name bold (Jan 2026-12-10): the sentence split around a marker - every part auto-escaped, no |raw -#}
             {%- set title_parts = 'home_feed.card.puzzle_group_finishes'|trans({'%count%': card.rows|length, '%puzzle%': '@@PUZZLE@@'})|split('@@PUZZLE@@', 2) -%}
-            <p class="hf-group-title hf-group-title-puzzle" id="{{ card.domId }}-head">{{ title_parts[0] }}<strong>{{ row.puzzleName }}</strong>{{ title_parts[1]|default('') }}</p>
+            <p class="hf-group-title hf-group-title-puzzle" id="{{ card.domId }}-head">{{ title_parts[0] }}<strong><a class="name-link" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }}>{{ row.puzzleName }}</a></strong>{{ title_parts[1]|default('') }}</p>
             {% set group_items = [{icon: 'period', text: include('home_feed/_hour_span.html.twig', {card: card, zone: zone})}] %}
             {% if fastest is not null %}{% set group_items = group_items|merge([{icon: 'place', text: 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)})}]) %}{% endif %}
             {{ include('home_feed/_meta.html.twig', {pieces: row.piecesCount, brand: row.brandName, items: group_items}) }}

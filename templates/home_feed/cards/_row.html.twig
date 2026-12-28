@@ -14,7 +14,7 @@
     {% if row.puzzleImage is not null %}
         <span class="hf-line-picture">
             <span class="diff-corner-host hf-above">
-                <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+                <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
                     {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, '', 64, row.puzzleImageRatio, shaped: row.puzzleImageRatio is not null, hiDpiFilter: 'puzzle_medium') -}}
                 </a>
                 {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
@@ -30,7 +30,7 @@
     {%- if row.isGroup and (times is empty or people|length > 1) %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
 </span>
 <div class="hf-line-text">
-    <a class="hf-puzzle-name hf-above" id="{{ card.domId }}-head" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}{% if times is not empty %} <span class="hf-line-count">×{{ times|length|plain_number }}</span>{% endif %}</a>
+    <a class="hf-puzzle-name hf-above" id="{{ card.domId }}-head" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }}>{{ row.puzzleName }}{% if times is not empty %} <span class="hf-line-count">×{{ times|length|plain_number }}</span>{% endif %}</a>
     <div class="hf-line-who">
         <span class="hf-people" id="{{ card.domId }}-people">
             {%- for member in people -%}

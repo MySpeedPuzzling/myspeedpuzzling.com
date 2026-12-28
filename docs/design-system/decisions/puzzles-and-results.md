@@ -72,7 +72,7 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   line); one list in the order of time (the bar with Wow and Great would go); the ranking first (slower puzzlers see their place
   before anything else).
 
-### The puzzle's card (27 December, opened by a tap on somebody else's puzzle and in the lists of results: waits for Jan)
+### The puzzle's card (27 December, opened by a tap on somebody else's puzzle, in the lists of results and on Home: waits for Jan)
 
 - **What:** the puzzle in one small card, like the player's: which puzzle, what it is to me, three numbers of everybody's, four
   round buttons, and "Add a time" and "Open the puzzle" always in the same corner.
@@ -95,6 +95,12 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
   window the link leads to the page: a card over a card has no clear way back. The pale ground is for the rows of a list, not for
   Compare, Statistics, photos, XP and karma, where one name of several was tapped. Turned down: the card in "Your questions and tips",
   whose rows are about the question.
+- **On Home a puzzle's picture and name always open the card** (28 December): the same picture must not lead to two things on two cards. So
+  a busy player's covers open it too. They opened the best result, but a cover shows a puzzle and no time, and with "×3" nobody
+  could know which result comes. The results are in the list under them.
+- **An offer in the feed stays an offer, picture and name too:** the designer's and the coordinator's choice, 28 December, the one
+  exception. The card is about something to buy, everything on it leads there, and a guest would lose the way: their card has no
+  button to the offers. Turned down: the puzzle's card for picture and name, the same everywhere but one tap further from the offer.
 - **The picture opens big:** Jan's wish. It is the viewer the results' photos have, and a small sign on the picture says so.
 - **360 px wide on a computer** (it was 340), the player's card too: the designer's rule, 28 December. At 340 a team said "with An… +2".
 - **Large letters:** the picture stands above the name. Beside it words broke in the middle ("Ravensbur-ger").

@@ -23,7 +23,7 @@
             <img class="hf-moment-light{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="{{ sizes }}" {{ puzzle_image_dimensions(row.puzzleImageRatio, 216) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
         </div>
         <span class="hf-moment-frame diff-corner-host hf-above">
-            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
+            <a href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }} tabindex="-1" aria-hidden="true">
                 <img class="hf-moment-picture{{ known_ratio ? '' : ' is-fitted' }}" src="{{ src }}" srcset="{{ srcset }}" sizes="{{ sizes }}" {{ puzzle_image_dimensions(row.puzzleImageRatio, 216) }} alt="" loading="{{ loading }}"{{ priority|raw }} decoding="async">
             </a>
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
@@ -39,7 +39,7 @@
 </div>
 <div class="hf-moment-line">
     <div class="hf-moment-text">
-        <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
+        <a class="hf-puzzle-name hf-above" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}"{{ include('home_feed/_opens_card.html.twig', {puzzle: row}) }}>{{ row.puzzleName }}</a>
         <div class="hf-line-who">
             <span class="hf-people" id="{{ card.domId }}-people">
                 {%- for member in row.members is not empty ? row.members : [row.actor] -%}

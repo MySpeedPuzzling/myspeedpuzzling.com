@@ -58,7 +58,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetPlayerOwnRecord.php' => 'activity: the misses need seconds (OwnRecordSql::countsAsResult()); the days of a break from puzzling count an unfinished result too - the player did puzzle that day.',
         'Query/GetPredictionTrackRecord.php' => self::PERFORMANCE,
         'Query/GetQuestionsForYou.php' => self::PERFORMANCE,
-        'Query/GetFeedViewerSets.php' => self::PERFORMANCE . ' The viewer\'s own best solo time per puzzle ("You: 41:12", docs/features/home-feed/ranking.md).',
+        'Query/GetFeedViewerSets.php' => self::PERFORMANCE . ' The viewer\'s own best solo time per puzzle ("You: 41:12", docs/features/home-feed/ranking.md) and how high their box on the puzzle\'s card is.',
         'Query/GetHomeFeedRows.php' => self::HISTORY . ' The feed lists finish rows, which are never written for an unfinished result.',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => 'neutral: picks the puzzles to recompute - PuzzleStatisticsCalculator leaves unfinished results out of the counts.',
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::NEUTRAL,

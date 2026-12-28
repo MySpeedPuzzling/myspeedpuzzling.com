@@ -103,11 +103,6 @@ $players-card-bar: $primary-on-dark !default;
     }
 }
 
-// Has the focus after a tap or a click (players_card_controller.js)
-.is-tapped:focus-visible {
-    outline: none;
-}
-
 // Large letters: the width under which three times do not fit side by side
 $card-large-letters: 15.5rem;
 // … and four words not under their circles, on both cards ("Bibliothèque", "Chronomètre"). Just less than the card has on a

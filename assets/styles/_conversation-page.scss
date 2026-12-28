@@ -115,8 +115,14 @@ body.conversation-page {
     right: .75rem;
     bottom: .75rem;
     z-index: 2;
+    background-color: $raised; // over the messages: a button that is see-through in the dark would show their words
     box-shadow: $shadow-disc;
     font-size: 1.125rem;
+
+    &:hover,
+    &:active {
+        background: linear-gradient($fill, $fill) $raised;
+    }
 
     &:focus-visible {
         @include focus-ring;

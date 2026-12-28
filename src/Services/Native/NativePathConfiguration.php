@@ -257,6 +257,13 @@ final readonly class NativePathConfiguration
         'collection_add',
         'collection_move',
         'collection_item_arrived',
+        // Settings and short forms people fill in slowly: who sees a collection, a league's rules, a rating of a
+        // transaction, a hidden result
+        'collection_sharing',
+        'league_settings',
+        'rate_transaction',
+        'hidden_result_edit',
+        'hidden_result_change_time',
         'edit_solved_puzzles',
         'edit_unsolved_puzzles',
         'edit_wish_list',

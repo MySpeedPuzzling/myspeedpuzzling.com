@@ -71,8 +71,8 @@
                     {% endfor %}
                     {# Two names, no words to translate. They open outside the app, as before; a computer has them in its footer #}
                     {% if group == 'help' %}
-                        {{ include('native/_menu_line.html.twig', {href: 'https://www.instagram.com/myspeedpuzzling/', icon: 'bi-instagram', label: 'Instagram'}, with_context = false) }}
-                        {{ include('native/_menu_line.html.twig', {href: 'https://github.com/MySpeedPuzzling/myspeedpuzzling.com', icon: 'bi-github', label: 'GitHub'}, with_context = false) }}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://www.instagram.com/myspeedpuzzling/', icon: 'bi-instagram', label: 'Instagram', outside: true}, with_context = false) }}
+                        {{ include('native/_menu_line.html.twig', {href: 'https://github.com/MySpeedPuzzling/myspeedpuzzling.com', icon: 'bi-github', label: 'GitHub', outside: true}, with_context = false) }}
                     {% endif %}
                 </ul>
             {% endfor %}

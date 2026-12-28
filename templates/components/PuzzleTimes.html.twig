@@ -114,7 +114,7 @@
                     {% set my_place %}
                         {%- if this.myPlace is not null -%}
                             <span class="text-nowrap" data-testid="my-rank">{{ 'puzzle_times.stats.rank'|trans({'%rank%': this.myPlace|plain_number, '%total%': this.everybodyCount|plain_number}) }}</span>
-                            {%- if share %}<span class="puzzle-me__dot"> · </span>{{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif -%}
+                            {%- if share %}<span class="puzzle-me__dot"> · </span>{{ include('_rank_share.html.twig', {share: share, you: true}, with_context = false) }}{% endif -%}
                         {%- endif -%}
                     {% endset %}
                     {% if own_leads %}

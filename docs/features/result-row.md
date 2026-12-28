@@ -43,6 +43,9 @@ share, PPM and the place of a repeated puzzle out of the row. And Jan, the same 
 So every row that has them shows them, on a computer and on a phone, whatever the list is sorted by:
 
 - **The share** ("top 14.7 %", from ten people on): small and grey under the place; on phones after it, "#12 of 66 · top 18.2%".
+  Under the words lies a short bar, filled with the share of the others behind; in the Place column it is as wide as the column in every
+  row, so the bars can be compared down the list. Coral on the own list, grey on somebody else's. It takes no room: no row is taller and
+  no line breaks because of it.
 - **PPM**: a column from 1140 px, else small and grey under the time - always so on a profile. On phones at the end of the first line of
   labels, right-aligned with the time; a row with one line below the name has it on the line "500 pieces · Brand · 2 Sep". A pair's
   or team's "11.80 PPM (2× 5.90)" is too long for that: a fact after the labels. `_pace.html.twig` has the words, always two decimals.

@@ -97,6 +97,8 @@ $light:                        $card;
 $secondary:                    #29324c; // Bootstrap takes it apart into red, green and blue: see-through does not work
 $progress-bg:                  $track;
 $form-select-indicator-color:  $text;
+$form-select-disabled-bg:      $off;
+$form-select-disabled-color:   $text-soft;
 $form-range-track-bg:          $track;
 $form-switch-bg:                $track; // switched off; the white knob has 9.5 : 1 on it
 $pagination-focus-bg:          $fill;

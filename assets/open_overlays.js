@@ -15,7 +15,19 @@ const VIEWER_OPEN_CLASS = 'lg-on';
 // Bootstrap puts it on <body> the moment a modal starts to open, before its fade
 const MODAL_STARTED_CLASS = 'modal-open';
 const SERVER_ANSWERS_MS = 1500;
+// Two questions for one Back stand in line behind whatever kept the page busy and arrive together; two Backs of a hand do not
+const SAME_BACK_MS = 250;
 const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas'];
+
+// The Android app asks `overlay` first, and after 400 ms without an answer the leave guard, for the same Back. A page busy that
+// long hears both when it is free again: the first closed the photo, the second found nothing open and left the page
+let overlayClosedAt = -Infinity;
+
+export const overlayHasClosed = () => {
+    overlayClosedAt = performance.now();
+};
+
+export const isSameBack = () => performance.now() - overlayClosedAt < SAME_BACK_MS;
 
 /**
  * What lies open over the page, for the apps' Back (native_overlay_controller.js, native_leave_guard_controller.js):

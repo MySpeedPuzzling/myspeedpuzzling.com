@@ -2,7 +2,7 @@
 // Lazy: the bridge library loads only in an app that advertises `overlay` (base.html.twig renders the element only for
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
-import { OpenOverlays } from '../open_overlays.js';
+import { OpenOverlays, overlayHasClosed } from '../open_overlays.js';
 
 /*
  * System Back in the Android app closes what is open over the page before it leaves it (docs/features/mobile-apps/
@@ -46,6 +46,11 @@ export default class extends BridgeComponent {
     // knows how to close: Back is released (open false), so it never goes dead
     closeTopmost() {
         const closed = this.overlays.closeTopmost();
+
+        if (closed) {
+            overlayHasClosed();
+        }
+
         this.open = closed && this.overlays.isOpen();
         this._send();
     }

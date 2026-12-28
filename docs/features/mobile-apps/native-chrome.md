@@ -648,6 +648,10 @@ top, the next Back leaves.
   what is open first, then the page's own unsaved text. A window closed over typed text leaves Back held for the text.
 - It closes a window the way its × does, so a window that asks before typed words are lost asks here too.
 - **Never a dead Back**: `asked` goes out first; nothing to close, or an error while closing → `leave`.
+- **One Back, asked twice** (2026-12-28): Android asks `overlay` first, for the arrow too. Without an answer within 400 ms it passes
+  Back on, to the leave guard, which waits another second. A page busy for that long hears both when it is free again: the first
+  closed the photo, the second found nothing open and left the page. Now a question right after `overlay` closed something
+  (250 ms) does no second step (`isSameBack()`). A page silent for longer than both, 1.4 s, is left by the app itself.
 - **Leaving with a window open** (2026-12-28): a name tapped in a player's card or a result led to a page where the iPhone's
   swipe back was dead (6 of 8 tries on the simulator, iOS 27.2; the arrow in the bar worked). `LeaveGuardComponent.swift`
   gives the swipe back in `onViewWillDisappear`, with the next screen already coming in, and that does not always hold. So

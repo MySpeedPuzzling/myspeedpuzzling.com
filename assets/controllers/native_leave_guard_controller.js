@@ -2,7 +2,7 @@
 // Lazy: the bridge library loads only in an app that advertises `leave-guard` - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import { isVisitWaiting, visitsWaitUntilBackIsFree } from '../native_way_out.js';
-import { OpenOverlays } from '../open_overlays.js';
+import { OpenOverlays, isSameBack } from '../open_overlays.js';
 
 /*
  * What has to happen before the apps' own Back leaves the page (docs/features/mobile-apps/native-chrome.md "Back over
@@ -194,7 +194,10 @@ export default class extends BridgeComponent {
     back() {
         this.send('asked');
 
-        if (this.overlays === null) {
+        if (this.overlays !== null && isSameBack()) {
+            // Done already, `overlay` was asked first
+            this.tell();
+        } else if (this.overlays === null) {
             this.ask();
         } else if (this.closes()) {
             this.changed();

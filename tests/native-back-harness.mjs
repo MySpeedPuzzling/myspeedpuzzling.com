@@ -15,7 +15,7 @@ const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwi
 const bridge = `data:text/javascript,${encodeURIComponent(`
     import { Controller } from '${stimulusUrl}';
     export class BridgeComponent extends Controller {
-        send(event, data = {}, reply) { globalThis.shell.hear(event, data, reply); }
+        send(event, data = {}, reply) { globalThis.shell.hear(event, data, reply, this.constructor.component); }
     }
 `)}`;
 
@@ -40,6 +40,7 @@ window.HTMLElement.prototype.getClientRects = () => [{}];
 const { Modal, Dropdown } = globalThis.bootstrapItself = require(BOOTSTRAP_FILE);
 const { Application } = await import(stimulusUrl);
 const { default: Guard } = await import('../assets/controllers/native_leave_guard_controller.js');
+const { default: Overlay } = await import('../assets/controllers/native_overlay_controller.js');
 
 // What LeaveGuardComponent does on both phones: one `held` per screen, Back answers the last `change`, and a page that does
 // not say `asked` is left
@@ -47,8 +48,11 @@ class Shell {
     held = false;
     left = 0;
 
-    hear(event, data, reply) {
-        if (event === 'change') {
+    hear(event, data, reply, component) {
+        if (component === 'overlay') {
+            // Android's system Back and first the arrow too (OverlayComponent.closesOver)
+            this.overlay = reply;
+        } else if (event === 'change') {
             this.held = data.held;
             this.reply = reply;
         } else if (event === 'asked') {
@@ -73,6 +77,7 @@ class Shell {
 
 const application = Application.start(window.document.documentElement);
 application.register('native-leave-guard', Guard);
+application.register('native-overlay', Overlay);
 
 const { document } = window;
 const $ = (selector) => document.querySelector(selector);
@@ -373,6 +378,32 @@ const scenarios = {
         begins(HERE);
         says('turbo:load', { url: HERE });
         assert.equal(shell.held, true);
+    },
+    async 'Android asks twice for one Back when the page was busy: one step, the page stays'() {
+        const both = '<div data-controller="native-overlay"></div>';
+        // The app gave up on `overlay` after 400 ms and asked the guard: both arrive when the page is free again
+        const askTwice = ({ overlay, reply }) => { overlay(); reply(); };
+        const shell = await page(WINDOWS + both + MODAL);
+        await open();
+        askTwice(shell);
+        await settle(20);
+        assert.deepEqual([$('.modal.show'), shell.held, shell.left], [null, false, 0]);
+
+        const typed = await page(FORM + WINDOWS + both + MODAL.replace('window', 'below') + MODAL);
+        const questions = [];
+        $('#form').addEventListener('native-leave-guard:back', () => questions.push('asked'));
+        $('#form').setAttribute('data-native-leave-guard-held-value', 'true');
+        await open('#below');
+        await open();
+        await settle(300);
+        askTwice(typed);
+        await settle(300);
+        assert.equal($('.modal.show').id, 'below', 'only the upper one');
+        askTwice(typed);
+        await settle(300);
+        assert.deepEqual([$('.modal.show'), questions, typed.left], [null, [], 0]);
+        typed.back();
+        assert.deepEqual([questions, typed.left], [['asked'], 0], 'the next Back is heard');
     },
     async 'after a redirect only the address is corrected, the page stays: a window opened there is held'() {
         const shell = await page(WINDOWS + MODAL);

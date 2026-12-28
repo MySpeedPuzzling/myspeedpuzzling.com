@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\BorrowSeeding;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\ListingRequestSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -149,7 +150,7 @@ final class RequestsUndoTest extends WebTestCase
         // Not going there any more
         $this->browser->request('POST', $path, $close, server: ['HTTP_ORIGIN' => 'http://localhost']);
         $undo = $this->browser->followRedirect()->filter(self::UNDO);
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_REGULAR]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :player', ['player' => PlayerFixture::PLAYER_REGULAR]);
         $this->assertRefused($undo, 'partner_listing');
     }
 

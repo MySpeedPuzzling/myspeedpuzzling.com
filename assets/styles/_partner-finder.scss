@@ -4,8 +4,8 @@
 
 $pf-border: $progress-track;
 $pf-muted: $text-soft;
-$pf-ink: $gray-900;
-$pf-coral-soft: mix($primary, $white, 10%);
+$pf-ink: $ink;
+$pf-coral-soft: mix($primary, $card, 10%);
 $pf-coral-ink: $primary-ink;
 $pf-group-soft: $success-tint;
 $pf-group-ink: $success-ink;
@@ -31,7 +31,7 @@ $pf-group-ink: $success-ink;
 
 .pf-lead {
     margin: 0;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
 
     .pf-form-page & {
@@ -45,7 +45,7 @@ $pf-group-ink: $success-ink;
     align-items: center;
     gap: .375rem;
     margin: .5rem 0 0;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
 }
 
@@ -61,8 +61,8 @@ $pf-group-ink: $success-ink;
     padding: .1875rem .5625rem;
     border: 1px solid $edge;
     border-radius: 999px;
-    background: $white;
-    color: $gray-700;
+    background: $card;
+    color: $text;
     font-size: .75rem;
     line-height: 1.35;
 }
@@ -102,8 +102,8 @@ $pf-group-ink: $success-ink;
     }
 
     &.is-own {
-        border-color: mix($primary, $white, 35%);
-        background: mix($primary, $white, 4%);
+        border-color: mix($primary, $card, 35%);
+        background: mix($primary, $card, 4%);
     }
 }
 
@@ -157,7 +157,7 @@ a.pf-listing-name {
     align-items: center;
     gap: .25rem .625rem;
     margin: .25rem 0 0;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
 }
 
@@ -171,7 +171,7 @@ a.pf-listing-name {
     gap: .375rem;
 
     a {
-        color: $gray-700;
+        color: $text;
     }
 }
 
@@ -204,7 +204,7 @@ a.pf-listing-name {
     display: -webkit-box;
     margin: .4375rem 0 0;
     overflow: hidden;
-    color: $gray-700;
+    color: $text;
     font-size: .875rem;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
@@ -213,12 +213,12 @@ a.pf-listing-name {
 
     &::before {
         content: "\201C";
-        color: $gray-500;
+        color: $pale;
     }
 
     &::after {
         content: "\201D";
-        color: $gray-500;
+        color: $pale;
     }
 }
 
@@ -249,7 +249,7 @@ a.pf-listing-name {
 }
 
 .pf-status-own {
-    color: $gray-700;
+    color: $text;
 }
 
 .pf-sent {
@@ -284,7 +284,7 @@ a.pf-listing-name {
     }
 
     &[open] > summary {
-        box-shadow: 0 0 0 .2rem mix($primary, $white, 30%);
+        box-shadow: 0 0 0 .2rem mix($primary, $card, 30%);
     }
 }
 
@@ -297,14 +297,14 @@ a.pf-listing-name {
 // One coral button at a time: while a row's form is open, the button that sends it is the coral one
 .pf-found-step[open] > summary,
 .pf-page:has(.pf-contact[open]) .pf-list-me {
-    --#{$prefix}btn-color: #{$gray-900};
-    --#{$prefix}btn-bg: #{$white};
+    --#{$prefix}btn-color: #{$ink};
+    --#{$prefix}btn-bg: #{$button};
     --#{$prefix}btn-border-color: #{$edge};
-    --#{$prefix}btn-hover-color: #{$gray-900};
-    --#{$prefix}btn-hover-bg: #{$gray-200};
+    --#{$prefix}btn-hover-color: #{$ink};
+    --#{$prefix}btn-hover-bg: #{$fill};
     --#{$prefix}btn-hover-border-color: #{$edge};
-    --#{$prefix}btn-active-color: #{$gray-900};
-    --#{$prefix}btn-active-bg: #{$gray-200};
+    --#{$prefix}btn-active-color: #{$ink};
+    --#{$prefix}btn-active-bg: #{$fill};
     --#{$prefix}btn-active-border-color: #{$edge};
 }
 
@@ -335,7 +335,7 @@ a.pf-listing-name {
     cursor: pointer;
 
     &:hover {
-        background: $gray-200;
+        background: $fill;
     }
 
     .form-check-input {
@@ -406,7 +406,7 @@ a.pf-listing-name {
     gap: .375rem .875rem;
     margin: 0 0 .625rem;
     padding: 0;
-    color: $gray-700;
+    color: $text;
     font-size: .8125rem;
     list-style: none;
     font-variant-numeric: tabular-nums;
@@ -415,7 +415,7 @@ a.pf-listing-name {
 .pf-teaser-text {
     margin: .25rem auto .875rem;
     max-width: 30rem;
-    color: $gray-700;
+    color: $text;
     font-size: $font-size-sm;
 }
 
@@ -453,8 +453,8 @@ a.pf-listing-name {
         padding: .375rem .75rem;
         border: 1px solid $pf-border;
         border-radius: 999px;
-        background: $white;
-        color: $gray-700;
+        background: $card;
+        color: $text;
         font-size: .8125rem;
     }
 

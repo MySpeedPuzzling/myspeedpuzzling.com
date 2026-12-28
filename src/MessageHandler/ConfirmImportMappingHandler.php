@@ -156,7 +156,8 @@ readonly final class ConfirmImportMappingHandler
     /**
      * The submitted mapping with only what a player decides taken from it: the kind, what a row is, which table,
      * where the tables are, and what each column is. A column the player left as it was keeps how sure we were; a
-     * changed one is certain, by the player. A role (the source's row id …) and a known export are never claimed by a
+     * changed one is certain, by the player - and so is a column of a known export they were asked about and leave
+     * out. A role (the source's row id …) and a known export are never claimed by a
      * browser - they stay only where they were.
      */
     private static function asThePlayerSaid(ImportMapping $submitted, ImportMapping $current): ImportMapping
@@ -173,7 +174,11 @@ readonly final class ConfirmImportMappingHandler
         foreach ($submitted->columns as $column) {
             $before = $sameTable ? $known[$column->column] ?? null : null;
 
-            if ($before !== null && $before->field === $column->field && $before->readyMade === $column->readyMade && $before->role === $column->role) {
+            // A column of a known export we asked about, and the player leaves out (ImportSheetScreen::submission())
+            $leftOut = $before !== null && $current->layout !== null && $before->certainty === ColumnCertainty::Unknown
+                && $column->field === null && $column->reason === MappedColumn::BY_PLAYER;
+
+            if ($before !== null && $leftOut === false && $before->field === $column->field && $before->readyMade === $column->readyMade && $before->role === $column->role) {
                 $columns[] = $before;
 
                 continue;

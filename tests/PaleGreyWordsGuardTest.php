@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * Grey words are `$text-soft` (5.9:1 on white), never the pale greys `$gray-600` (3.6:1) and `$gray-500` (2.1:1): those are
+ * Grey words are `$text-soft` (5.9:1 on white), never the pale greys `$quiet` (`$gray-600`, 3.6:1) and `$pale` (`$gray-500`, 2.1:1): those are
  * for icons, marks, empty pictures, lines and what is switched off (DESIGN.md "Colors").
  *
  * A pale grey `color:` passes when its selector says that it is an icon, a picture or switched off; anything else stands in
@@ -18,8 +18,10 @@ final class PaleGreyWordsGuardTest extends TestCase
 {
     private const string STYLES = __DIR__ . '/../assets/styles/';
 
-    /** The online event's pages, displays and the embedded tables have greys of their own */
-    private const string OTHER_SHEETS = '~^(online_|compete|display|analytics_studio|puzzled_story|standing_embed|_compete-)~';
+    /** The online event's pages, displays and the embedded tables have greys of their own; _colours.scss gives the greys their names */
+    private const string OTHER_SHEETS = '~^(_colours|online_|compete|display|analytics_studio|puzzled_story|standing_embed|_compete-)~';
+
+    private const string PALE = '(?:(?:\$|--cz-)gray-[56]00|\$(?:quiet|pale)(?![\w-]))';
 
     private const string SAYS_NO_WORDS = '~(\.bi\S*|\bi|i:first-child|icon\S*|chevron|thumb|picture|-go|__lock|-locked|remove|clear|handle|empty|:disabled\)?|\.disabled|is-disabled|disabled-color|::before|::after|::placeholder)$~';
 
@@ -103,9 +105,15 @@ final class PaleGreyWordsGuardTest extends TestCase
                 }
             }
             $card-muted: $gray-600;
+            .panel {
+                border-color: $pale;
+                &__hint { color: $quiet; }
+                small { color: $pale !important; }
+            }
+            $panel-soft: $pale;
             SCSS;
 
-        self::assertSame([4 => '&__note', 5 => '.bi', 7 => '&:not(#) small', 10 => '$card-muted'], self::paleColours($scss));
+        self::assertSame([4 => '&__note', 5 => '.bi', 7 => '&:not(#) small', 10 => '$card-muted', 13 => '&__hint', 14 => 'small', 16 => '$panel-soft'], self::paleColours($scss));
     }
 
     /**
@@ -119,7 +127,7 @@ final class PaleGreyWordsGuardTest extends TestCase
         foreach (explode("\n", $scss) as $index => $line) {
             $line = (string) preg_replace(['~(?<!:)//.*$~', '~#\{\$\w+\}~'], ['', '#'], $line);
 
-            if (preg_match('~^\s*(\$[\w-]*(?:muted|soft|quiet|faint|text|color))\s*:\s*\$gray-[56]00~', $line, $variable) === 1) {
+            if (preg_match('~^\s*(\$[\w-]*(?:muted|soft|quiet|faint|text|color))\s*:\s*' . self::PALE . '~', $line, $variable) === 1) {
                 $found[$index + 1] = $variable[1];
             }
 
@@ -128,7 +136,7 @@ final class PaleGreyWordsGuardTest extends TestCase
                     array_pop($selectors);
                 } elseif ($part === '{') {
                     $selectors[] = $before ?? '';
-                } elseif (preg_match('~^\s*color\s*:.*(?:\$|--cz-)gray-[56]00~', $part) === 1) {
+                } elseif (preg_match('~^\s*color\s*:.*' . self::PALE . '~', $part) === 1) {
                     $found[$index + 1] = $selectors[array_key_last($selectors) ?? 0] ?? '';
                 }
 

@@ -41,7 +41,8 @@ final readonly class KnownExportLayout
      * @param list<list<string>> $identifying headers (as HeaderMatcher::words() makes them) that must all be there -
      *        each with its words in the languages the export is written in: one of them is enough
      * @param array<string, array{field?: ImportField, readyMade?: StandardCustomField, role?: ImportColumnRole, unit?: DurationUnit}> $columns
-     *        header words => what the column is; a header that is not listed, or listed with nothing, is not imported
+     *        header words => what the column is; listed with nothing = not imported on purpose. A header that is not
+     *        listed is one we do not know: the player is asked what it is (column())
      * @param array<string, ImportWordMeaning> $statusWords folded word of the status column => what the row is
      * @param array<string, ImportWordMeaning> $tagPatterns a regular expression over a folded tag => what it means
      * @param list<string> $pictureHosts the hosts a picture of the export may be fetched from (stage 7)
@@ -106,14 +107,23 @@ final readonly class KnownExportLayout
     }
 
     /**
-     * What a column of the export is.
+     * What a column of the export is - `unknown` for one that is not listed ("Please check 1 column": the player says
+     * what it is, or skips it; RecordImportMappingsHandler tells us).
      */
     public function column(int $number, string $header): MappedColumn
     {
-        $known = $this->columns[self::headerWords($header)] ?? [];
+        $listed = $this->columns[self::headerWords($header)] ?? null;
+        $ownField = $this->id === self::MYSPEEDPUZZLING_RESULTS && str_starts_with(trim($header), self::OWN_FIELD_PREFIX);
+
+        if ($listed === null && $ownField === false) {
+            // The app added or renamed a column (or the player typed one of their own): never dropped silently
+            return new MappedColumn($number, $header, null, ColumnCertainty::Unknown, MappedColumn::BY_NOTHING);
+        }
+
+        $known = $listed ?? [];
         $readyMade = $known['readyMade'] ?? null;
 
-        if ($this->id === self::MYSPEEDPUZZLING_RESULTS && str_starts_with(trim($header), self::OWN_FIELD_PREFIX)) {
+        if ($ownField) {
             // `custom:price_paid` is a ready-made field by its key; `custom:own:<name>` is the player's own - a new
             // field, which the screen of the next stage offers
             $readyMade = StandardCustomField::tryFrom(substr(trim($header), strlen(self::OWN_FIELD_PREFIX)));
@@ -258,6 +268,9 @@ final readonly class KnownExportLayout
                 ...array_fill_keys(['barcode', 'streckkod', 'vonalkod', 'code barres'], ['field' => ImportField::Barcode]),
                 // Not imported, for the same reasons as above: the price it was sold for, the artist - and the pieces
                 // per minute, which are worked out
+                ...array_fill_keys(['sell price', 'forsaljningspris', 'prix de vente'], []),
+                ...array_fill_keys(['artist', 'konstnar', 'artiste'], []),
+                'pieces per min ppm' => [],
             ],
             DataImportSheetKind::Results,
             DataImportRowMeaning::ByColumn,
@@ -322,6 +335,13 @@ final readonly class KnownExportLayout
                 'msp rating' => $computed,
                 'msp rating reason' => $computed,
                 'msp rating puzzle first try solvers' => $computed,
+                // Not read back yet (docs/TODO.md): how exactly the day is known, and an unfinished result's numbers
+                'date precision' => [],
+                'pieces placed' => [],
+                'finished later seconds' => [],
+                'time limit seconds' => [],
+                'kept going seconds' => [],
+                'more photo urls' => [],
             ],
             DataImportSheetKind::Results,
             DataImportRowMeaning::Result,

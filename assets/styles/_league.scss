@@ -4,10 +4,10 @@
 // and "How scoring works". Imported by app.scss AND standing_embed.scss - so only Bootstrap parts both have (tables,
 // badges, helpers, utilities). Every class is `lg-`. Text colours keep 4.5:1 on white; `?theme=dark` at the end.
 
-$lg-ink: $gray-900 !default;
+$lg-ink: $ink !default;
 $lg-muted: $text-soft !default;
-$lg-line: $gray-300 !default;
-$lg-soft: $gray-200 !default;
+$lg-line: $line !default;
+$lg-soft: $fill !default;
 // The grey tile; the embed keeps its line (standing_embed.scss)
 $lg-facts-border: 0 !default;
 $lg-facts-radius: 10px !default;
@@ -18,13 +18,13 @@ $lg-coral-soft: $primary-tint !default;
 $lg-amber-ink: $warning-ink !default;
 $lg-amber-soft: $warning-tint !default;
 $lg-rank-width: 2.5rem;
-$lg-total-soft: $gray-200 !default;
+$lg-total-soft: $fill !default;
 $lg-total-head: $lg-coral !default;
-$lg-stripe: $gray-100 !default;
-$lg-hover: $gray-200 !default;
-$lg-pill: $gray-200 !default;
+$lg-stripe: $fill-old !default;
+$lg-hover: $fill !default;
+$lg-pill: $fill !default;
 $lg-total-hover: $shape-bar !default;
-$lg-pill-ink: $gray-700 !default;
+$lg-pill-ink: $text !default;
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -198,7 +198,7 @@ $lg-tabs-max: 13;
 }
 
 .lg-winner-name {
-    color: $gray-900;
+    color: $ink;
     font-weight: 600;
     line-height: 1.25;
 }
@@ -207,7 +207,7 @@ $lg-tabs-max: 13;
     flex: 0 0 auto;
     align-self: flex-end;
     line-height: 1.25;
-    color: $gray-900;
+    color: $ink;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
@@ -241,7 +241,7 @@ $lg-tabs-max: 13;
     font-weight: 600;
 
     &:hover {
-        background: mix($primary, $white, 20%);
+        background: mix($primary, $card, 20%);
     }
 
     &:focus-visible {
@@ -302,7 +302,7 @@ $lg-tabs-max: 13;
     padding: .25rem .9375rem;
     border: 1px solid $lg-line;
     border-radius: 1.25rem;
-    background: $white;
+    background: $card;
     color: $lg-ink;
     font-size: .9375rem;
     font-weight: 600;
@@ -408,7 +408,7 @@ $lg-tabs-max: 13;
     }
 
     .lg-name {
-        color: $gray-900;
+        color: $ink;
     }
 
     // A linked player: the light coral is too faint on the viewer's own tinted row
@@ -578,7 +578,7 @@ abbr.lg-usual {
 
 // A missed week is a light dash; a result that does not count is struck with a thin line, its digits stay readable
 .lg-missed {
-    color: $gray-500;
+    color: $pale;
 }
 
 .lg-struck {
@@ -589,7 +589,7 @@ abbr.lg-usual {
 }
 
 .lg-missed.lg-struck {
-    color: $gray-500;
+    color: $pale;
 }
 
 // Progress line + the rules in short
@@ -725,7 +725,7 @@ html.native-app .lg-board {
     > :not(caption) > * > * {
         padding-top: .375rem;
         padding-bottom: .375rem;
-        background-color: $white;
+        background-color: $card;
         vertical-align: middle;
     }
 
@@ -816,7 +816,7 @@ html.native-app .lg-board {
         font-weight: 700;
 
         &:not(.text-muted) {
-            color: $gray-900 !important;
+            color: $ink !important;
         }
     }
 
@@ -842,7 +842,7 @@ html.native-app .lg-board {
     }
 
     .lg-podium-end > * {
-        border-bottom: 2px solid $gray-400;
+        border-bottom: 2px solid $line-old;
     }
 
     .lg-first-unplaced > * {
@@ -954,7 +954,7 @@ html.native-app .lg-board {
 
 .lg-grid .lg-name,
 .lg-row .lg-name {
-    color: $gray-900;
+    color: $ink;
 }
 
 // On a phone nothing shows the title: the whole name in an unfolded row
@@ -992,7 +992,7 @@ html.native-app .lg-board {
 }
 
 .lg-board .lg-name a {
-    color: $gray-900 !important;
+    color: $ink !important;
     text-decoration: none;
 
     &:hover {
@@ -1017,14 +1017,14 @@ html.native-app .lg-board {
 .lg-rows > .lg-row {
     margin: 0;
     border-bottom: 1px solid $lg-line;
-    background: $white;
+    background: $card;
 
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;
     }
 
     &.lg-podium-end {
-        border-bottom: 2px solid $gray-400;
+        border-bottom: 2px solid $line-old;
     }
 }
 
@@ -1094,7 +1094,7 @@ summary.lg-row-line {
     text-align: right;
 
     &:not(.text-muted) {
-        color: $gray-900;
+        color: $ink;
     }
 }
 
@@ -1213,7 +1213,7 @@ summary.lg-row-line {
 // time, as big as the ↺ make-up mark beside it
 .lg-mark-missing {
     margin-left: .1667em;
-    color: $gray-600;
+    color: $quiet;
     font-size: 1em;
 }
 

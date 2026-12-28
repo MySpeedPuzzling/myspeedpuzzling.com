@@ -3,12 +3,12 @@
 // numbered steps, the event picker in a card of its own, then compact event cards. Coral text is $primary-ink (5.2:1 on
 // white).
 
-$pfg-ink: $gray-900;
+$pfg-ink: $ink;
 $pfg-soft-ink: $text-soft;
-$pfg-line: $gray-300;
+$pfg-line: $line;
 $pfg-coral-ink: $primary-ink;
-$pfg-coral-wash: mix($primary, $white, 9%);
-$pfg-coral-line: mix($primary, $white, 28%);
+$pfg-coral-wash: mix($primary, $card, 9%);
+$pfg-coral-line: mix($primary, $card, 28%);
 
 .pfg {
     max-width: 56rem;
@@ -202,7 +202,7 @@ $pfg-coral-line: mix($primary, $white, 28%);
     height: 2.5rem;
     border: 1px solid $pfg-line;
     border-radius: .5rem;
-    background: $white;
+    background: $logo-ground;
     object-fit: contain;
 }
 

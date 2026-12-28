@@ -2996,6 +2996,10 @@ most. It loads in the background 4 s after the first ☰, after the tabs' own pa
 a change of language, when the menu was not seen for about 10 minutes, and at the next opening after the phone ran short of memory
 and it was let go.
 
+**Told that it is shown.** The menu's page stays loaded and visible to itself, so the app tells it: `msp:menu-opened` on `document`, the
+moment the menu starts to show, by a tap or a finger. The page brings what can have changed meanwhile up to date (the word on the line
+Appearance). Not `msp:shown-again`: that one also refreshes and reconnects a page.
+
 **A tapped line.** A page of ours opens under the card on the tab in front, at once and without its own animation, while the card
 slides back over it. A sheet and the browser wait for the closed card, as they would come over the page.
 

@@ -261,6 +261,12 @@ $shelf-tiers: (
 );
 $shelf-count-ground:           rgba($page, .5);
 
+$ev-round-hover:               rgba($veil, .04);
+
+// A league: the shade beside a pinned column while weeks lie under it, a ranking's card
+$lg-under:                     rgba($shadow-tone, .5);
+$rk-shadow:                    $shadow-card;
+
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;
 $active-player-ground-striped: $active-player-ground;

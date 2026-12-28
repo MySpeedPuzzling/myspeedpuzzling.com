@@ -19,30 +19,37 @@ Ask what the place is.
 | a card, a list | `$card` | white |
 | a window, an open list, the list behind ⋯ | `$raised` | white |
 | a field | `$field` | white |
-| a white button | `$button` | white |
-| the chosen piece of a switch | `$plate` | white |
+| a white button; see-through in the dark, over a photo take `$raised` | `$button` | white |
+| the chosen piece of a switch | `$switch-piece` | white |
+| under somebody's logo | `$logo-ground` | white |
+| a badge on a photo, the bars of the page | `$card` | white |
 | a grey tile, a chip, a row under the mouse | `$fill` | `$gray-200` |
 | locked, switched off | `$off` | `$gray-200` |
-| the empty part of a bar, a shape while loading | `$track` | `$gray-300` |
-| a dark plate on the light page: the short message, a small hint | `$toast` | `$gray-900` |
+| the empty part of a bar | `$track` | `$gray-300` |
+| a shape while loading | `$shape-bar` | `$gray-300` |
+| the short message, a small hint: stands out from the page in both looks | `$toast` | `$gray-900` |
+| the chosen tab | no ground: words `$ink`, under them 3 px `$primary` | |
 | **A word or an icon** | | |
 | names, titles, numbers | `$ink` | `$gray-900` |
 | sentences | `$text` | `$gray-700` |
 | a small grey word | `$text-soft` | its own |
-| an icon, ⋯, a mark; never a word | `$quiet` | `$gray-600` |
+| words in a locked field | `$text-soft` | its own |
+| an icon, ⋯, a mark; as a word only on a button that is off | `$quiet` | `$gray-600` |
 | switched off, decoration; never a word | `$pale` | `$gray-500` |
-| a word on coral, on a photo, on a dark plate | `$white` | white, in the dark too |
+| a word, a ring or a tick on coral, on a photo, on a dark plate | `$white` | white, in the dark too |
 | **A line** | | |
 | between rows and parts | `$line` (paler: `$line-pale`) | `$gray-300`, `$gray-200` |
 | round a button, round a field | `$edge`, `$field-edge` | their own |
-| the gap round a face that lies on a card | `$behind` | white |
+| the gap round something, in the colour of what is behind it; never a ring or a tick | `$behind` | white |
 | **See-through** | | |
 | a shadow: first look for a shared one, `$shadow-card` … | `rgba($shadow-tone, .1)` | `$gray-900` |
-| a little darker than what lies under it | `rgba($veil, .07)` | `$gray-900` |
+| sets off a little from what lies under it: darker in the light, lighter in the dark | `rgba($veil, .07)` | `$gray-900` |
 | the page behind a window | `rgba($dim, $window-dim)` | `$gray-900` |
 | **The same in every look** | | |
-| a ground that has to stay white: a QR code | `$stays-white` | white |
-| a ground that is always our dark blue: the footer | `$stays-dark` | `$gray-900` |
+| a ground that has to stay white: a QR code, the knob of a switch | `$stays-white` | white |
+| a ground that is always our dark blue: the footer, the stage behind a picture | `$stays-dark` | `$gray-900` |
+
+Inside a window nothing is `$card`: its parts are `$raised`.
 
 `$primary`, `$success-ink`, `$danger-tint` and the other colours with a meaning already say their job. Names that end in `-old`
 (`$fill-old`, `$ink-old` …) stand for greys we do not want any more: never in anything new, take the name without `-old`.

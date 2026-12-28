@@ -125,7 +125,7 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
   min-width: 12rem;
   padding: .375rem 0;
   border-radius: .75rem;
-  background: $card;
+  background: $raised;
   box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .3);
   z-index: 1090;
 
@@ -166,7 +166,7 @@ html.lg-on body > .bottom-edge { z-index: $zindex-lightbox-content + 5; display:
 
 .msp-photo-viewer-ios .msp-photo-viewer-menu {
   border-radius: 14px;
-  background: rgba($white, .92);
+  background: rgba($raised, .92);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }

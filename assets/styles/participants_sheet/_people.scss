@@ -354,7 +354,7 @@ $people-panel-width: 24rem;
     }
 
     .btn:focus-visible {
-        outline: 2px solid $behind;
+        outline: 2px solid $white;
         outline-offset: 1px;
     }
 
@@ -386,7 +386,7 @@ $people-panel-width: 24rem;
     max-width: min(320px, calc(100vw - 1rem));
     padding: .4rem 0;
     border-radius: $action-list-radius;
-    background-color: $card;
+    background-color: $raised;
     box-shadow: $shadow-action-list;
 
     .dropdown-item {
@@ -1215,7 +1215,7 @@ button.sheet-request-chip {
 // sheet's "Show claim QR" and the check-in desk's "Show QR", held up to the person's phone: the code stays large, on white
 .claim-link-dialog__qr {
     width: min(16rem, 100%);
-    background-color: $card;
+    background-color: $stays-white;
 
     svg {
         display: block;

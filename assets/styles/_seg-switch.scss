@@ -110,7 +110,7 @@ $seg-switch-chosen: '.seg-switch-option:is(.active, [aria-pressed="true"], [aria
 }
 
 #{$seg-switch-chosen} {
-    background: $card;
+    background: $switch-piece;
     color: $ink;
     box-shadow: $shadow-chosen;
 

@@ -38,7 +38,7 @@
     transition: border-color .15s, background-color .15s;
 
     &:focus-within {
-        background: $card;
+        background: $field;
         border-color: $edge;
     }
 }
@@ -465,7 +465,7 @@
 
 .ss-thumb-logo {
     border: 1px solid var(--ss-line);
-    background: $card;
+    background: $logo-ground;
 
     img {
         padding: 3px;
@@ -653,7 +653,7 @@ body.ss-native-page main#main-content {
     max-height: calc(100dvh - 7rem);
     overflow: hidden;
     border-radius: 1.25rem;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-window;
     opacity: 0;
     transform: translate(-50%, -.75rem);

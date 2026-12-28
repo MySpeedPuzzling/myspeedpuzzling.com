@@ -252,7 +252,7 @@ html.platform-android .dropdown-menu.action-list[popover] {
     align-items: center;
     gap: .75rem;
     padding: 1rem 1rem .5rem;
-    background: $card;
+    background: $raised;
 
     .btn-close {
         @include window-close;

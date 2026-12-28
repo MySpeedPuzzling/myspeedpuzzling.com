@@ -127,8 +127,8 @@
 .modal-dialog-scrollable {
     .modal-body {
         background:
-            linear-gradient($card, $card) top / 100% 3px no-repeat local,
-            linear-gradient($track, $track) 0 1px / 100% 1px no-repeat scroll;
+            linear-gradient($raised, $raised) top / 100% 3px no-repeat local,
+            linear-gradient($line, $line) 0 1px / 100% 1px no-repeat scroll;
     }
 
     .modal-footer {

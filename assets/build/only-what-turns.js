@@ -155,10 +155,10 @@ function onlyWhatTurns(light, dark) {
     return { result, turning };
 }
 
-const plugin = ({ file, style }) => ({
+const plugin = ({ file }) => ({
     postcssPlugin: 'only-what-turns',
     Once(dark) {
-        const light = postcss.parse(compile(path.join(path.dirname(file), 'app.scss'), style));
+        const light = postcss.parse(compile(path.join(path.dirname(file), 'app.scss')));
         const { result } = onlyWhatTurns(light, dark);
 
         dark.removeAll();

@@ -468,7 +468,7 @@
         }
 
         &:focus-visible {
-            outline: 3px solid $behind;
+            outline: 3px solid $white;
             outline-offset: 2px;
         }
 
@@ -663,7 +663,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        border: 2px solid $behind;
+        border: 2px solid $stays-white;
         background: rgba($black, 0.35);
         color: transparent;
         font-size: 0.875rem;

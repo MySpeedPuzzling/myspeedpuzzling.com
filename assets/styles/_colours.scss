@@ -13,14 +13,15 @@ $back:              $gray-200 !default;   // a page whose cards lie on grey
 $card:              $white !default;      // a card, a list
 $raised:            $white !default;      // a window, an open list, the list behind ⋯
 $field:             $white !default;      // a field
-$button:            $white !default;      // a white button
-$plate:             $white !default;      // the chosen piece of a switch
+$button:            $white !default;      // a white button, see-through in the dark; over a photo take $raised
+$switch-piece:      $white !default;      // the chosen piece of a switch
+$logo-ground:       $white !default;      // under somebody's logo
 $fill:              $gray-200 !default;   // a grey tile, a chip, a row under the mouse
 $fill-old:          $gray-100 !default;
 $off:               $gray-200 !default;   // locked or switched off
 $track:             $gray-300 !default;   // the empty part of a bar, a shape while loading
 $track-old:         $gray-400 !default;
-$toast:             $gray-900 !default;   // a dark plate on the light page: the short message, a small hint
+$toast:             $gray-900 !default;   // the short message, a small hint: stands out from the page in both looks
 $toast-old:         $gray-800 !default;
 $dim:               $gray-900 !default;   // the page behind a window, see-through: rgba($dim, $window-dim)
 
@@ -36,17 +37,17 @@ $pale-old:          $gray-400 !default;
 $line:              $gray-300 !default;   // between rows and parts
 $line-old:          $gray-400 !default;
 $line-pale:         $gray-200 !default;
-$behind:            $white !default;      // the gap round something that lies on a card: the colour of what is behind it
+$behind:            $white !default;      // the gap round something, in the colour of what is behind it; never a ring or a tick
 
-// The same in every look, on purpose. Words on coral, on a photo or on a dark plate are simply `$white`
-$stays-white:       $white !default;      // a ground that has to be white: a QR code
-$stays-dark:        $gray-900 !default;   // a ground that is dark in the light too: the footer
+// The same in every look, on purpose. Words, rings and ticks on coral, on a photo or on a dark plate are simply `$white`
+$stays-white:       $white !default;      // a ground that has to be white: a QR code, the knob of a switch
+$stays-dark:        $gray-900 !default;   // a ground that is dark in the light too: the footer, the stage behind a picture
 
 // Always see-through
 $shadow-tone:       $gray-900 !default;   // the colour of a shadow; better a shared one, $shadow-card …
 $shadow-tone-old:   $gray-800 !default;
-$veil:              $gray-900 !default;   // a ground or a line a little darker than what lies under it, below 20 %
-$veil-black:        $black !default;
+$veil:              $gray-900 !default;   // sets off a little from what lies under it: darker in the light, lighter in the dark; below 20 %
+$veil-old:          $black !default;
 
 // Where a sum goes to. A pale ground goes to the card, the word on it to black; in the dark that is a dark ground and a light word
 $tint-to:           $card !default;

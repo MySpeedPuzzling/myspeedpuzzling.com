@@ -92,7 +92,7 @@ Encore
 
     .enablePostCssLoader((options) => {
         options.postcssOptions = ({ resourcePath }) => ({
-            plugins: require('./assets/build/postcss-plugins.js')({ file: resourcePath, style: Encore.isProduction() ? 'compressed' : undefined }),
+            plugins: require('./assets/build/postcss-plugins.js')({ file: resourcePath, whole: !Encore.isProduction() }),
         });
     })
 

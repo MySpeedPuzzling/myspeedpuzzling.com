@@ -3,7 +3,6 @@ package com.myspeedpuzzling.app
 import android.view.View
 import androidx.annotation.OptIn
 import androidx.appcompat.widget.Toolbar
-import androidx.core.content.ContextCompat
 import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
@@ -83,8 +82,8 @@ class ToolbarBadge(private val toolbar: Toolbar) {
     private var baseOffsetWithText = 0
     private val drawable = BadgeDrawable.create(toolbar.context).apply {
         setTextAppearance(R.style.MspBadgeText)
-        backgroundColor = ContextCompat.getColor(toolbar.context, R.color.msp_badge)
-        badgeTextColor = 0xFFFFFFFF.toInt()
+        backgroundColor = Palette.color(toolbar.context, R.attr.mspBadge)
+        badgeTextColor = Palette.color(toolbar.context, R.attr.mspOnCoral)
         val extra = toolbar.resources.getDimensionPixelOffset(R.dimen.msp_badge_toolbar_offset)
         horizontalOffsetWithText = NavButtons.toolbarBadgeOffset(horizontalOffsetWithText, extra)
         baseOffsetWithText = horizontalOffsetWithText

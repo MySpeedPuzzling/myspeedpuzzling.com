@@ -413,7 +413,7 @@ a.field-label-aside {
     box-shadow: none;
 
     &::after {
-      background-color: $card;
+      background-color: $stays-white;
       transform: translateX(20px) scale(1.5);
     }
   }

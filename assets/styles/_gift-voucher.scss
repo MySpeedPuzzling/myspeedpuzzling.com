@@ -234,7 +234,7 @@ $gift-coral-ink: $primary-ink;
     font-size: .9rem;
 
     &:hover, &:focus-visible { color: $white; background: rgba($white, .15); }
-    &:focus-visible { outline: 2px solid $behind; outline-offset: -4px; }
+    &:focus-visible { outline: 2px solid $white; outline-offset: -4px; }
   }
 }
 

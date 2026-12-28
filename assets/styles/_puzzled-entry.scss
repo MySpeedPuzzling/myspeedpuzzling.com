@@ -76,7 +76,7 @@
         }
 
         &:focus-visible::after {
-            outline: 2px solid $behind;
+            outline: 2px solid $white;
             outline-offset: -4px;
             border-radius: $border-radius-lg;
         }
@@ -112,7 +112,7 @@
         }
 
         &:focus-visible {
-            outline: 2px solid $behind;
+            outline: 2px solid $white;
             outline-offset: -6px;
             border-radius: 50%;
         }

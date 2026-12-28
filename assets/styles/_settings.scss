@@ -400,7 +400,7 @@ form.ns-row-action {
     margin: 0 auto;
     overflow: hidden;
     border-radius: .875rem;
-    background: $toast;
+    background: $stays-dark;
     cursor: grab;
     // The fingers are ours here: no scroll, no zoom of the page, no long-press menu of the picture
     touch-action: none;
@@ -428,7 +428,7 @@ form.ns-row-action {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    box-shadow: 0 0 0 12rem rgba($shadow-tone, .6), inset 0 0 0 2px $behind;
+    box-shadow: 0 0 0 12rem rgba($shadow-tone, .6), inset 0 0 0 2px $stays-white;
     pointer-events: none;
 }
 

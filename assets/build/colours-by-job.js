@@ -20,6 +20,66 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const STYLES = 'assets/styles/';
+/**
+ * Where the place does not say the job: a white ground is a card for the rule, and here a window. Only for the renaming and
+ * the branches that catch up with it; what is renamed says its job itself. An entry that finds no place is an error, not silence.
+ *
+ * File => [the end of the place's selectors, from the outside in; the old name; the new one]
+ */
+const EXCEPTIONS = {
+    '_action-list.scss': [['.action-list-head', 'white', 'raised']],
+    '_catalogue-directory.scss': [['.brand-directory-logo', 'white', 'logo-ground']],
+    '_christmas-window.scss': [['.xmas-snow i', 'white', 'stays-white']],
+    '_copuzzler-picker.scss': [
+        ['.ts-wrapper .ts-control, .ts-wrapper.single .ts-control', 'white', 'field'],
+        ['.ts-wrapper.focus .ts-control', 'white', 'field'],
+    ],
+    '_events-organizer.scss': [['.ev-menu-dialog', 'white', 'raised']],
+    '_filters.scss': [['.filter-sheet', 'white', 'raised'], ['.filter-sheet-body &::after', 'white', 'raised']],
+    '_home-collection.scss': [['.listing-photo-picker-state', 'white', 'stays-white']],
+    '_multiscan.scss': [['.multiscan-flash &.is-read', 'white', 'stays-white'], ['.multiscan-brand-logo', 'white', 'logo-ground']],
+    '_notification-settings.scss': [
+        ['.ns-ios .ns-switch .form-check-input &::after', 'white', 'stays-white'],
+        ['.ns-android .ns-switch .form-check-input &:checked &::after', 'white', 'stays-white'],
+    ],
+    '_organization-page.scss': [['.ev-org-dir-logo img', 'white', 'logo-ground']],
+    '_organizer.scss': [
+        ['.mng-menu-list', 'white', 'raised'],
+        ['.mng-menu-list', 'gray-900', 'shadow-tone'],
+        ['> li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger)', 'gray-300', 'line'],
+    ],
+    '_partner-finder-gate.scss': [['.pfg-logo', 'white', 'logo-ground']],
+    '_player-statistics.scss': [['.pstats-picker__month &.is-active &::after', 'white', 'stays-white']],
+    '_popular-puzzles.scss': [['.popular-event-logo', 'white', 'logo-ground']],
+    '_puzzle-page-head.scss': [['.puzzle-status-toggle-disc .is-on > &', 'white', 'switch-piece']],
+    '_question.scss': [['.question', 'white', 'raised'], ['.question-text', 'white', 'raised'], ['.question-text', 'gray-300', 'line']],
+    '_result-picture.scss': [
+        ['.rpe-sheet &__body', 'white', 'raised'],
+        ['.rpe-rail, .rpe-tools &__line', 'gray-300', 'line'],
+        ['.rpe-tones &__line', 'gray-300', 'line'],
+    ],
+    '_result-social.scss': [['.rx-popover', 'white', 'raised']],
+    '_search-field.scss': [['.form-control.search-field-input', 'white', 'field']],
+    '_seg-switch.scss': [['#{$seg-switch-chosen}', 'white', 'switch-piece']],
+    '_settings.scss': [['.set-position-stage', 'gray-900', 'stays-dark'], ['.set-position-ring', 'white', 'stays-white']],
+    '_site-search.scss': [['.ss-sheet', 'white', 'raised'], ['.ss-field &:focus-within', 'white', 'field'], ['.ss-thumb-logo', 'white', 'logo-ground']],
+    '_tom-select.scss': [
+        ['.ts-control, .ts-wrapper.single.input-active .ts-control', 'white', 'field'],
+        ['.full .ts-control', 'white', 'field'],
+        ['.ts-dropdown', 'white', 'raised'],
+        ['.ts-dropdown, .ts-dropdown.form-control, .ts-dropdown.form-select', 'white', 'raised'],
+        ['.ts-dropdown .optgroup-header', 'white', 'raised'],
+        ['.ts-create-last .ts-dropdown-content > .create.create--new', 'white', 'raised'],
+        ['.ts-create-last .ts-dropdown-content > .create.create--new.active', 'white', 'raised'],
+    ],
+    '_window.scss': [['.modal-dialog-scrollable .modal-body', 'white', 'raised'], ['.modal-dialog-scrollable .modal-body', 'gray-300', 'line']],
+    'components/_field.scss': [['.field-choice--android.field-choice--switch > .form-check-input &:checked &::after', 'white', 'stays-white']],
+    'components/_gallery.scss': [['.msp-photo-viewer-menu', 'white', 'raised']],
+    'components/_image-editor.scss': [['.image-editor-frame', 'gray-900', 'stays-dark']],
+    'participants_sheet/_core.scss': [['.sheet-listbox', 'white', 'raised'], ['.sheet-listbox-status', 'white', 'raised']],
+    'participants_sheet/_people.scss': [['.sheet-cell-menu', 'white', 'raised'], ['.claim-link-dialog__qr', 'white', 'stays-white']],
+    'players/_card.scss': [['.players-card-dialog', 'white', 'raised']],
+};
 /** Written once by the renaming: file => places the rule cannot decide. Its existence is what wakes the guard. */
 const LEFT_FILE = 'tests/colours-left-for-a-person.json';
 
@@ -39,16 +99,16 @@ const JOBS = { ground: GROUND, word: WORD, line: LINE, shadow: LINE };
 
 /** What else the colour could be there, for the guard's message. */
 const HINTS = {
-    card: 'a card or a list; $page = the page itself, $raised = a window or an open list, $field = a field, $plate = the chosen piece of a switch, $stays-white = white in the dark too (a QR code)',
-    button: 'a white button, nothing in the dark',
+    card: 'a card or a list; $page = the page itself, $raised = a window or an open list, $field = a field, $switch-piece = the chosen piece of a switch, $logo-ground = under a logo, $stays-white = white in the dark too (a QR code, a switch\'s knob)',
+    button: 'a white button, see-through in the dark; over a photo $raised',
     off: 'switched off, locked',
     dim: 'the page behind a window',
     fill: 'a grey tile, a chip, a row under the mouse; $back = a grey page with cards on it, $off = switched off',
     track: 'the empty part of a bar, a shape while loading; $line when it is a line drawn as a ground',
-    toast: 'a dark plate on the light page: the short message, a small hint; $stays-dark = the same dark blue in every look',
-    behind: 'the gap round something that lies on a card',
+    toast: 'the short message, a small hint; $stays-dark = the same dark blue in every look, the stage behind a picture',
+    behind: 'the gap round something, in the colour of what is behind it; never a ring or a tick, they stay $white',
     'shadow-tone': 'the colour of a shadow; better a shared one, $shadow-card …',
-    veil: 'a ground a little darker than what lies under it',
+    veil: 'sets off a little from what lies under it',
     ink: 'names, titles, numbers', text: 'sentences', quiet: 'icons, never words', pale: 'switched off, never words', line: 'between rows and parts',
 };
 
@@ -99,6 +159,40 @@ function propertyAt(source, mask, at) {
     return { name: source.slice(from, from + match[2].length), from, to: ends.length === 0 ? source.length : Math.min(...ends) };
 }
 
+/** The selectors a place stands in, from the outside in: `.a, .b { &:hover { ... } }` = ['.a, .b', '&:hover'] */
+function selectorsAt(source, mask, at) {
+    const found = [];
+    let depth = 0;
+
+    for (let i = at - 1; i >= 0; i--) {
+        if (mask[i] === '}') {
+            depth++;
+        } else if (mask[i] === '{') {
+            if (depth > 0) {
+                depth--;
+                continue;
+            }
+
+            let from = i;
+
+            while (from > 0 && !';{}'.includes(mask[from - 1])) {
+                from--;
+            }
+
+            // From the first word of code: a comment before the rule is blank in the mask
+            const code = mask.slice(from, i);
+            const start = from + (code.length - code.trimStart().length);
+            const selector = source.slice(start, i).replace(/\s+/g, ' ').trim();
+
+            if (!selector.startsWith('@')) {
+                found.unshift(selector);
+            }
+        }
+    }
+
+    return found;
+}
+
 function jobOf(property) {
     const name = property.replace(/#\{[^}]*\}/g, '');
 
@@ -146,8 +240,24 @@ function functionAround(source, from, at, to) {
     return null;
 }
 
-function newName(old, job, property, source, at) {
-    if (job === null) {
+/** White that is no ground and no gap: a ring of the keyboard and a tick stand on coral, on a photo, on a dark plate */
+function staysWhite(job, property, source) {
+    return job === 'word' || property.name === 'outline' || /^border\s*:\s*solid \$white\s*$/.test(source.slice(property.from, property.to));
+}
+
+function newName(old, job, property, source, at, exceptions) {
+    if (exceptions.length > 0 && job !== null && job !== 'word') {
+        const place = selectorsAt(source, masked(source), at).join(' ');
+        const exception = exceptions.find(({ selector, from }) => from === old && place.endsWith(selector) && !/[\w-]$/.test(place.slice(0, -selector.length)));
+
+        if (exception !== undefined) {
+            exception.found = true;
+
+            return exception.to;
+        }
+    }
+
+    if (job === null || (old === 'white' && staysWhite(job, property, source))) {
         return null;
     }
 
@@ -202,7 +312,7 @@ function newName(old, job, property, source, at) {
     return around.name === 'word-darken' || (around.name === 'darken' && job === 'word') ? JOBS[job][old] ?? null : null;
 }
 
-function rename(source) {
+function rename(source, exceptions = []) {
     const changes = [];
     let mask = masked(source);
     const lineOf = (at) => source.slice(0, at).split('\n').length;
@@ -238,12 +348,11 @@ function rename(source) {
 
         const property = propertyAt(text, mask, at);
         const job = property === null ? null : jobOf(property.name);
-        const better = property === null ? null : newName(old, job, property, text, at);
+        const better = property === null ? null : newName(old, job, property, text, at, exceptions);
         const line = text.slice(0, at).split('\n').length;
 
         if (better === null) {
-            // White as a word stays white: it stands on coral, on a photo, on a dark plate
-            if (!(old === 'white' && job === 'word')) {
+            if (!(old === 'white' && property !== null && staysWhite(job, property, text))) {
                 left.push({ line, property: property?.name ?? '', from: match });
             }
 
@@ -293,7 +402,9 @@ function filesOf(root) {
 }
 
 function run(root, write) {
-    const result = { changes: {}, left: {} };
+    const result = { changes: {}, left: {}, unused: [] };
+
+    const seen = new Set();
 
     for (const file of filesOf(root)) {
         const name = path.relative(root, file).split(path.sep).join('/');
@@ -302,7 +413,10 @@ function run(root, write) {
             continue;
         }
 
-        const { source, changes, left } = rename(fs.readFileSync(file, 'utf8'));
+        const exceptions = (EXCEPTIONS[name.slice(STYLES.length)] ?? []).map(([selector, from, to]) => ({ selector, from, to, found: false }));
+        const { source, changes, left } = rename(fs.readFileSync(file, 'utf8'), exceptions);
+        seen.add(name.slice(STYLES.length));
+        result.unused.push(...exceptions.filter(({ found }) => !found).map(({ selector, from }) => `${name}: ${selector} ($${from})`));
 
         if (changes.length > 0) {
             result.changes[name] = changes;
@@ -316,6 +430,8 @@ function run(root, write) {
             result.left[name] = left;
         }
     }
+
+    result.unused.push(...Object.keys(EXCEPTIONS).filter((file) => !seen.has(file)).map((file) => `${STYLES}${file}: the file is gone`));
 
     return result;
 }
@@ -370,7 +486,14 @@ function catchUp(root) {
     // The rules as they were that day, or this branch would say something else than main
     const day = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'colours-by-job-')), 'tool.js');
     fs.writeFileSync(day, execFileSync('git', ['show', `${renaming}:assets/build/colours-by-job.js`], { cwd: root }));
-    const { changes } = require(day).run(root, true);
+    const result = require(day).run(root, true);
+    const { changes } = result;
+
+    if (result.unused.length > 0) {
+        warnUnused(result);
+        console.error('Your branch moved or removed these: look at the names there yourself.');
+    }
+
     const files = Object.keys(changes);
 
     if (files.length > 0) {
@@ -411,6 +534,8 @@ const count = (perFile) => Object.values(perFile).reduce((sum, places) => sum + 
 
 module.exports = { rename, run, filesOf, LEFT_FILE };
 
+const warnUnused = ({ unused }) => console.error(`EXCEPTIONS that find no place any more:\n    ${unused.join('\n    ')}`);
+
 if (require.main === module) {
     const options = process.argv.slice(2).filter((argument) => argument.startsWith('--'));
     const folder = process.argv.slice(2).find((argument) => !argument.startsWith('--'));
@@ -419,7 +544,13 @@ if (require.main === module) {
     if (options.includes('--catch-up')) {
         catchUp(root);
     } else {
+        const renamedAlready = fs.existsSync(path.join(root, LEFT_FILE));
         const result = run(root, options.includes('--write'));
+
+        if (!renamedAlready && result.unused.length > 0) {
+            warnUnused(result);
+            process.exitCode = 1;
+        }
 
         if (options.includes('--json')) {
             process.stdout.write(JSON.stringify(result));

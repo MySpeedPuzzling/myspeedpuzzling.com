@@ -266,7 +266,7 @@
     // White like every other input of the form - a grey field reads as disabled
     border: 1px solid $field-edge !important;
     border-radius: $border-radius;
-    background-color: $card;
+    background-color: $field;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c727f' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: .85rem center;
@@ -292,7 +292,7 @@
 
   .ts-wrapper.focus .ts-control {
     border-color: $input-focus-border-color !important;
-    background-color: $card;
+    background-color: $field;
     box-shadow: $input-focus-box-shadow;
   }
 }

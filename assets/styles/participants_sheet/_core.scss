@@ -753,7 +753,7 @@ $sheet-cell-height: 2.25rem;
     overflow-y: auto;
     border: 1px solid $sheet-line;
     border-radius: 0 0 $border-radius $border-radius;
-    background-color: $card;
+    background-color: $raised;
     list-style: none;
     box-shadow: 0 .5rem 1rem rgba($black, .15);
 
@@ -798,7 +798,7 @@ $sheet-cell-height: 2.25rem;
     z-index: 7;
     padding: .375rem .75rem;
     border: 1px solid $sheet-line;
-    background-color: $card;
+    background-color: $raised;
     color: $text;
     font-size: $font-size-sm;
     box-shadow: 0 .5rem 1rem rgba($black, .15);

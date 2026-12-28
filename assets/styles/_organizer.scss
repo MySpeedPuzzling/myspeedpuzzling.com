@@ -1520,11 +1520,11 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     border-radius: $action-list-radius;
     // A shade at the edge behind which more items are: the white ones go with the items and cover it at the list's ends
     background:
-        linear-gradient($card 40%, rgba($card, 0)) top / 100% 2.5rem no-repeat local,
-        linear-gradient(rgba($card, 0), $card 60%) bottom / 100% 2.5rem no-repeat local,
-        linear-gradient(rgba($veil, .16), rgba($veil, 0)) top / 100% 1rem no-repeat scroll,
-        linear-gradient(rgba($veil, 0), rgba($veil, .16)) bottom / 100% 1rem no-repeat scroll,
-        $card;
+        linear-gradient($raised 40%, rgba($raised, 0)) top / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($raised, 0), $raised 60%) bottom / 100% 2.5rem no-repeat local,
+        linear-gradient(rgba($shadow-tone, .16), rgba($shadow-tone, 0)) top / 100% 1rem no-repeat scroll,
+        linear-gradient(rgba($shadow-tone, 0), rgba($shadow-tone, .16)) bottom / 100% 1rem no-repeat scroll,
+        $raised;
     box-shadow: $shadow-action-list;
     list-style: none;
     scroll-margin: 1rem;
@@ -1551,7 +1551,7 @@ fieldset.field:has(> .field-choice) + fieldset.field {
     > li:not(:has(.mng-menu-item--danger)) + li:not([hidden]):has(.mng-menu-item--danger) {
         margin-top: .3rem;
         padding-top: .3rem;
-        background: linear-gradient($track, $track) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
+        background: linear-gradient($line, $line) .9rem 0 / calc(100% - 1.8rem) 1px no-repeat;
     }
 }
 

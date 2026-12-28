@@ -13,7 +13,7 @@
     overflow: hidden;
     border: 0;
     border-radius: $window-radius-phone;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-window;
     // It has the focus while both buttons are off; a double click selects no word of it
     outline: 0;
@@ -57,10 +57,10 @@
 .question-text {
     background:
         // The lines stand 1px inside: a window in the middle may start between two pixels, and the white misses the edge then
-        linear-gradient($card, $card) top / 100% 3px no-repeat local,
-        linear-gradient($card, $card) bottom / 100% 3px no-repeat local,
-        linear-gradient($track, $track) 0 1px / 100% 1px no-repeat scroll,
-        linear-gradient($track, $track) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
+        linear-gradient($raised, $raised) top / 100% 3px no-repeat local,
+        linear-gradient($raised, $raised) bottom / 100% 3px no-repeat local,
+        linear-gradient($line, $line) 0 1px / 100% 1px no-repeat scroll,
+        linear-gradient($line, $line) 0 calc(100% - 1px) / 100% 1px no-repeat scroll;
     flex: 0 1 auto;
     min-height: 0;
     margin: .5rem 0 0;

@@ -32,7 +32,7 @@
     padding: calc(0.375rem - 1px - 0) 0.75rem calc(0.375rem - 1px - 3px - 0);
 }
 .full .ts-control {
-    background-color: $card;
+    background-color: $field;
 }
 .disabled .ts-control, .disabled .ts-control * {
     cursor: default !important;
@@ -118,7 +118,7 @@
     width: 100%;
     z-index: 10;
     border: 1px solid $edge;
-    background: $card;
+    background: $raised;
     margin: 0.25rem 0 0;
     border-top: 0 none;
     box-sizing: border-box;
@@ -156,7 +156,7 @@
 }
 .ts-dropdown .optgroup-header {
     color: $text-soft;
-    background: $card;
+    background: $raised;
     cursor: default;
 }
 .ts-dropdown .active {
@@ -396,7 +396,7 @@
 
 .ts-control,
 .ts-wrapper.single.input-active .ts-control {
-    background: $card;
+    background: $field;
     cursor: text;
 }
 
@@ -418,7 +418,7 @@
     height: auto;
     padding: 0;
     z-index: 1000;
-    background: $card;
+    background: $raised;
     border: 1px solid var(--#{$prefix}border-color-translucent);
     border-radius: 0.375rem;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
@@ -483,11 +483,11 @@
     position: sticky;
     bottom: 0;
     z-index: 1;
-    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $card;
+    background: linear-gradient(rgba($primary, 0.07), rgba($primary, 0.07)), $raised;
     box-shadow: 0 0 0 0.5rem #fff, 0 0 0 calc(0.5rem + 1px) #e3e9ef;
 }
 .ts-create-last .ts-dropdown-content > .create.create--new.active {
-    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $card;
+    background: linear-gradient(rgba($primary, 0.14), rgba($primary, 0.14)), $raised;
 }
 .ts-dropdown .create--new .create__icon {
     flex: 0 0 auto;

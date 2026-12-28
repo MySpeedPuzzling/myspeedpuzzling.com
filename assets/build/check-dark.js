@@ -11,10 +11,10 @@ const postcss = require('postcss');
 const { compile } = require('./compile-sheet.js');
 const { familyOf, rulesOf, place } = require('./only-what-turns.js');
 
-async function sheet(file, style) {
-    const plugins = require('./postcss-plugins.js')({ file, style });
+async function sheet(file, whole = false) {
+    const plugins = require('./postcss-plugins.js')({ file, whole });
 
-    return (await postcss(plugins).process(compile(file, 'expanded'), { from: undefined })).root;
+    return (await postcss(plugins).process(compile(file), { from: undefined })).root;
 }
 
 /** Family of properties => its lines in their order, with the rule each stands in. */
@@ -40,8 +40,8 @@ async function main() {
     const styles = path.join(path.resolve(process.argv[2] ?? '.'), 'assets/styles');
     const [light, whole, dark] = (await Promise.all([
         sheet(path.join(styles, 'app.scss')),
+        sheet(path.join(styles, 'dark.scss'), true),
         sheet(path.join(styles, 'dark.scss')),
-        sheet(path.join(styles, 'dark.scss'), 'expanded'),
     ])).map(linesByFamily);
     const wrong = [];
 

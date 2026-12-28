@@ -63,6 +63,16 @@ final class RoundTeamsInternalApiTest extends WebTestCase
         self::assertSame(['Corner Crew' => 1, 'Puzzle Pals' => 3], self::teamSizes($roundId));
         self::assertSame(1, self::number(self::connection()->fetchOne("SELECT COUNT(*) FROM competition_participant WHERE competition_id = :c AND name = 'Robin Example'", ['c' => self::COMPETITION])));
 
+        // The same body once more: nothing to do - the same teams and people, nobody created
+        $third = self::callInternalApi($browser, 'POST', self::teamsUrl($roundId), $body);
+        self::assertResponseStatusCodeSame(201, (string) json_encode($third));
+        $thirdTeams = array_map(self::map(...), self::list($third['teams']));
+        self::assertSame(array_column($againTeams, 'teamId'), array_column($thirdTeams, 'teamId'));
+        $alex = self::map(self::list($thirdTeams[1]['members'])[0]);
+        self::assertSame(['Alex Dummy', false], [$alex['name'], $alex['created']]);
+        self::assertSame(self::map(self::list($againTeams[1]['members'])[0])['participantId'], $alex['participantId']);
+        self::assertSame(['Corner Crew' => 1, 'Puzzle Pals' => 3], self::teamSizes($roundId));
+
         // An empty team stays a team (named = made in advance) and its result is recorded by its entry
         $empty = self::callInternalApi($browser, 'POST', self::teamsUrl($roundId), ['teams' => [['name' => 'Silent Solvers', 'members' => []]]]);
         self::assertResponseStatusCodeSame(201);
@@ -81,6 +91,20 @@ final class RoundTeamsInternalApiTest extends WebTestCase
         self::assertSame(['finished', 4321, []], [$entries['team:' . $silentId]['status'], $entries['team:' . $silentId]['seconds'], $entries['team:' . $silentId]['participantIds']]);
         self::assertSame(3999, $entries['team:' . $palsId]['seconds']);
         self::assertSame(4321, self::number(self::connection()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $silentId])));
+
+        // A team that did not finish a round without a time limit: its pieces placed are recorded, ranked after the times
+        $unfinished = self::callInternalApi($browser, 'PUT', '/internal-api/rounds/' . $roundId . '/results', ['results' => [
+            ['entry' => 'team:' . $crewId, 'finished' => false, 'piecesPlaced' => 480],
+        ]]);
+        self::assertResponseIsSuccessful((string) json_encode($unfinished));
+        $crewEntry = [];
+        foreach (self::list(self::map($unfinished['round'])['entries']) as $entry) {
+            $entry = self::map($entry);
+            if ($entry['entry'] === 'team:' . $crewId) {
+                $crewEntry = $entry;
+            }
+        }
+        self::assertSame(['unfinished', 480, 3], [$crewEntry['status'] ?? null, $crewEntry['piecesPlaced'] ?? null, $crewEntry['rank'] ?? null]);
 
         // Published, the round's public page ranks the team without named people too
         self::callInternalApi($browser, 'POST', '/internal-api/rounds/' . $roundId . '/publish-results');

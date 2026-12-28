@@ -80,20 +80,22 @@ final class AppearanceTest extends WebTestCase
     }
 
     /**
-     * As the switches stand in config/services.php: admins first. Whoever is not one, and an admin in an app from the stores,
-     * gets the very page they got while everything was closed
+     * Whoever has no part in it gets the very page they get while everything is closed: everybody but the admins as long as it
+     * is theirs alone, and an app from before 1.4.0 always - it cannot paint its bars dark
      *
      * @param list<string> $userAgents
      */
-    #[TestWith([null, ['', self::NEW_APP]])]
-    #[TestWith([PlayerFixture::PLAYER_REGULAR, ['', self::NEW_APP]])]
-    #[TestWith([PlayerFixture::PLAYER_ADMIN, [self::APP_BEFORE]])]
-    public function testNobodyElseSeesThatAdminsHaveIt(null|string $playerId, array $userAgents): void
+    #[TestWith(['admins', null, ['', self::NEW_APP]])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, ['', self::NEW_APP]])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, [self::APP_BEFORE]])]
+    #[TestWith(['everybody', null, [self::APP_BEFORE]])]
+    #[TestWith(['everybody', PlayerFixture::PLAYER_REGULAR, [self::APP_BEFORE]])]
+    public function testWhoeverHasNoPartInItGetsThePageOfBefore(string $setting, null|string $playerId, array $userAgents): void
     {
         $pages = ['/', '/en/faq', '/en/puzzle', '/en/puzzlers', '/en/settings', '/en/appearance', '/_error/404', '/native/en/menu', '/native/en/side-menu', '/native/en/you'];
-        $answers = ['nobody' => [], 'as set' => []];
+        $answers = ['nobody' => [], $setting => []];
 
-        foreach (['nobody', null] as $switch) {
+        foreach (['nobody', $setting] as $switch) {
             self::ensureKernelShutdown();
             $browser = $this->browser($switch, self::SWITCHES);
 
@@ -107,17 +109,17 @@ final class AppearanceTest extends WebTestCase
                     $answer = $browser->getResponse();
                     // Only the second it was drawn in may differ. An address that is closed answers here with the page for developers
                     $html = $answer->getStatusCode() === 404 && $page !== '/_error/404' ? '' : preg_replace('~(name="msp-rendered-at" content=")\d+~', '$1', (string) $answer->getContent());
-                    $answers[$switch ?? 'as set'][$page . ' ' . $userAgent] = [$answer->getStatusCode(), $answer->headers->get('Cache-Control'), $answer->headers->get('Vary'), $html];
+                    $answers[$switch][$page . ' ' . $userAgent] = [$answer->getStatusCode(), $answer->headers->get('Cache-Control'), $answer->headers->get('Vary'), $html];
                 }
             }
         }
 
-        self::assertSame($answers['nobody'], $answers['as set']);
+        self::assertSame($answers['nobody'], $answers[$setting]);
     }
 
     #[TestWith(['nobody', false])]
-    #[TestWith([null, false])]
-    #[TestWith(['everybody', true])]
+    #[TestWith(['admins', false])]
+    #[TestWith([null, true])]
     public function testThePrivacyPolicyNamesTheCookieOnceEverybodyCanChoose(null|string $darkMode, bool $isNamed): void
     {
         $this->overrideFeatureFlagEnv('LEGAL_TEXTS_V2', true);
@@ -201,8 +203,8 @@ final class AppearanceTest extends WebTestCase
         }
     }
 
+    #[TestWith(['admins'])]
     #[TestWith([null])]
-    #[TestWith(['everybody'])]
     public function testThePagesOfOnlineEventsAndTheAdminStayLight(null|string $darkMode): void
     {
         $browser = $this->browser($darkMode);
@@ -249,12 +251,16 @@ final class AppearanceTest extends WebTestCase
         self::assertSame('', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));
     }
 
-    #[TestWith([null, null])]
-    #[TestWith([PlayerFixture::PLAYER_REGULAR, null])]
-    #[TestWith([PlayerFixture::PLAYER_ADMIN, self::FOLLOWS_THE_DEVICE])]
-    public function testFirstOnlyAdminsGetIt(null|string $playerId, null|string $media): void
+    /**
+     * As the switch stands in config/services.php: everybody has it, a guest from the first page on
+     */
+    #[TestWith([null, null, self::FOLLOWS_THE_DEVICE])]
+    #[TestWith([null, PlayerFixture::PLAYER_REGULAR, self::FOLLOWS_THE_DEVICE])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, null])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, self::FOLLOWS_THE_DEVICE])]
+    public function testForWhomAPageTurns(null|string $setting, null|string $playerId, null|string $media): void
     {
-        $browser = $this->browser(null);
+        $browser = $this->browser($setting);
 
         if ($playerId !== null) {
             TestingLogin::asPlayer($browser, $playerId);
@@ -306,11 +312,11 @@ final class AppearanceTest extends WebTestCase
      * Whoever may not have it finds no trace of the page Appearance
      */
     #[TestWith(['nobody', PlayerFixture::PLAYER_ADMIN, false])]
-    #[TestWith([null, null, false])]
-    #[TestWith([null, PlayerFixture::PLAYER_REGULAR, false])]
-    #[TestWith([null, PlayerFixture::PLAYER_ADMIN, true])]
-    #[TestWith(['everybody', PlayerFixture::PLAYER_REGULAR, true])]
-    #[TestWith(['everybody', null, true])]
+    #[TestWith(['admins', null, false])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_REGULAR, false])]
+    #[TestWith(['admins', PlayerFixture::PLAYER_ADMIN, true])]
+    #[TestWith([null, PlayerFixture::PLAYER_REGULAR, true])]
+    #[TestWith([null, null, true])]
     public function testThePageAppearanceAndTheWaysToItAreForWhoeverMayChoose(null|string $darkMode, null|string $playerId, bool $isOffered): void
     {
         $browser = $this->browser($darkMode);

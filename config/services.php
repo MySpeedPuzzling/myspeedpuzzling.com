@@ -241,7 +241,7 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('feedQa', '%env(bool:FEED_QA)%');
 
     // The dark look (docs/features/feature_flags.md "DARK_MODE"): nobody | admins | everybody, any other word = nobody
-    $parameters->set('env(DARK_MODE)', 'admins');
+    $parameters->set('env(DARK_MODE)', 'everybody');
     $parameters->set('darkMode', '%env(string:DARK_MODE)%');
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per

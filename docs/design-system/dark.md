@@ -1,7 +1,6 @@
 # How the dark look is made
 
-**Not on any page yet.** The sheet is built, nothing links it. Which page may turn, the setting and the first paint's colours come
-with the switch.
+Which page may turn, the choice and the colours of the first paint: [dark-mode.md](../features/dark-mode.md).
 
 - **One sheet over the light one.** `assets/styles/dark.scss` is the whole site compiled once more with other values for the
   [names by job](colours-by-job.md). The page links `dark` after `app`, or it does not: the light page has not one byte more.

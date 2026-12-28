@@ -144,7 +144,8 @@ $footer-rule-color:    rgba($white, .12);
     text-decoration: none;
   }
 
-  img { width: 40px; height: auto; }
+  // A block also inside the <picture> of a dark page: the words stand where they do on a light one
+  img { display: block; width: 40px; height: auto; }
 }
 
 .footer-tagline {

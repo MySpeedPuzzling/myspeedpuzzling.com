@@ -119,6 +119,9 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
     /** The page's own bar buttons, once it sent them (Hotwire keeps its components private) */
     var navButtons: NavButtonComponent? = null
 
+    /** The page's name in the bar while its heading is out of sight (PageName.kt) */
+    val pageName = PageName()
+
     override fun repaint(context: Context) {
         val toolbar = toolbarForNavigation() ?: return
         appBar?.let { bar ->
@@ -127,6 +130,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
         }
         if (hasBack) (activity as? MainActivity)?.appLook?.paintWayOut(toolbar)
         navButtons?.repaint()
+        pageName.place(toolbar)
     }
 
     override var showsErrorScreen = false
@@ -264,6 +268,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
             ) { tab ->
                 (activity as? MainActivity)?.selectTabNamed(tab)
             }
+            pageName.place(toolbar)
         }
     }
 
@@ -356,6 +361,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen, HasPageLook {
         firstPageLimit.stop()
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
+        pageName.rendered(attachedWebView?.url ?: location, toolbarForNavigation())
         pageLook.rendered()
         showsErrorScreen = false
         errorState.rendered()

@@ -65,6 +65,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("leave-guard", ::LeaveGuardComponent), // = LeaveGuardComponent.NAME
             // The verb on the button of a question of the page (QuestionButton.kt, native-chrome.md)
             BridgeComponentFactory("question-button", ::QuestionButtonComponent), // = QuestionButtonComponent.NAME
+            // The page's name in the bar once its heading is out of sight (PageName.kt, native-chrome.md)
+            BridgeComponentFactory("page-name", ::PageNameComponent), // = PageNameComponent.NAME
             BridgeComponentFactory("app-settings", ::AppSettingsComponent), // = AppSettingsComponent.NAME
             // Google Play's rating window after a saved result (ReviewPromptComponent.kt, review-prompt.md)
             BridgeComponentFactory("review-prompt", ::ReviewPromptComponent), // = ReviewPromptComponent.NAME

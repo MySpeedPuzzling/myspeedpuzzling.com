@@ -47,9 +47,12 @@ card has it by itself. `assets/sheet_pull.js`, `assets/native_sheets.js`, `_shee
   that is no `.modal` says `@include app-sheet-height(.85)` (`_window.scss`; `BottomSheetEdgeTest`).
 - **Never moved by a finger on** something that scrolls sideways or is dragged itself: a chart, a row of photos, tiles to sort, a
   range, the field someone types in, the list behind ⋯. What the script cannot see says `data-sheet-still`.
-- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. While a
-  finger pulls the dim stays. With reduced motion nothing slides. The time down runs from the first frame the phone draws
+- **Coming and going** are one movement for all, 0.22s up and 0.18s down, however it is closed, and the dim goes with it. With
+  reduced motion nothing slides. The time down runs from the first frame the phone draws
   (`assets/after_closing.js`): counted from the tap, a busy phone showed no slide at all.
+- **While a finger pulls** the dim gets lighter with it, a third down a third lighter, and then goes or comes back in the time of its
+  sheet; in a phone's browser too (`SheetDim`, `sheet_pull.js`: the player card, the windows, the filters, an achievement). Under a
+  window or a card that stays it stays, and in the iPhone app for now: the strips behind its glass bars would stay dark.
 - **Back** in the apps, the one in the bar, the swipe and Android's own, closes what lies on top before it leaves the page. That
   holds for every window, list, menu and photo; a new kind goes into `assets/open_overlays.js`. Not yet on the pages of online events.
 - **Grey shapes first**, so the tap is answered at once. Those of a result are as high as a sheet can be, those of a card as high as

@@ -9,6 +9,7 @@
  * This never closes anything itself: `close()` does, and answers false when the sheet stays - then it goes back up.
  */
 import { horizontalScrollerOf } from './native_horizontal_scroll.js';
+import { isDimAsBefore } from './native_window_dim.js';
 
 // A pull this far (px), or a flick this fast (px/ms) after at least FLICK_MIN px, closes it. The finger moves SLOP px down
 // before it takes the sheet with it
@@ -29,6 +30,7 @@ const GRIP = '.sheet-handle, [data-sheet-grip]';
 const DRAGGED = 'input[type="range"], canvas, [draggable="true"], [data-sheet-still]';
 // Its own layer inside the sheet's markup: a question, the list behind ⋯
 const LIES_ABOVE = '.modal, dialog, [popover]';
+const GONE = ['hidden.bs.modal', 'hidden.bs.offcanvas'];
 
 export const isStill = (win = window) => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,6 +80,95 @@ export function keepsItsFinger(target, sheet, scroller, win = window) {
 /** The pages of online events: their windows and the player card come and go as before until March 2027 (docs/TODO.md) */
 export const isPageAsBefore = (doc = document) => doc.body.classList.contains('links-as-before');
 
+/** How a sheet moves by its own style right now, so that the dark behind it takes as long */
+export function slideOf(sheet, win = window) {
+    const { transitionDuration, transitionTimingFunction } = win.getComputedStyle(sheet);
+
+    return { duration: parseFloat(transitionDuration) * 1000, easing: transitionTimingFunction };
+}
+
+/**
+ * The dark behind a sheet, as light as the sheet is pulled down: a finger that has it a third of the way down sees a third less of
+ * it. Let go too early it comes back with the sheet, let go for good it goes on from where it is.
+ *
+ * Not in the iPhone app: the strips behind its glass bars would stay dark over a page that gets light
+ * (native_window_strips.js). Not where the dim stays as before either (native_window_dim.js).
+ */
+export class SheetDim {
+    /** @param {() => (HTMLElement|null|undefined)} find the dark, asked when a pull begins; nothing where the page stays dark */
+    constructor(find, win = window) {
+        this.find = find;
+        this.win = win;
+        this.dim = null;
+        this.motion = null;
+    }
+
+    starts(sheet) {
+        this.clear();
+        const { document, nativePlatform } = this.win;
+        this.dim = nativePlatform === 'ios' || isDimAsBefore(document) ? null : this.find() ?? null;
+
+        if (this.dim === null) {
+            return;
+        }
+
+        // However the sheet goes, also by Back with the finger still on it: the page has this element for its next window too
+        GONE.forEach((type) => document.addEventListener(type, this.clear));
+        // Still on its way: it is there now
+        this.dim.getAnimations?.().forEach((motion) => motion.finish());
+        this.height = sheet.offsetHeight;
+        // Bootstrap's on the website is an opaque colour at 45 %
+        this.full = Number(this.win.getComputedStyle(this.dim).opacity);
+        this.dim.style.transition = 'none';
+    }
+
+    pulled(y) {
+        if (this.dim !== null) {
+            this.dim.style.opacity = String(this.full * (1 - Math.min(1, y / this.height)));
+        }
+    }
+
+    /** @param {{duration: number, easing: string}} [slide] of a sheet with a movement of its own (slideOf()) */
+    back(slide = { duration: SLIDE_MS, easing: 'ease-out' }) {
+        this.goesTo(this.full, slide);
+    }
+
+    /** `holds`: Bootstrap takes it away after the transition of the dark itself, which would be over before the sheet is gone */
+    leaves(slide = { duration: SLIDE_MS, easing: 'linear' }, { holds = false } = {}) {
+        this.goesTo(0, { ...slide, fill: 'forwards' });
+
+        if (holds && this.dim !== null) {
+            this.dim.style.transitionDuration = `${slide.duration}ms`;
+        }
+    }
+
+    goesTo(opacity, slide) {
+        if (this.dim === null) {
+            return;
+        }
+
+        const from = this.dim.style.opacity || this.full;
+        this.dim.style.transition = '';
+        this.dim.style.opacity = '';
+
+        if (!isStill(this.win)) {
+            this.motion = this.dim.animate([{ opacity: from }, { opacity }], slide);
+        }
+    }
+
+    clear = () => {
+        GONE.forEach((type) => this.win.document.removeEventListener(type, this.clear));
+        this.motion?.cancel();
+        this.motion = null;
+
+        if (this.dim !== null) {
+            this.dim.style.transition = '';
+            this.dim.style.opacity = '';
+            this.dim = null;
+        }
+    };
+}
+
 export class SheetPull {
     /**
      * @param {HTMLElement} sheet what moves
@@ -85,12 +176,14 @@ export class SheetPull {
      * @param {() => (boolean|void)} options.close closes it, from where it is; false when it stays
      * @param {() => HTMLElement} [options.scroller] what scrolls its content, the sheet itself without one
      * @param {() => boolean} [options.active] whether it is a sheet right now
+     * @param {() => (HTMLElement|null|undefined)} [options.dim] the dark behind it (SheetDim)
      */
-    constructor(sheet, { close, scroller = () => sheet, active = () => true, win = window }) {
+    constructor(sheet, { close, scroller = () => sheet, active = () => true, dim = () => null, win = window }) {
         this.sheet = sheet;
         this.close = close;
         this.scroller = scroller;
         this.active = active;
+        this.dim = new SheetDim(dim, win);
         this.win = win;
         this.drag = null;
         this.timer = null;
@@ -149,12 +242,14 @@ export class SheetPull {
             drag.startY = y;
             clearTimeout(this.timer);
             this.sheet.style.transition = 'none';
+            this.dim.starts(this.sheet);
         }
 
         event.preventDefault();
         drag.y = Math.max(0, y - drag.startY);
         drag.way.push([y, event.timeStamp]);
         this.sheet.style.transform = `translateY(${drag.y}px)`;
+        this.dim.pulled(drag.y);
     };
 
     end = (event) => {
@@ -169,22 +264,29 @@ export class SheetPull {
 
         if (closes && this.close() !== false) {
             // It goes down from here by its own style of a closed sheet
-            this.reset();
+            this.rests();
+            this.dim.leaves();
             return;
         }
 
+        this.dim.back();
         this.sheet.style.transition = isStill(this.win) ? 'none' : `transform ${SLIDE_MS}ms ease-out`;
         this.sheet.style.transform = '';
         this.timer = setTimeout(this.reset, SLIDE_MS);
     };
 
     reset = () => {
+        this.rests();
+        this.dim.clear();
+    };
+
+    rests() {
         clearTimeout(this.timer);
         this.timer = null;
         this.drag = null;
         this.sheet.style.transition = '';
         this.sheet.style.transform = '';
-    };
+    }
 }
 
 /** The strip with the handle, a button named "Close" - only in the apps (base.html.twig); null on the website */

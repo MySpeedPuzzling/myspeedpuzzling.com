@@ -77,6 +77,9 @@ function prepare(modal, Modal, active, win) {
         win,
         active,
         scroller: () => (modal.querySelector(':scope > .modal-dialog-scrollable') !== null && content.querySelector('.modal-body')) || modal,
+        // Over another window or a player's card the page stays dark
+        dim: () => (win.document.querySelectorAll('.modal.show').length === 1 && win.document.querySelector('.players-card-layer:not([hidden])') === null
+            ? win.document.querySelector('body > .modal-backdrop') : null),
         // Bootstrap says nothing when the window stays
         close: () => {
             Modal.getOrCreateInstance(modal).hide();

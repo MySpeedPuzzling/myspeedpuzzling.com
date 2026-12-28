@@ -6,7 +6,6 @@
 
 $phone-bar-height: 56px;
 $phone-bar-ground: $card !default;
-$phone-bar-lit-line: #f2a19e !default;
 $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
 
 // As a length of its own a script reads "90px" from it and not the sum (library_order_controller.js)
@@ -61,7 +60,8 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         z-index: $zindex-sticky;
         display: flex;
         height: $phone-bar-room;
-        padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        // The ground of the first and the last place ends beside the edge of the screen, not at it
+        padding: 0 max(3px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(3px, env(safe-area-inset-left, 0px));
         background: $phone-bar-ground;
         box-shadow: 0 -1px 0 $line;
         -webkit-text-size-adjust: 100%;
@@ -102,6 +102,8 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         justify-content: center;
         gap: 1px;
         min-width: max-content;
+        // No word touches the ground of the place beside it
+        padding: 0 3px;
         color: $text;
         text-decoration: none;
         touch-action: manipulation;
@@ -179,7 +181,7 @@ $phone-bar-room: calc(#{$phone-bar-height} + env(safe-area-inset-bottom, 0px));
         background: $primary;
 
         .phone-bar-place & > svg {
-            color: #fff;
+            color: $white;
         }
     }
 

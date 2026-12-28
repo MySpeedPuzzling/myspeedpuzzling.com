@@ -9,7 +9,7 @@
 {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
     <li class="nav-item phone-only"><a class="nav-link" lang="en" href="{{ path('native_moderation') }}">{{ own_icon('shield', 'line', 'bi me-1') }}<span>Waiting for a moderator</span></a></li>
 {% endif %}
-<li class="nav-item phone-only"><a class="nav-link{{ currentRoute == 'membership' ? ' active' }}" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi me-1') }}<span>{{ 'menu.membership'|trans }}</span></a></li>
+{% if is_web() %}<li class="nav-item phone-only"><a class="nav-link{{ currentRoute == 'membership' ? ' active' }}" href="{{ path('membership') }}">{{ own_icon('gem', 'line', 'bi me-1') }}<span>{{ 'menu.membership'|trans }}</span></a></li>{% endif %}
 <li class="nav-item phone-only"><a class="nav-link" rel="nofollow" href="{{ path('feedback', private_address|default(false) ? {} : {'url': app.request.uri}) }}"{% if logged_user.profile is not null %} data-turbo-frame="modal-frame"{% endif %}>{{ own_icon('mail', 'line', 'bi me-1') }}<span>{{ 'menu.feedback'|trans }}</span></a></li>
 <li class="nav-item phone-only">
     <ul class="phone-languages" aria-label="{{ 'footer.language'|trans }}" data-controller="locale-preference">{{ include('desk_bar/_languages.html.twig', {class: 'phone-language'}) }}</ul>

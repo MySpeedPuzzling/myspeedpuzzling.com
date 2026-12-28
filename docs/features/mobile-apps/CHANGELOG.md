@@ -39,7 +39,7 @@ widget on Android. The lines about the bundled path configuration are copies of 
 installed version.
 
 - The page's name in the top bar once its heading has gone under the bar, on every page that has a visible heading; the first
-  page of a tab keeps the logo. It replaces "no title in the bar" of 2 December *(iOS)* - [native-chrome.md](native-chrome.md)
+  page of a tab keeps the logo. It replaces "no title in the bar" of 2 December *(both)* - [native-chrome.md](native-chrome.md)
   "The page's name in the bar"
 - A number on the app's icon: unread messages and news about you, the two counts of the top bar. It changes with every push
   message and whenever the app hears new counts, and goes when you log out *(iOS)* -

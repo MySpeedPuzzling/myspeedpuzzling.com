@@ -110,6 +110,9 @@ final class NativeContractTest extends WebTestCase
         // The language chosen in the menu (native-chrome.md "Choosing the language"): `connect` {language}, null = never
         // chosen, no reply - native_app_language_controller.js
         'app-language',
+        // The page's name in the bar once its heading is out of sight (native-chrome.md "The page's name in the bar"):
+        // `state` {name, gone}, no reply - native_page_name_controller.js
+        'page-name',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */

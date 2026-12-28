@@ -331,18 +331,6 @@ get the avatar; a pushed page keeps Back on the left. iOS: `NavButtonComponent.s
 `SearchFieldButton`, large titles per page); Android: `NavButtonComponent.kt` (the avatar as the navigation icon or the
 last action, the search field in the toolbar, the title centred for `standard`).
 
-### The page's name in the bar (Jan's pick, 2026-12-28, from 1.4.0)
-
-On an inner page the bar shows the page's name once its heading has gone under the bar, and takes it away when the heading is
-back. This replaces "no title text" above for those pages; the first page of a tab keeps the logo.
-
-- Bridge component `page-name`: the page sends `state` `{name, gone}` when it connects (also after Back, with what is true then)
-  and at every change. No reply. A page that wants no name sends nothing, so the app keeps the address of the page that sent
-  the name and drops it as soon as another page renders in the same screen.
-- iPhone (`PageName.swift`): the empty middle of the bar (`BarMiddle`) carries the label, 17 pt semibold, cut with "…", faded in
-  180 ms (at once with Reduce Motion). VoiceOver hears the middle's own label, never the visible one, so nothing is said twice.
-- The name is kept beside the buttons, not in them: `NavBarPrefill.sameBar` must not draw them anew for a name.
-
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
 Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
@@ -1321,6 +1309,11 @@ name in the user agent nothing is rendered, so installed apps and the web stay a
   small header, a chat, the participants sheet) no exception is needed: it is never gone.
 - The app clears the name when a new page starts: a page that sends nothing sends no empty message either.
 - The app must not let VoiceOver or TalkBack read the name twice: they have the page's `<title>` already.
+- **In the apps, from 1.4.0** (`PageName.swift`, `PageName.kt`): the app keeps the address of the page that sent the name and
+  drops it as soon as another page renders in the same screen. One line, cut with "…", faded in 180 ms. iPhone: in the empty
+  middle of the bar (`BarMiddle`), 17 pt semibold, at once with Reduce Motion. Android: after Back, `TitleLarge`, placed again
+  after the buttons whenever they are drawn. The name is kept beside the buttons, never in them, so `NavBarPrefill` draws none of
+  them anew. The visible label is hidden from VoiceOver and TalkBack.
 - Tests: `NativePageNameScriptTest`, `NativeChromeTest::testThePagesNameForShellsThatAdvertiseIt`.
 
 ## Glass top bar (Jan's F14, 2026-12-05)

@@ -20,6 +20,7 @@ final class WindowStreamGuardTest extends TestCase
     /** @var array<string, array{int, string}> controller => [how many, why it does not ask in the same condition] */
     private const array OTHERWISE = [
         'Collections/AddPuzzleToCollectionController.php' => [1, 'answersWithStream(): the window, or the one-tap button of a saved result'],
+        'DeleteTimeController.php' => [1, 'the window, or Delete in the menu of a row (it says `stay` itself): a button, no filled-in form is left standing'],
         'Gallery/AddToGalleryController.php' => [1, 'inside a condition that asks for the window'],
         'PreviouslyOwned/DeletePreviouslyOwnedEntryController.php' => [1, 'asks for the window in the line above'],
         'SellSwap/MarkAsReservedController.php' => [1, 'a button in the conversation, replaced where it stands'],

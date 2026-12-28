@@ -349,6 +349,79 @@ await check('a guess of a script is no change, a change of the player stays one'
     $('stay').click();
 });
 
+await check('the iPhone: "Back is free" goes first, the visit waits for the app\'s answer; never dead, never twice', async () => {
+    const root = document.documentElement;
+    const web = window.Turbo;
+    const asked = [];
+    // The app's adapter has its methods on the prototype; Turbo asks the page first and hands the visit over at once
+    const adapter = Object.create({ visitProposedToLocation: (url, options) => visits.push({ url, ...options }) });
+    window.Turbo = { visit: (url, options) => beforeVisit() && window.Turbo.session.adapter.visitProposedToLocation(url, options), session: { ...web.session, adapter } };
+    window.HotwireNative = { web: { send: (message) => { asked.push(message); shell.push(message); return String(asked.length); }, removeCallbackFor: () => {} } };
+    window.nativePlatform = 'ios';
+    window.isNativeApp = true;
+    root.dataset.bridgeComponents = 'leave-guard image-actions';
+    const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    const discard = async (name) => {
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+        type('name', name);
+        await tick();
+        beforeVisit();
+        asked.length = 0;
+        $('leave').click();
+        const atOnce = visits.length;
+        await wait(20);
+
+        return atOnce;
+    };
+
+    try {
+        await discard('Emma M.');
+        if (visits.length !== 0) return 'left before the app answered';
+        if (asked.length !== 1 || asked[0].component !== 'image-actions' || asked[0].data.imageUrl !== undefined) return 'not one harmless question';
+        if (shell.at(-2).event !== 'change' || shell.at(-2).held !== false) return 'asked before Back was free';
+        asked[0].callback({ data: { result: 'failed' } });
+        await tick();
+        const [visit] = visits.splice(0);
+        if (visit?.url !== 'https://msp.test/en/puzzle' || visit.action !== 'advance') return 'not the visit that was asked for';
+        await wait(1100);
+        if (visits.length !== 0 || Object.hasOwn(adapter, 'visitProposedToLocation')) return 'left twice, or the app\'s own way is not back';
+
+        await discard('Emma N.');
+        await wait(1100);
+        if (visits.splice(0).length !== 1) return 'an app that does not answer: the link is dead';
+
+        root.dataset.bridgeComponents = 'leave-guard';
+        await discard('Emma O.');
+        if (asked.length !== 0) return 'asked a part the app does not have';
+        await wait(1100);
+        if (visits.splice(0).length !== 1) return 'an app without the answer: the link is dead';
+        root.dataset.bridgeComponents = 'leave-guard image-actions';
+
+        await discard('Emma P.');
+        window.Turbo.visit('https://msp.test/en/hub', { action: 'advance' });
+        asked[0].callback({ data: {} });
+        await tick();
+        if (visits.splice(0).map(({ url }) => url).join() !== 'https://msp.test/en/hub') return 'not the link tapped last';
+
+        window.nativePlatform = 'android';
+        if (await discard('Emma Q.') !== 1 || asked.length !== 0) return 'Android waits';
+        visits.length = 0;
+
+        window.nativePlatform = 'ios';
+        document.body.classList.add('links-as-before');
+        if (await discard('Emma R.') !== 1 || asked.length !== 0) return 'a page of an online event waits';
+        visits.length = 0;
+    } finally {
+        $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: false } }));
+        document.body.classList.remove('links-as-before');
+        delete root.dataset.bridgeComponents;
+        window.isNativeApp = false;
+        delete window.nativePlatform;
+        delete window.HotwireNative;
+        window.Turbo = web;
+    }
+});
+
 await check('a refused save is still unsaved, a successful one leaves freely', async () => {
     const end = (success) => {
         $('profile-form').dispatchEvent(new window.CustomEvent('turbo:submit-start', { bubbles: true }));

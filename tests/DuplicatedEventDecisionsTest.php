@@ -45,7 +45,8 @@ final class DuplicatedEventDecisionsTest extends KernelTestCase
     private const string LOUNGE = 'event_duplicate.online.lounge_again';
     private const string COLLECTION = 'event_duplicate.again_collection';
     private const string LEAGUE = 'event_duplicate.again_league';
-    // Not a setting of the event: a ranking over time counts every new round of its organisation until it is left out there
+    // A ranking over time belongs to a series or an organisation, never to one event: the copy is a new event there, and its
+    // rounds count like those of any other new event
     private const string CHOSEN_IN_THE_RANKING = 'chosen in the ranking, round by round';
 
     /** The tables whose rows are copied, their columns decided below (online_round: DuplicatedOnlineRoundTest) */

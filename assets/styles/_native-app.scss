@@ -828,26 +828,28 @@ html.native-app.native-keyboard-up {
 // tabs inside a lifted app bar do. Only for a shell whose bar lifts (`top-bar-lift`): older builds keep their white bar
 // with its hairline, so their strips stay white. iOS needs nothing here: WebKit fills the area under the glass bar
 // with the docked strip's own white.
+$bar-lifted: $fill !default; // the shell's own colour of that bar (palette.xml mspBarLift): nothing may show through
+
 html.native-top-bar-lift {
     // The puzzle page's and the profile's compact bar (compact_bar_controller.js) - shown only while docked
     .compact-bar {
-        background: $fill;
+        background: $bar-lifted;
         box-shadow: none;
     }
 
     // The small header of the other player pages while it stands under the bar (slim_header_controller.js)
     .player-header--slim.is-stuck .player-slim {
-        background: $fill;
+        background: $bar-lifted;
         box-shadow: none;
 
         &::before {
-            box-shadow: 0 0 0 100vmax $line-pale;
+            box-shadow: 0 0 0 100vmax $bar-lifted;
         }
     }
 
     // The events page's toolbar once it sticks under the bar (events_page_controller.js)
     .ev-toolbar.is-stuck {
-        background: $fill;
+        background: $bar-lifted;
         backdrop-filter: none;
     }
 
@@ -855,8 +857,8 @@ html.native-top-bar-lift {
     // (events_page_controller.js `markDockedMonthHeader()`): the same grey, out to the page's edges like the toolbar
     // (it bleeds 1rem over the gutter), the text where it was
     .ev-month-header.is-docked {
-        background: $fill;
-        box-shadow: 0 0 0 1rem $line-pale;
+        background: $bar-lifted;
+        box-shadow: 0 0 0 1rem $bar-lifted;
         clip-path: inset(0 -1rem);
     }
 }

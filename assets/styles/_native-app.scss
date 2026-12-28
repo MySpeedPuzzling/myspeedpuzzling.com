@@ -51,15 +51,15 @@ html.native-app {
 
     // Never darker a second time. A window over a window: the second dim stays away. A question inside a window dims the page
     // with its own (_question.scss), the list behind a window's ⋯ with its shade (_action-list.scss), a window over the player
-    // card with Bootstrap's: the one before goes as that one comes
-    .modal-backdrop ~ .modal-backdrop,
-    body:has(.modal .modal.show > .modal-question) > .modal-backdrop,
-    body:has(.modal .action-list-shade:not([data-closing])) > .modal-backdrop {
+    // card with Bootstrap's: the one before goes as that one comes. The pages kept as before get darker as they did
+    &:not(.dim-as-before) .modal-backdrop ~ .modal-backdrop,
+    &:not(.dim-as-before) body:has(.modal .modal.show > .modal-question) > .modal-backdrop,
+    &:not(.dim-as-before) body:has(.modal .action-list-shade:not([data-closing])) > .modal-backdrop {
         opacity: 0;
     }
 
     // A <dialog> over a window is there at once
-    body:has(dialog.modal[open]) > .modal-backdrop {
+    &:not(.dim-as-before) body:has(dialog.modal[open]) > .modal-backdrop {
         opacity: 0;
         transition: none;
     }
@@ -73,7 +73,7 @@ html.native-app {
         }
     }
 
-    body:has(> .modal-backdrop.show) .players-card-scrim {
+    &:not(.dim-as-before) body:has(> .modal-backdrop.show) .players-card-scrim {
         opacity: 0;
     }
 

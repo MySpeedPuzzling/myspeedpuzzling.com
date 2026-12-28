@@ -105,6 +105,11 @@ final class SideMenuPage: NSObject {
         screen.didMove(toParent: container)
     }
 
+    /// The page stays loaded and visible to itself: what can have changed since (the chosen look's word) it reads again now
+    func tellOpened() {
+        webView?.evaluateJavaScript("document.dispatchEvent(new Event('msp:menu-opened'))")
+    }
+
     func scrollToTop() {
         guard let scrollView = webView?.scrollView else { return }
         scrollView.setContentOffset(CGPoint(x: 0, y: -scrollView.adjustedContentInset.top), animated: false)

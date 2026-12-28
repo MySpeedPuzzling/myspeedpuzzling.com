@@ -122,6 +122,14 @@ const scenarios = {
         await visit('advance', ['a', ...lines(1, 40)], { arrived: true });
         assert.equal(scrollY, 0);
     },
+    async 'the website: the dropdown showed the news first, "Show all" starts at the top too'() {
+        fresh();
+        await visit('advance', lines(1, 40));
+        scrollY = 1000;
+        await away();
+        await visit('advance', ['z', ...lines(1, 40)]);
+        assert.equal(scrollY, 0);
+    },
     async 'left at the very top: Back stays there, with what came in in sight'() {
         fresh();
         await visit('advance', lines(1, 40));
@@ -162,7 +170,9 @@ const scenarios = {
         const { since, lists } = JSON.parse(window.localStorage.getItem('msp-notifications-place'));
         assert.equal(since, 1);
         assert.deepEqual(Object.keys(lists), ['all']);
+        assert.deepEqual(Object.keys(lists.all), ['open', 'at', 'newest']);
         assert.deepEqual(lists.all.open, ['n1']);
+        assert.equal(lists.all.newest, 'n9');
         assert.deepEqual(Object.keys(lists.all.at), ['y', 'lines']);
         assert.equal(lists.all.at.lines.every((id) => /^n\d+$/.test(id)), true);
     },

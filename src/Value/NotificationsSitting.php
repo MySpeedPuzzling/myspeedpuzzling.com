@@ -56,7 +56,7 @@ final readonly class NotificationsSitting
             return null;
         }
 
-        return new self($playerId, $stored['since'], $stored['looked_at'], array_filter($stored['rows'], is_int(...)));
+        return new self($playerId, $stored['since'], $stored['looked_at'], array_filter($stored['rows'], static fn (mixed $rows, mixed $list): bool => is_string($list) && is_int($rows), ARRAY_FILTER_USE_BOTH));
     }
 
     /**

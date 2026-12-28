@@ -122,7 +122,7 @@ counted as seen, and what was open was closed. Looks at the page close together 
 - **The place and the open lines:** `notifications_place_controller.js` keeps the ids of the reader's own notifications and
   one number in localStorage (each tab of the app is its own web view), for this sitting only. Back leads to the same line,
   or to the next one when it is gone. The page opened anew does so only when nothing came in; else it starts at the top, or
-  what is new would be out of sight.
+  what is new would be out of sight. News the website's dropdown showed first counts too: its id is greater than any kept.
 - Another device and a private window have a sitting of their own. The dropdown takes no part in it.
 
 ## The dropdown (`notifications_dropdown_controller.js`)

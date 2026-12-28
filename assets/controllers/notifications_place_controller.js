@@ -36,7 +36,9 @@ export default class extends Controller {
 
         const visit = session.navigator.currentVisit;
         const loading = visit !== undefined && visit !== null && ['initialized', 'started'].includes(visit.state);
-        const put = () => this.put(kept.at, loading && visit.action === 'restore');
+        // The server counts what this page has first; what the website's dropdown showed meanwhile is known by its id
+        const hasNews = this.arrivedValue || (typeof kept.newest === 'string' && this.newest() > kept.newest);
+        const put = () => this.put(kept.at, (loading && visit.action === 'restore') || !hasNews);
 
         if (loading) {
             // Turbo has scrolled by then, and nothing was drawn in between
@@ -63,8 +65,8 @@ export default class extends Controller {
         this.listening.abort();
     }
 
-    put(at, isBack) {
-        const line = isBack || !this.arrivedValue ? this.stillThere(at) : null;
+    put(at, wanted) {
+        const line = wanted ? this.stillThere(at) : null;
 
         if (line !== null) {
             window.scrollBy({ top: line.getBoundingClientRect().top - at.y, behavior: 'instant' });
@@ -94,10 +96,15 @@ export default class extends Controller {
             : { y: Math.round(rows[first].getBoundingClientRect().top), lines: rows.slice(first, first + NEXT_LINES).map((row) => row.dataset.ntf) };
 
         try {
-            window.localStorage.setItem(KEY, JSON.stringify({ since: this.sinceValue, lists: { ...this.kept(), [this.listValue]: { open, at } } }));
+            window.localStorage.setItem(KEY, JSON.stringify({ since: this.sinceValue, lists: { ...this.kept(), [this.listValue]: { open, at, newest: this.newest() } } }));
         } catch {
             // Blocked or full storage: the list starts at its top, folded
         }
+    }
+
+    /** The ids are UUIDs v7: a later notification has a greater one */
+    newest() {
+        return [...this.element.querySelectorAll('[data-ntf]')].reduce((newest, { dataset }) => (dataset.ntf > newest ? dataset.ntf : newest), '');
     }
 
     /** By list ("all", "you"); nothing of another sitting */

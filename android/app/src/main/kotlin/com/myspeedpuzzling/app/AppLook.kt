@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
@@ -142,6 +143,9 @@ class AppLook(private val activity: MainActivity) {
         if (setting == this.setting) return
         this.setting = setting
         store.edit().putString(KEY, setting?.word).apply()
+        // The page keeps the choice in a cookie, and Android writes cookies to the disk only now and then: an app closed right
+        // after choosing would start with the old one
+        Thread { CookieManager.getInstance().flush() }.start()
         tellTheNextLaunch()
     }
 

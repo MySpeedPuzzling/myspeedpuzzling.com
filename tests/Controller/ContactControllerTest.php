@@ -384,7 +384,10 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('a time you sent yourself is shown there as “Hidden Puzzler”', $text);
         self::assertStringContainsString('If you take part as a guest, nothing is added to a profile', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
-        self::assertSame(['msp_2fa_…', 'msp_venue', 'msp_venue_wait', 'msp_unofficial', 'msp_live_player', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        self::assertSame(['msp_2fa_…', 'msp_venue', 'msp_venue_wait', 'msp_unofficial', 'msp_live_player', 'msp_share_format', 'msp_compare_aside', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        // What pages keep in the browser is not all "never sent": offline taps and results go by themselves later
+        self::assertStringContainsString('We receive only what you send or use again', $text);
+        self::assertStringContainsString('Stopwatch taps and results entered without a connection are sent to us once the connection is back.', $text);
         // Jan, 2026-12-17: the finish photo follows the player's "Show to others"
         self::assertStringContainsString('if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there', $text);
         self::assertStringContainsString('The photo an online competition adds to your result follows the same rule (section 22)', $text);

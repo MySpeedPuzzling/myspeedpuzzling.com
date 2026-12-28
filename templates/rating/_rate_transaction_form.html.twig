@@ -48,7 +48,9 @@
 
     <div class="field">
         {{ include('form/_label.html.twig', {words: 'rating.review_label'|trans, for: 'review_text', mark: 'optional'}, with_context: false) }}
-        <textarea name="review_text" id="review_text" class="form-control" rows="3" maxlength="500" aria-describedby="review_text_help" placeholder="{{ 'rating.review_placeholder'|trans }}">{{ review_text|default('') }}</textarea>
+        {# Kept on the device until it is sent (assets/kept_words.js); the stars are not: picked again, on purpose #}
+        <textarea name="review_text" id="review_text" class="form-control" rows="3" maxlength="500" aria-describedby="review_text_help" placeholder="{{ 'rating.review_placeholder'|trans }}"
+                  data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="rating-{{ sold_swapped_item.id }}">{{ review_text|default('') }}</textarea>
         {{ include('form/_help.html.twig', {words: 'rating.review_help'|trans, id: 'review_text_help'}, with_context: false) }}
     </div>
 

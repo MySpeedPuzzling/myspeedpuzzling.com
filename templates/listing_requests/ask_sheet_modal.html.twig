@@ -116,7 +116,9 @@
                         {{ include('form/_label.html.twig', {words: 'listing_request.sheet.note_label'|trans({'%name%': seller.sellerDisplayName}), for: 'listing-note-' ~ seller_id, mark: 'optional'}, with_context: false) }}
                         <textarea class="form-control" id="listing-note-{{ seller_id }}" name="notes[{{ seller_id }}]" rows="2"
                                   maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\ListingRequest::NOTE_MAX_LENGTH') }}"
-                                  placeholder="{{ 'listing_request.sheet.note_placeholder'|trans }}"></textarea>
+                                  placeholder="{{ 'listing_request.sheet.note_placeholder'|trans }}"
+                                  {# Kept on the device until it is sent (assets/kept_words.js), per seller #}
+                                  data-controller="kept-words" data-kept-words-player-value="{{ logged_user.profile.playerId }}" data-kept-words-place-value="listing-note-{{ seller_id }}"></textarea>
                     </div>
                 {% endfor %}
 

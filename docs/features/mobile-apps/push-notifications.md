@@ -139,7 +139,7 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
 
 - the **"Get notified on this phone" offer** (`push/_card.html.twig`, mode `card`) on the notifications page only, and
   only while the phone is not registered (`push_device_registered()` - a registered phone gets no element at all). It
-  stays `hidden` until the shell answers `status` (no flash; `turbo:before-cache` hides it again, so a copy kept for Back never shows it before the fresh answer) and shows **only while the permission is `undetermined`
+  stays `hidden` until the shell answers `status` (no flash) and shows **only while the permission is `undetermined`
   and "Not now" was never tapped on this installation** (localStorage `msp-push-offer-dismissed`, `offerAllowed()` in
   `assets/push_soft_ask.js`; Not now also stamps the soft ask's 30-day snooze). Granted, denied or dismissed = nothing
   on the page (Android tester 2026-12-12: the old card was a permanent status banner in every state, could not be
@@ -147,6 +147,9 @@ Stimulus `native-push` (`assets/controllers/native_push_controller.js`, lazy), i
   Why localStorage, not the server: the choice belongs to the phone (another phone of the same player may want the
   offer), it needs no endpoint, the soft ask works the same way, and the element is hidden until the shell answers, so
   reading it costs no blip. Nothing is asked at first launch.
+  Coming back within a sitting it stands there from the first picture on, as the page was left (2026-12-28,
+  `notifications_place_controller.js`; the copy for Back keeps it too): coming with the answer, it pushed the list by its
+  182 px, on a slow line seconds later. An answer that comes when the reader is further down changes nothing before the next visit.
 - the **state row on Notification settings** (mode `settings`): "Phone notifications" with Allowed / Turn on (the
   system prompt) / Open phone settings (the `push` component's existing `settings` message - the app's page in the system settings), the
   denied line "Phone notifications are off. You'll still see everything in the bell, with the count on it.", the

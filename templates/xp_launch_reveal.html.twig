@@ -34,14 +34,17 @@
             <section class="xpl-intro" data-xp-launch-reveal-target="intro" {{ autostart ? 'hidden' }}>
                 {# Back to ?return= or the own profile (design-spec §3) #}
                 {{ include('_page_crumbs.html.twig', crumbs) }}
-                <img
-                    src="{{ asset('img/xp/xp-hero-1200.webp') }}"
-                    alt=""
-                    width="1200"
-                    height="675"
-                    class="xpl-hero rounded-3 mb-3"
-                    fetchpriority="high"
-                >
+                <picture>
+                    {{ include('_dark_drawing.html.twig', {drawing: 'img/xp/xp-hero-1200'}, with_context = false) }}
+                    <img
+                        src="{{ asset('img/xp/xp-hero-1200.webp') }}"
+                        alt=""
+                        width="1200"
+                        height="675"
+                        class="xpl-hero rounded-3 mb-3"
+                        fetchpriority="high"
+                    >
+                </picture>
 
                 {% if level_revealed %}
                     {# The level was the modal's moment - this is the achievements' chapter #}

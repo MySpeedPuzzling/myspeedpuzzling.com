@@ -131,6 +131,43 @@ type('What I typed');
 await open(composer('ada', 'What the server sent back'));
 facts.serverWins = words();
 
+// Two fields of one form (a feature request, an artist's page) and a form about something else on the same page
+const several = (reported, player = 'ada') => `<form id="request" method="post" action="/en/feature-requests/new">
+    <input name="title" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="new-request-title">
+    <textarea name="description" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="new-request-description"></textarea></form>
+    <form method="post" action="/en/report"><textarea name="details" data-controller="kept-words" data-kept-words-player-value="${player}" data-kept-words-place-value="report-${reported}"></textarea></form>`;
+const typeInto = (name, text) => {
+    $(`[name=${name}]`).value = text;
+    $(`[name=${name}]`).dispatchEvent(new window.Event('input', { bubbles: true }));
+};
+const all = () => ['title', 'description', 'details'].map((name) => $(`[name=${name}]`).value);
+await fresh(several('player-p1'));
+typeInto('title', 'Dark puzzles');
+await open(several('player-p1'));
+facts.onlyTheTitle = all();
+typeInto('description', 'I sort at night');
+typeInto('details', 'Rude words');
+await open(several('result-r1'));
+facts.anotherThing = all();
+send(true);
+await open(several('player-p1'));
+facts.oneFormSent = all();
+// A report holds words about somebody else: nothing of it for another account, nothing left once that account was here
+await open(several('player-p1', 'ben'));
+facts.reportAnotherAccount = { fields: all(), left: stored.size };
+await open(several('player-p1'));
+facts.reportBackToTheFirst = all();
+typeInto('details', 'Rude words');
+cookie = 'msp_signed_out=1800000000';
+await open('<p>signed out</p>');
+facts.reportSignedOutWeb = stored.size;
+await open(several('player-p1'));
+facts.reportSignedInAgain = all();
+await fresh(several('player-p1'), { viewer: 'ada:member' });
+typeInto('details', 'Rude words');
+await open('<p>signed out</p>', { viewer: '' });
+facts.reportSignedOutApp = stored.size;
+
 await fresh();
 type('Not for others');
 await open(composer('ben', ''));

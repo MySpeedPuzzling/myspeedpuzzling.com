@@ -23,6 +23,14 @@ const NOTICES = 'main > [data-flash]';
 const FLOATING = '#toast-container > *';
 const viewerOf = (page) => page.querySelector(`meta[${VIEWER}]`)?.getAttribute(VIEWER) ?? null;
 
+// Going back asks for a list as it was left, with its search and filters (iOS always, Android through native_back_address.js);
+// the form leads to it without them. The same path is the same page then
+const samePage = (location, address, back) => {
+    const asked = cacheKeyOf(location);
+
+    return asked === address || (back && asked.replace(/\?.*$/, '') === address.replace(/\?.*$/, ''));
+};
+
 export function installNativeHandedMessage(Turbo, win = window) {
     const doc = win.document;
     const navigator = Turbo && Turbo.navigator;
@@ -50,7 +58,7 @@ export function installNativeHandedMessage(Turbo, win = window) {
     const startVisit = navigator.startVisit;
     navigator.startVisit = function (...args) {
         const [location, , options] = args;
-        const led = answer !== null && cacheKeyOf(location) === answer.address && Date.now() < answer.until ? answer : null;
+        const led = answer !== null && samePage(location, answer.address, options?.action === 'restore') && Date.now() < answer.until ? answer : null;
         handedOver = led !== null && !options?.response ? led.html : null;
         answer = led !== null && options?.response ? led : null;
 

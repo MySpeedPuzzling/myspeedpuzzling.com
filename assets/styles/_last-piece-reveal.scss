@@ -61,8 +61,10 @@ $lpr-navy: $stays-dark; // the pieces lie on a badge that is light in every look
   font-weight: $font-weight-medium;
 }
 
+$lpr-hint: #d63c42 !default;             // the coral ink for text on white (like the shelf's "tap to reveal")
+
 .lpr-result-hint {
-  color: #d63c42;                       // the coral ink for text on white (like the shelf's "tap to reveal")
+  color: $lpr-hint;
 }
 
 
@@ -101,7 +103,7 @@ $lpr-navy: $stays-dark; // the pieces lie on a badge that is light in every look
   position: absolute;
   inset: -.6667%;
   display: block;
-  background: url('../img/last-piece-reveal-tray.svg') center / 100% 100% no-repeat;
+  background: url('../img/#{$reveal-tray}') center / 100% 100% no-repeat;
 }
 
 // The level medallion of the XP launch reveal (inline SVG, shown when its last piece is in)

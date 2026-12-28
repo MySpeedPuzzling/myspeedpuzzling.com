@@ -3,18 +3,20 @@
  * Is app.css with the dark look over it the same as the whole site compiled dark? (docs/design-system/dark.md "The proof")
  * For every property of the whole sheet, not only for what some page shows: its lines have to come out in the same order from
  * the last file that has them. Then the same line wins on every element.
+ * And can the words still be read in it, in every state (dark-words.js)?
  *
  *   node assets/build/check-dark.js <folder>
  */
 const path = require('path');
 const postcss = require('postcss');
 const { compile } = require('./compile-sheet.js');
+const { wordsLostInTheDark, KNOWN } = require('./dark-words.js');
 const { familyOf, rulesOf, place } = require('./only-what-turns.js');
 
-async function sheet(file, whole = false) {
+async function sheet(css, file, whole = false) {
     const plugins = require('./postcss-plugins.js')({ file, whole });
 
-    return (await postcss(plugins).process(compile(file), { from: undefined })).root;
+    return (await postcss(plugins).process(css, { from: undefined })).root;
 }
 
 /** Family of properties => its lines in their order, with the rule each stands in. */
@@ -38,10 +40,13 @@ function linesByFamily(root) {
 
 async function main() {
     const styles = path.join(path.resolve(process.argv[2] ?? '.'), 'assets/styles');
+    const lightFile = path.join(styles, 'app.scss');
+    const darkFile = path.join(styles, 'dark.scss');
+    const [lightCss, darkCss] = [compile(lightFile), compile(darkFile)];
     const [light, whole, dark] = (await Promise.all([
-        sheet(path.join(styles, 'app.scss')),
-        sheet(path.join(styles, 'dark.scss'), true),
-        sheet(path.join(styles, 'dark.scss')),
+        sheet(lightCss, lightFile),
+        sheet(darkCss, darkFile, true),
+        sheet(darkCss, darkFile),
     ])).map(linesByFamily);
     const wrong = [];
 
@@ -58,6 +63,19 @@ async function main() {
 
     if (wrong.length > 0) {
         console.log(wrong.slice(0, 20).join('\n'));
+        process.exitCode = 1;
+    }
+
+    const { checked, lost, gone } = wordsLostInTheDark(lightCss, darkCss);
+
+    console.log(`${checked} grounds with words on them, ${lost.length} hard to read only in the dark (${Object.keys(KNOWN).length} known ones stay).`);
+
+    if (lost.length > 0 || gone.length > 0) {
+        console.log([
+            ...lost,
+            ...(lost.length > 0 ? ['Take a colour by its job for the word or the ground (docs/design-system/colours-by-job.md).'] : []),
+            ...gone.map((key) => `${key} is found no longer: take it off the list KNOWN in assets/build/dark-words.js.`),
+        ].join('\n'));
         process.exitCode = 1;
     }
 }

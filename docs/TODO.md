@@ -1519,7 +1519,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
-- [ ] R4-2: typing right after choosing a brand lands in Brand while the puzzles load (slow connection) - needs a careful focus change in the shared add-form controller
+- [x] R4-2: typing right after choosing a brand landed in Brand while the puzzles load (decisions/controls-and-forms.md "The cursor after a brand")
 - [ ] R4-8: the search keyboard on open (iOS needs a tap) - native search field, new binary
 - [x] R4-10: one line of "why" before the first camera prompt of the barcode reader (polish.md "Left over from R4")
 - [ ] R4-10 on a device: the "why" line under the real camera prompt (Android system dialog, iOS) - walked only in a browser
@@ -3698,6 +3698,7 @@ Design + survey: [`features/brand-duplicates.md`](features/brand-duplicates.md).
 - [x] Hardening: every brand picker lists unapproved brands too (2026-10-03)
 - [ ] Hardening: approval queue suggests unapproved twins and refuses "approve" for a same-key approved brand
 - [x] Hardening: brand picker's client-side match compares the plain name (exact, else a single prefix match), not `includes()` on the option HTML (2026-10-03)
+- [x] Brand pickers find a brand typed with other punctuation, and do not add it again (2026-12-28)
 - [ ] Hardening: no brand may sit unapproved without anyone being asked (queue shows brands without a pending puzzle)
 - [x] Internal API: delete an empty brand (`POST /internal-api/manufacturers/{id}/delete`, 2026-10-03)
 

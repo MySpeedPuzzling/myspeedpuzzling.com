@@ -4,9 +4,9 @@
 // its lists. Colours: you = coral, the reference (your usual, all solvers) = indigo, faster = green, slower = orange.
 //
 
-$ins-you: #e8484b;
+$ins-you: $chart-you;
 $ins-ref: $accent;
-$ins-ref-soft: #eceefb;
+$ins-ref-soft: #eceefb !default;
 $ins-faster: #13a07a;
 $ins-slower: #d4602a;
 $ins-neutral: $gray-500;
@@ -275,7 +275,7 @@ html:has(.ins-asks) {
     }
 
     &--you-soft {
-        background: rgba($ins-you, .45);
+        background: $chart-you-soft;
     }
 
     &--ref {

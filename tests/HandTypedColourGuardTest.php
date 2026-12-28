@@ -28,6 +28,7 @@ final class HandTypedColourGuardTest extends TestCase
     private const array STAYS_TYPED = [
         self::SHARED => 'the place of the shared colours',
         'assets/styles/dark.scss' => 'their values in the dark',
+        'assets/styles/_chart-colours.scss' => 'the place of the charts\' colours',
         // Other companies' colours
         'assets/styles/components/_social-signin.scss' => 'other companies\' colours',
         'templates/_social_provider_logo.html.twig' => 'other companies\' logos',
@@ -89,7 +90,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_app-page.scss' => 1,
         'assets/styles/_auth.scss' => 8, // its own: other companies' buttons
         'assets/styles/_collection-types.scss' => 3,
-        'assets/styles/_comparison-charts.scss' => 6,
+        'assets/styles/_comparison-charts.scss' => 1,
         'assets/styles/_duplicate-results.scss' => 4, // its own: the bars of its comparison
         'assets/styles/_estimates.scss' => 7,
         'assets/styles/_event-parts.scss' => 4,
@@ -98,7 +99,7 @@ final class HandTypedColourGuardTest extends TestCase
         'assets/styles/_gift-voucher.scss' => 6, // its own: a drawn card
         'assets/styles/_guides.scss' => 4, // its own: coral that runs into other colours
         'assets/styles/_homepage.scss' => 3,
-        'assets/styles/_insights.scss' => 4, // its own: tell the lines of a chart apart
+        'assets/styles/_insights.scss' => 3, // its own: tell the lines of a chart apart
         'assets/styles/_leaderboard-window.scss' => 3,
         'assets/styles/_leaderboard.scss' => 23,
         'assets/styles/_league-puzzle-plan.scss' => 25,

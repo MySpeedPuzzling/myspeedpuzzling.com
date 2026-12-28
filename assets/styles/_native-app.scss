@@ -173,7 +173,7 @@ html.native-app {
     // back to one at the larger sizes; the language row wraps the same way. Android and long words: `.is-large-text`. SCSS
     // variables, not `--bs-*` (the theme's custom properties are `--cz-*`).
     $native-menu-gap: .375rem;
-    $native-menu-press: mix($gray-900, $gray-100, 8%);
+    $native-menu-press: mix($veil, $fill-old, 8%);
     $native-menu-coral-text: word-shade($primary, 30%);
 
     .native-menu {
@@ -425,7 +425,7 @@ html.native-app {
         padding: .375rem .75rem;
         border: 1px solid $border-color;
         border-radius: 50rem;
-        background: $card;
+        background: $button;
         color: $ink-old;
         font-size: .8125rem;
         line-height: 1.25;
@@ -468,7 +468,7 @@ html.native-app {
         padding: .5rem 0 .375rem;
         border: 1px solid $border-color;
         border-radius: .625rem;
-        background: $card;
+        background: $button;
         color: $ink-old;
         font-weight: $font-weight-medium;
         letter-spacing: .02em;
@@ -528,7 +528,7 @@ html.native-app {
         // The danger outline of `btn-outline-danger` (Jan's F15), the label a shade darker for contrast on white
         border: 1px solid $danger;
         border-radius: .75rem;
-        background: $card;
+        background: $button;
         color: word-shade($danger, 20%);
         font-size: .9375rem;
         font-weight: $font-weight-medium;

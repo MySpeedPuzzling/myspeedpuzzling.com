@@ -11,6 +11,7 @@
     --ss-hover: #{$fill};
     --ss-accent: #{$primary};
     --ss-accent-soft: #{$primary-tint};
+    --ss-ground: #{$page}; // of the bars that stay while the results scroll
     color: var(--ss-text);
     font-size: 1rem;
 }
@@ -20,7 +21,7 @@
     align-items: center;
     gap: .5rem;
     padding: .625rem 1rem;
-    background: $card;
+    background: var(--ss-ground);
 }
 
 .ss-field {
@@ -153,7 +154,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: $card;
+    background: var(--ss-ground);
     border-bottom: 1px solid var(--ss-line);
 
     &[hidden] {
@@ -185,7 +186,7 @@
     padding: 0 .875rem;
     border: 1px solid var(--ss-line);
     border-radius: 999px;
-    background: $card;
+    background: $button;
     color: var(--ss-ink);
     font-size: .9375rem;
     font-weight: 500;
@@ -623,6 +624,10 @@ body.ss-native-page main#main-content {
 
 // --- The web overlay ---
 
+.ss-overlay .ss {
+    --ss-ground: #{$raised};
+}
+
 .ss-overlay {
     position: fixed;
     inset: 0;
@@ -637,7 +642,7 @@ body.ss-native-page main#main-content {
 .ss-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba($gray-900, .28);
+    background: rgba($dim, .28);
     backdrop-filter: blur(3px);
     opacity: 0;
     transition: opacity .18s;

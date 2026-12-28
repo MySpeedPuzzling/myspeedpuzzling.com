@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" class="native-app" style="--header-height:0px">
+    <head>
+        <meta charset="UTF-8">
+                        <title>Features</title>
+
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+                                                                                                                                        
+        <meta name="description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="turbo-cache-control" content="no-cache">
+                                <meta name="msp-native-auth" content="in" data-msp-viewer="018d0000-0000-0000-0000-000000000005:member">
+                        <meta name="msp-language" content="en">
+                <meta name="turbo-prefetch" content="false">
+
+                <meta name="robots" content="noindex, nofollow">
+                <script>
+        (function () {
+            var MAX_HEALS = 2;
+            var MAX_REPORTS = 3;
+
+            function read(key) {
+                try { return window.sessionStorage.getItem(key); } catch (e) { return undefined; }
+            }
+
+            function write(key, value) {
+                try { window.sessionStorage.setItem(key, value); return true; } catch (e) { return false; }
+            }
+
+                        var storedHeals = read('msp-asset-heal');
+            var heals = storedHeals === undefined ? null : (parseInt(storedHeals || '0', 10) || 0);
+            var reportedBefore = read('msp-asset-reported') === '1';
+            var reloadedByUs = false;
+            try { reloadedByUs = !!(window.history.state && window.history.state.mspAssetHeal); } catch (e) {}
+
+            var mayHeal = heals !== null && heals < MAX_HEALS && !!window.caches && !!window.fetch
+                && !(reloadedByUs && heals === 0);
+
+            var failures = [];
+            var seen = {};
+            var sent = 0;
+            var healing = false;
+
+            function verdicts() {
+                try { return JSON.parse(read('msp-asset-refetch') || '{}') || {}; } catch (e) { return {}; }
+            }
+
+            function send(failure, isHealing, verdict) {
+                if (failure.sent || sent >= MAX_REPORTS || !navigator.sendBeacon) return;
+                failure.sent = true;
+                sent++;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                try {
+                    navigator.sendBeacon('/-/asset-load-failure', JSON.stringify({
+                        v: 2,
+                        url: failure.url,
+                        page: window.location.pathname,
+                        controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+                        retry: heals !== null && heals > 0,
+                        healing: isHealing,
+                        refetch: verdict || '',
+                        rendered: meta ? parseInt(meta.getAttribute('content'), 10) || 0 : 0,
+                        webdriver: navigator.webdriver === true
+                    }));
+                } catch (e) {}
+            }
+
+                        function refetch(failure) {
+                return Promise.race([download(failure), new Promise(function (resolve) {
+                    window.setTimeout(function () { resolve('timeout'); }, 10000);
+                })]);
+            }
+
+            function download(failure) {
+                return window.fetch(failure.url, { cache: 'reload', credentials: 'same-origin' }).then(function (response) {
+                    var subtle = window.crypto && window.crypto.subtle;
+                    if (!response.ok) return 'http-' + response.status;
+                    if (!subtle || !window.btoa || !window.Uint8Array || failure.integrity.indexOf('sha384-') !== 0) return 'fetched';
+
+                    return response.arrayBuffer().then(function (body) {
+                        return subtle.digest('SHA-384', body);
+                    }).then(function (digest) {
+                        var bytes = new Uint8Array(digest);
+                        var binary = '';
+                        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                        return failure.integrity.split(/\s+/).indexOf('sha384-' + window.btoa(binary)) === -1 ? 'corrupt' : 'intact';
+                    });
+                }, function () {
+                    return 'unreachable';
+                }).then(null, function () {
+                    return 'fetched';
+                });
+            }
+
+            function reload() {
+                                try {
+                    var state = window.history.state;
+                    var marked = {};
+                    if (state && typeof state === 'object') {
+                        for (var key in state) {
+                            if (Object.prototype.hasOwnProperty.call(state, key)) marked[key] = state[key];
+                        }
+                    }
+                    marked.mspAssetHeal = heals + 1;
+                    window.history.replaceState(marked, '');
+                } catch (e) {
+                    return;
+                }
+                window.location.reload();
+            }
+
+                        function heal() {
+                if (healing) return;
+                healing = true;
+
+                if (!write('msp-asset-heal', String(heals + 1))) {
+                    mayHeal = false;
+                    for (var i = 0; i < failures.length; i++) send(failures[i], false, '');
+                    return;
+                }
+
+                window.caches.keys().then(function (cacheNames) {
+                    return Promise.all(cacheNames.map(function (cacheName) {
+                        return window.caches.open(cacheName).then(function (cache) {
+                            return cache.keys().then(function (requests) {
+                                return Promise.all(requests.filter(function (cachedRequest) {
+                                    return cachedRequest.url.indexOf('/build/') !== -1;
+                                }).map(function (cachedRequest) {
+                                    return cache.delete(cachedRequest);
+                                }));
+                            });
+                        });
+                    }));
+                }).then(null, function () {}).then(function () {
+                    var batch = failures.slice(0, MAX_REPORTS);
+
+                    return Promise.all(batch.map(refetch)).then(function (results) {
+                        var stored = verdicts();
+                        for (var i = 0; i < batch.length; i++) {
+                            stored[batch[i].url] = results[i];
+                            send(batch[i], true, results[i]);
+                        }
+                        write('msp-asset-refetch', JSON.stringify(stored));
+                    });
+                }).then(null, function () {}).then(function () {
+                    for (var i = 0; i < failures.length; i++) send(failures[i], true, '');
+                    reload();
+                });
+            }
+
+            function fail(assetUrl, integrity) {
+                if (!assetUrl || assetUrl.indexOf('/build/') === -1 || seen[assetUrl]) return;
+                seen[assetUrl] = true;
+
+                var failure = { url: assetUrl, integrity: integrity || '', sent: false };
+                failures.push(failure);
+
+                if (mayHeal) {
+                    heal();
+                } else if (!reportedBefore) {
+                                        send(failure, false, verdicts()[assetUrl]);
+                    write('msp-asset-reported', '1');
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var element = event.target;
+                if (!element || !element.tagName) return;
+                if (element.tagName !== 'SCRIPT' && element.tagName !== 'LINK') return;
+                fail(element.src || element.href || '', element.getAttribute('integrity'));
+            }, true);
+
+                        window.addEventListener('load', function () {
+                var links = document.querySelectorAll('link[rel="stylesheet"]');
+
+                for (var i = 0; i < links.length; i++) {
+                    var href = links[i].href || '';
+                    if (href.indexOf('/build/') === -1) continue;
+
+                    var sheet;
+                    try { sheet = links[i].sheet; } catch (e) { continue; }
+                    if (sheet === null || sheet === undefined) { fail(href, links[i].getAttribute('integrity')); continue; }
+
+                                        try { if (sheet.cssRules.length === 0) fail(href, links[i].getAttribute('integrity')); } catch (e) {}
+                }
+            });
+        })();
+        </script>
+
+                <meta name="msp-rendered-at" content="1798418813">        <script>
+        (function () {
+            var STALE_AFTER_SECONDS = 300;
+
+            try {
+                if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+                if (!window.fetch || !window.performance || !performance.getEntriesByType) return;
+
+                var meta = document.querySelector('meta[name="msp-rendered-at"]');
+                var renderedAt = meta ? parseInt(meta.getAttribute('content'), 10) : 0;
+                if (!renderedAt) return;
+
+                var navigation = performance.getEntriesByType('navigation')[0];
+                if (!navigation || (navigation.type !== 'navigate' && navigation.type !== 'reload')) return;
+
+                if (Date.now() / 1000 - renderedAt < STALE_AFTER_SECONDS) return;
+
+                fetch('/service-worker.js', { method: 'HEAD', cache: 'no-store' }).then(function (response) {
+                    var serverNow = Date.parse(response.headers.get('Date') || '') / 1000;
+                    var age = Math.round(serverNow - renderedAt);
+                    if (!(age >= STALE_AFTER_SECONDS)) return;
+
+                    var healed;
+                    try { healed = window.sessionStorage.getItem('msp-stale-heal') === '1'; }
+                    catch (e) { return; }
+
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon('/-/stale-document', JSON.stringify({
+                            page: window.location.pathname,
+                            age: age,
+                            type: navigation.type,
+                            delivery: navigation.deliveryType || '',
+                            transferSize: navigation.transferSize,
+                            throughWorker: navigation.workerStart > 0,
+                            discarded: document.wasDiscarded === true,
+                            retry: healed
+                        }));
+                    }
+
+                    if (healed || !window.caches) return;
+                    try { window.sessionStorage.setItem('msp-stale-heal', '1'); } catch (e) { return; }
+
+                    // Drop this URL from every cache first, or a worker that
+                    // answers from one would hand the same copy straight back.
+                    window.caches.keys().then(function (cacheNames) {
+                        return Promise.all(cacheNames.map(function (cacheName) {
+                            return window.caches.open(cacheName).then(function (cache) {
+                                return cache.delete(window.location.href);
+                            });
+                        }));
+                    }).then(function () {
+                        window.location.reload();
+                    }, function () {
+                        window.location.reload();
+                    });
+                }, function () {});
+            } catch (e) {}
+        })();
+        </script>
+
+        <meta property="og:title" content="Features – MySpeedPuzzling">
+        <meta property="og:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="http://localhost/img/speedpuzzling-logo.png">
+        <meta property="og:url" content="http://localhost/en/settings/features">
+                <meta property="og:site_name" content="MySpeedPuzzling">
+        <meta property="og:locale" content="en_US">
+                                    <meta property="og:locale:alternate" content="cs_CZ">
+                                                                    <meta property="og:locale:alternate" content="es_ES">
+                                                <meta property="og:locale:alternate" content="ja_JP">
+                                                <meta property="og:locale:alternate" content="fr_FR">
+                                                <meta property="og:locale:alternate" content="de_DE">
+                            <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Features – MySpeedPuzzling">
+        <meta name="twitter:description" content="Join the world&#039;s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.">
+        <meta name="twitter:image" content="http://localhost/img/speedpuzzling-logo.png">
+
+                <link rel="preconnect" href="http://localhost:19100" crossorigin>
+        <link rel="dns-prefetch" href="http://localhost:19100">
+
+                        <link rel="preload" href="/fonts/rubik/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/rubik/rubik-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+        <link rel="manifest" href="/site.webmanifest?v=2">
+        <link rel="mask-icon" href="/safari-pinned-tab.svg?v=2" color="#2d89ef">
+        <link rel="shortcut icon" href="/favicon.ico?v=2">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="msapplication-TileColor" content="#2d89ef">
+        <meta name="theme-color" content="#fe696a">
+
+        <link type="text/plain" rel="author" href="/humans.txt">
+
+                                    <link rel="canonical" href="http://localhost/en/settings/features">
+                    
+                        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url(/fonts/rubik/rubik-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url(/build/fonts/cartzilla-icons.74540593.woff) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url(/build/fonts/bootstrap-icons.b7bcc075.woff2) format("woff2"),url(/build/fonts/bootstrap-icons.39795c0b.woff) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#c7393b;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header.sticky-top{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(246,249,252,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{box-shadow:0 0 0 2px #fff;position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#c8383c;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label-dot{top:1.85rem;right:.2rem;width:.6875rem;height:.6875rem}.navbar-tool-label[hidden]{display:none}.navbar-tool-label.bg-secondary{background:#e3e9ef!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style>
+        <link rel="stylesheet" href="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.css" data-turbo-track="reload"><link rel="stylesheet" href="/build/app.css" data-turbo-track="reload">
+                
+                                            <link rel="alternate" hreflang="cs" href="http://localhost/nastaveni/funkce">
+                <link rel="alternate" hreflang="en" href="http://localhost/en/settings/features">
+                <link rel="alternate" hreflang="es" href="http://localhost/es/ajustes/funciones">
+                <link rel="alternate" hreflang="ja" href="http://localhost/ja/%E8%A8%AD%E5%AE%9A/%E6%A9%9F%E8%83%BD">
+                <link rel="alternate" hreflang="fr" href="http://localhost/fr/parametres/fonctionnalites">
+                <link rel="alternate" hreflang="de" href="http://localhost/de/einstellungen/funktionen">
+                                    <link rel="alternate" hreflang="x-default" href="http://localhost/en/settings/features">
+                                    
+        <script src="/build/runtime.js" defer data-turbo-track="reload"></script><script src="/build/vendors-node_modules_hotwired_turbo_dist_turbo_es2017-esm_js-node_modules_symfony_stimulus-br-60558f.js" defer data-turbo-track="reload"></script><script src="/build/app.js" defer data-turbo-track="reload"></script>
+
+        <!-- JSON-LD Structured Data -->
+                <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "@id": "https://myspeedpuzzling.com/#organization",
+                    "name": "MySpeedPuzzling",
+                    "url": "http:\/\/localhost\/",
+                    "logo": "http:\/\/localhost\/img\/speedpuzzling-logo.png",
+                    "description": "Join the world\u0027s largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you.",
+                    "sameAs": [
+                        "https://www.instagram.com/myspeedpuzzling/",
+                        "https://github.com/MySpeedPuzzling/myspeedpuzzling.com"
+                    ],
+                    "contactPoint": {
+                        "@type": "ContactPoint",
+                        "email": "support@myspeedpuzzling.com",
+                        "contactType": "customer service"
+                    },
+                    "founder": [
+                        {
+                            "@type": "Person",
+                            "name": "Simona Mikešová"
+                        },
+                        {
+                            "@type": "Person",
+                            "name": "Jan Mikeš",
+                            "url": "https://janmikes.cz"
+                        }
+                    ]
+                },
+                {
+                    "@type": "WebSite",
+                    "@id": "https://myspeedpuzzling.com/#website",
+                    "url": "http:\/\/localhost\/",
+                    "name": "MySpeedPuzzling",
+                    "alternateName": ["My Speed Puzzling", "Speed Puzzling"],
+                    "publisher": {"@id": "https://myspeedpuzzling.com/#organization"},
+                    "inLanguage": "en"
+                }
+            ]
+        }
+        </script>
+            </head>
+                        <body class="lang-en ns-body ns-body-ios"
+          data-controller="pwa-lifecycle players-card gallery file-drop-area datepicker toast"
+           data-datepicker-clear="Clear">
+        <a href="#main-content" class="visually-hidden-focusable">Skip to content</a>
+                                                
+        <main id="main-content">
+            
+                                                                                                                                                                                                                                                <div id="msp-account-notices">            </div>                        
+                            <section class="container px-3 pt-2 pt-md-3 pt-lg-4 mb-4">
+                        <div class="settings">
+                <div class="settings-main">
+            <p class="web-back settings-back"><a class="text-decoration-none" href="/en/settings"><i class="bi bi-chevron-left" aria-hidden="true"></i>Settings</a></p>
+            <div class="ns ns-ios" data-testid="settings-features"
+                 data-controller="settings-page">
+                <h1 class="page-title ns-title">Features</h1>
+                    <p class="ns-lead">Keep what you enjoy, switch off the rest. Nothing is deleted, and you can turn it back on any time.</p>
+
+    <form name="feature_switches_form" method="post" action="/en/settings/features" class="ns-form" autocomplete="off" data-controller="settings-autosave" data-testid="settings-features-form">
+        <section class="ns-section" aria-labelledby="features-profile">
+            <h2 class="ns-section-title" id="features-profile">On your profile</h2>
+            <p class="ns-section-lead">Off hides it from everyone, you too.</p>
+            <div class="ns-group">
+                
+                                <div class="ns-row ns-row-switch" id="feature-streak">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_streak">Streak</label>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_streak">On your statistics page</label>                                </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_streak" name="feature_switches_form[streak]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-ranking">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_ranking">Rating and skill</label>
+                                    <button type="button" class="ns-info" aria-label="More about Rating and skill" aria-expanded="false" aria-controls="feature_switches_form_ranking-more" data-action="settings-page#toggleMore"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i></button>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_ranking">Your tier and your place on the MSP Rating ladder</label>                        <p class="ns-row-more" id="feature_switches_form_ranking-more" hidden>Switched off, your skill tier and rating are hidden and you leave the MSP Rating ladder. Your times still help to work out puzzle difficulty and other players&#039; rankings.</p>        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_ranking" name="feature_switches_form[ranking]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-experience-system">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_experienceSystem">XP and levels</label>
+                                    <button type="button" class="ns-info" aria-label="More about XP and levels" aria-expanded="false" aria-controls="feature_switches_form_experienceSystem-more" data-action="settings-page#toggleMore"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i></button>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_experienceSystem">Your level, and the XP leaderboard</label>                        <p class="ns-row-more" id="feature_switches_form_experienceSystem-more" hidden>Switched off, your level and XP disappear from your pages and e-mails, and you leave the XP and Achievement Points leaderboards. They keep counting quietly. Achievements have their own switch.</p>        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_experienceSystem" name="feature_switches_form[experienceSystem]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-achievements">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_achievements">Achievements</label>
+                                    <button type="button" class="ns-info" aria-label="More about Achievements" aria-expanded="false" aria-controls="feature_switches_form_achievements-more" data-action="settings-page#toggleMore"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i></button>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_achievements">On your profile and your results</label>                        <p class="ns-row-more" id="feature_switches_form_achievements-more" hidden>Switched off, nobody sees your achievements, you included, and you leave the Achievement Points leaderboard. They keep counting quietly.</p>        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_achievements" name="feature_switches_form[achievements]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-karma">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_karma">Karma</label>
+                                    <button type="button" class="ns-info" aria-label="More about Karma" aria-expanded="false" aria-controls="feature_switches_form_karma-more" data-action="settings-page#toggleMore"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i></button>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_karma">For your help with the puzzle database</label>                        <p class="ns-row-more" id="feature_switches_form_karma-more" hidden>Switched off, your karma is hidden from your profile and you leave the karma list. Your contributions still count.</p>        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_karma" name="feature_switches_form[karma]" value="1" checked>
+        </span>
+    </div>
+
+    
+            </div>
+        </section>
+
+        <section class="ns-section" aria-labelledby="features-see">
+            <h2 class="ns-section-title" id="features-see">What you see</h2>
+            <div class="ns-group">
+                                <div class="ns-row ns-row-switch" id="feature-time-predictions">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_timePredictions">Time predictions</label>
+                                    <button type="button" class="ns-info" aria-label="More about Time predictions" aria-expanded="false" aria-controls="feature_switches_form_timePredictions-more" data-action="settings-page#toggleMore"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i></button>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_timePredictions">Our guess of your time on a puzzle</label>                        <p class="ns-row-more" id="feature_switches_form_timePredictions-more" hidden>Switched off, predictions disappear from puzzle pages and time recaps, and nobody sees them in event studios. Good if you just want to enjoy puzzling without a number to beat.</p>        </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_timePredictions" name="feature_switches_form[timePredictions]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-reactions">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_reactions">Applause</label>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_reactions">Off: hidden for you, with no notifications. Others still see it</label>                                </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_reactions" name="feature_switches_form[reactions]" value="1" checked>
+        </span>
+    </div>
+
+    
+                                <div class="ns-row ns-row-switch" id="feature-comments">
+        <div class="ns-row-main">
+            <div class="ns-row-head">
+                <label class="ns-row-label" for="feature_switches_form_comments">Comments</label>
+                            </div>
+            <label class="ns-row-help" for="feature_switches_form_comments">Off: hidden for you, with no notifications. Others can still write</label>                                </div>
+        <span class="form-check form-switch ns-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="feature_switches_form_comments" name="feature_switches_form[comments]" value="1" checked>
+        </span>
+    </div>
+
+    
+                    <noscript><div class="ns-row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div></noscript>
+
+            </div>
+        </section>
+    <input type="hidden" id="feature_switches_form__token" name="feature_switches_form[_token]" data-controller="csrf-protection" value="csrf-token" /></form>
+                <div class="ns-toast" data-testid="ns-toast" role="status" aria-live="polite">
+    <span class="ns-toast-saved" hidden><i class="bi bi-check2" aria-hidden="true"></i>Saved</span>
+    <span class="ns-toast-failed" hidden><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Couldn&#039;t save, it&#039;s back as it was. Please try again.</span>
+</div>
+
+            </div>
+        </div>
+    </div>
+                </section>
+                    </main>
+
+                                
+        
+                        
+        <div class="modal fade" tabindex="-1" role="dialog" id="membersExclusiveModal">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exclusive Feature for Members</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This is one of the extras for members. A membership also gives you:</p>
+                <ul class="membership-checks">
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Difficulty and your predicted time on every puzzle</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Detailed statistics, charts and achievements</li>
+            <li><span class="membership-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span> Your own collections, multiscan, selling and lending</li>
+    </ul>
+
+
+                            </div>
+            <div class="modal-footer">
+                                    <div class="form-end">
+                                    <button class="btn form-end-cancel" type="button" data-bs-dismiss="modal">Close</button>
+                </div>
+
+                            </div>
+        </div>
+    </div>
+</div>
+
+
+        <div class="modal fade est-sheet" tabindex="-1" id="estimate-sheet" aria-labelledby="estimate-sheet-title" aria-hidden="true" data-testid="estimate-sheet">
+    <div class="modal-dialog modal-dialog-centered est-sheet__dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="estimate-sheet-title">Your time estimate</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="est-sheet__name" data-estimate-sheet-field="name"></p>
+                <p class="est-sheet__time" data-estimate-sheet-field="time"></p>
+                <dl class="est-sheet__facts">
+                    <div data-estimate-sheet-row="likely">
+                        <dt>Most likely time</dt>
+                        <dd data-estimate-sheet-field="likely"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="range80">
+                        <dt>The wider range we expect</dt>
+                        <dd data-estimate-sheet-field="range80"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="basis">
+                        <dt>What it rests on</dt>
+                        <dd data-estimate-sheet-field="basis"></dd>
+                    </div>
+                    <div data-estimate-sheet-row="tier">
+                        <dt>Difficulty</dt>
+                        <dd data-estimate-sheet-field="tier"></dd>
+                    </div>
+                </dl>
+                <p class="est-sheet__note" data-estimate-sheet-row="estimated">Estimated: the puzzle has too few solves to measure it yet. Estimates have a dashed outline and a question mark.</p>
+                <a class="fs-sm" href="/en/methodology">
+                    <i class="bi me-1 own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M9.25 9.5a2.75 2.75 0 1 1 4.15 2.4c-.9.5-1.4 1.05-1.4 2"/><circle class="own-icon__in" cx="12" cy="16.8" r=".35" fill="currentColor"/></svg></i>How we measure puzzle difficulty
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+                <template data-own-icon="plus"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path d="M12 4.75v14.5M4.75 12h14.5"/></svg></i></template>
+        <template data-own-icon="several"><i class="bi own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><path class="own-icon__tone" d="M5 11.5h14v7.25a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M5 11.5L2.25 8.25M19 11.5l2.75-3.25M7.75 11.5V7.25a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v4.25M10.5 6.25V4a1 1 0 0 1 1-1h3.75a1 1 0 0 1 1 1v7.5"/></svg></i></template>
+
+                <template id="player-card-waiting"><div class="players-card players-card-waiting">
+        <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true">        <div class="players-card-head"><i class="ls-face players-card-avatar"></i><span><i class="ls-bar" style="width: 62%"></i><i class="ls-bar mt-2" style="width: 38%"></i></span></div>
+        <i class="ls-block" style="height: 4rem"></i>
+        <i class="ls-block" style="flex: 1"></i>
+        <div class="players-card-waiting-buttons"><i class="ls-block"></i><i class="ls-block"></i></div>
+    </div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p>
+    <template><p class="ls-words">This did not load. <button type="button" class="ls-again" data-action="loading-place#retry">Try again</button></p></template>
+</div>
+
+    <button type="button" class="players-card-close visually-hidden" data-players-card-close>Close</button>
+</div>
+</template>
+
+                <div id="toast-container" class="toast-container" role="status" aria-live="polite" data-toast-target="container" data-action="pointerdown->toast#swipeStart" data-lost-view="This did not load." data-lost-action="The connection dropped. Check if it worked." data-undo-failed="That could not be undone."></div><template id="floating-message-template"><div class="floating-message is-done" data-kind="done" data-toast-target="message">
+    <i class="floating-message-icon bi bi-check-lg" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-info" data-kind="info" data-toast-target="message">
+    <i class="floating-message-icon own-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.125em" focusable="false"><circle class="own-icon__tone" cx="12" cy="12" r="9.25"/><path class="own-icon__in" d="M12 11.25v5.25"/><circle class="own-icon__in" cx="12" cy="7.9" r=".35" fill="currentColor"/></svg></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+<div class="floating-message is-trouble" data-kind="trouble" role="alert" data-toast-target="message">
+    <i class="floating-message-icon bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="floating-message-text" data-floating-message-text></p>
+    </div>
+</template>
+
+        <!-- Dynamic Modal (Turbo-powered) -->
+        <div id="dynamic-modal-container"
+             class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             aria-hidden="true"
+             data-controller="dynamic-modal">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                                        <div class="dynamic-modal-loading ls-on ls-now" data-dynamic-modal-target="loading" hidden>
+                        <button type="button" class="btn-close" data-action="dynamic-modal#dismiss" aria-label="Close"></button>
+                                                <div class="ls" data-loading-place-target="shapes">
+    <span class="visually-hidden">Loading</span>    <div class="ls-shapes" aria-hidden="true"><i class="ls-bar dynamic-modal-loading-title"></i><i class="ls-bar" style="width: 88%"></i><i class="ls-bar" style="width: 64%"></i><i class="ls-bar dynamic-modal-loading-row" style="width: 76%"></i><i class="ls-block"></i></div>
+    <p class="ls-words ls-slow">This takes longer than usual. <button type="button" class="ls-again" data-action="dynamic-modal#retry">Try again</button></p>
+    
+</div>
+
+                    </div>
+                                        <div class="dynamic-modal-error" data-dynamic-modal-target="error" role="alert" hidden>
+                        <p class="mb-3">This couldn&#039;t be loaded. Check your connection and try again.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary" data-action="dynamic-modal#retry">Try again</button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="dynamic-modal#dismiss">Close</button>
+                        </div>
+                    </div>
+                    <turbo-frame id="modal-frame" data-dynamic-modal-target="frame">
+                    </turbo-frame>
+                </div>
+            </div>
+        </div>
+
+                    <div data-controller="mercure-hub"
+                 data-mercure-hub-mercure-url-value="http://localhost:8082/.well-known/mercure"
+                 data-mercure-hub-topics-value="&#x5B;&quot;&#x5C;&#x2F;unread-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;conversations&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;notifications-count&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;,&quot;&#x5C;&#x2F;imports&#x5C;&#x2F;018d0000-0000-0000-0000-000000000005&quot;&#x5D;"
+                 style="display: none;"></div>
+                                                                                                            
+
+<div hidden data-controller="native-nav-buttons" data-native-nav-buttons-layout-value="standard"
+     data-native-nav-buttons-search-placeholder-value="Search puzzle or player..." data-testid="native-nav-buttons">
+    
+    
+    
+    </div>
+
+                                                                                                            <script data-native-js-error-beacon>
+            (function () {
+                if (window.mspJsErrorBeacon) {
+                    window.mspJsErrorBeacon.reset();
+                    return;
+                }
+                var MAX_PER_PAGE = 5;
+                var url = "\/native\/js-error";
+                var sent = 0;
+                var seen = {};
+                var away = false;
+                var unloadingUntil = 0;
+                window.mspJsErrorBeacon = { reset: function () { sent = 0; seen = {}; away = false; unloadingUntil = 0; } };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return !!window.document && window.document.visibilityState === 'hidden'; }
+
+                window.addEventListener('pagehide', function () { away = true; });
+                window.addEventListener('pageshow', function () { away = false; unloadingUntil = 0; });
+                window.addEventListener('beforeunload', function (event) { if (!event || !event.mspAskedOnly) { unloadingUntil = now() + 10000; } });
+                if (window.document && window.document.addEventListener) {
+                    window.document.addEventListener('visibilitychange', function () {
+                        away = hidden();
+                        if (!away) { unloadingUntil = 0; }
+                    });
+                }
+
+                function fileName(source) {
+                    if (typeof source !== 'string') { return ''; }
+                    source = source.split('#')[0].split('?')[0];
+                    return source.substring(source.lastIndexOf('/') + 1).slice(0, 100);
+                }
+
+                function report(kind, message, file, line, column) {
+                    message = String(message || '').slice(0, 300);
+                    if (message === '' || /^(Uncaught )?Script error\.?$/.test(message) || /^ResizeObserver loop/.test(message)) { return; }
+                    if (away || now() < unloadingUntil) { return; }
+                    if (hidden() && /ChunkLoadError|Loading (CSS )?chunk \S+ failed/i.test(message)) { return; }
+                    var key = kind + '|' + message + '|' + file + '|' + line;
+                    if (sent >= MAX_PER_PAGE || seen[key]) { return; }
+                    seen[key] = true;
+                    sent++;
+                    var body = JSON.stringify({ kind: kind, message: message, file: file, line: line || 0, column: column || 0, path: window.location.pathname });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                window.addEventListener('error', function (event) {
+                    // A failed <img> / <script> load is no ErrorEvent (and does not bubble here) - only thrown errors
+                    if (!window.ErrorEvent || !(event instanceof window.ErrorEvent)) { return; }
+                    report('error', event.message, fileName(event.filename), event.lineno, event.colno);
+                });
+
+                window.addEventListener('unhandledrejection', function (event) {
+                    var reason = event.reason;
+                    var message;
+                    var at = null;
+                    if (reason && typeof reason === 'object' && typeof reason.message === 'string') {
+                        message = (typeof reason.name === 'string' && reason.name !== '' ? reason.name + ': ' : '') + reason.message;
+                        at = typeof reason.stack === 'string' ? reason.stack.match(/(https?:\/\/[^\s()]+?):(\d+):(\d+)/) : null;
+                    } else {
+                        message = typeof reason === 'string' ? reason : Object.prototype.toString.call(reason);
+                    }
+                    report('unhandledrejection', message, at ? fileName(at[1]) : '', at ? parseInt(at[2], 10) : 0, at ? parseInt(at[3], 10) : 0);
+                });
+            })();
+            </script>
+                        <script data-native-nav-timing>
+            (function () {
+                if (window.mspNavTiming) { return; }
+                window.mspNavTiming = true;
+                var url = "\/native\/nav-timing";
+                var BATCH = 10;
+                var MAX_PER_PAGE_LIFE = 100;
+                var TAP_WINDOW = 5000;
+                var FORM_WINDOW = 2000;
+                var REDIRECT_WINDOW = 30000;
+                var HIDDEN_FLUSH_DELAY = 3000;
+                var doc = window.document;
+                var queue = [];
+                var taken = 0;
+                var flushTimer = null;
+                var hiddenFlushTimer = null;
+                var tapAt = 0;
+                var formStartAt = 0;
+                var formEndAt = 0;
+                var visit = null;
+                var hiddenTotal = 0;
+                var hiddenSince = 0;
+                var cold = { path: window.location.pathname, taken: false };
+
+                function now() { return new Date().getTime(); }
+                function hidden() { return doc.visibilityState === 'hidden'; }
+                // Milliseconds the document has been hidden since this script first ran
+                function hiddenSoFar() { return hiddenTotal + (hiddenSince > 0 ? now() - hiddenSince : 0); }
+                if (hidden()) { hiddenSince = now(); }
+                function pathOf(address) { return String(address || '').replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '').split(/[?#]/)[0]; }
+
+                function send(samples) {
+                    var body = JSON.stringify({ samples: samples });
+                    try {
+                        if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) { return; }
+                    } catch (e) {}
+                    try {
+                        window.fetch(url, { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', keepalive: true })['catch'](function () {});
+                    } catch (e) {}
+                }
+
+                function flush() {
+                    if (flushTimer !== null) {
+                        window.clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    takeCold();
+                    while (queue.length > 0) { send(queue.splice(0, BATCH)); }
+                }
+
+                function add(sample) {
+                    if (taken >= MAX_PER_PAGE_LIFE) { return; }
+                    taken++;
+                    queue.push(sample);
+                    if (queue.length >= BATCH && flushTimer === null) { flushTimer = window.setTimeout(flush, 2000); }
+                }
+
+                function takeCold() {
+                    var performance = window.performance;
+                    var entry = !cold.taken && performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+                    if (!entry || !(entry.responseStart > 0)) { return; }
+                    cold.taken = true;
+                    // Not this document's first page (the script came with a later visit): not its load
+                    if (pathOf(entry.name) !== cold.path) { return; }
+                    var paint = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null;
+                    add({ kind: 'cold', type: entry.type, path: cold.path, response: entry.responseStart, dom: entry.domContentLoadedEventEnd > 0 ? entry.domContentLoadedEventEnd : null, fcp: paint ? paint.startTime : null, hidden: hiddenSoFar() });
+                }
+
+                // The newer of a tap and a form wins: a frame's form (no visit) and then a tap is a tap
+                doc.addEventListener('turbo:click', function () {
+                    tapAt = now();
+                    formStartAt = 0;
+                    formEndAt = 0;
+                });
+                doc.addEventListener('turbo:submit-start', function () { formStartAt = now(); formEndAt = 0; });
+                doc.addEventListener('turbo:submit-end', function () { formEndAt = now(); });
+                doc.addEventListener('turbo:visit', function (event) {
+                    var at = now();
+                    var action = event.detail ? event.detail.action : null;
+                    var next = { action: action, source: 'other', startAt: 0, at: at, previewAt: 0, redirected: false, hiddenAt: hiddenSoFar() };
+                    if (action !== 'restore' && formEndAt > 0 && at - formEndAt <= FORM_WINDOW) {
+                        next.source = 'form';
+                        next.startAt = formStartAt;
+                    } else if (action !== 'restore' && tapAt > 0 && at - tapAt <= TAP_WINDOW) {
+                        next.source = 'tap';
+                        next.startAt = tapAt;
+                    } else if (visit && action === 'replace' && at - visit.at <= REDIRECT_WINDOW) {
+                        // Turbo following a redirect: the same wait goes on, timed from the first visit
+                        next = visit;
+                        next.redirected = true;
+                    }
+                    tapAt = 0;
+                    formStartAt = 0;
+                    formEndAt = 0;
+                    visit = next;
+                });
+                doc.addEventListener('turbo:render', function () {
+                    if (visit && visit.previewAt === 0 && doc.documentElement.hasAttribute('data-turbo-preview')) { visit.previewAt = now(); }
+                });
+                doc.addEventListener('turbo:load', function (event) {
+                    var timing = event.detail ? event.detail.timing : null;
+                    var current = visit;
+                    visit = null;
+                    // The first page's own turbo:load has no timing - it is the cold load above
+                    if (!current || !timing || !timing.visitStart || !timing.visitEnd) { return; }
+                    var startAt = current.startAt || current.at;
+                    var request = !current.redirected && timing.requestStart > 0 && timing.requestEnd > 0;
+                    add({
+                        kind: 'visit',
+                        action: current.action,
+                        source: current.source,
+                        path: window.location.pathname,
+                        tap: current.startAt ? current.at - current.startAt : null,
+                        fetch: request ? timing.requestEnd - timing.requestStart : null,
+                        render: request ? timing.visitEnd - timing.requestEnd : null,
+                        preview: current.previewAt ? current.previewAt - startAt : null,
+                        total: timing.visitEnd - startAt,
+                        hidden: hiddenSoFar() - current.hiddenAt
+                    });
+                });
+                doc.addEventListener('visibilitychange', function () {
+                    if (!hidden()) {
+                        if (hiddenSince > 0) { hiddenTotal += now() - hiddenSince; }
+                        hiddenSince = 0;
+                        if (hiddenFlushTimer !== null) {
+                            window.clearTimeout(hiddenFlushTimer);
+                            hiddenFlushTimer = null;
+                        }
+                        return;
+                    }
+                    if (hiddenSince === 0) { hiddenSince = now(); }
+                    if (hiddenFlushTimer === null) {
+                        hiddenFlushTimer = window.setTimeout(function () {
+                            hiddenFlushTimer = null;
+                            flush();
+                        }, HIDDEN_FLUSH_DELAY);
+                    }
+                });
+                window.addEventListener('pagehide', flush);
+                // After the load, once the first contentful paint is known (a WebView that never reports one: 5 s later)
+                function takeColdAfterPaint(tries) {
+                    var painted = window.performance && window.performance.getEntriesByName && window.performance.getEntriesByName('first-contentful-paint').length > 0;
+                    if (painted || tries >= 10) { takeCold(); } else { window.setTimeout(function () { takeColdAfterPaint(tries + 1); }, 500); }
+                }
+                window.addEventListener('load', function () { window.setTimeout(function () { takeColdAfterPaint(0); }, 0); });
+            })();
+            </script>
+            <div hidden data-controller="native-feel"></div>                        <div hidden data-controller="native-keyboard-fields" data-native-keyboard-fields-keep-value="true"></div>
+        <div class="bottom-edge" aria-hidden="true"></div>
+    </body>
+</html>

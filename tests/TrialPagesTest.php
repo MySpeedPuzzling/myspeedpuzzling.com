@@ -41,7 +41,7 @@ final class TrialPagesTest extends WebTestCase
     {
         $out = dirname(__DIR__) . '/var/trial-app';
         @mkdir($out, 0777, true);
-        $ua = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.4.0; build/1900; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button]'];
+        $ua = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.4.0; build/1900; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button search]'];
         $browser = self::createClient(server: $ua);
         $handler = self::getContainer()->get(\SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler::class);
 
@@ -74,6 +74,11 @@ final class TrialPagesTest extends WebTestCase
         $save('activity-calendar', '/en/activity-calendar/' . PlayerFixture::PLAYER_WITH_STRIPE);
         $save('form', '/en/edit-profile');
         $save('add', '/en/puzzle-add');
+        $save('menu', '/native/en/more');
+        $save('search', '/native/en/search?q=puzzle');
+        $save('settings', '/en/settings');
+        $save('settings-features', '/en/settings/features');
+        $save('marketplace', '/en/marketplace');
         $save('puzzle', '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01);
         $save('window', '/en/lend/' . PuzzleFixture::PUZZLE_500_01 . '?context=detail', ['HTTP_TURBO_FRAME' => 'modal-frame']);
         $save('window2', '/en/collections/' . PuzzleFixture::PUZZLE_500_01 . '/add?context=detail', ['HTTP_TURBO_FRAME' => 'modal-frame']);

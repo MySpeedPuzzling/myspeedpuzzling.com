@@ -86,7 +86,8 @@ $puzzle-card-large-letters: 17.9rem;
     background: $card;
     box-shadow: $shadow-pill;
     color: $ink;
-    font-size: 11px;
+    // The circle stays with large letters, so its sign does too
+    font-size: calc(11px / var(--letters, 1));
     line-height: 1;
 }
 
@@ -167,6 +168,10 @@ $puzzle-card-large-letters: 17.9rem;
     // With less room than this beside the time, the time goes under the words
     flex: 1 1 0;
     min-width: min(100%, 7.5rem * var(--letters, 1));
+
+    @include large-letters($card-large-letters) {
+        flex-basis: 100%;
+    }
 
     > * {
         display: block;
@@ -350,6 +355,10 @@ $puzzle-card-large-letters: 17.9rem;
 
         .puzzle-status-toggle {
             @include card-button-line;
+
+            &:not(.is-nothing) {
+                color: $ink;
+            }
         }
 
         .puzzle-status-toggle-disc {

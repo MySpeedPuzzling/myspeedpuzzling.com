@@ -23,9 +23,7 @@
 
 // The list says how wide a row is: a row cannot ask for its own width (two storeys, at the end of this file)
 @mixin puzzle-list {
-    @include media-breakpoint-down(lg) {
-        container: puzzle-list / inline-size;
-    }
+    @include large-letters-container(puzzle-list);
 }
 
 // A row that is one link goes from edge to edge of its list
@@ -786,6 +784,33 @@ $puzzle-row-two-storeys: 15rem;
         .text-truncate {
             overflow: visible;
             white-space: normal;
+        }
+    }
+}
+
+// Inside a card the next row follows closely: a line says where it begins
+.puzzle-rows-compact > :not(:first-child) .puzzle-row.puzzle-row-compact {
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        margin-top: .375rem;
+        padding-top: .75rem;
+        border-top: 1px solid $line;
+        border-radius: 0;
+    }
+}
+
+// A result's pencil ends the upper storey too, after the time
+.result-rows-small > li:has(> .btn) {
+    @include large-letters($puzzle-row-two-storeys, puzzle-list) {
+        position: relative;
+
+        > .btn {
+            position: absolute;
+            top: .875rem;
+            right: 1rem;
+        }
+
+        .puzzle-row-time {
+            margin-right: 2.75rem;
         }
     }
 }

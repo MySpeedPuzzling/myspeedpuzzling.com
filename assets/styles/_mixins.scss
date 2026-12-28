@@ -140,6 +140,20 @@ $letter-steps: 115, 130, 165, 200;
   }
 }
 
+// For what `large-letters` asks and what is no container for another reason, a list above all. Only where letters are large: older
+// browsers make a container the frame of everything fixed inside it and a layer of its own, and a list holds menus. A browser says it
+// by the screen: 320 px are 20rem at normal letters, fewer at larger ones on every phone.
+@mixin large-letters-container($name) {
+  @media (max-width: 19.98rem) {
+    :where(body:not(.links-as-before)) & {
+      container: #{$name} / inline-size;
+    }
+  }
+
+  :where([data-letters] body:not(.links-as-before)) & {
+    container: #{$name} / inline-size;
+  }
+}
 
 // The white card (DESIGN.md "The One Box Rule") for a box that cannot carry Bootstrap's .card (components/_card.scss):
 // the same corner, ground and lift from the same variables, no line around it

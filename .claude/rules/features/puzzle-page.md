@@ -70,6 +70,7 @@ card. A tap in other people's libraries and in the lists of results opens it (`p
 
 - **`PuzzleCardBox` decides what "Your box" says**, the template only writes it down; every new case gets a row in
   `PuzzleCardBoxTest`. A time that counts leads before one that waits; an average is never called theirs; no slower next try.
+  The range the row shows stands on the card too, under every time (a second line of the viewer's that waits goes before it).
 - **The list says where the box stands and how high it is** (`PuzzleCardShape`, no statement of its own); `PuzzleCardLines` is the
   one rule for the height. A change of the box changes both, and a part's height also in `_card_waiting.html.twig`.
 - **A new list that opens it**: `puzzle_card(…)` on the picture and the name with the VIEWER's lines, never the owner's, and

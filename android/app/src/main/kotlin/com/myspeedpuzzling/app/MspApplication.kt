@@ -86,6 +86,10 @@ class MspApplication : Application() {
         if (BuildConfig.STORE_BILLING) {
             components += BridgeComponentFactory("store-subscription", ::StoreSubscriptionComponent) // = StoreBillingContract.COMPONENT_NAME
         }
+        // The menu under the card (SideMenu.kt), off until Jan has said yes to it on his own phone
+        if (BuildConfig.SIDE_MENU) {
+            components += BridgeComponentFactory(SideMenu.NAME, ::SideMenuCapability)
+        }
         // Push notifications only with a Firebase config in the build (google-services.json) - else no push is offered
         if (PushNotifications.isAvailable(this)) {
             components += BridgeComponentFactory("push", ::PushComponent)
@@ -97,7 +101,9 @@ class MspApplication : Application() {
         // crashing Hotwire (#707)
         Hotwire.registerRouteDecisionHandlers(
             RouteWhenReadyDecisionHandler(
-                listOf(
+                listOfNotNull(
+                    // First: whatever the menu's page wants opens on the tab in front (SideMenu.kt)
+                    if (BuildConfig.SIDE_MENU) SideMenuRouteDecisionHandler() else null,
                     SystemBrowserRouteDecisionHandler(),
                     TabLinksRouteDecisionHandler(),
                     AddFlowRouteDecisionHandler(),

@@ -37,6 +37,10 @@ class MainActivity : HotwireActivity() {
     // Push notifications: the Android 13+ prompt's launcher must exist before the activity starts (PushNotifications)
     val pushPermission = PushPermission(this)
 
+    /** The menu under the card; null in a build without it */
+    var sideMenu: SideMenu? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: switches MspTheme.Starting -> MspTheme. On a launch kept until the first page is on
         // screen (FirstPaint), never longer than FirstPaint.MAX_HOLD_MS. Not on a recreation (a configuration change
@@ -61,6 +65,8 @@ class MainActivity : HotwireActivity() {
         findViewById<View>(R.id.root).applyDefaultImeWindowInsets()
         SideInsets.applyToNavigatorHosts(card = findViewById(R.id.card), tabBar = findViewById(R.id.bottom_nav))
 
+        if (BuildConfig.SIDE_MENU) sideMenu = SideMenu(this, findViewById(R.id.root), findViewById(R.id.card))
+
         bottomNavigationController = HotwireBottomNavigationController(
             activity = this,
             view = findViewById<BottomNavigationView>(R.id.bottom_nav),
@@ -73,6 +79,7 @@ class MainActivity : HotwireActivity() {
             ShellTrail.tabSelected(tab.configuration.name)
             backToTheMenuOnceLeft(left = shownTab, shown = tab)
             shownTab = tab
+            sideMenu?.close()
             // Its page may be minutes old: it brings itself up to date (ShownAgain, native_page_refresh.js)
             tellShownAgain(tab)
             HeldBack.refreshAll()
@@ -120,6 +127,8 @@ class MainActivity : HotwireActivity() {
         AppLanguage.keep(this)
         RenderProcessWatch.cameToFront()
         super.onStart()
+        sideMenu?.onStart()
+        sideMenu?.refreshUnseen()
         // Back in front: the tab in front's page brings itself up to date (ShownAgain) - never the hidden tabs' pages
         if (::bottomNavigationController.isInitialized) tellShownAgain(bottomNavigationController.currentTab)
         resetPendingReporter?.let { reporter ->
@@ -166,7 +175,14 @@ class MainActivity : HotwireActivity() {
     override fun onDestroy() {
         startOverHandler.removeCallbacksAndMessages(null)
         preloadHandler.removeCallbacksAndMessages(null)
+        sideMenu?.onDestroy()
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The menu's page goes first when the phone runs short of memory behind the app
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) sideMenu?.letGo()
     }
 
     override fun onResume() {
@@ -203,6 +219,7 @@ class MainActivity : HotwireActivity() {
         val language = resources.configuration.locales[0].language
         if (language == shownLanguage) return
         shownLanguage = language
+        sideMenu?.languageChanged()
         if (AppCompatDelegate.getApplicationLocales().isEmpty) {
             recreate()
             return
@@ -313,6 +330,7 @@ class MainActivity : HotwireActivity() {
      */
     private fun openInTab(index: Int, tab: String, url: String) {
         val root = findViewById<View>(R.id.root)
+        sideMenu?.close()
         root.post {
             val current = tabs.indexOf(bottomNavigationController.currentTab)
             if (IncomingRouting.needsTabSelection(current, index)) {
@@ -382,6 +400,7 @@ class MainActivity : HotwireActivity() {
             resetPendingSignedOut = resetPendingSignedOut || signedOut
             return
         }
+        sideMenu?.contentsChanged()
 
         val current = bottomNavigationController.currentTab
         val plan = TabStartOver.plan(
@@ -703,8 +722,8 @@ class MainActivity : HotwireActivity() {
         webView.evaluateJavascript(ShownAgain.SCRIPT, null)
     }
 
-    /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself */
-    fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = AuthStateTracker.counts(
+    /** Whether a report of a page in [navigator]'s tab counts - not one the app loaded in a hidden tab by itself, nor the menu's page */
+    fun reportCounts(navigator: dev.hotwire.navigation.navigator.Navigator): Boolean = navigator.configuration.name != SideMenu.NAME && AuthStateTracker.counts(
         inFront = isFrontNavigator(navigator),
         appLoadedHidden = navigator.configuration.name in loadedHidden
     )
@@ -823,7 +842,8 @@ class MainActivity : HotwireActivity() {
         outState.putInt(SELECTED_TAB, tabs.indexOf(bottomNavigationController.currentTab))
     }
 
-    override fun navigatorConfigurations() = tabs.navigatorConfigurations
+    override fun navigatorConfigurations() =
+        if (BuildConfig.SIDE_MENU) tabs.navigatorConfigurations + SideMenu.configuration else tabs.navigatorConfigurations
 
     private val storeBilling get() = (application as MspApplication).storeBilling
 

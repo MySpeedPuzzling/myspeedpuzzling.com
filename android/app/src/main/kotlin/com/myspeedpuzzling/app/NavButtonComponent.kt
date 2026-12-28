@@ -166,7 +166,8 @@ class NavButtonComponent(
 
         // A drawer shell's ☰ on the left (LeadingBar): the navigation icon on a tab's first screen (the logo after it),
         // after Hotwire's Back on a pushed one
-        val leading = NavButtons.leading(buttons, atTabRoot)
+        val leading = NavButtons.leading(buttons, atTabRoot, inAdd = delegate.destination.navigator.configuration.name == "add")
+        if (leading?.navigation?.style == NavButtons.SIDE_MENU_STYLE) (delegate.destination.fragment.activity as? MainActivity)?.sideMenu?.signShown()
         if (leading != null) {
             LeadingBar.apply(toolbar, leading) { tap(it) }
         } else {
@@ -269,6 +270,11 @@ class NavButtonComponent(
     private fun tap(button: NavButtons.Button) {
         val tab = button.tab
         val activity = delegate.destination.fragment.activity as? MainActivity
+        // The app opens this menu itself, the page hears of no tap
+        if (button.style == NavButtons.SIDE_MENU_STYLE) {
+            activity?.sideMenu?.open()
+            return
+        }
         if (tab != null && activity != null) {
             activity.selectTabNamed(tab)
             return
@@ -487,11 +493,19 @@ object NavButtons {
      */
     const val DRAWER_STYLE = "drawer"
 
+    /** The ☰ of the menu under the card (SideMenu): only on a tab's first screen, as the navigation icon, and never in Add */
+    const val SIDE_MENU_STYLE = "side-menu"
+
     /** The leading part of a drawer shell's bar: [navigation] replaces the navigation icon (null = Hotwire's Back stays), [after] sits right after it */
     data class Leading(val navigation: Button?, val after: Button?)
 
     /** Null when the page sends no leading ☰ (an older layout, a sheet): the left stays as before */
-    fun leading(buttons: List<Button>, atTabRoot: Boolean): Leading? {
+    fun leading(buttons: List<Button>, atTabRoot: Boolean, inAdd: Boolean = false): Leading? {
+        val sideMenu = buttons.firstOrNull { it.style == SIDE_MENU_STYLE }
+        if (sideMenu != null) {
+            if (!atTabRoot || inAdd) return null
+            return Leading(navigation = sideMenu, after = buttons.firstOrNull { it.style == "logo" && it.side == "left" })
+        }
         val drawer = buttons.firstOrNull { it.style == DRAWER_STYLE && it.side == "left" } ?: return null
         val logo = buttons.firstOrNull { it.style == "logo" && it.side == "left" }
         return if (atTabRoot) Leading(navigation = drawer, after = logo) else Leading(navigation = null, after = drawer)
@@ -506,7 +520,7 @@ object NavButtons {
      * nor the search field)
      */
     fun actions(buttons: List<Button>): List<Button> =
-        ordered(buttons.filter { it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo" && it.style != DRAWER_STYLE) })
+        ordered(buttons.filter { it.style != SIDE_MENU_STYLE && (it.side == "right" || (it.side == "left" && it.style != "avatar" && it.style != "logo" && it.style != DRAWER_STYLE)) })
 
     const val MENU_ID_BASE = 0x4d5000
 
@@ -536,12 +550,12 @@ object NavButtons {
      * Only the top bar's own kind of buttons: icons and text (no picture to load, no search field), the logo only where
      * it takes the navigation icon. Null when there is nothing to show or the bar is of an older layout.
      */
-    fun prefill(last: List<Button>, atTabRoot: Boolean): Prefill? {
+    fun prefill(last: List<Button>, atTabRoot: Boolean, inAdd: Boolean = false): Prefill? {
         if (last.any { it.side == "center" || it.style == "avatar" }) return null
         val actions = actions(last)
         // A drawer shell's bar: the ☰ (and the logo after it on a tab's first screen) come from the leading plan. A
         // pushed screen's bar is remembered too: it holds the ☰ but no logo - a tab root pre-fills only what it had
-        leading(last, atTabRoot)?.let { leading ->
+        leading(last, atTabRoot, inAdd)?.let { leading ->
             val after = leading.after?.takeIf { it.style != "logo" || it.tab != null }
             return Prefill(logo = null, actions = actions, leading = leading.copy(after = after))
         }

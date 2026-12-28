@@ -7,6 +7,7 @@
      msp_primary for what the system draws outside the app's theme (notifications). -->
 <resources>
     <attr name="mspPage" format="color" />
+    <attr name="mspMenuGround" format="color" />
     <attr name="mspInk" format="color" />
     <attr name="mspQuiet" format="color" />
     <attr name="mspLine" format="color" />
@@ -27,6 +28,8 @@
     <style name="MspPalette" parent="Theme.Material3.Light.NoActionBar">
         <!-- The page's ground, and with it the bars' -->
         <item name="mspPage">#FFFFFF</item>
+        <!-- $gray-200: under the card, where the menu lies (SideMenu) -->
+        <item name="mspMenuGround">#F3F5F9</item>
         <!-- $gray-900 -->
         <item name="mspInk">#2B3445</item>
         <!-- The site's secondary text grey -->

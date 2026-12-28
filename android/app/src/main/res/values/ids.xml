@@ -12,4 +12,6 @@
     <!-- LeadingBar: the kind of the button after the navigation icon (logo / drawer), the toolbar's own start inset -->
     <item name="msp_leading_kind" type="id" />
     <item name="msp_leading_inset" type="id" />
+    <!-- SideMenu: the menu's own navigator host under the card -->
+    <item name="side_menu_navigator_host" type="id" />
 </resources>

@@ -228,12 +228,19 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         stuck.armed()
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)
         appBar?.let { TopBarLift.rest(it) }
+        // The menu's page has no top bar (SideMenu)
+        if (navigator.configuration.name == SideMenu.NAME) appBar?.isVisible = false
         // Once: while a sheet or the drawer is open over it, a tab's first screen does not count as one
         hasBack = !navigator.isAtStartDestination()
         nameBack()
         // The tab's last known actions until this page sends its own (R2-2)
         toolbarForNavigation()?.let { toolbar ->
-            NavBarPrefill.show(toolbar, navigator.configuration.name, navigator.isAtStartDestination()) { tab ->
+            NavBarPrefill.show(
+                toolbar,
+                navigator.configuration.name,
+                navigator.isAtStartDestination(),
+                onMenuTap = { (activity as? MainActivity)?.sideMenu?.open() }
+            ) { tab ->
                 (activity as? MainActivity)?.selectTabNamed(tab)
             }
         }

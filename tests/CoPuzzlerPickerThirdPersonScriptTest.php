@@ -58,6 +58,19 @@ final class CoPuzzlerPickerThirdPersonScriptTest extends TestCase
         self::assertSame(['nobody' => false, 'picked' => true, 'offered' => true], $this->facts(['searchLabel'])['searchLabel']);
     }
 
+    /** "yesterday" stood at a team of today from noon on: the hours were counted, not the days */
+    public function testTogetherTodayIsTodayAtEveryHour(): void
+    {
+        /** @var array{words: array<string, list<string>>, onTheCard: bool, order: list<string>} $facts */
+        $facts = $this->facts(['calendarDays'])['calendarDays'];
+
+        // A day that is still to come on this device is today
+        self::assertSame(['today, today, yesterday, 2 days ago, 13 days ago, 2 weeks ago'], array_keys($facts['words']), print_r($facts['words'], true));
+        self::assertCount(28, array_merge(...array_values($facts['words'])), 'seven days in four zones, four times a day');
+        self::assertTrue($facts['onTheCard'], 'the team says it too');
+        self::assertSame(['code:eva', 'code:tom', 'code:jan'], $facts['order'], '30 days ago is recent until midnight, 31 is not');
+    }
+
     /**
      * @param list<string> $scenarios
      * @return array<string, array<string, mixed>>

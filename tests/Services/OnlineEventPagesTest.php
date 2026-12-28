@@ -50,6 +50,30 @@ final class OnlineEventPagesTest extends KernelTestCase
     }
 
     /**
+     * The Results desk and the participants sheet stay light, but are no pages "as before": they keep the site's links
+     */
+    public function testTheDeskAndTheSheetOnlyStayLight(): void
+    {
+        $pages = self::getContainer()->get(OnlineEventPages::class);
+        $lightOnly = array_values(array_diff($pages->routesStayingLight(), $pages->routes()));
+        $theirs = [];
+
+        foreach (self::getContainer()->get(RouterInterface::class)->getRouteCollection()->all() as $name => $route) {
+            $canonicalName = $this->routeNames()[$name];
+
+            // What the sheet's script reads and writes is never a page
+            if (preg_match('/^(results_desk|participants_sheet)/', $canonicalName) === 1 && !str_contains($route->getPath(), '/participants-sheet-api/')) {
+                $theirs[] = $canonicalName;
+            }
+        }
+
+        self::assertContains('results_desk', $theirs);
+        self::assertContains('participants_sheet', $theirs);
+        self::assertEqualsCanonicalizing(array_values(array_unique($theirs)), $lightOnly);
+        self::assertSame([], array_diff($pages->routes(), $pages->routesStayingLight()));
+    }
+
+    /**
      * @return array<string, string> name => canonical name
      */
     private function routeNames(): array

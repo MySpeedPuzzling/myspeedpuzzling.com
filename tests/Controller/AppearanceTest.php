@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\TestWith;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -125,8 +127,17 @@ final class AppearanceTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $browser->getCookieJar()->set(new Cookie('msp_look', 'dark'));
 
-        foreach (['/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO, '/admin/imports'] as $page) {
+        // The Results desk and the participants sheet are light too, but with the site's own links
+        $areAsBefore = [
+            '/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO => true,
+            '/en/manage-round-results/' . OfficialResultsFixture::ROUND_GROUP_A => false,
+            '/en/participants-sheet/' . CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024 => false,
+            '/admin/imports' => false,
+        ];
+
+        foreach ($areAsBefore as $page => $isAsBefore) {
             $this->assertCarries($browser, $page, '', null);
+            self::assertCount($isAsBefore ? 1 : 0, $browser->getCrawler()->filter('body.links-as-before'), $page);
             // ... and the app keeps the choice for the next page
             $this->assertCarries($browser, $page, self::APP, null);
             self::assertSame('light', $browser->getCrawler()->filter('[data-controller="native-appearance"]')->attr('data-native-appearance-page-value'));

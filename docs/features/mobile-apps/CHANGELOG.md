@@ -69,8 +69,8 @@ installed version.
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
-- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Puzzled
-  story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
+- The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Results
+  desk, the participants sheet, the Puzzled story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"
 - The bundled path configuration knows the Broadcast's director page - no pull to refresh while it is on air. Hosts run it
   on a computer; the server's rules bring it to every installed version already *(both)* -

@@ -42,8 +42,8 @@ final class LinkMenuWalkTests: XCTestCase {
         sleep(1)
 
         // A scroll that starts on a link: no menu, the page scrolls
-        let twins = link("Twins Puzzle")
-        twins.press(forDuration: 0.1, thenDragTo: app.tabBars.firstMatch)
+        let another = link("Puzzle 2")
+        another.press(forDuration: 0.1, thenDragTo: app.tabBars.firstMatch)
         XCTAssertFalse(menuShown(), "no menu on a scroll")
         app.swipeDown()
         sleep(1)

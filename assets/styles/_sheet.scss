@@ -190,6 +190,16 @@ $sheet-leaves: .18s; // SLIDE_MS in sheet_pull.js
             animation: sheet-dim .2s linear; // like the card's
         }
 
+        // Bootstrap brings the sheet a frame after its dim. With the app's bars one frame is the first for all of them
+        // (native_bars.js)
+        html.bars-away body.sheet-coming > .modal-backdrop {
+            animation-play-state: paused;
+        }
+
+        html.bars-away body.sheet-coming > .modal.show ~ .modal-backdrop {
+            animation-play-state: running;
+        }
+
         html.native-app body > .modal-backdrop.is-leaving {
             opacity: 0;
             transition: opacity $sheet-leaves linear;

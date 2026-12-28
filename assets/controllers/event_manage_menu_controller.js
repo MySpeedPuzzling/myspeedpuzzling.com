@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { COVER_CHANGED } from '../native_cover.js';
 
 /**
  * The ⋯ menus of the events page (docs/features/events-page/README.md, "The ⋯ menu"). Sits on the page's menu host
@@ -117,6 +118,7 @@ export default class extends Controller {
         document.addEventListener('keydown', this.onKeydown);
         window.addEventListener('resize', this.onViewportChange);
         window.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
+        document.dispatchEvent(new CustomEvent(COVER_CHANGED));
     }
 
     close({ restoreFocus = true } = {}) {
@@ -150,6 +152,8 @@ export default class extends Controller {
                 anchor.focus({ preventScroll: true });
             }
         }
+
+        document.dispatchEvent(new CustomEvent(COVER_CHANGED));
     }
 
     isOpen() {

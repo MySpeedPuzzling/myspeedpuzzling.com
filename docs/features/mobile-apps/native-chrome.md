@@ -57,7 +57,8 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `shown-again` (Android only) | none (a name: `hasNativeBridgeComponent('shown-again')` in `native_page_refresh.js`) | - | - | the shell dispatches the DOM event `msp:shown-again` on the page of the tab selected / in front when the app comes back ("Fresh when shown again" below) |
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `photo-camera` (Android only) | none (a name: `native_bridge_component('photo-camera')` in `result_photos/_form_row.html.twig` → the add form's "Take photo" tile) | - | - | - (`PhotoCamera.kt`: the file picker asks for CAMERA before offering the camera, `capture` opens the camera at once - [result-photos.md](../result-photos.md) "Camera on Android") |
-| `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
+| `overlay` (Android; an iPhone only with `bars` and its switch on) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool, window: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page; `window` = a window and no small list ([rc-fixes.md](rc-fixes.md)). A shell with `bars` also gets `cover: "card" \| "question" \| null` ("The bars and an open window" below) | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
+| `bars` (no shell has it yet) | none, `assets/native_bars.js` (`NativeCoveredBars` → `html.native-cover`) | `prepare` / `play` / `set` / `done` | `{cover}` / `{to, ms, curve}` / `{dark}` / `{}` | to `prepare`: `{top, bottom}` (this shell darkens its own bars while a window is open - "The bars and an open window" below) |
 | `leave-guard` | `native_leave_guard_controller.js` (on the element of a page that can hold Back; only when advertised) | `change`; `asked`; `leave` | `change` → `{held: bool}` - something typed is not saved; `asked` (at once after Back), `leave` (the player leaves) → none | `change` (the last one) on Back → the page asks ("Back over unsaved text" below) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
 | `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
@@ -1445,6 +1446,48 @@ least 90 % as wide as the page, 4 px inside it), and it looks **only when a fixe
 of 50 % for most of them. It is never laid twice: of a window over a window, a list over a
 window or a window over a player's card, one dim is seen. What
 keeps the black until 28 February 2027 is one list, `assets/native_window_dim.js`.
+
+## The bars and an open window (Jan, 2026-12-28; the web part, the shells follow)
+
+Jan: one approach everywhere - a card lies over the menu, and everything goes dark at the same time. So the app takes its bottom
+bar away under a card and lays its own dark over the bars that stay. The page only says what is open:
+
+- **The message:** `cover` in the `change` of `overlay`, the same in both apps. `card` = from the bottom over the whole width
+  (a window on a phone, a player's and a puzzle's card, the list behind ⋯, the filters, the scanner's sheets, the organisers' ⋯; also
+  the full-screen windows of the Android app). `question` = a small window in the middle, and every window on a tablet or a phone on
+  its side: the bars only get dark. `null` = neither. A question over a card is still `card`.
+- **When:** in the moment a window starts to move, coming and going - before the dim's first frame, not when Bootstrap says
+  `shown` / `hidden`. A pull says nothing until the finger lets go and the sheet leaves; one that springs back says nothing
+  at all. `open` and `window` keep their own moments. While the window still leaves, the app decides how long its bar
+  waits: a card takes 180 ms (a player's, a puzzle's), a list 200 ms, a window or the filters 300 ms.
+- **The bars always come back:** every page sends its state once when it is there, so a link in an open window, Back and a copy
+  of the page all end in `null`. A page that cannot speak - an error screen, a page without our layout, one that never
+  arrives - is the app's: it forgets `cover` whenever a visit starts and shows its bars with an error.
+- **Two things together:** the shell has the name `bars` in its user agent, and the switch of its phone is on for this person
+  (`COVERED_BARS_IOS` / `COVERED_BARS_ANDROID`, `feature_flags.md`; `NativeCoveredBars`). Then the server prints
+  `html.native-cover` into the first answer. `overlay` alone is no sign, installed Android apps have it. Such an app gets no strips
+  (`.bottom-edge`, `.window-strips`), and the ends of the filters, the scanner's sheets and the full-screen windows keep
+  clear of the phone's own strip (`env(safe-area-inset-bottom)`, 0 as long as the bar is there). With only one of the
+  two nothing changes, neither the look nor the messages: an iPhone that names `overlay` hears nothing then (its element is
+  not printed), Android's installed apps go on hearing it, their Back lives on it.
+- **Back** and a tap on the app's dark do the same: the shell replies to the last `change`, the page closes what is on top. For
+  such an app also the scanner's sheets and the organisers' ⋯, which Back passed over before.
+- **Left as they are:** the pages of online events (`html.dim-as-before`: `cover` stays `null`, the strips stay) until March 2027,
+  and, until the trial with a result has passed, a photo at its full size: `null`, with its black strip. Then it is a `card` too.
+- **Together with the sheet** (`assets/native_bars.js`, the result so far): page and app share one movement, so the page says each
+  step of it. `prepare` at the tap, while the content is on its way: the app gives the page the room under its bars and
+  answers `{top, bottom}`, how much of it is where (px). `play {to, ms, curve}` with the first frame that moves: the dark to 1 (200 ms)
+  or 0 (180 ms), 0 ms with less motion. `set {dark}` once per frame while a finger pulls. `done`: the last window is gone, or none came.
+  - No answer in 100 ms: this one window opens as before with bright bars and the strips (`html.bars-stay`), the page says
+    `done`, and `cover` stays `null` until it is closed. Never half of each.
+  - While `bars` holds the bars `overlay` never says `null`: it would bring them back in the middle of the movement.
+  - With the room (`html.bars-away`) the page's dim reaches both edges, a tall window keeps its upper end, and what stands
+    at an edge of the page (fixed or sticky) is held where it was until the room is gone again.
+  - **The list under it stands still to the pixel:** the app holds the place (an iPhone: `contentOffset`), and the page is 200 px longer from
+    the tap until the room is gone. At its end it was too short for the room: it dropped by the bar's height and stayed there.
+  - Only for a window that opens alone over the page. Everything else has `cover` until its turn comes.
+- One list says what a card is: `CARDS` in `assets/native_cover.js`, compared with the style sheets by `BottomSheetEdgeTest`.
+  `NativeOverlayCoverTest` runs the messages.
 
 ## QA fixes (release QA, night 2026-12-04)
 

@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## The apps' bars under an open window (`docs/features/mobile-apps/native-chrome.md` "The bars and an open window", 2026-12-28)
+
+- [ ] Both shells: `overlay` with `cover`, and `bars`; then both names go into `NativeContractTest`
+- [ ] After the trial with a result (`assets/native_bars.js`): the other windows from the bottom, the questions, and a photo at its full size,
+  which counts as a card then
+- [ ] After 28 February 2027: the pages of online events too (`dim-as-before` in `assets/native_cover.js` and `_window.scss`)
+
 ## Large letters (`docs/features/mobile-apps/native-chrome.md` "Large letters: one place that knows them", 2026-12-28)
 
 - [ ] The stopwatch (`_undoTextZoom()` in `stopwatch_controller.js`) and the app menu (`native_menu_controller.js`) still measure the

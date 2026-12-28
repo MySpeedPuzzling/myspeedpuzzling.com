@@ -218,6 +218,16 @@
         }
     }
 
+    // The page begins under the app's top bar then: a tall one ends where it always did
+    html.bars-away .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
+        padding-top: calc(3.5rem + var(--bars-top, 0px));
+    }
+
+    // The app's bottom bar goes away under it: its end keeps clear of the phone's own strip
+    html.native-cover .modal-dialog[class*='modal-fullscreen'] > .modal-content {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
     .modal.fade .modal-dialog:not([class*='modal-fullscreen'], .modal-question) {
         transform: translateY(2rem);
     }
@@ -317,6 +327,18 @@ html:where(.dim-as-before) .bottom-edge {
     pointer-events: none;
     -webkit-mask: linear-gradient(transparent, transparent);
     mask: linear-gradient(transparent, transparent);
+}
+
+// An app that darkens its bars itself while a window is open (native_cover.js) needs no colour from the page under them. Two
+// keep it: the pages of online events, where it leaves its bars alone, and a photo at its full size, which stays black
+html.native-cover:not(.dim-as-before, .lg-on, .bars-stay) :is(body, dialog.modal) > .bottom-edge {
+    display: none;
+}
+
+// The page has the room under the app's bars (native_bars.js): the dim reaches to both edges of the phone
+html.native-app.bars-away .modal-backdrop {
+    top: 0;
+    box-shadow: none;
 }
 
 // While they are there they say the colour, and the page's own edge would only be seen: a line in full white over a window that

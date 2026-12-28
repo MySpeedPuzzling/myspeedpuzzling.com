@@ -9,8 +9,10 @@
  * popover, which lies above every window, <dialog> and list; a new child of <body> in every frame made the browser go through all `:has()` rules of the page (16 times the cost, measured).
  *
  * This only reads what is on the screen and never opens, closes or dims anything. Without it - an older iOS, an error -
- * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top.
+ * the strips are as before: `.bottom-edge` (_window.scss) and WebKit's own choice at the top. An app that darkens its bars
+ * itself (`html.native-cover`) needs none of it.
  */
+import { APP_COVERS_BARS, BARS_STAY } from './native_cover.js';
 import { DIM_AS_BEFORE } from './native_window_dim.js';
 
 export const STRIPS = 'window-strips';
@@ -159,7 +161,10 @@ export class WindowStrips {
     }
 
     isDimmed() {
-        return this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
+        const { classList } = this.doc.documentElement;
+
+        return (!classList.contains(APP_COVERS_BARS) || classList.contains(BARS_STAY))
+            && this.doc.querySelector(UNDER_THE_BARS) !== null && this.all(`${DIMS}, ${DIALOG}`).length > 0;
     }
 
     paint() {

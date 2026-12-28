@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if is_android() %} platform-android{% endif %}{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
+<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if is_android() %} platform-android{% endif %}{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}{% if native_bars_are_covered() %} native-cover{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
@@ -644,9 +644,11 @@
             {% if native_bridge_component('button') and currentRoute != 'native_search' %}
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}
-            {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js) #}
-            {% if native_bridge_component('overlay') %}
-                <div hidden data-controller="native-overlay"></div>
+            {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js).
+               With the switch COVERED_BARS_* an app also changes its bars with a window: <html> has the class `native-cover`. An
+               iPhone gets it for that alone; Android's installed apps need it for Back, whatever the switch says #}
+            {% if native_bridge_component('overlay') and (is_android() or native_bars_are_covered()) %}
+                <div hidden data-controller="native-overlay"{% if native_bars_are_covered() %} data-native-overlay-cover-value="true"{% endif %}></div>
             {% endif %}
             {# link-menu: a long press on a link opens the shell's menu - Open, Share, Copy link (native-chrome.md "Link menu").
                iOS asks WebKit itself (its context menu, no page script); Android hears the page's contextmenu event #}

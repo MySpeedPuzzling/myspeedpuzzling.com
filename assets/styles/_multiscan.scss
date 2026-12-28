@@ -340,6 +340,11 @@ $multiscan-top-corners: $card-inner-border-radius $card-inner-border-radius 0 0;
 
     @include app-sheet-height(.88);
 
+    // The app's bottom bar goes away under it (native_cover.js); over a keyboard there is no strip to keep clear of
+    html.native-cover:not(.native-keyboard-up) & {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
     .multiscan-sheet-body {
         overflow-y: auto;
     }

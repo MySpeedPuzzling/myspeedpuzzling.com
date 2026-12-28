@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { nativeBarsIfAny } from '../native_bars.js';
 import { isTextField, keepDelta, keptFieldOf, keyboardOverlap, OWN_SCROLLER, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 
 /**
@@ -150,7 +151,8 @@ export default class extends Controller {
         // A pinch zoom shrinks the visual viewport too
         if (!this.viewport || Math.abs(this.viewport.scale - 1) > 0.01) return;
 
-        if (this.viewport.height > this.tallest) this.tallest = this.viewport.height;
+        // Not with the room under the app's bars (native_bars.js): once it is given back it would look like a keyboard for good
+        if (this.viewport.height > this.tallest && !nativeBarsIfAny()?.hasBorrowedRoom) this.tallest = this.viewport.height;
 
         const keyboardUp = this.overlap() > 0;
         this.markKeyboard(keyboardUp);

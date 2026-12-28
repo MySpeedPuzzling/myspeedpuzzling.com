@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\AppAnalytics\AppLaunch;
 use SpeedPuzzling\Web\Services\AppAnalytics\StoreLinks;
+use SpeedPuzzling\Web\Services\Native\NativeCoveredBars;
 use SpeedPuzzling\Web\Services\Native\StreakWidget;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\Platform;
@@ -23,6 +24,7 @@ final class PlatformTwigExtension extends AbstractExtension
         readonly private AppLaunch $appLaunch,
         readonly private StreakWidget $streakWidget,
         readonly private StoreLinks $storeLinks,
+        readonly private NativeCoveredBars $nativeCoveredBars,
     ) {
     }
 
@@ -37,6 +39,8 @@ final class PlatformTwigExtension extends AbstractExtension
             new TwigFunction('is_ios', $this->platformDetector->isIos(...)),
             new TwigFunction('is_android', $this->platformDetector->isAndroid(...)),
             new TwigFunction('native_bridge_component', $this->platformDetector->hasBridgeComponent(...)),
+            // Do this app's bars change with an open window (html.native-cover)?
+            new TwigFunction('native_bars_are_covered', $this->nativeCoveredBars->areOffered(...)),
             new TwigFunction('sells_membership', $this->platformDetector->sellsMembership(...)),
             new TwigFunction('shows_referral_program', $this->platformDetector->showsReferralProgram(...)),
             // Is the app in its store - may the website link to it (path('get_app'), web only)?

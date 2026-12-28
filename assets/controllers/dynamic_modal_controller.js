@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Modal } from 'bootstrap';
 import { disposeBootstrapInstance } from '../left_page_release.js';
+import { nativeBarsIfAny } from '../native_bars.js';
 import { bringsASheet, isPageAsBefore, settleHeight } from '../sheet_pull.js';
 
 // A response faster than this opens the modal straight with its content; a slower one shows grey shapes first. What was
@@ -183,6 +184,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-visit', this.handleBeforeVisit);
         this.releaseHistory();
         this.release();
+        nativeBarsIfAny()?.end();
         // Bootstrap keeps the instance (and through its element the whole page that went) until dispose()
         // (left_page_release.js) - every visit's <body> stayed in memory for the document's life
         disposeBootstrapInstance(this.modal);
@@ -216,6 +218,13 @@ export default class extends Controller {
 
         this.trigger = this.findTrigger();
         this.press();
+
+        // The app makes room for a sheet while its content is on the way
+        if (this.expectedSheet() !== null) {
+            nativeBarsIfAny()?.ask();
+        } else {
+            nativeBarsIfAny()?.drop();
+        }
 
         clearTimeout(this.loadingTimer);
         this.loadingTimer = setTimeout(this.showLoading, LOADING_DELAY_MS);
@@ -303,7 +312,7 @@ export default class extends Controller {
         if (this.isOpen()) {
             this.focusDialog();
         } else {
-            this.modal.show();
+            this.show();
         }
     }
 
@@ -537,7 +546,7 @@ export default class extends Controller {
                 this.showLoading();
             } else if (this.isFailed()) {
                 this.frameTarget.innerHTML = '';
-                this.modal.show();
+                this.show();
             } else {
                 this.open();
             }
@@ -599,7 +608,7 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
     };
 
     stopLoading() {
@@ -669,12 +678,20 @@ export default class extends Controller {
             return;
         }
 
-        this.modal.show();
+        this.show();
+    }
+
+    show() {
+        // A result waits for the app's bars, for 100 ms at the most (native_bars.js). Another link tapped meanwhile opens it itself
+        if (nativeBarsIfAny()?.ready(() => this.pendingOpen || this.show()) ?? true) {
+            this.modal.show();
+        }
     }
 
     close() {
         this.pendingOpen = false;
         this.stopLoading();
+        nativeBarsIfAny()?.drop();
 
         if (this.transition === 'showing') {
             this.queued = 'close';

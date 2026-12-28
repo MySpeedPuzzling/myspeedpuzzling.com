@@ -23,9 +23,9 @@ globalThis.clearTimeout = (id) => timers.delete(id);
 const wait = () => { [...timers].forEach(([id, callback]) => { timers.delete(id); callback(); }); };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null } = {}) {
+function page({ platform = 'ios', webkit26 = true, webkit27 = false, body = EDGE, bar = null, app = '' } = {}) {
     timers.clear();
-    const { window } = new JSDOM(`<!doctype html><html class="native-app"><body>${body}</body></html>`, { url: 'https://example.test/en' });
+    const { window } = new JSDOM(`<!doctype html><html class="native-app ${app}"><body>${body}</body></html>`, { url: 'https://example.test/en' });
     const { document } = window;
     let frames = [];
     let state = 'visible';
@@ -86,6 +86,12 @@ const opened = (options) => {
 };
 
 const scenarios = {
+    // An app that darkens its bars itself
+    appCovers() {
+        const it = opened({ app: 'native-cover' });
+
+        return { strips: it.strips().length, moving: it.moving() };
+    },
     opens() {
         const it = page();
         const dim = it.dim(0);

@@ -251,6 +251,13 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(SIDE_MENU_ANDROID)', 'nobody');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
 
+    // The apps' bars go away or dark with an open window (docs/features/feature_flags.md "COVERED_BARS_IOS, COVERED_BARS_ANDROID"),
+    // one switch per phone: nobody | admins | everybody, any other word = nobody
+    $parameters->set('env(COVERED_BARS_IOS)', 'nobody');
+    $parameters->set('coveredBarsIos', '%env(string:COVERED_BARS_IOS)%');
+    $parameters->set('env(COVERED_BARS_ANDROID)', 'nobody');
+    $parameters->set('coveredBarsAndroid', '%env(string:COVERED_BARS_ANDROID)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -307,6 +314,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$darkMode', '%darkMode%')
         ->bind('$sideMenuIos', '%sideMenuIos%')
         ->bind('$sideMenuAndroid', '%sideMenuAndroid%')
+        ->bind('$coveredBarsIos', '%coveredBarsIos%')
+        ->bind('$coveredBarsAndroid', '%coveredBarsAndroid%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

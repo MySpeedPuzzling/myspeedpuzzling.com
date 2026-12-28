@@ -3,6 +3,8 @@
 // such a shell) - never for web visitors
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 import * as bootstrap from 'bootstrap';
+import { nativeBarsIfAny } from '../native_bars.js';
+import { APP_COVERS_BARS, COVER_CHANGED, coverOf } from '../native_cover.js';
 import { SHOWN_VIEWER, releaseStaleViewerLock } from '../viewer_lock.js';
 
 // What the page can have open over itself (pwa_lifecycle_controller.js keeps the same list for pull-to-refresh); the
@@ -15,6 +17,11 @@ const VIEWER_OPEN_CLASS = 'lg-on';
 // Bootstrap puts it on <body> the moment a modal starts to open, before its fade
 const MODAL_STARTED_CLASS = 'modal-open';
 const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas'];
+// Before anything moves
+const MOVES = ['show.bs.modal', 'hide.bs.modal', 'show.bs.offcanvas', 'hide.bs.offcanvas'];
+// Windows with a script of their own: only an app that darkens its bars hears of them, and closes them with Back too
+const OWN_WINDOWS = '.multiscan-sheet:not(.d-none), .ev-menu-layer:not([hidden])';
+const OWN_WINDOWS_DIM = '.multiscan-sheet-backdrop:not(.d-none), .ev-menu-layer:not([hidden]) > .ev-menu-scrim';
 
 /*
  * System Back in the Android app closes what is open over the page before it leaves it (docs/features/mobile-apps/
@@ -22,9 +29,14 @@ const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanv
  * holds Back only while something is open (predictive back keeps working) and replies on Back - this closes the
  * topmost overlay, which reports again. `window`: what opens is a window over the page and not a small list - in a sheet
  * of the app the page then scrolls by itself, so it is said at once, while the window is still fading in.
+ *
+ * `cover` ("card" | "question" | null, native_cover.js), only for an app that darkens its own bars with it
+ * (`bars` in its user agent and the switch on, the value below): said in the moment a window starts to move, coming and going.
+ * `open` and `window` keep their own moments. Every page says it once when it is there, so the bars always come back.
  */
 export default class extends BridgeComponent {
     static component = 'overlay';
+    static values = { cover: Boolean };
 
     connect() {
         super.connect();
@@ -45,7 +57,42 @@ export default class extends BridgeComponent {
         document.addEventListener('close', this.report, true);
         // The player card (players_card_controller.js)
         document.addEventListener('msp:overlay-changed', this.report);
+        // Turbo keeps <html>: somebody may have signed in, or the switch was turned since the first page
+        document.documentElement.classList.toggle(APP_COVERS_BARS, this.coverValue);
+        if (this.coverValue) {
+            this._watchCover();
+        }
         this._report();
+    }
+
+    _watchCover() {
+        // The bridge connects a restored page once more without a disconnect
+        this._leaveCover();
+        this.cover = undefined;
+        this.coming = null;
+        this.watching = new AbortController();
+        const { signal } = this.watching;
+        const report = () => this._reportCover();
+
+        // The event comes first and may be refused, Bootstrap's classes follow in the same breath
+        const moves = (event) => {
+            // At once: the observer of <body> may speak before the microtask does
+            if (event.type === 'show.bs.modal') {
+                this.coming = event;
+            }
+            queueMicrotask(() => event.defaultPrevented || signal.aborted || report());
+        };
+        MOVES.forEach(name => document.addEventListener(name, moves, { signal }));
+        // <dialog>: `toggle` comes later, in older WebViews never
+        this.dialogs = new MutationObserver(this.report);
+        this.dialogs.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
+        document.addEventListener(COVER_CHANGED, this.report, { signal });
+        // The shared window's content may ask for another kind of window, a refreshed page takes one away
+        ['turbo:frame-load', 'turbo:render'].forEach(name => document.addEventListener(name, this.report, { signal }));
+        // On its side a phone shows the same window in the middle
+        window.addEventListener('resize', report, { signal });
+        // Brought back whole by the browser: the app may have forgotten it
+        window.addEventListener('pageshow', (event) => event.persisted && this._send(), { signal });
     }
 
     disconnect() {
@@ -56,7 +103,13 @@ export default class extends BridgeComponent {
         document.removeEventListener('toggle', this.report, true);
         document.removeEventListener('close', this.report, true);
         document.removeEventListener('msp:overlay-changed', this.report);
+        this._leaveCover();
         super.disconnect();
+    }
+
+    _leaveCover() {
+        this.watching?.abort();
+        this.dialogs?.disconnect();
     }
 
     _overlayOpen() {
@@ -65,7 +118,28 @@ export default class extends BridgeComponent {
 
         return this.openDropdowns.size > 0
             || document.body.classList.contains('global-search-shown')
-            || this._windowShown();
+            || this._windowShown()
+            || (this.coverValue && document.querySelector(OWN_WINDOWS) !== null);
+    }
+
+    _cover() {
+        const window = this.coming?.target;
+        // There now, or it never came
+        if (window && (this.coming.defaultPrevented || window.classList.contains('show') || !window.isConnected || !document.body.classList.contains(MODAL_STARTED_CLASS))) {
+            this.coming = null;
+        }
+
+        const cover = coverOf(document, this.coming?.target);
+
+        // `null` gives the bars back whatever `bars` said: never while it holds them, only after its `done`
+        return cover === null && nativeBarsIfAny()?.holds ? this.cover ?? null : cover;
+    }
+
+    // Only this field: the others have moments of their own
+    _reportCover() {
+        if (this._cover() !== this.cover) {
+            this._send();
+        }
     }
 
     _windowShown() {
@@ -87,7 +161,7 @@ export default class extends BridgeComponent {
         const open = this._overlayOpen();
         const windowOpen = this._windowOpen();
 
-        if (open === this.open && windowOpen === this.window) {
+        if (open === this.open && windowOpen === this.window && (!this.coverValue || this._cover() === this.cover)) {
             return;
         }
 
@@ -107,7 +181,12 @@ export default class extends BridgeComponent {
 
     _send() {
         this.window = this._windowOpen();
-        this.send('change', { open: this.open, window: this.window }, () => this.closeTopmost());
+        const state = { open: this.open, window: this.window };
+        if (this.coverValue) {
+            this.cover = this._cover();
+            state.cover = this.cover;
+        }
+        this.send('change', state, () => this.closeTopmost());
     }
 
     _closeTopmost() {
@@ -146,6 +225,13 @@ export default class extends BridgeComponent {
         const card = document.querySelector('.players-card-layer:not([hidden], .is-leaving)');
         if (card) {
             card.querySelector('[data-players-card-close]').click();
+            return true;
+        }
+
+        // Their dim closes them, as a tap on it does
+        const dim = this.coverValue ? [...document.querySelectorAll(OWN_WINDOWS_DIM)].pop() : undefined;
+        if (dim) {
+            dim.click();
             return true;
         }
 

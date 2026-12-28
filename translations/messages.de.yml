@@ -1376,6 +1376,10 @@ competition_referees:
     "as_one": "Als Schachtel anzeigen"
     "lent": "Verliehen: %count%"
     "select": "Ganze Schachtel %name% auswählen"
+  "search":
+    "found_in": "In der Schachtel"
+    "boxes": "Schachteln"
+    "show_all": "{2}Beide Schachteln anzeigen|[0,Inf[Alle %count% Schachteln anzeigen"
   "page":
     "native_title": "Schachtel"
     "meta_title": "%name%: Puzzles in der Schachtel"

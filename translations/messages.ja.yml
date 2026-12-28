@@ -1759,6 +1759,10 @@ competition_referees:
     "as_one": "箱でまとめて表示"
     "lent": "貸出中：%count%"
     "select": "箱「%name%」をすべて選択"
+  "search":
+    "found_in": "箱："
+    "boxes": "箱"
+    "show_all": "%count%個の箱をすべて表示"
   "page":
     "native_title": "箱"
     "meta_title": "%name%：箱に入っているパズル"

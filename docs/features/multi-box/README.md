@@ -158,12 +158,15 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   every collection page. Full = every puzzle of the box this viewer may see is in the list; a puzzle stands behind one card at
   most, the bigger box wins. Ticks and "2 of 4 solved" are the viewer's own, a guest sees none.
 - **The puzzles' own cards stay in the page**, hidden by the class `collection-in-box`: filters, counts, selection, streams and
-  menus know only them. `collection_filter_controller.js` shows them one by one when any filter is on, when sorted by difficulty
-  (a box has none), or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
+  menus know only them. Under a filter a box stays one card while every one of its puzzles passes, the ones that pass stand
+  alone when only some do, and with none nothing of it is left (`collection_filter_controller.js` `syncBoxes()`, each box by
+  itself: `is-apart`, since 2026-12-28; before, any filter took every box apart). The typed name of a box finds all of its
+  puzzles; only a full box has its name on the page, a half one is found by its puzzles' own names. Sorted by difficulty (a box
+  has none) they stand one by one, or behind "Show one by one"; other sorts place the box by its first puzzle, by name by its own name. A
   puzzle that leaves the page takes the box apart, a card drawn again by a stream goes back behind it.
 - The box's checkbox ticks its puzzles, so move, copy, lend, remove take the whole box; "Select all" includes them, a
   Shift-click range goes by what is on the screen (a closed box = its puzzles).
-- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenario `box`).
+- Tests: `Controller/Collections/WholeBoxTest`, `CollectionFilterScriptTest` (scenarios `box`, `boxFilters`).
 
 ## As built: part 5, the picture of the box (2026-12-23)
 
@@ -188,6 +191,21 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
   missing, for anybody; no picture is accepted either.
 - Not built: cutting the puzzles' pictures out of one photo of the box.
 - Tests: `Controller/PuzzleBoxPictureTest`.
+
+## As built: part 6, a search by the name of a box (2026-12-28)
+
+- The puzzle search found a box's puzzles by its name and did not say so. Now **each such row says it** in one quiet line under
+  pieces and brand: the box sign, the box's name with the found words marked, a link to the box - also when the puzzle's own
+  name matches. A puzzle in two such boxes names the first one.
+- **The box itself stands above them** on the first page: the collection's card (`puzzle/_box_card.html.twig`) without the tick
+  and "Show one by one". The whole name comes first, then a name that begins with the words, then the others, in each the newest.
+  A phone shows one, a computer one row of three, "Show all 9 boxes" opens the others in place.
+  "Total found" counts puzzles. With other filters only a box with a puzzle that passes them (`SearchPuzzle::passingAmong()`).
+- `GetPuzzleBoxes::named()` asks exactly what the search asks (`PuzzleTextSearch::boxTest()`): from three letters on, never
+  without words. So a puzzle that is secret, not approved or has a hidden picture is in no card and its row says nothing.
+- Not here: the site search and the add form's picker have rows of their own; an event's puzzles share the row, without words.
+- Times among 49,000 puzzles: 1 ms for 41 boxes, 1.4 ms with 2,000 boxes more, the filters 0.6 ms.
+- Tests: `Component/PuzzleSearchBoxesTest`.
 
 ## Checked after the release (2026-12-23)
 

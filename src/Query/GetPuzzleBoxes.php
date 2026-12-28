@@ -10,6 +10,8 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PuzzleBoxView;
 use SpeedPuzzling\Web\Results\PuzzleInBox;
+use SpeedPuzzling\Web\Value\PuzzleSearchQuery;
+use SpeedPuzzling\Web\Value\SearchText;
 
 /**
  * The boxes a puzzle comes in together with others (docs/features/multi-box/README.md) - the strip on its page.
@@ -108,6 +110,41 @@ SQL, $puzzleIds),
     }
 
     /**
+     * The boxes whose name holds what was typed: the whole name first, then a name that begins with it, then the others, the
+     * newest first in each - exactly the boxes the puzzle search finds puzzles
+     * by (PuzzleTextSearch::boxTest()), so nothing is asked for one or two letters.
+     *
+     * @param null|list<string> $puzzleIds Only boxes with one of these inside
+     * @return list<PuzzleBoxView>
+     */
+    public function named(string $typed, null|array $puzzleIds = null): array
+    {
+        $query = PuzzleSearchQuery::fromUserInput($typed);
+
+        if ($query->artistContains === null || $puzzleIds === []) {
+            return [];
+        }
+
+        $boxes = $puzzleIds === null
+            ? $this->views('puzzle_box.name_key LIKE :nameContains', [], ['nameContains' => $query->artistContains])
+            : $this->views(<<<'SQL'
+puzzle_box.name_key LIKE :nameContains
+    AND puzzle_box.id IN (SELECT found.puzzle_box_id FROM puzzle_box_item found WHERE found.puzzle_id IN (:puzzleIds))
+SQL, [], ['nameContains' => $query->artistContains, 'puzzleIds' => $puzzleIds]);
+
+        $rank = static function (PuzzleBoxView $box) use ($query): int {
+            $name = SearchText::fold($box->name);
+
+            return $name === $query->folded ? 0 : (str_starts_with($name, $query->folded) ? 1 : 2);
+        };
+        // They came in the order they were confirmed
+        $boxes = array_reverse($boxes);
+        usort($boxes, static fn (PuzzleBoxView $a, PuzzleBoxView $b): int => $rank($a) <=> $rank($b));
+
+        return $boxes;
+    }
+
+    /**
      * The boxes a scanned barcode is printed on: the box carries it, or at least two of its puzzles do. A code only one
      * puzzle of a box carries is that puzzle's own.
      *
@@ -201,7 +238,7 @@ SQL, [
                 // Never an empty list
                 'knownIds' => $knownIds === [] ? [Uuid::NIL] : $knownIds,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING])
+            ], ['knownIds' => ArrayParameterType::STRING, 'boxIds' => ArrayParameterType::STRING, 'puzzleIds' => ArrayParameterType::STRING])
             ->fetchAllAssociative();
 
         $names = [];

@@ -15,13 +15,16 @@ export default class extends Controller {
     open(event) {
         event.preventDefault();
 
+        // Of rows that show on a computer and wait on a phone the first one that waits now
+        const waits = this.rowTargets.find((row) => row.getClientRects().length === 0);
+
         if (this.element.tagName === 'DETAILS') {
             this.element.open = true;
         } else {
             this.element.classList.add('is-expanded');
         }
 
-        const first = this.hasRowTarget ? this.rowTarget : this.rowsTarget.firstElementChild;
+        const first = waits ?? (this.hasRowTarget ? this.rowTarget : this.rowsTarget.firstElementChild);
 
         if (first) {
             welcomeRow(first, fromKeyboard(event));

@@ -5,6 +5,7 @@
 
     Inputs: puzzle (PuzzleOverview), search (null|string), puzzle_statuses, difficulty_data; my_times, tags, offer_counts (all
     optional); position (optional: 1-4 load at once, 1 with fetchpriority=high - only a page's first render passes it);
+    found_in_box (optional: PuzzleBoxView, the box whose name the search found the puzzle by);
     link_brand (optional: false on the brand's own hub, where every card would link the page itself)
 #}
 {% set puzzle_href = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
@@ -52,6 +53,11 @@
                     <small class="d-block" data-matched-code><i class="bi-upc-scan" aria-hidden="true"></i> {{ highlight(matched_code.code, matched_code.marked) }}</small>
                 {% endif %}
             </div>
+
+            {% if found_in_box|default(null) is not null %}
+                <a class="puzzle-row-box" data-turbo-frame="_top" href="{{ path('puzzle_box', {boxId: found_in_box.boxId}) }}">
+                    {{- own_icon('several', 'line', 'bi') }} <span class="visually-hidden">{{ 'puzzle_box.search.found_in'|trans }}</span> <span>{{ highlight(found_in_box.name, search) }}</span></a>
+            {% endif %}
 
             <div class="puzzle-row-facts puzzle-times-info">
                 {{- include('puzzle/_row_facts.html.twig', {

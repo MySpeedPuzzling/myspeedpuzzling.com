@@ -152,6 +152,19 @@ final readonly class PuzzleSearchCriteria
         return $this->search !== null && PuzzleSearchQuery::fromUserInput($this->search)->isEmpty() === false;
     }
 
+    /**
+     * Whether anything besides the typed words narrows the puzzles
+     */
+    public function hasFilters(): bool
+    {
+        return $this->brandId !== null
+            || $this->pieces !== null
+            || $this->tagId !== null
+            || $this->artistId !== null
+            || $this->difficultyTiers !== []
+            || $this->list !== null;
+    }
+
     public function piecesRange(): PiecesRange
     {
         return PiecesRange::parse($this->pieces) ?? PiecesRange::any();

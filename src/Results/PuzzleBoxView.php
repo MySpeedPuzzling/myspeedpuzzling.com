@@ -31,6 +31,25 @@ readonly final class PuzzleBoxView
     ) {
     }
 
+    /**
+     * The first of these boxes each puzzle is in, "all of them as one picture" too.
+     *
+     * @param list<self> $boxes
+     * @return array<string, self>
+     */
+    public static function byPuzzle(array $boxes): array
+    {
+        $byPuzzle = [];
+
+        foreach ($boxes as $box) {
+            foreach ([...$box->puzzles, ...$box->wholes] as $puzzle) {
+                $byPuzzle[$puzzle->puzzleId] ??= $box;
+            }
+        }
+
+        return $byPuzzle;
+    }
+
     public function count(): int
     {
         return count($this->puzzles);

@@ -569,5 +569,6 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** Jan's pick. Keeping the words quietly works only in a field that starts empty: over a saved text an old draft
   would look like the saved one and could hide a change made on another device.
 - **Cancel asks too** (ours): on a phone it stands right under Save, and in a window it does the same as ×.
+- **"Fix time" of a hidden result does not ask** (ours): it holds hardly more than a time, which is quickly typed again.
 - **Turned down:** the phones' own box in the apps, because Edit profile already asks with the page's window there; a question at a
   second tap on the same tab or a push message, which needs new apps.

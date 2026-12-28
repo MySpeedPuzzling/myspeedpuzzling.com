@@ -462,6 +462,53 @@ curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type:
 #    "skipped": []}, …]}
 ```
 
+### Pairs and teams of a round
+
+Backfilling an organiser's past event with official results: event → rounds → **pairs/teams** → `PUT
+/internal-api/rounds/{id}/results` (by `"entry": "team:<teamId>"`) → publish. Through the participants sheet's write
+message, like `POST …/participants` (`AddRoundTeamsController`).
+
+| Method | Path | Mirrors | Body |
+|---|---|---|---|
+| `POST` | `/internal-api/rounds/{roundId}/teams` | the participants sheet (new pair/team + people put into it) | `teams` (1..500): `[{"name", "members": [{"name", "country"}]}]` - `name` required (≤ 255 after collapsing whitespace), `members` 0..20 (left out = `[]`), member `name` required, `country` optional (ISO alpha-2) |
+
+- One change set of `ApplyParticipantSheetChanges` (one group, all or nothing, the reviewer player in its receipt): a
+  new participant per new person, a new pair/team per new name, then each member's place in **this round** (`out`, or
+  in the round without a pair/team → into the pair/team). Nothing else of theirs changes (other rounds, country, name).
+- **`members: []` works** - a pair/team without named people (an organiser's sheet listing a team without its captain).
+  The sheet keeps a named empty pair/team (made in advance), and its result goes on by `"entry": "team:<teamId>"`.
+- **Idempotent for a script**: a name is matched to the round's pair/team of that name like the import matches it (case
+  and repeated whitespace do not matter); a match is not created again, its missing members are added. The same name
+  twice in the body is one pair/team. Members are matched to the event's participants who are not removed by
+  `ParticipantNameKey`, exactly like `POST …/participants` (no match = a new participant; the same person twice = one).
+  Two calls racing each other can still both create a person or a pair/team (then `409 ambiguous_team_name` until one
+  is deleted on the participants sheet).
+- Answers `201` `{"roundId", "teams": [{"teamId", "name", "created", "members": [{"participantId", "name",
+  "created"}]}]}` in the body's order - `members` = the people the body named, names as stored.
+- Refusals, nothing written: **`422 not_a_team_round`** (a solo round), **`422 pair_too_big`** (a pair of a `duo`
+  round would hold more than 2 people - the members it has count; a `team` round's `teamSize` is a hint, never a limit),
+  **`422 in_another_team`** (somebody already in another pair/team of the round, or named for two in the body - never
+  moved silently; the message names the person and both pairs/teams; move them on the participants sheet if right),
+  `409 ambiguous_name` (a member's name of several participants), `409 ambiguous_team_name` (two pairs/teams of the
+  round have the name), `422 refused` (the sheet's rules, e.g. an unknown country - reasons in `error`),
+  `409 changed_meanwhile` (send it again), `404` unknown round, `400` invalid body.
+
+```bash
+# A past teams event: the round without a time limit, the teams (one listed without anybody), their results
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "Teams", "category": "team", "startsAt": "2025-10-04T14:00", "minutesLimit": null}' \
+  https://myspeedpuzzling.com/internal-api/competitions/<competitionId>/rounds | jq .roundId
+curl -s -X POST -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"teams": [{"name": "Puzzle Pals", "members": [{"name": "Robin Example", "country": "us"}]}, {"name": "Corner Crew", "members": []}]}' \
+  https://myspeedpuzzling.com/internal-api/rounds/<roundId>/teams | jq
+# → {"roundId": "…", "teams": [{"teamId": "…", "name": "Puzzle Pals", "created": true,
+#    "members": [{"participantId": "…", "name": "Robin Example", "created": true}]},
+#    {"teamId": "…", "name": "Corner Crew", "created": true, "members": []}]}
+curl -s -X PUT -H "Authorization: Bearer $INTERNAL_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"results": [{"entry": "team:<Corner Crew teamId>", "finished": true, "seconds": 4321}]}' \
+  https://myspeedpuzzling.com/internal-api/rounds/<roundId>/results | jq .changed
+```
+
 ### Online-competition photos: withdrawn consent
 
 The privacy policy lets a participant withdraw their consent to the online competition's evidence photos at any time
@@ -1464,7 +1511,7 @@ it may go back to draft - is checked before anything of it is written.
 | `category` | `solo` (default), `duo`, `team` |
 | `startsAt` | Required on create. ISO 8601 date-time, **stored and answered in UTC** like the round form stores it: with an offset (`"2026-11-14T10:00:00+01:00"`, `"…Z"`) it is that moment; without one (`"2026-11-14T10:00"`) a wall-clock time in the round's zone (the `timezone` sent along, else the round's own) - a `400` when a daylight-saving change skips or repeats that time there (send it with an offset). Left out of a `PATCH`, the start stays exactly as stored |
 | `timezone` | The round's own IANA zone (`"America/Chicago"`) - its times are typed and shown in it, on the organiser's form and the event pages, and the answer carries it. A new round gets the zone of the event's other rounds, else of its country (`CountryCode::defaultTimezone()`, the series' country for an edition), else `Europe/Prague` - like the form. Only together with `startsAt` (a `400` alone: it would leave open whether the round keeps its moment or its wall-clock time); `null` is a `400` too |
-| `minutesLimit` | Required on create, ≥ 1 |
+| `minutesLimit` | Required on create: whole minutes ≥ 1, or an explicit `null` = a round without a time limit (a past event backfilled - shown nowhere, like the wizard's backfilled rounds; an unfinished result is recorded by its `piecesPlaced` and ranked after the finished times). A `PATCH` takes minutes only (`EditCompetitionRound` needs a limit) - `null` there is a `400`; left out, the round keeps what it has, no limit included |
 | `revealDelayMinutes` | When the round's secret puzzles with an automatic reveal come out: whole minutes after `startsAt`, from `0` (when the round starts) to `240` (the longest round on record - anything later is an own reveal time, set in the UI); `10` when left out on create. Anything else (`-1`, `241`, `2.5`, `"10"`, `null`) is a `400`. Left out of a `PATCH`, the round keeps its delay. Moving the automatic reveal earlier needs `"confirmReveal": true` (see below) |
 | `stopwatchRevealDelayMinutes` | When the round's secret puzzles revealed **at the stopwatch start** (`revealMode` `stopwatch`) come out: whole minutes after a start with "Reveal" ticked, from `0` (right at the start - the default, as before) to `240`. Anything else (`-1`, `241`, `2.5`, `"10"`, `null`) is a `400`. Left out of a `PATCH`, the round keeps it. Needs no `confirmReveal`: nothing written moves - it counts from the next stopwatch start (a stop, pause or reset before the moment takes that reveal back) |
 | `teamSize` | Team rounds: how many people a team is expected to have, `2` to `20` - a hint for the participants sheet, never a limit. Ignored for `solo` and `duo` rounds (a pair always has 2) - a round changed to one of them loses it. `null` takes it away; left out of a `PATCH`, the round keeps it. Anything else for a team round is a `400` |

@@ -4,7 +4,7 @@
     apps the bar on top has it. The words blame nobody. Plain values only, nothing here asks for the visitor or the database.
 
     icon: an icon of our own set (own_icon), or glyph: a Bootstrap Icons class where the set has none,
-        or picture: {src, width, height} - the drawing of an error page
+        or picture: {drawing, width, height} - the drawing of an error page: its .webp and, for the dark look, -dark.webp
     tone: null|'ok'|'warn' - done, something is wrong
     title, text: plain text
     note: null|string - a fact worth keeping (how long a link works, how to come back), small
@@ -14,7 +14,7 @@
 #}
 <div class="one-thing{{ tone|default(null) ? ' one-thing--' ~ tone }}"{% if test_id|default(null) %} data-testid="{{ test_id }}"{% endif %}>
     {% if picture|default(null) %}
-        <img class="one-thing-picture" src="{{ picture.src }}" alt="" width="{{ picture.width }}" height="{{ picture.height }}" fetchpriority="high">
+        <picture>{{ include('_dark_drawing.html.twig', {drawing: picture.drawing}, with_context = false) }}<img class="one-thing-picture" src="{{ asset(picture.drawing ~ '.webp') }}" alt="" width="{{ picture.width }}" height="{{ picture.height }}" fetchpriority="high"></picture>
     {% else %}
         <div class="one-thing-icon">
             {%- if icon|default(null) %}{{ own_icon(icon) }}{% else %}<i class="{{ glyph }}" aria-hidden="true"></i>{% endif -%}

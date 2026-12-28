@@ -216,13 +216,15 @@ $tier-very-hard: #8a1820 !default;
 
 // Skill Tiers — prestige progression (green→blue→red→navy)
 // Colors from design system: docs/features/player-skill/README.md
-$skill-enthusiast: #a8d4b8;
-$skill-apprentice: #5db88e;
-$skill-proficient: #2e9468;
-$skill-advanced: #5a8ec8;
-$skill-expert: #4a53b0;
-$skill-master: #be3a30;
-$skill-legend: #1a1a2e;
+$skill-enthusiast: #a8d4b8 !default;
+$skill-apprentice: #5db88e !default;
+$skill-proficient: #2e9468 !default;
+$skill-advanced: #5a8ec8 !default;
+$skill-expert: #4a53b0 !default;
+$skill-master: #be3a30 !default;
+$skill-legend: #1a1a2e !default;
+$skill-word: $page !default; // on a badge in the colour of the level: white, dark in the dark
+$skill-master-badge: $skill-master !default; // red with a white word in every look: a dark word never stands on red
 
 :root {
   --rank-locked: #999;
@@ -236,13 +238,13 @@ $skill-legend: #1a1a2e;
   --rank-legend: #{$skill-legend};
 }
 
-.badge-skill-enthusiast { background-color: $skill-enthusiast !important; color: $white !important; }
-.badge-skill-apprentice { background-color: $skill-apprentice !important; color: $white !important; }
-.badge-skill-proficient { background-color: $skill-proficient !important; color: $white !important; }
-.badge-skill-advanced { background-color: $skill-advanced !important; color: $white !important; }
-.badge-skill-expert { background-color: $skill-expert !important; color: $white !important; }
-.badge-skill-master { background-color: $skill-master !important; color: $white !important; }
-.badge-skill-legend { background-color: $skill-legend !important; color: $white !important; }
+.badge-skill-enthusiast { background-color: $skill-enthusiast !important; color: $skill-word !important; }
+.badge-skill-apprentice { background-color: $skill-apprentice !important; color: $skill-word !important; }
+.badge-skill-proficient { background-color: $skill-proficient !important; color: $skill-word !important; }
+.badge-skill-advanced { background-color: $skill-advanced !important; color: $skill-word !important; }
+.badge-skill-expert { background-color: $skill-expert !important; color: $skill-word !important; }
+.badge-skill-master { background-color: $skill-master-badge !important; color: $white !important; }
+.badge-skill-legend { background-color: $skill-legend !important; color: $skill-word !important; }
 
 .text-skill-enthusiast { color: $skill-enthusiast !important; }
 .text-skill-apprentice { color: $skill-apprentice !important; }

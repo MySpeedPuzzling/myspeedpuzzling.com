@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import TomSelect from 'tom-select';
 import { realMatchesFirst, renderCreateOption } from '../tom_select_create_option.js';
 import { ownIconHtml } from '../own_icon.js';
+import { onlySameName, scoreWithoutPunctuation } from '../tom_select_punctuation.js';
 
 // Compared like the server does (ManufacturerResolver): spacing and case only - "Cech" is not "Čech"
 const normalizeName = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -43,7 +44,8 @@ export default class extends Controller {
             labelField: 'text',
             // Pre-rendered suggestions carry `code` + `avatar` in `data-data` (TomSelect's name for it is the dataset key)
             dataAttr: 'data',
-            searchField: brand ? ['text', 'eanPrefix'] : ['text', 'code'],
+            searchField: brand ? ['text', 'eanPrefix', 'loose'] : ['text', 'code'],
+            ...(brand ? { score: scoreWithoutPunctuation } : {}),
             // Hundreds of brands match one letter; the most common ones are first anyway
             maxOptions: brand ? 60 : 50,
             // Pre-rendered suggestions keep their order (most useful first)
@@ -138,11 +140,15 @@ export default class extends Controller {
     createBrand(input) {
         const wanted = normalizeName(input);
 
-        for (const [value, option] of Object.entries(this.tomSelect.options)) {
-            if (!option.created && typeof option.text === 'string' && normalizeName(option.text) === wanted) {
-                this.tomSelect.addItem(value);
-                return false;
-            }
+        const brands = Object.entries(this.tomSelect.options)
+            .filter(([, option]) => !option.created && typeof option.text === 'string')
+            .map(([value, option]) => [value, normalizeName(option.text)]);
+        const existing = brands.find(([, name]) => name === wanted)?.[0] ?? onlySameName(wanted, brands);
+
+        if (existing !== null) {
+            this.tomSelect.addItem(existing);
+
+            return false;
         }
 
         return { value: input.trim(), text: input.trim(), created: true };

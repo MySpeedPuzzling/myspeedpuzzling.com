@@ -15,6 +15,7 @@ The bell in the top bar, its dropdown and the notifications page (`/en/notificat
   `<turbo-frame id="notifications-from-<offset>">` (`?offset=`), which carries the next "Show more" - no JavaScript of
   its own. The frames have `target="_top"`, so the rows' links open their pages; only the "Show more" link names its
   frame. The first page marks everything read; the later pages read only and keep the marks of the visit (`?since=`).
+  Back and the bell on another tab find it as it was left ("One sitting at the page" below).
 - **All / About you** over the page's list (`_filter.html.twig`, the shared switch "one of a few"): the second
   leaves the finishes out (`?filter=you`) and leaves them unread (`MarkNotificationsAsRead::$onlyAboutYou`). Links that replace the page (no history entry - Back from a result in the
   apps returns to the same filter) and carry the look, so new rows stay marked. "About you" counts what is new in it. Not
@@ -101,8 +102,30 @@ looks at it:
   `data-new`, a small dot at the edge and a hidden "New" - never a coloured row.
 - **Marked first, listed after** (both controllers): a row that arrives in between is in the list and still unread, so
   nothing is ever read without having been in a list.
-- **Closing is having seen it**: the marks go with the closing, so the next opening marks only what is new then. A
-  dropdown closed before its list arrived was not seen - the next opening sends that look's `since`.
+- **Closing is having seen it** (the dropdown): the marks go with the closing, so the next opening marks only what is new
+  then. A dropdown closed before its list arrived was not seen - the next opening sends that look's `since`.
+
+### One sitting at the page (2026-12-28)
+
+Somebody opens the bell, follows a line to a real page and comes Back for the next one: the list was loaded anew, everything
+counted as seen, and what was open was closed. Looks at the page close together are now one sitting:
+
+- **`NotificationsSitting`** in the session (`RememberedNotificationsSitting`): when its first look began, the last look and how
+  many rows each list ("all", "you") was opened to. It is over after 30 minutes without a look and two hours after the first.
+  Back and the bell on another tab of the app need no `?since=`: the page takes the earlier of the two. Everything is still
+  marked read at once, so the bell's number is right; what came in meanwhile is new too and stands on top of its group.
+- **As long as it was opened:** the first answer has the rows "Show more" had brought (at most `KeptRows::UP_TO` = 200) plus as
+  many as came in on top of them. In the session and not in the header of `kept_rows.js`: that one knows Back only, and the
+  bell on another tab is no Back.
+- **The session is written** when the rows change, and for the time at most every five minutes. A request without a session
+  starts none; a prefetch writes nothing.
+- **The place and the open lines:** `notifications_place_controller.js` keeps the ids of the reader's own notifications and
+  one number in localStorage (each tab of the app is its own web view), for this sitting only. Back leads to the same line,
+  or to the next one when it is gone. The page opened anew does so only when nothing came in; else it starts at the top, or
+  what is new would be out of sight. News the website's dropdown showed first counts too: its id is greater than any kept.
+  Whether the offer "Get notified on this phone" stood above the list is kept too, so the list has its height from the first
+  picture on (`mobile-apps/push-notifications.md` "The offer").
+- Another device and a private window have a sitting of their own. The dropdown takes no part in it.
 
 ## The dropdown (`notifications_dropdown_controller.js`)
 

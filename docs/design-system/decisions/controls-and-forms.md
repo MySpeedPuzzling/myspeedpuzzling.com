@@ -103,8 +103,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **The problem:** every Back on the website was a new page load that started at the top: a tap on a puzzle far down a list
   cost the whole way there again.
 - **Why this one:** Jan tried it in Safari on his own iPhone: it works, so everybody gets it. The apps always did it.
+- **In the apps also the rows you had opened and your filters** (28 December, being built). **The problem:** after "Show more" Back
+  showed the short list again, on Android without the search and filters.
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
+- **The notifications, too** (28 December, being built): after Back, and when the bell is opened again on another tab of the
+  app, the same lines are marked as new, what was open is open and the place is the same. **Why:** ours: every line leads to a
+  page of its own, and coming back for the next one everything counted as seen. **Opened anew with something new in it, it
+  starts at the top.** **Why:** ours: news stands there, further down nobody would see it. The website's dropdown stays as it is.
 
 ### After editing a result you are where you were (`editback`, 27 December, live)
 
@@ -346,6 +352,18 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Why this one:** ours, asked for by an organiser. You add a result soon after the event.
 - **Lost:** a name that is exactly what you typed can stand lower than a longer one.
 
+### A brand typed with other punctuation (28 December, being built)
+
+- **What:** in every form "cobble-hill" finds Cobble Hill, "D.Toys" and "dtoys" find D-Toys, like the picker of puzzles does.
+  In the add form and when several puzzles are added at once, "Add as a new brand" with such a name takes the brand that is
+  there, when there is only one.
+- **Why:** ours. A brand that is not found gets added a second time, and then its puzzles are in two places.
+- **With two such brands** none is chosen: nobody can know which one is meant. Both stand in the list.
+- **"Suggest a change" only finds them:** there the new name may be the old one with its punctuation put right, so what is added
+  as new stays new.
+- **The organisers' forms** (a round's puzzles, the wizards) only find them too: nothing is taken there without being asked.
+- **A space is no punctuation:** "Puzzle bug" and "Puzzlebug" stay two names.
+
 ### "1st try" and Unboxed in the add form (24 December, live)
 
 - **What:** the same signs as on a result. **Why this one:** Jan: people should recognise them at first sight.
@@ -355,6 +373,29 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **What:** a small grey button with an icon, apart from the main choices, always there.
 - **Why this one:** Jan. A white one over the whole width did not read as a button, a red one stood out too much and gets
   tapped by mistake; without it people are stuck.
+
+### The cursor after a brand (28 December)
+
+- **What:** as soon as a brand is chosen the cursor is in Puzzle and its list shows the loading sign. Enter on a typed name waits
+  for the list. After 10 seconds that Enter is forgotten and a new one does nothing; the sign turns until the list has come or
+  failed. So long "Add as a new puzzle" is drawn as a row to tap, not as the row Enter takes. A player who has gone on to another
+  field stays there; the name they typed becomes the brand's puzzle only if exactly one has exactly that name (capitals and
+  spaces aside, and the pieces if they are filled in).
+- **The problem:** the cursor stayed in Brand until the brand's puzzles were here. On a slow connection the puzzle's name was
+  typed into Brand and became a new brand in place of the chosen one; and who was already typing the time was taken back to Puzzle.
+- **Why this one:** ours: people type on without looking. Enter waits, because before the list is here nobody can tell whether the
+  puzzle is in it, and it would be added a second time. The one exact name is chosen for the same reason, as "Did you mean" does.
+- **On a phone** no keyboard opens unasked: after a scan, or when the player closed it before tapping the brand, no field has the
+  cursor afterwards; a tap on Puzzle opens its list. **Why:** a keyboard closed on purpose stays closed, as everywhere on a phone.
+- **When the list does not come** the typed name stays and nothing is added by itself; "Add as a new puzzle" is there to tap.
+- **Turned down:** Puzzle locked until the list is here (the typed letters would be lost); choosing the nearest name for the player.
+
+### A puzzle is found with a dot its name lacks (28 December)
+
+- **What:** in the puzzle pickers "mr. bean" finds "Mr Bean", as in the site's search. What is found without this comes first.
+- **The problem:** the picker found nothing and offered "Add as a new puzzle": the easy way to a second Mr Bean.
+- **Why this one:** ours, one rule for both searches: punctuation never decides whether a puzzle is found.
+- **Turned down:** single letters ("c.", "a-z"): they would list half the brand.
 
 ### Collections in the add form without a membership (`pcol`, 26 December, live)
 
@@ -454,3 +495,13 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 
 - **What:** its button is white. **Why this one:** ours: it often stood under another coral button that does the same (14).
   The bar is still always there.
+
+### Light or dark (`appr`, `dsw`, 28 December, behind `DARK_MODE`)
+
+- **What:** a small page "Appearance" for everybody: Automatic, Light, Dark, big marks one under another, saved at once. The way
+  there is at the foot of every page beside the language, in the apps' menu above "Language" and in Settings. Dark comes by
+  itself with the phone, and the first dark page says so once, with "Change".
+- **Why this one:** Jan's picks. The choice belongs to the phone and not to the account, so it needs no sign-in.
+- **Ours:** "phone" only on a phone, "device" on everything wider: on a computer or an iPad "your phone" would be wrong. The quiet
+  word before the arrow in the menu is there whole or not at all, because a cut word says nothing. No link at the foot of a page
+  that never turns, where the choice would seem broken.

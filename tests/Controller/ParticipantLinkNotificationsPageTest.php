@@ -70,7 +70,9 @@ final class ParticipantLinkNotificationsPageTest extends WebTestCase
 
         $listedPage = $this->page($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertStringContainsString("You're on the participant list of WJPC 2024 as Sarah Listed", $listedPage->filter('[data-type="ParticipantListedYou"]')->text());
-        self::assertCount(1, $listedPage->filter('[data-testid="participant-link-not-me"]:not([data-turbo])'));
+        $notMe = $listedPage->filter('[data-testid="participant-link-not-me"]:not([data-turbo])');
+        self::assertCount(1, $notMe);
+        self::assertStringStartsWith('Is “Sarah Listed” somebody else? The name leaves your profile at WJPC 2024', (string) $notMe->attr('data-turbo-confirm'));
 
         // A wrong token changes nothing
         $browser->request('POST', '/en/leave-event/' . self::EVENT, ['not_me' => '1', 'participant' => $listedName, '_token' => 'wrong']);

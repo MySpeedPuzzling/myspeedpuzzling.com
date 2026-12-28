@@ -27,6 +27,7 @@ $window-dim:        .62;
 // Words and icons
 $ink:               #eef1f8;
 $ink-old:           $ink;
+$on-ink:            $page;
 $text:              #cdd4e3;
 $text-soft:         #abb5ca;
 $quiet:             #8f9ab3;
@@ -226,8 +227,11 @@ $skill-proficient:             #54c294;
 $skill-advanced:               #8ab8ec;
 $skill-expert:                 #b0b6ff;
 $skill-master:                 #ff8f84;
+$skill-master-badge:           #be3a30;
 $skill-legend:                 #f4f2ff;
 $skill-word:                   $page;
+$reveal-tray:                  'last-piece-reveal-tray-dark.svg';
+$lpr-hint:                     $primary-ink;
 
 // Karma; results that look the same; the membership pages; the result page; the stopwatch
 $karma-color:                  #86d8d2;
@@ -261,6 +265,34 @@ $shelf-tiers: (
 );
 $shelf-count-ground:           rgba($page, .5);
 
+$ev-round-hover:               rgba($veil, .04);
+
+// A league: the shade beside a pinned column while weeks lie under it, a ranking's card
+$lg-under:                     rgba($shadow-tone, .5);
+$rk-shadow:                    $shadow-card;
+
+// The organisers' pages
+$mng-danger-soft:              $primary-tint;
+$mng-landed:                   $warning-tint;
+$mng-under:                    $lg-under;
+
+// A league's puzzle plan: twelve grounds, neighbours in the alphabet far apart, the letter light in the same hue
+$lpp-tints: (
+    1: (#48292f, #ffb0a6),
+    2: (#1c3352, #9cc9ff),
+    3: (#1c3b33, #93e0b1),
+    4: (#3f3521, #f2cd7c),
+    5: (#362f5e, #cbb8ff),
+    6: (#153d44, #84dcdf),
+    7: (#48283f, #ffaed3),
+    8: (#353b22, #cdd98a),
+    9: (#4a3126, #ffbe90),
+    10: (#29335c, #b3c0ff),
+    11: (#3b3636, #dccbb8),
+    12: (#173a4e, #94d6f3),
+);
+$lpp-gap:                      $warning-ink;
+
 // The viewer's own row in a public standing
 $active-player-ground:         #30355f;
 $active-player-ground-striped: $active-player-ground;
@@ -283,6 +315,8 @@ $chart-grid-compare:           $chart-grid;
 $chart-grid-plain:             $chart-grid;
 $chart-zero:                   rgba(#d6e2ff, .34);
 $chart-surface:                $card;
+$chart-you:                    #fe696a;
+$chart-you-soft:               #ba545c;
 $chart-rest:                   #6b7797;
 $chart-share-1:                #282d50;
 $chart-share-2:                #343a69;
@@ -318,3 +352,102 @@ $ins-ref-soft:                 $active-player-ground;
     &:focus-visible { outline-color: #fff; }
 }
 .live-refresh-status[data-state]:not(#dark) .live-refresh-ring { color: $text-soft; }
+
+// The same for the libraries whose own sheet a controller loads when it needs it: it lies over app.css and this one.
+// The calendar and the clock of a date field with a mouse (flatpickr, datepicker_controller.js)
+.flatpickr-calendar:not(#dark) {
+    background: $raised;
+
+    &:not(.inline) { box-shadow: $shadow-action-list; }
+    &.arrowTop::before,
+    &.arrowTop::after { border-bottom-color: $raised; }
+    &.arrowBottom::before,
+    &.arrowBottom::after { border-top-color: $raised; }
+
+    .flatpickr-month,
+    .flatpickr-prev-month,
+    .flatpickr-next-month {
+        color: $ink;
+        fill: $ink;
+    }
+    .flatpickr-weekday { color: $text-soft; }
+
+    .flatpickr-day:not(.selected, .startRange, .endRange) {
+        color: $ink;
+
+        &.prevMonthDay,
+        &.nextMonthDay { color: $text-soft; }
+        &.today { color: $primary-ink !important; }
+    }
+
+    .numInputWrapper span {
+        border-color: $line;
+
+        &.arrowUp::after { border-bottom-color: $text; }
+        &.arrowDown::after { border-top-color: $text; }
+    }
+
+    .flatpickr-time {
+        border-color: $line;
+
+        input,
+        .flatpickr-time-separator,
+        .flatpickr-am-pm { color: $ink; }
+
+        input:hover,
+        input:focus,
+        .flatpickr-am-pm:hover,
+        .flatpickr-am-pm:focus { background: $fill; }
+    }
+}
+
+// The text editor (Quill, wysiwyg_controller.js)
+.ql-snow:not(#dark) {
+    &.ql-container { background: $field !important; } // like every other field
+    .ql-stroke,
+    .ql-stroke-miter { stroke: $text; }
+    .ql-fill { fill: $text; }
+    .ql-picker { color: $text; }
+    .ql-picker-options {
+        border-color: $edge;
+        background: $raised;
+    }
+
+    // Apart: the build puts a hover's rule behind @media (hover), a chosen button counts on a phone too
+    :is(.ql-active, .ql-selected, button:focus),
+    :is(button, .ql-picker-label, .ql-picker-item):hover {
+        color: $info-ink;
+
+        .ql-stroke,
+        .ql-stroke-miter { stroke: $info-ink; }
+        .ql-fill { fill: $info-ink; }
+    }
+
+    .ql-tooltip {
+        border-color: $edge;
+        background: $raised;
+        box-shadow: $shadow-action-list;
+        color: $text;
+
+        input[type="text"] {
+            border-color: $field-edge;
+            background: $field;
+            color: $ink;
+        }
+    }
+
+    a { color: $info-ink; }
+    .ql-editor blockquote { border-left-color: $edge; }
+}
+
+// The colour picker (Coloris, colorpicker_controller.js)
+.clr-picker:not(#dark) {
+    background: $raised;
+    box-shadow: $shadow-action-list;
+
+    .clr-color {
+        border-color: $field-edge;
+        background: $field;
+        color: $ink;
+    }
+}

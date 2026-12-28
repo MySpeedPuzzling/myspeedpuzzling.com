@@ -124,6 +124,7 @@
         border: 0;
         border-top: 1px solid $input-disabled-border-color;
         border-radius: 0;
+        background: $row-ground-on-a-phone;
         box-shadow: none;
 
         > .fold-line {
@@ -203,6 +204,7 @@
             border-width: 1px 0;
             border-color: $mng-edge;
             border-radius: 0;
+            background: $row-ground-on-a-phone;
             box-shadow: none;
 
             .mng-card-head,

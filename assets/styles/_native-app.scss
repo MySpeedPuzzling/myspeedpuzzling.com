@@ -45,6 +45,12 @@ html.native-app {
         }
     }
 
+    // In a sheet of the Android app the page is as high as its content and `100vh`, Bootstrap's height of the dim, is 0: nothing
+    // was dimmed behind a window there. In percent it is as high as the window over it
+    &.platform-android :is(.modal-backdrop, .offcanvas-backdrop) {
+        height: 100%;
+    }
+
     // Never darker a second time. A window over a window: the second dim stays away. A question inside a window dims the page
     // with its own (_question.scss), the list behind a window's ⋯ with its shade (_action-list.scss), a window over the player
     // card with Bootstrap's: the one before goes as that one comes. The pages kept as before get darker as they did

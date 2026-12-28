@@ -58,7 +58,7 @@ final class AddCataloguePuzzleFormType extends AbstractType
                     'options' => $this->brandChoicesBuilder->build(secretPuzzlesAddedByPlayerId: $playerId),
                     'closeAfterSelect' => true,
                     'createOnBlur' => true,
-                    'searchField' => ['name', 'eanPrefix'],
+                    'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
                 ],
                 'attr' => ['placeholder' => 'Find a brand or type a new one'],
             ])

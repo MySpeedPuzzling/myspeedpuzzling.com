@@ -80,7 +80,8 @@ export const realMatchesFirst = (tomSelect) => {
 
         const hasMatch = Array.from(content.querySelectorAll('[data-selectable]')).some((row) => row !== create);
 
-        if (hasMatch) {
+        // While the list is on its way too: "Add as new" under the loading sign, not above it
+        if (hasMatch || tomSelect.loading) {
             content.append(create);
         }
     });

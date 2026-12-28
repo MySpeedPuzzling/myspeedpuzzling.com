@@ -95,8 +95,7 @@ final class EditPuzzleSolvingTimeFormType extends AbstractType
                 'options' => $brandChoices,
                 'closeAfterSelect' => true,
                 'createOnBlur' => false,
-                // Never `text`: that one is markup, so typing "img" or a puzzle count matched brands
-                'searchField' => ['name', 'eanPrefix'],
+                'searchField' => BrandChoicesBuilder::SEARCH_FIELDS,
             ],
             'attr' => [
                 'data-fetch-url' => $this->urlGenerator->generate('puzzle_by_brand_autocomplete'),

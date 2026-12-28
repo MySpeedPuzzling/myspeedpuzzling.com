@@ -2,12 +2,13 @@
     One line of the apps' menu under the page (native/side_menu.html.twig) and of its page "Moderation": icon, words, how
     many wait, the arrow. In a <ul class="menu-lines"> (_side-menu.scss).
     Line: href, icon (own_icon name or a `bi-…` glyph), label; optional look (of the icon; 'line' where Bootstrap's stand
-    beside ours, they have no filling), number (null or 0: none), outside (bool: it leaves the app), new (bool), attributes
+    beside ours, they have no filling), value (how it is set now, words or markup), number (null or 0: none), outside (bool: it leaves the app), new (bool), attributes
     ({name: value}; '' = only the name).
 -#}
 <li><a class="menu-line" href="{{ href }}"{% for name, value in attributes|default({}) %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}>
     {{- include('_icon_named.html.twig', {name: icon, look: look|default('off')}, with_context = false) -}}
     <span class="menu-line-words">{{ label }}</span>
+    {%- if value|default('') is not empty %}<span class="menu-line-value">{{ value }}</span>{% endif -%}
     {%- if number|default(0) > 0 %}{{ include('_label.html.twig', {kind: 'unread', label: number}, with_context = false) }}{% endif -%}
     <i class="bi {{ outside|default(false) ? 'bi-box-arrow-up-right' : 'bi-chevron-right' }}" aria-hidden="true"></i>
 </a></li>

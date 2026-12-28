@@ -194,7 +194,7 @@
 .puzzle-box-numbers .puzzle-box-tile {
   height: 2.75rem;
   border: 1px solid $line;
-  background-color: $card;
+  background-color: $button;
 
   // A small bare tick in the corner beside the green: colour alone does not reach everybody
   &.is-solved {

@@ -4,11 +4,6 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
-## Terms over the sign-up in the Android app (`docs/features/mobile-apps/polish.md` "A pull on a window over the app's own sheet", 2026-12-28)
-
-- [ ] Open them in the window on Android too (`_registration_terms.html.twig`), only for an app whose user agent says that its
-      sheet lets a window scroll and close by Back (planned for 1.4.0). Older apps keep the text as a screen of its own.
-
 ## Add form - Back finds what was typed (`.claude/rules/features/add-form.md` "Back keeps what was typed", 2026-12-27)
 
 - [ ] The edit form ("Edit result", "Edit hidden result") does not have it: its templates carry no `data-form-set-aside`. Before
@@ -18,9 +13,30 @@ that would otherwise be forgotten. Newest section on top.
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
+## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
+
+- [ ] iPhone: a page is open in Me, the app goes to the background, iOS ends its pages, and the player taps Me right after coming
+  back. Then Me shows that page, or its menu with that page's Back arrow, instead of the menu. Seen on the simulator in 3 of 10
+  tries (iOS 26.1, `MeTabWalkTests`, the two "EndedInTheBackground" tests). Me works again after the next tap. Older than 1.4.0.
+  To look at: Hotwire loads the ended page again at the same moment as `MeTab.willOpen` takes it away, and a page that starts
+  again has not said yet that nothing is unsaved.
+
+## A long press right after another (`docs/features/mobile-apps/native-chrome.md` "Link menu", 2026-12-28)
+
+- [ ] iPhone: a long press on a puzzle's row opens the menu; after it is closed, the next long press does nothing, the one after it
+  works again. On the simulator (iOS 26.1) every time, whichever part of the row is pressed and also after a pause. So
+  `LinkMenuWalkTests` fails at its second press. Older than 1.4.0. First try it by hand on a real iPhone: it may be only the
+  simulator's own finger.
+
 ## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
 
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
+
+## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandbox with `admins`):
+- [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
+- [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar
+- [ ] "Change" in the message, tapped while a sheet had been open
 
 ## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
 - [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
@@ -49,6 +65,7 @@ that would otherwise be forgotten. Newest section on top.
       place and karma are easy to hit (48 px on Android)
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
+- [ ] The message after a form that leads back (`docs/features/mobile-apps/native-chrome.md` "A message after a form", 2026-12-28), seen on the simulator and the emulator only: one look on a real iPhone, also on a slow network - change the password, the notice stands there once; does it blink?
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
@@ -92,6 +109,8 @@ that would otherwise be forgotten. Newest section on top.
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
   `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
+- [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
+  configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
@@ -1456,6 +1475,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
+- [ ] After 28 February 2027: the league embed gets the one pixel its pinned columns lie over their neighbours, as on our own page
+  (`_league-calm.scss`): at 110, 125 and 150 % the weeks show through a slit there.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
@@ -1498,7 +1519,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
-- [ ] R4-2: typing right after choosing a brand lands in Brand while the puzzles load (slow connection) - needs a careful focus change in the shared add-form controller
+- [x] R4-2: typing right after choosing a brand landed in Brand while the puzzles load (decisions/controls-and-forms.md "The cursor after a brand")
 - [ ] R4-8: the search keyboard on open (iOS needs a tap) - native search field, new binary
 - [x] R4-10: one line of "why" before the first camera prompt of the barcode reader (polish.md "Left over from R4")
 - [ ] R4-10 on a device: the "why" line under the real camera prompt (Android system dialog, iOS) - walked only in a browser
@@ -2790,6 +2811,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
       `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
       adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
+- [ ] German: "Verlassen" at an event (`competition.join.leave` and the question `leave_question`) may read better as "Absagen". The word is
+  shared with the online events, so not before March 2027.
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
@@ -3675,6 +3698,7 @@ Design + survey: [`features/brand-duplicates.md`](features/brand-duplicates.md).
 - [x] Hardening: every brand picker lists unapproved brands too (2026-10-03)
 - [ ] Hardening: approval queue suggests unapproved twins and refuses "approve" for a same-key approved brand
 - [x] Hardening: brand picker's client-side match compares the plain name (exact, else a single prefix match), not `includes()` on the option HTML (2026-10-03)
+- [x] Brand pickers find a brand typed with other punctuation, and do not add it again (2026-12-28)
 - [ ] Hardening: no brand may sit unapproved without anyone being asked (queue shows brands without a pending puzzle)
 - [x] Internal API: delete an empty brand (`POST /internal-api/manufacturers/{id}/delete`, 2026-10-03)
 

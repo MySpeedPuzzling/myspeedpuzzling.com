@@ -200,7 +200,7 @@
         {%- if asked -%}
             <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('participants_sheet', {competitionId: n.participantLinkCompetitionId, tab: 'people', filter: 'asks'}) }}" data-row-link-target="link" data-testid="participant-link-notification-review">{{ 'participant_linking.notification.review'|trans }}</a>
         {%- elseif type == 'ParticipantListedYou' and n.participantLinkNotMe -%}
-            <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-testid="participant-link-not-me">
+            <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-testid="participant-link-not-me" data-turbo-confirm="{{ 'participant_linking.notification.not_me_question'|trans({'%name%': n.participantLinkParticipantName, '%event%': n.participantLinkCompetitionName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'participant_linking.notification.not_me'|trans }}">
                 <input type="hidden" name="not_me" value="1">
                 <input type="hidden" name="participant" value="{{ n.participantLinkParticipantId }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_NOT_ME_PREFIX') ~ n.participantLinkParticipantId) }}">
@@ -409,7 +409,7 @@
 {%- endif -%}
 
 {%- set opens = 'data-row-link-target' in text or 'data-row-link-target' in actions -%}
-<li class="ntf-row{{ image is null ? ' ntf-row-wide' }}{{ is_new ? ' is-new' }}"{% if row_id is not null %} id="{{ row_id }}"{% endif %}{% if kind is not null %} data-notification-kind="{{ kind }}"{% endif %}{% if testid is not null %} data-testid="{{ testid }}"{% endif %} data-type="{{ type }}"{% if n.isImportPartnerNotification %} data-results="{{ n.importRowsAdded }}"{% endif %}{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
+<li class="ntf-row{{ image is null ? ' ntf-row-wide' }}{{ is_new ? ' is-new' }}"{% if row_id is not null %} id="{{ row_id }}"{% endif %} data-ntf="{{ n.id }}"{% if kind is not null %} data-notification-kind="{{ kind }}"{% endif %}{% if testid is not null %} data-testid="{{ testid }}"{% endif %} data-type="{{ type }}"{% if n.isImportPartnerNotification %} data-results="{{ n.importRowsAdded }}"{% endif %}{% if is_new %} data-new{% endif %}{% if opens %} data-controller="row-link" data-action="click->row-link#open"{% endif %}>
     <div class="ntf-who">{{ include('notifications/_who.html.twig', who, with_context = false) }}</div>
 
     <div class="ntf-main">

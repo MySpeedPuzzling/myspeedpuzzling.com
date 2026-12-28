@@ -127,6 +127,7 @@ The add-form picker and the three other puzzle pickers built like it (edit, a ro
 punctuation typed that the name lacks ("mr." finds "Mr Bean"): `tom_select_punctuation.js`, Tom Select's `score`, below every
 match of the text as typed. Tom Select looks for each word on its own, so words of one letter are not tried ("u.s.a" finds "USA",
 never every name with a u, an s and an a).
+The brand pickers do the same since 2026-12-28 (`BrandChoicesBuilder::SEARCH_FIELDS`, docs/features/brand-duplicates.md).
 Not covered: words (`rock and roll` for "Rock & Roll").
 
 EAN lines (`e:`) hold digits without leading zeros; brand-code lines (`c:`) hold letters and digits only. The tags

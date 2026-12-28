@@ -83,6 +83,7 @@ function freshWindow() {
     dom?.window.close();
     dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/puzzle-add', pretendToBeVisual: true });
     window = dom.window;
+    window.visualViewport = Object.assign(new window.EventTarget(), { width: 390, height: 700, scale: 1 });
     installVirtualClock(clock, [window]);
 
     for (const name of ['window', 'document', 'navigator', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLFormElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent']) {
@@ -164,6 +165,12 @@ globalThis.fetch = async (url, init = {}) => {
 
     if (target.includes('puzzle-by-brand')) {
         world.puzzleFetches = (world.puzzleFetches ?? 0) + 1;
+        const own = world.puzzleAnswers.shift();
+        if (own) {
+            // This request's own answer: {delayMs, status, results} or {hang: true}
+            await delay(own.hang ? 10 ** 9 : own.delayMs ?? 0);
+            return { ok: (own.status ?? 200) === 200, status: own.status ?? 200, json: async () => ({ results: structuredClone(own.results ?? []) }) };
+        }
         if (world.puzzleAnswer === 'network') { await delay(world.puzzleDelayMs ?? 0); throw new TypeError('Failed to fetch'); }
         if (world.puzzleAnswer === 500) { await delay(world.puzzleDelayMs ?? 0); return { ok: false, status: 500, json: async () => null }; }
         if (world.puzzleDelayMs) { await delay(world.puzzleDelayMs); }
@@ -269,7 +276,7 @@ function scannerParts(shared, typed) {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false }) {
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false, typed = false, brandSearch = ['name', 'eanPrefix'], takesSameBrand = false }) {
     const scan = scanner ? scannerParts(sharedCode, typed) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
         <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
@@ -277,8 +284,8 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
             ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
-                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
-                data-fetch-url="/en/puzzle-by-brand-autocomplete/"
+                data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: brandSearch })}"
+                data-fetch-url="/en/puzzle-by-brand-autocomplete/"${takesSameBrand ? ' data-takes-same-brand="true"' : ''}
                 ${noListUrl ? '' : `data-brand-options-url="${BRAND_LIST_URL}" data-chosen-brand-label="Chosen brand" data-brand-suggestion-text="Did you mean %brand%?" data-brand-keep-text="Keep “%typed%”" data-brand-use-text="Use brand %brand%"`}
                 data-time-form-autocomplete-target="brand">
             <input type="text" name="puzzle_add_form[puzzle]" value="${puzzle}" required
@@ -287,6 +294,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                <input type="text" name="puzzle_add_form[puzzleBrandCodes][0]">
                 ${scan.ean}
                 <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
             </div>
@@ -527,12 +535,104 @@ async function sharedCodeScenario(item, form, application) {
     return facts;
 }
 
+// A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {into: 'brand'|'puzzle'} | {keys: text} | {pieces} | {brandCode} | {press: key} | {wait: ms} | {tap: 'time'} | {leave: true} (to no field) |
+// {scanBrands: [{id, name}]} | {tapRow: true} (the first brand in the open list) | {viewport: height}
+async function keysScenario(item, form, application) {
+    const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
+    const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
+    const key = (target, name, kind) => {
+        const event = new window.KeyboardEvent(kind, { key: name, bubbles: true, cancelable: true });
+        for (const code of ['keyCode', 'which']) { Object.defineProperty(event, code, { value: CODES[name] ?? name.charCodeAt(0) }); }
+        return target.dispatchEvent(event);
+    };
+    // An Enter nobody took would send the form
+    let enterLeftToTheForm = 0;
+    const press = (name) => { if (key(window.document.activeElement, name, 'keydown') && name === 'Enter') { enterLeftToTheForm++; } };
+    const keys = (text) => {
+        for (const letter of text) {
+            const field = window.document.activeElement;
+            if (key(field, letter, 'keydown') && key(field, letter, 'keypress') && 'value' in field) {
+                field.value += letter;
+                field.dispatchEvent(new window.Event('input', { bubbles: true }));
+            }
+        }
+    };
+    const rowsOf = (name) => [...tom(name).dropdown_content.querySelectorAll('[data-selectable]:not(.create)')];
+    const cursor = () => {
+        const active = window.document.activeElement;
+        return ['brand', 'puzzle'].find((name) => active === tom(name).control_input || active === tom(name).control) ?? (active.id || active.tagName);
+    };
+    // jsdom calls the page unfocused while the cursor goes from one field to the next, and Tom Select then skips its blur
+    window.document.hasFocus = () => true;
+    const facts = { name: item.name, steps: [] };
+    await wait(400);
+
+    for (const step of item.steps) {
+        if (step.choose) {
+            tom('brand').focus();
+            keys(step.choose);
+            await wait(350);
+            if (step.by === 'enter') { press('Enter'); } else {
+                rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+            }
+        }
+        if (step.scanBrands) {
+            // A scan that found several brands (`touch`: on a phone)
+            globalThis.matchMedia = () => ({ matches: item.touch === true, addEventListener() {}, removeEventListener() {} });
+            application.getControllerForElementAndIdentifier(form.querySelector('[data-controller="time-form-autocomplete"]'), 'time-form-autocomplete')
+                ._handleMultipleBrandsFound(step.scanBrands, '4005556000000');
+        }
+        if (step.viewport) {
+            // What is seen of the page: lower while a phone's keyboard is up
+            globalThis.matchMedia = () => ({ matches: item.touch === true, addEventListener() {}, removeEventListener() {} });
+            window.visualViewport.height = step.viewport;
+            window.visualViewport.dispatchEvent(new window.Event('resize'));
+        }
+        if (step.tapRow) { rowsOf('brand')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })); }
+        if (step.into) { tom(step.into).focus(); await wait(20); }
+        if (step.keys) { keys(step.keys); }
+        if (step.pieces) { form.querySelector('input[name$="[puzzlePiecesCount]"]').value = step.pieces; }
+        if (step.brandCode) { form.querySelector('input[name*="[puzzleBrandCodes]"]').value = step.brandCode; }
+        if (step.press) { press(step.press); }
+        if (step.leave) { window.document.activeElement.blur(); }
+        if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
+        await wait(step.wait ?? 20);
+        await settle();
+        const sent = formValues(form);
+        facts.steps.push({
+            did: Object.entries(step).map(([what, value]) => `${what} ${value}`).join(', '),
+            cursor: cursor(),
+            brand: (tom('brand').options[sent.brand]?.name ?? sent.brand) || null,
+            brandText: tom('brand').control_input.value,
+            puzzleValue: sent.puzzle ?? '',
+            puzzle: (tom('puzzle').options[sent.puzzle]?.name ?? sent.puzzle) || null,
+            puzzleText: tom('puzzle').control_input.value,
+            brandOpen: tom('brand').isOpen,
+            puzzleOpen: tom('puzzle').isOpen,
+            rows: tom('puzzle').isOpen ? rows(tom('puzzle')) : [],
+            loading: tom('puzzle').wrapper.classList.contains('loading'),
+            newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
+            puzzleFetches: world.puzzleFetches,
+            enterLeftToTheForm,
+            enterWaits: tom('puzzle').wrapper.classList.contains('ts-enter-waits'),
+            time: form.querySelector('#time').value,
+            suggestion: form.querySelector('.js-brand-suggestion-accept')?.textContent ?? null,
+        });
+    }
+
+    delete globalThis.matchMedia;
+    application.stop();
+    if (clock.errors.length > 0) { throw clock.errors[0]; }
+    return facts;
+}
+
 async function scenario(item) {
     if (item.check) { return item.check.map((text) => checkTypedBarcode(text)); }
     freshWindow();
     world.links = [];
     world.realDisconnect = !!item.reconnectAtMs;
-    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.eanAnswers = [...(item.eanAnswers ?? [])];
+    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.puzzleAnswers = [...(item.puzzleAnswers ?? [])]; world.eanAnswers = [...(item.eanAnswers ?? [])];
     world.answers = {
         brands: item.brandAnswers ?? [{ status: 200, body: { options: item.brands ?? BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
@@ -588,6 +688,10 @@ async function scenario(item) {
     }
 
     let brandTom = brandInput.tomselect;
+
+    if (item.keysAfterBrand) {
+        return keysScenario(item, form, application);
+    }
 
     if (item.page?.scanner && item.steps) {
         return sharedCodeScenario(item, form, application);
@@ -689,7 +793,10 @@ async function scenario(item) {
         }
 
         if (item.blur) {
-            // What leaving the field does (createOnBlur) - jsdom fires no blur for a focus it never gave
+            // What leaving the field does (createOnBlur): the cursor goes, and Tom Select hears of it (it asks whether the
+            // page has the focus, which jsdom denies) - jsdom fires no blur for a focus it never gave
+            window.document.hasFocus = () => true;
+            brandTom.control_input.blur();
             brandTom.onBlur();
             facts.typedTextAfterBlur = brandTom.control_input.value;
             await settle();

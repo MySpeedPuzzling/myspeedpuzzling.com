@@ -404,6 +404,20 @@ final class PlayerCardControllerTest extends WebTestCase
         }
     }
 
+    /** A guest's card has no line "puzzles you've both solved": in the apps' sheet its grey shapes are lower (players/_card.scss) */
+    public function testTheShapesOfAGuestsCardAreMarkedInTheApps(): void
+    {
+        $browser = self::createClient();
+        $app = ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']];
+        $shapes = static fn (array $server): Crawler => $browser->request('GET', '/en/faq', server: $server)->filter('#player-card-waiting .players-card-waiting');
+
+        self::assertSame('players-card players-card-waiting', $shapes([])->attr('class'));
+        self::assertSame('players-card players-card-waiting is-guest', $shapes($app)->attr('class'));
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        self::assertSame('players-card players-card-waiting', $shapes($app)->attr('class'));
+    }
+
     private function browser(null|string $viewerId = null): KernelBrowser
     {
         $browser = self::createClient();

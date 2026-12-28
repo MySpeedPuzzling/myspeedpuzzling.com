@@ -10,6 +10,11 @@ MSP_ASSOCIATED_DOMAINS_MODE =
 MSP_STORE_BILLING = YES
 // The menu under the card (SideMenu.swift): off on main until Jan's yes
 MSP_SIDE_MENU = NO
+// The dark look (Appearance.swift): off on main until the walk is done. The interface style follows from it
+MSP_DARK_LOOK = NO
+MSP_INTERFACE_STYLE_NO = Light
+MSP_INTERFACE_STYLE_YES = Automatic
+MSP_INTERFACE_STYLE = $(MSP_INTERFACE_STYLE_$(MSP_DARK_LOOK))
 // Debug builds send no crash reports (CrashReporting.swift). For a test, set the iOS DSN from Release.xcconfig in
 // Local.xcconfig (docs/features/mobile-apps/crash-reporting.md "As built → iOS")
 MSP_SENTRY_DSN =

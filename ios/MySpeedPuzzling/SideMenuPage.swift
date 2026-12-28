@@ -160,11 +160,13 @@ extension SideMenuPage: WKUIControllerDelegate {
 }
 
 /// The screen of the menu's page: Hotwire's, on the menu's ground
-final class SideMenuViewController: HotwireWebViewController {
+final class SideMenuViewController: HotwireWebViewController, HasPageLook {
+    private(set) lazy var pageLook = PageLook(self)
     var onRender: () -> Void = {}
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Appearance.shared.add(self)
         view.backgroundColor = Palette.menuGround
         visitableView.backgroundColor = Palette.menuGround
     }
@@ -177,8 +179,14 @@ final class SideMenuViewController: HotwireWebViewController {
         webView.scrollView.backgroundColor = Palette.menuGround
     }
 
+    override func showVisitableActivityIndicator() {
+        super.showVisitableActivityIndicator()
+        pageLook.loadStarted()
+    }
+
     override func visitableDidRender() {
         super.visitableDidRender()
+        pageLook.rendered()
         onRender()
     }
 }

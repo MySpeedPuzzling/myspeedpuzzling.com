@@ -12,7 +12,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // 26+ a tab's web screens set the system's Liquid Glass bar over it (GlassTopBar.swift, the factory below)
         GlassTopBar.applyAppearance()
         UITabBar.appearance().scrollEdgeAppearance = .init()
-        // The brand colour on bar buttons, the tab bar's colours (TabBar.swift; the app is light only - UIUserInterfaceStyle)
+        // The brand colour on bar buttons, the tab bar's colours (TabBar.swift)
         UIView.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = Palette.barTint
         TabBarStyle.applyAppearance()
         configureHotwire()
@@ -144,6 +144,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // builds without them, and its user agent must not offer them
         if Environment.storeBillingEnabled {
             components.append(StoreSubscriptionComponent.self)
+        }
+        if Environment.darkLookEnabled {
+            components.append(AppearanceComponent.self)
         }
         if Environment.sideMenuEnabled {
             components.append(SideMenuCapability.self)

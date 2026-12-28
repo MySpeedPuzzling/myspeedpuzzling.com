@@ -38,6 +38,8 @@ extension SceneController: UIWindowSceneDelegate {
         window?.rootViewController = root
         window?.makeKeyAndVisible()
         if let window {
+            // First: the cover already wears the look
+            Appearance.shared.start(in: window) { [weak self] in self?.tabBarController.activeNavigator.rootViewController.topViewController }
             launchCover.show(in: window)
         }
         // The first page drawn (whichever tab - a link or a push may have chosen it): the cover goes, the other tabs
@@ -80,6 +82,7 @@ extension SceneController: UIWindowSceneDelegate {
         LoadAutoRetry.isInFront = { [weak self] url in (self?.pageInFront as? Visitable)?.currentVisitableURL == url }
         LoadAutoRetry.retryInFront = { [weak self] _ in self?.retryPageInFront(online: true) ?? false }
         tabBarController.onTabShown = { [weak self] in
+            Appearance.shared.barsFollow()
             self?.sideMenu?.close()
             self?.retryPageInFront()
         }

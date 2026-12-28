@@ -18,6 +18,10 @@ enum Environment {
     /// does not name `side-menu` to the site, makes no second web view and takes no finger - it is the app of before
     static let sideMenuEnabled: Bool = isEnabled(Bundle.main.object(forInfoDictionaryKey: "MSPSideMenu"))
 
+    /// The dark look (Appearance.swift, dark-mode.md): `MSP_DARK_LOOK`, off until the walk is done. Off, the app does not name
+    /// `appearance` to the site, so no page turns dark, and Info.plist holds the whole app light as before
+    static let darkLookEnabled: Bool = isEnabled(Bundle.main.object(forInfoDictionaryKey: "MSPDarkLook"))
+
     static func isEnabled(_ value: Any?) -> Bool {
         if let value = value as? Bool { return value }
         guard let value = value as? String else { return false }

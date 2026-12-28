@@ -16,7 +16,7 @@ enum TabBarStyle {
     /// The selected icon (and the picture's ring): 3.2:1 on the lozenge - graphics need 3:1 (brand coral is 2.3:1); with
     /// Increase Contrast the label's colour
     static let selectedIcon = UIColor { traits in
-        traits.accessibilityContrast == .high ? selectedLabel : Palette.tabSelected
+        (traits.accessibilityContrast == .high ? selectedLabel : Palette.tabSelected).resolvedColor(with: traits)
     }
 
     /// The selected label: 4.6:1 on the lozenge, AA for its 10 pt text (Jan 2026-12-03: darker than the icon). It is the
@@ -110,12 +110,17 @@ enum TabIcons {
         guard let asset = base else { return nil }
         let image = switch choice.rendering {
         case .template: asset.withRenderingMode(.alwaysTemplate)
-        case .idleGrey: asset.withTintColor(TabBarStyle.idle, renderingMode: .alwaysOriginal)
-        case .selectedCoral: asset.withTintColor(TabBarStyle.selectedIcon, renderingMode: .alwaysOriginal)
+        case .idleGrey: tinted(asset, TabBarStyle.idle)
+        case .selectedCoral: tinted(asset, TabBarStyle.selectedIcon)
         case .original: asset.withRenderingMode(.alwaysOriginal)
         }
         cache[choice] = image
         return image
+    }
+
+    /// Both looks in one image: a tab's image must not be exchanged once it is in the glass bar (`prepare`)
+    private static func tinted(_ asset: UIImage, _ colour: UIColor) -> UIImage {
+        LookPicture.draw { asset.withTintColor(colour.resolvedColor(with: .current), renderingMode: .alwaysOriginal) }
     }
 
     static func images(tab: String, strategy: Strategy = .current) -> (idle: UIImage?, selected: UIImage?) {

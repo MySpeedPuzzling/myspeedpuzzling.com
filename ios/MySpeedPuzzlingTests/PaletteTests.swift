@@ -1,21 +1,48 @@
+import HotwireNative
 @testable import MySpeedPuzzling
 import XCTest
 
 /// The app's own colours live in Palette.swift only, so that a second look needs one file (dark-mode.md)
 final class PaletteTests: XCTestCase {
-    /// Today's values, written out a second time on purpose: moving them into one file must not change a shade
-    @MainActor func testTheLightColoursAreTheOnesThePlayersKnow() {
-        let expected: [(UIColor, String)] = [
-            (Palette.page, "#FFFFFF"), (Palette.coral, "#FE696A"), (Palette.onCoral, "#FFFFFF"),
-            (Palette.barTint, "#FE696A"), (Palette.badge, "#FE696A"), (Palette.tabIdle, "#4B566B"),
-            (Palette.tabSelected, "#E5484D"), (Palette.tabSelectedName, "#C22B2F"), (Palette.tabMarker, "#FFEDED"),
-            (Palette.tabMarkerLine, "#F2A19E"), (Palette.tabPlate, "#FFFFFF"),
+    /// The light values are written out a second time on purpose: no shade the players know changes by accident
+    @MainActor func testEveryColourHasItsLightAndItsDarkValue() {
+        let expected: [(name: String, colour: UIColor, light: String, dark: String)] = [
+            ("page", Palette.page, "#FFFFFF", "#0F1526"),
+            ("menuGround", Palette.menuGround, "#F3F5F9", "#0B1020"),
+            ("coral", Palette.coral, "#FE696A", "#FE696A"),
+            ("onCoral", Palette.onCoral, "#FFFFFF", "#FFFFFF"),
+            ("barTint", Palette.barTint, "#FE696A", "#FF8A8B"),
+            ("badge", Palette.badge, "#FE696A", "#FE696A"),
+            ("tabIdle", Palette.tabIdle, "#4B566B", "#CDD4E3"),
+            ("tabSelected", Palette.tabSelected, "#E5484D", "#EE5253"),
+            ("tabSelectedName", Palette.tabSelectedName, "#C22B2F", "#FF8A8B"),
+            ("tabMarker", Palette.tabMarker, "#FFEDED", "#472A3B"),
+            ("tabMarkerLine", Palette.tabMarkerLine, "#F2A19E", "#C4626B"),
+            ("tabPlate", Palette.tabPlate, "#FFFFFF", "#29324C"),
         ]
-        for (colour, hex) in expected {
-            for style in [UIUserInterfaceStyle.light, .dark] {
-                XCTAssertEqual(hexOf(colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))), hex)
+        for row in expected {
+            XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))), row.light, row.name)
+            XCTAssertEqual(hexOf(row.colour.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))), row.dark, row.name)
+        }
+    }
+
+    /// Until the walk is done the whole app is held light, on a dark phone too, and no page is asked to turn dark
+    @MainActor func testTheDarkLookIsOffInThisBuild() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+        XCTAssertFalse(Environment.darkLookEnabled)
+        XCTAssertFalse(Hotwire.config.userAgent.contains("appearance"))
+    }
+
+    /// Pictures drawn in code stay light with the look off, whatever the phone says
+    func testDrawnPicturesAreLightWithTheLookOff() {
+        var drawnFor: [UIUserInterfaceStyle] = []
+        UITraitCollection(userInterfaceStyle: .dark).performAsCurrent {
+            _ = LookPicture.draw {
+                drawnFor.append(UITraitCollection.current.userInterfaceStyle)
+                return UIImage()
             }
         }
+        XCTAssertEqual(drawnFor, [.light])
     }
 
     private func hexOf(_ colour: UIColor) -> String {

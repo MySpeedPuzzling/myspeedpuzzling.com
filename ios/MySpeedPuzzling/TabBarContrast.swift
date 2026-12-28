@@ -27,6 +27,9 @@ struct TabBarLook: Equatable {
         increaseContrast || reduceTransparency ? strong : soft
     }
 
+    /// The dark plate needs more: at 65 % the pale idle icons fall under 3:1 over a white picture (computed, to be measured)
+    func opacity(dark: Bool) -> CGFloat { dark ? max(plateOpacity, 0.75) : plateOpacity }
+
     @MainActor static var current: TabBarLook {
         wanted(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
     }
@@ -58,6 +61,7 @@ final class TabBarContrast: NSObject {
     override init() {
         super.init()
         wear(.current)
+        NotificationCenter.default.addObserver(self, selector: #selector(lookChanged), name: Appearance.barsDidChange, object: nil)
         // Switched in Settings or the Control Centre while the app runs: the bar follows at once
         for change in [UIAccessibility.darkerSystemColorsStatusDidChangeNotification, UIAccessibility.reduceTransparencyStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(accessibilityChanged), name: change, object: nil)
@@ -68,11 +72,26 @@ final class TabBarContrast: NSObject {
         wear(.current)
     }
 
+    /// The window's look changed: a line's colour and what is held against the system's own guess do not follow by themselves
+    @objc private func lookChanged() {
+        wear(.current)
+        guard let tabBar = plate.superview as? UITabBar else { return }
+        for button in Self.buttons(in: tabBar) { button.overrideUserInterfaceStyle = Self.style(in: tabBar) }
+        border.superview?.overrideUserInterfaceStyle = Self.style(in: tabBar)
+    }
+
+    private static func style(in view: UIView) -> UIUserInterfaceStyle {
+        Environment.darkLookEnabled && view.window?.overrideUserInterfaceStyle == .dark ? .dark : .light
+    }
+
     func wear(_ look: TabBarLook) {
-        plate.backgroundColor = Palette.tabPlate.withAlphaComponent(look.plateOpacity)
+        plate.backgroundColor = UIColor { traits in
+            Palette.tabPlate.resolvedColor(with: traits).withAlphaComponent(look.opacity(dark: traits.userInterfaceStyle == .dark))
+        }
         fill.backgroundColor = look.markerFill
         border.layer.borderWidth = look.lineWidth
-        border.layer.borderColor = look.lineColor.cgColor
+        let traits = UITraitCollection(userInterfaceStyle: (plate.superview as? UITabBar).map(Self.style) ?? .light)
+        border.layer.borderColor = look.lineColor.resolvedColor(with: traits).cgColor
     }
 
     /// Puts all three where the bar is now; true once they are in place (the bar lays its buttons out after its controller)
@@ -91,13 +110,14 @@ final class TabBarContrast: NSObject {
         if plate.superview !== tabBar { tabBar.insertSubview(plate, at: 0) }
         plate.frame = platter
         // iOS 26 turns the bar's inside dark over dark content, whatever lies between: white labels on the white plate
-        // (seen on 26.1, not on 27.2). The app is light only, so the buttons - and the marker below - stay light
-        for button in buttons { button.overrideUserInterfaceStyle = .light }
+        // (seen on 26.1, not on 27.2). So the buttons - and the marker below - are held in the look of the page in front
+        let style = Self.style(in: tabBar)
+        for button in buttons { button.overrideUserInterfaceStyle = style }
 
         // Already on the marker: they move with it
         if border.isDescendant(of: tabBar), fill.isDescendant(of: tabBar) { return true }
         guard frames.indices.contains(selectedIndex), let marker = Self.marker(in: tabBar, over: frames[selectedIndex]) else { return false }
-        marker.overrideUserInterfaceStyle = .light
+        marker.overrideUserInterfaceStyle = style
         if border.superview !== marker {
             border.frame = marker.bounds
             marker.addSubview(border)

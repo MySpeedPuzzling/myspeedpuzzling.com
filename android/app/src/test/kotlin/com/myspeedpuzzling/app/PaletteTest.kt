@@ -23,9 +23,25 @@ class PaletteTest {
     }
 
     @Test
-    fun everyNameHasALightValue() {
+    fun theDarkColoursAreTheDesigns() {
+        assertEquals(
+            mapOf(
+                "mspPage" to "0F1526", "mspInk" to "EEF1F8", "mspQuiet" to "8F9AB3", "mspLine" to "2D3650",
+                "mspCoral" to "FE696A", "mspOnCoral" to "FFFFFF", "mspBarTint" to "FF8A8B", "mspBarIcon" to "CDD4E3",
+                "mspBarLift" to "1C243A", "mspBadge" to "FE696A", "mspTabIdle" to "CDD4E3", "mspTabSelected" to "EE5253",
+                "mspTabSelectedName" to "EEF1F8", "mspTabTile" to "472A3B", "mspTabRipple" to "1FEEF1F8", "mspSearchField" to "29324C",
+                "mspSearchHint" to "ABB5CA",
+            ),
+            dark(),
+        )
+    }
+
+    /** A name without a dark value would keep its light one on a dark page */
+    @Test
+    fun everyNameHasALightAndADarkValue() {
         val names = Regex("""<attr name="(msp\w+)"""").findAll(palette()).map { it.groupValues[1] }.toSet()
         assertEquals(names, light().keys)
+        assertEquals(names, dark().keys)
     }
 
     /** Black is a mask the code tints; the launcher's shortcuts and the widgets have their own colours */
@@ -54,8 +70,12 @@ class PaletteTest {
         private fun palette() = File("src/main/res/values/palette.xml").readText()
 
         /** Name to value, without the # */
-        fun light(): Map<String, String> = Regex("""<item name="(msp\w+)">#([0-9A-Fa-f]{6,8})</item>""")
-            .findAll(palette())
+        fun light(): Map<String, String> = values("MspPalette")
+
+        fun dark(): Map<String, String> = values("MspPaletteDark")
+
+        private fun values(style: String): Map<String, String> = Regex("""<item name="(msp\w+)">#([0-9A-Fa-f]{6,8})</item>""")
+            .findAll(palette().substringAfter("<style name=\"$style\"").substringBefore("</style>"))
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
 }

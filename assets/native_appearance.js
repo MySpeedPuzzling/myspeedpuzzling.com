@@ -7,3 +7,8 @@ export function chosenAppearance(cookies) {
 
     return ['light', 'dark'].includes(word) ? word : 'auto';
 }
+
+/** Whether anybody has chosen here at all, Automatic included */
+export function hasChosenAppearance(cookies) {
+    return /; msp_look=/.test(`; ${cookies}`);
+}

@@ -183,6 +183,11 @@
                 {{ current_language }}
             </button>
             {{ include('_language_menu.html.twig') }}
+            {%- if appearance_link_at_foot() %}
+
+            <a class="footer-language-toggle footer-appearance" href="{{ path('settings_appearance') }}" rel="nofollow"><i class="bi bi-circle-half" aria-hidden="true"></i>{{ 'appearance.title'|trans }}</a>
+            {%- endif %}
+
         </div>
 
         {% if logged_user.profile is not null and not logged_user.profile.newsletterEnabled %}

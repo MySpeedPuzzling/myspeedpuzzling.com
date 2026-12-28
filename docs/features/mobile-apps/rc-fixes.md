@@ -65,7 +65,9 @@ whole sheet, and Back closed the sheet instead of the window - what was typed wa
 
 The page's `change` says `window: true` for a modal, an offcanvas, a `<dialog>`, the player card and the picture viewer, never for
 a dropdown or the search bar. It comes the moment a modal starts to open, `open` only once it is there. Older apps ignore it.
-A shell that can do this has the name `sheet-windows` in its user agent; the site opens no window in a sheet of an older one.
+A shell that can do this has the name `sheet-windows` in its user agent; the site opens no window in a sheet of an older one
+(`_registration_terms.html.twig`). `vh` is 0 in such a sheet, `%` of a fixed box is not: the dim behind a window has its height
+in percent on Android (`_native-app.scss`), with Bootstrap's `100vh` nothing was dimmed.
 
 ## iOS: the page text follows Dynamic Type (#5)
 

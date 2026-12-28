@@ -775,8 +775,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 
 - **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
 - **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `nobody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
-- **Status: nobody.** The sheet does not exist yet, so the switch alone turns nothing
-- **While closed:** every page is the same as before to the byte, `choose_appearance` answers 404, the apps are told nothing
+- **Status: nobody**
+- **While closed:** every page is the same as before to the byte, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing
 - **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`): move `PrivacyPolicyController::UPDATED_ON` to that day in the same change
 - **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
 

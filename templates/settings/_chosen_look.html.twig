@@ -1,0 +1,4 @@
+{# The chosen look in one word, for a line that leads to the page Appearance. All three words, one shown: the apps' menu stays
+   loaded and a page is kept for Back, so the script reads the choice again (chosen_look_controller.js) -#}
+<span data-controller="chosen-look">{% for look in ['auto', 'light', 'dark'] %}<span data-chosen-look-target="word" data-look="{{ look }}"{{ appearance_setting() == look ? '' : ' hidden' }}>{{ ('appearance.' ~ look)|trans }}</span>{% endfor %}</span>
+{#- -#}

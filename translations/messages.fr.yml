@@ -32,6 +32,22 @@
   "for_organizers": "Pour organisateurs"
   "feature_requests": "Suggestions"
   "community": "Communauté"
+"appearance":
+  "title": "Apparence"
+  "auto": "Automatique"
+  "light": "Clair"
+  "dark": "Sombre"
+  "follows":
+    "phone": "Comme sur votre téléphone"
+    "device": "Comme sur votre appareil"
+  "only":
+    "browser": "Uniquement dans ce navigateur."
+    "phone": "Uniquement sur ce téléphone."
+    "device": "Uniquement sur cet appareil."
+  "now_follows":
+    "phone": "En mode sombre, comme votre téléphone."
+    "device": "En mode sombre, comme votre appareil."
+  "change": "Modifier"
 "accessibility":
   "toggle_navigation": "Basculer la navigation"
   "barcode_scanner": "Scanner le code-barres"

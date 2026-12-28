@@ -212,8 +212,8 @@ html.native-app {
     // Compact to the eye, never to the thumb: every tap target is at least 44 pt tall (a chip's hit area reaches past
     // its border). The text follows the system text size (iOS PageTextSize, Android textZoom). On iOS that scales `em`:
     // tile columns are at least 9.5em wide, so the grid keeps two columns up to about 120 % on a 375 pt phone and falls
-    // back to one at the larger sizes; the language row wraps the same way. Android and long words: `.is-large-text`. SCSS
-    // variables, not `--bs-*` (the theme's custom properties are `--cz-*`).
+    // back to one at the larger sizes; the language row wraps the same way. Android: `.is-large-text`. SCSS variables,
+    // not `--bs-*` (the theme's custom properties are `--cz-*`).
     $native-menu-gap: .375rem;
     $native-menu-press: mix($veil, $fill-old, 8%);
     $native-menu-coral-text: word-shade($primary, 30%);
@@ -367,7 +367,7 @@ html.native-app {
         }
     }
 
-    // Two columns of compact tiles: an icon and a label of up to two lines (a third is cut with an ellipsis)
+    // Two columns of compact tiles: an icon and its whole label, on as many lines as it needs
     .native-menu-tiles {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5em, calc(50% - #{$native-menu-gap * .5}))), 1fr));
@@ -408,12 +408,22 @@ html.native-app {
             color: $primary;
         }
 
+        // The narrowest phones: "Einstellungen" whole in half of 320 px
+        @media (max-width: 359.98px) {
+            gap: .5rem;
+            padding-right: .5rem;
+            padding-left: .5rem;
+        }
+
+        // A word longer than its line breaks at a syllable, with a hyphen: "Veranstal-tungen", as in the menu's lines
         > span {
-            display: -webkit-box;
-            overflow: hidden;
+            min-width: 0;
             overflow-wrap: anywhere;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 2;
+            hyphens: auto;
+            hyphenate-limit-chars: 12 4 4;
+            // Safari knows only its own names: no "don-nées"
+            -webkit-hyphenate-limit-before: 4;
+            -webkit-hyphenate-limit-after: 4;
             // Japanese: no line starting with ー or a small kana, and phrase-wise breaks where the engine can
             line-break: strict;
             word-break: auto-phrase;
@@ -426,15 +436,10 @@ html.native-app {
             flex: none;
             margin-left: auto;
         }
-
-        // The count takes the label's room: up to three lines there, so "Puzzle Change Requests" is never cut
-        &:has(> .native-menu-tile-badge) > span:not(.native-menu-tile-badge) {
-            -webkit-line-clamp: 3;
-        }
     }
 
-    // One column when two would cut a word: native_menu_controller.js marks the menu at a text scale of 1.25+ (Android's
-    // textZoom leaves `em` alone - Blink resolves it from the specified size) or when a tile's word is wider than its line
+    // One column with large letters: native_menu_controller.js marks the menu at a text scale of 1.25+ (Android's textZoom
+    // leaves `em` alone - Blink resolves it from the specified size)
     .native-menu.is-large-text {
         .native-menu-tiles,
         .native-menu-guest-actions {
@@ -651,11 +656,6 @@ html.native-app {
             > .bi {
                 font-size: 1.125rem;
                 line-height: 1;
-            }
-
-            // A word longer than the line ("Veranstaltungen" in a 304 dp drawer) breaks at a syllable, with a hyphen
-            > span {
-                hyphens: auto;
             }
 
             // The page under the drawer: Material's active indicator - the brand's container colour, the label bolder

@@ -807,6 +807,21 @@ Walked in the simulator (iOS 27.2) by ending the graphics process three times, t
 `EndedTabsWalkTests` (the page in front twice in a row; hidden tabs opened before and never opened). With the story's own guard
 both show, one after the other: calm story, this error screen, Try again, the story's plain page, its Try again, calm story. Android is unchanged: no such loop was seen there.
 
+## The card (step 1 of the menu "the page slides aside", 2026-12-28)
+
+Everything of the app - top bar, page, tab bar - lies on one view, the **card**, so that a menu can come under it and the whole
+app moves aside as one piece. Today nothing lies under it and nothing moves: a player sees no difference.
+
+- **iPhone:** the window's root is `RootController`, the tab bar controller is its child. Two views lie between them: `card` is
+  moved and carries the shadow, `clip` cuts the corners (one view cannot do both). At rest neither does anything. The content is
+  moved, never resized: its insets and the page's height stay. Tried in a throwaway build on iOS 26.1 and 27.2: the glass of
+  both bars survives the movement with corners and shadow.
+- **What asks the window for the screen in front has to look through the container**, and gets no error if it does not:
+  `MspWebViewController.isInFront` (stuck pages, ended pages, waiting taps on bar buttons) and `PurchaseIntentRouter`, which gets the
+  tab bar controller from the scene like `PushNotifications` and `RevealedPage`. New code never takes the window's
+  `rootViewController` for the tab bar. A sheet is presented by the container now; `tabBarController.presentedViewController` still
+  names it (UIKit answers for the ancestors too). Pinned by `RootControllerTests`.
+
 ## Tab bar (Jan's pick 2026-12-03, proposal C)
 
 Jan: "i like coral disc and i like own user avatar". Research and mockups (outside the repo): the tab bar research

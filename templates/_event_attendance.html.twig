@@ -7,6 +7,7 @@
     - attendance: SpeedPuzzling\Web\Results\EventAttendance (GetEventAttendance)
     - is_past: the event is over - whoever was on its list reads only that (nobody knows whether they came), with a quiet "Not me" for Leave;
       "I'm going" is "I was there" then
+    - asks_before_leaving (optional): Leave and "Not me" ask first (docs/features/undo.md). Online events do not
 
     A visitor gets "I'm going" too - joining asks them to sign in first and brings them back.
     An event that manages registration shows its registration card instead (attendance.registration,
@@ -46,7 +47,7 @@
             {{ 'competition.join.change'|trans }}
         </a>
     {% endif %}
-    <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" class="d-inline">
+    <form method="post" action="{{ path('leave_competition', {'competitionId': competition_id}) }}" class="d-inline"{% if asks_before_leaving|default(false) %} data-turbo-confirm="{{ (is_past ? 'competition.join.not_there_question' : 'competition.join.leave_question')|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ (is_past ? 'participant_linking.notification.not_me' : 'competition.join.leave')|trans }}"{% endif %}>
         {% if is_past %}
             {# The way out of somebody linked by mistake: "Change" is there only while the list has a free name #}
             <input type="hidden" name="is_past" value="1">

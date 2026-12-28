@@ -89,14 +89,14 @@ readonly final class PuzzlingTeamRepository
             $was->size,
             $was->createdAt,
             $was->name,
-            $players[$was->preparedById] ?? null,
+            $players[$was->preparedById ?? ''] ?? null,
         );
-        $team->namedBy = $players[$was->namedById] ?? null;
+        $team->namedBy = $players[$was->namedById ?? ''] ?? null;
         $team->namedAt = $was->namedAt;
         $this->entityManager->persist($team);
 
         foreach ($was->members as $member) {
-            $this->entityManager->persist(new PuzzlingTeamMember(Uuid::uuid7(), $team, $member->memberKey, $players[$member->playerId] ?? null, $member->guestName, $member->position));
+            $this->entityManager->persist(new PuzzlingTeamMember(Uuid::uuid7(), $team, $member->memberKey, $players[$member->playerId ?? ''] ?? null, $member->guestName, $member->position));
         }
 
         foreach ($was->archives as $archive) {

@@ -209,6 +209,15 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the boxes counted in "Total found" (it counts puzzles); every box above the puzzles (they waited below:
   a phone shows one, a computer one row of three, the others on a tap).
 
+### A box's names in other languages (28 December, ours)
+
+- **What:** the same as on a puzzle: the name in the reader's language small under the main one, all names under "Also known as"
+  at the end of the box's page. A row found by another name of the box says which one.
+- **The problem:** the same box is sold under a different name in each country, and the search knew only one of them.
+- **Why this one:** people know it from the puzzle's page, and moderators fill in the same editor.
+- **Turned down:** the other names under the title (a list of up to twenty names above the puzzles); a field of its own for
+  each language (most boxes would have it empty).
+
 ### The hardest and easiest puzzles (28 December, decided by the coordinator)
 
 - **What:** one line above the list says what its two numbers are: "usual solo time" and "times solved solo", with the icons of the

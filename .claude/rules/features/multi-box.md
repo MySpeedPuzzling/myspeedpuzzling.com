@@ -65,6 +65,8 @@ Design of record, Jan's six decisions and "As built": `docs/features/multi-box/R
   Each box decides for itself (`syncBoxes()`, `is-apart`): one card only while all of its puzzles pass the filters.
 - **The puzzle search**: `GetPuzzleBoxes::named()` = the boxes the search finds puzzles by - keep it and
   `PuzzleTextSearch::boxTest()` alike. The line of a row, the cards above the first page (README "part 6").
+- **Names in other languages** use the puzzle's parts (`PuzzleNames`, `_names_editor`, `_other_names`; README "part 7"). The name
+  changes only through `PuzzleBox::changeNames()`, which writes `name_key` too; `alternativeNames: null` in a message = leave them.
 - **The picture of a box** (`puzzle_box.image`) is its own file and changes only through `ChangePuzzleBoxPicture`; a puzzle's
   picture is never touched by it. It shows every puzzle inside, so with one of them hidden the box has no picture and no
   "We know 3 of the 4" - both come from `GetPuzzleBoxes`, never from the row. Say `inside` only together with `missing`.

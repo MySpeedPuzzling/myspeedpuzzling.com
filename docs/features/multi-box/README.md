@@ -34,7 +34,7 @@ Background and the merge that started it: `docs/features/wasgij-and-multipacks.m
 
 | Table | What |
 |---|---|
-| `puzzle_box` | name, `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
+| `puzzle_box` | name, its language and the other names ("part 7"), `ean` (`EanList`, only codes printed on the box), `puzzles_count` (how many are inside, may be more than we know), who confirmed it and when |
 | `puzzle_box_item` | box, puzzle, position, `label`, `whole_as_one`; one row per box and puzzle |
 | `puzzle_box_separation` + `_item` | the answer "separate boxes" and the puzzles it is about |
 | `puzzle_box_suggestion` + `_voice` | a card for the moderators: the puzzles (JSON list, read through merges like a merge request), its answer, and who or what said so |
@@ -206,6 +206,26 @@ first too (since 2026-12-28, `docs/features/karma.md` "Boxes").
 - Not here: the site search and the add form's picker have rows of their own; an event's puzzles share the row, without words.
 - Times among 49,000 puzzles: 1 ms for 41 boxes, 1.4 ms with 2,000 boxes more, the filters 0.6 ms.
 - Tests: `Component/PuzzleSearchBoxesTest`.
+
+## As built: part 7, a box has names in other languages (2026-12-28)
+
+- **Like a puzzle's, with the puzzle's own parts:** `alternative_names` and `name_language` on `puzzle_box` (both nullable),
+  `PuzzleNames`, the editor `puzzle/_names_editor.html.twig`, "Also known as" (`puzzle/_other_names.html.twig`). `BoxNamesForm`
+  puts the editor's one form field (`names`) on the moderators' card and box editor.
+- **Who:** moderators, where a box is made or changed. A player suggests which puzzles share a box, never its name, so there is
+  nothing new to suggest.
+- **Where they show:** the name in the reader's language under the main one (box page, the box's card in a collection and in the
+  search), all of them at the end of the box page, the page's title with the name in the page's language.
+- **The search:** `name_key` holds every name folded, one per line, and each without its punctuation
+  (`PuzzleSearchKeys::boxNames()`): "ukiyo e" and "ukiyoe" find "Ukiyo-E Quartet". A row found by another name says which
+  ("Ukiyo-E Quartet · Japanische Holzschnitte"), the card says "Matched". A collection's search reads the same names
+  (`PuzzleBoxView::searchNames()` in `data-search`).
+- **Keys from before** have the main name only and still work. The nightly
+  `myspeedpuzzling:rebuild-puzzle-search-keys --alert-on-drift` completes them without a warning; a wrong key of a box is
+  repaired and warned about, like a puzzle's.
+- **`alternativeNames: null` in a message = leave them, and the language, as they are** (a new puzzle that joins its box). The log
+  keeps both with the rest of the box. A split leaves them with the old box: they are the names of the whole.
+- Tests: `PuzzleBoxHandlersTest`, `PuzzleBoxPagesTest`, `Component/PuzzleSearchBoxesTest`, `CollectionFilterScriptTest`.
 
 ## Checked after the release (2026-12-23)
 

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\PuzzleBoxRepository;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxContents;
 use SpeedPuzzling\Web\Services\PuzzleBoxes\PuzzleBoxDecisionLog;
 use SpeedPuzzling\Web\Value\PuzzleModerationAction;
+use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -52,7 +53,7 @@ readonly final class CreatePuzzleBoxHandler
             throw new InvalidPuzzleBox('Pick at least two puzzles of the box.');
         }
 
-        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans);
+        $content = $this->contents->check($message->name, $message->places, $message->puzzlesCount, $message->eans, $message->alternativeNames, $message->nameLanguage);
         $this->refuseABoxThatExists(array_values($content->puzzles));
 
         // --- validated, now apply ---
@@ -64,6 +65,8 @@ readonly final class CreatePuzzleBoxHandler
             puzzlesCount: $content->puzzlesCount,
             confirmedAt: $this->clock->now(),
             confirmedById: $moderator->id,
+            alternativeNames: $content->alternativeNames ?? new PuzzleNames(),
+            nameLanguage: $content->nameLanguage,
         );
         $this->puzzleBoxRepository->save($box);
         $items = [];

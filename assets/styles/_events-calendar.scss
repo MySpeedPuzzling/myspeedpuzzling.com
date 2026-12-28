@@ -345,7 +345,7 @@ a.ev-cal-run-name:hover {
     }
 
     .ev-cal-dim {
-        opacity: .45;
+        opacity: $ev-cal-dim-opacity;
     }
 
     .ev-cal-hit {

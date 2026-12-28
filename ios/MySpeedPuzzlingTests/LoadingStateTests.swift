@@ -92,10 +92,12 @@ final class LoadingStateTests: XCTestCase {
     /// A-sweep ships in the app: one lap a second in 24 frames of 64 pt at 3x (shown at 52 pt), the still logo for Reduce Motion
     @MainActor
     func testTheLoadingLogoIsInTheApp() throws {
-        let animation = try XCTUnwrap(LoadingSweepView.animation, "LoadingSweep.apng missing from the bundle or unreadable")
-        XCTAssertEqual(animation.frames.count, 24)
-        XCTAssertEqual(animation.duration, 1, accuracy: 0.05)
-        XCTAssertEqual(animation.frames[0].size, CGSize(width: 64, height: 64))
-        XCTAssertNotNil(LoadingSweepView.still, "LoadingSweepStatic.png missing from the bundle")
+        for picture in [LoadingSweepView.light, LoadingSweepView.dark] {
+            let animation = try XCTUnwrap(picture.animation, "the moving logo is missing from the bundle or unreadable")
+            XCTAssertEqual(animation.frames.count, 24)
+            XCTAssertEqual(animation.duration, 1, accuracy: 0.05)
+            XCTAssertEqual(animation.frames[0].size, CGSize(width: 64, height: 64))
+            XCTAssertNotNil(picture.still, "the still logo is missing from the bundle")
+        }
     }
 }

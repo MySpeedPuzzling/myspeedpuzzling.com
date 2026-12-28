@@ -179,6 +179,25 @@ Open points:
   editor. The website's pull request brings it with both bundled copies. Not in it yet, decided later: the analytics
   studio, start and stop of the organisers' round stopwatch, `competitor_pages_live_results`
 
+## As built on the iPhone (off by default)
+
+In a build only with `MSP_DARK_LOOK = YES` (`ios/Config/*.xcconfig`; `UIUserInterfaceStyle` follows from it: `Light` without the
+flag, `Automatic` with it). Without it the app does not name `appearance` and stays light everywhere, on a dark phone too. Not
+tried on a phone yet.
+
+- **Which look:** `Look.swift` holds the rules above without any UIKit, tested on their own. `Appearance.swift` keeps one
+  `PageLook` for each screen with a page and puts the look on that screen (`overrideUserInterfaceStyle`: the page, its web view, the
+  ground around it).
+- **The bars, alerts, menus and the keyboard** follow the window, and the window wears the look of the page in front of the tab in front.
+  A sheet's stack gets the look of its own page, because it would otherwise take the window's.
+- **The wait** before a silent page counts as light is 1.5 s after it has rendered (`PageLook.wait`), a guess until it is measured in
+  our own shell.
+- **The ground a page is awaited on** is the palette's page colour instead of the system's white or black (`paintGround`).
+- **Pictures drawn in code** from the palette (the tab bar's marker, the initials) are drawn once for each look (`LookPicture`).
+- **The logo** has a second picture, `public/img/speedpuzzling-logo-dark.svg`: the same drawing over one pale edge `#dfe5f2`. The bar, the
+  start picture and the moving loading logo come from it (`tools/store-assets/icon/build_dark_logo.py`). In the bar the picture keeps
+  its outer size, so nothing moves when the look changes; the start picture's drawing is as large as the light one.
+
 ## What the trial showed
 
 Two throwaway apps with one web view and a page that reports `prefers-color-scheme`, 2026-12-27: iOS 26.1 and 27.2 (simulators), Android 16

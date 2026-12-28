@@ -69,6 +69,9 @@ installed version.
 - "Screen lost its page" says how Hotwire held the screen as it appeared (`screen.hold`), to find the cause; what the player
   sees does not change *(iOS)* - [crash-reporting.md](crash-reporting.md)
 - The "My puzzling" widget's Czech label for two to four puzzles is "složená puzzle", as on the iPhone *(Android)*
+- The dark look of the app itself: both bars, sheets, the start picture, the loading logo and the error screen follow the page in
+  front (Automatic, Light or Dark). Off in every build until it has been walked (`MSP_DARK_LOOK`) *(iOS)* -
+  [dark-mode.md](dark-mode.md) "As built on the iPhone"
 - The bundled path configuration says which addresses stay light in the dark look (`look: light`): online events, the Puzzled
   story, printed sheets and the organisers' guide. Nothing reads it yet, and the dark look is closed on the website *(both)* -
   [dark-mode.md](../dark-mode.md) "What the apps are told"

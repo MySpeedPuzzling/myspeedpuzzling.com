@@ -186,7 +186,7 @@ a.xp-avatar-ring:focus-visible {
         height: 44px;
         margin-left: -12px;
         border-radius: 8px;
-        background: $card url('../img/last-piece-reveal-tray.svg') center / 100% 100% no-repeat;
+        background: $card url('../img/#{$reveal-tray}') center / 100% 100% no-repeat;
         box-shadow: 0 1px 3px rgba($shadow-tone, .14);
         transform: rotate(-6deg);
 

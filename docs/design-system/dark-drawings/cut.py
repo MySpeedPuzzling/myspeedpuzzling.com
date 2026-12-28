@@ -26,6 +26,7 @@ NOTEBOOK = [(26, 604), (45, 597), (170, 574), (306, 550), (328, 554), (484, 752)
 #   holes: points of the ground closed in by lines,
 #   keep: polygons that are part of the drawing,
 #   boxes: x0, y0, x1, y1, near-white from, darkest value - shadows and sleeves that fade into the white
+#   pale: x0, y0, x1, y1 - a line so pale that its soft edge counts as ground: it is un-mixed there as well
 DRAWINGS = [
     ('homepage/leaderboards.png', 215, [(602, 459), (711, 372), (546, 372)], [], []),
     ('homepage/competitions.png', 215, [(839, 492)], [], []),
@@ -36,14 +37,14 @@ DRAWINGS = [
         (50, 370, 330, 530, 150, LINE), (1220, 370, 1600, 530, 150, LINE),
         (180, 590, 560, 721, 150, LINE), (1170, 590, 1440, 721, 150, LINE)]),
     ('errors/403-piece-does-not-fit.webp', 205, [(95, 250), (100, 230), (429, 228)], [], []),
-    ('errors/404-missing-piece.webp', 196, [(324, 473)], [], []),
+    ('errors/404-missing-piece.webp', 196, [(324, 473)], [], [], [(4, 195, 112, 300), (440, 30, 560, 280), (40, 320, 100, 380)]),
     ('errors/500-broken-piece.webp', 198, [(320, 242), (460, 266), (324, 137), (191, 260)], [], [(155, 235, 235, 300, 160, LINE)]),
     ('xp/xp-hero-1200.webp', 222, [(731, 370)], [], [
         (745, 395, 900, 590, 165, 165), (525, 385, 612, 480, 165, 165), (80, 588, 1060, 645, 188, LINE)]),
 ]
 
 
-def cut(name, near_from, holes, keep, boxes):
+def cut(name, near_from, holes, keep, boxes, pale=()):
     colours = np.asarray(Image.open(IMG / name).convert('RGB')).astype(float)
     value = colours.min(2)
     height, width = value.shape
@@ -78,7 +79,11 @@ def cut(name, near_from, holes, keep, boxes):
     rim = ndimage.binary_dilation(ground, iterations=2)
     line = ndimage.minimum_filter(value, size=7)
     alpha[rim] = np.clip((WHITE - value) / np.maximum(WHITE - line, 60), 0, 1)[rim]
-    alpha[ground] = np.clip((WHITE - value) / (WHITE - darkest), 0, 1)[ground]
+    shade = ground.copy()
+    beside = ndimage.binary_dilation(~ground, iterations=2)
+    for x0, y0, x1, y1 in pale:
+        shade[y0:y1, x0:x1] &= ~beside[y0:y1, x0:x1]
+    alpha[shade] = np.clip((WHITE - value) / (WHITE - darkest), 0, 1)[shade]
     alpha[alpha < .045] = 0  # the grain of the paper
 
     share = alpha[..., None]

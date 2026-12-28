@@ -46,6 +46,9 @@ $stays-white:       $white !default;      // a ground that has to be white: a QR
 $on-stays-white:    $gray-800 !default;   // the word on it
 $stays-dark:        $gray-900 !default;   // a ground that is dark in the light too: the footer, the stage behind a picture; a dark word on orange
 
+// The covered puzzle, before the last piece is put in (tools/badge-art/reveal/geometry.py makes both files)
+$reveal-tray:       'last-piece-reveal-tray.svg' !default;
+
 // Always see-through
 $shadow-tone:       $gray-900 !default;   // the colour of a shadow; better a shared one, $shadow-card …
 $shadow-tone-old:   $gray-800 !default;

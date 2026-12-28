@@ -1730,7 +1730,16 @@ $hf-chips-fade: 28px;
             border: solid $border-color;
             border-width: 1px 0;
             border-radius: 0;
+            background: $row-ground-on-a-phone;
             box-shadow: none;
+
+            &.hf-card-new:not(.is-moment) {
+                animation-name: hf-row-new;
+
+                @media (prefers-reduced-motion: reduce) {
+                    background-color: rgba($primary, .12);
+                }
+            }
         }
 
         // Two blocks in a row share the line between them

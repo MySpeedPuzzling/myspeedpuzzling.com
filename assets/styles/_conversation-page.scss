@@ -115,8 +115,14 @@ body.conversation-page {
     right: .75rem;
     bottom: .75rem;
     z-index: 2;
+    background-color: $raised; // over the messages: a button that is see-through in the dark would show their words
     box-shadow: $shadow-disc;
     font-size: 1.125rem;
+
+    &:hover,
+    &:active {
+        background: linear-gradient($fill, $fill) $raised;
+    }
 
     &:focus-visible {
         @include focus-ring;
@@ -155,7 +161,9 @@ body.conversation-page {
         padding: 0;
     }
 
+    // It fills the screen, so it lies on the page itself
     .conversation-card {
+        background-color: $page;
         border: 0;
         border-radius: 0;
         box-shadow: none !important;
@@ -163,7 +171,7 @@ body.conversation-page {
 
     .conversation-header {
         padding: .375rem .5rem;
-        background-color: $card;
+        background-color: $page;
         border-bottom: 1px solid $line-pale;
         border-radius: 0 !important;
     }
@@ -207,7 +215,7 @@ body.conversation-page {
 
     .conversation-composer {
         padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom));
-        background-color: $card;
+        background-color: $page;
         border-top: 1px solid $line-pale;
         border-radius: 0 !important;
     }
@@ -232,6 +240,8 @@ body.conversation-page {
     @include list-edge-to-edge('> .conversation-row');
 
     @media (max-width: 575.98px) {
+        --#{$prefix}list-group-bg: #{$row-ground-on-a-phone};
+        background-color: $row-ground-on-a-phone;
         border-block: 1px solid $border-color;
         border-radius: 0;
         box-shadow: none;

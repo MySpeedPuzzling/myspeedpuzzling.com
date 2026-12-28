@@ -2,6 +2,9 @@
 // opened lines on the organiser's pages. Rows at every width - never a wide table. Imported by app.scss and
 // standing_embed.scss right after `league`, whose variables and chips it uses.
 
+// The /puzzle cards' shadow, literal so the embed compiles too
+$rk-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3) !default;
+
 .rk-page {
     max-width: 52rem;
 }
@@ -57,8 +60,7 @@
     overflow: hidden;
     border-radius: 14px;
     background: $card;
-    // the /puzzle cards' shadow, literal so the embed compiles too (_league.scss `.lg-puzzle`)
-    box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+    box-shadow: $rk-shadow;
     font-variant-numeric: tabular-nums;
 }
 

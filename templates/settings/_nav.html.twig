@@ -8,10 +8,11 @@
     {key: 'features', route: 'settings_features', icon: 'bi-toggles', label: 'settings.features.title'},
     {key: 'notifications', route: 'push_notification_settings', icon: 'bell', label: 'settings.notifications.title'},
     {key: 'security', route: 'settings_security', icon: 'security', label: 'settings.security.title'},
+    {key: 'appearance', route: 'settings_appearance', icon: 'bi-circle-half', label: 'appearance.title'},
     {key: 'fields', route: 'my_fields', icon: 'bi-ui-checks', label: 'my_fields.title', rare: true},
     {key: 'developers', route: 'settings_developers', icon: 'code', label: 'menu.for_developers', rare: true},
     {key: 'delete', route: 'settings_delete_account', icon: 'bi-trash3', label: 'settings.delete.title', rare: true},
-] %}
+]|filter(item => item.key != 'appearance' or appearance_offered())|merge([]) %}
 <nav class="settings-nav" aria-label="{{ 'settings.title'|trans }}" data-testid="settings-nav">
     <a class="settings-nav-title" href="{{ path('settings') }}">{{ 'settings.title'|trans }}</a>
     {% for item in items %}

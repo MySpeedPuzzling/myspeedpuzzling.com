@@ -13,6 +13,31 @@ that would otherwise be forgotten. Newest section on top.
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
+## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
+
+- [ ] iPhone: a page is open in Me, the app goes to the background, iOS ends its pages, and the player taps Me right after coming
+  back. Then Me shows that page, or its menu with that page's Back arrow, instead of the menu. Seen on the simulator in 3 of 10
+  tries (iOS 26.1, `MeTabWalkTests`, the two "EndedInTheBackground" tests). Me works again after the next tap. Older than 1.4.0.
+  To look at: Hotwire loads the ended page again at the same moment as `MeTab.willOpen` takes it away, and a page that starts
+  again has not said yet that nothing is unsaved.
+
+## A long press right after another (`docs/features/mobile-apps/native-chrome.md` "Link menu", 2026-12-28)
+
+- [ ] iPhone: a long press on a puzzle's row opens the menu; after it is closed, the next long press does nothing, the one after it
+  works again. On the simulator (iOS 26.1) every time, whichever part of the row is pressed and also after a pause. So
+  `LinkMenuWalkTests` fails at its second press. Older than 1.4.0. First try it by hand on a real iPhone: it may be only the
+  simulator's own finger.
+
+## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
+
+- [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
+
+## The page "Appearance" (`docs/features/dark-mode.md` "The page", 2026-12-28)
+On both phones with an app 1.4.0, once testers have `DARK_MODE` (or on the sandbox with `admins`):
+- [ ] The word before the arrow in the apps' menu after a change and Back (the menu stays loaded behind the page)
+- [ ] The message on the first dark page: not in a tab nobody looks at, and above the tab bar
+- [ ] "Change" in the message, tapped while a sheet had been open
+
 ## Safari 15 (`.claude/rules/frontend.md` "Scripts run in Safari 15", 2026-12-27)
 - [ ] A few windows of the organiser pages open with `showModal()`, which Safari before 15.4 does not have (participants sheet, `round_common.js`, `league_puzzle_plan_controller.js`): the window does not open there
 
@@ -40,6 +65,7 @@ that would otherwise be forgotten. Newest section on top.
       place and karma are easy to hit (48 px on Android)
 - [ ] Home's chips row on a real iPhone, best one with a 120 Hz screen (measured in the simulator only): scroll slowly, fling down and back to the top, pull to refresh - the row stands still, no line above it, and the page does not move sideways
 - [ ] A real photo upload in both apps, on the add form and on the edit form: the bar on the photo's tile and under the box photo moves, the result is saved with its photo
+- [ ] The message after a form that leads back (`docs/features/mobile-apps/native-chrome.md` "A message after a form", 2026-12-28), seen on the simulator and the emulator only: one look on a real iPhone, also on a slow network - change the password, the notice stands there once; does it blink?
 - [ ] A lost save in both apps, on the add form with a photo picked (turn on airplane mode, tap Save): the message stands right above Save with everything still filled in, and back online the save goes through once
 - [ ] A lost search in both apps (`assets/live_lost_request.js`): turn on airplane mode while a puzzle search waits - one message, never together with the apps' "no connection" page; back online, typing on brings the rows
 - [ ] The question about phone notifications in both apps, freshly installed (after a saved time, after a sent message): "Allow notifications" brings the phone's own permission question, "Not now" closes the window and it does not come again; once with the phone's larger text
@@ -83,11 +109,15 @@ that would otherwise be forgotten. Newest section on top.
   so the pages that include them do not change. Until then nothing new is built on them: a new page takes the shared part
 - [ ] After 28 February: the pages of online events, the Results desk and the participants sheet get the dim of all others: `assets/native_window_dim.js`,
   `dim-as-before` in `_native-app.scss` (a second window makes those pages darker until then) / `_window.scss` / `native_window_strips.js` and its test go
+- [ ] After 28 February: the Results desk and the participants sheet turn dark with the site: `OnlineEventPages::STAYS_LIGHT` goes, both bundled path
+  configurations are written anew; first the light colours typed in `_results-desk.scss` and the sheet move and both pages get a look in the dark
 - [ ] Results overview and Results desk (table, folds, filter pills, part titles): after 28 February, together with the pages of
   online events, which share parts with them
 - [ ] After 28 February: the pages of online events, the displays, the projector stopwatch and results entry get the one link colour. Then `links_as_before` in
   `base.html.twig`, `links-as-before` on two `<body>`s and in `_links.scss`, and its test in `LinkColourGuardTest` go; once nobody else asks
   them, `OnlineEventPages`, its Twig function and its test too
+- [ ] After 28 February: no grey 0 on the letter of the phone's header on those pages either: `#messages-number` under `links-as-before`
+  in `app.scss` goes
 - [ ] After 28 February: Start and Stop get the darker green and red of your own stopwatch (`$success-button`, `$danger-button`,
   `components/_stopwatch.scss`) on the pages of an online event and on the organisers' round stopwatch too
 - [ ] After 28 February: a picker of one thing keeps its height without the cursor on those pages too: the condition with
@@ -137,6 +167,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## A country's main time zone (`docs/features/player-timezone.md`, 2026-12-26)
 - [ ] `ImportedResult::zoneOf()` and `SantaClausAchievement` ask `CountryCode::defaultTimezone()`, which answers Prague for a country it does not name (Greenland): use `TimezoneIdentifier::mainOf()` as Home does.
+- [ ] The streak reads UTC's day (`ActivityCalendarStreakCalculator`), the calendar's marked day is the viewer's: on an American evening that day can hold a result while the flame still says "not today".
 
 ## List of times (`docs/features/list-of-times.md`, 2026-12-24)
 - [ ] `.lb-relax-row`, `.lb-relax-extras`, `.lb-relax-more`, `.lb-relax-heading`, `.lb-relax-note` and the `.lb-table` rules inside `.lb-relax` (`_leaderboard.scss`) have
@@ -1328,8 +1359,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Measure the results endpoint on production (Loki/Tempo): events + organizers fold in PHP per keystroke (`SiteSearchFolds` keeps the folds in a cache pool); move to a precomputed folded column if p95 grows
 - [ ] Words standing in for punctuation are not matched: `rock and roll` does not find "Rock & Roll" (#635 matches
       punctuation typed, spaced or dropped, not words) - a small synonym list (`&` = and/und/et/y) if players ask
-- [ ] Add-form picker (Tom Select): punctuation typed that the name lacks (`mr.` for "Mr Bean") finds nothing there -
-      the `loose` field holds only names that have punctuation; the site search handles it (`PuzzleTextSearch` variants)
 
 ## Events in a list (`docs/features/events-page/README.md` "Agenda row anatomy", 2026-12-24)
 - [ ] Idea: the number of a past event's results instead of the word ("48 results"). The index and the archive only know
@@ -1446,6 +1475,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
+- [ ] After 28 February 2027: the league embed gets the one pixel its pinned columns lie over their neighbours, as on our own page
+  (`_league-calm.scss`): at 110, 125 and 150 % the weeks show through a slit there.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
@@ -2484,9 +2515,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Post-launch (~2026-11-09): how often players use S1 (typing an edition), the open short list and "change";
   how many new series-level times stay unmatched per series.
 - [ ] The player's day outside the add form (the form itself: 2026-12-27, `docs/features/player-timezone.md` "The day a new
-  result starts with"): "Mark as solved" and scanning many boxes refuse today's day in a far-east morning when no time zone
-  is stored; API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already gets the
-  player's); the calendar's "today" mark and its last month follow UTC.
+  result starts with"): API v1 stores a public result without a day undated, so it counts on its UTC day (a hidden one already
+  gets the player's) - a change of a public contract, Jan decides.
+- [ ] API v1 `PUT /me/solving-times/{timeId}` without `finished_at` removes the stored day, also one the player chose (the API
+  docs say so since 2026-12-28). Should it keep the day? Then leaving the field out can no longer remove one.
 
 ## Organizations and drafts (`docs/features/organizations/README.md`, PR #252)
 
@@ -2779,6 +2811,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
       `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
       adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
+- [ ] German: "Verlassen" at an event (`competition.join.leave` and the question `leave_question`) may read better as "Absagen". The word is
+  shared with the online events, so not before March 2027.
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).

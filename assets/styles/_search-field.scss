@@ -1,5 +1,7 @@
 // The search of a list (templates/filters/_search.html.twig): the glass in front, Clear at the end while something is typed
 
+$search-field-edge: $border-color !default;
+
 .search-field {
     position: relative;
     flex: 1 1 100%;
@@ -38,7 +40,7 @@
 
     // A paler line than a form's field; while somebody types it has the edge of every field
     &:not(:focus) {
-        border-color: $border-color;
+        border-color: $search-field-edge;
     }
 
     &::-webkit-search-cancel-button {

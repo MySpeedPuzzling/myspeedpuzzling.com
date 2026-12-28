@@ -151,6 +151,13 @@ final class EventDetailControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/events/wjpc-2024');
         $this->assertSelectorNotExists(sprintf('#taking-part a[href="/en/join-event/%s"]', CompetitionFixture::COMPETITION_WJPC_2024));
+        $question = static fn (Crawler $page): null|string => $page->filter('form[action="/en/leave-event/' . CompetitionFixture::COMPETITION_WJPC_2024 . '"]')->attr('data-turbo-confirm');
+        self::assertSame('Were you not there? The event leaves your profile. You can add it again with “I was there”.', $question($crawler));
+
+        // An online event does not ask
+        $connection->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', $event);
+        self::assertNull($question($browser->request('GET', '/en/events/wjpc-2024')));
+
         $browser->submit($crawler->filter('[data-testid="not-on-the-list"]')->form());
 
         $this->assertResponseRedirects('/en/events/wjpc-2024');

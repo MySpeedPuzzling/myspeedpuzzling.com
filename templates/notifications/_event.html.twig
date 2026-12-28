@@ -151,7 +151,7 @@
         {#- "These are not mine": one action - the reader becomes a guest of their name on those results, and that
             player's imports no longer find them (docs/features/data-import/people.md) -#}
         {%- if n.targetPlayerId is not null -%}
-            <form action="{{ path('imported_results_leave', {importerId: n.targetPlayerId}) }}" data-turbo-confirm="{{ 'data_import.notification.leave_confirm'|trans({'%player%': n.targetPlayerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.notification.leave_button'|trans }}" onsubmit="return window.askFirst ? askFirst(event) : confirm(this.dataset.turboConfirm)" method="post" data-turbo="false" data-testid="import-partner-leave">
+            <form action="{{ path('imported_results_leave', {importerId: n.targetPlayerId}) }}" data-turbo-confirm="{{ 'data_import.notification.leave_confirm'|trans({'%player%': n.targetPlayerName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'data_import.notification.leave_button'|trans }}" method="post" data-testid="import-partner-leave">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\LeaveImportedResultsController::CSRF_TOKEN_ID')) }}">
                 <button type="submit" class="ntf-quiet">{{ 'data_import.notification.leave'|trans }}</button>
             </form>
@@ -200,7 +200,7 @@
         {%- if asked -%}
             <a class="btn btn-sm btn-outline-primary btn-hit" href="{{ path('participants_sheet', {competitionId: n.participantLinkCompetitionId, tab: 'people', filter: 'asks'}) }}" data-row-link-target="link" data-testid="participant-link-notification-review">{{ 'participant_linking.notification.review'|trans }}</a>
         {%- elseif type == 'ParticipantListedYou' and n.participantLinkNotMe -%}
-            <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-turbo="false" data-testid="participant-link-not-me">
+            <form action="{{ path('leave_competition', {competitionId: n.participantLinkCompetitionId}) }}" method="post" data-testid="participant-link-not-me" data-turbo-confirm="{{ 'participant_linking.notification.not_me_question'|trans({'%name%': n.participantLinkParticipantName, '%event%': n.participantLinkCompetitionName}) }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'participant_linking.notification.not_me'|trans }}">
                 <input type="hidden" name="not_me" value="1">
                 <input type="hidden" name="participant" value="{{ n.participantLinkParticipantId }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LeaveCompetitionController::CSRF_NOT_ME_PREFIX') ~ n.participantLinkParticipantId) }}">

@@ -27,7 +27,7 @@
 
     <div class="card card-body mb-3" data-testid="import-google-card">
         <h2 class="part-title mb-2">{{ 'data_import.google.title'|trans }}</h2>
-        <form action="{{ path('data_import_new') }}" method="post">
+        <form action="{{ path('data_import_new') }}" method="post"{{ is_native_app() ? ' data-turbo-action="replace"' }}>
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\DataImport\\ImportsHomeController::CSRF_TOKEN_ID')) }}">
 
             {# One form, one import: sent twice (a double click), the second answers the first's import #}
@@ -51,7 +51,7 @@
 
     <div class="card card-body mb-3">
         <h2 class="part-title mb-2">{{ 'data_import.new.file_title'|trans }}</h2>
-        <form action="{{ path('data_import_new') }}" method="post" enctype="multipart/form-data"
+        <form action="{{ path('data_import_new') }}" method="post" enctype="multipart/form-data"{{ is_native_app() ? ' data-turbo-action="replace"' }}
               data-controller="data-import-upload"
               data-action="submit->data-import-upload#submit"
               data-data-import-upload-start-url-value="{{ path('data_import_upload_start') }}"

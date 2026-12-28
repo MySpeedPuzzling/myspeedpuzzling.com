@@ -30,6 +30,8 @@ use SpeedPuzzling\Web\Value\TimeGap;
  *   check on the round link, so a later practice run on the same puzzle is linked too - and it is faster.
  * - Finished within the limit (by time), then unfinished (by pieces placed), then over the limit without
  *   pieces reported (by time).
+ * - Where the organizer's results were imported, all of them come first: a result somebody added who is not in them has
+ *   no place and stands after them (RoundResult::$addedBesideOrganizer), so the winner stays the first row.
  * - Private players are left out exactly like on the puzzle page: a solo result unless it is the viewer's
  *   own, a group only when every member is private and the viewer is not one of them.
  * - Players the viewer blocked are left out too: their solo result, and any group they took part in unless
@@ -217,8 +219,17 @@ SQL,
             RoundResultStatus::OverLimit->value => 2,
         ];
 
+        $hasOrganizerResults = array_any($candidates, static fn (array $candidate): bool => $candidate['row']['from_organizer'] === true);
+        $isAddedBesideOrganizer = static fn (array $candidate): bool => $hasOrganizerResults && $candidate['row']['from_organizer'] !== true;
+
         // usort is stable, so equal results keep the earliest-first order
-        usort($candidates, static function (array $a, array $b) use ($statusOrder): int {
+        usort($candidates, static function (array $a, array $b) use ($statusOrder, $isAddedBesideOrganizer): int {
+            $byOrganizer = $isAddedBesideOrganizer($a) <=> $isAddedBesideOrganizer($b);
+
+            if ($byOrganizer !== 0) {
+                return $byOrganizer;
+            }
+
             $byStatus = $statusOrder[$a['status']->value] <=> $statusOrder[$b['status']->value];
 
             if ($byStatus !== 0) {
@@ -277,6 +288,7 @@ SQL,
                 gap: $seconds !== null ? $gaps[$index] : null,
                 datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
                 relayResultId: isset($row['relay_result_id']) && is_string($row['relay_result_id']) ? $row['relay_result_id'] : null,
+                addedBesideOrganizer: $isAddedBesideOrganizer($candidate),
             );
         }
 

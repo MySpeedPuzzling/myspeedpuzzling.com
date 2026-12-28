@@ -17,4 +17,12 @@ export default class extends Controller {
     submit() {
         this.element.requestSubmit();
     }
+
+    /**
+     * Opt-in, for a form whose answer is another page (`turbo:before-cache@document->auto-submit#asLoaded`): the copy Turbo
+     * keeps for Back holds the list as it was, so its form shows the choice of that list and not the new one.
+     */
+    asLoaded() {
+        this.element.reset();
+    }
 }

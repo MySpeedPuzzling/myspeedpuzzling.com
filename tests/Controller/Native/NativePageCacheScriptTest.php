@@ -63,6 +63,90 @@ final class NativePageCacheScriptTest extends TestCase
         }
     }
 
+    /**
+     * assets/native_handed_message.js: the message of a form that leads back to the screen before is only in the answer
+     * Android throws away
+     */
+    public function testAMessageAfterAFormReachesThePageThatComesBack(): void
+    {
+        $saved = [
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/faq',
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div data-flash="stays">Paid</div><div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ];
+
+        $without = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => false]);
+        self::assertSame(['/en/faq fetched', []], [$without['text'], $without['messages']], 'the harness shows the fault: the page is new, the message gone');
+
+        $back = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true]);
+        self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], 'said once, on the page that came back');
+
+        // A slow network: the time counts from the whole answer, not from its head
+        $slow = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, 'slowBody' => 9000]);
+        self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$slow['text'], $slow['messages'], $slow['messagesLater']]);
+
+        // The page comes back from its kept copy, nothing is loaded: said once as well. (native_page_cache.js drops the
+        // copies on every form, so this needs Turbo's own cache)
+        $picture = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, 'picture' => true, 'module' => false, 'cacheControl' => 'cache']);
+        self::assertSame(['the picture', ['Paid', 'Saved']], [$picture['text'], $picture['messages']]);
+
+        // Signed out or another account in between, and a visit long after: never said
+        foreach ([['answerViewer' => 'p2'], ['answerViewer' => ''], ['late' => 6000]] as $case) {
+            $not = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'handedMessage' => true, ...$case]);
+            self::assertSame(['/en/faq fetched', [], []], [$not['text'], $not['messages'], $not['messagesLater']], json_encode($case, JSON_THROW_ON_ERROR));
+        }
+
+        // iOS first starts a visit with the answer, for a screen that never appears, then goes back - before that visit has
+        // ended or just after
+        foreach ([0, 200] as $iosPopsAfter) {
+            $ios = [...$saved, 'goesBackTo' => '/en/faq', 'iosPopsAfter' => $iosPopsAfter];
+            $without = $this->harness([...$ios, 'handedMessage' => false]);
+            self::assertSame(['/en/faq fetched', []], [$without['text'], $without['messages']], 'the fault on iOS');
+
+            $back = $this->harness([...$ios, 'handedMessage' => true]);
+            self::assertSame(['/en/faq fetched', ['Paid', 'Saved'], []], [$back['text'], $back['messages'], $back['messagesLater']], "iOS after {$iosPopsAfter} ms");
+        }
+
+        // The same page loaded again later (a refresh): it was said already
+        $refreshed = $this->harness([...$saved, 'goesBackTo' => '/en/faq', 'iosPopsAfter' => 2000, 'handedMessage' => true]);
+        self::assertSame(['/en/faq fetched', [], []], [$refreshed['text'], $refreshed['messages'], $refreshed['messagesLater']]);
+
+        // The answer itself is shown: it says it, and nothing is added
+        $shown = $this->harness([...$saved, 'goesBackTo' => null, 'handedMessage' => true]);
+        self::assertSame(['answer', ['Paid', 'Saved'], []], [$shown['text'], $shown['messages'], $shown['messagesLater']]);
+
+        // Another page came instead: the message is not said there, nor later
+        $elsewhere = $this->harness([...$saved, 'leadsTo' => '/en/faq', 'goesBackTo' => '/en/faq', 'wanders' => true, 'handedMessage' => true]);
+        self::assertSame(['/en/hub fetched', [], []], [$elsewhere['text'], $elsewhere['messages'], $elsewhere['messagesLater']]);
+    }
+
+    /**
+     * The form was opened from a searched list: Back brings the search (native_back_address.js) and the message. The message
+     * goes by the address the shell asks for, so it is installed after the script that puts the search into it
+     */
+    public function testAMessageAfterAFormReachesASearchedList(): void
+    {
+        $back = $this->harness([
+            'scenario' => 'saved',
+            'cacheControl' => 'no-preview',
+            'module' => true,
+            'leadsTo' => '/en/list',
+            'goesBackTo' => '/en/list',
+            'searched' => true,
+            'address' => true,
+            'handedMessage' => true,
+            'fetchedBody' => '<div id="toast-container"></div>',
+            'answerBody' => '<div id="toast-container"><div data-flash="success">Saved</div></div>',
+        ]);
+        self::assertSame(['/en/list fetched', '/en/list?search=x', ['Saved'], []], [$back['text'], $back['address'], $back['messages'], $back['messagesLater']]);
+
+        $app = (string) file_get_contents(__DIR__ . '/../../../assets/app.js');
+        self::assertGreaterThan(strpos($app, 'installNativeBackAddress(Turbo'), strpos($app, 'installNativeHandedMessage(Turbo'));
+    }
+
     public function testARedirectToThePageJustLeftRendersTheAnswer(): void
     {
         foreach (['cache', 'no-preview'] as $cacheControl) {

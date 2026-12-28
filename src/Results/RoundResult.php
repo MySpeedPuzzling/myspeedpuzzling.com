@@ -40,6 +40,8 @@ readonly final class RoundResult
         public null|int $timeLimitSeconds = null,
         // Kept going into the round's extra time: the seconds the pieces were placed in (placedInSeconds())
         public null|int $keptGoingSeconds = null,
+        // Added by a puzzler who is not in the organizer's results of this list: no place, listed after all of them
+        public bool $addedBesideOrganizer = false,
     ) {
     }
 

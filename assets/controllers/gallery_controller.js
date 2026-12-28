@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { wordsAsTyped } from '../viewer_words.js';
 import { readyToZoom } from '../viewer_zoom.js';
 
 /**
@@ -101,6 +102,7 @@ export default class extends Controller {
                 autoplayVideoOnSlide: true,
                 zoomFromOrigin: false,
             });
+            wordsAsTyped(gallery);
             readyToZoom(gallery);
             this.galleries.push(gallery);
 

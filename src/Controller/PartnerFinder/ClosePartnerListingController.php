@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
 use SpeedPuzzling\Web\Value\ReturnUrl;
+use SpeedPuzzling\Web\Value\UndoOffer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,6 +36,7 @@ final class ClosePartnerListingController extends AbstractController
         readonly private PartnerFinderUrls $partnerFinderUrls,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private CsrfTokenManagerInterface $csrfTokenManager,
     ) {
     }
 
@@ -74,20 +77,38 @@ final class ClosePartnerListingController extends AbstractController
             : PartnerListingClosedReason::Withdrawn;
         $countsDown = $reason === PartnerListingClosedReason::Found && $listing->needed !== null && $listing->needed > 1;
 
+        $teamedUpWith = $reason === PartnerListingClosedReason::Found
+            ? array_values(array_filter($request->request->all('teamedUpWith'), is_string(...)))
+            : [];
+        $wasOpen = $listing->isOpen();
+
         $this->messageBus->dispatch(new ClosePartnerListing(
             listingId: $listingId,
             playerId: $viewer->playerId,
             reason: $reason,
-            teamedUpWith: $reason === PartnerListingClosedReason::Found
-                ? array_values(array_filter($request->request->all('teamedUpWith'), is_string(...)))
-                : [],
+            teamedUpWith: $teamedUpWith,
         ));
 
-        $this->addFlash('success', $this->translator->trans(match (true) {
+        $message = $this->translator->trans(match (true) {
             $countsDown => 'partner_finder.listing.flash_counted_down',
             $reason === PartnerListingClosedReason::Found => 'partner_finder.listing.flash_found',
             default => 'partner_finder.listing.flash_removed',
-        }));
+        });
+
+        // Somebody named as the partner got a message and an e-mail: that cannot be taken back
+        if ($wasOpen && $countsDown === false && $teamedUpWith === []) {
+            $undo = new UndoOffer(
+                $this->generateUrl('partner_listing_open_again', ['listingId' => $listingId]),
+                $viewer->playerId,
+                [
+                    '_token' => $this->csrfTokenManager->getToken(self::CSRF_TOKEN_ID)->getValue(),
+                    'return' => $returnUrl->path ?? '',
+                ],
+            );
+            $this->addFlash(UndoOffer::FLASH, $undo->flash($message));
+        } else {
+            $this->addFlash('success', $message);
+        }
 
         return $back;
     }

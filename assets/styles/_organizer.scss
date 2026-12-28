@@ -3068,7 +3068,7 @@ html:has(.has-bar) {
     }
 
     &[aria-checked="true"]::before {
-        background: $success-ink;
+        background: $success-ground;
     }
 
     &[aria-checked="true"]::after {

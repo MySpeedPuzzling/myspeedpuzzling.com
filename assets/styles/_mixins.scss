@@ -61,13 +61,25 @@ $list-edge-gap: .5rem;
 
       @if $gap {
         border-radius: 0;
-        box-shadow: 0 #{$list-edge-gap} 0 $line-pale, 0 (-$list-edge-gap) 0 $line-pale;
+        box-shadow: 0 #{$list-edge-gap} 0 $back, 0 (-$list-edge-gap) 0 $back;
       }
     }
 
     @if $gap {
       --#{$prefix}gutter-y: #{$list-edge-gap};
     }
+  }
+}
+
+// The ground of such rows, or of the list they lie in: on a phone the page itself, wider a card. In the light both are white.
+// Only what has round corners and room at its sides is a card - so not for cards with a `$gap`
+$row-ground-on-a-phone: $page !default;
+
+@mixin row-ground {
+  background: $card;
+
+  @media (max-width: 575.98px) {
+    background: $row-ground-on-a-phone;
   }
 }
 
@@ -250,8 +262,8 @@ $focus-ring-color: var(--focus-ring, $ink) !default;
 @mixin green-button {
   --#{$prefix}btn-bg: #{$success-button};
   --#{$prefix}btn-border-color: #{$success-button};
-  --#{$prefix}btn-hover-bg: #{$success-ink};
-  --#{$prefix}btn-hover-border-color: #{$success-ink};
-  --#{$prefix}btn-active-bg: #{shade-color($success-ink, 15%)};
-  --#{$prefix}btn-active-border-color: #{shade-color($success-ink, 15%)};
+  --#{$prefix}btn-hover-bg: #{$success-ground};
+  --#{$prefix}btn-hover-border-color: #{$success-ground};
+  --#{$prefix}btn-active-bg: #{shade-color($success-ground, 15%)};
+  --#{$prefix}btn-active-border-color: #{shade-color($success-ground, 15%)};
 }

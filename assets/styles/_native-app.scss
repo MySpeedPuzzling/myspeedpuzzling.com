@@ -209,7 +209,7 @@ html.native-app {
     // back to one at the larger sizes; the language row wraps the same way. Android and long words: `.is-large-text`. SCSS
     // variables, not `--bs-*` (the theme's custom properties are `--cz-*`).
     $native-menu-gap: .375rem;
-    $native-menu-press: mix($gray-900, $gray-100, 8%);
+    $native-menu-press: mix($veil, $fill-old, 8%);
     $native-menu-coral-text: word-shade($primary, 30%);
 
     .native-menu {
@@ -461,7 +461,7 @@ html.native-app {
         padding: .375rem .75rem;
         border: 1px solid $border-color;
         border-radius: 50rem;
-        background: $card;
+        background: $button;
         color: $ink-old;
         font-size: .8125rem;
         line-height: 1.25;
@@ -504,7 +504,7 @@ html.native-app {
         padding: .5rem 0 .375rem;
         border: 1px solid $border-color;
         border-radius: .625rem;
-        background: $card;
+        background: $button;
         color: $ink-old;
         font-weight: $font-weight-medium;
         letter-spacing: .02em;
@@ -564,7 +564,7 @@ html.native-app {
         // The danger outline of `btn-outline-danger` (Jan's F15), the label a shade darker for contrast on white
         border: 1px solid $danger;
         border-radius: .75rem;
-        background: $card;
+        background: $button;
         color: word-shade($danger, 20%);
         font-size: .9375rem;
         font-weight: $font-weight-medium;
@@ -828,26 +828,28 @@ html.native-app.native-keyboard-up {
 // tabs inside a lifted app bar do. Only for a shell whose bar lifts (`top-bar-lift`): older builds keep their white bar
 // with its hairline, so their strips stay white. iOS needs nothing here: WebKit fills the area under the glass bar
 // with the docked strip's own white.
+$bar-lifted: $fill !default; // the shell's own colour of that bar (palette.xml mspBarLift): nothing may show through
+
 html.native-top-bar-lift {
     // The puzzle page's and the profile's compact bar (compact_bar_controller.js) - shown only while docked
     .compact-bar {
-        background: $fill;
+        background: $bar-lifted;
         box-shadow: none;
     }
 
     // The small header of the other player pages while it stands under the bar (slim_header_controller.js)
     .player-header--slim.is-stuck .player-slim {
-        background: $fill;
+        background: $bar-lifted;
         box-shadow: none;
 
         &::before {
-            box-shadow: 0 0 0 100vmax $line-pale;
+            box-shadow: 0 0 0 100vmax $bar-lifted;
         }
     }
 
     // The events page's toolbar once it sticks under the bar (events_page_controller.js)
     .ev-toolbar.is-stuck {
-        background: $fill;
+        background: $bar-lifted;
         backdrop-filter: none;
     }
 
@@ -855,8 +857,8 @@ html.native-top-bar-lift {
     // (events_page_controller.js `markDockedMonthHeader()`): the same grey, out to the page's edges like the toolbar
     // (it bleeds 1rem over the gutter), the text where it was
     .ev-month-header.is-docked {
-        background: $fill;
-        box-shadow: 0 0 0 1rem $line-pale;
+        background: $bar-lifted;
+        box-shadow: 0 0 0 1rem $bar-lifted;
         clip-path: inset(0 -1rem);
     }
 }

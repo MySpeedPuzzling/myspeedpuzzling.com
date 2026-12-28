@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Value\DarkModeAudience;
 use SpeedPuzzling\Web\Value\LegalTextParts;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -19,6 +20,7 @@ final class LegalTextTwigExtension extends AbstractExtension
     public function __construct(
         readonly private OnlineTimelapseSettings $onlineTimelapseSettings,
         readonly private OnlineMediaStores $onlineMediaStores,
+        readonly private string $darkMode,
     ) {
     }
 
@@ -37,6 +39,7 @@ final class LegalTextTwigExtension extends AbstractExtension
         return LegalTextParts::keep($text, [
             ...($this->onlineTimelapseSettings->isOn() ? [LegalTextParts::TIMELAPSE] : []),
             ...($this->onlineMediaStores->isDedicatedInCloudflareEu() ? [LegalTextParts::CLOUDFLARE_STORAGE] : []),
+            ...(DarkModeAudience::fromSetting($this->darkMode) === DarkModeAudience::Everybody ? [LegalTextParts::DARK_LOOK] : []),
         ]);
     }
 }

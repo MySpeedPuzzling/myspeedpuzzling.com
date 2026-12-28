@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -21,6 +22,8 @@ use Symfony\WebpackEncoreBundle\Asset\EntrypointLookup;
  */
 final class AppearanceTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string APP = 'MySpeedPuzzling iOS/1.4.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [appearance button search top-bar]';
 
     private const string FOLLOWS_THE_DEVICE = '(prefers-color-scheme: dark)';
@@ -34,6 +37,7 @@ final class AppearanceTest extends WebTestCase
 
     protected function tearDown(): void
     {
+        $this->restoreFeatureFlagEnv();
         parent::tearDown();
 
         if ($this->previousEnv === null) {
@@ -56,6 +60,22 @@ final class AppearanceTest extends WebTestCase
 
         $browser->request('POST', '/choose-appearance', ['look' => 'dark']);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    #[TestWith(['nobody', false])]
+    #[TestWith(['admins', false])]
+    #[TestWith(['everybody', true])]
+    public function testThePrivacyPolicyNamesTheCookieOnceEverybodyCanChoose(string $darkMode, bool $isNamed): void
+    {
+        $this->overrideFeatureFlagEnv('LEGAL_TEXTS_V2', true);
+        $browser = $this->browser($darkMode);
+        $browser->request('GET', '/en/privacy-policy');
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('msp_live_player', $html);
+        self::assertSame($isNamed, str_contains($html, 'msp_look'));
+        self::assertStringNotContainsString('[[', $html);
     }
 
     public function testOpenAPageFollowsTheChoice(): void
@@ -185,6 +205,10 @@ final class AppearanceTest extends WebTestCase
             'all' => ['dark'],
             default => ['light dark'],
         }, $crawler->filter('meta[name="color-scheme"]')->extract(['content']), $says);
+
+        // The logo with its pale edge turns with the sheet: twice in the header, once in the footer - an app has neither
+        $logos = $crawler->filter('picture > source[srcset="/img/speedpuzzling-logo-dark.svg"]')->extract(['media']);
+        self::assertSame($media === null || $userAgent === self::APP ? [] : [$media, $media, $media], $logos, $says);
 
         if ($media === null) {
             self::assertFalse($dark, $says);

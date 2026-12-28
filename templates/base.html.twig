@@ -296,11 +296,11 @@
                 <div class="container">
                     {% if is_web() %}
                     <a class="navbar-brand d-none d-lg-block order-lg-1" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        {% set site_logo %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>{% endset %}{{ include('_logo_by_look.html.twig', {img: site_logo}, with_context = false) }}
                     </a>
 
                     <a class="navbar-brand d-lg-none me-2" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+                        {% set site_logo %}<img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>{% endset %}{{ include('_logo_by_look.html.twig', {img: site_logo}, with_context = false) }}
                     </a>
                     {{ include('desk_bar/_words.html.twig') }}
                     {% endif %}

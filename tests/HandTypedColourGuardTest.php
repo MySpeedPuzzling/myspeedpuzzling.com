@@ -27,6 +27,7 @@ final class HandTypedColourGuardTest extends TestCase
      */
     private const array STAYS_TYPED = [
         self::SHARED => 'the place of the shared colours',
+        'assets/styles/dark.scss' => 'their values in the dark',
         // Other companies' colours
         'assets/styles/components/_social-signin.scss' => 'other companies\' colours',
         'templates/_social_provider_logo.html.twig' => 'other companies\' logos',

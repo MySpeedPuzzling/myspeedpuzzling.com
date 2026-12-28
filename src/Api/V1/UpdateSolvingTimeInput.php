@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Api\V1;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Put;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
-use ReflectionProperty;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ApiResource(
@@ -50,9 +49,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 )]
 final class UpdateSolvingTimeInput
 {
-    // These six have no default on purpose: the serializer sets the fields that were sent, a field left out stays
-    // uninitialized - wasSent() - and keeps what the result has. A null that was sent is a change. Ask wasSent() before
-    // reading one of them
+    use TellsWhatWasSent;
+
+    // These six have no default on purpose (TellsWhatWasSent)
     #[Assert\Regex(pattern: '/^\d{1,2}:\d{2}(:\d{2})?$/', message: 'Time must be in format HH:MM:SS or MM:SS')]
     public null|string $time; // @phpstan-ignore property.uninitialized (left out = wasSent() is false)
 
@@ -81,14 +80,4 @@ final class UpdateSolvingTimeInput
     // round); null keeps the result's stored limit (unfinished-results-plan.md "Typed time limit")
     #[Assert\Range(min: 1, max: 600)]
     public null|int $timeLimitMinutes = null;
-
-    /**
-     * Whether the request carried the field, null included.
-     *
-     * @param 'time'|'comment'|'finishedAt'|'firstAttempt'|'unboxed'|'groupPlayers' $field
-     */
-    public function wasSent(string $field): bool
-    {
-        return (new ReflectionProperty($this, $field))->isInitialized($this);
-    }
 }

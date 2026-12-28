@@ -13,6 +13,7 @@
  * - A long list where one thing is chosen opens with that line in sight; opened by a key it starts at its first line, which has the focus.
  */
 import { ignoreSecondClick } from './question.js';
+import { giveFocus } from './give_focus.js';
 
 const PHONE = '(max-width: 575.98px)';
 const LINE = 'a, button, input, select, textarea, label';
@@ -65,7 +66,7 @@ class ActionList {
         }
 
         menu.tabIndex = -1;
-        ((byKey && lines(menu)[0]) || menu).focus({ preventScroll: true });
+        giveFocus((byKey && lines(menu)[0]) || menu);
 
         // The pages of online events stay as they are until March 2027 (docs/TODO.md)
         if (!byKey && !document.body.classList.contains('links-as-before')) {
@@ -153,7 +154,7 @@ class ActionList {
 
     left() {
         if (this.hadFocus) {
-            this.toggle.focus({ preventScroll: true });
+            giveFocus(this.toggle);
         }
 
         if (this.shade === null) {

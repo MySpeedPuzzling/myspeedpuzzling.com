@@ -495,8 +495,8 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 - **Flags:** one env var per phone → parameters `sideMenuIos` / `sideMenuAndroid` (`config/services.php`, **no `.env`
   line**) → `NativeSideMenu::isOffered()`, Twig `native_side_menu_is_on()`. Values `nobody` | `admins` | `everybody`
   (`SideMenuAudience`); any other word = `nobody`
-- **Default:** `nobody`: today's ☰ and menu. An app without the name `side-menu` in its user agent keeps them whatever the
-  switch says. The menu's own addresses answer always, nothing links them
+- **Default: `admins`** on both phones. Everybody else keeps the ☰ and the menu of before. An app without the name `side-menu` in
+  its user agent (1.3.1 and older) keeps them whatever the switch says, for an admin too. The menu's own addresses answer always, nothing links them
 - **Before `everybody`:** the shortcuts on Puzzles and Community (`docs/design-system/shortcuts.md`) are live: some pages of
   today's menu are only there (`MOVED` in `NativeSideMenuTest`)
 - **Kill switch:** `nobody`; the next page an app opens has today's ☰ again
@@ -774,9 +774,10 @@ under `/admin` opens with the sign-in alone) and Settings do not offer it; what 
 ## The dark look (`DARK_MODE`)
 
 - **Feature:** the dark look of the website and of the pages inside the apps, with the choice Automatic / Light / Dark (`docs/features/dark-mode.md`)
-- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `nobody`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
-- **Status: nobody**
-- **While closed:** every page is the same as before to the byte, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing
+- **Switch:** `PageAppearance::isOffered()` - `DARK_MODE` (`config/services.php`, default `admins`): `nobody`, `admins` or `everybody`; any other word means `nobody`, every page asks it. On top of it the build must have the sheet `dark` and an app must carry the bridge component `appearance`
+- **Status: admins.** Their website follows the device from the first page on, with the message "Dark now follows your device." once and the page "Appearance" in Settings and at the foot; in the apps from 1.4.0
+- **For everybody else, and with `nobody`:** every page is the same as before to the byte, the page "Appearance" and `choose_appearance` answer 404, the apps are told nothing
+- **Kill switch:** `DARK_MODE=nobody` on the server; the next page is light. One admin alone: "Light" on the page "Appearance"
 - **With `everybody`** the privacy policy (section 14) names the cookie `msp_look` by itself, in 6 languages (`legal_text_parts`, passage `dark_look`): move `PrivacyPolicyController::UPDATED_ON` to that day in the same change
 - **Remove when:** it has been open for everybody for a few weeks; the check for the bridge component goes once `NATIVE_APP_MIN_VERSION_*` is at least 1.4.0
 

@@ -1,11 +1,12 @@
 // Runs the script of templates/_letter_size.html.twig in jsdom for tests/LetterSizeScriptTest.php: what <html> says for a size of the
 // letters, after a change while the page is open, on the next page of Turbo and for a page that went. jsdom lays nothing out, the
-// height of the probe is given here. Prints the observed facts as JSON.
+// height of the probe is given here. And whether the apps' menu marks its lines (native_menu_controller.js). Prints the observed
+// facts as JSON.
 //
 // By hand: node tests/letter-size-harness.mjs
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
@@ -54,5 +55,27 @@ facts.watched = watching.length;
 
 window.ResizeObserver = undefined;
 facts.withoutObserver = open(130);
+
+// The menu under the page: with an iPhone's large letters the root stays 16 px, on Android it grows like the words
+registerHooks({
+    resolve: (specifier, context, next) => (specifier === '@hotwired/stimulus'
+        ? { url: 'data:text/javascript,export class Controller {}', format: 'module', shortCircuit: true }
+        : next(specifier, context)),
+});
+globalThis.window = window;
+globalThis.document = window.document;
+globalThis.getComputedStyle = window.getComputedStyle.bind(window);
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+const { default: Menu } = await import('../assets/controllers/native_menu_controller.js');
+const marks = (root, words) => {
+    page.style.fontSize = `${root}px`;
+    window.document.body.innerHTML = `<main><a><span class="menu-line-words" style="font-size: ${words}px">Help</span></a></main>`;
+    const menu = Object.assign(new Menu(), { element: window.document.querySelector('main'), layoutTries: 0 });
+    menu.update();
+
+    return menu.element.className;
+};
+facts.menu = { normal: marks(16, 15), iphone: marks(16, 30), android: marks(32, 30) };
 
 console.log(JSON.stringify(facts));

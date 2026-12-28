@@ -5036,7 +5036,7 @@ puzzle_intelligence:
         period_all_time: "Depuis toujours"
         period_monthly: "Ce mois-ci"
         no_entries: "Aucun joueur dans le classement pour cette catégorie."
-        view_full_ladder: "Voir le classement complet"
+        view_full_ladder: "Voir le classement"
         progress_not_counted_yet: "{1}+1 premier essai sur un puzzle qui ne compte pas encore|[0,Inf[+%count% premiers essais sur des puzzles qui ne comptent pas encore"
         progress_not_counted_yet_help: "Un puzzle compte dès qu'au moins 20 puzzlers y ont un temps de premier essai - vos premiers essais dessus compteront alors."
         recalculation_countdown: "Recalcul toutes les 15 minutes. Prochain dans"
@@ -5054,7 +5054,7 @@ puzzle_intelligence:
         progress_total_solves: "Résolutions totales"
         first_attempts_count: "%first% / %first_needed% premiers essais"
         total_solves_count: "%total% / %total_needed% résolutions au total"
-        qualification_title: "Classement MSP Rating"
+        qualification_title: "MSP Rating"
         qualification_desc: "Affrontez d'autres joueurs en fonction de votre vitesse de résolution. Nécessite suffisamment de résolutions de puzzles de 500 pièces."
     human:
         about_average: "Difficulté moyenne"

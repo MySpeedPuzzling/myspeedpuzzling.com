@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { giveFocus } from '../give_focus.js';
 import { SheetPull, SLIDE_MS, isPageAsBefore, isStill, settleHeight, sheetHandle } from '../sheet_pull.js';
 
 /**
@@ -48,8 +49,6 @@ const NO_PICTURE = '/placeholder-puzzle.jpg';
 const NO_PUZZLE = '00000000-0000-0000-0000-000000000000';
 // The row whose card is open (_puzzle-card.scss: seen where the card is a popover beside it)
 const ROW_IS_OPEN = 'is-on-its-card';
-// Has the focus after a tap or a click: no ring, that is for the keyboard (players/_card.scss)
-const TAPPED = 'is-tapped';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default class extends Controller {
@@ -67,7 +66,6 @@ export default class extends Controller {
         this.pull = null;
         this.leaving = null;
         this.row = null;
-        this.byKeyboard = false;
         this.media = window.matchMedia(POPOVER_MEDIA);
 
         this.onTap = this.onTap.bind(this);
@@ -79,20 +77,14 @@ export default class extends Controller {
         this.onFrameLoad = this.onFrameLoad.bind(this);
         this.onFrameMissing = this.onFrameMissing.bind(this);
         this.onViewerClosed = this.onViewerClosed.bind(this);
-        this.onInput = (event) => { this.byKeyboard = event.type === 'keydown'; };
 
         // Back may bring a copy of the page that was taken with a card open
         this.element.querySelectorAll(':scope > .players-card-layer').forEach((layer) => layer.remove());
         this.element.addEventListener('click', this.onTap);
-        // Before anybody else hears it: the big picture keeps its Escape to itself
-        window.addEventListener('keydown', this.onInput, true);
-        window.addEventListener('pointerdown', this.onInput, true);
     }
 
     disconnect() {
         this.element.removeEventListener('click', this.onTap);
-        window.removeEventListener('keydown', this.onInput, true);
-        window.removeEventListener('pointerdown', this.onInput, true);
         this.close({ restoreFocus: false, slides: false });
         this.layer?.remove();
         this.layer = null;
@@ -247,26 +239,6 @@ export default class extends Controller {
         row?.classList.add(ROW_IS_OPEN);
     }
 
-    // Focus given by the script: the browser draws a ring for it also after a tap
-    focusOn(element) {
-        if (element === null || element === undefined) {
-            return;
-        }
-
-        if (!this.byKeyboard) {
-            element.classList.add(TAPPED);
-            const seen = () => {
-                element.classList.remove(TAPPED);
-                element.removeEventListener('blur', seen);
-                element.removeEventListener('keydown', seen);
-            };
-            element.addEventListener('blur', seen);
-            element.addEventListener('keydown', seen);
-        }
-
-        element.focus({ preventScroll: true });
-    }
-
     /** The row's link may name a tab of the puzzle's page (Pair, Team): so do the ways to it from the card */
     keepTheRowsAddress(anchor) {
         const address = anchor?.getAttribute('href');
@@ -330,7 +302,7 @@ export default class extends Controller {
         this.openingEvent = null;
 
         if (restoreFocus) {
-            this.focusOn(anchor);
+            giveFocus(anchor);
         }
 
         document.dispatchEvent(new CustomEvent(CHANGED_EVENT));
@@ -544,7 +516,7 @@ export default class extends Controller {
         // Into the card once it has its name; after Favorite / Compare the pressed button is gone - stay in the card
         if (this.focusOnLoad || !this.dialog.contains(document.activeElement)) {
             this.focusOnLoad = false;
-            this.dialog.focus({ preventScroll: true });
+            giveFocus(this.dialog);
         }
     }
 
@@ -622,7 +594,7 @@ export default class extends Controller {
     // The big picture is closed: back to the one on the card
     onViewerClosed(event) {
         if (this.isOpen()) {
-            this.focusOn(event.target.querySelector('a[data-photo-viewer-target="item"]'));
+            giveFocus(event.target.querySelector('a[data-photo-viewer-target="item"]'));
         }
     }
 

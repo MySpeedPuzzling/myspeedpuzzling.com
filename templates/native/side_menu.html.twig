@@ -31,6 +31,8 @@
         {{ encore_entry_script_tags('app') }}
     </head>
     <body class="lang-{{ app.request.locale }} side-menu-page">
+        {# As in base.html.twig: how large the phone's letters are #}
+        {{ include('_letter_size.html.twig', with_context = false) }}
         <main id="main-content" class="side-menu" data-controller="native-menu" data-testid="native-side-menu">
             {# The app gives it the focus when the menu opens #}
             <h1 class="page-title" tabindex="-1">{{ 'native_chrome.more.title'|trans }}</h1>

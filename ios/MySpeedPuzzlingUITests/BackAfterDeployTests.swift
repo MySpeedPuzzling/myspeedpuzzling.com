@@ -50,8 +50,9 @@ final class BackAfterDeployTests: XCTestCase {
     /// Me from another tab goes back to its menu while it is hidden (MeTab): its first visit after a deploy, and nobody has
     /// seen the page yet. Tapped through quickly, as in the report from a phone (Sentry IOS-19, 2026-12-28)
     func testMeFromAnotherTabAfterADeploy() {
-        for pause in [0.0, 0.3, 0.8] {
-            open("My data")
+        open("My data")
+        // The check ends on that page again
+        for pause in [0.0, 0.3, 0.8, 0.1, 0.5] {
             tell("deploy")
             for tab in ["Home", "Community"] {
                 app.tabBars.buttons[tab].tap()
@@ -64,8 +65,8 @@ final class BackAfterDeployTests: XCTestCase {
 
     /// The same, and the player leaves the app before the page is there
     func testTheAppLeftWhileMeLoadsAfterADeploy() {
-        for pause in [0.0, 0.3, 0.8, 1.5] {
-            open("My data")
+        open("My data")
+        for pause in [0.0, 0.3, 0.6, 0.8, 1.5] {
             app.tabBars.buttons["Community"].tap()
             sleep(2)
             tell("deploy")

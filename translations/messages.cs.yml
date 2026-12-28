@@ -1999,6 +1999,7 @@ competition_referees:
   "screenshots":
     "label": "Snímky obrazovky"
     "add": "Přidat snímek obrazovky"
+    "again": "Snímky obrazovky prosím přidej znovu."
     "help": "Až %max% obrázky - snímek obrazovky často řekne víc než slova."
     "paste_hint": "Můžeš ho také vložit (Ctrl+V) nebo přetáhnout sem."
     "privacy": "Uvidí je jen náš tým. Na snímcích mohou být osobní údaje, třeba tvoje e-mailová adresa - klidně je ořízni."

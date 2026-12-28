@@ -18,9 +18,12 @@ const DROP_CLASSES = ['bg-body-secondary', 'rounded'];
  * which is all a browser without JavaScript sees.
  *
  * Send waits for uploads still running, then sends the form itself.
+ *
+ * The words of a message not sent yet come back when the form is opened again (kept_words_controller.js), the pictures do
+ * not: `had` goes with the words and says that there were some, one quiet line asks to add them again.
  */
 export default class extends Controller {
-    static targets = ['list', 'item', 'input', 'addButton', 'error', 'status', 'pasteHint'];
+    static targets = ['list', 'item', 'input', 'addButton', 'error', 'status', 'pasteHint', 'had', 'again'];
 
     static values = {
         max: Number,
@@ -51,6 +54,7 @@ export default class extends Controller {
         this.onDragOver = (event) => this.draggedOver(event);
         this.onDragLeave = () => this.element.classList.remove(...DROP_CLASSES);
         this.onDrop = (event) => this.dropped(event);
+        this.onWordsBack = () => this.askAgain();
 
         if (this.form) {
             this.form.addEventListener('submit', this.onSubmit);
@@ -58,9 +62,17 @@ export default class extends Controller {
             this.form.addEventListener('dragover', this.onDragOver);
             this.form.addEventListener('dragleave', this.onDragLeave);
             this.form.addEventListener('drop', this.onDrop);
+            this.form.addEventListener('kept-words:back', this.onWordsBack);
+        }
+
+        // Pictures the server kept with a refused message
+        if (this.itemTargets.length > 0) {
+            this.hadTarget.value = '1';
         }
 
         this.sync();
+        // The words may have been back before this controller was here
+        this.askAgain();
     }
 
     disconnect() {
@@ -70,6 +82,7 @@ export default class extends Controller {
             this.form.removeEventListener('dragover', this.onDragOver);
             this.form.removeEventListener('dragleave', this.onDragLeave);
             this.form.removeEventListener('drop', this.onDrop);
+            this.form.removeEventListener('kept-words:back', this.onWordsBack);
         }
 
         for (const entry of this.entries.values()) {
@@ -142,6 +155,7 @@ export default class extends Controller {
         }
 
         this.sync();
+        this.remember();
     }
 
     add(file) {
@@ -220,6 +234,22 @@ export default class extends Controller {
 
         item.remove();
         this.sync();
+        this.remember();
+    }
+
+    /** Pictures came or went: noted next to the words */
+    remember() {
+        this.hadTarget.value = this.itemTargets.length > 0 ? '1' : '';
+        this.askAgain();
+        this.keepWords();
+    }
+
+    askAgain() {
+        this.againTarget.hidden = this.hadTarget.value === '' || this.itemTargets.length > 0;
+    }
+
+    keepWords() {
+        this.form?.querySelector('[data-controller~="kept-words"]')?.dispatchEvent(new CustomEvent('kept-words:changed'));
     }
 
     uploadChanged(entry) {
@@ -294,6 +324,8 @@ export default class extends Controller {
 
         event.preventDefault();
         event.stopImmediatePropagation();
+        // Not sent yet - the field may have taken this for the sending
+        this.keepWords();
 
         if (this.waiting) {
             return;

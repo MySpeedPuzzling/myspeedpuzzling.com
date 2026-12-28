@@ -1988,6 +1988,7 @@ competition_referees:
   "screenshots":
     "label": "Captures d'écran"
     "add": "Ajouter une capture"
+    "again": "Veuillez ajouter à nouveau vos captures d'écran."
     "help": "Jusqu'à %max% images - une capture d'écran en dit souvent plus que des mots."
     "paste_hint": "Vous pouvez aussi la coller (Ctrl+V) ou la déposer ici."
     "privacy": "Seule notre équipe les voit. Une capture peut montrer des données personnelles, comme votre adresse e-mail - recadrez-la si vous le souhaitez."

@@ -2460,6 +2460,7 @@ feedback:
     screenshots:
         label: "Screenshots"
         add: "Add screenshot"
+        again: "Please add your screenshots again."
         help: "Up to %max% pictures - a screenshot often says more than words."
         paste_hint: "You can also paste one (Ctrl+V) or drop it here."
         privacy: "Only our team sees them. Screenshots can show personal details, such as your e-mail address - crop them out if you like."

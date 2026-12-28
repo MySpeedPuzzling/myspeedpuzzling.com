@@ -275,7 +275,8 @@ its own context header. So **the result detail is the only surface** in both she
   same tap. Posting answers a Turbo Stream into **the same document**: the comment is appended, the field cleared,
   and every `.rc-<timeId>` count on the page - the feed card under the modal too - updated. Nothing is stale, because
   nothing lives in another WebView.
-- **Words not sent yet stay on the device** (since 2026-12-28; also in a chat and on a feature request):
+- **Words not sent yet stay on the device** (since 2026-12-28; also in a chat, on a feature request and in
+  "Send feedback"):
   `kept_words_controller.js` on the field keeps them in `localStorage` per player and place, with the comment they answer,
   and puts them into the empty field after Back, a pull down or another page. Gone when sent (a page left before the
   answer came counts as sent: never twice), after a day, with the sign-out, when another account is seen. What the server

@@ -89,8 +89,10 @@ final class DarkLookWalkTests: XCTestCase {
         // Back to the page below, which was drawn before the choice, and the word on the menu's line
         app.navigationBars.buttons.firstMatch.tap()
         for moment in 0..<4 { XCTAssertGreaterThan(lightness(shot("dark-10-back-\(moment)")), 0.5, "Back, picture \(moment)") }
-        let line = openMenu("dark-10-menu").label
-        XCTAssertTrue(line.contains("Light"), "the menu's line says the new choice, not: \(line)")
+        // The word is a text of its own beside the line's name
+        openMenu("dark-10-menu")
+        XCTAssertTrue(app.webViews.staticTexts["Light"].exists, "the menu's line says the new choice")
+        XCTAssertFalse(app.webViews.staticTexts["Automatic"].exists, "and not the old one")
         app.terminate()
         app.launch()
         sleep(6)
@@ -125,6 +127,7 @@ final class DarkLookWalkTests: XCTestCase {
     }
 
     /// Opens the menu, scrolled to its line "Appearance"
+    @discardableResult
     private func openMenu(_ name: String) -> XCUIElement {
         app.navigationBars.buttons["Open navigation menu"].firstMatch.tap()
         let line = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", "Appearance")).firstMatch

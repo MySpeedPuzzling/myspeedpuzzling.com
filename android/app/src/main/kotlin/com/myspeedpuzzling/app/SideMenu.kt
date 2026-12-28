@@ -314,6 +314,9 @@ class SideMenu(private val activity: MainActivity, private val root: FrameLayout
                 (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(focused.windowToken, 0)
                 focused.clearFocus()
             }
+            // The page stays loaded and visible to itself: what can have changed since (the chosen look's word) it reads again now
+            host?.takeIf { it.isReady() }?.navigator?.session?.webView
+                ?.evaluateJavascript("document.dispatchEvent(new Event('msp:menu-opened'))", null)
         }
         root.setBackgroundColor(Palette.color(root.context, if (aside) R.attr.mspMenuGround else R.attr.mspPage))
         layer.visibility = if (aside) View.VISIBLE else View.INVISIBLE

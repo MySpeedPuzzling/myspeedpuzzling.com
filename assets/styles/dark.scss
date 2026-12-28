@@ -261,6 +261,8 @@ $shelf-tiers: (
 );
 $shelf-count-ground:           rgba($page, .5);
 
+$ev-round-hover:               rgba($veil, .04);
+
 // A league's table: nothing may show through, the weeks scroll under the pinned columns
 $lg-stripe:                    mix(#d6e2ff, $card, 3.5%);
 $lg-hover:                     mix(#d6e2ff, $card, 8%);

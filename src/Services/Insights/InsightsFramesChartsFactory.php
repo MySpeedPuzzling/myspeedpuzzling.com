@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Insights;
 
 use SpeedPuzzling\Web\Results\Insights\ImprovementCurveSize;
+use SpeedPuzzling\Web\Results\Insights\PacePoint;
 use SpeedPuzzling\Web\Results\Insights\RatingForecastResult;
 use SpeedPuzzling\Web\Results\Insights\RatingOverTimeSeries;
 use SpeedPuzzling\Web\Results\Insights\ResolveCandidate;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Services\PredictionWindowFormatter;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\ChartColour;
 use SpeedPuzzling\Web\Value\RatingForecastScenario;
+use SpeedPuzzling\Web\Value\SignedNumber;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -339,10 +341,12 @@ readonly final class InsightsFramesChartsFactory
 
         $first = $size->points[0]->firstTries;
         $last = $size->points[count($size->points) - 1]->firstTries;
+        // The line on an average puzzle counts for itself and may begin before the axis: it ends right there then
+        $isWithin = array_all($size->averagePuzzlePoints, static fn (PacePoint $point): bool => $point->firstTries >= $first && $point->firstTries <= $last);
 
         $chart = $this->chartBuilder->createChart(Chart::TYPE_LINE);
         $chart->setData(['datasets' => $datasets]);
-        $chart->setOptions($this->options([
+        $chart->setOptions($this->options(($isWithin ? [] : ['clip' => 0]) + [
             'scales' => [
                 'x' => $this->linearAxis($first, max($last, $first + 1)),
                 'y' => $this->linearAxis($min, $max),
@@ -376,7 +380,7 @@ readonly final class InsightsFramesChartsFactory
             $lines = [$this->trans('frames.chart.rating', ['%rating%' => $rating])];
 
             if ($day->change !== null && abs($day->change) >= 0.5) {
-                $lines[] = $this->trans('frames.chart.rating_change', ['%change%' => sprintf('%+d', (int) round($day->change))]);
+                $lines[] = $this->trans('frames.chart.rating_change', ['%change%' => SignedNumber::format((int) round($day->change))]);
             }
 
             $tooltips[] = ['title' => $this->dates->format($day->date, 'yMMMd'), 'lines' => $lines];

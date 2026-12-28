@@ -28,10 +28,7 @@
 
                 <form method="post">
                     <div class="field">
-                        {{ include('form/_label.html.twig', {words: 'messaging.message_label'|trans, for: 'message'}, with_context: false) }}
-                        <textarea name="message" id="message" class="form-control" aria-describedby="message_help" rows="4" maxlength="2000" required placeholder="{{ 'messaging.write_message_placeholder'|trans }}">{{ prefill_message|default('') }}</textarea>
-                        {{ include('form/_help.html.twig', {words: 'messaging.max_characters'|trans, id: 'message_help'}, with_context: false) }}
-                        <div class="form-text d-none d-md-block">{{ own_icon('info', 'line', 'bi me-1') }}{{ 'messaging.shift_enter_hint'|trans }}</div>
+                        {{ include('messaging/_first_message_field.html.twig', {rows: 4}) }}
                     </div>
                     {{ include('form/_end.html.twig', {main: 'messaging.send_message'|trans}, with_context: false) }}
                 </form>

@@ -13,6 +13,21 @@ that would otherwise be forgotten. Newest section on top.
 ## The computer's top bar (`docs/design-system/top-bar.md`, 2026-12-27)
 - [ ] Letters so large that the bar does not fit (about 140 % in German at 992 px) get the header of before (`html.desk-off`). Give them the phones' new header when it is built, then delete the old desktop header: `.topbar`, `#navbarCollapse` from 992 px, `desk-off`, the old half of `base.html.twig`
 
+## Me after iOS ended the pages (`docs/features/mobile-apps/native-chrome.md` "Me always opens the menu", 2026-12-28)
+
+- [ ] iPhone: a page is open in Me, the app goes to the background, iOS ends its pages, and the player taps Me right after coming
+  back. Then Me shows that page, or its menu with that page's Back arrow, instead of the menu. Seen on the simulator in 3 of 10
+  tries (iOS 26.1, `MeTabWalkTests`, the two "EndedInTheBackground" tests). Me works again after the next tap. Older than 1.4.0.
+  To look at: Hotwire loads the ended page again at the same moment as `MeTab.willOpen` takes it away, and a page that starts
+  again has not said yet that nothing is unsaved.
+
+## A long press right after another (`docs/features/mobile-apps/native-chrome.md` "Link menu", 2026-12-28)
+
+- [ ] iPhone: a long press on a puzzle's row opens the menu; after it is closed, the next long press does nothing, the one after it
+  works again. On the simulator (iOS 26.1) every time, whichever part of the row is pressed and also after a pause. So
+  `LinkMenuWalkTests` fails at its second press. Older than 1.4.0. First try it by hand on a real iPhone: it may be only the
+  simulator's own finger.
+
 ## The apps' menu under the page (`docs/features/mobile-apps/side-menu.md`, 2026-12-28)
 
 - [ ] Players' reports have no number: neither in the moderators' list (`_admin_menu_items.html.twig` "Reports") nor in "Waiting for a moderator" (`AdminQueueCounts::waitingFor()`). An admin can read that nothing waits while a report does.
@@ -1459,6 +1474,8 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
+- [ ] After 28 February 2027: the league embed gets the one pixel its pinned columns lie over their neighbours, as on our own page
+  (`_league-calm.scss`): at 110, 125 and 150 % the weeks show through a slit there.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1

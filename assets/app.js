@@ -42,6 +42,7 @@ import * as Turbo from '@hotwired/turbo';
 import './turbo-stream-actions.js'
 import { installQuestion } from './question.js';
 import { installWindowKeyboard } from './window_keyboard.js';
+import { installKeptWords } from './kept_words.js';
 import { installFormSetAside } from './form_set_aside.js';
 import { installActionLists } from './action_list.js';
 import { installClearedFilters } from './cleared_filters.js';
@@ -109,6 +110,8 @@ installWindowKeyboard();
 installActionLists(Dropdown);
 // "Clear all" in an empty place: the focus goes to the list (cleared_filters.js)
 installClearedFilters();
+// Comments and messages not sent yet: what was kept for a day, a signed-out or another account goes (kept_words.js)
+installKeptWords();
 
 // Back and Forward on the web (back_in_place.js). Not in the apps: there Back pops a native screen and Hotwire Native runs
 // its own restore visit (docs/features/mobile-apps/README.md D3)

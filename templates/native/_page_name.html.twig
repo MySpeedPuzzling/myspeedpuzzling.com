@@ -1,0 +1,14 @@
+{#
+    The page's name for the app's bar (bridge component `page-name`, native_page_name_controller.js,
+    docs/features/mobile-apps/native-chrome.md "The page's name in the bar"): shown there once the heading is gone.
+    Nothing on a tab's first page (logo and ☰ stand there), in a sheet, in the shell's own search screen, and until
+    March 2027 on an online event's own pages (docs/design-system/decisions/icons-colours-words.md "Which pages stay as
+    they are until March"). The own profile is no first page: every app with this component starts that tab on "You".
+    Uses currentRoute / routeParams / native_modal_page from base.html.twig.
+#}
+{%- set name_route = app.request.attributes.get('_canonical_route') ?? currentRoute ?? '' -%}
+{%- if native_bridge_component('page-name') and not native_modal_page and not online_event_page(name_route)
+    and name_route not in ['hub', 'native_welcome', 'native_signed_out', 'puzzles', 'players', 'native_you', 'native_sign_in_gate', 'native_search']
+    and not (name_route == 'puzzle_add' and routeParams.puzzleId|default(null) is null) -%}
+    <div hidden data-controller="native-page-name"></div>
+{%- endif -%}

@@ -640,7 +640,7 @@
             {% if native_bridge_component('app-language') %}
                 <div hidden data-controller="native-app-language" data-native-app-language-language-value="{{ native_language() }}"></div>
             {% endif %}
-            {{ include('native/_appearance.html.twig') }}{# The native search screen (`search`) is the shell's own: its page sends no top bar #}
+            {{ include('native/_appearance.html.twig') }}{{ include('native/_page_name.html.twig') }}{# The native search screen (`search`) is the shell's own: its page sends no top bar #}
             {% if native_bridge_component('button') and currentRoute != 'native_search' %}
                 {{ include('native/_nav_buttons.html.twig') }}
             {% endif %}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\EventSubscriber\NativeAppMinimumVersionSubscriber;
 use SpeedPuzzling\Web\Query\GetConversations;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OneThingPageAssertions;
@@ -216,7 +217,7 @@ final class NativeChromeTest extends WebTestCase
     }
 
     /**
-     * The top bar of Jan's decision (2026-12-02) for shells advertising `top-bar`: no title text anywhere; on the five
+     * The top bar of Jan's decision (2026-12-02) for shells advertising `top-bar`: no title among the buttons; on the five
      * tab roots the logo (to Home, natively), Search, Messages + Notifications (signed in) or Sign in (a guest), and
      * the menu ☰ rightmost - the More page as a sheet. Every other page: Back + the same actions (v5); sheets none.
      */
@@ -255,6 +256,39 @@ final class NativeChromeTest extends WebTestCase
         self::assertSame('J', $hub->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
         $old = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::android('button', 'auth-state')]);
         self::assertNull($old->filter('[data-controller="native-auth-state"]')->attr('data-native-auth-state-initials-value'));
+    }
+
+    /**
+     * The page's name in the bar once its heading is gone (Jan 2026-12-28, native-chrome.md "The page's name in the
+     * bar"): only for shells advertising `page-name`, and only on inner pages.
+     */
+    public function testThePagesNameForShellsThatAdvertiseIt(): void
+    {
+        $browser = self::createClient();
+        $asks = static fn (string $url, string $agent): int => $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $agent])->filter('[data-controller="native-page-name"]')->count();
+        $app = self::ios('button', 'auth-state', 'top-bar', 'page-name');
+
+        self::assertSame(1, $asks('/en/faq', $app));
+        self::assertSame(1, $asks('/en/faq', self::android('button', 'auth-state', 'top-bar', 'page-name')));
+        self::assertSame(0, $asks('/en/faq', self::ios('button', 'auth-state', 'top-bar')), 'the installed apps');
+        self::assertSame(0, $asks('/en/faq', 'Mozilla/5.0'), 'the web');
+        self::assertSame(1, $asks('/en/puzzle/' . PuzzleFixture::PUZZLE_500_01, $app));
+
+        foreach (['/native/en/welcome', '/en/puzzle', '/en/puzzlers', '/native/en/sign-in/add', '/native/en/sign-in/profile'] as $firstPage) {
+            self::assertSame(0, $asks($firstPage, $app), $firstPage . ' (guest)');
+        }
+        foreach (['/login', '/native/en/menu', '/native/en/search'] as $sheet) {
+            self::assertSame(0, $asks($sheet, $app), $sheet);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        foreach (['/en/hub', '/en/puzzle', '/en/puzzlers', '/native/en/you', '/en/puzzle-add'] as $firstPage) {
+            self::assertSame(0, $asks($firstPage, $app), $firstPage);
+        }
+        self::assertSame(1, $asks('/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01, $app), 'a form for one puzzle is pushed');
+        self::assertSame(1, $asks('/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, $app), 'the own profile is opened from "You"');
+        // An online event's own pages stay as they are until March 2027
+        self::assertSame(0, $asks('/en/round-stopwatch/' . OfficialResultsFixture::ROUND_GROUP_A, $app));
     }
 
     /**

@@ -492,6 +492,16 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** round buttons beside the name (you must guess what they are); one ⋯ (calm, but many would never find what
   is in it).
 
+### The page's name in the apps' bar (`barname`, 28 December, being built)
+
+- **What:** in both apps an inner page's name stands in the top bar once its heading has gone under it, on one line; it goes
+  again when the heading is back. A tab's first page keeps the logo and the menu.
+- **Why this one:** Jan's pick; apps on both phones do it. It replaces his "no title in the bar" of 2 December: then the logo
+  and ☰ stood there, with the new menu they do not.
+- **Cost:** an iPhone has room for about 15 letters between Back and the three buttons. A longer name ends in "…", on a small
+  iPhone nearly every name.
+- **Turned down:** no name at all, as before.
+
 ### Lists from edge to edge on a phone (23 December, live)
 
 - **What:** "The Edge to Edge Rule". **Why this one:** Jan: a phone is narrow, and the room at both sides was lost in every

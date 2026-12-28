@@ -44,6 +44,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 |---|---|---|---|---|
 | `auth-state` | `native_auth_state_controller.js` (in `base.html.twig`) | `connect` | `{signedIn: bool, account: string}` (`account` = the player's id, empty for a guest; since the polish stream) | none |
 | `button` | `native_nav_buttons_controller.js` (`native/_nav_buttons.html.twig`, every page) | `connect` | `{layout: standard\|search\|large-title, title, searchPlaceholder, buttons: [{id, title, side: left\|center\|right, style: icon\|avatar\|search-field, iosImage: SF Symbol\|null, androidImage: name\|null, imageUrl: the avatar's picture\|null, initials, tab, badge: unread count (0 = none)\|null, badgeLabel: spoken label with `%count%`\|null}]}` (an empty list clears the bar); `badges` → `{badges: [{id, badge}]}` (live counts, shells advertising `nav-badges`) | `connect` → `{id}` of the tapped button |
+| `page-name` | `native_page_name_controller.js` (`native/_page_name.html.twig`, inner pages only) | `state` | `{name: string, gone: bool}`, always whole: the heading's words, and whether the heading has gone under the bar | none |
 | `nav-badges` | none (a name: `native_bridge_component('nav-badges')` in `_nav_buttons.html.twig`) | - | - | - |
 | `system-browser` | none (its presence is the signal) | - | - | - |
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image / result_share controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
@@ -233,7 +234,9 @@ minimum version compares `app.version` only; the minimum build compares the buil
 
 **Jan's decision ("v4", evening 2026-12-02) - for shells advertising `top-bar` (`TopBarCapability`, iOS + Android):**
 
-- No title text anywhere in the bar: the page's own `<h1>` is the title. `<title>` stays for VoiceOver / TalkBack
+- No title text in the bar while the page's own `<h1>` can be seen: it is the title. Once it has gone under the bar, apps
+  with `page-name` show its name there ("The page's name in the bar" below, Jan 2026-12-28; until then the bar never had
+  one). `<title>` stays for VoiceOver / TalkBack
   (iOS: the empty middle's accessibility label; Android: the screen's pane title; Hotwire's own title writing is off
   for full-screen pages - `MspWebFragment.shouldObserveTitleChanges`). Layout name `no-title`.
 - The five tab roots (incl. the Add tab's blank form and the guests' sign-in gates) - since v5 every page: `[logo] … [search][messages]
@@ -1258,6 +1261,29 @@ already had both (R2-2 `NavBarPrefill.kt`, R2-1 white surfaces).
   as before. Not walked: the error-screen and 1.5 s drops, iOS 17-18 (no runtime; the classic bar loses its hairline
   there) - docs/TODO.md. Pinned: `NavBarPrefillTests` (the pre-fill decision, `sameBar`, the items on real view
   controllers, both appearances, the sheet backdrop).
+
+## The page's name in the bar (Jan 2026-12-28)
+
+On an inner page the bar says where you are once the page's heading has gone under it, and is empty again when the heading is
+back. This replaces "no title text anywhere in the bar" of 2 December. Bridge component `page-name`, both apps; without the
+name in the user agent nothing is rendered, so installed apps and the web stay as they are.
+
+- **One event, `state`, always whole**: `{"name": "Ravensburger 1000", "gone": true}`. Sent once when the page is there and at
+  every change, never answered. It is no part of `button`: a changed field there draws all buttons anew.
+- **The line is the page's own upper edge**: in both apps the page begins at the bar's lower edge (iPhone: the obscured inset
+  of "Glass top bar"), so an `IntersectionObserver` needs no height of the bar, and nothing listens to scrolling. Its area
+  reaches far below the screen, so a heading that a jump leaves behind is noticed too.
+- **Back is right at once**: the observer's first answer is the first message. It comes after Turbo has put the page to its
+  place; measuring in `connect()` would say "in sight" and correct itself a moment later.
+- **The name is read from the heading and from nowhere else** (`assets/page_name.js`): the first `<h1>` that can be seen, on one
+  line, not cut (the app cuts it). So a private player stays masked as on the page. Labels beside the name ("Pairs", "In
+  progress"), a picture's letter and words only for screen readers are left out.
+- **It follows a live page**: other words, a replaced heading, one that comes later. A heading that is taken away says
+  `gone: false`, so no name stays behind.
+- **Pages that send nothing**: a tab's first page (logo and ☰ stand there), sheets, the search screen, pages without a heading
+  one can see (the result picture's editor), and until March 2027 the online events' own pages.
+- The app must not let VoiceOver or TalkBack read the name twice: they have the page's `<title>` already.
+- Tests: `NativePageNameScriptTest`, `NativeChromeTest::testThePagesNameForShellsThatAdvertiseIt`.
 
 ## Glass top bar (Jan's F14, 2026-12-05)
 

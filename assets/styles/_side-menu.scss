@@ -122,14 +122,10 @@
     }
 }
 
-.side-menu-title {
+// The shared title of a page (_page-head.scss). The app gives it the focus, nobody chose it
+.side-menu > .page-title {
     margin: 0 .25rem .875rem;
-    color: $gray-900;
-    font-size: 1.625rem;
-    font-weight: $font-weight-semibold;
-    line-height: 1.23;
 
-    // The app gives it the focus, nobody chose it
     &:focus {
         outline: 0;
     }

@@ -32,7 +32,7 @@
     <body class="lang-{{ app.request.locale }} side-menu-page">
         <main id="main-content" class="side-menu" data-controller="native-menu" data-testid="native-side-menu">
             {# The app gives it the focus when the menu opens #}
-            <h1 class="side-menu-title" tabindex="-1">{{ 'native_chrome.more.title'|trans }}</h1>
+            <h1 class="page-title" tabindex="-1">{{ 'native_chrome.more.title'|trans }}</h1>
 
             {% if profile is null %}
                 {% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}

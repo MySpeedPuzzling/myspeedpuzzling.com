@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\BorrowRequestItem;
 use SpeedPuzzling\Web\Exceptions\BorrowRequestNotFound;
+use SpeedPuzzling\Web\Exceptions\RequestAnsweredMeanwhile;
 use SpeedPuzzling\Web\Message\WithdrawBorrowRequest;
 use SpeedPuzzling\Web\Repository\BorrowRequestRepository;
+use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -24,9 +27,12 @@ readonly final class WithdrawBorrowRequestHandler
     }
 
     /**
+     * @return list<string> what waited for an answer and is withdrawn now: Undo brings back these
+     *
      * @throws BorrowRequestNotFound
+     * @throws RequestAnsweredMeanwhile
      */
-    public function __invoke(WithdrawBorrowRequest $message): void
+    public function __invoke(WithdrawBorrowRequest $message): array
     {
         $request = $this->borrowRequestRepository->get($message->requestId);
 
@@ -35,11 +41,26 @@ readonly final class WithdrawBorrowRequestHandler
         }
 
         $now = $this->clock->now();
+        $items = array_filter(
+            $this->borrowRequestRepository->itemsOf($request),
+            static fn (BorrowRequestItem $item): bool => $message->itemId === null || $item->id->toString() === strtolower($message->itemId),
+        );
 
-        foreach ($this->borrowRequestRepository->itemsOf($request) as $item) {
-            if ($message->itemId === null || $item->id->toString() === strtolower($message->itemId)) {
-                $item->withdraw($now);
+        if ($message->evenAfterYes === false && array_any($items, static fn (BorrowRequestItem $item): bool => $item->status === BorrowRequestItemStatus::Yes)) {
+            throw new RequestAnsweredMeanwhile();
+        }
+
+        $waited = [];
+
+        foreach ($items as $item) {
+            $waits = $item->status === BorrowRequestItemStatus::Waiting;
+            $item->withdraw($now);
+
+            if ($waits) {
+                $waited[] = $item->id->toString();
             }
         }
+
+        return $waited;
     }
 }

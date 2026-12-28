@@ -67,6 +67,12 @@ final class PartnerFinderCardTest extends WebTestCase
         self::assertStringContainsString("You're listed as looking for a pair partner", $card->text());
         self::assertStringContainsString('one puzzler got in touch', $card->text());
         self::assertCount(0, $card->filter('.notice-close'), 'never closable');
+
+        // Leaving closes the listing too, so the question says it (docs/features/undo.md)
+        self::assertSame(
+            'Leave this event? You can join again later. Your listing for a partner closes too.',
+            $crawler->filter('#taking-part form[action^="/en/leave-event/"]')->attr('data-turbo-confirm'),
+        );
     }
 
     public function testAListedGroupSaysHowManyMoreItNeeds(): void

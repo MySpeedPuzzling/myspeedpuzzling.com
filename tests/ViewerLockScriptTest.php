@@ -93,6 +93,26 @@ final class ViewerLockScriptTest extends TestCase
         self::assertSame([true, false, true, false], $this->scenario('overlayDialogClosed:' . $dialog)['changes']);
     }
 
+    public function testAWindowIsSaidWhileItStillOpensAndADropdownIsNone(): void
+    {
+        $said = $this->scenario('overlayWindow')['said'];
+
+        self::assertIsArray($said);
+        self::assertCount(7, $said, json_encode($said, JSON_THROW_ON_ERROR));
+        self::assertSame([
+            'the page' => [false, false],
+            'a modal starts to open' => [false, true],
+            'it is there' => [true, true],
+            'Back closes it, it still fades' => [false, true],
+            'it is gone' => [false, false],
+            'a dropdown opens' => [true, false],
+            'and closes' => [false, false],
+        ], array_combine(
+            ['the page', 'a modal starts to open', 'it is there', 'Back closes it, it still fades', 'it is gone', 'a dropdown opens', 'and closes'],
+            $said,
+        ));
+    }
+
     public function testNothingIsBuiltForAPageThatWentWhileTheViewerLoaded(): void
     {
         $facts = $this->scenario('leftWhileLoading');

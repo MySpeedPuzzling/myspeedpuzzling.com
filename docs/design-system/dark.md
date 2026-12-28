@@ -30,6 +30,18 @@ The step stops the build when it cannot keep that promise: a rule that is only i
 
 A development build (`encore dev`, the watcher) leaves the sheet whole. It looks the same and saves a third compile.
 
+## Charts
+
+A chart is drawn on a canvas, and a canvas knows no CSS. So a colour that turns is a name there too:
+
+- **The one place** is `assets/styles/_chart-colours.scss`: `$chart-grid` with its light value, `--chart-grid` for the page. Its dark value
+  stands in `dark.scss` like every other.
+- **PHP says the name**: `ChartColour::Grid->value` (`src/Value/ChartColour.php`), never a typed grey. Coral, green and orange lines are the
+  same in both looks and stay in the chart's own class.
+- **`assets/chart_colours.js` puts the colour in** before Chart.js gets the chart, also for what a chart does not say (Chart.js's own words
+  and grid). When the phone turns light or dark, every chart on the page is drawn again.
+- A controller that builds its own chart asks `chartColour('grid')` and draws again in `onLookTurned()` (`statistics_activity_controller.js`).
+
 ## The proof
 
 `assets/build/check-dark.js` runs on CI when styles change (`.github/workflows/styles.yml`). It takes every property of the whole sheet,

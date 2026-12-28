@@ -604,7 +604,7 @@ final readonly class NativePathConfiguration
      */
     private function lightRoutes(): array
     {
-        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routes()];
+        $routes = [...self::LIGHT_LAYOUT_ROUTES, ...$this->onlineEventPages->routesStayingLight()];
         $pages = [];
 
         foreach ($this->router->getRouteCollection()->all() as $name => $route) {

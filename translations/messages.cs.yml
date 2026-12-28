@@ -32,6 +32,22 @@
   "for_organizers": "Pro organizátory"
   "feature_requests": "Návrhy funkcí"
   "community": "Komunita"
+"appearance":
+  "title": "Vzhled"
+  "auto": "Automaticky"
+  "light": "Světlý"
+  "dark": "Tmavý"
+  "follows":
+    "phone": "Podle tvého telefonu"
+    "device": "Podle tvého zařízení"
+  "only":
+    "browser": "Jen v tomto prohlížeči."
+    "phone": "Jen v tomto telefonu."
+    "device": "Jen v tomto zařízení."
+  "now_follows":
+    "phone": "Teď v tmavém, stejně jako tvůj telefon."
+    "device": "Teď v tmavém, stejně jako tvoje zařízení."
+  "change": "Změnit"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"
@@ -1349,6 +1365,8 @@ competition_referees:
   "social":
     "connect": "Propojit %provider%"
     "disconnect": "Odpojit"
+    "disconnect_question": "Odpojit %provider%? Dokud ho znovu nepropojíš, nepůjde se přes něj přihlásit."
+    "disconnect_question_app": "Odpojit %provider%? Už se přes něj nepřihlásíš. Znovu ho propojíš jen na webu."
     "disconnected": "%provider% je odpojený."
     "cannot_unlink_last": "Tohle je momentálně jediný způsob, jak se přihlásit k tvému účtu. Nejprve si přidej heslo a teprve poté ho odpoj."
     "set_password_button": "Přidat heslo"
@@ -5959,6 +5977,9 @@ qr_code:
     "add_me_as": "Zapsat mě jako %name%"
     "change": "Změnit"
     "leave": "Odhlásit se"
+    "leave_question": "Odhlásit se z události? Přihlásit se můžeš kdykoli znovu."
+    "leave_question_listed": "Uzavře se i tvůj inzerát na parťáka."
+    "not_there_question": "Nebyla to tvoje účast? Událost zmizí z tvého profilu. Zpět ji přidáš tlačítkem „Zapsat moji účast“."
     "im_going": "Jdu na to!"
 guest_registration:
     settings:
@@ -8557,6 +8578,7 @@ favorite_puzzlers:
   "flash":
     "renamed": "Uloženo."
     "deleted": "Smazáno."
+    "put_back": "Je to zpátky."
     "prepared": "Uloženo. Při přidávání času ji teď máš na jedno klepnutí."
     "nobody_picked": "Vyber alespoň jednoho člověka, se kterým skládáš."
     "archived": "Archivováno. Mezi tvými zkratkami se už nezobrazuje."
@@ -14419,6 +14441,7 @@ partner_finder:
         flash_found: "Gratulujeme! Inzerát je uzavřený."
         flash_counted_down: "Skvělé - o jednoho méně. Inzerát zůstává otevřený."
         flash_removed: "Inzerát je odstraněný."
+        flash_open_again: "Tvůj inzerát je zase otevřený."
         flash_expired: "Stránka byla otevřená příliš dlouho - zkus to prosím znovu."
 
     # Part B: card.*, events_tag.*
@@ -14613,6 +14636,8 @@ borrow_request:
         answered: "Díky - odpovědi jsou odeslané."
         answered_chat: "Díky - odpovědi jsou odeslané. Tady se domluvte na předání."
         withdrawn: "Žádost je stažená."
+        open_again: "Tvoje žádost zase platí."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano"
@@ -14641,6 +14666,7 @@ borrow_request:
         owner_hint: "Po odpovědi ano se otevře chat s %name%, ve kterém se domluvíte na předání. Až puzzle předáš, zapiš to přes „Půjčit: %name%“."
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
+        withdraw_question: "Stáhnout žádost? Od %name% už máš ano. Žádost by pak bylo potřeba poslat znovu."
         asker_hint: "Až %name% odpoví ano, otevře se chat, ve kterém se domluvíte na předání. Až puzzle budeš mít, zapiš to přes „Mám ho“."
     answer:
         yes: "Ano, můžeš si ho půjčit"
@@ -14731,6 +14757,8 @@ listing_request:
         answered_chat: "Díky - odpovědi jsou odeslané. Domluvte se tady na platbě a doručení."
         reserved_for_somebody_else: "{1}1 puzzle je rezervované pro někoho jiného - pro odpověď ano nejdřív zruš tu rezervaci.|[2,4]%count% puzzle jsou rezervovaná pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace.|[0,Inf[%count% puzzlí je rezervovaných pro někoho jiného - pro odpověď ano nejdřív zruš ty rezervace."
         withdrawn: "Žádost stažena."
+        open_again: "Tvoje žádost zase platí."
+        answered_meanwhile: "Mezitím přišla odpověď. Než žádost stáhneš, podívej se na ni prosím."
     status:
         waiting: "Čeká"
         yes: "Ano - rezervováno"
@@ -14764,6 +14792,7 @@ listing_request:
         mark_sold_confirm_button: "Označit jako prodané"
         withdraw_one: "Stáhnout"
         withdraw_all: "Stáhnout žádost"
+        withdraw_question: "Stáhnout žádost? Od %name% už máš ano. Co je zarezervované pro tebe, bude zase volné."
         offers_seller: "%name% nabízí výměnou"
         offers_buyer: "Nabídl(a) jsi výměnou"
         offer_gone: "už není na seznamu"
@@ -19087,6 +19116,7 @@ participant_linking:
         review: "Zkontrolovat"
         open_event: "Otevřít akci"
         not_me: "To nejsem já"
+        not_me_question: "Je „%name%“ někdo jiný? Jméno na události %event% se odpojí od tvého profilu a seznam organizátora ho s tebou znovu nepropojí."
         not_me_help: "Odpojit toto jméno od tvého profilu – seznam organizátora tě s ním znovu nepropojí"
     join:
         organiser_confirms: "Organizátor na této akci potvrzuje, kdo je kdo."
@@ -19684,6 +19714,7 @@ native_app:
             this_phone: "Tento telefon"
             last_registered: "Naposledy registrován %date%"
             remove: "Odebrat"
+            remove_question: "Odebrat tento telefon? Upozornění mu nebudou chodit, dokud na něm znovu neotevřeš aplikaci."
             removed: "Telefon je odebraný a upozornění mu už chodit nebudou."
         ask:
             allow: "Povolit upozornění"

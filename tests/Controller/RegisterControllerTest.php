@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\ScriptedDnsRecordLookup;
 use Doctrine\DBAL\Connection;
@@ -207,9 +208,11 @@ final class RegisterControllerTest extends WebTestCase
         self::assertCount(1, $error->filter('a[href="/login-link"]'));
     }
 
-    public function testInTheIPhoneAppTheTermsOpenInAWindowOverTheForm(): void
+    #[TestWith(['MySpeedPuzzling iOS/1.3.1; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button]'])]
+    #[TestWith(['MySpeedPuzzling Android/1.4.0; Hotwire Native Android; Turbo Native Android; bridge-components: [button overlay sheet-windows]'])]
+    public function testInTheAppsTheTermsOpenInAWindowOverTheForm(string $userAgent): void
     {
-        $browser = self::createClient(server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.3.1; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button]']);
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => $userAgent]);
 
         $label = $browser->request('GET', '/register')->filter('label[for="registration_form_termsAccepted"]');
 
@@ -225,8 +228,8 @@ final class RegisterControllerTest extends WebTestCase
         self::assertSelectorExists('.modal-body a[href="/en/privacy-policy"]:not([target]):not([data-turbo-frame])');
     }
 
-    /** A window in the Android app's sheet cannot be scrolled: the text stays a screen of its own */
-    public function testInTheAndroidAppTheTermsOpenAsAScreen(): void
+    /** A window in its sheet cannot be scrolled: the text stays a screen of its own */
+    public function testInAnOlderAndroidAppTheTermsOpenAsAScreen(): void
     {
         $browser = self::createClient(server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling Android/1.3.1; Hotwire Native Android; Turbo Native Android; bridge-components: [button overlay]']);
 

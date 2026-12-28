@@ -1,6 +1,9 @@
 // Player card (stream S1): templates/players/_card.html.twig in the layer of players_card_controller.js - a popover
 // from 576 px up, a bottom sheet below - and on the card's own page.
 
+$players-card-scrim: rgba(31, 38, 51, .42) !default;
+$players-card-bar: $primary-on-dark !default;
+
 // The layer covers the viewport without catching clicks; only the card (and the sheet's scrim) does. Under the
 // Bootstrap modal (1050+), so the members modal opened from the card sits on top of it.
 .players-card-layer {
@@ -20,7 +23,7 @@
     display: none;
     position: absolute;
     inset: 0;
-    background: rgba(31, 38, 51, .42);
+    background: $players-card-scrim;
     pointer-events: auto;
 
     .is-sheet & {
@@ -387,7 +390,7 @@ $card-large-letters-buttons: 17.9rem;
         display: block;
         min-height: 2px;
         border-radius: 3px 3px 0 0;
-        background: $primary-on-dark;
+        background: $players-card-bar;
     }
 }
 
@@ -427,7 +430,7 @@ $card-large-letters-buttons: 17.9rem;
     padding: .3rem .75rem;
     border: 0;
     border-radius: 99px;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-pill;
     color: $text-soft;
     font-size: .8125rem;
@@ -618,7 +621,7 @@ $card-large-letters-buttons: 17.9rem;
 
 .players-card-chip-locked {
     border: 1px dashed $edge;
-    background: $card;
+    background: $button;
     color: $text-soft;
 
     &:hover {

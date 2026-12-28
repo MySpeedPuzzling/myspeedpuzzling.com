@@ -12,13 +12,16 @@ const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dial
 // The photo viewer (lightGallery, photo_viewer_controller.js) is open while <html> carries `lg-on` (set on open, taken
 // off the moment it starts closing)
 const VIEWER_OPEN_CLASS = 'lg-on';
+// Bootstrap puts it on <body> the moment a modal starts to open, before its fade
+const MODAL_STARTED_CLASS = 'modal-open';
 const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas'];
 
 /*
  * System Back in the Android app closes what is open over the page before it leaves it (docs/features/mobile-apps/
  * rc-fixes.md, bridge component `overlay`): the page tells the shell whenever something opens or closes, the shell
  * holds Back only while something is open (predictive back keeps working) and replies on Back - this closes the
- * topmost overlay, which reports again.
+ * topmost overlay, which reports again. `window`: what opens is a window over the page and not a small list - in a sheet
+ * of the app the page then scrolls by itself, so it is said at once, while the window is still fading in.
  */
 export default class extends BridgeComponent {
     static component = 'overlay';
@@ -26,6 +29,7 @@ export default class extends BridgeComponent {
     connect() {
         super.connect();
         this.open = null;
+        this.window = null;
         this.openDropdowns = new Set();
         this.report = () => this._report();
         this.dropdownShown = (event) => { this.openDropdowns.add(event.target); this._report(); };
@@ -61,9 +65,17 @@ export default class extends BridgeComponent {
 
         return this.openDropdowns.size > 0
             || document.body.classList.contains('global-search-shown')
-            // lightGallery shows its container before it locks the page: a lock without one is left over, not open
-            || (document.documentElement.classList.contains(VIEWER_OPEN_CLASS) && document.querySelector(SHOWN_VIEWER) !== null)
+            || this._windowShown();
+    }
+
+    _windowShown() {
+        // lightGallery shows its container before it locks the page: a lock without one is left over, not open
+        return (document.documentElement.classList.contains(VIEWER_OPEN_CLASS) && document.querySelector(SHOWN_VIEWER) !== null)
             || document.querySelector(OVERLAY_SELECTOR) !== null;
+    }
+
+    _windowOpen() {
+        return document.body.classList.contains(MODAL_STARTED_CLASS) || this._windowShown();
     }
 
     _report() {
@@ -73,13 +85,14 @@ export default class extends BridgeComponent {
         document.querySelectorAll('dialog[open]').forEach(dialog => dialog.addEventListener('close', this.report));
 
         const open = this._overlayOpen();
+        const windowOpen = this._windowOpen();
 
-        if (open === this.open) {
+        if (open === this.open && windowOpen === this.window) {
             return;
         }
 
         this.open = open;
-        this.send('change', { open }, () => this.closeTopmost());
+        this._send();
     }
 
     // The one on top first: a dropdown inside a modal, a modal over the search bar. Answers at once with the state
@@ -89,7 +102,12 @@ export default class extends BridgeComponent {
     closeTopmost() {
         const closed = this._closeTopmost();
         this.open = closed && this._overlayOpen();
-        this.send('change', { open: this.open }, () => this.closeTopmost());
+        this._send();
+    }
+
+    _send() {
+        this.window = this._windowOpen();
+        this.send('change', { open: this.open, window: this.window }, () => this.closeTopmost());
     }
 
     _closeTopmost() {

@@ -1,0 +1,33 @@
+// The page Appearance (templates/settings/appearance.html.twig): rows of the settings that are buttons, with a big round mark
+
+.look-choice {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+
+    &:hover,
+    &:active {
+        background: $fill;
+    }
+
+    &:focus-visible {
+        @include focus-ring($inside: true);
+    }
+}
+
+.look-choice-mark {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: .09375rem solid $field-edge;
+    border-radius: 50%;
+
+    [aria-pressed="true"] > & {
+        border: .46875rem solid $primary;
+        background: $stays-white;
+    }
+}

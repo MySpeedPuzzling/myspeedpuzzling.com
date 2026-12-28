@@ -77,6 +77,12 @@
                 </ul>
             {% endfor %}
 
+            {% if appearance_offered() %}
+                <ul class="menu-lines side-menu-look" data-testid="side-menu-appearance">
+                    {{ include('native/_menu_line.html.twig', {href: path('settings_appearance'), icon: 'bi-circle-half', label: 'appearance.title'|trans, value: include('settings/_chosen_look.html.twig', with_context = false)}, with_context = false) }}
+                </ul>
+            {% endif %}
+
             <h2 class="side-menu-heading" id="side-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
             {# Saves the choice (NativeLanguageController) and shows this menu in the new language; the page in front follows it (native_app_language_controller.js) #}
             <form method="post" action="{{ path('native_language') }}" class="side-menu-languages" data-controller="locale-preference" data-msp-language data-turbo-action="replace" role="group" aria-labelledby="side-menu-language" data-testid="side-menu-language">

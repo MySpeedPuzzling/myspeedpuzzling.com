@@ -527,6 +527,72 @@ async function sharedCodeScenario(item, form, application) {
     return facts;
 }
 
+// A brand chosen like a person does it and then keys, wherever the cursor is, while the brand's puzzles are on their way
+// (`puzzleDelayMs`): `steps` = {choose: name, by: 'tap'|'enter'} | {keys: text} | {press: key} | {wait: ms} | {tap: 'time'}
+async function keysScenario(item, form, application) {
+    const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
+    const CODES = { Enter: 13, Backspace: 8, ArrowDown: 40, Escape: 27, Tab: 9 };
+    const key = (target, name, kind) => {
+        const event = new window.KeyboardEvent(kind, { key: name, bubbles: true, cancelable: true });
+        for (const code of ['keyCode', 'which']) { Object.defineProperty(event, code, { value: CODES[name] ?? name.charCodeAt(0) }); }
+        return target.dispatchEvent(event);
+    };
+    const press = (name) => key(window.document.activeElement, name, 'keydown');
+    const keys = (text) => {
+        for (const letter of text) {
+            const field = window.document.activeElement;
+            if (key(field, letter, 'keydown') && key(field, letter, 'keypress') && 'value' in field) {
+                field.value += letter;
+                field.dispatchEvent(new window.Event('input', { bubbles: true }));
+            }
+        }
+    };
+    const cursor = () => {
+        const active = window.document.activeElement;
+        return ['brand', 'puzzle'].find((name) => active === tom(name).control_input || active === tom(name).control) ?? (active.id || active.tagName);
+    };
+    // jsdom calls the page unfocused while the cursor goes from one field to the next, and Tom Select then skips its blur
+    window.document.hasFocus = () => true;
+    const facts = { name: item.name, steps: [] };
+    await wait(400);
+
+    for (const step of item.steps) {
+        if (step.choose) {
+            tom('brand').focus();
+            keys(step.choose);
+            await wait(350);
+            if (step.by === 'enter') { press('Enter'); } else {
+                const option = [...tom('brand').dropdown_content.querySelectorAll('[data-selectable]:not(.create)')][0];
+                option.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+            }
+        }
+        if (step.keys) { keys(step.keys); }
+        if (step.press) { press(step.press); }
+        if (step.tap) { form.querySelector(`#${step.tap}`).focus(); }
+        await wait(step.wait ?? 20);
+        await settle();
+        const sent = formValues(form);
+        facts.steps.push({
+            did: Object.entries(step).map(([what, value]) => `${what} ${value}`).join(', '),
+            cursor: cursor(),
+            brand: (tom('brand').options[sent.brand]?.name ?? sent.brand) || null,
+            brandText: tom('brand').control_input.value,
+            puzzle: (tom('puzzle').options[sent.puzzle]?.name ?? sent.puzzle) || null,
+            puzzleText: tom('puzzle').control_input.value,
+            brandOpen: tom('brand').isOpen,
+            puzzleOpen: tom('puzzle').isOpen,
+            rows: tom('puzzle').isOpen ? rows(tom('puzzle')) : [],
+            loading: tom('puzzle').wrapper.classList.contains('loading'),
+            newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
+            puzzleFetches: world.puzzleFetches,
+        });
+    }
+
+    application.stop();
+    if (clock.errors.length > 0) { throw clock.errors[0]; }
+    return facts;
+}
+
 async function scenario(item) {
     if (item.check) { return item.check.map((text) => checkTypedBarcode(text)); }
     freshWindow();
@@ -588,6 +654,10 @@ async function scenario(item) {
     }
 
     let brandTom = brandInput.tomselect;
+
+    if (item.keysAfterBrand) {
+        return keysScenario(item, form, application);
+    }
 
     if (item.page?.scanner && item.steps) {
         return sharedCodeScenario(item, form, application);

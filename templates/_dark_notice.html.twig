@@ -1,0 +1,6 @@
+{# "Dark now follows your phone." + Change: once per phone, when a page has turned dark by itself. The script decides when
+   (dark_notice_controller.js, docs/features/dark-mode.md "The message"); not rendered once somebody has chosen -#}
+<div hidden data-controller="dark-notice">
+    {%- for size in ['phone', 'device'] %}<template data-dark-notice-target="{{ size }}">{{ include('_floating_message.html.twig', {type: 'info', message: ('appearance.now_follows.' ~ size)|trans, link_url: path('settings_appearance'), link_label: 'appearance.change'|trans}, with_context = false) }}</template>{% endfor -%}
+</div>
+{#- -#}

@@ -292,11 +292,10 @@
                 {# "When?" of Mark as solved: a year, then optionally its month and day - plain selects (the platform's own
                    picker on phones), re-rendered like Remove's "from"; all empty = no date. Never disables Apply #}
                 {% if action and action.needsSolveDate %}
-                    {% set this_year = now()|date('Y') %}
                     <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-solved-year">{{ 'multiscan.bar.when'|trans }}</label>
                     <select id="multiscan-solved-year" class="form-select flex-grow-1 flex-shrink-0 w-auto" data-model="on(change)|solvedYear" aria-label="{{ 'mark_solved.when.year'|trans }}" data-testid="multiscan-solved-year">
                         <option value="">{{ 'mark_solved.when.no_date'|trans }}</option>
-                        {% for y in this_year..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
+                        {% for y in this.latestSolveYear..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
                             <option value="{{ y }}" {% if this.solvedYear == y ~ '' %}selected{% endif %}>{{ y }}</option>
                         {% endfor %}
                     </select>

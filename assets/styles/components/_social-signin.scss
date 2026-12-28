@@ -12,6 +12,22 @@
 // for these (docs/performance-optimizations.md): brand fonts are used only
 // when the device already has them.
 
+// In the dark each takes its maker's own dark button (dark.scss gives the values): Google's and Microsoft's dark theme; Apple's
+// white one, black is not allowed on a dark ground (Human Interface Guidelines, checked 2026-12-28); Facebook has one blue.
+
+$google-ground:        #fff !default;
+$google-edge:          #747775 !default;
+$google-word:          #1f1f1f !default;
+$google-hover:         #eee !default;
+$google-active:        #e6e6e6 !default;
+$microsoft-ground:     #fff !default;
+$microsoft-edge:       #8c8c8c !default;
+$microsoft-word:       #5e5e5e !default;
+$microsoft-hover:      #f3f3f3 !default;
+$microsoft-active:     #eaeaea !default;
+$apple-ground:         #000 !default;
+$apple-word:           #fff !default;
+
 %social-signin-base {
   display: inline-flex;
   align-items: center;
@@ -30,15 +46,15 @@
 
 .btn-google-signin {
   @extend %social-signin-base;
-  --#{$prefix}btn-color: #1f1f1f;
-  --#{$prefix}btn-bg: #fff;
-  --#{$prefix}btn-border-color: #747775;
-  --#{$prefix}btn-hover-color: #1f1f1f;
-  --#{$prefix}btn-hover-bg: #eee;
-  --#{$prefix}btn-hover-border-color: #747775;
-  --#{$prefix}btn-active-color: #1f1f1f;
-  --#{$prefix}btn-active-bg: #e6e6e6;
-  --#{$prefix}btn-active-border-color: #747775;
+  --#{$prefix}btn-color: #{$google-word};
+  --#{$prefix}btn-bg: #{$google-ground};
+  --#{$prefix}btn-border-color: #{$google-edge};
+  --#{$prefix}btn-hover-color: #{$google-word};
+  --#{$prefix}btn-hover-bg: #{$google-hover};
+  --#{$prefix}btn-hover-border-color: #{$google-edge};
+  --#{$prefix}btn-active-color: #{$google-word};
+  --#{$prefix}btn-active-bg: #{$google-active};
+  --#{$prefix}btn-active-border-color: #{$google-edge};
   --#{$prefix}btn-disabled-color: rgba(#1f1f1f, .38);
   --#{$prefix}btn-disabled-bg: rgba(#fff, .61);
   --#{$prefix}btn-disabled-border-color: rgba(#1f1f1f, .12);
@@ -78,15 +94,15 @@
 
 .btn-microsoft-signin {
   @extend %social-signin-base;
-  --#{$prefix}btn-color: #5e5e5e;
-  --#{$prefix}btn-bg: #fff;
-  --#{$prefix}btn-border-color: #8c8c8c;
-  --#{$prefix}btn-hover-color: #5e5e5e;
-  --#{$prefix}btn-hover-bg: #f3f3f3;
-  --#{$prefix}btn-hover-border-color: #8c8c8c;
-  --#{$prefix}btn-active-color: #5e5e5e;
-  --#{$prefix}btn-active-bg: #eaeaea;
-  --#{$prefix}btn-active-border-color: #8c8c8c;
+  --#{$prefix}btn-color: #{$microsoft-word};
+  --#{$prefix}btn-bg: #{$microsoft-ground};
+  --#{$prefix}btn-border-color: #{$microsoft-edge};
+  --#{$prefix}btn-hover-color: #{$microsoft-word};
+  --#{$prefix}btn-hover-bg: #{$microsoft-hover};
+  --#{$prefix}btn-hover-border-color: #{$microsoft-edge};
+  --#{$prefix}btn-active-color: #{$microsoft-word};
+  --#{$prefix}btn-active-bg: #{$microsoft-active};
+  --#{$prefix}btn-active-border-color: #{$microsoft-edge};
   --#{$prefix}btn-focus-shadow-rgb: 140, 140, 140;
   font-family: 'Segoe UI', $font-family-sans-serif;
   font-weight: 600;
@@ -115,15 +131,15 @@
 
 .btn-apple-signin {
   @extend %social-signin-base;
-  --#{$prefix}btn-color: #fff;
-  --#{$prefix}btn-bg: #000;
-  --#{$prefix}btn-border-color: #000;
-  --#{$prefix}btn-hover-color: #fff;
-  --#{$prefix}btn-hover-bg: #000;
-  --#{$prefix}btn-hover-border-color: #000;
-  --#{$prefix}btn-active-color: #fff;
-  --#{$prefix}btn-active-bg: #000;
-  --#{$prefix}btn-active-border-color: #000;
+  --#{$prefix}btn-color: #{$apple-word};
+  --#{$prefix}btn-bg: #{$apple-ground};
+  --#{$prefix}btn-border-color: #{$apple-ground};
+  --#{$prefix}btn-hover-color: #{$apple-word};
+  --#{$prefix}btn-hover-bg: #{$apple-ground};
+  --#{$prefix}btn-hover-border-color: #{$apple-ground};
+  --#{$prefix}btn-active-color: #{$apple-word};
+  --#{$prefix}btn-active-bg: #{$apple-ground};
+  --#{$prefix}btn-active-border-color: #{$apple-ground};
   --#{$prefix}btn-focus-shadow-rgb: 0, 0, 0;
   // The logo file carries its own vertical padding and must be as tall as the
   // button, so the button drops its vertical padding and fixes the height a
@@ -194,7 +210,7 @@
 
 // Google's G always sits on white
 .social-identity-badge-google {
-  background: #fff;
+  background: $stays-white;
   border: 1px solid #dadce0;
 
   .social-identity-logo {
@@ -205,7 +221,7 @@
 
 // Microsoft's four squares on white, like its button
 .social-identity-badge-microsoft {
-  background: #fff;
+  background: $stays-white;
   border: 1px solid #8c8c8c;
 
   .social-identity-logo {
@@ -216,7 +232,8 @@
 
 // Apple's white logo artwork on black, at its full (padded) height
 .social-identity-badge-apple {
-  background: #000;
+  background: $apple-ground;
+  color: $apple-word;
 
   .social-identity-logo {
     height: 100%;
@@ -226,6 +243,7 @@
 
 // Meta's round logo IS the badge, in Facebook Blue
 .social-identity-badge-facebook {
+  background: $stays-white; // seen through the "f"
   color: #1877f2;
 
   .social-identity-logo {

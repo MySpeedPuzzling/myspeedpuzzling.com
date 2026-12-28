@@ -10,6 +10,7 @@ use IntlDateFormatter;
 use SpeedPuzzling\Web\Results\Insights\InsightsReport;
 use SpeedPuzzling\Web\Services\DateLocale;
 use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
+use SpeedPuzzling\Web\Value\ChartColour;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
@@ -24,17 +25,17 @@ use Symfony\UX\Chartjs\Model\Chart;
  */
 readonly final class InsightsChartsFactory
 {
-    public const string COLOR_YOU = '#e8484b';
-    public const string COLOR_REF = '#4e54c8';
+    public const string COLOR_YOU = ChartColour::You->value;
+    public const string COLOR_REF = ChartColour::Other->value;
     public const string COLOR_FASTER = '#13a07a';
     public const string COLOR_SLOWER = '#d4602a';
     public const string COLOR_NEUTRAL = '#aeb4be';
 
-    private const string INK = '#4b566b';
-    private const string INK_MUTED = '#6b7488';
-    private const string GRID = '#edf1f5';
-    private const string ZERO_LINE = '#aeb4be';
-    private const string TOOLTIP_BACKGROUND = 'rgba(55, 63, 80, 0.95)';
+    private const string INK = ChartColour::Ink->value;
+    private const string INK_MUTED = ChartColour::InkSoft->value;
+    private const string GRID = ChartColour::Grid->value;
+    private const string ZERO_LINE = ChartColour::Zero->value;
+    private const string TOOLTIP_BACKGROUND = ChartColour::Hint->value;
 
     /** The ticks of expected vs actual's log axes, in minutes */
     private const array MINUTE_TICKS = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720];
@@ -216,7 +217,7 @@ readonly final class InsightsChartsFactory
             $faster = $bin->fromPercent >= 0;
             $labels[] = $bin->fromPercent % 20 === 0 ? ($bin->fromPercent === 0 ? '0' : $this->trans('percent', ['%value%' => sprintf('%+d', $bin->fromPercent)])) : '';
             $counts[] = $bin->count;
-            $colors[] = $faster ? self::COLOR_YOU : 'rgba(232, 72, 75, 0.45)';
+            $colors[] = $faster ? self::COLOR_YOU : ChartColour::YouSoft->value;
             $tooltips[] = $bin->count === 0 ? null : [
                 'title' => $faster
                     ? $this->trans('chart.histogram.faster', ['%from%' => $bin->fromPercent, '%to%' => $bin->toPercent])
@@ -292,7 +293,7 @@ readonly final class InsightsChartsFactory
             }
         }
 
-        $point = static fn (string $color): array => ['backgroundColor' => $color, 'borderColor' => '#ffffff', 'borderWidth' => 1, 'pointRadius' => 4, 'pointHoverRadius' => 6];
+        $point = static fn (string $color): array => ['backgroundColor' => $color, 'borderColor' => ChartColour::Surface->value, 'borderWidth' => 1, 'pointRadius' => 4, 'pointHoverRadius' => 6];
 
         $chart = $this->chartBuilder->createChart(Chart::TYPE_SCATTER);
         $chart->setData([

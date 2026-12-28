@@ -15,10 +15,12 @@
         .status{font-weight:500;color:#fe696a}
         a{color:#c7393b}
     </style>
+    {# The dark look's inline colours, never its sheet. .text-dark is one of them #}
+    {{ include('_dark_look.html.twig', {part: 'bars'}) }}{{ include('_dark_look.html.twig', {part: 'first_paint'}) }}
 </head>
 <body>
     <div class="box">
-        <h1>Repairing MySpeedPuzzling</h1>
+        <h1 class="text-dark">Repairing MySpeedPuzzling</h1>
         <p>Clearing out the stored files your browser is holding. This takes a few seconds.</p>
         <p class="status" id="status">Working…</p>
         <p><a class="text-decoration-none" id="manual" href="{{ path('homepage', {'_locale': app.request.locale}) }}" hidden>Continue to MySpeedPuzzling</a></p>

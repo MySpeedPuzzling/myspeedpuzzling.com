@@ -7,7 +7,7 @@
 {% set is_new = form.saveDraft is defined %}
 {% set refused = form.vars.submitted and not form.vars.valid %}
 {% form_theme form 'form/fields.html.twig' %}
-{{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}}) }}
+{{ form_start(form, {attr: {class: 'mng-form', 'data-controller': 'organizer-edit-form', 'data-organizer-edit-form-refused-value': refused ? 'true' : 'false', 'data-organizer-edit-form-leave-value': 'organizer.leave_unsaved'|trans}|merge(is_new and is_native_app() ? {'data-turbo-action': 'replace'} : {})}) }}
     {{ form_errors(form) }}
     <div class="mng-form-aside">{{ include('form/_fill_in.html.twig', {form: form}, with_context: false) }}</div>
     <section class="mng-form-section">

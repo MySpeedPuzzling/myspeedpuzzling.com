@@ -352,6 +352,7 @@
 // The native apps only: tap feedback, no selection on chrome, bottom-sheet modals (docs/features/mobile-apps/native-chrome.md)
 @import "desk-bar";
 @import "native-app";
+@import "side-menu";
 
 // The native apps only: key flows (keyboard, search, stopwatch, edit profile, puzzle list) - docs/features/mobile-apps/polish.md
 @import "native-flows";
@@ -578,15 +579,21 @@ main {
     }
 }
 
+// The viewer's own row in a public standing
+$active-player-ground: #f0ecfb !default;
+$active-player-ground-striped: #f8ecfb !default;
+$active-player-ground-hover: #f6e5fc !default;
+$active-player-line: #d4e2dd !default;
+
 .table-active-player {
     --cz-table-color: #{$ink};
-    --cz-table-bg: #f0ecfb;
-    --cz-table-border-color: #d4e2dd;
-    --cz-table-striped-bg: #f8ecfb;
+    --cz-table-bg: #{$active-player-ground};
+    --cz-table-border-color: #{$active-player-line};
+    --cz-table-striped-bg: #{$active-player-ground-striped};
     --cz-table-striped-color: #{$ink};
-    --cz-table-active-bg: #f6e5fc;
+    --cz-table-active-bg: #{$active-player-ground-hover};
     --cz-table-active-color: #{$ink};
-    --cz-table-hover-bg: #f6e5fc;
+    --cz-table-hover-bg: #{$active-player-ground-hover};
     --cz-table-hover-color: #{$ink};
     color: var(--cz-table-color);
     border-color: var(--cz-table-border-color);
@@ -683,7 +690,7 @@ td.rank {
 }
 
 .navbar {
-    background: rgba($white, .66);
+    background: rgba($page, .66);
 
     .active.nav-link > i {
         color: $primary !important;
@@ -1055,7 +1062,7 @@ td.rank {
 
     padding: 4px 10px;
     border-radius: 999px;
-    background: $card;
+    background: $raised;
     box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.15);
     pointer-events: auto;
 
@@ -1139,7 +1146,7 @@ button[data-submit-prevention-target] {
 }
 
 .topbar {
-    background: rgba($gray-100, 0.7);
+    background: rgba($top-strip, 0.7);
 }
 
 // As high as the fields beside it
@@ -1191,7 +1198,7 @@ button[data-submit-prevention-target] {
     position: absolute;
     top: 0;
     right: 0;
-    background: $card;
+    background: $raised;
     box-shadow: $shadow-disc; // it floats over the chart
 }
 
@@ -1218,7 +1225,7 @@ canvas {
 .puzzle-details-body a {
     color: $ink;
     text-decoration: underline;
-    text-decoration-color: rgba($gray-900, .3);
+    text-decoration-color: rgba($ink, .3);
     text-underline-offset: .15em;
 
     &:hover {
@@ -1452,7 +1459,7 @@ canvas {
     display: block;
     width: 100%;
     height: 2px;
-    background-color: $gray-700;
+    background-color: $text;
     border-radius: 2px;
     transition: all 0.3s ease-in-out;
 }
@@ -1706,7 +1713,7 @@ html.native-app .global-search-shown .global-search-overlay {
     z-index: 20;
     width: 100%;
     margin: 15px 0 0;
-    background: $card;
+    background: $raised;
     padding: 15px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
     border-radius: 8px;

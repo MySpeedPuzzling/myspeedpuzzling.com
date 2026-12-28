@@ -1705,9 +1705,9 @@ Android had `lazyLoadTabs = true` and no preload, so every tab's first tap was a
   preloaded or restarted tab's page - maybe requested before a sign-in or sign-out finished (a cold start by a sign-in
   link signs in while the tabs load as a guest) - can't flip the state back, start the tabs over again (with a jump to
   Home on a "signed out") or reset the Profile tab's picture; every other page counts wherever it connects - a
-  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab, a tab restored after a
-  recreation (review of #593: a first version counted only the tab in front when the report arrived, and such a
-  sign-out left every tab on the old account). The same rule keeps such a page's bar out of the cross-tab pre-fill
+  sign-out from the ☰ sheet or a sign-in from the sheet followed by a quick tap on another tab (review of #593: a
+  first version counted only the tab in front when the report arrived, and such a sign-out left every tab on the old account).
+  A hidden tab restored after a recreation is loaded by the app too, so it is marked the same way (since 1.4.0). The same rule keeps such a page's bar out of the cross-tab pre-fill
   (`NavBarPrefill.remember(shared = false)`) and its counts out of `NavBadgeStore`. A tab the preload started but whose
   page is not attached yet starts over once ready (`TabStartOver.step(preloading = true)` → build-then-reset). The
   "late hidden guest report" itself was not reproduced: in both sign-in-by-link runs the hidden guest page reported

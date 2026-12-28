@@ -66,7 +66,7 @@ class MainActivity : HotwireActivity() {
             view = findViewById<BottomNavigationView>(R.id.bottom_nav),
             lazyLoadTabs = true
         )
-        savedInstanceState?.let { holdHiddenTabs(front = it.getInt(SELECTED_TAB)) }
+        savedInstanceState?.let { holdHiddenTabs(front = it.getInt(SELECTED_TAB).coerceIn(tabs.indices)) }
         bottomNavigationController.load(tabs, savedInstanceState?.getInt(SELECTED_TAB) ?: 0)
         var shownTab = bottomNavigationController.currentTab
         // Back is held only for the page of the tab in front (HeldBack)

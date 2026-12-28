@@ -74,7 +74,8 @@
         min-height: 1.25rem;
     }
 
-    > .bi-chevron-right {
+    > .bi-chevron-right,
+    > .bi-box-arrow-up-right {
         flex: none;
         color: $quiet;
         font-size: .75rem;
@@ -83,6 +84,11 @@
         .has-large-letters & {
             display: none;
         }
+    }
+
+    // It leaves the app
+    > .bi-box-arrow-up-right {
+        font-size: 1rem;
     }
 }
 

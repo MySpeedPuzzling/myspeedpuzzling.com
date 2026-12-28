@@ -41,7 +41,7 @@ final class LegalWindowTest extends WebTestCase
         self::assertSelectorTextSame('.modal-title', $title);
         self::assertSame($page->filter('.terms-of-service')->text(), $window->filter('.legal-window .terms-of-service')->text());
 
-        $ours = static fn (Crawler $crawler): array => array_values(array_unique($crawler->filter('.terms-of-service a[href^="/"]')->extract(['href'])));
+        $ours = static fn (Crawler $crawler): array => array_values(array_unique($crawler->filter('.terms-of-service a[href^="/"]')->each(static fn (Crawler $link): string => (string) $link->attr('href'))));
         $staying = ['/en/terms-of-service', '/en/privacy-policy', '/en/data-deletion'];
         self::assertSame(array_values(array_intersect($ours($page), $staying)), $ours($window));
     }

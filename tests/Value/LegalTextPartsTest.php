@@ -54,6 +54,10 @@ final class LegalTextPartsTest extends TestCase
             self::assertDoesNotMatchRegularExpression($switchedOff, str_replace('Cloudflare R2', '', $storageOnly), "{$locale} {$key}");
             self::assertSame($key === 'privacy_policy.content_v2', str_contains($storageOnly, 'Cloudflare R2'), "{$locale} {$key}");
             self::assertStringNotContainsString('LiveKit', $all, "{$locale} {$key}");
+
+            // The cookie of the dark look: named once, only when everybody can choose
+            self::assertStringNotContainsString('msp_look', $none, "{$locale} {$key}");
+            self::assertSame($key === 'privacy_policy.content_v2' ? 1 : 0, substr_count(LegalTextParts::keep($text, [LegalTextParts::DARK_LOOK]), 'msp_look'), "{$locale} {$key}");
         }
     }
 

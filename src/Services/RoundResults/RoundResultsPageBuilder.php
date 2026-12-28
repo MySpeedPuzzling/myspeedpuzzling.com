@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\EventDetail\RoundResultsPreview;
 use SpeedPuzzling\Web\Results\PublishedDivisionRanking;
+use SpeedPuzzling\Web\Results\RoundResult;
 use SpeedPuzzling\Web\Results\RoundResultsPage;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -229,7 +230,8 @@ readonly final class RoundResultsPageBuilder
                     round: $round,
                     url: $url,
                     puzzle: $puzzle,
-                    results: array_slice($puzzleResults, 0, RoundResultsPreview::SHOWN),
+                    // Where the organizer's results exist only they are shown: an added time never fills a free row
+                    results: array_slice(array_values(array_filter($puzzleResults, static fn (RoundResult $result): bool => !$result->addedBesideOrganizer)), 0, RoundResultsPreview::SHOWN),
                     eventName: $eventName,
                 );
             }

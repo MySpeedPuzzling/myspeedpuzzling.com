@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The moderators' page in the apps (NativeModerationController), opened by the first line of the menu under the page: the
+    same list as the website's key menu (_admin_menu_items.html.twig), so a new queue is added there only. In English.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
+
+{% block title %}Moderation{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="menu-lines-page" lang="en" data-testid="native-moderation">
+        <h1 class="page-title mb-3">Moderation</h1>
+        <ul class="menu-lines" data-testid="native-moderation-queues">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'lines-moderation'}) }}</ul>
+        {% if is_granted('ADMIN_ACCESS') %}
+            <h2 class="side-menu-heading">Admin</h2>
+            <ul class="menu-lines" data-testid="native-moderation-admin">{{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'lines-admin'}) }}</ul>
+        {% endif %}
+    </div>
+{% endblock %}

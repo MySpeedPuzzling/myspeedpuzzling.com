@@ -330,6 +330,8 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+Its follower, a menu that lies under the page: `side-menu.md` (off until the apps with it are out).
+
 **Android with `nav-drawer` (2026-12-11):** the same page opens as a navigation drawer from the start edge with ☰ on
 the left - "Navigation drawer and screen transitions" below. iOS and older Android builds keep this sheet.
 
@@ -468,6 +470,10 @@ deploy.
 - **Edit profile** (`settings/edit_profile.html.twig`): in the apps its form saves with `data-turbo-action="replace"`.
   Saving comes back to the same page (since 2026-12-17, docs/features/settings.md), so the saved form takes the place of the
   edited one and Back leads to where the player came from - Settings or the profile - never to a stale form.
+- **A sent form does not come back** (2026-12-28): the same on a new feature request, a new organization, "Edit" and "Change
+  time" of a hidden result and "Bring your file" of the import (both forms, and the script's upload with
+  `Turbo.visit(…, {action: 'replace'})`); `SentFormStaysAwayTest`, `ImportUploadScriptTest`. A new form that leads to
+  another page does the same - never one that can be a tab's first page (Android goes blank there); Add has its own way.
 - **Tile columns**: `native_menu_controller.js` measures again when the menu's width changes (`ResizeObserver`): on iOS
   a tab's first page is laid out narrower before the tab takes its full width, and the You page kept one column for
   good (simulator walk 2026-12-05, 3 of 3 cold launches; two columns after a pull-to-refresh).
@@ -1815,6 +1821,8 @@ change (iPhone 17 simulator): three taps on Show more = four Backs to leave. Pin
 
 Since 2026-12-24 the shared filters do it wherever they are the page's address (`filters/_pill`, `_bar`, `_sheet`): All puzzlers,
 Records, Level, "What should I solve next?", puzzles needing improvement and My data. An order's links pass it themselves.
+Since 2026-12-28 also the period of Level and Karma, a vote in the list of requests (on the web too: the list's filters change the address without
+telling Turbo) and Block in a player's ⋯, whose page is gone afterwards.
 None of these pages is a tab's first screen (`NativeTabController`): a tab that starts on a list with such filters must not
 replace it, Android goes blank ("The add flow"). The puzzle database and the own profile filter without a visit.
 

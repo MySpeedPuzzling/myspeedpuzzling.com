@@ -53,6 +53,11 @@ jobs:
                         node assets/build/colours-by-job.js --write /tmp/renamed > /tmp/written.txt
                         { echo "### With the names by job"; tail -1 /tmp/written.txt; echo; node assets/build/compare-styles.js . /tmp/renamed --same; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
                     fi
+            -   name: The dark look over app.css is the whole site in the dark
+                if: always()
+                shell: bash
+                run: |
+                    { echo "### The dark look"; node assets/build/check-dark.js .; } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
             -   name: Against main
                 if: always()
                 shell: bash

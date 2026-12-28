@@ -4,8 +4,9 @@
 // links 7.7:1, muted text 4.9:1 (5.6:1 on the bar), the light coral 5.3:1.
 //
 
-$footer-bg:            $gray-900;
-$footer-bar-bg:        #232a37;
+$footer-bg:            $stays-dark !default;
+$footer-bar-bg:        #232a37 !default;
+$footer-edge:          none !default; // a line on top of both, where the ground alone does not end the page
 $footer-heading-color: $white;
 $footer-link-color:    #c5ccd8;
 $footer-muted-color:   #98a2b3;
@@ -15,6 +16,7 @@ $footer-rule-color:    rgba($white, .12);
 .site-footer {
   margin-top: 3rem;
   background-color: $footer-bg;
+  box-shadow: $footer-edge;
   color: $footer-muted-color;
   font-size: $font-size-sm;
   --focus-ring: #{$white};
@@ -144,7 +146,8 @@ $footer-rule-color:    rgba($white, .12);
     text-decoration: none;
   }
 
-  img { width: 40px; height: auto; }
+  // A block also inside the <picture> of a dark page: the words stand where they do on a light one
+  img { display: block; width: 40px; height: auto; }
 }
 
 .footer-tagline {
@@ -258,6 +261,7 @@ $footer-rule-color:    rgba($white, .12);
 // Bottom bar: © + language share the first row on phones, legal links go below them
 .footer-bar {
   background-color: $footer-bar-bg;
+  box-shadow: $footer-edge;
   font-size: $font-size-ms;
 }
 

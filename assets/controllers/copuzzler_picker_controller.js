@@ -1219,12 +1219,20 @@ export default class extends Controller {
         return (count(b) || 0) - (count(a) || 0) || (score(b) || 0) - (score(a) || 0);
     }
 
+    /**
+     * Days of the calendar between the date and today on this device, never hours: they turned today into "yesterday" from
+     * noon on. Both days in UTC, where each has 24 hours. A date that is still to come here (a result entered further
+     * east) is today.
+     */
     daysSince(date) {
         if (!date) {
             return null;
         }
 
-        return Math.max(0, Math.round((Date.now() - new Date(`${date}T00:00:00`).getTime()) / 86400000));
+        const now = new Date();
+        const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+
+        return Math.max(0, (today - Date.parse(`${date}T00:00:00Z`)) / 86400000);
     }
 
     /** "Somebody else?" needs somebody above it - for a screen reader it stays the name of the search field */

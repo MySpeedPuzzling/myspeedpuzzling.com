@@ -94,6 +94,29 @@ Only at the very top of a page: once the page was scrolled a little, the same sw
   the title or the space between sections. A native fix (a refresh layout that ignores mostly sideways drags) would keep
   that pull too, but needs a new build and an override of Hotwire's `hotwire_view.xml`; not needed for now.
 
+## A hasty flick on a sheet (Android, 2026-12-28)
+
+A flick on the handle of a card, with hardly any rest before the finger moves, sometimes did not close it on a page at its very
+top: the page behind started its pull to refresh, the card stayed, and a white half circle stayed under the bar.
+
+- **Why**: Hotwire Android keeps one flag, "no refresh from this touch". The page sets it by a message at `touchstart` and it is
+  cleared at every `touchend` (`core/assets/js/turbo.js`). A finger that is some pixels down before the message has arrived
+  belongs to the refresh already. `data-native-prevent-pull-to-refresh` on the sheet cannot help, it is only read at the touch.
+  Measured on the emulator: closed 10 of 10 with 60 ms of rest, 7 of 10 with 20 ms, 5 of 20 with almost none.
+- **Why the half circle stays**: the message still arrives, late, and with the flag set `SwipeRefreshLayout.onTouchEvent()`
+  (1.1.0) drops the rest of the touch, the lifted finger too. So nobody puts the circle away.
+- **Fix, server only**: `assets/native_refresh_hold.js`. As long as a card or a sheet is open (the player's and the puzzle's card,
+  a window with `data-sheet`, the achievement, the filters, the list behind ⋯) the page keeps the flag set: when it opens, again
+  after every `touchend`, and cleared when it is closed, when the page goes and when Turbo makes a copy of it. The attribute
+  stands on the whole layer and on the dark beside the filters too, so a finger there starts no refresh either.
+- **It cannot get stuck**: the next touch on the page asks anew, that is Hotwire's own listener.
+- **Not** in the iPhone app and the browser, on a window that no finger closes (a question, a form), and on the pages of online
+  events until March 2027.
+- **Versions**: every version of the Android app so far (1.0.0 to 1.4.0) has Hotwire 1.4.1, where the page speaks through
+  `TurboSessionChannel`. An unknown message is only written into the app's log; without the channel nothing is said.
+  `NativeRefreshHoldScriptTest` fails when the library gets another version: look the names up again.
+- **Seen on a phone**: not yet (docs/TODO.md).
+
 ## A pull on a window over the app's own sheet (2026-12-28)
 
 Sign-in and sign-up are a native sheet in the iPhone app. A window of the page opens inside it (the terms over a half-filled

@@ -88,6 +88,7 @@ final class DarkLookLayoutsTest extends TestCase
 
     private static function has(string $source, string $part): bool
     {
-        return str_contains($source, "include('_dark_look.html.twig', {part: '{$part}'})");
+        // Something may follow it: the pages without a script say so there
+        return str_contains($source, "include('_dark_look.html.twig', {part: '{$part}'");
     }
 }

@@ -1,7 +1,8 @@
 {# Organiser-written sections of an event, edition or series page, in page order - an edition shows its own first, then
-   its series' (docs/features/competitions-management/public-page.md). Expects: sections (list<Results\PageSection>) #}
+   its series' (docs/features/competitions-management/public-page.md). Expects: sections (list<Results\PageSection>),
+   in_viewer (a gallery's photos open in the site's viewer; not on online events' pages before March 2027, docs/TODO.md) #}
 <div class="mt-4" data-page-sections>
     {% for section in sections %}
-        {{ include('_page_section.html.twig', {section: section}) }}
+        {{ include('_page_section.html.twig', {section: section, in_viewer: in_viewer|default(false)}) }}
     {% endfor %}
 </div>

@@ -3619,9 +3619,9 @@ badges:
     <h2>1. Konto löschen</h2>
     <ol>
         <li>Melden Sie sich an und öffnen Sie <a href="%delete_link%">Einstellungen → Konto löschen</a> (die Einstellungen finden Sie im Benutzermenü).</li>
-        <li>Sie möchten Ihre Legezeiten behalten? Klicken Sie auf <strong>Meine Daten exportieren</strong> – nach der Löschung des Kontos lassen sie sich nicht mehr wiederherstellen.</li>
-        <li>Klicken Sie auf <strong>Link per E-Mail senden</strong>. Wir senden ihn an die E-Mail-Adresse Ihres Kontos; er ist eine Stunde gültig.</li>
-        <li>Öffnen Sie den Link, setzen Sie das Häkchen bei <strong>Ich verstehe, dass dies endgültig ist und nicht rückgängig gemacht werden kann.</strong> und klicken Sie auf <strong>Ja, mein Konto endgültig löschen</strong>.</li>
+        <li>Sie möchten Ihre Legezeiten behalten? Wählen Sie <strong>Meine Daten exportieren</strong> – nach der Löschung des Kontos lassen sie sich nicht mehr wiederherstellen.</li>
+        <li>Wählen Sie <strong>Link per E-Mail senden</strong>. Wir senden ihn an die E-Mail-Adresse Ihres Kontos; er ist eine Stunde gültig.</li>
+        <li>Öffnen Sie den Link, setzen Sie das Häkchen bei <strong>Ich verstehe, dass dies endgültig ist und nicht rückgängig gemacht werden kann.</strong> und wählen Sie <strong>Ja, mein Konto endgültig löschen</strong>.</li>
     </ol>
     <p>Ihr Konto wird sofort gelöscht. Es gibt keine Wartefrist und keinen Weg zurück.</p>
     <h2>2. Was gelöscht wird</h2>
@@ -3643,7 +3643,7 @@ badges:
     <p>Wir bewahren sie so lange auf, wie sie für diese Zwecke erforderlich sind oder das Gesetz es verlangt. Die Aufzeichnungen über Ihre Zahlungen (Zahlungen, Rechnungen und Belege) bewahrt Stripe, das unsere Zahlungen auf der Website abwickelt, oder bei einem Kauf in der App Apple bzw. Google so lange auf, wie es das Buchhaltungs- und Steuerrecht verlangt. Unsere Backups werden innerhalb von 7 Tagen überschrieben, sodass die gelöschten Daten bis dahin auch aus ihnen verschwinden.</p>
     <p>Außerdem: Ihre Einträge in Veranstaltungen, sofern sie offizielle Ergebnisse haben oder von den Veranstaltern angelegt wurden, bleiben in der Veranstaltung unter dem Namen, mit dem sie eingetragen wurden, ohne Verbindung zu Ihnen; die Fotos dieser Einträge aus Online-Wettbewerben werden bis zum Ende ihrer Frist aufbewahrt (30 Tage bei den kleinen Fotos, 12 Monate bei den anderen); Kopien der E-Mails, die wir Ihnen gesendet haben, werden 90 Tage ab dem Versand aufbewahrt; die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung und bleiben dort, ohne Verbindung zu Ihnen. Wenn Sie Geschenkgutscheine gekauft haben, bleibt die Aufzeichnung über den Kauf erhalten, damit die Gutscheine gültig bleiben. Kopien ohne Namen und E-Mail-Adressen aus Konten, mit denen wir eigene Modelle entwickeln, werden nach höchstens 12 Monaten gelöscht.</p>
     <h2>4. Nur Google, Microsoft, Apple oder Facebook trennen</h2>
-    <p>Wenn Sie Ihr Konto behalten und sich nur nicht mehr über Google, Microsoft, Apple oder Facebook anmelden möchten, öffnen Sie <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> und klicken Sie beim Anbieter auf <strong>Trennen</strong>. Die gespeicherte Verknüpfung (die Kennung des Anbieters, die E-Mail-Adresse zum Zeitpunkt der Verknüpfung, wann sie angelegt und zuletzt genutzt wurde, sowie bei Apple das Token zum Widerrufen unseres Zugriffs) wird sofort gelöscht. Ist das Ihre einzige Anmeldemöglichkeit, legen Sie zuerst ein Passwort fest, damit Sie sich nicht aussperren.</p>
+    <p>Wenn Sie Ihr Konto behalten und sich nur nicht mehr über Google, Microsoft, Apple oder Facebook anmelden möchten, öffnen Sie <a href="%security_link%">Einstellungen → Anmeldung und Sicherheit</a> und wählen Sie beim Anbieter <strong>Trennen</strong>. Die gespeicherte Verknüpfung (die Kennung des Anbieters, die E-Mail-Adresse zum Zeitpunkt der Verknüpfung, wann sie angelegt und zuletzt genutzt wurde, sowie bei Apple das Token zum Widerrufen unseres Zugriffs) wird sofort gelöscht. Ist das Ihre einzige Anmeldemöglichkeit, legen Sie zuerst ein Passwort fest, damit Sie sich nicht aussperren.</p>
     <h2>5. MySpeedPuzzling beim Anbieter entfernen</h2>
     <p>Das Trennen bei uns ändert nichts an Ihrem Google-, Microsoft-, Apple- oder Facebook-Konto. Um uns auch dort den Zugriff zu entziehen, entfernen Sie MySpeedPuzzling in den Einstellungen des Anbieters:</p>
     <ul>
@@ -4848,7 +4848,7 @@ feature_requests:
     no_comments_yet: "Noch keine Kommentare."
     no_comments_yet_write: "Noch keine Kommentare. Schreib den ersten."
     requested_by: "Vorgeschlagen von"
-    votes: "Stimmen"
+    votes: "{1}Stimme|[0,Inf[Stimmen"
     yours: "dein"
     edit_button: "Bearbeiten"
     edit_title: "Feature-Vorschlag bearbeiten"
@@ -7823,7 +7823,7 @@ newsletter:
         turned_on: "Die monatliche Neuigkeiten-E-Mail ist eingeschaltet. Danke!"
     check_inbox:
         headline: "Noch ein Schritt: Schau in dein Postfach"
-        sent: "Klick auf den Link in der E-Mail, die wir dir gerade geschickt haben, und der Newsletter gehört dir."
+        sent: "Öffne den Link in der E-Mail, die wir dir gerade geschickt haben, und der Newsletter gehört dir."
         hint: "Nichts angekommen? Warte einen Moment und schau auch in den Spam-Ordner. Der Link gilt %hours% Stunden."
         cta_homepage: "MySpeedPuzzling entdecken"
     confirm:
@@ -7834,7 +7834,7 @@ newsletter:
         cta_homepage: "MySpeedPuzzling entdecken"
     signup:
         title: "Fast geschafft"
-        text: "Wir schicken eine Bestätigungs-E-Mail an diese Adresse. Klicke auf den Link darin und der Newsletter gehört dir."
+        text: "Wir schicken eine Bestätigungs-E-Mail an diese Adresse. Öffne den Link darin und der Newsletter gehört dir."
         email_label: "Deine E-Mail-Adresse"
         send_button: "Bestätigungs-E-Mail senden"
         cancel_button: "Abbrechen"
@@ -9296,8 +9296,8 @@ marketplace_events:
         change: "Ändern"
         nothing_marked: "Bringst du Puzzles mit?"
         choose_what_you_pack: "Auswählen, was du einpackst"
-        seller_not_going: "Du kommst auch? Klick auf „Ich bin dabei!“, dann kannst du Puzzles von deiner Liste mitbringen."
-        seller_empty_not_going: "Klick zuerst auf „Ich bin dabei!“ und wähle dann aus, was du mitbringst."
+        seller_not_going: "Du kommst auch? Wähle „Ich bin dabei!“, dann kannst du Puzzles von deiner Liste mitbringen."
+        seller_empty_not_going: "Wähle zuerst „Ich bin dabei!“ und such dir dann aus, was du mitbringst."
         non_member_line: "Möchtest du hier auch eigene Puzzles verkaufen oder tauschen? Das ist in der %link% enthalten."
         non_member_link: "Mitgliedschaft"
         member_no_listings: "Hast du Puzzles zum Verkaufen oder Tauschen? %link%"
@@ -9327,8 +9327,8 @@ marketplace_events:
         no_match: "Kein Angebot passt zu deiner Suche."
     form:
         field_label: "Ich bringe es mit zu"
-        reminder: "Unterwegs zu einer Puzzle-Veranstaltung? Klicke auf deren Seite auf „Ich bin dabei!“, dann kannst du dieses Puzzle mitbringen. Wer dort ist, kann es persönlich bei dir abholen – ganz ohne Versand."
-        reminder_going: "Noch bei einer anderen Veranstaltung dabei? Klicke auf deren Seite auf „Ich bin dabei!“, dann erscheint sie hier."
+        reminder: "Unterwegs zu einer Puzzle-Veranstaltung? Wähle auf deren Seite „Ich bin dabei!“, dann kannst du dieses Puzzle mitbringen. Wer dort ist, kann es persönlich bei dir abholen – ganz ohne Versand."
+        reminder_going: "Noch bei einer anderen Veranstaltung dabei? Wähle auf deren Seite „Ich bin dabei!“, dann erscheint sie hier."
         upcoming_events: "Kommende Veranstaltungen"
     chat:
         prefill: "Hallo! Könntest du %puzzle% zu %event% (%date%) mitbringen? Ich würde es gern kaufen."
@@ -9347,7 +9347,7 @@ marketplace_events:
         divider: "Noch nicht eingepackt · diese Verkäufer sind dabei – einfach ums Mitbringen bitten (%count%)"
     banner:
         seller_title: "Gehst du zu einer Puzzle-Veranstaltung? Bring deine Puzzles mit!"
-        seller_text: "Klicke auf der Seite der Veranstaltung auf „Ich bin dabei!“ und wähle aus, was du einpackst. Vor Ort kann man direkt bei dir kaufen oder tauschen – und dich bitten, noch etwas anderes von deiner Liste mitzubringen."
+        seller_text: "Wähle auf der Seite der Veranstaltung „Ich bin dabei!“ und such dir aus, was du einpackst. Vor Ort kann man direkt bei dir kaufen oder tauschen – und dich bitten, noch etwas anderes von deiner Liste mitzubringen."
         seller_button: "Kommende Veranstaltungen"
         going_title: "Du bist am %date% bei %event% dabei."
         going_text: "Packst du Puzzles ein? Wähle die Angebote aus, die du mitbringst – dann sieht man sie schon vor der Veranstaltung."
@@ -10567,6 +10567,7 @@ participants_sheet_people:
     "all_countries": "Alle Länder"
     "more_countries": "Weitere Länder…"
     "guessed": "Anhand deines Browsers geschätzt"
+    "guessed_app": "Anhand deines Handys geschätzt"
   "sheet":
     "title": "Länder"
     "search_placeholder": "Länder suchen"
@@ -11488,12 +11489,12 @@ karma:
 
 live_refresh:
     countdown: "Automatische Aktualisierung in 1 Sekunde|Automatische Aktualisierung in %count% Sekunden"
-    failed: "Aktualisierung nicht möglich, gleich folgt ein neuer Versuch. Klicke, um es jetzt erneut zu versuchen."
-    idle: "Aktualisierungen pausiert, während du weg warst. Klicke zum Fortsetzen."
+    failed: "Aktualisierung nicht möglich, gleich folgt ein neuer Versuch. Drücke, um es jetzt erneut zu versuchen."
+    idle: "Aktualisierungen pausiert, während du weg warst. Zum Fortsetzen drücken."
     pause: "Automatische Aktualisierungen pausieren"
-    paused: "Aktualisierungen pausiert. Klicke zum Fortsetzen."
+    paused: "Aktualisierungen pausiert. Zum Fortsetzen drücken."
     retrying: "Aktualisierung fehlgeschlagen, neuer Versuch in 1 Sekunde|Aktualisierung fehlgeschlagen, neuer Versuch in %count% Sekunden"
-    running: "Aktualisiert sich jede Minute. Klicke zum Pausieren."
+    running: "Aktualisiert sich jede Minute. Zum Pausieren drücken."
     status_idle: "Automatische Aktualisierung pausiert, während du weg warst"
     status_paused: "Automatische Aktualisierung pausiert"
     updating: "Wird aktualisiert…"
@@ -13303,6 +13304,7 @@ player_timezone:
     help: "Damit MySpeedPuzzling deine Zeiten in deiner Ortszeit anzeigen kann. Nur du siehst sie."
     placeholder: "Wähle deine Zeitzone"
     detected: "Von deinem Browser erkannt - sie wird gespeichert, sobald du dein Profil speicherst."
+    detected_app: "Von deinem Handy erkannt - sie wird gespeichert, sobald du dein Profil speicherst."
     region:
         europe: "Europa"
         america: "Amerika"
@@ -14272,7 +14274,7 @@ puzzles_needing_improvement:
         title: "Puzzles, die Verbesserung brauchen - hilf mit, die Puzzle-Datenbank zu vervollständigen"
     intro: "Bei diesen Puzzles fehlt uns etwas in der Datenbank. Wenn du eines davon zu Hause hast oder im Laden siehst, kannst du es ergänzen."
     how_title: "So funktioniert es"
-    how_it_works: "Die Liste zeigt Puzzles ohne EAN - die 13-stellige Nummer unter dem Strichcode auf der Schachtel - und Puzzles, deren Bild zu klein oder unscharf ist. Klicke auf „Änderung vorschlagen“, gib die EAN ein oder füge ein scharfes Foto der Schachtelvorderseite hinzu, und ein Moderator prüft es. Jede genehmigte Änderung bringt dir Karma."
+    how_it_works: "Die Liste zeigt Puzzles ohne EAN - die 13-stellige Nummer unter dem Strichcode auf der Schachtel - und Puzzles, deren Bild zu klein oder unscharf ist. Wähle „Änderung vorschlagen“, gib die EAN ein oder füge ein scharfes Foto der Schachtelvorderseite hinzu, und ein Moderator prüft es. Jede genehmigte Änderung bringt dir Karma."
     karma_link: "Was ist Karma?"
     order_explained: "Zuerst kommen Puzzles, für die noch niemand etwas vorgeschlagen hat."
     open_picture: "Bild öffnen"
@@ -16288,7 +16290,7 @@ data_import:
         repeats_title: "Wiederholte Zeilen (%number%) - einmal gezählt"
         repeats_hint: "Diese Zeilen wiederholen eine andere Zeile deiner Datei. Sie zählen als ein Ergebnis - sag es unter „Prüfen und hinzufügen“, wenn es getrennte Durchgänge sind."
         title: "Was hinzugefügt wird"
-        intro: "Alles, was ein Klick auf Hinzufügen jetzt hinzufügen würde, in der Reihenfolge deiner Datei. Entferne den Haken bei einer Zeile, die du nicht möchtest - das wird sofort gespeichert."
+        intro: "Alles, was „Hinzufügen“ jetzt hinzufügen würde, in der Reihenfolge deiner Datei. Entferne den Haken bei einer Zeile, die du nicht möchtest - das wird sofort gespeichert."
         tab:
             all: "Alle"
             results: "Ergebnisse"
@@ -16518,7 +16520,8 @@ unlisted_puzzles:
             brand_help: "Eine Marke, die wir kennen, wird so verwendet. Eine unbekannte Marke wird als neue hinzugefügt und wartet ebenfalls auf Freigabe."
     only_you: "Nur du siehst diese. Bis dahin zählen sie nicht in Statistiken, Diagrammen oder Ranglisten - erst wenn du sie mit einem Katalogpuzzle verknüpfst."
     we_tell_you: "Wir sagen dir Bescheid, wenn eines im Katalog auftaucht, und du bestätigst es."
-    empty: "Du hast keine nicht gelisteten Puzzles. Wenn ein Puzzle deiner Tabelle nicht im Katalog steht, kannst du es hier behalten."
+    empty: "Du hast keine nicht gelisteten Puzzles."
+    empty_text: "Wenn ein Puzzle deiner Tabelle nicht im Katalog steht, kannst du es hier behalten."
     results: "Ergebnisse: %number%"
     summary:
         puzzles: "Nicht gelistete Puzzles: %number%"

@@ -65,6 +65,7 @@ final class ProposePuzzleChangesFormType extends AbstractType
                 'attr' => [
                     'min' => 10,
                     'max' => 99999,
+                    'inputmode' => 'numeric',
                 ],
             ])
             // Labels and help in templates/puzzle-report/_propose_changes_form.html.twig (puzzle/_code_inputs.html.twig)

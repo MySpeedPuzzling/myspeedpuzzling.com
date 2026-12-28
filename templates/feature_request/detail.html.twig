@@ -11,41 +11,13 @@
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex align-items-start gap-3">
-                {# Vote column #}
-                <div class="d-flex flex-column align-items-center flex-shrink-0" style="min-width: 56px;">
-                    {% if not is_open %}
-                        <div class="btn btn-outline-secondary d-flex flex-column align-items-center py-2 px-3" style="pointer-events: none; min-width: 50px;">
-                            <i class="bi bi-caret-up-fill" style="font-size: 1.2rem; line-height: 1;"></i>
-                            <span class="fw-bold" style="font-size: 1.2rem; line-height: 1.2;">{{ feature_request.voteCount }}</span>
-                        </div>
-                    {% elseif logged_user.profile is not null and logged_user.profile.activeMembership %}
-                        {% if is_mine %}
-                            <div class="btn btn-outline-secondary d-flex flex-column align-items-center py-2 px-3" style="pointer-events: none; min-width: 50px;">
-                                <i class="bi bi-caret-up-fill" style="font-size: 1.2rem; line-height: 1;"></i>
-                                <span class="fw-bold" style="font-size: 1.2rem; line-height: 1.2;">{{ feature_request.voteCount }}</span>
-                            </div>
-                        {% elseif votes_used_this_month < 3 %}
-                            <form method="post" action="{{ path('feature_request_vote', {'featureRequestId': feature_request.id}) }}">
-                                <button type="submit" class="btn btn-outline-primary d-flex flex-column align-items-center py-2 px-3" style="min-width: 50px;">
-                                    <i class="bi bi-caret-up-fill" style="font-size: 1.2rem; line-height: 1;"></i>
-                                    <span class="fw-bold" style="font-size: 1.2rem; line-height: 1.2;">{{ feature_request.voteCount }}</span>
-                                    <span style="font-size: 0.65rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>
-                                </button>
-                            </form>
-                        {% else %}
-                            <div class="btn btn-outline-secondary d-flex flex-column align-items-center py-2 px-3 disabled" style="min-width: 50px;" title="{{ 'feature_requests.vote_limit_reached'|trans }}">
-                                <i class="bi bi-caret-up-fill" style="font-size: 1.2rem; line-height: 1;"></i>
-                                <span class="fw-bold" style="font-size: 1.2rem; line-height: 1.2;">{{ feature_request.voteCount }}</span>
-                            </div>
-                        {% endif %}
-                    {% else %}
-                        <button class="btn btn-outline-secondary d-flex flex-column align-items-center py-2 px-3" style="min-width: 50px;" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                            <i class="bi bi-caret-up-fill" style="font-size: 1.2rem; line-height: 1;"></i>
-                            <span class="fw-bold" style="font-size: 1.2rem; line-height: 1.2;">{{ feature_request.voteCount }}</span>
-                            <span style="font-size: 0.65rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.05em;">{{ 'feature_requests.vote_button'|trans }}</span>
-                        </button>
-                    {% endif %}
-                </div>
+                {% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+                {% set no_votes_left = is_open and is_member and not is_mine and votes_used_this_month >= 3 %}
+                {{ include('feature_request/_vote.html.twig', {
+                    request_id: feature_request.id,
+                    count: feature_request.voteCount,
+                    may: not is_open or is_mine or no_votes_left ? null : (is_member ? 'vote' : 'members'),
+                }, with_context = false) }}
 
                 <div class="flex-grow-1">
                     <h1 class="page-title mb-2">
@@ -72,6 +44,10 @@
                     {% endif %}
                 </div>
             </div>
+
+            {% if no_votes_left %}
+                <p class="small text-muted mt-3 mb-0" data-testid="no-votes-left">{{ own_icon('wait', 'line', 'bi me-1') }}{{ 'feature_requests.no_votes_remaining'|trans }}</p>
+            {% endif %}
 
             {# Under the votes and the words, not beside them: on a narrow phone a word or two would fit on a line #}
             {% if feature_request.adminComment %}

@@ -155,6 +155,30 @@ await show(add);
 await show(home);
 await show(add);
 result.neverOpened = { camera: [...camera], resumes: scanner.resumeWhenVisible };
+// 10. A browser without a camera API: the scanner's own panel with "Type the code instead", never the browser's own box
+const noCamera = Object.create(BarcodeScanner.prototype);
+const page = add.document.createElement('div');
+page.innerHTML = '<button></button><input type="text"><div class="problem d-none"><p data-reason="denied"></p><p data-reason="failed"></p>'
+    + '<button class="d-none" data-barcode-scanner-type-instead></button></div>';
+const boxes = [];
+globalThis.alert = (text) => boxes.push(text);
+Object.assign(noCamera, { typeInsteadSelectorValue: '', hasCameraProblemTarget: true });
+for (const [name, value] of Object.entries({
+    element: page,
+    toggleButtonTarget: page.querySelector('button'),
+    inputTarget: page.querySelector('input'),
+    cameraProblemTarget: page.querySelector('.problem'),
+})) {
+    Object.defineProperty(noCamera, name, { value });
+}
+const consoleError = console.error;
+console.error = () => {};
+noCamera.initCamera();
+console.error = consoleError;
+result.noCamera = {
+    boxes,
+    hidden: [...page.querySelectorAll('.problem, .problem *')].filter((part) => part.classList.contains('d-none')).map((part) => part.dataset.reason ?? part.tagName),
+};
 const web = tab('web');
 result.webWithoutChannel = installNativeTabFront(web.document, undefined).behind();
 

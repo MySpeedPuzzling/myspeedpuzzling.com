@@ -1,6 +1,6 @@
 {# One organiser-written section (Results\PageSection). Every value is plain text escaped here, except the rich text,
    sanitised on every write (PageSectionContentSanitizer, config/packages/html_sanitizer.php). External links open like
-   the page's other external links. Expects: section #}
+   the page's other external links. Expects: section, in_viewer (optional: a gallery's photos open in the site's viewer) #}
 <section class="my-4" data-page-section="{{ section.type.value }}">
     {% if section.title %}
         {{ include('_part_head.html.twig', {title: section.title}, with_context = false) }}
@@ -17,10 +17,10 @@
             {% endfor %}
         </div>
     {% elseif section.type.value == 'gallery' %}
-        <div class="row g-2">
+        <div class="row g-2{{ in_viewer|default(false) ? ' gallery' }}">
             {% for image in section.content.images|default([]) %}
                 <figure class="col-6 col-md-3 mb-0">
-                    <a href="{{ image.path|thumbnail('puzzle_large') }}" target="_blank" rel="noopener">
+                    <a {% if in_viewer|default(false) %}class="gallery-item" {% endif %}href="{{ image.path|thumbnail('puzzle_large') }}" target="_blank" rel="noopener">
                         <img src="{{ image.path|thumbnail('puzzle_medium') }}" alt="{{ image.caption ?: section.title ?: 'page_sections.gallery.photo_alt'|trans }}" class="img-fluid rounded" loading="lazy">
                     </a>
                     {% if image.caption %}

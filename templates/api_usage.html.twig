@@ -22,9 +22,12 @@
         </div>
 
         {% if options is empty %}
-            <div class="card card-body my-3">
-                <p class="text-muted mb-0">{{ 'api_usage.nothing_to_show'|trans }}</p>
-            </div>
+            {{ include('_nothing_here.html.twig', {
+                rows: 'results',
+                title: 'api_usage.nothing_to_show'|trans,
+                button: {url: path('settings_developers'), label: 'api_usage.back_to_profile'|trans},
+                test_id: 'api-usage-nothing',
+            }, with_context = false) }}
         {% else %}
             {# One of many: the tokens and apps have names of their own, two or ten (DESIGN.md "The List Rule") #}
             <div class="dropdown mb-3">
@@ -60,9 +63,7 @@
             ]}, with_context = false) }}
 
             {% if totals.requests == 0 %}
-                <div class="card card-body my-3">
-                    <p class="text-muted mb-0">{{ 'api_usage.no_requests'|trans }}</p>
-                </div>
+                {{ include('_nothing_here.html.twig', {rows: 'results', short: true, title: 'api_usage.no_requests'|trans, test_id: 'api-usage-no-requests'}, with_context = false) }}
             {% else %}
                 {{ include('_part_head.html.twig', {title: 'api_usage.per_day'|trans, class: 'mt-4'}, with_context = false) }}
                 <div class="card card-body mb-4">

@@ -9,6 +9,6 @@
 >
     {{ form_row(field, row|default({})) }}
     <p class="form-text timezone-field-detected mt-n2 mb-3" hidden {{ stimulus_target('timezone-select', 'detected') }}>
-        <i class="bi bi-magic me-1" aria-hidden="true"></i>{{ 'player_timezone.detected'|trans }}
+        <i class="bi bi-magic me-1" aria-hidden="true"></i>{{ (is_native_app() ? 'player_timezone.detected_app' : 'player_timezone.detected')|trans }}
     </p>
 </div>

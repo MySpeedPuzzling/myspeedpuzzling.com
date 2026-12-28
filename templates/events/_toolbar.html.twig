@@ -67,7 +67,7 @@
                 count: scope.count > 0 ? scope.count : '',
                 url: scope.url,
                 attributes: scope.guessed is defined
-                    ? {class: 'ev-chip-guess', 'data-ev-scope': '', 'data-events-page-target': 'guessChip', 'data-action': 'events-page#chooseScope', 'aria-current': 'false', title: 'events_page.scope.guessed'|trans, hidden: ''}
+                    ? {class: 'ev-chip-guess', 'data-ev-scope': '', 'data-events-page-target': 'guessChip', 'data-action': 'events-page#chooseScope', 'aria-current': 'false', title: (is_native_app() ? 'events_page.scope.guessed_app' : 'events_page.scope.guessed')|trans, hidden: ''}
                     : {class: scope.class|default(''), 'data-ev-scope': scope.scope, 'data-ev-name': scope.name, 'data-action': 'events-page#chooseScope', 'aria-current': scope_key == scope.scope ? 'true' : 'false'},
             }]) %}
         {% endfor %}

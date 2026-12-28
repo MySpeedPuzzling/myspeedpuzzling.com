@@ -106,6 +106,21 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Home still starts at the top.** **Why:** ours: it comes back with its first few cards and what came meanwhile on top of
   them, so the old place would be another card or the footer.
 
+### After editing a result you are where you were (`editback`, 27 December, being built)
+
+- **What:** you edit a result in the window over a list. The window closes, the list stands at the same height with the rows
+  you had opened, and "Edited information has been saved." floats over it. The same after deleting it in the window, and after
+  a change in My data. Recent activity and My data open the window too.
+- **The problem:** the list started at the top again and was short again. From Recent activity you ended on another page.
+- **Why this one:** Jan's choice, his reason is not recorded. Ours for the window: the list stays under it, so no address has to
+  travel along.
+- **When your filter leaves the result out now**, the message says that instead: "Saved. Your filter now hides this result."
+  Else a changed result would just be gone. **Turned down:** that sentence after the usual message, four lines on a small phone.
+- **When the order moves it**, the page stays where it is and does not go after the row.
+- **When there is something to read** ("The photo could not be uploaded right now"), the page starts at the top as before.
+  **Why:** such a message stands above the list and does not float: at the old place nobody would see it.
+- **Lost:** Home still starts at the top, as on Back. The pages of online events wait until after 28 February 2027.
+
 ## One of several
 
 ### One of a few (`switch`, 23 December, live)

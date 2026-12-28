@@ -70,7 +70,8 @@ What stands in the bar is at most 1480 px wide, in the middle. A menu's line is 
 
 **When it gets narrow** the bar gives things up one after the other: the search's field (always under 1200 px), the word Add, a size
 of the letters and some space. `fitDeskBar` measures it right after the header, before anything is drawn, so nothing moves while the
-page loads. Letters so large that even that is too wide: the header of before (`html.desk-off`).
+page loads. Letters so large that even that is too wide: the header of before (`html.desk-off`), so its
+parts stay in `base.html.twig`.
 
 `--header-height` is 64 px from the first moment and then what `header_height_controller.js` measures. Whatever sticks to the top or is
 jumped to counts with it, never with a number of its own.

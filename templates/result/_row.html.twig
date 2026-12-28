@@ -272,7 +272,7 @@
                 note: [result.time is not null ? result.time|puzzlingTime, result.finishedAt is not null ? result_date(result.finishedAt, result.datePrecision, 'compact')]|filter(part => part)|join(' · '),
                 picture: result.puzzleImage,
                 can_delete: result.playerId is same as viewer_id,
-                edit_context: feed ? null : 'profile',
+                edit_context: 'profile',
                 imported: result.importedFromEvent,
                 relay: result.isRelay,
             }) }}

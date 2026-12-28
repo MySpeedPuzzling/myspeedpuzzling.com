@@ -493,7 +493,8 @@ export default class extends Controller {
 
             // The list down to the keyboard: more than Tom Select's two or three rows, never under the keyboard
             const room = Math.floor(visibleBottom - dropdown.getBoundingClientRect().top - margin - help);
-            content.style.maxHeight = room >= 120 ? `${Math.min(room, 480)}px` : '';
+            // Two rows are enough to scroll in: an iPhone SE leaves the brands 111 px beside their help line
+            content.style.maxHeight = room >= (this.keepValue ? 64 : 120) ? `${Math.min(room, 480)}px` : '';
         } catch {
             // Only comfort: a picker that cannot be measured keeps working as before
         }

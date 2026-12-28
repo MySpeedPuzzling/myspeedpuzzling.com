@@ -356,10 +356,10 @@ scroll up. When the keyboard goes, the page glides to its own end (a jump with "
 now. A page that is left does not glide, and a glide that runs already is stopped on `turbo:visit`: Turbo's jump to the top fell into it
 and the next page slid up its last 37 px (iPhone, iOS 27.2). Never in a copy for Back, not in a sheet, not on Android (its WebView shrinks with the keyboard). When the page cannot be measured it scrolls
 as far as it goes, as before. Measured in desktop Chrome with the app's user agent and a played keyboard at 402x700 (362 px seen)
-and 375x603 (290): Collection was under the keyboard and ends above it now; event, pair, brand and "Move to" need no spacer. One gap
-seen there, before and after: with the web header drawn, 375x603 leaves the open brand list less than `fit()`'s 120 px beside its help
-line, so it keeps its own height and ends under the keyboard. Walked in the app on an iPhone (393 pt wide, iOS 27.2): the list ended at
-417 of 343 px before, at 192 now; brand fits; a choice, a comment, an answer, saving and leaving with the keyboard up move nothing else. Tests: `NativeKeyboardKeepScriptTest` (`end-of-page`).
+and 375x603 (290): Collection was under the keyboard and ends above it now; event, pair, brand and "Move to" need no spacer. Walked in the app on an iPhone (393 pt wide, iOS 27.2): the list ended at
+417 of 343 px before, at 192 now; a choice, a comment, an answer, saving and leaving with the keyboard up move nothing else. On an iPhone SE
+(iOS 26.1): 272 of 265 before, 191 now. There the brand list ended under the keyboard too (344 of 265): 111 px were left beside its help
+line, and `fit()` left a list its own height below 120. On iOS it now takes what is left from 64 px (two rows) on. Tests: `NativeKeyboardKeepScriptTest` (`end-of-page`).
 
 **A tap into a field whose list is open (2026-12-25).** It was noted here as "right after picking a brand, a tap on the
 puzzle field often brings no keyboard" - it is no fault of iOS: once a brand is chosen the form opens the puzzle list by

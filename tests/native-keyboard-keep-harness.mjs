@@ -359,6 +359,10 @@ if (input.scenario === 'composer') {
     const content = window.document.getElementById('page-picker-content');
     Object.defineProperty(content, 'scrollHeight', { value: 1500 });
     Object.defineProperty(window.document.getElementById('page-picker-label'), 'offsetHeight', { value: 20 });
+    if (input.help) {
+        content.insertAdjacentHTML('afterend', '<div class="ts-list-help"></div>');
+        Object.defineProperty(content.nextElementSibling, 'offsetHeight', { value: input.help });
+    }
     const margins = [];
     picker.scrollIntoView = () => {
         margins.push(picker.style.scrollMarginTop);

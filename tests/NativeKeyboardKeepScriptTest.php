@@ -183,6 +183,12 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame(['calc(var(--header-height, 0px) + 8px)'], $facts['marginsOfAHighField'], 'a high field: the room goes to the list');
     }
 
+    public function testTheBrandListOfASmallIPhoneIsShorterInsteadOfUnderTheKeyboard(): void
+    {
+        self::assertSame('111px', $this->scenario('page-picker', size: [510, 265], help: 58)['listHeight'], 'three rows over their help line');
+        self::assertSame('', $this->scenario('page-picker', size: [510, 265], help: 120)['listHeight'], 'not even two rows: its own height');
+    }
+
     public function testAListAnsweredLateComesAboveTheKeyboardAtOnceAndNotWithTheFirstLetter(): void
     {
         $facts = $this->scenario('late-list');
@@ -326,14 +332,14 @@ final class NativeKeyboardKeepScriptTest extends TestCase
      * @param null|array{int, int} $size the window's height, and what is seen of it above the keyboard
      * @return array<string, mixed>
      */
-    private function scenario(string $scenario, bool $keep = true, null|array $size = null): array
+    private function scenario(string $scenario, bool $keep = true, null|array $size = null, int $help = 0): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-keyboard-keep-harness.mjs']);
-        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['scenario' => $scenario, 'keep' => $keep, 'size' => $size, 'help' => $help], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

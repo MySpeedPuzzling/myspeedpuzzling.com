@@ -48,6 +48,8 @@
 	<string>$(MSP_LINK_HOST)</string>
 	<key>MSPStoreBilling</key>
 	<string>$(MSP_STORE_BILLING)</string>
+	<key>MSPSideMenu</key>
+	<string>$(MSP_SIDE_MENU)</string>
 	<!-- Crash reports (CrashReporting.swift): set for Release, empty in Debug -->
 	<key>MSPSentryDSN</key>
 	<string>$(MSP_SENTRY_DSN)</string>

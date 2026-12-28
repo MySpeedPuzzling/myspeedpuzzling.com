@@ -121,13 +121,16 @@ enum ConfirmHints {
     }
 
     /// The page side: on a tap (capture phase, passive, never changes what the tap does) on an element that will ask -
-    /// or inside a form that will - and carries the native attributes, post them. Main frame only.
+    /// or inside a form that will, or a button of such a form that stands outside it (`form="…"`) - and carries the
+    /// native attributes, post them. Main frame only.
     static let script = WKUserScript(source: """
     (function () {
       document.addEventListener('click', function (event) {
         try {
           var target = event.target instanceof Element ? event.target : null;
-          var asking = target && target.closest('[data-turbo-confirm]');
+          var button = target && target.closest('button, input');
+          var asking = target && (target.closest('[data-turbo-confirm]')
+            || button && button.form && button.form.closest('[data-turbo-confirm]'));
           if (!asking || !asking.hasAttribute('data-native-confirm-style') && !asking.hasAttribute('data-native-confirm-button')) { return; }
           window.webkit.messageHandlers.\(handlerName).postMessage({
             message: asking.getAttribute('data-turbo-confirm') || '',

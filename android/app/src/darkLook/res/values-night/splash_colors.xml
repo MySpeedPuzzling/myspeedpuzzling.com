@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark page's ground (mspPage in MspDarkLook), in a build with -Pmsp.darkLook=true only (docs/features/mobile-apps/dark-mode.md) -->
+<resources>
+    <color name="splash_background">#0F1526</color>
+</resources>

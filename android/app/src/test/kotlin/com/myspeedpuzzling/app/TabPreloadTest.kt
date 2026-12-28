@@ -70,6 +70,21 @@ class TabPreloadTest {
     }
 
     @Test
+    fun restoredTabsWaitForThePageInFrontAndComeOneByOne() {
+        val plan = TabPreload.Plan(TabPreload.afterRestore(homeHasPages = true))
+        assertNull(plan.onForeground())
+        assertEquals(TabPreload.FIRST_DELAY_MS, plan.onFrontRendered())
+        assertEquals(Tick("home", TabPreload.SPACING_MS), plan.tick { Step.LOAD })
+        assertEquals(Tick("puzzles", TabPreload.SPACING_MS), plan.tick { Step.LOAD })
+    }
+
+    @Test
+    fun afterARestoreAddWaitsForThePlayerAndHomeComesOnlyWithPages() {
+        assertFalse("add" in TabPreload.afterRestore(homeHasPages = true))
+        assertEquals(TabPreload.TABS, TabPreload.afterRestore(homeHasPages = false))
+    }
+
+    @Test
     fun aSkippedTabCostsNoWait() {
         val plan = TabPreload.Plan()
         plan.onFrontRendered()

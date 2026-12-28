@@ -14,6 +14,10 @@ enum Environment {
     /// `NO` for a build without it (docs/features/mobile-apps/store-billing-bridge.md).
     static let storeBillingEnabled: Bool = isEnabled(Bundle.main.object(forInfoDictionaryKey: "MSPStoreBilling"))
 
+    /// The menu under the card (SideMenu): `MSP_SIDE_MENU`, off until Jan has said yes to it on his own phone. Off, the app
+    /// does not name `side-menu` to the site, makes no second web view and takes no finger - it is the app of before
+    static let sideMenuEnabled: Bool = isEnabled(Bundle.main.object(forInfoDictionaryKey: "MSPSideMenu"))
+
     static func isEnabled(_ value: Any?) -> Bool {
         if let value = value as? Bool { return value }
         guard let value = value as? String else { return false }

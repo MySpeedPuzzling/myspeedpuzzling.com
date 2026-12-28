@@ -49,11 +49,13 @@ enum NavBarPrefill {
               let stack = viewController.navigationController, !isPresented(viewController),
               let last = lastByStack.object(forKey: stack)?.data else { return nil }
         let atTabRoot = stack.viewControllers.first === viewController
-        guard let plan = plan(last: last, atTabRoot: atTabRoot) else { return nil }
+        guard let plan = plan(last: last, atTabRoot: atTabRoot, inAdd: SideMenu.shared?.isAdd(stack) == true) else { return nil }
 
         let items = NavBarItems(data: plan, title: nil)
         items.onTap = { [weak items, weak viewController] button in
-            if let tab = button.tab, let viewController {
+            if button.opensSideMenu {
+                SideMenu.shared?.open()
+            } else if let tab = button.tab, let viewController {
                 NavBarItems.switchTab(tab, from: viewController)
             } else {
                 // Replayed by the component once the page connects
@@ -66,27 +68,31 @@ enum NavBarPrefill {
 
     /// Pure (NavBarPrefillTests): what a new screen pre-fills from the last full-screen page of its stack - nil for the
     /// older layouts (the avatar, the search field), the logo only on a tab's first screen, nothing when nothing is left
-    static func plan(last: NavButtonComponent.ConnectData, atTabRoot: Bool) -> NavButtonComponent.ConnectData? {
+    static func plan(last: NavButtonComponent.ConnectData, atTabRoot: Bool, inAdd: Bool = false) -> NavButtonComponent.ConnectData? {
         guard last.layout == "no-title" else { return nil }
         if last.buttons.contains(where: { $0.side == "center" || $0.style == "avatar" }) { return nil }
-        let buttons = visibleButtons(last.buttons, atTabRoot: atTabRoot)
+        let buttons = visibleButtons(last.buttons, atTabRoot: atTabRoot, inAdd: inAdd)
         guard !buttons.isEmpty else { return nil }
         return NavButtonComponent.ConnectData(layout: last.layout, title: nil, searchPlaceholder: nil, buttons: buttons)
     }
 
     /// Pure: the buttons a screen shows - the logo only on a tab's first screen (a pushed one keeps Back; a tab-root page
-    /// can be pushed: the Puzzles list from Home, the Search quick action)
-    static func visibleButtons(_ buttons: [NavButtonComponent.Button], atTabRoot: Bool) -> [NavButtonComponent.Button] {
-        buttons.filter { $0.side != "left" || $0.style != "logo" || atTabRoot }
+    /// can be pushed: the Puzzles list from Home, the Search quick action), and the same for the ☰ of the menu under the card,
+    /// which the Add tab never shows
+    static func visibleButtons(_ buttons: [NavButtonComponent.Button], atTabRoot: Bool, inAdd: Bool = false) -> [NavButtonComponent.Button] {
+        buttons.filter { button in
+            if button.opensSideMenu { return atTabRoot && !inAdd }
+            return button.side != "left" || button.style != "logo" || atTabRoot
+        }
     }
 
     /// Pure (NavBarPrefillTests): the bar shown already draws what the page sends - same layout, same buttons in the
     /// same order (id, title, side, style, icon, picture, tab, badge or not, spoken label). Counts and the page title do
     /// not count: the badges redraw in place, the title is only VoiceOver's
-    static func sameBar(shown: NavButtonComponent.ConnectData, incoming: NavButtonComponent.ConnectData, atTabRoot: Bool) -> Bool {
+    static func sameBar(shown: NavButtonComponent.ConnectData, incoming: NavButtonComponent.ConnectData, atTabRoot: Bool, inAdd: Bool = false) -> Bool {
         guard (shown.layout ?? "standard") == (incoming.layout ?? "standard") else { return false }
-        let left = visibleButtons(shown.buttons, atTabRoot: atTabRoot).map(Key.init)
-        let right = visibleButtons(incoming.buttons, atTabRoot: atTabRoot).map(Key.init)
+        let left = visibleButtons(shown.buttons, atTabRoot: atTabRoot, inAdd: inAdd).map(Key.init)
+        let right = visibleButtons(incoming.buttons, atTabRoot: atTabRoot, inAdd: inAdd).map(Key.init)
         guard left == right else { return false }
         if incoming.buttons.contains(where: { $0.side == "center" }) {
             return shown.searchPlaceholder == incoming.searchPlaceholder

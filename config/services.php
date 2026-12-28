@@ -246,9 +246,9 @@ return static function (ContainerConfigurator $configurator): void {
 
     // The apps' menu that lies under the page (docs/features/feature_flags.md "SIDE_MENU_IOS, SIDE_MENU_ANDROID"), one switch per
     // phone: nobody | admins | everybody, any other word = nobody
-    $parameters->set('env(SIDE_MENU_IOS)', 'admins');
+    $parameters->set('env(SIDE_MENU_IOS)', 'everybody');
     $parameters->set('sideMenuIos', '%env(string:SIDE_MENU_IOS)%');
-    $parameters->set('env(SIDE_MENU_ANDROID)', 'admins');
+    $parameters->set('env(SIDE_MENU_ANDROID)', 'everybody');
     $parameters->set('sideMenuAndroid', '%env(string:SIDE_MENU_ANDROID)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.

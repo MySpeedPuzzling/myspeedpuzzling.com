@@ -7,6 +7,6 @@
 -#}
 {%- set share = with_share ?? true ? rank_share(rank, total) : null -%}
 <div class="times-my-place" data-nosnippet data-testid="times-my-place">
-    <span>{% if rank is not null %}<b>{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</b>{% if share %} · {{ include('_rank_share.html.twig', {share: share, bar: false}, with_context = false) }}{% endif %}{% if note ?? null %} · {{ note }}{% endif %}{% endif %}</span>
+    <span>{% if rank is not null %}<b>{{ 'puzzle_times.stats.rank'|trans({'%rank%': rank|plain_number, '%total%': total|plain_number}) }}</b>{% if share %} · {{ include('_rank_share.html.twig', {share: share, you: true}, with_context = false) }}{% endif %}{% if note ?? null %} · {{ note }}{% endif %}{% endif %}</span>
     <a href="#{{ row_id }}" data-turbo="false" {% if jump ?? null %}data-action="{{ jump }}"{% else %}data-controller="jump-link" data-action="jump-link#jump"{% endif %}><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ 'times_list.my_row'|trans }}</a>
 </div>

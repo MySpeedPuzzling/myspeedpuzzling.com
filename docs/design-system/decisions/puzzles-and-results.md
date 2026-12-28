@@ -290,6 +290,14 @@ there. A "… Rule" in quotes stands in [DESIGN.md](../../../DESIGN.md#component
 - **Turned down:** the share and PPM on phones only while the list is sorted by them (hidden by device). PPM on the line with the brand in every
   row: at 360 px most brands were cut.
 
+### The bar of "top 14.7 %" is back (28 December, Jan)
+- **Problem:** the short bar beside the share had been left out as a repeat of the words, and a player missed it.
+- **Now:** it lies under the words in the lists of results, in "Your best" and in the line "My row", on every device. In the Place column
+  every bar is as wide as the column. Coral is the viewer's own place, grey somebody else's.
+- **Why:** a bar is read faster than a number down a list, above all sorted by "Best / Lowest top % first".
+- **Turned down:** the bar beside the words (rows on phones grew by a line, and "schnellste Zeit" with a bar does not fit the column). A
+  bar in the result window too: the line with the dot right under it says the same.
+
 ### The results of one player on a puzzle (`resw`, 24 December, live)
 
 - **What:** the time and the place large, then the progress, then the attempts with one difference each.

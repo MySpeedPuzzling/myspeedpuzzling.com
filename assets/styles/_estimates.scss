@@ -244,6 +244,12 @@ $est-faces: ((#e4e6fb, #3a3f9e), (#fde6ea, #a12a45), ($success-tint, #1d6b4f), (
         line-height: 1.5;
         text-decoration: none;
 
+        // Ends with the words, at the right edge
+        .rank-share-bar {
+            right: 0;
+            left: auto;
+        }
+
         // Two short lines, one of them only sometimes: room for a finger around them, nothing to see
         &:is(a) {
             @include button-hit-area;

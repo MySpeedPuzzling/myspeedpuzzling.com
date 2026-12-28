@@ -41,7 +41,7 @@ Loaded automatically when you read or edit files of this area (personal access t
 - **"Me" endpoints:** `/api/v1/me/*` — PAT or OAuth2 with user context
 - **Player endpoints:** `/api/v1/players/{id}/*` — OAuth2 only
 - **Write endpoints:** `POST/PUT /api/v1/me/solving-times`, collection CRUD
-- **Finish day:** `finished_at` on `POST/PUT /me/solving-times` is the calendar day as the client wrote it (date part in the input's own offset, stored at midnight UTC like the form; a bare date accepted; unparsable = 422; left out of a `POST` without an event = the owner's today, `SolveDate::dayOf()`, a retry with the same key keeps the first day; left out of a `PUT` = the day is removed) - `Value\ApiFinishDay`, time-and-clock STATUS answer 6. `GET /me` carries the owner's `timezone` (display only, never on other players)
+- **Finish day:** `finished_at` on `POST/PUT /me/solving-times` is the calendar day as the client wrote it (date part in the input's own offset, stored at midnight UTC like the form; a bare date accepted; unparsable = 422; left out of a `POST` without an event = the owner's today, `SolveDate::dayOf()`, a retry with the same key keeps the first day; left out of a `PUT` = the stored day stays, only an explicit `null` removes it, `UpdateSolvingTimeInput::keepsTheStoredDay()`) - `Value\ApiFinishDay`, time-and-clock STATUS answer 6. `GET /me` carries the owner's `timezone` (display only, never on other players)
 - **Collections:** Membership gating — system collection (`default`) accessible to all, custom collections members-only
 - **OAuth2 client registration:** Web form → admin approval → credential claim link (one-time display)
 - **Audit:** `last_used_at` tracked for both PAT and OAuth2 tokens

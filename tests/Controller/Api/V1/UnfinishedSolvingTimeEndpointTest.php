@@ -169,6 +169,8 @@ final class UnfinishedSolvingTimeEndpointTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['pieces_placed' => 479, 'seconds_to_solve' => null, 'finished_later_seconds' => 4200, 'created_via' => null], $this->stored($timeId));
+        // Nor does it take the day away
+        self::assertSame('2026-03-02', self::getContainer()->get(Connection::class)->fetchOne('SELECT finished_at::date::text FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]));
     }
 
     public function testATimeWithoutPiecesPlacedFinishesIt(): void

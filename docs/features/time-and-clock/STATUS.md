@@ -37,6 +37,7 @@ Living record. Every phase appends: what it did, what it found, what the next ph
    `2026-02-02T23:59:59-06:00` → `2026-02-02 00:00:00`; a date alone (`2026-02-02`) is accepted; anything unparsable is a
    422. The time of day is not kept. Trigger: an API client in US Central saw an evening solve land on the next day.
    The player's time zone is display only (`GET /api/v1/me` → `timezone`). The UTC-on-write type stays as the safety net.
+   **(2026-12-28)** Left out of a `PUT`, the stored day stays; only an explicit `null` removes it. Left out of a `POST` without an event, a new result gets today.
 
 ## Open questions for Jan (answered above)
 

@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
                     . '(2026-02-02) or a date-time whose own offset gives that day (2026-02-02T23:59:59-06:00 is 2 February). The time of day is not kept; '
                     . 'the response and every result list return the day at midnight UTC (2026-02-02T00:00:00+00:00) - read its date part as is, never convert it '
                     . 'to a time zone. Anything else that is no date is a 422. '
-                    . 'Without finished_at (or with null) the stored day is removed - send the day the result has to keep it. '
+                    . 'Without finished_at the stored day stays as it is (since 2026-12-28; before, it was removed), only finished_at: null removes it. '
                     . 'The event link: without competition_id and series_id (or with both null) the time keeps the link it has, exactly - '
                     . 'a link to a one-time event or an edition stays, a series stays a series and MySpeedPuzzling finds its edition again for the edited time. '
                     . 'competition_id (a one-time event or an edition, linked explicitly) or series_id (a series - MySpeedPuzzling finds the edition, '
@@ -51,7 +51,11 @@ final class UpdateSolvingTimeInput
 
     public null|string $comment = null;
 
-    public null|string $finishedAt = null;
+    // Left out is not null: without it the stored day stays, only a null that was sent removes it. The serializer calls the
+    // setter for the sent fields only
+    private null|string $finishedAt = null;
+
+    private bool $dayWasSent = false;
 
     public bool $firstAttempt = false;
 
@@ -74,4 +78,20 @@ final class UpdateSolvingTimeInput
     // round); null keeps the result's stored limit (unfinished-results-plan.md "Typed time limit")
     #[Assert\Range(min: 1, max: 600)]
     public null|int $timeLimitMinutes = null;
+
+    public function setFinishedAt(null|string $finishedAt): void
+    {
+        $this->finishedAt = $finishedAt;
+        $this->dayWasSent = true;
+    }
+
+    public function getFinishedAt(): null|string
+    {
+        return $this->finishedAt;
+    }
+
+    public function keepsTheStoredDay(): bool
+    {
+        return $this->dayWasSent === false;
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
@@ -88,19 +89,41 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
         ));
     }
 
-    public function testAnUpdateWithoutADayNeverPutsInToday(): void
+    /**
+     * Left out is not null: a program that changes something else and does not know the day never takes it away
+     *
+     * @param array<string, null|string> $day
+     */
+    #[DataProvider('provideDays')]
+    public function testTheDayStaysWhenLeftOutAndGoesOnlyWithNull(null|string $stored, null|string $storedPrecision, array $day, null|string $then, null|string $thenPrecision): void
     {
         $browser = self::createClient();
         $this->authenticate($browser);
+        $this->database()->update('puzzle_solving_time', ['finished_at' => $stored, 'finished_at_precision' => $storedPrecision], ['id' => PuzzleSolvingTimeFixture::TIME_01]);
 
-        $this->putTime($browser, PuzzleSolvingTimeFixture::TIME_01, ['time' => '00:25:00']);
+        $response = $this->putTime($browser, PuzzleSolvingTimeFixture::TIME_01, ['time' => '00:25:00', ...$day]);
 
         self::assertResponseIsSuccessful();
-        // As documented: left out, the stored day is removed - today's day is for a new result only
-        self::assertNull($this->database()->fetchOne(
-            'SELECT finished_at FROM puzzle_solving_time WHERE id = :id',
-            ['id' => PuzzleSolvingTimeFixture::TIME_01],
-        ));
+        self::assertSame($then === null ? null : $then . 'T00:00:00+00:00', $response['finished_at']);
+        self::assertSame(
+            ['finished_at' => $then === null ? null : $then . ' 00:00:00', 'finished_at_precision' => $thenPrecision, 'seconds_to_solve' => 1500],
+            $this->database()->fetchAssociative(
+                'SELECT finished_at::text, finished_at_precision, seconds_to_solve FROM puzzle_solving_time WHERE id = :id',
+                ['id' => PuzzleSolvingTimeFixture::TIME_01],
+            ),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{null|string, null|string, array<string, null|string>, null|string, null|string}>
+     */
+    public static function provideDays(): iterable
+    {
+        yield 'left out' => ['2026-02-02', null, [], '2026-02-02', null];
+        yield 'null' => ['2026-02-02', null, ['finished_at' => null], null, null];
+        yield 'another day' => ['2026-02-02', null, ['finished_at' => '2026-02-05'], '2026-02-05', null];
+        yield 'left out, only the month is known' => ['2026-02-01', 'month', [], '2026-02-01', 'month'];
+        yield 'left out, none stored: never today' => [null, null, [], null, null];
     }
 
     public function testUpdateKeepsCompetitionAndRoundLink(): void
@@ -566,7 +589,7 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
     /**
      * @param array<string, mixed> $body
      *
-     * @return array{round_id: null|string, competition_id: null|string, series_id: null|string}
+     * @return array{finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string}
      */
     private function putTime(KernelBrowser $browser, string $timeId, array $body): array
     {
@@ -577,14 +600,14 @@ final class UpdateSolvingTimeEndpointTest extends WebTestCase
             content: (string) json_encode($body),
         );
 
-        /** @var array{round_id: null|string, competition_id: null|string, series_id: null|string} $response */
+        /** @var array{finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response */
         $response = json_decode((string) $browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         return $response;
     }
 
     /**
-     * @param array{round_id: null|string, competition_id: null|string, series_id: null|string} $response
+     * @param array{finished_at: null|string, round_id: null|string, competition_id: null|string, series_id: null|string} $response
      *
      * @return array{round_id: null|string, competition_id: null|string, series_id: null|string}
      */

@@ -65,10 +65,11 @@ final readonly class UpdateSolvingTimeProcessor implements ProcessorInterface
 
         // The calendar day as the client wrote it, stored at midnight UTC like the add-result form - an offset only says
         // which day it is there, never moves it (ApiFinishDay, docs/features/time-and-clock/STATUS.md, Jan's answer 6)
-        $finishedAt = null;
+        // Left out, the stored day stays; null removes it (Jan, 2026-12-28)
+        $finishedAt = $data->keepsTheStoredDay() ? $solvingTime->finishedAt : null;
 
-        if ($data->finishedAt !== null) {
-            $finishedAt = ApiFinishDay::fromInput($data->finishedAt)
+        if ($data->getFinishedAt() !== null) {
+            $finishedAt = ApiFinishDay::fromInput($data->getFinishedAt())
                 ?? throw new UnprocessableEntityHttpException('finished_at must be a date (2026-02-02) or a date-time (2026-02-02T21:30:00-06:00).');
         }
 

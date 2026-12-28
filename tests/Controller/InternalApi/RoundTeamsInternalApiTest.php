@@ -81,6 +81,15 @@ final class RoundTeamsInternalApiTest extends WebTestCase
         self::assertSame(['finished', 4321, []], [$entries['team:' . $silentId]['status'], $entries['team:' . $silentId]['seconds'], $entries['team:' . $silentId]['participantIds']]);
         self::assertSame(3999, $entries['team:' . $palsId]['seconds']);
         self::assertSame(4321, self::number(self::connection()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $silentId])));
+
+        // Published, the round's public page ranks the team without named people too
+        self::callInternalApi($browser, 'POST', '/internal-api/rounds/' . $roundId . '/publish-results');
+        self::assertResponseIsSuccessful();
+        $slug = self::str(self::connection()->fetchOne('SELECT slug FROM competition_round WHERE id = :id', ['id' => $roundId]));
+        $page = $browser->request('GET', '/en/events/wjpc-2024/results/' . $slug);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Silent Solvers', $page->text());
+        self::assertStringContainsString('Puzzle Pals', $page->text());
     }
 
     public function testRefusalsWriteNothing(): void
